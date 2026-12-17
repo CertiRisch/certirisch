@@ -4,7 +4,7 @@
 #
 #   scripts/capped.sh MB -- CMD [ARGS...]
 #
-# The scope has MemoryMax=MB, no swap, and OOMPolicy=continue: the kernel's OOM killer kills the
+# The scope has MemoryMax=MB, no swap (unless CAPPED_SWAP_MB, below), and OOMPolicy=continue: the kernel's OOM killer kills the
 # biggest process in the scope (the command's lean, or the command itself), and this script's own
 # shell, which stays inside the scope, survives to read the scope's memory.events. If the scope
 # recorded an OOM kill, or the command died of SIGKILL (exit 137), it prints to stderr
@@ -39,5 +39,10 @@ shift
 [ $# -gt 0 ] || { echo "usage: capped.sh MB -- CMD [ARGS...]" >&2; exit 2; }
 slice=()
 [ -n "${CAPPED_SLICE:-}" ] && slice=(--slice="$CAPPED_SLICE")
-exec systemd-run --user --scope -q "${slice[@]}" -p "MemoryMax=${mb}M" -p MemorySwapMax=0 -p OOMPolicy=continue \
+# CAPPED_SWAP_MB (default 0): the scope's swap allowance. Only scripts/build_run.sh sets it (the
+# capped-build slice, whose frozen builds may be paged out; lead, 2026-12-17); every other capped
+# job has none, so it fails at its cap instead of crawling in swap.
+swap=${CAPPED_SWAP_MB:-0}
+case $swap in ''|*[!0-9]*) echo "capped.sh: CAPPED_SWAP_MB must be a number of MB" >&2; exit 2;; esac
+exec systemd-run --user --scope -q "${slice[@]}" -p "MemoryMax=${mb}M" -p "MemorySwapMax=${swap}M" -p OOMPolicy=continue \
   "$(readlink -f "$0")" --inner "$mb" "$@"

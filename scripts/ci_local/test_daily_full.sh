@@ -43,6 +43,8 @@ G clone -q "$T/origin.git" "$T/repo"
 G clone -q "$T/origin.git" "$T/mover"
 git -C "$T/repo" config user.name daily; git -C "$T/repo" config user.email daily@t
 export CI_LOCAL_DIR="$T/ci" RISCH_MEM_WAIT_GB=0 DAILY_LOADAVG="$T/load" DAILY_POLL=1 DAILY_WAIT_MAX=0
+# the timing window (lead, 2026-12-17): runs here never freeze the real capped-build slice
+export RISCH_BUILD_SLICE="rischbuilddftest$$.slice" RISCH_TIMING_DIR="$T/timing.d"
 echo "0.10 0.50 0.50 1/100 1" >"$T/load"
 tip() { git -C "$T/origin.git" rev-parse main; }
 

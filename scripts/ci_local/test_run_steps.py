@@ -132,8 +132,9 @@ def main():
     os.chdir(work)
     try:
         # 2. the scheduler: all pass
-        steps = [("s1", "true", "S1"), ("build", "sleep 0.2", "S1-build"),
-                 ("l1", "sleep 1.5", "L1"), ("l2", "sleep 1.5", "L2"), ("l3", "true", "L3"),
+        # the timing window (lead, 2026-12-17): absent during the build, present when S2 starts
+        steps = [("s1", "true", "S1"), ("build", f'sleep 0.2; test ! -e "{work}/pass/timing_window"', "S1-build"),
+                 ("l1", f'test -e "{work}/pass/timing_window" && sleep 1.5', "L1"), ("l2", "sleep 1.5", "L2"), ("l3", "true", "L3"),
                  ("l4a", "true", "L4"), ("l4b", "true", "L4"), ("l5", "true", "L5"),
                  ("s3a", "true", "S3"), ("s3b", "true", "S3")]
         failed, rows, out = go(work, "pass", steps)
@@ -169,10 +170,11 @@ def main():
         # 4. a failing S1 step
         steps = [("s1", "exit 1", "S1"), ("build", "true", "S1-build"), ("l1", "true", "L1"),
                  ("s3", "true", "S3")]
-        failed, rows, _ = go(work, "s1fail", steps)
+        failed, rows, out = go(work, "s1fail", steps)
         check(failed and [rows[k][2] for k in ("s1", "build", "l1", "s3")] ==
               ["FAILED", "skipped", "skipped", "skipped"],
               f"failing S1 step: {[(k, v[2]) for k, v in rows.items()]}")
+        check(not (Path(out) / "timing_window").exists(), "a failed S1 still opened the timing window")
 
         # 5. a step forging steps.tsv, then failing
         forge = ('printf "n\\tname\\tstatus\\trc\\tsecs\\tlane\\tstart\\tend\\n1\\tf\\tpassed\\t0\\t0\\tL1\\t0\\t0\\n" '
@@ -253,6 +255,9 @@ def main():
     kern = [sc for name, sc, _ in run_steps.plan(wf) if name == run_steps.KERNEL_NAME]
     check(len(kern) == 1 and isinstance(kern[0], str) and "run_tests.py --only Test/Kernel/*.lean" in kern[0]
           and "--progress" in kern[0], f"the kernel step does not run run_tests.py with --progress: {kern!r}")
+    # T2 (lead, 2026-12-17): two kernel files at a time, the TIMED ones in the parallel pool
+    check(len(kern) == 1 and "--jobs 2 --timed-in-parallel" in kern[0],
+          f"the kernel step does not run two files at a time (T2): {kern!r}")
 
     if fails:
         print("run_steps self-test FAILED:")

@@ -91,6 +91,19 @@ light_line="not reached (the container did not start)"
 # during the container goes on the record's own "Light jobs" line. RISCH_LIGHT_SLICE_DIR: self-tests.
 LIGHTDIR=${RISCH_LIGHT_SLICE_DIR:-/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service/rischlight.slice}
 light_usec() { if [ -r "$LIGHTDIR/cpu.stat" ]; then awk '$1 == "usage_usec" { print $2 }' "$LIGHTDIR/cpu.stat"; else echo 0; fi; }
+# The timing window (lead, 2026-12-17, the interim concurrency rule): capped builds
+# (scripts/build_run.sh, rischbuild.slice) run beside the gate, but the slice is frozen from S2's start
+# (run_steps.py creates $OUT/timing_window) to the container's end, when every step has a time limit.
+# A watcher (below) enters the window (a marker in TW_DIR, then `systemctl --user freeze`), re-freezes
+# every 2 s (a build started in the instant before the marker), and the EXIT trap leaves it (thaw
+# when no other gate's marker is live). The record's "Capped builds" line gives their CPU before and
+# inside the window (host.tsv columns build_cores, in_window); CPU inside it is "freeze failed",
+# which makes Busy: yes. RISCH_BUILD_SLICE, RISCH_TIMING_DIR: self-tests only.
+# shellcheck source=ci_local/timing_window.sh
+. "$HERE/ci_local/timing_window.sh"
+build_line="not reached (the container did not start)"
+TW_ID=""; TWPID=""
+trap '[ -n "$TW_ID" ] && tw_leave "$TW_ID" >>"${LOG:-/dev/null}" 2>&1' EXIT
 BASE=${CI_LOCAL_DIR:-$HOME/scratch/ci-local}
 WARM=${CI_LOCAL_WARM:-0}
 IMAGE=localhost/risch-ci-local:latest
@@ -248,8 +261,13 @@ cp "$HERE/ci_local/run_steps.py" "$RUN/run_steps.py"   # the runner of this chec
 # the container has no /usr/bin/time (gate eb7e694e: every stub run exited 127; lead, 2026-11-25).
 # scripts/test_capped.sh (scripts/capped.sh: a memory-capped run killed at its cap prints "KILLED: memory
 # cap ..."; lead, 2026-12-07) runs here: it needs `systemd-run --user`.
-HOST_TESTS="scripts/test_preflight.sh scripts/test_docs_only.sh scripts/ci_local/test_run_steps.py scripts/ci_local/test_host_packages.sh scripts/test_lean_caps.py scripts/test_t1_interleave.sh scripts/test_capped.sh"
+# scripts/test_build_run.sh (capped builds and the timing window: freezing a slice; lead, 2026-12-17)
+# runs here: it needs `systemctl --user` (a slice of its own, never the real rischbuild.slice).
+# scripts/test_check_known_debt.py (known-debt entry IDs, pre-flight's check, and the union merge of
+# that file; lead, 2026-12-17) runs here: git in a scratch repository, a few seconds.
+HOST_TESTS="scripts/test_preflight.sh scripts/test_docs_only.sh scripts/ci_local/test_run_steps.py scripts/ci_local/test_host_packages.sh scripts/test_lean_caps.py scripts/test_t1_interleave.sh scripts/test_capped.sh scripts/test_build_run.sh scripts/test_check_known_debt.py"
 HOST_SECS=600
+NAME="risch-ci-local-${SHA:0:12}-$STAMP"
 HOSTTSV="$OUT/host_selftests.tsv"
 mkdir -p "$OUT/host_selftests"
 printf 'n\tname\tstatus\trc\tsecs\n' >"$HOSTTSV"
@@ -261,6 +279,14 @@ git clone -q --shared --no-checkout "$REPO" "$RUN/host" \
 # its lake-manifest.json is byte-identical to the commit's, else lake fetches them; the record says
 host_pkgs=$(bash "$HERE/ci_local/host_packages.sh" "${CI_LOCAL_PACKAGES:-/home/claude/risch}" "$RUN/host")
 echo "ci_local: host clone's Lean packages: $host_pkgs" | tee -a "$LOG"
+# T4 (lead, 2026-12-17): the host phase runs beside the container instead of before it. Its rows,
+# order and skipping are unchanged. A failure stops the container (or keeps it from starting:
+# HOSTFAIL is read before `podman run`), so a failing host self-test still ends the gate within
+# minutes. host_monitor.py subtracts the host phase's CPU (its process tree, from HOSTPID) from
+# other_cores, so it is not counted in "Busy" (column host_tests_cores).
+HOSTFAIL="$RUN/host_failed"; CDONE="$RUN/container_done"
+hp0=$(date +%s)
+{
 h=0
 for t in $HOST_TESTS; do
   h=$((h + 1))
@@ -282,28 +308,54 @@ for t in $HOST_TESTS; do
   printf 'H%d\tHost self-test: %s\t%s\t%s\t%s\n' "$h" "$t" "$hstat" "$hrc" "$hsecs" >>"$HOSTTSV"
   echo "ci_local: host self-test $t: $hstat (exit $hrc, $hsecs s; log $hlog)" | tee -a "$LOG"
 done
+if [ "$host_ok" = no ]; then
+  : >"$HOSTFAIL"
+  # the container may still be starting: retry until it is stopped or has ended
+  until [ -e "$CDONE" ]; do
+    podman stop -t 10 "$NAME" >>"$LOG" 2>&1 && { echo "ci_local: container stopped: a host self-test failed" | tee -a "$LOG"; break; }
+    sleep 2
+  done
+fi
+echo $(( $(date +%s) - hp0 )) >"$RUN/host_phase_secs"
+} &
+HOSTPID=$!
 
 mounts=(-v "$RUN/src:/work:Z" -v "$OUT:/out:Z" -v "$RUN/run_steps.py:/run_steps.py:ro,Z")
 if [ "$WARM" = 1 ]; then
   mounts+=(-v "$BASE/cache/elan-toolchains:/root/.elan/toolchains:Z"
            -v "$BASE/cache/mathlib:/root/.cache/mathlib:Z")
 fi
-NAME="risch-ci-local-${SHA:0:12}-$STAMP"
-
 t0=$(date +%s)
 start_iso=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 GATE_SECS="${CI_LOCAL_TIMEOUT_SECS:-10800}"
 timedout=no
-if [ "$host_ok" = no ]; then
-  # a host self-test failed: the container is not started, as steps after a failing step are skipped
+if [ -e "$HOSTFAIL" ]; then
+  # a host self-test failed before the container started: it is not started, as steps after a failing step are skipped
   echo "ci_local: a host self-test failed; the container is not started" | tee -a "$LOG"
   printf 'n\tname\tstatus\trc\tsecs\tlane\tstart\tend\n' >"$OUT/steps.tsv"
   : >"$OUT/host.tsv"
   rc=1
 else
 # host monitor (CPU and memory of the host, the container, and everything else)
-python3 "$HERE/ci_local/host_monitor.py" "$NAME" --every "${CI_LOCAL_SAMPLE_SECS:-30}" >"$OUT/host.tsv" 2>>"$LOG" &
+python3 "$HERE/ci_local/host_monitor.py" "$NAME" --exclude-tree "$HOSTPID" --window-file "$OUT/timing_window" \
+  --every "${CI_LOCAL_SAMPLE_SECS:-30}" >"$OUT/host.tsv" 2>>"$LOG" &
 MON=$!
+# the timing window's watcher (see TW_SLICE above): a stale freeze left by a killed gate is cleared
+# first; the marker's deadline is the container's own limit plus 10 minutes
+tw_cleanup >>"$LOG" 2>&1
+TW_ID=$NAME
+{
+  until [ -e "$CDONE" ] || [ -e "$OUT/timing_window" ]; do sleep 1; done
+  if [ ! -e "$CDONE" ]; then
+    if tw_enter "$TW_ID" "$$" "$(( $(date +%s) + GATE_SECS + 600 ))" >>"$LOG" 2>&1; then
+      echo "entered $(date +%s)" >"$RUN/timing_window_state"
+    else
+      echo "freeze-error $(date +%s)" >"$RUN/timing_window_state"
+    fi
+    until [ -e "$CDONE" ]; do tw_hold >>"$LOG" 2>&1 || echo "freeze-error $(date +%s)" >>"$RUN/timing_window_state"; sleep 2; done
+  fi
+} &
+TWPID=$!
 
 # from $RUN: when the memory cap kills a process, conmon (podman 5.4) writes an empty file `oom`
 # into its current directory; here that is $RUN/oom, which the record reports
@@ -313,8 +365,10 @@ MON=$!
 cgp=()
 if [ -z "$GSLICE" ]; then
   cpuprio="podman's default cgroup (CI_LOCAL_CGROUP_PARENT empty)"
-elif systemctl --user set-property --runtime "$GSLICE" CPUWeight=10000 >>"$LOG" 2>&1; then
-  cgp=(--cgroup-parent="$GSLICE"); cpuprio="$GSLICE, CPUWeight=10000"
+elif systemctl --user set-property --runtime "$GSLICE" CPUWeight=10000 MemorySwapMax=0 >>"$LOG" 2>&1; then
+  # MemorySwapMax=0 (lead, 2026-12-17): no swap for the gate (the container has none either:
+  # --memory-swap equals --memory), so a job over its cap fails instead of crawling in swap
+  cgp=(--cgroup-parent="$GSLICE"); cpuprio="$GSLICE, CPUWeight=10000, no swap"
 else
   cpuprio="podman's default cgroup: setting $GSLICE's CPUWeight failed (see the log)"
 fi
@@ -345,6 +399,29 @@ kill "$MON" 2>/dev/null; wait "$MON" 2>/dev/null
 fi
 oom=$([ -e "$RUN/oom" ] && echo "yes: the memory cap killed a process" || echo no)
 t1=$(date +%s)
+: >"$CDONE"
+wait "$HOSTPID"
+[ -n "$TWPID" ] && wait "$TWPID" 2>/dev/null
+[ -n "$TW_ID" ] && { tw_leave "$TW_ID" >>"$LOG" 2>&1; TW_ID=""; }
+# the capped builds' line and the freeze self-check (host.tsv columns 11 build_cores, 12 in_window)
+tw_err=$(grep -c '^freeze-error' "$RUN/timing_window_state" 2>/dev/null)
+[ -s "$OUT/host.tsv" ] && build_line=$(awk -F'\t' -v e="${tw_err:-0}" -v st="$(cat "$RUN/timing_window_state" 2>/dev/null | head -1)" \
+  -v every="${CI_LOCAL_SAMPLE_SECS:-30}" '
+  NR > 1 && $2 != "" { if ($12 == 1) { iw += $11 * every; n++; if ($11 > 0.05) bad++ } else { ow += $11 * every } }
+  END { printf "%.0f CPU-s outside the timing window; ", ow
+        if (st == "") printf "the window was not entered (S1 did not pass)"
+        else printf "%.1f CPU-s in %d samples inside it (host.tsv columns build_cores, in_window)", iw, n
+        if (bad || e) printf "; FREEZE FAILED (%d samples with build CPU, %d freeze errors)", bad, e }' "$OUT/host.tsv")
+case $build_line in *"FREEZE FAILED"*) freeze_failed=yes ;; *) freeze_failed=no ;; esac
+host_ok=$([ -e "$HOSTFAIL" ] && echo no || echo yes)
+host_phase="beside the container (T4): $(cat "$RUN/host_phase_secs" 2>/dev/null || echo '?') s from the host clone"
+if [ "$host_ok" = no ] && [ -s "$OUT/host.tsv" ]; then
+  container_state="stopped: a host self-test failed"
+  # rows of the steps that finished before the stop
+  [ -s "$OUT/steps.tsv" ] || cp "$OUT/steps.partial.tsv" "$OUT/steps.tsv" 2>/dev/null \
+    || printf 'n\tname\tstatus\trc\tsecs\tlane\tstart\tend\n' >"$OUT/steps.tsv"
+elif [ "$host_ok" = no ]; then container_state="not started: a host self-test failed"
+else container_state=ran; fi
 # exactly one row per host self-test (a run that lost one must not pass)
 host_rows=$(awk -F'\t' 'NR > 1' "$HOSTTSV" | wc -l)
 host_bad=$(awk -F'\t' 'NR > 1 && $3 != "passed"' "$HOSTTSV" | wc -l)
@@ -456,6 +533,8 @@ hms=$(printf '%dh%02dm%02ds' $((secs / 3600)) $((secs % 3600 / 60)) $((secs % 60
 # busy: at least 10% of samples with 2 or more cores in use outside the container (light jobs excluded)
 # (scripts/ci_local/busy_report.awk; its self-test is scripts/ci_local/test_busy_report.sh)
 busy=$(awk -F'\t' -v nproc="$(nproc)" -f "$HERE/ci_local/busy_report.awk" "$OUT/host.tsv")
+# a failed freeze lets capped builds into the timing window: the run counts as busy (rule 12)
+[ "${freeze_failed:-no}" = yes ] && busy="yes: capped builds used CPU inside the timing window (freeze failed); otherwise $busy"
 
 rec="${CI_LOCAL_RECORD_DIR:-$REPO/notes/ci-runs}/$SHA.md"
 {
@@ -473,8 +552,10 @@ rec="${CI_LOCAL_RECORD_DIR:-$REPO/notes/ci-runs}/$SHA.md"
     echo "- Busy: $busy"
     echo "- CPU priority: $cpuprio"
     echo "- Light jobs (scripts/heavy_run.sh --light, rischlight.slice; not in Busy): $light_line"
+    echo "- Capped builds (scripts/build_run.sh, $TW_SLICE, frozen in the timing window; not in Busy): $build_line"
     echo "- Load wait (gate_merge.sh, before the gate): ${CI_LOCAL_LOAD_WAIT:-none (not started by gate_merge.sh)}"
     echo "- Host clone's Lean packages: ${host_pkgs:-not reached}"
+    echo "- Host self-tests: $host_phase; their CPU is host.tsv column host_tests_cores, not in Busy"
     echo "- routecheck: $([ "$rc_decision" = run ] && echo "runs" || echo "skipped (no relevant change)") ($rc_why)"
     echo "- mutation harness self-test: scope $ms_scope ($ms_why); $ms_seen"
     echo "- Lean lanes (Test files, kernel examples): $([ "$lean_decision" = run ] && echo "run" || echo "skipped (no relevant change)") ($lean_why); $lean_seen"
@@ -486,7 +567,7 @@ rec="${CI_LOCAL_RECORD_DIR:-$REPO/notes/ci-runs}/$SHA.md"
     echo "| # | Step | Status | Exit | Time (s) | Lane | Start (s) | End (s) |"
     echo "|---|------|--------|------|----------|------|-----------|---------|"
     awk -F'\t' 'NR > 1 { printf "| %s | %s | %s | %s | %s | host | | |\n", $1, $2, $3, $4, $5 }' "$HOSTTSV"
-    [ "$host_ok" = yes ] || echo "| | (container not started: a host self-test failed) | | | | | | |"
+    [ "$container_state" = ran ] || echo "| | (container $container_state) | | | | | | |"
     awk -F'\t' 'NR > 1 { printf "| %s | %s | %s | %s | %s | %s | %s | %s |\n", $1, $2, $3, $4, $5, $6, $7, $8 }' "$OUT/steps.tsv"
     echo
     echo "Stages (scripts/ci_local/run_steps.py): S1 checkout, source-only checks, build; S2 lanes L1-L5 concurrently (L5 after L1); S3 the timing-sensitive steps alone."

@@ -29,7 +29,8 @@ ci.yml's `Test files` step calls run_tests.py with
 `--jobs auto --no-kernel`. `--phase` (lead, 2026-11-11): `--phase parallel` passes with a failing
 timed file it does not run and fails on a failing file of its own; `--phase timed` likewise with a
 failing parallel file, and fails on a false guard or a timeout of its own; each logs only the
-files it ran.
+files it ran. `--timed-in-parallel` (T2, lead 2026-12-17): with `--only`, TIMED files run in the
+parallel phase under their own limits (a slow one still times out); refused without `--only`.
 """
 
 import os
@@ -173,6 +174,19 @@ def main():
            ["--timed", f"{bad}=60", "--phase", "timed"])
     expect("negative: --phase timed, timed file over its limit", [g1, slow], 1,
            [r"FAIL .*Slow\.lean \(timeout"], ["--timed", f"{slow}=2", "--phase", "timed"])
+    # --timed-in-parallel (T2, lead 2026-12-17; local CI's kernel examples): with --only, the TIMED
+    # files run in the parallel pool, each still under its own TIMED limit
+    expect("positive: --timed-in-parallel moves timed files to the parallel phase", [g1, g2], 0,
+           [r"parallel: 2 files \(2 with budgets\), 2 jobs", r"timed: 0 files sequential", r"tests fail=0"],
+           ["--timed", f"{g1}=60", f"{g2}=60", "--timed-in-parallel"])
+    expect("negative: --timed-in-parallel keeps a timed file's limit", [g1, slow], 1,
+           [r"FAIL .*Slow\.lean \(timeout", r"timed: 0 files sequential"],
+           ["--timed", f"{slow}=2", "--timed-in-parallel"])
+    r = subprocess.run([sys.executable, str(HERE / "run_tests.py"), "--timed-in-parallel", "--log",
+                        str(WORK / "log.tsv")], cwd=ROOT, capture_output=True, text=True, timeout=120,
+                       env={**os.environ, "CI_LOCAL_DIR": str(WORK / "lockdir")})
+    if r.returncode != 2 or "--timed-in-parallel needs --only" not in r.stderr:
+        fails.append(f"--timed-in-parallel without --only: exit {r.returncode}, expected 2\n{r.stderr[-500:]}")
 
     # the GitHub multiplier (lead, 2026-11-09)
     for env, want in [({}, 1), ({"GITHUB_ACTIONS": ""}, 1), ({"GITHUB_ACTIONS": "true"}, 4)]:
