@@ -6696,3 +6696,55 @@ extended). The 17 generic modules are imported, not copied.
   - The non-membership half needs the reduction machinery (`Place.val` under reduction, c-2), so it goes in c-3
     with P3, estimated at 150–300 lines.
 - Both halves become permanent tests in `Test/`.
+
+### 24.8 Checkpoint c-1 built (2026-12-17): factor 0.91
+
+**Branch** `adr65-c67c`, commits `680ef2e4` and `628ba9ac`. The modules are in `Risch/GC/C6/C5c/`, namespace
+`Risch.GC.C5c.OverK`.
+
+**Two corrections to §24.5's plan.**
+- **The checkpoints follow C5c's import order.** The import graph is not the grouping §24.5 assumed: `RedLat` imports
+  `RedA`, which imports `RedS10`. The checkpoints are now prefixes of the import order:
+
+  | checkpoint | ℚ modules | ℚ lines |
+  |---|---|---|
+  | c-1 | `ZqPID`, `Defs`, `LeftInv`, `RedInst`, `RedBasic`, `RedIntegral`, `RedLattice`, `RedIneq`, `RedInf`, `RedCompat`, `RedRank` | 2,174 |
+  | c-2 | `RedS5`, `RedS5c`, `RedS5d`, `RedS5thm`, `RedS6`, `RedS7`, `RedS8`, `RedS10`, `RedA`, `RedLat`, `RedHomK` | 2,055 |
+  | c-3 | `RedS9a`–`RedS9c`, `RedL5`, `RedL7`, `RedTors`, `RedL4C`–`RedL4C3`, `Torsion`; then P3 and the non-membership half of the §24.7 test | 1,906 |
+
+- **The headline does not need `NonWeier*`, `Branch*`, `Consts` or `Genus0` (1,175 lines).** These are C5c-5's L8 (the
+  Wronskian lemma). `Torsion` does not import them, and they are imported only by `Test/Adr65C5c5` and
+  `Test/Adr65CG`. So the port base for `torsion_iff_red_C_K` is **6,135 lines**, not 7,310. Whether C6-7e (base
+  points) needs L8 over `K` is C6-7e's question.
+
+**c-1 as built: 1,979 lines against 2,174, a factor of 0.91.**
+
+| module | lines | notes |
+|---|---|---|
+| `SDVR` | 175 | **new** (replaces `ZqPID`, 62 lines): `S = σ⁻¹ℤ_p` is a DVR (`ofHasUnitMulPowIrreducibleFactorization`, uniformizer `p`); `IsFractionRing S K`; `σS` onto, with kernel `p·S`; `ringHom_ZS_eq` (every ring map out of `S` into characteristic `p` factors through `σS`, shown by `x = n + p·y` without the DVR) |
+| `Defs` | 86 | the signed definitions, **text-identical** to the frozen draft (`6a62c70c…`), checked |
+| `LeftInv`, `RedInst`, `RedBasic`, `RedIntegral` | 366 | the generic sections stay in C5c's files; `RedIntegral` is written over any `RedData`, plus `redCK R = redCG (RedData.ofPrime R hR)` |
+| `RedLattice` | 455 | `redK R := resKbar R`, which depends on `R` only, so `LamK`'s 170 call sites are unchanged; `resKbar_eq` gives the `rPoly` form; the `Div` section is new (`p`-divisibility through `σS`, `pᵏ·r ∈ S` through the valuation) |
+| `RedIneq`, `RedInf` | 697 | **`exists_unit_content`** replaces ℤ's content/primitive part: scale by `p^(−v)` at the coefficient of largest `‖σ ·‖`. `redIdeal_ne_bot` and `exists_primitive_mem` use it, so no Gauss lemma over `S` is needed |
+| `RedCompat`, `RedRank` | 200 | S3 (`exists_indep_reduction`) rewritten to clear denominators by `pᴺ` and lift residues through `σS` |
+
+**The §24.7 adversarial test, membership half** (`Test/Adr65C67c.lean`).
+- **The setting.** `K₂ = ℚ(√2)`, `Cc: y² = x² + 2`, any degree-one prime `R` with `R.Realizes σ`, and any finite place
+  `v` over `x = √2`.
+- **What it proves.**
+  - The vector `(x − √2, 0)` is `IntK`. That `√2` is `R`-integral is proved, not computed: `‖σ √2‖² = ‖2‖ ≤ 1`.
+  - The vector vanishes at `v`, and its reduction is `x − ξ` with `ξ = R.res √2` (`adv_mem`).
+  - So `x − ξ ∈ redIdealK` (`adv_mem_ideal`).
+- **Negative control.** `~/scratch/adr65/c67c/negctl/NegCtl.lean` restates C5c-D4's `ℤ[x]`-lattice over `K₂` and
+  applies it to the test's vector. It fails to elaborate: "argument `cAdv` has type `Fin Cc.n → K₂[X]` but is
+  expected to have type `Fin Cc.n → ℤ[X]`".
+
+**Checks.**
+- All 11 modules build.
+- No `sorry`.
+- `check_imports` passes.
+- `#print axioms` gives only `propext`, `Classical.choice` and `Quot.sound` for `isDiscreteValuationRing_ZS`,
+  `ringHom_ZS_eq`, `exists_indep_reduction`, `redIdeal_ne_bot`, `redIdealInf_ne_bot`, `div_le_redDiv_aff` and
+  `div_le_redDiv_inf`.
+
+**Tooling.** `~/scratch/adr65/c67c/portC.py`, `patchesC.py` and `checkmarks.py`.
