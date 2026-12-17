@@ -833,6 +833,7 @@ import Risch.GC.C5c.NonWeierT
 import Risch.GC.C5c.NonWeierW
 import Risch.GC.C5c.NonWeierC
 import Risch.GC.C5c.Genus0
+import Risch.GC.C6.Search
 import Risch.GC.R2Prod
 import Risch.GC.R2Decide
 import Risch.GC.R2Refuse
