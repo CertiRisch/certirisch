@@ -1387,6 +1387,8 @@ import Risch.Analytic.FloorForm
 import Risch.Analytic.Improper
 import Risch.Analytic.LogForm
 import Risch.Analytic.HypAlong
+import Risch.Analytic.G0Pin
+import Risch.Analytic.G0Cross
 import Risch.Analytic.TrigRouted
 import Risch.Analytic.TrigRoutedX
 import Risch.Analytic.RiobooCheck
