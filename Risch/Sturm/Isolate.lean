@@ -300,4 +300,82 @@ theorem bisectF_spec {p : QP} (hp : p ≠ 0) :
         simpa [hm] using this
       · cases h
 
+/-! ## Enough fuel -/
+
+/-- Distinct real roots are at least `δ > 0` apart. -/
+theorem exists_root_sep {P : ℝ[X]} (hP : P ≠ 0) :
+    ∃ δ > 0, ∀ x y, P.eval x = 0 → P.eval y = 0 → x ≠ y → δ ≤ |x - y| := by
+  set S := P.roots.toFinset
+  by_cases hne : (S.offDiag).Nonempty
+  · set D := S.offDiag.image fun q => |q.1 - q.2|
+    have hD : D.Nonempty := hne.image _
+    refine ⟨D.min' hD, ?_, fun x y hx hy hxy => D.min'_le _ ?_⟩
+    · obtain ⟨q, hq, hqe⟩ := Finset.mem_image.1 (D.min'_mem hD)
+      rw [← hqe]
+      exact abs_pos.2 (sub_ne_zero.2 (Finset.mem_offDiag.1 hq).2.2)
+    · exact Finset.mem_image.2 ⟨(x, y), Finset.mem_offDiag.2 ⟨(mem_roots_toFinset_iff hP x).2 hx,
+        (mem_roots_toFinset_iff hP y).2 hy, hxy⟩, rfl⟩
+  · refine ⟨1, one_pos, fun x y hx hy hxy => absurd ⟨(x, y), ?_⟩ hne⟩
+    exact Finset.mem_offDiag.2 ⟨(mem_roots_toFinset_iff hP x).2 hx, (mem_roots_toFinset_iff hP y).2 hy, hxy⟩
+
+/-- On an interval shorter than the root separation, the bisection stops at once. -/
+theorem bisectF_isSome_of_short {p : QP} (hp : p ≠ 0) {δ : ℝ}
+    (hδ : ∀ x y, (toR p).eval x = 0 → (toR p).eval y = 0 → x ≠ y → δ ≤ |x - y|) :
+    ∀ n (l u : ℚ), l < u → ((u : ℝ) - l) < δ * 2 ^ n → (bisectF (sqfr p) n l u).isSome := by
+  have hP : toR p ≠ 0 := (toR_eq_zero_iff p).not.2 hp
+  intro n
+  induction n with
+  | zero =>
+    intro l u hlu hw
+    rw [pow_zero, mul_one] at hw
+    -- at most one root inside, and none at an end if there is one inside
+    have hk := cntC_sqfr hp hlu
+    unfold bisectF
+    dsimp only
+    by_cases h0 : cntC (sqfr p) l u = 0
+    · simp [h0]
+    · have hpos : 0 < nroots (toR p) l u := by
+        rw [hk] at h0; exact Nat.pos_of_ne_zero (by exact_mod_cast h0)
+      obtain ⟨x, hx⟩ := Finset.card_pos.1 hpos
+      rw [Finset.mem_filter, mem_roots_toFinset_iff hP] at hx
+      have hone : nroots (toR p) l u = 1 := by
+        refine le_antisymm (Finset.card_le_one.2 fun a ha b hb => ?_) hpos
+        rw [Finset.mem_filter, mem_roots_toFinset_iff hP] at ha hb
+        by_contra hab
+        have := hδ a b ha.1 hb.1 hab
+        have : |a - b| < δ := by
+          rw [abs_lt]; constructor <;> linarith [ha.2.1, ha.2.2, hb.2.1, hb.2.2]
+        linarith
+      have hl : (sqfr p).eval l ≠ 0 := fun h => by
+        have h1 := hδ x l hx.1 ((eval_sqfr_rat_eq_zero_iff hp l).1 h) (ne_of_gt hx.2.1)
+        have h2 : |x - l| < δ := by rw [abs_lt]; constructor <;> linarith [hx.2.1, hx.2.2]
+        linarith
+      have hu : (sqfr p).eval u ≠ 0 := fun h => by
+        have h1 := hδ x u hx.1 ((eval_sqfr_rat_eq_zero_iff hp u).1 h) (ne_of_lt hx.2.2)
+        have h2 : |x - u| < δ := by rw [abs_lt]; constructor <;> linarith [hx.2.1, hx.2.2]
+        linarith
+      have hk1 : cntC (sqfr p) l u = 1 := by rw [hk, hone]; rfl
+      simp [h0, hk1, hl, hu]
+  | succ n ih =>
+    intro l u hlu hw
+    have hlm : l < (l + u) / 2 := by linarith
+    have hmu : (l + u) / 2 < u := by linarith
+    have hw1 : (((l + u) / 2 : ℚ) : ℝ) - l < δ * 2 ^ n := by push_cast; rw [pow_succ] at hw; linarith
+    have hw2 : (u : ℝ) - ((l + u) / 2 : ℚ) < δ * 2 ^ n := by push_cast; rw [pow_succ] at hw; linarith
+    obtain ⟨A, hA⟩ := Option.isSome_iff_exists.1 (ih l _ hlm hw1)
+    obtain ⟨B, hB⟩ := Option.isSome_iff_exists.1 (ih _ u hmu hw2)
+    unfold bisectF
+    dsimp only
+    split_ifs <;> simp [hA, hB]
+
+/-- **Fuel exists.** -/
+theorem exists_fuel {p : QP} (hp : p ≠ 0) {a b : ℚ} (hab : a < b) :
+    ∃ n, (bisectF (sqfr p) n a b).isSome := by
+  have hP : toR p ≠ 0 := (toR_eq_zero_iff p).not.2 hp
+  obtain ⟨δ, hδ0, hδ⟩ := exists_root_sep hP
+  obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (((b : ℝ) - a) / δ) (by norm_num : (1 : ℝ) < 2)
+  refine ⟨n, bisectF_isSome_of_short hp hδ n a b hab ?_⟩
+  rw [div_lt_iff₀ hδ0] at hn
+  linarith
+
 end Risch.Sturm
