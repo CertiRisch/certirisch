@@ -44,11 +44,12 @@ def r (s : String) : Outcome := run s
 -- a sum over complex roots, with its line; not re-checked, and the note says so (UT-1, A1)
 #guard (r "1/(x^2+1)").verdict = "integral"
 #guard (r "1/(x^2+1)").display = some "arctan(x)"   -- a complex pair written out (the lead, 2026-12-16)
-#guard !(r "1/(x^2+1)").checked
-#guard (r "1/(x^2+1)").notes.contains Explain.provedCompact
-#guard !((r "1/(x^2+1)").notes.contains Explain.provedShort)
+-- (1/(x^2+1) is now certified whole-line, U3; an integrand with a pole keeps the rewriting wording)
+#guard !(r "1/(x^3+1)").checked
+#guard (r "1/(x^3+1)").notes.contains Explain.provedCompact
+#guard !((r "1/(x^3+1)").notes.contains Explain.provedShort)
 -- real roots written out (UT-1, B): √2 explicit, log|…|, factored over ℚ
-#guard (r "1/(x^2-2)").display = some "(1/4)*sqrt(2)*log|(x - sqrt(2))/(x + sqrt(2))|"
+#guard (r "1/(x^2-2)").display = some "(sqrt(2)/4)*log|(x - sqrt(2))/(x + sqrt(2))|"
 #guard (((r "1/(x^5+x+1)").display.getD "").splitOn "Σ_{161*α^3").length == 2   -- the cubic stays as Σ, integer coefficients
 #guard (r "1/(x^5+x+1)").notes.contains (Explain.rootSumLine 3 1 "161α³ − 23α² − 12α − 1")
 -- refusals in plain words

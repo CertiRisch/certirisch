@@ -1,3 +1,5 @@
+import Tool.Sixel
+
 /-!
 # ADR 0070 U2r: the REPL banner (untrusted)
 
@@ -17,8 +19,9 @@ only, with no terminal query:
 The text block (version line, coverage summary, tutorial line) goes to the right of the picture, wrapped, when the
 terminal is at least 70 columns wide (the lead, 2026-12-16).
 
-Inside tmux (`TMUX` set) the image protocols are not used (tmux does not pass them through by default); the
-half-block picture is, with 24-bit colour.
+Inside tmux (`TMUX` set) the choice follows `tmux display -p '#{client_termfeatures}'`: sixel if it lists `sixel`,
+colour blocks if it lists `RGB`, else the emoji banner. If tmux gives no answer (an old tmux, an empty list), colour blocks with `COLORTERM=truecolor`,
+else the emoji banner. Kitty and iTerm2 images are not used inside tmux (it does not pass them through by default).
 -/
 
 namespace Risch.Tool.Banner
@@ -26,6 +29,18 @@ namespace Risch.Tool.Banner
 def halfblockRaw : String := include_str "assets/banner-halfblock.txt"
 def pngRaw : String := include_str "assets/banner-png.b64"
 def sixelRaw : String := include_str "assets/banner.sixel"
+/-- The full logo, for image-protocol terminals with `CERTIRISCH_BANNER=full` (an experiment; the lead, 2026-12-16:
+the avatar stays the default until the lead picks). -/
+def logoPngRaw : String := include_str "assets/banner-logo-png.b64"
+def logoSixelRaw : String := include_str "assets/banner-logo.sixel"
+
+/-- Palette images for sixel at draw time (`Tool/Sixel.lean`): scaled to exactly 12 rows of the terminal's cell
+height (the lead, 2026-12-16). -/
+def avatarPimgRaw : String := include_str "assets/banner-avatar.pimg"
+def logoPimgRaw : String := include_str "assets/banner-logo.pimg"
+
+/-- The sixel image's height in pixels for a cell height: exactly `artRows` rows, within 96–1440 px. -/
+def sixelPxFor (cellH : Nat) : Nat := max 96 (min 1440 (12 * cellH))
 
 /-- An asset's header line (`certirisch-banner avatar-sha256=…`), and its body. -/
 def headerOf (s : String) : String := (s.splitOn "\n").headD ""
@@ -38,7 +53,12 @@ inductive Kind where
 def detect (get : String → Option String) (unicode : Bool) : Kind :=
   let is (k v : String) := get k == some v
   let set (k : String) := (get k).isSome && get k != some ""
+  -- inside tmux: what tmux says the client supports (`#{client_termfeatures}`, comma-separated; the lead,
+  -- 2026-12-16): sixel if listed (tmux ≥ 3.4 built with it), else colour blocks with RGB, else the emoji banner
+  let feats : List String := ((get "CERTIRISCH_TMUX_FEATURES").getD "").splitOn "," |>.map (·.trimAscii.toString)
   if !unicode || set "NO_COLOR" || is "TERM" "dumb" then .none
+  else if set "TMUX" && set "CERTIRISCH_TMUX_FEATURES" then
+    if feats.contains "sixel" then .sixel else if feats.contains "RGB" then .halfblock else .none
   else if !set "TMUX" && (is "TERM" "xterm-kitty" || set "KITTY_WINDOW_ID") then .kitty
   else if !set "TMUX" && (is "TERM_PROGRAM" "iTerm.app" || is "TERM_PROGRAM" "WezTerm") then .iterm
   else if !set "TMUX" && (is "TERM" "foot" || is "TERM" "foot-extra" || is "TERM" "mlterm" ||
@@ -56,9 +76,11 @@ The art is 26 columns by 13 rows. With at least `sideMin` columns the text block
 tutorial line) is written to the picture's right, wrapped to the remaining width; narrower terminals stack the text
 under an inline image, or use the emoji banner instead of the colour blocks. -/
 
-def artCols : Nat := 26
-def artRows : Nat := 13
+def artCols : Nat := 24
+def artRows : Nat := 12
 def sideMin : Nat := 70
+/-- Banner lines stay under this width, however wide the terminal (the lead, 2026-12-16). -/
+def maxWidth : Nat := 82
 
 /-- Word-wrap one line to `w` columns (one column per character), continuation lines indented by `ind`. -/
 partial def wrap (w : Nat) (ind : Nat := 4) (line : String) : List String :=
@@ -83,15 +105,23 @@ partial def wrap (w : Nat) (ind : Nat := 4) (line : String) : List String :=
 /-- The text block, wrapped to `w` columns. -/
 def textBlock (w : Nat) (lines : List String) : List String := lines.flatMap (wrap w)
 
-/-- Rows of art and text side by side: the text starts on row `top` (centred), `gap` columns after the art. -/
-def sideBySide (art : List String) (artW : Nat) (text : List String) : String :=
+/-- The left margin before the picture and the gap between picture and text (the lead, 2026-12-16: 2 and about the
+same). -/
+def margin : Nat := 2
+def gap : Nat := 2
+
+def spaces (n : Nat) : String := String.ofList (List.replicate n ' ')
+
+/-- Art rows and text rows side by side: the text single-spaced and centred vertically beside the art, after a
+left margin `lm` and the gap. -/
+def sideBySide (art : List String) (artW : Nat) (text : List String) (lm : Nat := 0) : String :=
   let n := max art.length text.length
   let top := if text.length < art.length then (art.length - text.length) / 2 else 0
-  let blank := String.ofList (List.replicate artW ' ')
+  let blank := spaces artW
   String.join ((List.range n).map fun i =>
-    let a := art.getD i blank
+    let a := spaces lm ++ art.getD i blank
     let t := if top ≤ i then text.getD (i - top) "" else ""
-    (if t = "" then a else a ++ "  " ++ t) ++ "\n")
+    (if t = "" then a else a ++ spaces gap ++ t) ++ "\n")
 
 /-- kitty's graphics protocol: the PNG in 4096-byte chunks, shown `c` columns by `r` rows; `move = false` keeps the
 cursor where it was (`C=1`). -/
@@ -109,12 +139,16 @@ def iterm (b64 : String) (c : Nat := artCols) (r : Nat := artRows) : String :=
 
 /-- Text to the right of an image already drawn at the cursor's row (the cursor back at the image's top-left):
 each text row moved right past the image, then the cursor below the image. -/
-def besideImage (text : List String) : String :=
-  let n := max artRows text.length
-  let top := if text.length < artRows then (artRows - text.length) / 2 else 0
-  String.join ((List.range n).map fun i =>
+def besideImage (text : List String) (rows : Nat := artRows) (cols : Nat := artCols) : String :=
+  let n := max rows text.length
+  let top := if text.length < rows then (rows - text.length) / 2 else 0
+  -- from the first column of the image's top row: the text single-spaced, centred, after margin + image + gap
+  "\r" ++ String.join ((List.range n).map fun i =>
     let t := if top ≤ i then text.getD (i - top) "" else ""
-    (if t = "" then "" else s!"\x1b[{artCols + 2}C{t}") ++ "\n")
+    (if t = "" then "" else s!"\x1b[{margin + cols + gap}C{t}") ++ "\n")
+
+/-- The stored sixel image's size in pixels (`scripts/make_banner.py`'s `SIXEL_PX`). -/
+def sixelPx : Nat := 160
 
 /-! ## The emoji banner (the lead, 2026-12-16): the compact banner -/
 
@@ -157,38 +191,83 @@ def shape (get : String → Option String) (unicode : Bool) (cols : Nat) : Shape
   | .halfblock => if cols ≥ sideMin then .blocks else if emojiOK get unicode then .emoji else .plain
   | .none => if emojiOK get unicode then .emoji else .plain
 
-/-- **The banner and the start text**, for a terminal `cols` wide. `text` is the version line, the coverage
-summary and the tutorial line. -/
-def startText (get : String → Option String) (unicode : Bool) (cols : Nat) (text0 : List String) : String :=
-  let plainText := String.join (text0.map (· ++ "\n"))
-  -- beside a picture, the version line's own leading `∫ ` would repeat it
-  let text := text0.map fun l => if l.startsWith "∫ " then (l.drop 2).toString else l
+/-- A line's width in columns (an emoji is two). -/
+def colWidth (s : String) : Nat := s.toList.foldl (fun n c => n + if c.val ≥ 0x1F000 then 2 else 1) 0
+
+/-- **The banner and the start text**, for a terminal `cols` wide. `text` is the banner's lines. -/
+def startText (get : String → Option String) (unicode : Bool) (cols : Nat) (text : List String)
+    (cell : Option (Nat × Nat) := none) (fullDefault : Bool := false) : String :=
+  -- the full logo for inline images on the first launch (`fullDefault`) and with CERTIRISCH_BANNER=full; the avatar
+  -- otherwise and with CERTIRISCH_BANNER=avatar (the colour blocks always use the avatar; the lead, 2026-12-16)
+  let full := match get "CERTIRISCH_BANNER" with
+    | some "full" => true
+    | some "avatar" => false
+    | _ => fullDefault
+  let pngRaw := if full then logoPngRaw else pngRaw
+  let plainText := String.join (text.map (· ++ "\n"))
+  -- banner lines are never wrapped (the lead, 2026-12-16): a picture goes beside them only if margin + picture + gap
+  -- + the longest line fits the terminal's actual width; images shrink (12 rows down to 6) to fit, else the banner
+  -- stacks
+  let longest := text.foldl (fun m l => max m (colWidth l)) 0
+  let fits (picCols : Nat) : Bool := margin + picCols + gap + longest ≤ cols
+  let stackedImage (k : Kind) : String :=
+    (match k with
+      | .kitty => kitty (bodyOf pngRaw).trimAscii.toString ++ "\n"
+      | .iterm => iterm (bodyOf pngRaw).trimAscii.toString ++ "\n"
+      | _ => (bodyOf (if full then logoSixelRaw else sixelRaw)).trimAscii.toString ++ "\n") ++ plainText
   match shape get unicode cols with
   | .plain => plainText
-  | .emoji =>
-    let tw := if cols > emojiW + 2 then cols - emojiW - 2 else 40
-    sideBySide (emojiArt (donkeyOK get)) emojiW (textBlock tw text)
+  | .emoji => if fits emojiW then sideBySide (emojiArt (donkeyOK get)) emojiW text else plainText
   | .blocks =>
     let art := ((bodyOf halfblockRaw).splitOn "\n").filter (· ≠ "")
-    sideBySide art artCols (textBlock (cols - artCols - 3) text)
+    if fits artCols then sideBySide art artCols text margin
+    else if fits emojiW && emojiOK get unicode then sideBySide (emojiArt (donkeyOK get)) emojiW text
+    else plainText
   | .image k =>
     let b64 := (bodyOf pngRaw).trimAscii.toString
-    if cols < sideMin || k == .sixel then
-      (match k with
-        | .kitty => kitty b64 ++ "\n"
-        | .iterm => iterm b64 ++ "\n"
-        | _ => (bodyOf sixelRaw).trimAscii.toString ++ "\n") ++ plainText
-    else
-      let tb := textBlock (cols - artCols - 3) text
-      -- room for the image below the cursor (the terminal scrolls if needed), then back to its top row
-      let reserve := String.join (List.replicate artRows "\n") ++ s!"\x1b[{artRows}A"
-      match k with
-      | .kitty =>
-        -- drawn without moving the cursor (C=1), then the text rows to its right
-        reserve ++ kitty b64 (move := false) ++ besideImage tb
-      | _ =>
-        -- iTerm2 moves the cursor below the image: back up, then the text rows
-        reserve ++ iterm b64 ++ s!"\r\x1b[{artRows}A" ++ besideImage tb
+    let rowsTry := (List.range 7).map (12 - ·)   -- 12, 11, …, 6
+    match k with
+    | .sixel =>
+      -- the image's cells come from the terminal's cell size; without it, stack
+      match cell with
+      | none => stackedImage k
+      | some (h, w) =>
+        let pick := rowsTry.find? fun r => fits ((max 96 (min 1440 (r * h)) + w - 1) / w)
+        match pick, Sixel.parse (bodyOf (if full then logoPimgRaw else avatarPimgRaw)) with
+        | some r, some img =>
+          let px := max 96 (min 1440 (r * h))
+          let rr := (px + h - 1) / h
+          let c := (px + w - 1) / w
+          let reserveS := String.join (List.replicate rr "\n") ++ s!"\x1b[{rr}A"
+          -- save the cursor at the image's top-left, draw, come back, then write the text rows to its right
+          reserveS ++ "\x1b7" ++ s!"\x1b[{margin}C" ++ Sixel.encode img px ++ "\x1b8" ++ besideImage text rr c
+        | _, _ => stackedImage k
+    | _ =>
+      -- kitty and iTerm2 scale the image to `2r × r` cells themselves
+      match rowsTry.find? fun r => fits (2 * r) with
+      | some r =>
+        let c := 2 * r
+        let reserve := String.join (List.replicate r "\n") ++ s!"\x1b[{r}A"
+        if k == .kitty then
+          -- drawn without moving the cursor (C=1), then the text rows to its right
+          reserve ++ s!"\x1b[{margin}C" ++ kitty b64 c r (move := false) ++ besideImage text r c
+        else
+          -- iTerm2 moves the cursor below the image: back up, then the text rows
+          reserve ++ s!"\x1b[{margin}C" ++ iterm b64 c r ++ s!"\r\x1b[{r}A" ++ besideImage text r c
+      | none => stackedImage k
+
+/-- The full logo alone, as an inline image (for `:about`; the lead, 2026-12-16): sized by the cell height for sixel,
+in cells for kitty and iTerm2; empty on terminals without an image protocol. -/
+def logoPicture (get : String → Option String) (unicode : Bool) (cell : Option (Nat × Nat)) : String :=
+  match detect get unicode with
+  | .kitty => s!"\x1b[{margin}C" ++ kitty (bodyOf logoPngRaw).trimAscii.toString ++ "\n"
+  | .iterm => s!"\x1b[{margin}C" ++ iterm (bodyOf logoPngRaw).trimAscii.toString ++ "\n"
+  | .sixel =>
+    let six := match cell, Sixel.parse (bodyOf logoPimgRaw) with
+      | some (h, _), some img => Sixel.encode img (sixelPxFor h)
+      | _, _ => (bodyOf logoSixelRaw).trimAscii.toString
+    s!"\x1b[{margin}C" ++ six ++ "\n"
+  | _ => ""
 
 /-- The banner's picture alone (for tests and `--banner` previews). -/
 def picture : Kind → String
