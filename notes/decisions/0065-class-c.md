@@ -7473,3 +7473,32 @@ statements.
 
 **Harness negative control.** `ProbesNeg.lean` flips two guards: probe 10's value becomes `1/9`, and probe 3 is
 asserted instead of negated. Both errors are reported (2 errors).
+
+### 26.8 The lead's question: is `checkIrrZ` complete? (2026-12-17)
+
+**The question.** `checkFlat_flattenNF` needs `checkIrrZ` to be complete, not sufficient-only. For example,
+`ℚ(√2)(√3)` flattens to `M = x⁴ − 10x² + 1`, which is irreducible over ℚ but reducible mod every prime.
+
+**Answer: it is complete.** `checkIrrZ` (ADR 0033 D6, `Risch/NumField/Defs.lean`) checks a `ZCert`:
+- a scale `D` making `m` integral;
+- factorization patterns mod primes, with Berlekamp/Rabin witnesses (`checkModFac`);
+- the degrees `allowed` by every pattern;
+- if any are allowed, `checkLift`: multi-factor Hensel lifts to `p^k` above Mignotte's bound
+  (`4c²‖f‖² < N²`), then Zassenhaus recombination over **every** subset of the lifts with an allowed degree
+  `≤ n/2` (`sublists.all`: no candidate divides `f`).
+
+So it never relies on irreducibility mod a prime. Its completeness is `Risch.AlgC.zcertOf_complete`
+(`Risch/Fac/ZCertComplete.lean`, ADR 0052 F-S4): every monic irreducible `m ∈ ℚ[z]` gets a passing certificate from
+`zcertOf`. Its soundness is `Risch.NumField.irreducible_of_checkIrrZ`. `#print axioms` gives `propext`,
+`Classical.choice` and `Quot.sound` for both.
+
+**Probe 11** (added; draft v2). `P2 = ℚ(√2)` and `q = z² − 3`.
+- The producer's witness passes `checkFlat`.
+- `M = x⁴ − 10x² + 1` exactly.
+- `checkIrrZ M (zcertOf M)` holds.
+- The certificate has at least two lifted factors, so `M` splits mod the chosen prime and irreducibility is shown
+  by recombination.
+- Negative control `ProbesNeg2.lean`: `M`'s constant term changed to `2`, and `≥ 5` lifts. Both are caught (2 errors).
+
+**Draft v2.** The files are in `~/scratch/adr65/c6a/d12/frozen-v2/`. `Draft.lean` is unchanged (`64b5cfcf7106…`).
+`Probes.lean` is `8db5be610260…`, with 27 `#guard`s, all passing.
