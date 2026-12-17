@@ -1790,3 +1790,109 @@ Plus the tutorial's and `--help`'s LaTeX section. The launch total grows by the 
 If tmux gives no answer (an old tmux, or an empty list, as for a detached session), the earlier rule applies: colour
 blocks with `COLORTERM=truecolor`, else the emoji banner. `CERTIRISCH_DEBUG=banner` prints the answer.
 
+
+## 24. Post-launch stage U12: end-to-end verification of printed answers (the lead, 2026-12-17; plan only)
+
+**The lead's item.**
+1. Every display rewrite rule becomes a pinned, proved lemma, with its domain conditions. The tool applies only proved
+   rules, so "Proved in Lean" can cover the printed form itself.
+2. A parse–print round-trip check on every answer and every echoed input.
+
+**Today.** The library proves a form of the answer (the certificate's `v + Σ cᵢ·log uᵢ + root sums`, a Rioboo `H`, a
+trig `t`-form with `trig_floor`), and the tool prints a rewrite of it. Two things bridge them:
+- the closure check (`integrateC`, which re-certifies the printed text for exp/log answers);
+- DispCheck (numerical, for trig and polish).
+
+"Proved in Lean in the form shown by --details" (U4b) marks the gap where it exists.
+
+### 24.1 The rewrite rules that would need lemmas
+
+Grouped by module. "Proved" means the printed form is already the proved one.
+
+| # | Module | Rule | Domain conditions | Status |
+|---|---|---|---|---|
+| A1 | `Syntax.pr` | `exp(q·log a)` → `a^q`, `√a`, `a^(p/q)`; `exp(b·log a)` → `a^b` | `a > 0` (real), principal branch | rewrite |
+| A2 | `Syntax.pr` | `exp(1)` → `e` | — | notation |
+| A3 | `Syntax.pr` | `log u` → `log|u|` (`printReal`) | per interval, constant | proved (`realForm_cross_unconditional`, ADR 0050) |
+| A4 | `Syntax.pr` | sign and order normalization: `a + (−b)` → `a − b`, `(−q)·a` → `−q·a`, `(1/u)·a` → `a/u`, flattened sums, factor `1` dropped, `q·√d` as `√2/8`, `1/√3`, `13/(7√7)` | — (ring identities) | rewrite |
+| A5 | `Display` | Unicode and ASCII (`x²`, `·`, `−`, `√`; back) | — | notation (round trip) |
+| B1 | `Answer.toExpr` | a tower element written back in `x`, each generator by its step | the tower's realization | rewrite (the closure check re-certifies it) |
+| C1 | `RootSums.expand` | linear factor: `α·log|S(α)|` | per interval | rewrite |
+| C2 | `RootSums.expand` | real quadratic pair: `p·log|P² − dQ²| + q√d·log|(P + √dQ)/(P − √dQ)|` | `P ± √dQ ≠ 0` | rewrite |
+| C3 | `RootSums.expand` | complex pair, constant `Q = c`: `p·log(P² + eQ²) + 2q√e·sign(c)·arctan(P/(√e|c|))`, up to a constant; argument scaled to integer coefficients | continuity (`Q` constant) | rewrite |
+| D1 | `Rioboo` | rendering an accepted certificate: conjugate logs merged into `a·log(A² + dB²)`; arctans of opposite arguments merged; arctan's oddness used to make the lead coefficient positive | — | the certificate is proved (`integrateExpr_lineQ`); the merging is a rewrite |
+| E1 | `QuarticSplit` | Ferrari split over `ℚ(√d)`, LogToAtan pairs | — | rewrite (waits for the biquadratic certificate) |
+| F1 | `Hyperbolic` | `N(E)/E^k`, `E = e^u` → `Σ (a_m ± b_m)·cosh/sinh(m·u)` | — | rewrite (the closure check re-certifies it) |
+| G1 | `Run.trigOutcome` | `t` → `tan(qx/2)` | `cos(qx/2) ≠ 0` | substitution (the route's reading) |
+| G2 | `TrigBack` | `N(t)/(c(1 + t²)^k)` → `Σ A_r cos(r qx) + B_r sin(r qx)` (constant dropped) | — | rewrite |
+| G3 | `Run` (U4c) | `c·arctan(tan θ)` → `c·θ − c·π·⌊θ/π + 1/2⌋`; the floor dropped where no jump results | per interval | rewrite (an exact identity) |
+| G4 | `Run` | `P·⌊(qx + π)/(2π)⌋` | — | proved (`trig_floor`, A6d-1b; `trig_floor_checked`) |
+| G5 | `TrigSinCos.logPoly` | `log|p(t)| = log|P(s, c)| − d·log|c|`; odd `d` squared and halved; `log|c|` → `½·log(1 + cos qx)`; `log|tan y| + log|cos y|` → `log|sin qx|`; `log|tan y|` split | `s, c` not both zero | rewrite |
+| G6 | `TrigSinCos.rewrite` (U4c) | `c·log|t + 1| − c·log|t − 1|` → `c·log|sec qx + tan qx|` | `cos qx ≠ 0` | rewrite |
+| G7 | `TrigSinCos.ratParts` | conjugate multiplication; `A·cos qx` denominators → `tan`/`sec`; `k(1 ± cos 2qx)` → `tan²`, `cot²`, `sec`, `tan·sec`, `cot·csc`, `csc`; a general quotient | `cos qx ≠ 0` or `sin qx ≠ 0` | rewrite (8 cases) |
+| G8 | `TrigSinCos.fint`, `alwaysPos` | a log's argument scaled to coprime integers (the constant joins C); bars dropped when the argument is positive | positivity | rewrite |
+| H1 | throughout | constants dropped into `C` | per interval | the claim's form ("up to a constant on each interval") |
+| K1 | `Syntax.printFamiliar` | the echo ("Read as") of the parsed input | — | notation (round trip) |
+
+That is about **45–55 lemmas**, counting G7's cases and G5's parts separately. Two kinds stay outside U12:
+- the conditions text (`Conditions`, Sturm decimals), which describes where an answer holds rather than rewriting it;
+- the special-function notes, which are names, not formulas.
+
+### 24.2 Design sketch (for scoping; definitions need sign-off at the time)
+
+- **A real semantics for the display language** (new definitions, sign-off):
+  - `DExpr` is `Expr` plus `abs`, `arctan`, `sin`, `cos`, `tan`, `sec`, `csc`, `cot`, `⌊…⌋`, `√` and rational powers;
+  - `DExpr.eval : DExpr → ℝ → Option ℝ` (`none` off the domain), with the parser's reading of printed text into
+    `DExpr`.
+- **Rewrites carry a trace** (rule 9c). The tool emits, beside the printed text, the list of rule applications.
+- **A computable checker** replays the trace: each step names a lemma and its instance, and the checker recomputes
+  the side conditions.
+- **Its soundness theorem:**
+  - from the proved form's reading (the route's theorem);
+  - to "the printed `DExpr` is an antiderivative on each interval where its conditions hold" (or on the whole line,
+    when G4's form is kept);
+  - with constants per interval (H1).
+- **The tool applies only rules with a lemma.** A rewrite outside the list keeps the proved form under `--details`
+  and the current status line.
+- **"Proved in Lean" covers the printed form** when the trace checks and the proved form is proved. For trig answers
+  on intervals, that also needs the analytic session's interval certificates (§14.3, decision 3): the rules transport
+  a proof, they don't create one.
+
+### 24.3 The round trip (item 2)
+
+- **A runtime check**, run on every answer and every echo:
+  - `parse(print(e))` equals `e` structurally for the exact form (`--details`, JSON);
+  - for the display, it equals `e` after A4's normalization;
+  - the Unicode display, taken back through `asciiText`, parses to the same tree.
+- **A failure** prints the exact form and an internal-check line; it never shows an unchecked display.
+- **Tests:**
+  - the corpus and the tutorial inputs;
+  - negative controls: a printer mutated to drop parentheses (`a − (b − c)` → `a − b − c`), or to fold `-(2)` into
+    `-2`, is caught.
+- **Optional, later:** a proved round-trip theorem for the printer and parser (`parse ∘ print = id` on the exact
+  form).
+
+### 24.4 Size
+
+| Piece | Lean lines |
+|---|---|
+| `DExpr` and its evaluation, the parser's reading into it | 300–500 |
+| Trace format, checker, soundness theorem | 600–1,000 |
+| The lemmas of §24.1 (45–55; G2's general Fourier lemma and G5/G7's homogenization lemmas are the largest) | 1,500–3,000 |
+| Tool integration (traces, statuses), pins, tests, mutation table | 400–700 |
+| Round-trip runtime check (item 2), with controls | 150–300 |
+| **Total** | **≈ 3,000–5,500** |
+| Optional: proved parser–printer round trip | +800–1,500 |
+
+### 24.5 Where it slots
+
+- **Item 2, the round-trip runtime check (150–300 lines), at launch, right after U5.** U5 adds a printer over
+  `ℚ(params)`, the largest new printing surface, and the check would catch its slips. It has no dependencies and
+  doesn't change any status line.
+- **Item 1, the proved rewrite rules, post-launch: U12, after U9 and the release.**
+  - It needs the real semantics layer (new definitions to sign off). It overlaps the analytic session's readings
+    (ADRs 0066–0069), so it should follow their interval certificates.
+  - It is larger than any launch stage (U5 is 1,300–2,100 lines).
+  - Until then, "checked numerically" and "in the form shown by --details" keep every printed answer honest.
+  - Within U12, the order would be A and K (notation and normalization: most answers), then C and D (rational answers),
+    then G (trig), then E and F.
