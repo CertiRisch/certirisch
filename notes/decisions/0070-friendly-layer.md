@@ -2057,6 +2057,31 @@ The product has three entry points:
 - **The time limit** (U5, D2) applies in the browser too: a run that exceeds it is stopped (a Web Worker
   terminated), and the page says "not answered (time limit)".
 
+**Page design** (the lead, 2026-12-17; built after the spike):
+- **Layout:**
+  - a transcript of past integrals scrolls in the middle, newest at the bottom;
+  - the input is a fixed bar along the bottom;
+  - a slim fixed header has the logo, the slogan and a menu: About, License, Share session, Clear history.
+- **Each answer:**
+  - the typeset formula, with its status line, conditions and special values;
+  - an expandable **Details** section: the theorem, the intervals and the certificate status, as `--details` shows
+    them;
+  - a **share** button, linking to that single integral.
+- **URLs carry inputs only**, after the `#`, never answers: a shared link can't assert a result, and the recipient's
+  browser always recomputes.
+  - The address bar shows the latest integral.
+  - Back and forward recompute.
+  - **Share session** encodes the list of inputs. Opening a shared link **appends** to the recipient's transcript; it
+    never replaces it.
+- **History stays in the visitor's browser.**
+  - It persists in local storage, with every access wrapped in try/catch, so private modes and disabled storage just
+    mean no persistence.
+  - It is never sent anywhere.
+- **Clearing:**
+  - "Clear history" acts at once, with an **Undo** for a few seconds;
+  - each entry has a **×** on hover;
+  - REPL commands work in the bar: `:clear`, `:about`, `:help`, `:license`.
+
 ### 26.2 The first web step: a spike, Lasm vs Emscripten (time-boxed, about 1–2 days)
 
 Compare two routes for compiling the `certirisch` executable to WebAssembly:
