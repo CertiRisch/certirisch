@@ -253,6 +253,9 @@ def main():
     kern = [sc for name, sc, _ in run_steps.plan(wf) if name == run_steps.KERNEL_NAME]
     check(len(kern) == 1 and isinstance(kern[0], str) and "run_tests.py --only Test/Kernel/*.lean" in kern[0]
           and "--progress" in kern[0], f"the kernel step does not run run_tests.py with --progress: {kern!r}")
+    # T2 (lead, 2026-12-17): two kernel files at a time, the TIMED ones in the parallel pool
+    check(len(kern) == 1 and "--jobs 2 --timed-in-parallel" in kern[0],
+          f"the kernel step does not run two files at a time (T2): {kern!r}")
 
     if fails:
         print("run_steps self-test FAILED:")
