@@ -6876,3 +6876,17 @@ not needed (§24.8), and far below the stop rule of 11,700.
   - the headline without `goodRedCK`;
   - the headline with `D`'s degree unrestricted;
   - P3 compared with `torsion_iff_red_C_K` at ℚ, which must fail.
+
+**The lead's decision (2026-12-17):**
+
+> Decision: gate C6-7c with the adversarial test as is. State in the test file and §24.10 exactly what it shows:
+> generators (f, 0) for every basis, not the full ideal. Record full non-membership (option (a), B₀ = {1, y},
+> ~400–700 lines) as known debt, low priority, taking the next free number from main at merge time. Trust-base diff
+> signed off (C6c section pins, the 12 body pins, P3 by rfl, the six perturbations), conditional on the full
+> negative-control script passing. When it does, gate adr65-c67c.
+
+**Recorded.**
+- **What is shown.** The adversarial test's non-membership half shows the difference on the generators `(f, 0)`,
+  for every accepted basis. It does **not** show non-membership in the full `ℤ[x]`-lattice ideal. The test file's
+  docstring says so.
+- **Known debt 54** records the full non-membership: option (a), `B₀ = {1, y}`, about 400–700 lines, low priority.

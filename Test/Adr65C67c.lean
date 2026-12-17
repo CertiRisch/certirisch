@@ -12,9 +12,13 @@ over `x = √2`: the vector `(x − √2, 0)` has `R`-integral coefficients (`In
 `‖σ √2‖² = ‖2‖ ≤ 1`), vanishes at `v`, and its reduction is `x − ξ` with `ξ = R.res √2`. So `x − ξ` is one of
 `redIdealK`'s generators at `v`.
 
-This is the test that makes D-C67c-1 visible: the vector has coefficients in `K₂[x]`, not in `ℤ[x]`. A regression of
-`redIdealK` to C5c's `ℤ[x]`-lattice makes this file fail to elaborate. The non-membership half (`x − ξ` is not in the
-`ℤ[x]`-lattice's ideal) needs the reduction of places and comes at checkpoint c-3.
+The vector has coefficients in `K₂[x]`, not in `ℤ[x]`: a regression of `redIdealK` to C5c's `ℤ[x]`-lattice makes this
+file fail to elaborate.
+
+**What the non-membership half below shows, exactly.** On the generators `(f, 0)` of the `ℤ[x]`-lattice's ideal, for
+every accepted basis `B`: each reduces to a multiple of the norm `(x − ξ)(x + ξ)`, which vanishes at `−ξ`, where
+`x − ξ` does not. It does **not** show that `x − ξ` lies outside that ideal as a whole. That needs a fixed rational
+basis and a place of the reduced curve at `(−ξ, 2)` in characteristic `p` (known debt 54).
 -/
 
 open CompPoly Polynomial Risch.GC Risch.GC.K Risch.GC.C5c Risch.GC.C5c.OverK Risch.GC.C6 IsDedekindDomain
