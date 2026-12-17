@@ -594,6 +594,22 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
     recorded, follow it and cite it (ADR and section) instead of asking. If
     you still ask, say what you searched and what you found, so the lead can
     see the question is new, or how it differs from the recorded one.
+23. **Remove a branch's worktree when it merges** (lead, 2026-12-16). Once a
+    branch is merged to `main`, remove its worktree: `git worktree remove
+    <path>` (no `--force`: it refuses uncommitted or untracked work, which
+    is then committed, saved or reported, not discarded), then `git worktree
+    prune`. Keep it only while a session is still using it (a running job
+    there, or the next stage branched from it), and remove it when that
+    ends. The same holds for sub-agent worktrees (`.claude/worktrees/`) and
+    detached merge worktrees. Don't keep worktrees around for their build
+    copies: when you need a built tree, make the worktree then and copy
+    main's build into it with `scripts/ci_local/sync_build.sh <worktree>`
+    (rule 21's checks first). Why: on 2026-12-16 the disk reached 97 % (115
+    GiB free of 3.6 TiB); 387 merged, idle worktrees of about 7 GB each
+    (927 GiB) and 19 sub-agent worktrees (87 GiB) made up most of
+    `~/scratch`. Pre-flight refuses a gate below 100 GiB free
+    (`preflight.sh`'s "disk space" check, signed off 2026-12-16, branch
+    `preflight-disk`, merged with the next gate).
 
 ## Definitions need human sign-off
 
