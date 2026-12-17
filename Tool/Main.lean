@@ -2,6 +2,7 @@ import Tool.Repl
 import Tool.LineEdit
 import Tool.Banner
 import Tool.Tutorial
+import Std.Async.Signal
 
 /-!
 # ADR 0070: `certirisch`, the command-line tool
@@ -34,10 +35,11 @@ def usage : String :=
   "       certirisch --format=ascii EXPR\n" ++
   "       certirisch            (no EXPR: the interactive prompt; --no-banner, --no-history, --history-file PATH)\n" ++
   "       certirisch --version | --coverage-markdown | --help\n" ++
-  "       --time-limit S: stop a run after S seconds (default 10; 0: no limit) and say \"Not answered (time limit)\"\n" ++
+  "       --time-limit S: stop a run after S seconds (default 60; 0: no limit) and say \"Not answered (time limit)\"\n" ++
   "Exit codes (the same with --json and --format): 0 an antiderivative; 1 proved not elementary, a definite\n" ++
   "result and not a failure (with `set -e`, test for it: `certirisch EXPR || [ $? -eq 1 ]`); 2 not answered (input\n" ++
-  "not read or not supported, or an answer the chosen --format cannot express); 64 a usage error.\n" ++
+  "not read or not supported, a time limit, or an answer the chosen --format cannot express); 64 a usage\n" ++
+  "error; 130 stopped with Ctrl-C.\n" ++
   Explain.examples
 
 structure Opts where
@@ -54,9 +56,12 @@ structure Opts where
   exprs : List String := []
   bad : List String := []
   /-- UR: the time limit in seconds (`--time-limit S`; `0`: none). -/
-  timeLimit : Nat := 10
+  timeLimit : Nat := 60
   /-- UR: this process is the child that runs the integrand (internal; the parent enforces the time limit). -/
   internalChild : Bool := false
+  /-- UR: the parent's standard output is a terminal of this width (the child's output is piped through the parent,
+  which clears its "Still working…" notice first); internal. -/
+  internalTty : Option Nat := none
 
 def parseArgs : List String → Opts → Opts
   | [], o => o
@@ -74,6 +79,7 @@ def parseArgs : List String → Opts → Opts
     | some k => parseArgs r { o with timeLimit := k }
     | none => parseArgs r { o with bad := o.bad ++ [s!"--time-limit {n}"] }
   | "--internal-child" :: r, o => parseArgs r { o with internalChild := true }
+  | "--internal-tty" :: w :: r, o => parseArgs r { o with internalTty := w.toNat? }
   | "-h" :: r, o => parseArgs r { o with help := true }
   | a :: r, o =>
     if a.startsWith "--format=" then parseArgs r { o with format := some (a.drop 9).toString }
@@ -119,8 +125,11 @@ def oneShot (opts : Opts) (st : Display.Style) (s : String) : IO UInt32 := do
     IO.eprintln s!"--format={f} comes in a later version; --format=ascii works now."
     return usageError
   | none =>
-    let dim := (← (← IO.getStdout).isTty) && (← IO.getEnv "NO_COLOR").isNone && (← IO.getEnv "TERM") != some "dumb"
-    let width ← if (← (← IO.getStdout).isTty) then pure (min 100 (← LineEdit.columns)) else pure 100
+    let tty := (← (← IO.getStdout).isTty) || opts.internalTty.isSome
+    let dim := tty && (← IO.getEnv "NO_COLOR").isNone && (← IO.getEnv "TERM") != some "dumb"
+    let width ← match opts.internalTty with
+      | some w => pure w
+      | none => if (← (← IO.getStdout).isTty) then pure (min 100 (← LineEdit.columns)) else pure 100
     IO.print (if opts.json then o.toJson.pretty ++ "\n" else if opts.details then o.toDetails st
       else o.toText st (dim := dim) (width := width))
     return exitCode o
@@ -252,28 +261,65 @@ def repl (opts : Opts) (st : Display.Style) : IO UInt32 := do
       IO.println (Repl.tourEnd st)
   return 0
 
-/-- **UR: one integrand under the time limit** (the lead, 2026-12-17; ADR 0070 §27.5 item 2). A pure computation
-cannot be interrupted, so the run is a child process of this program (`--internal-child`, the same options), which
-prints its own answer to the inherited standard output and error. The parent waits for it; after `opts.timeLimit`
-seconds it kills the child, which has printed nothing yet (answers are printed at the end), and prints the
-time-limit answer (`timeLimitOutcome`) in the requested mode. Exit code: the child's, or 2 (not answered). -/
+/-- **UR: one integrand under the time limit** (the lead, 2026-12-17; ADR 0070 §27.5–27.7). A pure computation
+cannot be interrupted, so the run is a child process of this program (`--internal-child`, the same options). Its
+standard output is piped through the parent (a task reads it as it comes, so a long answer cannot block the child);
+its standard error is inherited.
+- **On a terminal** (standard output a TTY, not `--json`, not `--format`): after about 3 s the parent shows the quiet
+  notice `Explain.stillWorking` (dim) and clears the line before the answer prints. The child renders for the
+  terminal (`--internal-tty WIDTH`: dimming and wrapping as if it owned it). Never in JSON, `--format` or non-terminal
+  output.
+- **Ctrl-C:** the terminal sends SIGINT to both processes; the child stops, and the parent (which listens for it)
+  kills the child if it is still there, clears the notice and prints `Explain.stopped`. Exit code 130. A one-shot run
+  never changes the terminal's settings, so nothing else needs restoring.
+- **The limit:** after `opts.timeLimit` seconds the parent kills the child, which has printed nothing yet (answers are
+  printed at the end), and prints `timeLimitOutcome` in the requested mode. Exit code 2.
+Otherwise the exit code is the child's. -/
 def limitedOneShot (opts : Opts) (st : Display.Style) (args : List String) (s : String) : IO UInt32 := do
   let self ← IO.appPath
+  let notice := (← (← IO.getStdout).isTty) && !opts.json && opts.format.isNone
+  let width ← if notice then pure (min 100 (← LineEdit.columns)) else pure 100
+  let cargs := args ++ ["--internal-child"] ++ (if notice then ["--internal-tty", toString width] else [])
   let child ← IO.Process.spawn
-    { cmd := self.toString, args := (args ++ ["--internal-child"]).toArray,
-      stdin := .null, stdout := .inherit, stderr := .inherit }
-  let deadline := (← IO.monoMsNow) + opts.timeLimit * 1000
+    { cmd := self.toString, args := cargs.toArray, stdin := .null, stdout := .piped, stderr := .inherit }
+  let reader ← IO.asTask child.stdout.readToEnd
+  let sig ← Std.Async.Signal.Waiter.mk .sigint false
+  let sigT ← sig.wait
+  let start ← IO.monoMsNow
+  let dim := (← IO.getEnv "NO_COLOR").isNone && (← IO.getEnv "TERM") != some "dumb"
+  let shownText := Display.math st Explain.stillWorking
+  let mut shown := false
+  let clear : IO Unit := do IO.print "\r\x1b[2K"; (← IO.getStdout).flush
   repeat
-    if let some code ← child.tryWait then return code
-    if (← IO.monoMsNow) ≥ deadline then break
+    if let some code ← child.tryWait then
+      let out := match ← IO.wait reader with | .ok o => o | .error _ => ""
+      if shown then clear
+      IO.print out
+      sig.stop
+      return code
+    if ← IO.hasFinished sigT then
+      child.kill
+      let _ ← child.wait
+      if shown then clear
+      IO.println (Display.math st Explain.stopped)
+      return 130
+    let now ← IO.monoMsNow
+    if now - start ≥ opts.timeLimit * 1000 then break
+    if notice && !shown && now - start ≥ 3000 then
+      IO.print (if dim then s!"\x1b[2m{shownText}\x1b[22m" else shownText)
+      (← IO.getStdout).flush
+      shown := true
     IO.sleep 20
+  sig.stop
   child.kill
   let _ ← child.wait
+  if shown then clear
   let o := timeLimitOutcome s opts.timeLimit
   match opts.format with
   | some _ => IO.eprint (o.toText .ascii)
   | none =>
-    IO.print (if opts.json then o.toJson.pretty ++ "\n" else if opts.details then o.toDetails st else o.toText st)
+    IO.print (if opts.json then o.toJson.pretty ++ "\n" else if opts.details then o.toDetails st
+      else o.toText st (dim := notice && dim) (width := width))
   return exitCode o
 
 def main (args : List String) : IO UInt32 := do

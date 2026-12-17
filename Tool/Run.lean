@@ -742,7 +742,7 @@ def timeLimitOutcome (s : String) (secs : Nat) : Outcome :=
   { input := s
     verdict := "notAnswered"
     kind := "timeLimit"
-    plainReason := some s!"The run did not finish within {secs} s. Some integrals take longer: try --time-limit 60."
+    plainReason := some s!"The run did not finish within {secs} s. Some integrals take longer: try --time-limit {secs * 5}."
     reason := some s!"time limit ({secs} s)" }
 
 /-- The kind of a refusal, in the JSON's words. -/
