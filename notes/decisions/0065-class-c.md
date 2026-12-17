@@ -6269,11 +6269,13 @@ their own designs.
   lemma gives `n·D` itself.
 - **The proposed pin, C6b-P1 `descent_nsmul`.**
   - **Statement.** If `n • divBCK ι C C′ D` is principal over `K′`, then `n • D` is principal over `K`.
-  - **Proof.** `principal_of_baseChangeK`, plus `divBCK`'s additivity (`divBCK (n • D) = n • divBCK D`, from
-    M2-S7Kc's defining property). About 100–300 lines.
+  - **Proof.** `principal_of_baseChangeK`, plus the existing `divBCK_nsmul`
+    (`Risch/AlgC/M2/RB/RBNotElemAux2.lean`: `divBCK (N • E) = N • divBCK E`). A corollary of about 20–50 lines.
+  - The converse direction, used for the torsion equivalence, also exists: principal over `K` stays principal over `K′`
+    (`divBC_principal`, `Risch/AlgC/M2/DivBCLin.lean`, for `ℚ → K`; its `K → K′` form is C6-7d's to check).
   - **Pins.** The statement is pinned in `Test/Adr65Statements.lean`, with a corollary pin of the lead's literal form,
     `[K′:K]·n·D` principal over `K`.
-  - This replaces C6-7d's 600–1,500-line estimate with 100–400.
+  - This replaces C6-7d's 600–1,500-line estimate with 50–400.
 
 ### 23.3 The ℚ special-case reproofs (pinned)
 
@@ -6332,7 +6334,7 @@ their own designs.
 | C6-7a | 800–1,600 | built: 1,597 (+ `allInt_iff`) | §22.7 |
 | C6-7b | 2,000–4,500 | **4,000–5,200** (option (a)); 1,500–2,800 (option (b)) | factor about 1.0 on C5b's 4,793 |
 | C6-7c | 3,500–7,000 | **7,000–9,000** | factor 1.0–1.3 on C5c's 6,989 ℚ-typed lines; `RedData` for the lattices |
-| C6-7d | 600–1,500 | **100–400** | descent already proved (§23.2) |
+| C6-7d | 600–1,500 | **50–400** | descent and `divBCK_nsmul` already proved (§23.2) |
 | C6-7e | 1,000–2,200 | 1,000–2,200 | unchanged |
 | **C6-7 total** | 7,900–16,800 | **13,700–18,400** (option (a)) | |
 
