@@ -323,6 +323,8 @@ def main():
     ap.add_argument("--sys-reserve-mb", type=int, default=sys_reserve_mb(proclimit.total_mb()))
     ap.add_argument("--log", default=os.path.expanduser("~/scratch/run_tests.tsv"))
     ap.add_argument("--only", nargs="+", help="run only these files (for controls)")
+    ap.add_argument("--progress", action="store_true",
+                    help="print a flushed `progress:` line as each file starts and ends (the gate log shows them live)")
     ap.add_argument("--no-kernel", action="store_true", help="skip Test/Kernel/*.lean")
     ap.add_argument("--timed", nargs="+", default=[], metavar="FILE=SECS",
                     help="treat FILE as timing-sensitive with this limit (for controls)")
@@ -384,10 +386,19 @@ def main():
         par, seq = (par, []) if a.phase == "parallel" else ([], seq)
     results = []
 
+    def one(f, secs, rss_mb):
+        """run_one, with `progress:` lines around it under --progress (lead, 2026-12-16)."""
+        if a.progress:
+            print(f"progress: start {f} at {time.strftime('%H:%M:%SZ', time.gmtime())}", flush=True)
+        r = run_one(f, secs, rss_mb, sys_mb)
+        if a.progress:
+            print(f"progress: done  {f} at {time.strftime('%H:%M:%SZ', time.gmtime())}: {r[1]} "
+                  f"({r[2]:.1f} s, exit {r[4]})", flush=True)
+        return r
+
     t0 = time.monotonic()
     with cf.ThreadPoolExecutor(max_workers=a.jobs) as ex:
-        futs = [ex.submit(run_one, f, BUDGET.get(f, default_secs), RSS_MB.get(f, a.rss_mb), sys_mb)
-                for f in par]
+        futs = [ex.submit(one, f, BUDGET.get(f, default_secs), RSS_MB.get(f, a.rss_mb)) for f in par]
         for fu in cf.as_completed(futs):
             results.append(fu.result())
     t_par = time.monotonic() - t0
@@ -395,7 +406,7 @@ def main():
     load = os.getloadavg()[0]
     t1 = time.monotonic()
     for f in seq:
-        results.append(run_one(f, TIMED[f], RSS_MB.get(f, a.rss_mb), sys_mb))
+        results.append(one(f, TIMED[f], RSS_MB.get(f, a.rss_mb)))
     t_seq = time.monotonic() - t1
 
     fail = 0
