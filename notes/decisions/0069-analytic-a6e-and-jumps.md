@@ -3453,3 +3453,17 @@ Calibration: A6e-1's germ layer (`GermOf`, `germ_lvlFn`, `germ_certVal`, `germ_r
 1. D-τN and D-τT.
 2. The statements of §28.3, the controls and probes of §28.4, and the stop rule of 1,100 lines.
 3. Scope: τ-HK (G0K's reading over ℚ(√d)) is in this step, so g0k needs no germ-layer work of its own. Keep it here?
+
+### 28.8 Sign-off (lead, 2026-12-16), verbatim
+
+> Signed off: ADR 0069 §28 (ae4300d5).
+> 1. Both definitions approved.
+> 2. §28.3's fifteen statements, §28.4's controls, probes and mutants,
+>    and the 1,100-line stop rule approved.
+> 3. Yes, keep the ℚ(√d) version in this step, as long as the stage
+>    stays within the stop rule; if it threatens to exceed it, split the
+>    ℚ(√d) part out and report rather than pushing through.
+>
+> Nice work on the composition question: identifying non-constancy as the
+> real hypothesis, and routing everything through rational functions of τ
+> instead of general composition, was exactly right. Build it.
