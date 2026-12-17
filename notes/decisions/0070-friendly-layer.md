@@ -2108,3 +2108,70 @@ Compare two routes for compiling the `certirisch` executable to WebAssembly:
    - a recommendation, with the numbers.
 
 The page (§26.1) is planned only after the spike, on the chosen route.
+
+## 27. Architecture principle: one structured result, front ends only render (the lead, 2026-12-17)
+
+**The principle, applied from U5 on.**
+- All content decisions live in the Lean core and come out as **one structured result**, the `--json` schema:
+  - the verdict;
+  - the formula in Unicode, ASCII and LaTeX;
+  - the status line, conditions, special values and notes;
+  - refusal messages;
+  - the content of `:help`, `:about`, `:license` and `:details`.
+- Front ends (the REPL, the web page, the Python display) only **render** it. None composes its own wording.
+- The REPL moves toward rendering that same structured result rather than a separate printing path, so parity is
+  by construction.
+
+### 27.1 What composes text outside the structured result today (assessment, 2026-12-17)
+
+`Outcome` (`Tool/Run.lean`) is already the core result, but four places compose wording the JSON doesn't carry:
+1. **`Outcome.toText`:**
+   - the headline sentences: `∫ … dx = … + C`, "… is not an elementary function.", and "Not answered." before the
+     reason;
+   - the examples block after a refusal (`Explain.examples` / `examplesRepl`);
+   - two fallbacks that add content at render time: a default "Holds for every real x." and a proof line appended
+     when a path left it out. So the text can say things the JSON lacks;
+   - `--details` rewritten to `:details` for the REPL.
+2. **`Outcome.toDetails`:** the "re-checked" sentences (yes, with the witness point; no, with its reason), the
+   theorem and "also proved" lines, and the caveat lines. The JSON carries the readings but not these sentences.
+3. **`Tool/Repl.lean`:**
+   - `:help`'s whole text. **It is already stale**: it says trigonometric functions are not answered, which has been
+     wrong since U4. This is the drift the principle prevents.
+   - the toggle replies (`Expert view on.`), `:history`'s list and its `!n` errors, and the unknown-command reply
+     with its suggestion;
+   - the LaTeX offer line;
+   - `:as ascii`'s messages, including the `log(u)` note, which is **duplicated** in `Tool/Main.lean`'s
+     `--format=ascii` path with different wording;
+   - the tour's pause and end lines.
+
+   `:about` (`Coverage.about`), `:license` (`License.text`), `:version` and the tutorial's examples
+   (`Tool/Tutorial.lean`) are already single sources, but as plain strings, not structured data.
+4. **`Tool/Main.lean`:** `usage` and `--format`'s stderr sentences.
+
+What stays in front ends, as rendering and not content: line wrapping, dimming, indentation, the Unicode or ASCII
+choice, the banner and pictures, and prompts.
+
+### 27.2 The refactor: stage UR, about 500–880 Lean lines
+
+| Piece | Lines |
+|---|---|
+| `Result` (schema 3): explicit fields (`headline` kind and sentence; `formula` {unicode, ascii, latex — latex filled by UL}; `status`; `holds` text and data; `notes` explanations only; `special_values`; `refusal` {message, examples}; `details` as key–value lines including the re-checked sentence); every outcome builder in `Run.lean` fills them, and the two render-time fallbacks move into the builders | 150–250 |
+| `toText`/`toDetails` rewritten as renderers of `Result` (layout only), and a Lean reader of the JSON so the same renderer can run from JSON | 120–200 |
+| Command content as data: `help`, `about`, `license`, `version`, the tutorial's examples and the REPL's interaction messages in one table (`Tool/Content.lean`), emitted by `certirisch --content KEY --json`, rendered by the REPL; `:help` regenerated from the capability list so it can't go stale | 120–230 |
+| Tests: **parity by construction** (for every CLI-corpus and benchmark input, `render(result) == render(read(json(result)))` and the REPL's output equals the one-shot text); the key set per verdict pinned; a control where a renderer that adds a sentence of its own fails the parity test | 110–200 |
+
+**Overlap with UA:** UA's stable JSON (§21, item 3: the schema number, one key set per verdict) and its `--help`
+manual (item 2) become part of UR, which saves about 100–200 lines there.
+
+### 27.3 Where it goes: its own small stage, UR, before U5
+
+UR goes **before U5**, with its own gate, not inside U5:
+- U5 adds new content: provisos, special values, the time-limit message, the parametric status wording and plain
+  hypotheses. Built on `Result`, that content is structured from the start rather than added to `toText` and moved
+  later.
+- U5 is already the largest launch stage (1,300–2,100). A separate gate keeps a render regression apart from U5's
+  mathematics when diagnosing.
+- UR changes no verdict and no answer. Its check is the parity test plus the CLI corpus (no verdict change) and the
+  benchmark (the same text, except the stale `:help`).
+
+**Order:** U4c → **UR** → U5 → the round-trip check → U6 → UL + UN → UA (smaller) → U7–U9 → UP.
