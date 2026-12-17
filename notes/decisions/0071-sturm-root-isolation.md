@@ -73,6 +73,27 @@ ends `a`, `b` and every midpoint. Whether `p` vanishes there is decided exactly 
 - the ends `a` and `b` are tested the same way, so a root at `a` or `b` is a `pt` cell too;
 - open cells are `ivl l u` with `p(l) ≠ 0` and `p(u) ≠ 0`, so F3-S applies to them as stated.
 
+**How a cell with a root at its end is counted.** F3-S needs both ends nonzero, and for a general `p` the count at
+a root is unreliable: at a multiple root, every entry of the sequence vanishes. So `isolateIcc` works with the
+squarefree part `r = p / last(sturmSeq p p′)`.
+- The last entry is `gcd(p, p′)` up to a unit, so no separate gcd is computed.
+- `r` has the same distinct roots as `p`.
+- For squarefree `r`, the count holds for **any** ends: the roots in `(l, u)` number
+  `V(l) − V(u) − [r(u) = 0]`. At a root `x` of `r`, `V(x) = V(x⁺)`, since the vanishing first entry is dropped and
+  `r′(x)` has the sign `r` takes just to the right.
+- This count is a proof-internal lemma, not pinned.
+
+**Termination.** The bisection is adaptive, with fuel:
+- `bisectF r n l u : Option (List Cell)` drops cells with count 0;
+- it keeps `ivl l u` when the count is 1 **and** `r(l) ≠ 0`, `r(u) ≠ 0`;
+- otherwise it splits at the midpoint, emitting `pt m` if `r(m) = 0`;
+- it answers `none` if the fuel runs out first.
+
+`isolateIcc` takes the least fuel `n` with `(bisectF r n a b).isSome` (`Nat.find`). That predicate is decidable by
+running the procedure itself. A sufficient `n` exists, `log₂(width / minimal root gap) + 2`, which proves `Nat.find`'s
+hypothesis without computing the gap. A cell whose end is a root and which also holds an interior root is split
+further, until the interior root's cell no longer touches that end. So clause (iv) holds.
+
 So F3-I's completeness clause (ii) covers subdivision-point roots by construction. They are the `pt` cells, and the
 proof's partition of `[a, b]` is into the `pt` cells and the open cells between consecutive subdivision points.
 
