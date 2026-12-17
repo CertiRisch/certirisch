@@ -6748,3 +6748,16 @@ extended). The 17 generic modules are imported, not copied.
   `div_le_redDiv_inf`.
 
 **Tooling.** `~/scratch/adr65/c67c/portC.py`, `patchesC.py` and `checkmarks.py`.
+
+**The lead on c-1 (2026-12-17):**
+
+> The c-1 negative control is a type error, which guards against regression but doesn't show the mathematical
+> difference. The non-membership half at c-3 is the real demonstration: make sure it exhibits a concrete vector whose
+> reductions differ between the ℤ[x]-lattice (norm) reading and redIdealK (place) reading. Excellent c-1: factor 0.91.
+
+**Requirement for c-3.** The non-membership test must exhibit a concrete vector whose two readings differ:
+- the ℤ[x]-lattice (norm) reading, where the vector vanishes at both `P` and `P′`;
+- `redIdealK` (place), where it vanishes at `P` only.
+
+`x − ξ` is the planned witness: it is in `redIdealK` at `P` (c-1), and it is not in the ℤ[x]-lattice's ideal, which
+lies inside the ideal of `P′`'s reduction over `x = −ξ`.
