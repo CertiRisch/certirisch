@@ -4596,3 +4596,31 @@ jump-free real form, general `n`, and every `σ`. I propose the stop rule **1,90
 1. The definitions of 31.2, the statements of 31.3 (in particular G0K-R⁺'s jump-free form), the controls and probes.
 2. The stop rule 1,900.
 3. `PowAlong` for general `n`, rather than restricting to `n = 2` with `HypAlong`.
+
+### 31.10 Sign-off (lead, 2026-12-17, verbatim)
+
+> Signed off: ADR 0069 §31 (cd19f47f): §31.2 definitions (PowAlong with
+> general n), §31.3 statements including the jump-free d > 0 headline,
+> controls and probes, stop rule 1,900.
+>
+> One upgrade: give the d > 0 headline a real false control, not just a
+> "different statement" label. Use the d < 0 path test: show that the
+> real-coefficient, single-constant form fails there (a derivative
+> mismatch at a point or a jump), proved or as a kernel-checked numerical
+> witness.
+>
+> Numbering clash: the optimization session also filed "known debt 53"
+> (log(x)/x^n slowdown, branch gate-scope). Check notes on main for the
+> next free number before filing; whichever merges second renumbers. Put
+> the repeated-root conservativeness under your debt, with the correct
+> number. Build it after the sq gate.
+
+**Upgrade.** The G0K-R⁺-without-`0 < d` control becomes a false control on the `d < 0` path test:
+- the real-coefficient, single-constant form `Re v(τ) + Σ (σ c).re·log|G(τ)| + C` is not an antiderivative there;
+- proved, or as a kernel-checked numerical witness (a derivative mismatch at a point, or a jump).
+
+**Known debt.**
+- On `main` (2026-12-17) the list ends at 52. `origin/gate-scope` also adds a 53.
+- The radicand hypothesis's redundancy (§29.6) is filed as 53 on `adr69-sq`, which is in the gate now. After the
+  gate, I check `main` and renumber mine if `gate-scope` merged first.
+- The repeated-root conservativeness (31.6) goes under the same entry.
