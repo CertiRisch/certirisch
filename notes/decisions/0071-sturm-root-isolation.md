@@ -256,5 +256,25 @@ ADR 0069 §30's estimate for F2 + F3 was 1,600–3,100, with F2's `maxIntervals`
 - the handling of subdivision-point roots (§3): exact, as `pt` cells;
 - F3-II, the interval form, whose clause (ii) names them; F3-I is its instance on `[−B, B]`.
 
-**Still to come before the sign-off request:** the statements-only draft, type-checked after the `adr69-g0k` gate
-(this session does not compile during its own gate).
+## 11. The statements-only draft (type-checked 2026-12-17, after the `adr69-g0k` gate)
+
+`~/scratch/f3/DraftF3.lean` (183 lines, sha256 `2c2d545693a907f6…`), checked with `lake env lean -DautoImplicit=false` on the
+pinned toolchain: **no errors**. Its `sorry`s are the proofs, the two termination arguments and `exists_fuel`.
+- **Part 1** (imports only Mathlib, namespace `Polynomial`): D-SV `sturmVar`, D-SVinf `sturmVarTop`/`sturmVarBot`,
+  F3-S `card_roots_Ioo_eq_sturmVar`, F3-S′ `card_roots_Ioc_eq_sturmVar`, F3-S∞
+  `card_roots_eq_sturmVarBot_sub_sturmVarTop`.
+- **Part 2** (`Risch.Sturm`, CompPoly): D-SC `sturmSeqC`, F3-C `sturmSeqC_toPoly` and `sturmSeqC_toR`, D-CELL
+  `Cell`/`Cell.set`, the helpers `varC`, `sqfr`, `cntC`, `bisectF`, D-ISOI `isolateIcc`, `rootBound`, D-ISO `isolate`,
+  F3-II `isolateIcc_spec`, F3-I `isolate_spec`, F3-I′ `isolate_length`.
+- **The draft's one correction:** clause (iv) casts the cell ends, `(toR p).eval (l : ℝ)`.
+- **Compiled `#guard`s, all passing:**
+  - the lead's probe `isolateIcc ((X − 1)(X − 1/2)) 0 2 = [pt (1/2), pt 1]`;
+  - `X² − 2`: two ordered `ivl` cells bracketing `∓√2`;
+  - roots at an end, `[1, 2]` and `[0, 1]`, each giving `[pt 1]`;
+  - `b < a` gives `[]`, and `a = b` gives `[pt 1]`;
+  - a constant gives `[]`;
+  - `(X − 1)²(X + 1)` gives 2 cells;
+  - the unscaled-`mod` control: `sturmSeqC`'s third entry on `X² + 1`, `−2X` is `−1` (Mathlib's), the unscaled
+    sequence's is `1/2`.
+- **Negative control:** the guard with the wrong expected cells, `= [pt 1]`, fails ("did not evaluate to `true`"), so
+  the guards run and can fail. They are not vacuous under the `sorry`'d `exists_fuel`: `Nat.find` runs the search.
