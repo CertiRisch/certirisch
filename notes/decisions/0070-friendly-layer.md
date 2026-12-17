@@ -2025,3 +2025,5 @@ U12 does not design its own semantics for the display language (§24.2's `DExpr`
   the finished API. §18's minimal bridge is built inside UN rather than separately at UP. UP then packages it (the
   wheel with the bundled binary).
 - **No dependency on U7–U9;** U9's tutorial gains the notebook.
+
+**Approved** (the lead, 2026-12-17): §25 as planned, including the order U4c → U5 → the round-trip check → U6 → UL + UN → UA → U7–U9 → UP. The Jupyter-in-CI change comes for sign-off with the stage.
