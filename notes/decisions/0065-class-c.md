@@ -7813,3 +7813,10 @@ C6a as a whole: 757 lines built so far plus this design gives 2,507–4,057, aga
   - A `bcSupp` input `s` that passes `checkSuppK` over ℚ but misses a fibre: `SuppFacts`' completeness must fail.
   - A `bcAt` with `μₖ` not dividing `μ_w`: `checkPlaceK` rejects it.
   - Multiplicities moved to an unlisted place.
+
+### 27.6 Sign-off (the lead, 2026-12-17)
+
+> Signed off: ADR 0065 §27 (486d32b3), D-C6a34-1 to D-C6a34-4 as written: _gen versions of P8's b2 lemmas with the
+> ~500 duplicated lines recorded as known debt (dated ID), the algebraic resDivCK_spec with the semantic form in
+> C6-4, one bcSupp over any checked ℚ-support, and drafts with probes for C6a-3 then C6a-4, merged together at the
+> end of C6a (closing known debt 47). Checkpoint stop at 4,300. Draft C6a-3's statements and probes.
