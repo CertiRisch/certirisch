@@ -10309,3 +10309,28 @@ summary: 7 caught, 4 equivalent, 0 required by a statement, 0 unexplained surviv
 R-3.2.1-130 still times out end to end: the scoping's 274.7 s → 37.8 s was its captured gcd calls only. The remaining
 60 are for B″ and G1 (`FQ 13`/`15`, the builder's `gcdU` over `Frac`), D2 (the non-coprime gcds) and R1 (to be checked
 first), measured next.
+
+### FQ performance: R1's hypothesis checked: refuted as stated (2026-12-17; read-only, scratch only)
+
+Scoping 2 sized R1 (start `fastPoint`'s grid search at a point with every coordinate nonzero) on an unverified
+hypothesis: the grid is walked from `j = 0`, so early points have zero coordinates, "where a leading coefficient that is
+a product of parameters vanishes". The lead (2026-12-16): "R1 only after its hypothesis is checked."
+
+**Method.** gdb breakpoints on R-3.2.2-325 (`FQ 10`, `runE` alone, `main`'s build, correctness run, no lock;
+`~/scratch/fqperf2/capfp.py`, `capfp2.py`): on `fastPoint`'s search closure (its fixed arguments `k`, `B`, the
+polynomial, and `j`), and on the `gcdMonic` that `luckyB` (R-D10) calls only after the degree and leading-coefficient
+checks pass.
+
+**Findings.**
+- 18 `fastPoint` calls. 17 have a grid side `B` of 1 or 2 and accept their first point. One (`k + 1 = 11` coordinates,
+  `B = 7`) runs `j = 0, 1, …` with no lucky point: 48,489 points in 150 s under gdb, none accepted. The walk part of
+  the hypothesis holds: for `j < 7⁶` coordinates 6–10 are all `zig 0 = 0`, and the first grid point with no zero
+  coordinate is `j = Σᵢ₌₀¹⁰ 7ⁱ ≈ 3.3·10⁸`.
+- **The leading-coefficient part does not hold.** `gcdMonic` is reached at 48,488 of the 48,489 points: the
+  specialization keeps its degree and its leading coefficient is nonzero there. The points fail the squarefree test
+  (`gcd(S̃ₐ, S̃ₐ′) ≠ 1`): at these points the specialization has a repeated root.
+
+**Consequence for R1.** Not proposed as sized. Whether points with every coordinate nonzero are squarefree is not known
+from this; the discriminant `Res(S̃, S̃′)` vanishing on the coordinate hyperplanes would explain it, but is not checked.
+Checking it needs the polynomial `S̃` itself (decoding the `CMvPolynomial` from memory, or a scratch replay), before any
+change to R-D14b is proposed.
