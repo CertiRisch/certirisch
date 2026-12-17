@@ -1966,3 +1966,62 @@ U12 does not design its own semantics for the display language (§24.2's `DExpr`
   `tan(qx/2)` and the sum-over-roots form. Then it is signed off.
 - U12's trace checker and lemmas (§24.2, §24.4) build on that ADR. Its size moves out of U12's estimate (−300–500).
 - Nothing is built now.
+
+## 25. Stage UN: a Python API with notebook display, planned with UL (the lead, 2026-12-17; plan only)
+
+**The lead's item (launch).**
+- **Installation:** `import certirisch; certirisch.integrate("…")`, installed as a wheel through `pip` or `%pip`.
+  `pipx` stays for the CLI. Both are documented.
+- **Execution:** the call returns a result object wrapping the tool's `--json` output (a subprocess to the bundled
+  binary is fine on desktop).
+- **Display:**
+  - `_repr_latex_` and `_repr_html_`: the formula typeset, with the status line, conditions, intervals and special
+    values beneath it;
+  - `__repr__`: plain text, for terminals;
+  - not-elementary answers show their claim and definition the same way, and refusals show their message.
+- **Fields:** the verdict, the formula (LaTeX, Unicode, ASCII), the status and the conditions. `to_sympy()` goes
+  through §18's minimal bridge.
+- **Tests:** an example notebook executed headlessly (`nbconvert`) in CI, and a check that the LaTeX renders (a
+  KaTeX/MathJax-compatible subset).
+- **A tutorial notebook** in `docs/`.
+
+**UL and UN together.**
+- UL (§23) is a LaTeX reader whose tests already need a LaTeX printer for `Expr` (100–150 lines). UN needs a LaTeX
+  printer for **answers**.
+- So one printer serves both. It covers the display language:
+  - `log|·|`, `arctan`, `⌊·⌋`, `sec`/`csc`/`cot`, `√` and rational powers;
+  - the sum-over-roots form (`\sum_{\alpha^2 + … = 0}`);
+  - U5's parameters (names) and U6's radicals.
+- Its output is read back by UL's reader in the round-trip check (§24.3), for every corpus answer and input.
+
+**The pieces.**
+- **Lean:**
+  - the answer printer beyond UL's `Expr` printer (the display constructs above): 80–150;
+  - the JSON gains `latex` fields for the answer, the echo, the conditions and the special values: 30–60;
+  - total 110–210 on top of UL's 250–450.
+- **Python**, on top of §18's bridge (250–450):
+  - the result object (one class for every verdict, the documented fields): 60–100;
+  - `_repr_latex_`, `_repr_html_` (the formula in `$$…$$`, the status and conditions as HTML below, escaped) and
+    `__repr__`: 80–120;
+  - `to_sympy()` through the bridge: 10–20;
+  - tests: 100–180. These cover each verdict's three representations; HTML escaping, with a control where an injected
+    `<script>` is escaped; and the LaTeX subset check. That check is a whitelist of the commands the printer may
+    emit (all KaTeX-supported), with a control: a printer emitting `\operatorname*` or an unknown macro fails. If
+    `katex` (node) is on the host, it also renders every corpus answer.
+  - Total 250–420.
+- **The notebook test in CI:** `jupyter nbconvert --execute docs/tutorial.ipynb`, with its outputs checked against
+  pinned text. Adding Jupyter to the CI image, and the step, changes the trust base's CI scripts (§12's sign-off rule;
+  `run_negctl.sh` re-run after the image change). That proposal comes for sign-off with the stage.
+- **Docs:** `docs/tutorial.ipynb` (the tutorial's examples, with their outputs pinned by the same test); the README
+  and `--help` mention `pip install certirisch` / `%pip` for notebooks and `pipx` for the CLI.
+
+**Size:** Lean 110–210 beyond UL, Python 250–420 beyond §18, and the CI step. With UL, about **360–660 Lean** and
+**500–870 Python** (§18 included), plus docs.
+
+**Where it slots.** Order: U4c → U5 → the round-trip check (§24.3) → U6 → **UL + UN** → UA → U7–U9 → UP.
+- **After U5 and U6:** the LaTeX printer then covers parametric and radical answers from the start, rather than
+  being extended twice. Each output form is in place when the printer is written.
+- **Right before UA:** UA's item 4 (the Python API, §21) is UN's result object, so UA's agent test (UTA) exercises
+  the finished API. §18's minimal bridge is built inside UN rather than separately at UP. UP then packages it (the
+  wheel with the bundled binary).
+- **No dependency on U7–U9;** U9's tutorial gains the notebook.
