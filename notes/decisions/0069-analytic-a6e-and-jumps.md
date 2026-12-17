@@ -4816,3 +4816,200 @@ except `hr` is discharged.
 
 The estimate was 1,170–1,740.
 
+
+## 32. F3: Sturm's theorem and verified real root isolation (design, 2026-12-17, for sign-off; nothing built)
+
+The first stage of §30.9's programme. It gives, **proved**, the number of distinct real roots of a real polynomial in
+an interval, and a computable, complete isolation of the real roots of a rational polynomial. F2 (maximal intervals),
+rational completeness (Rat-D, its roots and signs) and every later class use it (§30.1 item 3).
+
+### 32.1 What exists, and the source
+
+**Mathlib** (on our pin; read, not yet `#check`ed: the gate of `adr69-g0k` holds this session's compiles, so every
+name below is checked by a draft before the sign-off request):
+- `Polynomial.sturmSeq p q` (`Mathlib/Algebra/Polynomial/Sturm/Sequence.lean`): `[p, q, -(p % q), …]`, with
+  `sturmSeq_cons`, `zero_notMem_sturmSeq`, `dvd_of_mem_sturmSeq`, `sturmSeq_mul_left` and the induction principle
+  `sturmSeq.induct`. Its own docstring states Sturm's theorem as the intended use; **the theorem is not there**.
+- `List.signVariations` (`Mathlib/Data/List/SignVariations.lean`): sign changes after deleting zeros, with
+  `signVariations_map` (invariance under sign-preserving maps) and the cons lemmas.
+- Descartes' rule of signs (`Mathlib/Algebra/Polynomial/RuleOfSigns.lean`), an upper bound only.
+- `IsRealClosed` (`Mathlib/FieldTheory/IsRealClosed/Basic.lean`), but **no intermediate value theorem for polynomials
+  over a real closed field**. Over `ℝ` the topological one applies.
+- `Polynomial.map_mod`, `Polynomial.derivative_map`, `Polynomial.rootSet`.
+
+**CompPoly:** `CPolynomial.mod`, `CPolynomial.derivative` with `derivative_toPoly`, and
+`mod_toPoly_eq_smul_mod : (p.mod q).toPoly = q.leadingCoeff⁻¹ • (p.toPoly % q.toPoly)`.
+- **A trap:** CompPoly's `mod` is Mathlib's `%` *scaled by `q.leadingCoeff⁻¹`*. When that coefficient is negative,
+  the signs flip.
+- So a Sturm sequence built from `mod` directly counts sign variations of a different sequence, which is wrong. The
+  computable step must rescale: `-(C q.leadingCoeff * p.mod q)`, which is exactly `-(p % q)`.
+
+**Source:** Cohen, *A Course in Computational Algebraic Number Theory*, Theorem 4.1.10 (Sturm), printed pp. 153–154
+(`~/sources-local/`, checked against the text). It is stated for squarefree `T` and counts the roots in `]a, b]` as
+`s(a) − s(b)`, and the roots in `ℝ` from the leading coefficients. Its proof is the one planned below. Mathlib's file
+cites Basu–Pollack–Roy §2.2.2 and Li's AFP entry; **neither is in `sources/`** (unverified here). The general,
+non-squarefree form planned below is derived from Cohen's argument (the gcd factors out, `sturmSeq_mul_left`) and is
+not cited from a source.
+
+### 32.2 Files and the upstream boundary
+
+- `Risch/Sturm/Theorem.lean`: imports **only Mathlib**, namespace `Polynomial`, written in Mathlib's style: module
+  docstring, `variable`s, no `Risch` names, no `decide +kernel`. This is the file proposed for upstreaming later.
+- `Risch/Sturm/Computable.lean`: CompPoly's computable sequence, `sturmSeqC`, and its agreement with Mathlib's.
+- `Risch/Sturm/Isolate.lean`: the root bound, bisection, and `isolate` with its completeness theorem.
+
+**Generality.**
+- The counting step (how the sign variations jump at a root of one entry) holds over any linearly ordered field, and
+  is stated so.
+- The step from "no root of any entry in a cell" to "constant signs in the cell" is the intermediate value theorem,
+  so the headline is over `ℝ`.
+- A real closed version needs the polynomial IVT for `IsRealClosed`, which Mathlib lacks (about 300–600 lines more).
+  §30.9 asked for generality "where that costs nothing". This does not, so it is left for the upstream submission.
+
+### 32.3 Definitions for sign-off
+
+| id | definition |
+|---|---|
+| D-SV `sturmVar l x` | `(l.map fun q => q.eval x).signVariations`, for `l : List ℝ[X]`, `x : ℝ` (a Mathlib-style abbreviation; it may stay inline) |
+| D-SVinf `sturmVarTop l`, `sturmVarBot l` | `(l.map leadingCoeff).signVariations` and `(l.map fun q => (-1) ^ q.natDegree * q.leadingCoeff).signVariations` (the signs at `±∞`) |
+| D-SC `sturmSeqC p q` | computable, on `CPolynomial ℚ`: `p :: sturmSeqC q (-(C q.leadingCoeff * p.mod q))` while `p ≠ 0`, by the same measure as Mathlib's |
+| D-CELL `Cell` | `pt (r : ℚ)` or `ivl (l u : ℚ)`; `Cell.set : Cell → Set ℝ`: `{r}` or `Ioo l u` |
+| D-ISO `isolate p` | computable, `CPolynomial ℚ → List Cell`: bisection of `[−B, B]` (`B` Cauchy's root bound, rational), with a `pt` cell when a midpoint is a root, to the least depth at which every cell has at most one root by `sturmSeqC`'s count (`Nat.find`, whose existence comes from finitely many roots) |
+
+The Cauchy index, the jump lemma and the depth predicate are proof-internal helpers, not pinned.
+
+### 32.4 Statements for sign-off
+
+Write `pℝ = (toPoly p).map (algebraMap ℚ ℝ)`.
+
+| id | statement |
+|---|---|
+| **F3-S `Polynomial.card_roots_Ioo_eq_sturmVar`** | `p : ℝ[X]`, `p ≠ 0`, `a < b`, `p.eval a ≠ 0`, `p.eval b ≠ 0`: `((p.roots.toFinset.filter (· ∈ Set.Ioo a b)).card : ℤ) = sturmVar (sturmSeq p (derivative p)) a − sturmVar (sturmSeq p (derivative p)) b` |
+| **F3-S′ `Polynomial.card_roots_Ioc_eq_sturmVar`** | as F3-S, with `p.eval b ≠ 0` dropped and `Ioc a b` (Cohen's `]a, b]`) |
+| **F3-S∞ `Polynomial.card_roots_eq_sturmVarBot_sub_sturmVarTop`** | `p ≠ 0`: `(p.roots.toFinset.card : ℤ) = sturmVarBot (sturmSeq p p′) − sturmVarTop (sturmSeq p p′)` |
+| **F3-C `sturmSeqC_toPoly`** | `(sturmSeqC p q).map toPoly = sturmSeq (toPoly p) (toPoly q)`, and its `map (algebraMap ℚ ℝ)`: `= sturmSeq pℝ qℝ` (by `map_mod`) |
+| **F3-I `isolate_spec`** | `p ≠ 0`: (i) each cell holds exactly one real root of `pℝ` (`∃! x ∈ c.set, pℝ.eval x = 0`); (ii) every real root of `pℝ` lies in a cell; (iii) the cells are sorted and pairwise disjoint (`l < u` for `ivl`, and `List.Chain'` of "lies strictly left of"); (iv) every `ivl l u` has `pℝ.eval l ≠ 0` and `pℝ.eval u ≠ 0` |
+| F3-I′ `isolate_length` | `p ≠ 0`: `(isolate p).length = pℝ.roots.toFinset.card` (a corollary of F3-I) |
+
+**Rule 9c.**
+- No witnesses and no producer anywhere: `isolate` is a deterministic, verified procedure.
+- Its output is a function of `p` alone. So F3-I is of form (a), canonical answers; there are no checked answers to
+  depend on.
+- Later users (F2, Rat-D) cite cells computed by `isolate` from `f`, never chosen ones.
+
+### 32.5 Proof plan
+
+1. **Jump lemma** (any linearly ordered field, algebraic):
+   - consecutive entries of `sturmSeq p q` have no common root unless it divides `gcd(p, q)`;
+   - at a root `x` of an interior entry `Sᵢ` that is not a root of `gcd`, the neighbours `Sᵢ₋₁(x)` and `Sᵢ₊₁(x)`
+     have opposite signs (`Sᵢ₊₁ = −(Sᵢ₋₁ % Sᵢ)`);
+   - so the variation count is locally unchanged there.
+   This is Cohen's "no `+,0,+`" step.
+2. **Local constancy** (`ℝ`): on an interval free of roots of every entry, every entry has a constant sign (IVT), so
+   `sturmVar` is constant.
+3. **At a root of `p`** (squarefree case): `p′(x) ≠ 0`, and `p·p′ < 0` just left of `x` and `> 0` just right. So the
+   first pair loses exactly one variation (Cohen's `i = 0` case). Finitely many roots of the entries: induction along
+   the sorted list of them in `[a, b]`.
+4. **General `p`:**
+   - `g = gcd(p, p′)` divides every entry (`dvd_of_mem_sturmSeq`), and `sturmSeq_mul_left` writes the sequence as
+     `g·(reduced sequence)`;
+   - off `g`'s roots, `signVariations_map` removes `g`;
+   - the reduced sequence starts `p/g, p′/g`, and `p·p′/g² ` has the same sign behaviour at a root of `p/g` as in
+     step 3 (`p′/p ~ m/(t − x)`);
+   - at a root of `g` (a multiple root of `p`, also a simple root of `p/g`) the count is read through the reduced
+     sequence.
+   Distinct roots are counted, hence `toFinset`.
+5. **F3-S′:** apply F3-S on `(a, b − ε)` with `ε` below the distance to the nearest root. F3-S∞ applies it on
+   `(−R, R)` beyond every root of every entry, where signs are the leading coefficients'.
+6. **F3-C:** by `sturmSeq.induct`; the rescaled step equals `-(p % q)` by `mod_toPoly_eq_smul_mod`.
+7. **F3-I:**
+   - roots lie in `(−B, B)` (Cauchy's bound, proved);
+   - the count of a cell is F3-S on `sturmSeqC`'s cast;
+   - a bisection depth exists at which every cell has ≤ 1 root (cells shorter than the minimal root gap);
+   - completeness by the partition of `(−B, B)` into the cells and their shared rational endpoints, each endpoint
+     either a root (a `pt` cell) or not.
+
+### 32.6 Controls (rule 9, checklist 12)
+
+| control | why it is a genuine change |
+|---|---|
+| F3-S without `p.eval a ≠ 0` | false. `p = X² − X`, `(a, b) = (0, 1)`: no roots inside, but the sequence `[X² − X, 2X − 1, 1/4]` has `sturmVar` 1 at 0 and 0 at 1. To be proved in the test |
+| F3-S with `b < a` allowed | false. `p = X`, `(a, b) = (1, −1)`: count 0, difference `−1`. To be proved |
+| F3-S counting with multiplicity (`(p.roots.filter …).card`) | false. `p = X²`, `(−1, 1)`: two with multiplicity, Sturm gives 1. To be proved |
+| F3-C with CompPoly's unscaled `mod` | false. `p = X² + 1`, `q = −2X` (`q.leadingCoeff = −2`): the unscaled sequence differs from Mathlib's in the sign of its third entry. A `#guard` and a proof |
+| F3-I without `p ≠ 0` | false. `isolate 0` is a finite list, but every real is a root of `0`. To be proved |
+| F3-I without clause (ii) | a different statement (`isolate p = []` meets the rest). Its control: the probe that `isolate (X² − 2)` has length 2 |
+| D-SVinf with `(-1) ^ natDegree` dropped | a different definition. `X² − 1` then gets count 0. A `#guard` and a proof |
+
+### 32.7 Probes
+
+| probe | test |
+|---|---|
+| `p` constant (nonzero) | no roots; `isolate` is `[]`; F3-S's difference 0 |
+| `p = 0` | refused by every hypothesis; `sturmSeq 0 _ = []` |
+| repeated roots | `(X − 1)²(X + 1)`: 2 distinct roots, `isolate` gives 2 cells |
+| a root at a bisection midpoint | `X(X − 1)` and `X`: `pt` cells, exact |
+| roots at the root bound's scale | `X − 100`, and `X² − 10⁶` |
+| close roots | `(X − 1)(X − 1 − 1/1000)`: depth about 11 |
+| irrational roots | `X² − 2`: two `ivl` cells, `√2` in the second (by `decide`-free proof: the cell's endpoints' squares bracket 2) |
+| degree 10 | `∏_{k=1}^{10} (X − k)`: 10 cells; compiled timing recorded |
+| interval endpoints at roots | F3-S′ with `b` a root: `X` on `(−1, 0]` counts 1 |
+| a trivial-output mutation | `isolate := fun _ => []` passes (i), (iii), (iv): the `X² − 2` length `#guard` catches it |
+
+### 32.8 Checklist
+
+1. Rule 9c table: §32.4; no inputs but `p`.
+2. Degenerate settings:
+   - `p = 0` (control);
+   - `p` constant (probe);
+   - repeated roots (probe);
+   - `a = b` (F3-S needs `a < b`; F3-S′ gives 0 on the empty `Ioc`);
+   - the characteristic is 0 throughout.
+3. Honest inputs: every probe with roots is an accepted, nontrivial case.
+4. Every stage stated: F3-S, F3-S′, F3-S∞, F3-C, F3-I, F3-I′.
+5. Path coverage: `isolate` → bisection → `sturmSeqC` → F3-C → F3-S. The `X² − 2` probe flows through all of it.
+6. No stand-ins.
+7. Failure sites:
+
+   | failure site | excluded by |
+   |---|---|
+   | wrong sign at a cell endpoint | F3-I (iv) |
+   | a missed root | F3-I (ii) |
+   | two roots in a cell | F3-I (i) |
+   | a CompPoly sign flip | F3-C |
+   | non-termination | `Nat.find`'s existence lemma |
+
+8. Mutation spec `mutants-f3.json`:
+   - the unscaled `mod`;
+   - `sturmVarBot` without `(-1)^deg`;
+   - bisection keeping only the left half;
+   - the root bound halved.
+9. Corpus reach: none directly. F3 has no route of its own; its reach is F2's.
+10. Non-vacuity: the probes exhibit polynomials with roots, and F3-I's cells.
+11. No routing change.
+12. Controls non-vacuous: each falsity row above is a concrete instance.
+13. Not applicable (no level questions).
+14. Statement check: a new `Test/Adr69StatementsF3.lean` with its script, joined to `ci.yml`'s statement step and
+    `fullsuite.sh` in the same merge.
+
+### 32.9 Size and stop rule
+
+| piece | lines |
+|---|---|
+| jump lemma and local constancy | 300–500 |
+| F3-S (squarefree, then general via the gcd), F3-S′, F3-S∞ | 500–900 |
+| `sturmSeqC` and F3-C | 150–300 |
+| root bound, bisection, `isolate`, F3-I, F3-I′ | 400–700 |
+| tests (controls, probes) | 250–400 |
+| statement check and script | 120–180 |
+| **total** | **1,720–2,980** |
+
+§30's estimate for F2 + F3 was 1,600–3,100, with F2's `maxIntervals` (200–400) still to come. I propose the stop rule
+**3,200**.
+
+### 32.10 Questions for sign-off
+
+1. ℝ-only headlines now, with the real-closed generalization deferred to the upstream submission (§32.2)?
+2. Count **distinct** roots (`toFinset`), as Sturm's theorem does? F2 needs exactly this.
+3. Place F3 in this ADR (§32), or reserve its own ADR number, since it is meant for upstreaming?
+4. Upstreaming itself (a Mathlib PR) is not part of this stage. It waits until the file has been stable on `main`.
