@@ -338,3 +338,101 @@ F3-S′ is used by none of them.
 (hb : p.eval b ≠ 0 ∨ (derivative p).eval b ≠ 0)`, with the conclusion unchanged.
 
 The false control is `ctl_Ioc_multiple_root`, the unamended statement refuted at `X²(X − 2)` on `(−3, 0]`.
+
+## 14. Build log (branch `adr69-f3`, 2026-12-17)
+
+**Built as signed** (§3, §4), with F3-S′ amended (§13.1). Every declaration is proved, and each depends only on
+`propext`, `Classical.choice` and `Quot.sound` (`#print axioms` on F3-S, F3-S′, F3-S∞, F3-C, F3-II, F3-I, F3-I′).
+
+| file | lines | content |
+|---|---|---|
+| `Risch/Sturm/Theorem.lean` | 640 | Mathlib only, namespace `Polynomial`, no warnings: the jump lemma on admissible sign patterns (any linearly ordered field), the last entry of a Sturm sequence divides both arguments, local analysis on `ℝ`, the reduction `sturmSeq p p' = g • sturmSeq p₁ q₁` (last entry `1`), the reduced polynomial's simple roots, the constant `sturmVar + #roots ≤ t`; F3-S, F3-S′ (amended), F3-S∞ |
+| `Risch/Sturm/Computable.lean` | 119 | D-SC `sturmSeqC`, F3-C `sturmSeqC_toPoly`, its cast to `ℝ`; `Risch.Sturm` aliases of the three Sturm theorems (below) |
+| `Risch/Sturm/Isolate.lean` | 635 | D-CELL, `varC`, `sqfr`, `cntC` (counts at any ends), `bisectF` and its correctness, root separation and `exists_fuel`, D-ISOI, `rootBound` (bounded through Mathlib's `cauchyBound`), D-ISO; F3-II, F3-I, F3-I′ |
+
+**Two changes to signed text, for the lead's confirmation:**
+1. **`isolateIcc`'s body passes `exists_fuel` its hypotheses.**
+   - The signed draft (§11) called `Nat.find (exists_fuel p a b)` with no hypotheses.
+   - That lemma is false for `p = 0` (the count is `−1` forever) and for `b < a` (a reversed interval whose end is a
+     root never stops), so the draft's body cannot be built.
+   - The built body uses `if h : p = 0 ∨ b < a` and `if hab : a = b`, passing `p ≠ 0` and `a < b` from those branches.
+     Its output is unchanged on every input.
+   - The statement check pins the built body.
+2. **`Risch.Sturm` aliases.**
+   - `scripts/check_lemma_map.py` requires a signed statement's proof to cite a `_root_.Risch.…` lemma, and
+     Theorem.lean is in `Polynomial` for upstreaming.
+   - So `Risch.Sturm.card_roots_Ioo_eq_sturmVar`, `…Ioc…` and `…eq_sturmVarBot_sub_sturmVarTop` restate the three
+     theorems, each proved by the original.
+   - The statement check cites the aliases and compares each copy's type with **both** the alias and the
+     `Polynomial` original, with `rfl` and `#same_binders`.
+   - The checker's logic is unchanged.
+
+**One test instance corrected** (not a signed statement):
+- §6's control "F3-S without `p.eval a ≠ 0`" used `X² − X` on `(0, 1)`. That instance violates the remaining
+  hypothesis `p.eval b ≠ 0`, and at a simple root `a` the formula still holds.
+- The proved control uses a multiple root at `a`: `X²(X − 2)` on `(0, 1)`, with no roots but a difference of `0 − 1`.
+
+**Controls** (`Test/Adr71Sturm.lean`; all proved false, by `decide +kernel` on the computable sequence through F3-C):
+
+| control | instance |
+|---|---|
+| `ctl_Ioc_multiple_root` (F3-S′ unamended, the permanent control) | `X²(X − 2)` on `(−3, 0]` |
+| `ctl_Ioo_without_ha` | `X²(X − 2)` on `(0, 1)` |
+| `ctl_Ioo_without_lt` | `X` on `(1, −1)` |
+| `ctl_Ioo_multiplicity` | `X²` on `(−1, 1)` |
+| `ctl_bot_without_sign` | any `p` with a root, e.g. `X² − 1` |
+| `ctl_isolate_zero` | `isolate 0 = []` |
+| `ctl_unscaled_mod` | `X² + 1`, `−2X` |
+
+**Probes** (§7), compiled `#guard`s against the expected cells, all passing. A deliberately wrong expectation
+(`= [pt 1]` for the midpoint probe) fails, so the guards run.
+
+| probe | result |
+|---|---|
+| the lead's midpoint probe | `isolateIcc ((X − 1)(X − 1/2)) 0 2 = [pt (1/2), pt 1]` |
+| `X(X − 1)` | `[pt 0, pt 1]` |
+| `X` | `[ivl (−1) 1]` |
+| `X² − 2` | `[ivl (−3) 0, ivl 0 3]` |
+| roots at an end | `[pt 1]` |
+| `b < a` | `[]` |
+| `a = b` | `[pt 1]`, or `[]` at a non-root |
+| a constant, and `0` | `[]` |
+| `(X − 1)²(X + 1)` | `[ivl (−2) 0, ivl 0 2]` |
+| `X − 100`, `X² − 10⁶` | 1 and 2 cells |
+| close roots `1`, `1 + 1/1000` | 2 cells |
+| degree 10, `∏(X − k)` | 10 cells |
+| F3-S′ with `b` a root | `probe_Ioc_root`, a theorem |
+| non-vacuity | `probe_isolate_sqrt2`: F3-I's completeness puts `√2` in a cell |
+
+**Statement check:** `Test/Adr71Statements.lean` and `scripts/test_adr71_statements.py`.
+- Contents: definition pins, the seven statements, 12 controls (7 false statements, 4 different definitions, 1 binder
+  change), 14 path pins and 2 path controls.
+- Result: passes in 27 s.
+- Joined to `ci.yml`'s statement step and `fullsuite.sh` in this branch (rule 14).
+
+**Mutation** (`python3 scripts/mutate_common.py notes/research/analytic-model/adr71/mutants-f3.json --root
+~/scratch/wt-f3 --strict-listings`, proofs-on mode; `mut-f3.out`; exit 0):
+
+| mutant | result |
+|---|---|
+| P1 `sturmSeqC` with the unscaled `mod` | caught (1 `#guard`, 4 errors) |
+| P2 `sturmVarBot` without `(-1)^deg` | caught (1) |
+| P3 the bisection keeping only the left half | caught (7 `#guard`s, 2 errors) |
+| P4 the root bound halved | caught (4 `#guard`s, 4 errors) |
+
+**Measurements** (outside the container):
+
+| file | time | peak |
+|---|---|---|
+| `Test/Adr71Sturm.lean` | 3.9 s | 2.9 GB |
+| `Test/Adr71Statements.lean` | 2.0 s | 2.8 GB |
+
+**Lemma map:** RISCH-0071-1 (Sturm's theorem, Cohen Theorem 4.1.10), RISCH-0071-2 (F3-C), RISCH-0071-3 (isolation).
+
+**Size:** 1,984 lines against the stop rule of 3,200 (estimate 1,720–2,980).
+
+| piece | lines |
+|---|---|
+| library | 1,394 |
+| tests | 255 |
+| statement check | 158 + 177 |
