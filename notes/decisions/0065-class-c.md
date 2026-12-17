@@ -7647,9 +7647,11 @@ Theorems 8.17–8.18), marked unverified here.
     `taylorCK`, `yA`.
   - Four body perturbations: `checkFlat` without the root check; `embNF` at `β²`; `checkYA` without
     `F(x_A, y_A) = 0`; `genericA` without `F_y ≠ 0`. That makes 150 patterns, each matching exactly once.
-  - **Not body-pinned (for the lead's decision):** helpers from other stages' trust bases that these bodies call:
-    `checkIrrZ`, `zcertOf` (ADR 0033 / 0052), F2's `normQ`, `shiftNF`, `findShift`, `shiftBound`, P2's series
-    operations (`evalK`, `csC`, `csD`, `sBivK`, `xsK`, `branchK`, `sMulK`, `sInvK`, `sPolyK`, `sgetK`), and `detAux`,
-    `mget`, `m3`, `lget`. No pin file body-pins them today. A weakening there would have to keep `checkFlat_sound`,
-    `yA_eq_of_check` and `taylorCKc_eq` provable, and `checkIrrZ`'s own soundness and completeness are proved
-    (`irreducible_of_checkIrrZ`, `zcertOf_complete`).
+  - **Helpers not body-pinned (the lead's decision, 2026-12-17).** The 17 pins and four body perturbations are the
+    set. The helpers stay unpinned, for these reasons:
+    - `checkIrrZ` and `zcertOf` have proved soundness and completeness (`irreducible_of_checkIrrZ`,
+      `zcertOf_complete`).
+    - F2's `normQ`, `shiftNF`, `findShift` and `shiftBound` only feed the producer's output, which the pinned
+      `checkFlat` checks.
+    - The series operations, `detAux` and the matrix helpers are covered by `taylorCKc_eq`, which equates the
+      computed matrix with the spec-level `taylorCK`.
