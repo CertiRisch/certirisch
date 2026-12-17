@@ -7288,3 +7288,13 @@ and pinned below.
   - E4 at every prime;
   - E5′ with the degree doubled.
 - All 140 patterns match exactly once.
+
+**Checks (2026-12-17).**
+- `lake build Risch` (heavy mode, after waiting for the gate lock): 6,452 jobs, ok.
+- `#print axioms` gives only `propext`, `Classical.choice` and `Quot.sound` for `torsion_iff_red_C_ext`,
+  `exists_nonWeierCK`, `exists_basePointK`, `exists_placeAK`, `exists_leftInv_cofinite` and `deg_divBCK`.
+- No `sorry`; `check_imports` passes.
+- `Test/Adr65Statements.lean`: 0 errors.
+- The six new perturbations are all caught.
+- The full `test_adr65_statements.py` (heavy mode) passes: 2 positive, 140 negative controls.
+- `preflight.sh` passes.
