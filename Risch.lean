@@ -913,6 +913,8 @@ import Risch.GC.C6.C5c5.NonWeierExt
 import Risch.GC.C6.C5c5.DegBC
 import Risch.GC.C6a.Taylor
 import Risch.GC.C6a.TaylorEq
+import Risch.GC.C6a.Flatten
+import Risch.GC.C6a.FlattenComplete
 import Risch.GC.R2Prod
 import Risch.GC.R2Decide
 import Risch.GC.R2Refuse
