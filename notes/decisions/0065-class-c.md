@@ -7139,3 +7139,58 @@ E5′ 250–500, so **2,050–3,150 lines**, **stop rule 4,100**. Under D-C67de-
   - **Route** (§25.4, D-C67de-2 (a)): the reduced fibre algebra is étale off `p | D(x_A)`, so `A`'s idempotent exists,
     and a separator exists off finitely many primes.
 - **Known debt 52** extends to C5c-5's and C3's copies.
+
+### 25.8 The C6-7de draft elaborates; checklist and probes (2026-12-17)
+
+**The draft.**
+- **Files.** `~/scratch/adr65/c67de/draft-v1-frozen/Draft.lean` (sha256 `a64cde01…`) and `Probes.lean`
+  (`75680610…`).
+- **Elaboration.** All six statements elaborate against `main` (`c74d3294`'s tree plus `adr69-sq`), with `sorry` in
+  the proofs only:
+  - **T1 `torsion_iff_red_C_ext`.** `C′ = CM.mapC ι C` with `mapB`/`mapMC`. It takes `hK : Algebra.IsAlgebraic ℚ K`
+    and `[FiniteDimensional ℚ K′]` (`descent_nsmul`'s), `torsion_iff_red_C_K`'s hypotheses at `K′`, and `hred′` on
+    `redDivK R′ C′ … (divBCK ι C C′ D)`. It has no `deg D = 0` hypothesis.
+  - **E1 `exists_nonWeierCK`.** `∃ R ∈ K[x], R ≠ 0 ∧ ∀ K′ ι x₀ a, R(x₀) ≠ 0 → checkPtAK … (ι x₀) a → discBK(ι x₀) ≠ 0 ∧
+    detK (taylorCK …) ≠ 0`. `K′` is quantified inside, so `R` cannot depend on it.
+  - **E2 `exists_basePointK`.** `∀ x₀, ∃ K′ (field, char 0) ι, Module.Finite K K′ ∧ ∃ a, checkPtAK … (ι x₀) a`.
+  - **E3 `exists_placeAK`.** Stated over any characteristic-0 field. It is applied at `K′` to `C′`.
+  - **E4 `exists_leftInv_cofinite`.** `∃ B₀, ∀ b ≥ B₀, ∃ L, leftInvPK (Dsys.find b m) L (taylorCK …) g`.
+  - **E5′ `deg_divBCK`.** `Divisor.deg C′ (divBCK ι C C′ D) = Divisor.deg C D`.
+
+**The probes** (`Probes.lean`, `#guard` plus one `example`). They use `Cq : x² + y² + 1 = 0`, which has **no rational
+point**, with its ℚ certificate mapped to `ℚ(i) = NF (X² + 1)` by `Rat.castHom`.
+
+| # | probe | kind | result |
+|---|---|---|---|
+| 1 | `Cq` is accepted over ℚ | honest input | pass |
+| 2 | the base point `(0, i)` over `ℚ(i)` passes `checkPtAK` (E2's shape at `K = ℚ`) | **honest input: no rational point, a base point over `K′`** | pass |
+| 3 | the mapped discriminant is nonzero at `x_A = 0` (E1's first conclusion there) | honest input | pass |
+| 4 | the perturbed point `(0, i + 1)` fails `checkPtAK` | negative control | pass |
+| 5 | an empty `a` fails | **standing probe: degenerate size** | pass |
+| 6 | `(0, 1)`, which is not on the curve, fails | negative control | pass |
+| 7 | `CM.mapC (RingHom.id K) C = C`, so T1 at `K′ = K` is `torsion_iff_red_C_K` | degenerate setting (`ι = id`) | proved |
+
+The harness's own negative control: flipping probes 2 and 4 gives 2 errors.
+
+**Checklist.**
+- **Item 1, rule 9c.** As §25.5:
+  - witnesses `x₀`, `a`, `K′` with `ι`, `R′` with `σ′`, `ε θ η Lg`, `N`, `φ`, all checked or C6c's;
+  - problem data `C B mc δ D`.
+- **Item 2, degenerate settings:**
+  - `ι = id` (probe 7);
+  - an empty `a` (probe 5);
+  - `n < 2` is excluded by `hn`/`checkAccept`;
+  - `x₀` a root of `R`: excluded by E1's hypothesis. C5c-5's check A1 (the Fermat quartic at `(0, 1)`, `det = 0`)
+    shows that it is needed;
+  - `D = 0`: both sides are true (`k = 1`), which is honest;
+  - `N = 0` is excluded by `hN`.
+- **Item 3, honest inputs.** Probes 1–3: a curve with no rational point gets a base point over a quadratic field.
+- **Item 4.** Every item is a stated lemma in the draft.
+- **Item 5, path coverage.**
+  - C6c calls T1. E1–E4 supply its hypotheses except `hred′`, which C6c discharges using E5′ and C6-7c's S5–S6.
+  - `ε θ η` come under R-C6c-1, and `K′`'s presentation under R-C6a-1.
+- **Item 7.** No failure exits, so no failure-site table.
+- **Item 8, mutation table.** Not proposed: C6-7de adds no executable definition. E2's `a` and E4's `L` are witnesses
+  checked by existing definitions.
+
+**Next.** Build C6-7de per §25.4 and §25.6, under the stop rule of 4,100.
