@@ -7688,3 +7688,295 @@ Theorems 8.17–8.18), marked unverified here.
 > and C6aBody (5 statement pins, 17 body pins) and the 10 perturbations, all caught for the right reason. Run
 > pre-flight and gate it. Then the 54 wrong-reason perturbations as their own small trust-base change, then
 > C6a-3+4's design.
+
+## 27. C6a-3 and C6a-4: the support and the residue divisor over `Kᵢ` (design v1, 2026-12-17, for the lead's sign-off)
+
+**Scope.** §26.2's C6a-3 (C6-1) and C6a-4 (C6-2), under D-C6a-1 (b), base change, and D-C6a-2, degree 0 as a
+runtime gate with R-C6c-2. The survey is in `~/scratch/adr65/c6a/survey_c6a34.md`. The search agent read the stale
+shared checkout, so its "not on main" claims about `supportC2` and `accept_sound_any` were wrong; both are on main.
+
+### 27.1 What class P's route needs, and what class C must replace
+
+P8 base-changes a ℚ-support with M2's `b2_G`, `b2_H`, `b2_facs`, `sepFK` and `PlaceWK.bcAt`, whose data is the ℚ
+data mapped by `mapP`. It proves `SuppFacts` over `K` with `suppFacts_b2_P`, which has no smoothness hypothesis. That
+lemma needs:
+- `hmaxK` (basis facts over `K`);
+- `hspK` (span = integral closure over `K`);
+- each base-changed fibre's `checkFibreK` (`hsepF`).
+
+| piece | class P | smooth? | class C |
+|---|---|---|---|
+| `hmaxK` | `cb_basisFacts_transfer` (`M2/Bases.lean:108`) | no: any ℚ-basis | reused |
+| `hspK` | `span_bcP` (through `span_powP`) | **yes** | `span_eq_integralClosure` (`GC/K/Maximal.lean`) from `checkMax` over `K` (`checkMax_map`) |
+| uniqueness of each `bcAt` place | `placeIs_eq_of_check_of` | no | reused |
+| existence, index 1 | `lb_exists_place_bc` (`M2/LocalBC.lean:30`) | no | reused |
+| completeness: every place over `P` is some `bcAt w μₖ` | `place_complete_P` (`LocalP.lean:110`) | **yes** (point model) | **new, algebraic** |
+| distinctness: distinct `μₖ` give distinct places | `place_distinct_P` (`LocalP.lean:167`) | **yes** | **new, algebraic** |
+| the fibre and separator checks | `b2_fibre_ok_P`, `sepFK_fibre_ok_P` | only through the two above | generic copies |
+| residue at a base-changed place | `res_at_bc` (`ResAtBC.lean:42`) | **yes** (`OverPlσP`) | **new**: C4's `res_fin_alg`/`res_inf_alg` over `K`, plus the reading's base change |
+| the average into `Kᵢ` | `avg_step` (`ResAtBC.lean:118`) | no | reused |
+
+### 27.2 Items
+
+**C6a-3, the support over `K`** (C6-1). Sub-items, sizes and routes:
+- **(a) Bridges, 100–200 lines.**
+  - `mapC`, `mapB`, `mapMC` at `Rat.castHom K` agree with `Curve.baseChange`, `OrderBasis.bc` and `MaxCert.bc`
+    (expected `rfl`; to be checked in the draft).
+  - `hmaxK` comes from `cb_basisFacts_transfer`.
+  - `hspK` comes from `span_eq_integralClosure` and `checkMax_map`.
+- **(b) The algebraic local lemmas `place_complete_C` and `place_distinct_C`, 400–800 lines.**
+  - Their statements are class P's, with `hsm`/`hsmK` replaced by `hmaxK`/`hspK`.
+  - The route is §26.2's. `OC_K` is spanned by `B`, as `OC` is, so `OC_K / P·OC_K ≅ κ(P) ⊗_ℚ K ≅ ∏ₖ K[t]/(μₖ)`.
+  - Here `μ_w = ∏ μₖ` over `K` is separable, so `P·OC_K` is radical.
+  - So the primes over `P` are exactly the kernels of `OC_K → K[t]/(μₖ)`, which are pairwise distinct. Each is the
+    place named by `bcAt w μₖ` (by `lb_exists_place_bc`'s identification).
+- **(c) Generic `b2` lemmas, 400–600 lines.** `b2_local_gen`, `b2_local_w_gen`, `b2_fibre_ok_gen` and
+  `sepFK_fibre_ok_gen` take completeness and distinctness as hypotheses.
+  - They are class P's proofs with the two smooth calls replaced by those hypotheses (from `B2P.lean` and
+    `SepP.lean`, 518 lines).
+  - P8 itself is not touched (D-C6a34-1).
+- **(d) `bcSupp` and `suppFacts_bcSupp`, 150–300 lines.**
+  - `bcSupp F P S₀ C B mc Bi mci s : WSuppK (NF P) Unit` base-changes a checked ℚ-support. It is P8's `supportPK`
+    body over an arbitrary `s`.
+  - `suppFacts_bcSupp`: `SuppFacts S₀ C B mc Bi mci s → SuppFacts (F P).toIrrCert (mapC ι C) (mapB ι B)
+    (mapMC ι mc) (mapB ι Bi) (mapMC ι mci) (bcSupp … s)`, under `checkAccept`.
+  - The run applies it to C4's `resSuppC` (fibres over the factors of `R.d`, and infinity), which is computed from
+    `f` (rule 9c).
+- **Total 1,050–1,900** (§26: 1,000–2,000).
+
+**C6a-4, the residue divisor over `Kᵢ`** (C6-2). Sub-items, sizes and routes:
+- **(a) Definitions, 100–200 lines** (P8-D3's shape):
+  - `resPolyC C B mc R := resFinC … * resInfC …`;
+  - `resFactorsC` (`factorQ`, monic irreducible);
+  - `resFieldC i := nfParams Rᵢ` (degree ≥ 2; linear factors stay with C4's `resDivC`);
+  - `factResFieldC` (from `checkIrrZ`);
+  - `resDivCK F S₀ C B mc Bi mci R i : Option (ℕ × WSuppK (NF (resFieldC i)) Unit × List Mults)`. Its support is
+    `bcSupp` of `resSuppC`. Its values come from C4's readings (`readFinC`, `readInfC`: polynomials mod `μ_w`),
+    averaged by M3's `avgInfK`, written in coordinates by `crdK`, and scaled by the lcm `m`. There is one `Mults`
+    per coordinate `k < deg Rᵢ`.
+- **(b) The residue at a base-changed place, 300–600 lines.**
+  - `res_fin_alg` and `res_inf_alg` (C4-S3, ℚ, `ReadRes.lean`) are ported to curves over `K` with `PlaceWK K W`, on
+    K0's generic `IsExpansion` (`GC/K/Defs.lean`). They say that the reading at a checked place is the residue of
+    `ε(r)·dX` for **every** expansion `ε`, so no expansion uniqueness is needed.
+  - `readFin_bcAt` then shows that the reading at `bcAt w μₖ` is C4's reading at `w`, mapped and reduced mod `μₖ`.
+    This is computation on mapped data.
+  - Together they replace `res_at_bc`'s smooth step.
+- **(c) `resDivCK_spec`, 300–600 lines,** in P8's shape but algebraic. Its conjuncts:
+  - `1 ≤ m`;
+  - `SuppFacts` over `mapC ι C`;
+  - length `= deg Rᵢ`;
+  - for each `k`, `checkMults`;
+  - at each listed place `Q`, with any expansion `ε_Q`: `m·crdK a_Q k = e_Q·wdivFun … Q`, where
+    `a_Q = Tr(res_Q)/deg μₖ` and `res_Q` is the residue of `ε_Q(r)·dX` (with `avg_step`).
+
+  Unlisted places carry 0 (`mem_of_root_K`, generic). The semantic form (realizations, `DPlace`: P8's last
+  conjunct) is left to C6-4, the semantic link (§15.9), as C4 is algebraic only (D-C6a34-2).
+- **(d)** The executable version (`@[csimp]`) only if the run needs it. Sized in C6c.
+- **Total 700–1,400** (§26: 800–1,500).
+
+### 27.3 Decisions for sign-off
+
+- **D-C6a34-1. Generic copies of P8's `b2` lemmas (recommended).** New `_gen` lemmas take completeness and
+  distinctness as hypotheses, and P8 is left unchanged.
+  - This duplicates about 500 lines of proof with P8. They will be recorded as a known-debt entry (dated ID), with
+    the fix: re-derive P8's lemmas from the `_gen` ones.
+  - The alternative is to refactor P8 now. That touches class P's proofs (not its statements) and its pinned files'
+    imports, and needs class P's gate.
+- **D-C6a34-2. `resDivCK_spec` is algebraic** (residues through expansions, as C4). The `DPlace` form moves to C6-4.
+  - The alternative is to include `DPlace` now. That needs C6-4's semantic link for class C first.
+- **D-C6a34-3. Support by `bcSupp` of any checked ℚ-support**, used on `resSuppC`, rather than a fixed
+  `supportCK` from `supportC2`. One lemma serves the residue divisor, and also C6c's torsion supports.
+- **D-C6a34-4. Order and merges.** First C6a-3 (a)–(d), with a Lean draft and probes for sign-off; then C6a-4 the
+  same way. One merge at the end of C6a, which closes known debt 47 (D-C6a-1).
+
+### 27.4 Estimate and stop rule
+
+| item | §26 | this design |
+|---|---|---|
+| C6a-3 | 1,000–2,000 | 1,050–1,900 |
+| C6a-4 | 800–1,500 | 700–1,400 |
+| **total** | 1,800–3,500 | **1,750–3,300** |
+
+C6a as a whole: 757 lines built so far plus this design gives 2,507–4,057, against §26's 2,500–5,100 and stop rule
+6,600. That rule stands. C6a-3+4 gets its own checkpoint stop at **4,300** (1.3 × 3,300).
+
+### 27.5 Checklist notes (for the drafts)
+
+- **Degenerate probes.**
+  - `K = ℚ(i)`, with a ℚ-place whose `μ_w = t² + 1` splits into two places, and one whose `μ_w = t² + 2` stays
+    irreducible (one place, residue degree 2).
+  - A place at infinity.
+  - A **singular** curve's place: a node over `x = 0` (two ℚ-places), and a cusp (`e = 2`), so that the
+    non-smooth route is exercised.
+  - A residue factor `Rᵢ` of degree 2 whose residues sit at conjugate places.
+- **Forgeries (rule 9b).**
+  - A `bcSupp` input `s` that passes `checkSuppK` over ℚ but misses a fibre: `SuppFacts`' completeness must fail.
+  - A `bcAt` with `μₖ` not dividing `μ_w`: `checkPlaceK` rejects it.
+  - Multiplicities moved to an unlisted place.
+
+### 27.6 Sign-off (the lead, 2026-12-17)
+
+> Signed off: ADR 0065 §27 (486d32b3), D-C6a34-1 to D-C6a34-4 as written: _gen versions of P8's b2 lemmas with the
+> ~500 duplicated lines recorded as known debt (dated ID), the algebraic resDivCK_spec with the semantic form in
+> C6-4, one bcSupp over any checked ℚ-support, and drafts with probes for C6a-3 then C6a-4, merged together at the
+> end of C6a (closing known debt 47). Checkpoint stop at 4,300. Draft C6a-3's statements and probes.
+
+### 27.7 C6a-3: statement draft v1 (2026-12-17, for the lead's sign-off)
+
+**Files.** `~/scratch/adr65/c6a/d3/frozen-v1/`:
+- `Draft.lean`, sha256 `e8af16c08cf6…`;
+- `Probes.lean`, sha256 `e9f3008bbd55…` (the draft plus the probes).
+
+Both elaborate against main (`ed989f53`). The only `sorry`s are the theorem statements.
+
+**Statements** (namespace `Risch.GC.C6a`):
+- **(a) Bridges.**
+  - `mapC_rat`, `mapB_rat`, `mapMC_rat`: class C's maps at `Rat.castHom K` are P8's `baseChange`/`bc`. All three
+    hold by `rfl` (probe 1).
+  - `basisFacts_bcC`: `BasisFacts` over `K`, finite and at infinity, from `checkAccept`.
+  - `span_bcC`: the span over `K` is the integral closure, from `checkAccept`. This is P8's `span_bcP` without
+    smoothness.
+- **(b) The local facts.**
+  - **Definitions** `CompleteBC` and `DistinctBC`: the conclusions of class P's `place_complete_P` and
+    `place_distinct_P`, quantified over every witnessed ℚ-place, with the same binders.
+  - **Theorems** `place_complete_C` and `place_distinct_C`: they prove the two from `BasisFacts` and the spans over
+    ℚ and over `K`, for any curve, by the algebraic route of §27.2.
+- **(c) The `_gen` lemmas.** `b2_local_gen`, `b2_local_w_gen`, `b2_fibre_ok_gen` and `sepFK_fibre_ok_gen` are
+  generated from P8's text. The binders `hsm` and `hsmK` are removed, and `(hc : CompleteBC S₀ S C B)
+  (hd : DistinctBC S₀ S C B)` is inserted after the basis facts over `K`. The conclusions are unchanged.
+- **(d)** `bcSupp` (P8's `supportPK` body over any `s`) and `suppFacts_bcSupp`: `SuppFacts` over ℚ and
+  `checkAccept` give `SuppFacts` over `NF P`.
+
+**Rule 9c.**
+- `bcSupp`'s inputs are `C`, `mc`, `mci` (from C1) and `s`, the ℚ-support. In the run, `s` is computed from `f`
+  (C4's `resSuppC` or C2's `supportC2`).
+- `suppFacts_bcSupp` holds for any `s` with `SuppFacts`, so `s` is never trusted.
+
+**Probes.** 12 checks, all passing (9 `#guard`s and 3 `rfl` examples). The curves are over ℚ, and `K = ℚ(i)`.
+
+| # | probe | result |
+|---|---|---|
+| 1 | `mapC`, `mapB`, `mapMC` at `Rat.castHom` versus `baseChange`/`bc` | `rfl` |
+| 2 | **a node with conjugate tangents**, `y² + x²(1 + x) = 0` (tangents `y = ±ix`) | over `x = 0`: **one** ℚ-place (`[1]`), **two** ℚ(i)-places (`[1, 1]`); both supports pass `checkSuppK` |
+| 3 | a node with rational tangents, `y² = x²(1 + x)` | two places over ℚ and over ℚ(i); `checkSuppK` passes |
+| 4 | a cusp, `y² = x³` | one place with `e = 2`, over ℚ and over ℚ(i); `checkSuppK` passes |
+| 5 | `y² + x² + 2 = 0` (the discriminant's factor `x² + 2` stays irreducible over ℚ(i)) | `checkSuppK` passes, finite and at infinity |
+| 6 | **forgery**: a ℚ-support with one fibre removed | passes `checkSuppK` over ℚ, and its base change passes over ℚ(i). So `suppFacts_bcSupp` must take `SuppFacts` (which includes completeness), not `checkSuppK` |
+| 7 | **forgery**: `bcAt w (t − 1)` with `t − 1 ∤ μ_w` | `checkPlaceK` rejects it |
+
+Probes 2–4 exercise the non-smooth cases: a node whose places split under base change, and a ramified cusp.
+`#guard` can't check the completeness and distinctness theorems themselves, which are Props. The probes check the
+computed supports those theorems are about.
+
+**Harness negative control.** `ProbesNeg.lean` flips two guards: probe 2's count becomes `[1]`, and probe 7 becomes
+`true`. Both errors are reported (2 errors).
+
+### 27.8 Where `SuppFacts` over ℚ comes from (the lead's question), and draft v2 (2026-12-17)
+
+**The question.** Is there a proved theorem giving `SuppFacts` over ℚ for the support C6c will use (C4's `resSuppC`,
+D-C6a34-3), or for `supportC2`?
+
+**Answer: yes, and probe 6 was misread.** `SuppFacts` (`Risch/GC/K/G3a.lean`) is exactly `checkSuppK`'s semantic
+content. `Risch.GC.K.checkSupp_facts` turns `checkSuppK = true` into `SuppFacts`, whose fields are:
+- the basis facts;
+- the span;
+- each listed fibre's `checkFibreK`;
+- the fibre at infinity;
+- distinct `π`s.
+
+It does **not** say which fibres are listed. So the ℚ side is proved:
+- **`resSuppC`:** `checkSupp_facts` of `Risch.GC.C4.checkSupp_resSupp` (`Risch/GC/C4/ResDiv.lean:64`), under
+  `checkMax C B mc`, `2 ≤ C.n`, `C.low.length = C.n` and `R.d ≠ 0`, with `(Bi, mci) = R2.finite C.atInf`;
+- **`supportC2`:** `checkSupp_facts` of `Risch.GC.C2.supportC2_total`.
+
+**Probe 6 corrected.** A support missing a whole fibre passes `checkSuppK`, so it **has** `SuppFacts`. Its lesson is
+that coverage (which fibres are listed) is a separate fact. Over ℚ, C4 proves it for `resSuppC`
+(`Risch.GC.C4.listed_of_mem`: every place containing `R.d` is named). Draft v1 had no coverage statement over `K`.
+
+**Draft v2: three changes.** The files are in `~/scratch/adr65/c6a/d3/frozen-v2/`: `Draft.lean` `4f4df0828b43…`,
+`Probes.lean` `19216c0edd22…`.
+1. **New `listed_bcSupp` (C6a-3-S7), coverage over `K`.** If every finite place of `C` containing `g` is named in `s`
+   (over ℚ, `listed_of_mem` for `g = R.d`), then every finite place of `C_K` containing `g` is named in `bcSupp s`.
+   The proof: `Q′` lies over a ℚ-place `v ∋ g`, which is named by some `w`; `CompleteBC` makes `Q′` a `bcAt w μₖ`;
+   and `b2_G` lists every `bcAt w μₖ`. C6a-4's "unlisted places carry 0" uses it.
+2. **`basisFacts_bcC`, `span_bcC`, `suppFacts_bcSupp` and `listed_bcSupp` take `checkMax C B mc` and
+   `checkMaxAt C.atInf Bi mci`, not `checkAccept`.** `resSuppC`'s bases at infinity come from `R2.finite C.atInf`,
+   but the accepted certificate's come from `absIrrDecide` (`round2`/`decideFrom`), and they need not be equal. With
+   the ℚ checks as hypotheses, the statements apply to both supports. `checkAccept` contains both checks, so nothing
+   is lost.
+3. **Probe 6's comment** now states the corrected lesson.
+
+**No R-C6c-3 is needed for `SuppFacts`.** It is proved (`checkSupp_facts`, `checkSupp_resSupp`, `supportC2_total`),
+and coverage is proved over ℚ (`listed_of_mem`) and stated over `K` (`listed_bcSupp`).
+- **One wiring note for C6c:** when the run uses `resSuppC` with the accepted `B, mc`, it must pass `resSuppC`'s own
+  `Bi, mci` (from `R2.finite`) to `suppFacts_bcSupp`, not the accepted ones. The v2 statements allow that.
+
+**Checks.** The probes (12 checks) pass unchanged, and the harness negative control reports 2 errors for 2 flips.
+
+### 27.9 C6a-3 draft v2 signed off (the lead, 2026-12-17)
+
+> Signed off: C6a-3 draft v2 (Draft.lean 4f4df082…, Probes.lean 19216c0e…), including listed_bcSupp (coverage over
+> K) and the checkMax/checkMaxAt hypotheses in place of checkAccept, plus the C6c wiring note about resSuppC's bases
+> at infinity. Good work turning the question into two real fixes. Build C6a-3 and draft C6a-4.
+
+### 27.10 C6a-4: statement draft v1 (2026-12-17, for the lead's sign-off)
+
+**Files.** `~/scratch/adr65/c6a/d4/frozen-v1/`:
+- `Draft.lean`, sha256 `a29b966bf4e7…`;
+- `Probes.lean`, sha256 `86873115654f…`.
+
+Both elaborate against `adr65-c6a34`, which has C6a-3's signed `bcSupp`. The only `sorry`s are the theorem statements.
+
+**Definitions** (namespace `Risch.GC.C6a`), in P8-D3's shape on C4's readings:
+- `resPolyC = resFinC · resInfC` (`none` when `resInfC` is);
+- `resFactorsC` (`factorQ`, made monic);
+- `resFieldC i` (`nfParams Rᵢ`; a default field when the degree is below 2, as P8);
+- `avgFinC` and `avgInfC` (M3's `avgInfK` on C4's `readFinC`/`readInfC`);
+- `resDivCK C B mc R i`:
+  - its support is `bcSupp` of `resSuppC`, with `resSuppC`'s `mci` from `R2.finite` (§27.8);
+  - its scale is `m = denLcmL` of the `crdK` coordinates;
+  - it has one `Mults` per coordinate `k < deg Rᵢ`, with entries `(m·crdK a k).num`.
+
+**Theorems.**
+- **`readFin_bcAt` and `readInf_bcAt`** (C6a-4-S1, S2). These are C4's `readFin_eq_res` and `readInf_eq_res` at
+  `bcAt w μₖ`. For **any** expansion `ε` of `C_K` at the base-changed place, the residue of `r·dx` is C4's ℚ-reading
+  at `w`, mapped and reduced mod `μₖ`. The left sides are C4's, with `bcMap`. At infinity the statement is on
+  `C.atInf.baseChange K`, where `bcMap` lands; `atInf_baseChange` holds only propositionally, and the build transports
+  across it. These two replace P8's smooth `res_at_bc`.
+- **`resDivCK_spec`** (C6a-4-S3, algebraic, D-C6a34-2). It assumes C4's hypotheses (`checkMax`, a valid curve, `R.d`
+  squarefree and monic) and factor `i` of degree ≥ 2. Its conjuncts:
+  - `resDivCK = some (m, s, mDs)`, with `R2.finite C.atInf = some (Bi, mci)`;
+  - `1 ≤ m`;
+  - `SuppFacts` over `Kᵢ` with those bases;
+  - `mDs.length = deg Rᵢ`;
+  - `checkMults` for each coordinate;
+  - at each listed `bcAt w μₖ` place, the divisor's coordinate `k` equals `m·crdK(Tr(r_w mod μₖ)/deg μₖ)_k`, where
+    `r_w` is C4's reading;
+  - coverage: every place of `C_K` containing `R.d` is listed.
+
+  The realization (`DPlace`) form goes to C6-4. Degree 0 is not a conjunct (D-C6a-2, R-C6c-2).
+
+**Rule 9c.** `resDivCK`'s inputs are `C`, `B`, `mc` (C1), `R` (C3's Hermite remainder) and `i`, which indexes the
+computed `resFactorsC`. Nothing is supplied.
+
+**Probes.** 10 `#guard`s, all passing.
+
+| # | probe | result |
+|---|---|---|
+| 1 | `y² = x`, `dx/(x² + 1)` | factors `z` (from `∞`) and `z² + 1/4` (residues `∓i/2`) |
+| 2 | its divisor at `z² + 1/4` (`Kᵢ = ℚ(ρ)`, `ρ² = −1/4`) | `m = 1`. Coordinate 0 is all 0. Coordinate 1 is `−1`, `+1` at the two places over `x² + 1` (they split over `Kᵢ` into two fibres): the residues `∓ρ`. `∞` carries 0. **Computed by hand to the same values.** Each coordinate sums to 0 |
+| 3 | the linear factor `z` | no `Kᵢ` divisor (C4's `resDivC` covers it) |
+| 4 | **singular**: the node `y² + x²(1 + x) = 0` (C1's basis `{1, y/x}`), `r = y/x²·dx` | factors `z`, `z² + 1`. Over ℚ(i), one fibre over `x` with **two** places (the node's branches split). Coordinate 1 is `−1`, `+1`: the residues `±i` in the basis `{1, i}`. Each coordinate sums to 0 |
+| 5 | **forgery**: one extra multiplicity on an unlisted place, both examples | `checkMults` rejects it |
+| 6 | precondition `hR`: `d = x²` (not squarefree) | only `z`: the residue machinery needs the squarefree Hermite remainder, so the spec assumes `hR` |
+
+Probes 2 and 4 also check, on these examples, the degree-0 claim R-C6c-2 asks C6c to prove.
+
+**Harness negative control.** Two flipped guards (probe 2's values, probe 5) give 2 errors.
+
+### 27.11 C6a-4 draft signed off (the lead, 2026-12-17)
+
+> Signed off: C6a-4 draft (Draft.lean a29b966b…, Probes.lean 86873115…): resPolyC, resFactorsC, resFieldC, avgFinC,
+> avgInfC, resDivCK, readFin_bcAt, readInf_bcAt and the algebraic resDivCK_spec (degree 0 left to R-C6c-2, the
+> realization form to C6-4), with the 10 probes. Build C6a-4 once C6a-3 is in; merge C6a-3+4 together and close known
+> debt 47.
