@@ -113,6 +113,10 @@ TIMED = {
     "Test/Kernel/Adr66Trig.lean": 300,      # ADR 0066 (A6d-1a): path_trig, routeTrig3 on 1/(2+cos x) in
                                              # the kernel (37.3 s, 9.2 GB alone, 2026-12-13; sequential
                                              # for its memory)
+    "Test/Kernel/Adr69Sq.lean": 300,        # ADR 0069 §29: path_sq, Sq's checks on √x/√(1−x) in the kernel
+                                             # (39.1 s, 10.35 GB alone, 2026-12-17; sequential for its memory)
+    "Test/Kernel/Adr69SqK1.lean": 300,      # ADR 0069 §29.5: the k = 1 probe, Sq's checks on 1/√(1−x²) in
+                                             # the kernel (38.5 s, 10.7 GB alone, 2026-12-17; sequential)
 }
 
 # Budget-only files: file -> time limit in seconds, enforced in the parallel phase. The split
@@ -213,6 +217,8 @@ RSS_MB = {
     "Test/Kernel/Adr66Quad.lean": 12000,     # 8.9 GB measured (2026-12-13), with headroom
     "Test/Kernel/Adr66Trig.lean": 13000,     # 11.1 GB at the R2-Q gate (2026-12-16; 10.3 GB outside the container);
                                              # raised from 12000, signed off (lead, 2026-12-16; ADR 0069 §21.8)
+    "Test/Kernel/Adr69Sq.lean": 12000,       # 10.35 GB measured outside the container (2026-12-17), with headroom
+    "Test/Kernel/Adr69SqK1.lean": 12000,     # 10.7 GB measured outside the container (2026-12-17), with headroom
     # (2026-12-07: the parallel-phase overrides below the new default are removed: NoImplementedBy's 8192
     # and the eight ADR 0060 S6a files' 8704 would now tighten their caps. scripts/test_run_tests.py checks
     # that no override is below DEFAULT_RSS_MB.)
