@@ -217,6 +217,61 @@ theorem admissible_sturmSeq (p q : ℝ[X]) (x : ℝ)
           exact h1 rfl
         exact ⟨hqx, ih1 hqx⟩
 
+/-- **The jump at a point.** Near `x`, the sign variations of `sturmSeq p q` agree with those at `x`, except for one
+extra variation at points `t` where `p x = 0` and `p t`, `q t` have opposite signs. -/
+theorem eventually_signVariations_sturmSeq (p q : ℝ[X]) (x : ℝ)
+    (hL : ∀ h, ((sturmSeq p q).getLast h).eval x ≠ 0) :
+    ∀ᶠ t in 𝓝 x, ((sturmSeq p q).map (eval t)).signVariations =
+      ((sturmSeq p q).map (eval x)).signVariations +
+        (if p.eval x = 0 ∧ p.eval t ≠ 0 ∧ SignType.sign (p.eval t) ≠ SignType.sign (q.eval t) then 1 else 0) := by
+  obtain ⟨h1, h2⟩ := admissible_sturmSeq p q x hL
+  by_cases hpx : p.eval x = 0
+  · by_cases hp : p = 0
+    · subst hp; simp
+    obtain ⟨hqx, hev⟩ := h2 hp hpx
+    have hq : q ≠ 0 := fun h => hqx (by rw [h, eval_zero])
+    have hS : sturmSeq p q = p :: sturmSeq q (-p % q) := sturmSeq_cons hp
+    have hT : sturmSeq q (-p % q) = q :: sturmSeq (-p % q) (-q % (-p % q)) := sturmSeq_cons hq
+    filter_upwards [hev, eventually_sign_eval_eq hqx] with t ht hqs
+    have hqt : q.eval t ≠ 0 := fun h0 => by rw [h0, sign_zero] at hqs; exact hqx (sign_eq_zero_iff.1 hqs.symm)
+    have he := signVariations_eq_of_admissible ht
+    rw [hS, List.map_cons, List.map_cons, hpx, List.signVariations_zero_cons, he]
+    by_cases hpt : p.eval t = 0
+    · simp [hpt]
+    · rw [hT, List.map_cons, List.signVariations_cons_cons_of_ne_zero _ hpt hqt]
+      by_cases hs : SignType.sign (p.eval t) = SignType.sign (q.eval t) <;> simp [hs, hpt]
+  · filter_upwards [h1 hpx] with t ht
+    rw [signVariations_eq_of_admissible ht]
+    simp [hpx]
+
+/-- Near a root `x` of `p ≠ 0`, `p · p'` has the sign of `t - x`. -/
+theorem eventually_pos_mul_eval_mul_derivative {p : ℝ[X]} (hp : p ≠ 0) {x : ℝ} (hx : p.eval x = 0) :
+    ∀ᶠ t in 𝓝 x, t ≠ x → 0 < (t - x) * (p.eval t * (derivative p).eval t) := by
+  obtain ⟨h, hph, hdvd⟩ := exists_eq_pow_rootMultiplicity_mul_and_not_dvd p hp x
+  have hm : 0 < p.rootMultiplicity x := (rootMultiplicity_pos hp).2 hx
+  obtain ⟨n, hn⟩ : ∃ n, p.rootMultiplicity x = n + 1 := ⟨_, (Nat.succ_pred_eq_of_pos hm).symm⟩
+  have hhx : h.eval x ≠ 0 := fun h0 => hdvd (dvd_iff_isRoot.2 h0)
+  -- `(t - x) p p' = (t - x)^(2n+2) · F t` with `F x = (n+1) h(x)² > 0`
+  set F : ℝ → ℝ := fun t => h.eval t * ((n + 1) * h.eval t + (t - x) * (derivative h).eval t) with hF
+  have hFc : Continuous F := by
+    simp only [hF]; fun_prop
+  have hFx : 0 < F x := by
+    simp only [hF, sub_self, zero_mul, add_zero]
+    have := mul_self_pos.2 hhx
+    nlinarith
+  have hid : ∀ t, (t - x) * (p.eval t * (derivative p).eval t) = (t - x) ^ (2 * n + 2) * F t := fun t => by
+    rw [hph, hn]
+    simp only [derivative_mul, derivative_pow, derivative_sub, derivative_X, derivative_C, sub_zero, eval_mul,
+      eval_pow, eval_sub, eval_X, eval_C, eval_add, eval_natCast, eval_one, hF]
+    push_cast
+    ring
+  filter_upwards [hFc.continuousAt.eventually (lt_mem_nhds hFx)] with t ht htx
+  rw [hid]
+  have : 0 < (t - x) ^ (2 * n + 2) := by
+    rw [show 2 * n + 2 = 2 * (n + 1) by ring]
+    exact (even_two_mul _).pow_pos (sub_ne_zero.2 htx)
+  exact mul_pos this ht
+
 end Local
 
 end Polynomial
