@@ -6158,3 +6158,63 @@ Negative control: flipping check 4 makes the file fail.
 - **Recorded unbuilt option.** A computable bound exists: past the largest prime dividing the norms `N_{K/ℚ}` of the
   data's denominators and of the nonvanishing list's elements, every degree-one prime is good. That is C5a's
   `badBound` with norms in place of numerators and denominators. It is not built, because `Nat.find` needs no bound.
+
+### 22.7 C6-7a built (2026-12-16): D1–D4 and S1–S4; the port factor
+
+**Status.** Built on branch `adr65-c67a`, together with the worktree helper (`scripts/new_worktree.sh`, its self-test,
+and CLAUDE.md rule 13), which is in the same gate per the lead's instruction. Not gated yet.
+
+**How it is built.**
+- **A generic core.** C5a's reduction chain (`Risch/GC/C5/Red{Hom,Ops,Struct,Mod,Chain,Check,Accept}` and
+  `checkAccept_red`) is ported once, over a **`RedData K Fk`**. A `RedData` is:
+  - a subring `S` of `K` (the integral elements);
+  - a ring hom `φ : S →+* Fk`;
+  - a total map `ρ` that agrees with `φ` on `S`;
+  - the local-ring property (an element of `S` with nonzero reduction has its inverse in `S`);
+  - a computable membership test `isIn`.
+
+  The result is `Risch/GC/C6/Red*.lean`. Most files ported by type substitution alone. The ℚ-specific points were few:
+  - the leading-coefficient "unit" hypotheses (C5a used the numerator's cast; here `ρ (lc) ≠ 0`);
+  - the inverse in `rc_mod_zero` (from `inv_mem`);
+  - the `Rat` casts (now `ρ`).
+- **The prime as a datum.** `RedData.ofPrime R hR` takes `S = σ⁻¹(ℤ_p)`, `φ = toZMod ∘ σ` and `ρ = R.res`.
+- **The definitions.** D1–D2 are as signed off. `goodRedCK R = goodRedCG (ofPrime R hR)`, proved by case analysis
+  on the five reductions, since two `match`es with the same text compile to different matchers.
+- **C5a's files are unchanged**, and so are its pins (S4).
+
+**Statements** (`Risch/GC/C6/Prime.lean`, `Search.lean`):
+- **S1** `goodRedCK_of_units`;
+- **S2** `goodAt_cofinite` (`cofinite_listK` on the data's coefficients and the units' leading coefficients; `p > 2`
+  from `D.gt`);
+- **D4** `primeSearchCK := Nat.find (exists_goodAt …)`, computable (D-C67a-2 as amended);
+- **S3** `primeSearchCK_spec` (good and least);
+- **S4** `goodRedCK_Rp`.
+
+**Departure (internal, unpinned).** S1's `AllInt` is stated through the generic integrality predicates
+(`IC ∧ IB ∧ IMC ∧ IB ∧ IMC` at `ofPrime R hR`), not as "every reduction is `some`".
+- The two say the same thing.
+- The predicate form is what S2 produces from coefficient lists, and it avoids unpacking 23 certificate fields.
+
+**Checks as run** (Lean runs under `heavy_run.sh --light scripts/capped.sh 16384`, with time limits):
+
+| check | result |
+|---|---|
+| `lake build Risch.GC.C6.Search` | green |
+| `sorry` in `Risch/GC/C6/` | none |
+| `#print axioms` on S1–S4 and `checkAccept_red` | `propext`, `Classical.choice`, `Quot.sound` |
+| `Test/Adr65C67a.lean` (S4 on `Ce1` at 3, 5, 7, 11 with both outcomes; the junk-prime probe; `goodAt` over `degOnePrimeQ` against C5a at indices 1, 4, 10) | passes, 7.2 s, 4.4 GB peak. Negative control: the flipped junk guard fails |
+| `scripts/test_new_worktree.sh` | passed: 1 positive, 4 negative controls. A helper that skips the link fails it |
+| `check_lemma_map.py --text-only` | passed (row RISCH-0065-59) |
+
+**Size and the port factor (D-C6-4's calibration).**
+- **Size.** 1,597 library lines against an estimate of 800–1,600 (stop rule 2,080), plus 63 test lines.
+- **Factor.** About 1.0× C5a's 1,579 lines: a direct port, with no bridge overhead.
+- **Projection.** At about 1.0×, C6-7b lands near 4,000 lines (C5b's ℚ-specific 4,060) and C6-7c near 7,000 (C5c's
+  6,989). Both are inside their estimated ranges (2,000–4,500; 3,500–7,000), at the upper ends.
+- **Caveat.** C5b and C5c use `σ : ℚ →+* ℚ_p` more deeply than C5a uses `ℚ`, so the factor may rise there.
+- **Optional follow-up (not debt).** The generic chain duplicates C5a's ℚ chain (about 1,210 lines). C5a's ℚ lemmas
+  could become instances at a `RedData.ofQ q`, removing the duplication. That would rewrite C5a's proofs, not its
+  statements.
+
+**D-C6-4 (C6-9's timing) for re-confirmation:** the calibration supports the plan, with C6-9 after C6b and before
+C6c's headline pin.
