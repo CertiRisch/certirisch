@@ -1,0 +1,40 @@
+{
+ "draft": [
+  "/home/claude/scratch/wt-sq/Risch/Analytic/SqAlong.lean"
+ ],
+ "tests": [
+  "/home/claude/scratch/wt-sq/Test/Adr69Sq.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "P1 compT's log case without nzB",
+   "old": "  | .log _ logs => (nzB logs).flatMap fun l =>",
+   "new": "  | .log _ logs => logs.flatMap fun l =>"
+  },
+  {
+   "name": "P2 tauFn with y_S replaced by Y 0",
+   "old": "(coord.zipIdx.map fun p => lvlFn p.1 z * ySFn P Y n z ^ p.2).sum",
+   "new": "(coord.zipIdx.map fun p => lvlFn p.1 z * Y 0 z ^ p.2).sum"
+  },
+  {
+   "name": "P3 ySFn with the bit test negated",
+   "old": "((List.range P.length).map fun i => if n.testBit i then Y i z else 1).prod",
+   "new": "((List.range P.length).map fun i => if n.testBit i then 1 else Y i z).prod"
+  },
+  {
+   "name": "P4 Re-B taking the imaginary part",
+   "old": "  refine ⟨hZ, fun t => (F t).re, fun t ht => ?_, fun ℓ hℓ => ?_⟩",
+   "new": "  refine ⟨hZ, fun t => (F t).im, fun t ht => ?_, fun ℓ hℓ => ?_⟩"
+  },
+  {
+   "name": "P5 SqAlong without the radicand clause",
+   "old": "  ∀ i < P.length, HypAlong (P.getD i 1) J (Y i)",
+   "new": "  ∀ i < P.length, ∀ t ∈ J, AnalyticAt ℂ (Y i) t"
+  }
+ ],
+ "prop_survivors": {}
+}

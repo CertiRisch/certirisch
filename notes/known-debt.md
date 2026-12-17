@@ -1278,7 +1278,25 @@ entry.
   search. Not yet scoped.
 - **Found by:** the FQ assessment for the lead (2026-12-17; ADR 0051, "B″ and G1 parked").
 
-## 54. ADR 0065 C6-7c: D-C67c-1's adversarial test shows non-membership on the generators `(f, 0)` only
+## 54. Sq-E′/Sq-RE (and Hyp's A6e-E′/RE) assume the radicands nonzero on `J`, which `e`'s real conditions already imply
+
+- **What:** a radical node `exp(c·log a)` has the condition `logArg a`, whose real reading is `0 < realValAt t a`. So
+  `e`'s real conditions on `J` force every radicand positive there. The headlines still take the hypothesis `hP`
+  (every `lvlFn Pᵢ` analytic and nonzero on `J`) separately.
+- **Where:** ADR 0069 §29.6 correction 2: `sq_e_along`, `sq_e_formB`, `sq_e_formRe` (`Risch/Analytic/SqAlong.lean`), and
+  Hyp's six A6e-E′/RE headlines (`Risch/Analytic/HypAlong.lean`).
+- **Why it is debt:** a redundant hypothesis the caller must discharge by hand. The statements are true either way.
+- **Suggested fix:** a lemma linking `toLvl0` of a radicand to `realValAt` (`lvlFn (toLvl0 a) t = realValAt t a` where
+  defined), then derive `hP` from `hcond` and drop it from the headlines.
+- **Companion (repeated roots; ADR 0069 §31.6):** the same hypothesis is also conservative where a radicand has a
+  repeated root. For `√((x−1)²(x+1))` the branch `(x−1)√(x+1)` is analytic at `x = 1`, yet `hP` (the radicand nonzero)
+  excludes that point, so G0K's (and the other routes') interval statements split `(−1, ∞)` at `1`. The fix there is
+  different: state the branch hypothesis (an analytic `Y` with `Yⁿ = a`) instead of `hP`, where `branch_exists` is
+  not needed.
+- **Found by:** the sq design (ADR 0069 §29.6); recorded at the lead's sign-off (2026-12-17). The companion: the g0k
+  design (§31.6), filed under this number at the lead's request (§31.10). Numbered 54 at the merge: 53 was taken on
+  `main` by `gate-scope` (68a363e7) first.
+## 55. ADR 0065 C6-7c: D-C67c-1's adversarial test shows non-membership on the generators `(f, 0)` only
 
 - **What:** `Test/Adr65C67c.lean` makes the difference between C6-7c-D4's `S[x]`-lattice reduction and C5c's copied
   `ℤ[x]`-lattice reduction visible over `ℚ(√2)`, on `Cc: y² = x² + 2`, at a place `P` over `(√2, 2)`:

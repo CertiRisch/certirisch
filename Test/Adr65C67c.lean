@@ -18,7 +18,7 @@ file fail to elaborate.
 **What the non-membership half below shows, exactly.** On the generators `(f, 0)` of the `ℤ[x]`-lattice's ideal, for
 every accepted basis `B`: each reduces to a multiple of the norm `(x − ξ)(x + ξ)`, which vanishes at `−ξ`, where
 `x − ξ` does not. It does **not** show that `x − ξ` lies outside that ideal as a whole. That needs a fixed rational
-basis and a place of the reduced curve at `(−ξ, 2)` in characteristic `p` (known debt 54).
+basis and a place of the reduced curve at `(−ξ, 2)` in characteristic `p` (known debt 55).
 -/
 
 open CompPoly Polynomial Risch.GC Risch.GC.K Risch.GC.C5c Risch.GC.C5c.OverK Risch.GC.C6 IsDedekindDomain

@@ -6889,4 +6889,4 @@ not needed (§24.8), and far below the stop rule of 11,700.
 - **What is shown.** The adversarial test's non-membership half shows the difference on the generators `(f, 0)`,
   for every accepted basis. It does **not** show non-membership in the full `ℤ[x]`-lattice ideal. The test file's
   docstring says so.
-- **Known debt 54** records the full non-membership: option (a), `B₀ = {1, y}`, about 400–700 lines, low priority.
+- **Known debt 55** records the full non-membership: option (a), `B₀ = {1, y}`, about 400–700 lines, low priority.
