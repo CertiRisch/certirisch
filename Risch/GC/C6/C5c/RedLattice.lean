@@ -1,5 +1,6 @@
 import Risch.GC.C5c.RedLattice
 import Risch.GC.C6.C5c.SDVR
+import Risch.GC.C6.C5b.Defs
 import Risch.GC.C6.C5c.RedIntegral
 
 /-!

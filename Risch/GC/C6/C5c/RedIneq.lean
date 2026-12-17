@@ -1,5 +1,6 @@
 import Risch.GC.C5c.RedIneq
 import Risch.GC.C6.C5c.SDVR
+import Risch.GC.C6.C5b.Defs
 import Risch.GC.C6.C5c.RedLattice
 
 /-!
@@ -280,7 +281,7 @@ theorem div_le_redDiv_aff (hA : AC.checkAccept C B mc Bi mci δ = true) (hg : go
     rw [divOf_apply]
     change -WithZero.log (w.valuation (FF Cb) (algebraMap (Risch.GC.K.OC Cb) (FF Cb) a')) = _
     rw [HeightOneSpectrum.valuation_of_algebraMap, Risch.G5.intValuation_eq_count w ha'n, WithZero.log_exp, neg_neg]
-  have hR : redDivK R C B Bi E (.inl w) =
+  have hRd : redDivK R C B Bi E (.inl w) =
       ∑ v ∈ T, (k v : ℤ) * Multiset.count w.asIdeal (UniqueFactorizationMonoid.normalizedFactors (redIdealK R C B (.inl v))) := by
     rw [redDivK, Finsupp.sum_apply, Finsupp.sum]
     rw [← Finset.sum_preimage Sum.inl E.support Sum.inl_injective.injOn]
@@ -297,7 +298,7 @@ theorem div_le_redDiv_aff (hA : AC.checkAccept C B mc Bi mci δ = true) (hg : go
       rcases P with v | w'
       · exact absurd ⟨v, rfl⟩ hP
       · rw [Finsupp.smul_apply, redPlace_inr_inl, smul_zero]
-  rw [hL, hR]
+  rw [hL, hRd]
   exact_mod_cast hcount
 
 end Aff

@@ -861,6 +861,17 @@ import Risch.GC.C6.C5b.Steps
 import Risch.GC.C6.C5b.InfConv
 import Risch.GC.C6.C5b.OfQ
 import Risch.GC.C6.Descent
+import Risch.GC.C6.C5c.SDVR
+import Risch.GC.C6.C5c.Defs
+import Risch.GC.C6.C5c.LeftInv
+import Risch.GC.C6.C5c.RedInst
+import Risch.GC.C6.C5c.RedBasic
+import Risch.GC.C6.C5c.RedIntegral
+import Risch.GC.C6.C5c.RedLattice
+import Risch.GC.C6.C5c.RedIneq
+import Risch.GC.C6.C5c.RedInf
+import Risch.GC.C6.C5c.RedCompat
+import Risch.GC.C6.C5c.RedRank
 import Risch.GC.R2Prod
 import Risch.GC.R2Decide
 import Risch.GC.R2Refuse
