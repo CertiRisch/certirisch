@@ -298,4 +298,121 @@ def isRefusedK {K : Type} [Field K] [DecidableEq K] [CharZero K] {i : G0KInput K
 #guard checkParamK inpY ⟨tt ^ 2, tt, none⟩ && checkSrcK inpY ⟨tt ^ 2, tt, none⟩
 #guard !checkIntegral (show Frac (QF 2) from gOfK inpY ⟨tt ^ 2, tt, none⟩).1 ⟨(show Frac (QF 2) from (0 : LvlK (QF 2) 0)).1, []⟩
 
+/-! ## The overlap probe (§31.6): G0K and `.g0` agree on `1/√(1 − x²)`
+
+`.g0` answers `1/√(1−x²)` with the ℚ-parametrization (A6e-2; its side is `probe_k1_g0` in
+`Test/Kernel/Adr69SqK1.lean`). G0K is run on the same integrand directly over `ℚ(i)`, with the route producer's
+parametrization `x = −2t/(t² + 1)`, `y = (1 − t²)/(1 + t²)`, `t = (y − 1)/x`, `g = −2/(1 + t²)`, and the log part
+`i·log(t − i) − i·log(t + i)`. The two answers' real parts differ by a constant on `(−1, 1)`. -/
+
+instance : Fact (¬ IsSquare ((-1) : ℚ)) := Risch.QF.fact_not_isSquare (by decide +kernel)
+
+def iK : QF (-1) := ⟨0, 1⟩
+
+def ttI : LvlK (QF (-1)) 0 := LvlK.x 0
+def ccI (q : QF (-1)) : LvlK (QF (-1)) 0 := LvlK.const q
+
+def P1 : Lvl 0 := (-1 : Lvl 0) * Lvl.x 0 ^ 2 + 1
+
+def inpK : G0KInput (QF (-1)) :=
+  ⟨2, P1, [-1 / ttI, 1 / ttI], ⟨[], .inv .y⟩, (1 + ttI ^ 2) / (1 - ttI ^ 2)⟩
+
+def icK : IntegralCert (QF (-1)) :=
+  ⟨(show Frac (QF (-1)) from (0 : LvlK (QF (-1)) 0)).1,
+    [(iK, CompPoly.CPolynomial.C 1 * CompPoly.CPolynomial.X + CompPoly.CPolynomial.C (-iK)),
+     (-iK, CompPoly.CPolynomial.C 1 * CompPoly.CPolynomial.X + CompPoly.CPolynomial.C iK)]⟩
+
+def wK : G0KWitness (QF (-1)) := ⟨-2 * ttI / (ttI ^ 2 + 1), (1 - ttI ^ 2) / (1 + ttI ^ 2), some icK⟩
+
+theorem hcK : checkParamK inpK wK = true := by decide +kernel
+theorem hsK : checkSrcK inpK wK = true := by decide +kernel
+theorem hiK : checkIntegral (show Frac (QF (-1)) from gOfK inpK wK).1 icK = true := by decide +kernel
+
+/-- An embedding of `ℚ(i)` (G0K-H holds for every one). -/
+noncomputable def σI : QF (-1) →+* ℂ := (IsAlgClosed.lift : QF (-1) →ₐ[ℚ] ℂ).toRingHom
+
+theorem lvlFn_P1 (z : ℂ) : lvlFn P1 z = 1 - z ^ 2 := by
+  have h : Tau.eRF P1 = algebraMap (Polynomial ℚ) (RatFunc ℚ) (1 - Polynomial.X ^ 2) := by
+    simp only [P1, map_add, map_mul, map_neg, map_one, map_pow, Tau.eRF_x, map_sub, RatFunc.algebraMap_X]
+    ring
+  rw [Tau.lvlFn_eq, h, RatFunc.num_algebraMap, RatFunc.denom_algebraMap]; simp
+
+/-- The principal branch of `√(1 − z²)`. -/
+def Y1 : ℂ → ℂ := fun z => Complex.exp (Complex.log (1 - z ^ 2) / 2)
+
+theorem slit1 {t : ℝ} (ht : t ∈ Set.Ioo (-1 : ℝ) 1) : (1 - (t : ℂ) ^ 2) ∈ Complex.slitPlane := by
+  have : (1 - (t : ℂ) ^ 2) = ((1 - t ^ 2 : ℝ) : ℂ) := by push_cast; ring
+  rw [this]
+  exact Complex.ofReal_mem_slitPlane.2 (by nlinarith [ht.1, ht.2])
+
+theorem powAlong_Y1 : PowAlong 2 P1 (Set.Ioo (-1) 1) Y1 := by
+  intro t ht
+  have hW : AnalyticAt ℂ (fun z : ℂ => 1 - z ^ 2) t := by fun_prop
+  refine ⟨((hW.clog (slit1 ht)).div_const).cexp, ?_⟩
+  filter_upwards [hW.continuousAt.eventually (Complex.isOpen_slitPlane.mem_nhds (slit1 ht))] with z hz
+  rw [lvlFn_P1, Y1, ← Complex.exp_nat_mul, show ((2 : ℕ) : ℂ) * (Complex.log (1 - z ^ 2) / 2) =
+    Complex.log (1 - z ^ 2) by push_cast; ring, Complex.exp_log (Complex.slitPlane_ne_zero hz)]
+
+theorem src_K : g0kSrcFn inpK Y1 = fun z => (Y1 z)⁻¹ := funext fun z => by simp [g0kSrcFn, inpK, XYExpr.eval]
+
+/-- **The G0K side** (G0K-H on `(−1, 1)`, every hypothesis discharged). -/
+theorem probe_overlap_g0k :
+    FormB (Set.Ioo (-1) 1) (g0kSrcFn inpK Y1) (g0kV σI inpK icK Y1) (g0kTerms σI inpK icK Y1) :=
+  g0k_along hcK hsK hiK σI isOpen_Ioo (convex_Ioo _ _).isPreconnected powAlong_Y1 fun t ht => by
+    rw [src_K]; exact (powAlong_Y1 t ht).1.inv (Complex.exp_ne_zero _)
+
+/-- `1/√(1−x²)`, as `expcorpus xy` spells it (`Test/Kernel/Adr69SqK1.lean`'s `e1`). -/
+def e1 : Expr := (Risch.Build.Expr.exp (Risch.Build.Expr.mul (Risch.Build.Expr.rat ((-1 : ℚ) / 2))
+  (Risch.Build.Expr.log (Risch.Build.Expr.add (Risch.Build.Expr.rat ((1 : ℚ) / 1))
+    (Risch.Build.Expr.mul (Risch.Build.Expr.rat ((-1 : ℚ) / 1)) (Risch.Build.Expr.zpow Risch.Build.Expr.x (2 : ℤ)))))))
+
+theorem conds_e1 : e1.conditions = [.logArg (.add (.rat ((1 : ℚ) / 1))
+    (.mul (.rat ((-1 : ℚ) / 1)) (.zpow .x 2))), .expArg (.mul (.rat ((-1 : ℚ) / 2)) (.log (.add (.rat ((1 : ℚ) / 1))
+    (.mul (.rat ((-1 : ℚ) / 1)) (.zpow .x 2)))))] := by decide +kernel
+
+theorem hcond_e1 {t : ℝ} (ht : t ∈ Set.Ioo (-1 : ℝ) 1) : ∀ cd ∈ e1.conditions, cd.RealHoldsAt t := by
+  rw [conds_e1]
+  intro cd hcd
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hcd
+  rcases hcd with rfl | rfl
+  · simp only [Expr.Cond.RealHoldsAt, realValAt]
+    push_cast
+    norm_num
+    exact abs_lt.2 ⟨ht.1, ht.2⟩
+  · trivial
+
+theorem src_eq_cval {t : ℝ} (ht : t ∈ Set.Ioo (-1 : ℝ) 1) :
+    (g0kSrcFn inpK Y1 t).re = (cval (toK e1) t).re := by
+  rw [(real_facts e1 (hcond_e1 ht)).2.1, src_K]
+  have hpos : 0 < 1 - t ^ 2 := by nlinarith [ht.1, ht.2]
+  have h1 : (1 - (t : ℂ) ^ 2) = ((1 - t ^ 2 : ℝ) : ℂ) := by push_cast; ring
+  simp only [Y1, h1, ← Complex.ofReal_log hpos.le, ← Complex.ofReal_ofNat, ← Complex.ofReal_div,
+    ← Complex.ofReal_exp, ← Complex.ofReal_inv, Complex.ofReal_re]
+  simp only [e1, realValAt]
+  rw [← Real.exp_neg]
+  congr 1
+  push_cast
+  norm_num
+  rw [← sub_eq_add_neg]
+  ring
+
+/-- **The probe.** For any antiderivative `F` of G0K's integrand and any real antiderivative `G` of `.g0`'s real
+integrand on `(−1, 1)` (`probe_k1_g0` gives one), `Re F − G` is constant there. -/
+theorem probe_overlap_agree (F : ℝ → ℂ) (hF : ∀ t ∈ Set.Ioo (-1 : ℝ) 1, HasDerivAt F (g0kSrcFn inpK Y1 t) t)
+    (G : ℝ → ℝ) (hG : ∀ t ∈ Set.Ioo (-1 : ℝ) 1, HasDerivAt G (cval (toK e1) t).re t) :
+    ∃ C, ∀ t ∈ Set.Ioo (-1 : ℝ) 1, (F t).re - G t = C := by
+  refine isOpen_Ioo.exists_is_const_of_deriv_eq_zero (convex_Ioo _ _).isPreconnected
+    (f := fun t => (F t).re - G t) (fun t ht => ?_) (fun t ht => ?_)
+  all_goals
+    have h := (Complex.reCLM.hasFDerivAt (x := F t)).comp_hasDerivAt t (hF t ht)
+    rw [show Complex.reCLM (g0kSrcFn inpK Y1 t) = (cval (toK e1) t).re from src_eq_cval ht] at h
+    have h' := h.sub (hG t ht)
+  · exact h'.differentiableAt.differentiableWithinAt
+  · exact h'.deriv.trans (sub_self _)
+
+/-- The probe is not vacuous: G0K's form gives an antiderivative `F`. -/
+theorem probe_overlap_nonvac : ∃ F : ℝ → ℂ, ∀ t ∈ Set.Ioo (-1 : ℝ) 1, HasDerivAt F (g0kSrcFn inpK Y1 t) t :=
+  let ⟨_, F, hF, _⟩ := probe_overlap_g0k
+  ⟨F, hF⟩
+
 end Risch.Analytic.A6e.G0KTest
