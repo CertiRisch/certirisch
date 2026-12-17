@@ -272,6 +272,95 @@ theorem eventually_pos_mul_eval_mul_derivative {p : ℝ[X]} (hp : p ≠ 0) {x : 
     exact (even_two_mul _).pow_pos (sub_ne_zero.2 htx)
   exact mul_pos this ht
 
+/-- A nonzero polynomial does not vanish near `x`, except possibly at `x`. -/
+theorem eventually_eval_ne_zero {g : ℝ[X]} (hg : g ≠ 0) (x : ℝ) : ∀ᶠ t in 𝓝 x, t ≠ x → g.eval t ≠ 0 := by
+  have hc : IsClosed ((g.roots.toFinset.erase x : Finset ℝ) : Set ℝ) := (Finset.finite_toSet _).isClosed
+  have hx : x ∉ ((g.roots.toFinset.erase x : Finset ℝ) : Set ℝ) := by simp
+  filter_upwards [hc.isOpen_compl.mem_nhds hx] with t ht htx h0
+  apply ht
+  simp [htx, mem_roots hg, h0]
+
+/-- The number of elements of a finite set `s` that are `≤ t`, near `x`: it drops by one just left of `x` if
+`x ∈ s`, and is otherwise unchanged. -/
+theorem eventually_card_filter_le (s : Finset ℝ) (x : ℝ) :
+    ∀ᶠ t in 𝓝 x, ((s.filter (· ≤ t)).card : ℤ) + (if x ∈ s ∧ t < x then 1 else 0) =
+      (s.filter (· ≤ x)).card := by
+  have hall : ∀ᶠ t in 𝓝 x, ∀ r ∈ s, r ≠ x → (r ≤ t ↔ r ≤ x) := by
+    rw [eventually_all_finset]
+    intro r _
+    rcases lt_trichotomy r x with h | h | h
+    · filter_upwards [lt_mem_nhds h] with t ht _
+      exact ⟨fun _ => h.le, fun _ => ht.le⟩
+    · exact Eventually.of_forall fun _ hrx => absurd h hrx
+    · filter_upwards [gt_mem_nhds h] with t ht _
+      exact ⟨fun h' => absurd (h'.trans_lt ht) (lt_irrefl _), fun h' => absurd (h'.trans_lt h) (lt_irrefl _)⟩
+  filter_upwards [hall] with t ht
+  by_cases hxt : t < x
+  · have he : s.filter (· ≤ t) = (s.filter (· ≤ x)).erase x := by
+      ext r
+      simp only [Finset.mem_filter, Finset.mem_erase]
+      constructor
+      · rintro ⟨hr, hrt⟩
+        have hrx : r ≠ x := fun h => by rw [h] at hrt; exact absurd hrt (not_le.2 hxt)
+        exact ⟨hrx, hr, (ht r hr hrx).1 hrt⟩
+      · rintro ⟨hrx, hr, hrle⟩
+        exact ⟨hr, (ht r hr hrx).2 hrle⟩
+    rw [he]
+    by_cases hxs : x ∈ s
+    · rw [Finset.card_erase_of_mem (by simp [hxs])]
+      simp only [hxs, hxt, and_self, ↓reduceIte]
+      have : 0 < (s.filter (· ≤ x)).card := Finset.card_pos.2 ⟨x, by simp [hxs]⟩
+      omega
+    · rw [Finset.erase_eq_of_notMem (by simp [hxs])]
+      simp [hxs]
+  · have he : s.filter (· ≤ t) = s.filter (· ≤ x) := by
+      ext r
+      simp only [Finset.mem_filter]
+      constructor
+      · rintro ⟨hr, hrt⟩
+        by_cases hrx : r = x
+        · exact ⟨hr, hrx.le⟩
+        · exact ⟨hr, (ht r hr hrx).1 hrt⟩
+      · rintro ⟨hr, hrle⟩
+        by_cases hrx : r = x
+        · exact ⟨hr, hrx ▸ not_lt.1 hxt⟩
+        · exact ⟨hr, (ht r hr hrx).2 hrle⟩
+    rw [he]
+    simp [hxt]
+
 end Local
+
+/-! ### The reduction to a sequence ending in `1`, and Sturm's theorem -/
+
+section Count
+
+/-- Sign variations are unchanged by multiplying every entry by a nonzero constant. -/
+theorem signVariations_map_mul {c : ℝ} (hc : c ≠ 0) (l : List ℝ) :
+    (l.map (c * ·)).signVariations = l.signVariations := by
+  rcases hc.lt_or_gt with h | h
+  · exact List.signVariations_map_of_sign_eq_neg (fun v => by rw [sign_mul, sign_neg h]; simp) l
+  · exact List.signVariations_map (fun v => by rw [sign_mul, sign_pos h, one_mul]) l
+
+/-- The data of the reduction: `p = g p₁`, `p' = g q₁`, `sturmSeq p p' = g • sturmSeq p₁ q₁`, the latter ending in
+`1`. -/
+theorem exists_sturm_reduction {p : ℝ[X]} (hp : p ≠ 0) :
+    ∃ g p₁ q₁ : ℝ[X], g ≠ 0 ∧ p = g * p₁ ∧ derivative p = g * q₁ ∧
+      sturmSeq p (derivative p) = (sturmSeq p₁ q₁).map (g * ·) ∧
+      ∀ h, (sturmSeq p₁ q₁).getLast h = 1 := by
+  have hne : sturmSeq p (derivative p) ≠ [] := by simpa using hp
+  have key := getLast_sturmSeq_dvd (q := derivative p) hp
+  have hmem := List.getLast_mem hne
+  have h1 : (sturmSeq p (derivative p)).getLast? = some ((sturmSeq p (derivative p)).getLast hne) :=
+    List.getLast?_eq_some_getLast hne
+  generalize (sturmSeq p (derivative p)).getLast hne = g at key hmem h1
+  have hg0 : g ≠ 0 := ne_zero_of_mem_sturmSeq hmem
+  obtain ⟨⟨p₁, hp₁⟩, ⟨q₁, hq₁⟩⟩ := key
+  have hS : sturmSeq p (derivative p) = (sturmSeq p₁ q₁).map (g * ·) := by
+    rw [← sturmSeq_mul_left hg0 p₁ q₁, ← hp₁, ← hq₁]
+  refine ⟨g, p₁, q₁, hg0, hp₁, hq₁, hS, fun h => ?_⟩
+  rw [hS, List.getLast?_map, List.getLast?_eq_some_getLast h, Option.map_some, Option.some.injEq] at h1
+  exact mul_left_cancel₀ hg0 (h1.trans (mul_one g).symm)
+
+end Count
 
 end Polynomial
