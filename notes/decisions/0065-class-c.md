@@ -7870,3 +7870,45 @@ computed supports those theorems are about.
 
 **Harness negative control.** `ProbesNeg.lean` flips two guards: probe 2's count becomes `[1]`, and probe 7 becomes
 `true`. Both errors are reported (2 errors).
+
+### 27.8 Where `SuppFacts` over ℚ comes from (the lead's question), and draft v2 (2026-12-17)
+
+**The question.** Is there a proved theorem giving `SuppFacts` over ℚ for the support C6c will use (C4's `resSuppC`,
+D-C6a34-3), or for `supportC2`?
+
+**Answer: yes, and probe 6 was misread.** `SuppFacts` (`Risch/GC/K/G3a.lean`) is exactly `checkSuppK`'s semantic
+content. `Risch.GC.K.checkSupp_facts` turns `checkSuppK = true` into `SuppFacts`, whose fields are:
+- the basis facts;
+- the span;
+- each listed fibre's `checkFibreK`;
+- the fibre at infinity;
+- distinct `π`s.
+
+It does **not** say which fibres are listed. So the ℚ side is proved:
+- **`resSuppC`:** `checkSupp_facts` of `Risch.GC.C4.checkSupp_resSupp` (`Risch/GC/C4/ResDiv.lean:64`), under
+  `checkMax C B mc`, `2 ≤ C.n`, `C.low.length = C.n` and `R.d ≠ 0`, with `(Bi, mci) = R2.finite C.atInf`;
+- **`supportC2`:** `checkSupp_facts` of `Risch.GC.C2.supportC2_total`.
+
+**Probe 6 corrected.** A support missing a whole fibre passes `checkSuppK`, so it **has** `SuppFacts`. Its lesson is
+that coverage (which fibres are listed) is a separate fact. Over ℚ, C4 proves it for `resSuppC`
+(`Risch.GC.C4.listed_of_mem`: every place containing `R.d` is named). Draft v1 had no coverage statement over `K`.
+
+**Draft v2: three changes.** The files are in `~/scratch/adr65/c6a/d3/frozen-v2/`: `Draft.lean` `4f4df0828b43…`,
+`Probes.lean` `19216c0edd22…`.
+1. **New `listed_bcSupp` (C6a-3-S7), coverage over `K`.** If every finite place of `C` containing `g` is named in `s`
+   (over ℚ, `listed_of_mem` for `g = R.d`), then every finite place of `C_K` containing `g` is named in `bcSupp s`.
+   The proof: `Q′` lies over a ℚ-place `v ∋ g`, which is named by some `w`; `CompleteBC` makes `Q′` a `bcAt w μₖ`;
+   and `b2_G` lists every `bcAt w μₖ`. C6a-4's "unlisted places carry 0" uses it.
+2. **`basisFacts_bcC`, `span_bcC`, `suppFacts_bcSupp` and `listed_bcSupp` take `checkMax C B mc` and
+   `checkMaxAt C.atInf Bi mci`, not `checkAccept`.** `resSuppC`'s bases at infinity come from `R2.finite C.atInf`,
+   but the accepted certificate's come from `absIrrDecide` (`round2`/`decideFrom`), and they need not be equal. With
+   the ℚ checks as hypotheses, the statements apply to both supports. `checkAccept` contains both checks, so nothing
+   is lost.
+3. **Probe 6's comment** now states the corrected lesson.
+
+**No R-C6c-3 is needed for `SuppFacts`.** It is proved (`checkSupp_facts`, `checkSupp_resSupp`, `supportC2_total`),
+and coverage is proved over ℚ (`listed_of_mem`) and stated over `K` (`listed_bcSupp`).
+- **One wiring note for C6c:** when the run uses `resSuppC` with the accepted `B, mc`, it must pass `resSuppC`'s own
+  `Bi, mci` (from `R2.finite`) to `suppFacts_bcSupp`, not the accepted ones. The v2 statements allow that.
+
+**Checks.** The probes (12 checks) pass unchanged, and the harness negative control reports 2 errors for 2 flips.
