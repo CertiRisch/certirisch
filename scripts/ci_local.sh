@@ -250,6 +250,7 @@ cp "$HERE/ci_local/run_steps.py" "$RUN/run_steps.py"   # the runner of this chec
 # cap ..."; lead, 2026-12-07) runs here: it needs `systemd-run --user`.
 HOST_TESTS="scripts/test_preflight.sh scripts/test_docs_only.sh scripts/ci_local/test_run_steps.py scripts/ci_local/test_host_packages.sh scripts/test_lean_caps.py scripts/test_t1_interleave.sh scripts/test_capped.sh"
 HOST_SECS=600
+NAME="risch-ci-local-${SHA:0:12}-$STAMP"
 HOSTTSV="$OUT/host_selftests.tsv"
 mkdir -p "$OUT/host_selftests"
 printf 'n\tname\tstatus\trc\tsecs\n' >"$HOSTTSV"
@@ -261,6 +262,14 @@ git clone -q --shared --no-checkout "$REPO" "$RUN/host" \
 # its lake-manifest.json is byte-identical to the commit's, else lake fetches them; the record says
 host_pkgs=$(bash "$HERE/ci_local/host_packages.sh" "${CI_LOCAL_PACKAGES:-/home/claude/risch}" "$RUN/host")
 echo "ci_local: host clone's Lean packages: $host_pkgs" | tee -a "$LOG"
+# T4 (lead, 2026-12-17): the host phase runs beside the container instead of before it. Its rows,
+# order and skipping are unchanged. A failure stops the container (or keeps it from starting:
+# HOSTFAIL is read before `podman run`), so a failing host self-test still ends the gate within
+# minutes. host_monitor.py subtracts the host phase's CPU (its process tree, from HOSTPID) from
+# other_cores, so it is not counted in "Busy" (column host_tests_cores).
+HOSTFAIL="$RUN/host_failed"; CDONE="$RUN/container_done"
+hp0=$(date +%s)
+{
 h=0
 for t in $HOST_TESTS; do
   h=$((h + 1))
@@ -282,27 +291,36 @@ for t in $HOST_TESTS; do
   printf 'H%d\tHost self-test: %s\t%s\t%s\t%s\n' "$h" "$t" "$hstat" "$hrc" "$hsecs" >>"$HOSTTSV"
   echo "ci_local: host self-test $t: $hstat (exit $hrc, $hsecs s; log $hlog)" | tee -a "$LOG"
 done
+if [ "$host_ok" = no ]; then
+  : >"$HOSTFAIL"
+  # the container may still be starting: retry until it is stopped or has ended
+  until [ -e "$CDONE" ]; do
+    podman stop -t 10 "$NAME" >>"$LOG" 2>&1 && { echo "ci_local: container stopped: a host self-test failed" | tee -a "$LOG"; break; }
+    sleep 2
+  done
+fi
+echo $(( $(date +%s) - hp0 )) >"$RUN/host_phase_secs"
+} &
+HOSTPID=$!
 
 mounts=(-v "$RUN/src:/work:Z" -v "$OUT:/out:Z" -v "$RUN/run_steps.py:/run_steps.py:ro,Z")
 if [ "$WARM" = 1 ]; then
   mounts+=(-v "$BASE/cache/elan-toolchains:/root/.elan/toolchains:Z"
            -v "$BASE/cache/mathlib:/root/.cache/mathlib:Z")
 fi
-NAME="risch-ci-local-${SHA:0:12}-$STAMP"
-
 t0=$(date +%s)
 start_iso=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 GATE_SECS="${CI_LOCAL_TIMEOUT_SECS:-10800}"
 timedout=no
-if [ "$host_ok" = no ]; then
-  # a host self-test failed: the container is not started, as steps after a failing step are skipped
+if [ -e "$HOSTFAIL" ]; then
+  # a host self-test failed before the container started: it is not started, as steps after a failing step are skipped
   echo "ci_local: a host self-test failed; the container is not started" | tee -a "$LOG"
   printf 'n\tname\tstatus\trc\tsecs\tlane\tstart\tend\n' >"$OUT/steps.tsv"
   : >"$OUT/host.tsv"
   rc=1
 else
 # host monitor (CPU and memory of the host, the container, and everything else)
-python3 "$HERE/ci_local/host_monitor.py" "$NAME" --every "${CI_LOCAL_SAMPLE_SECS:-30}" >"$OUT/host.tsv" 2>>"$LOG" &
+python3 "$HERE/ci_local/host_monitor.py" "$NAME" --exclude-tree "$HOSTPID" --every "${CI_LOCAL_SAMPLE_SECS:-30}" >"$OUT/host.tsv" 2>>"$LOG" &
 MON=$!
 
 # from $RUN: when the memory cap kills a process, conmon (podman 5.4) writes an empty file `oom`
@@ -345,6 +363,17 @@ kill "$MON" 2>/dev/null; wait "$MON" 2>/dev/null
 fi
 oom=$([ -e "$RUN/oom" ] && echo "yes: the memory cap killed a process" || echo no)
 t1=$(date +%s)
+: >"$CDONE"
+wait "$HOSTPID"
+host_ok=$([ -e "$HOSTFAIL" ] && echo no || echo yes)
+host_phase="beside the container (T4): $(cat "$RUN/host_phase_secs" 2>/dev/null || echo '?') s from the host clone"
+if [ "$host_ok" = no ] && [ -s "$OUT/host.tsv" ]; then
+  container_state="stopped: a host self-test failed"
+  # rows of the steps that finished before the stop
+  [ -s "$OUT/steps.tsv" ] || cp "$OUT/steps.partial.tsv" "$OUT/steps.tsv" 2>/dev/null \
+    || printf 'n\tname\tstatus\trc\tsecs\tlane\tstart\tend\n' >"$OUT/steps.tsv"
+elif [ "$host_ok" = no ]; then container_state="not started: a host self-test failed"
+else container_state=ran; fi
 # exactly one row per host self-test (a run that lost one must not pass)
 host_rows=$(awk -F'\t' 'NR > 1' "$HOSTTSV" | wc -l)
 host_bad=$(awk -F'\t' 'NR > 1 && $3 != "passed"' "$HOSTTSV" | wc -l)
@@ -475,6 +504,7 @@ rec="${CI_LOCAL_RECORD_DIR:-$REPO/notes/ci-runs}/$SHA.md"
     echo "- Light jobs (scripts/heavy_run.sh --light, rischlight.slice; not in Busy): $light_line"
     echo "- Load wait (gate_merge.sh, before the gate): ${CI_LOCAL_LOAD_WAIT:-none (not started by gate_merge.sh)}"
     echo "- Host clone's Lean packages: ${host_pkgs:-not reached}"
+    echo "- Host self-tests: $host_phase; their CPU is host.tsv column host_tests_cores, not in Busy"
     echo "- routecheck: $([ "$rc_decision" = run ] && echo "runs" || echo "skipped (no relevant change)") ($rc_why)"
     echo "- mutation harness self-test: scope $ms_scope ($ms_why); $ms_seen"
     echo "- Lean lanes (Test files, kernel examples): $([ "$lean_decision" = run ] && echo "run" || echo "skipped (no relevant change)") ($lean_why); $lean_seen"
@@ -486,7 +516,7 @@ rec="${CI_LOCAL_RECORD_DIR:-$REPO/notes/ci-runs}/$SHA.md"
     echo "| # | Step | Status | Exit | Time (s) | Lane | Start (s) | End (s) |"
     echo "|---|------|--------|------|----------|------|-----------|---------|"
     awk -F'\t' 'NR > 1 { printf "| %s | %s | %s | %s | %s | host | | |\n", $1, $2, $3, $4, $5 }' "$HOSTTSV"
-    [ "$host_ok" = yes ] || echo "| | (container not started: a host self-test failed) | | | | | | |"
+    [ "$container_state" = ran ] || echo "| | (container $container_state) | | | | | | |"
     awk -F'\t' 'NR > 1 { printf "| %s | %s | %s | %s | %s | %s | %s | %s |\n", $1, $2, $3, $4, $5, $6, $7, $8 }' "$OUT/steps.tsv"
     echo
     echo "Stages (scripts/ci_local/run_steps.py): S1 checkout, source-only checks, build; S2 lanes L1-L5 concurrently (L5 after L1); S3 the timing-sensitive steps alone."

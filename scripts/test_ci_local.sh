@@ -572,7 +572,8 @@ else
   MK_PARENT=$SB EDITS="addf:scripts/run_selftests.py=$T/rs_nodec.py" expect stmt-forged-no-decisions 2 "$STMT_ERR"
 fi
 
-# --- the host phase (lead, 2026-11-11): self-tests that need git history, before the container
+# --- the host phase (lead, 2026-11-11): self-tests that need git history; since T4 (lead, 2026-12-17)
+# beside the container, not before it
 workflow '      - name: one
         run: echo one'
 expect host-rows 0 '^\| H2 \| Host self-test: scripts/test_docs_only.sh \| passed \| 0 \|'
@@ -591,7 +592,7 @@ CAPPED_STUB='echo capped stub fails; exit 1' \
 # has no .lake/packages at CI_LOCAL_PACKAGES's default unless the shared checkout's manifest matches,
 # so either line is a pass here; the decision itself is scripts/ci_local/test_host_packages.sh's
 expect host-packages-line 0 "^- Host clone's Lean packages: (symlinked from|fetched by lake)"
-# H3 (a Python self-test, run with python3) failing: FAILED, the container never started
+# H3 (a Python self-test, run with python3) failing: FAILED
 RUNSTEPS_STUB='import sys; print("run_steps stub fails"); sys.exit(1)' \
   expect host-h3-fails 1 '^\| H3 \| Host self-test: scripts/ci_local/test_run_steps.py \| FAILED \| 1 \|'
 # the record's lane, start and end columns (lead, 2026-11-11): a step with no lane runs in S3;
@@ -605,11 +606,34 @@ expect lanes-l4 0 '^\| [0-9]+ \| Axiom audit \| passed \| 0 \| [0-9.]+ \| L4 \|'
 expect lanes-s3 0 '^\| [0-9]+ \| Harness self-test \(process-group cleanup\) \| passed \| 0 \| [0-9.]+ \| S3 \|'
 workflow '      - name: one
         run: echo one'
-# a failing host self-test: FAILED, the next one skipped, the container never started
+# a failing host self-test: FAILED, the next one skipped, the container stopped or never started
+# (which one depends on whether `podman run` had started when the stub failed)
 PREFLIGHT_STUB='echo preflight stub fails; exit 1' \
   expect host-fails 1 '^\| H1 \| Host self-test: scripts/test_preflight.sh \| FAILED \| 1 \|'
 PREFLIGHT_STUB='exit 1' expect host-fails-skips 1 '^\| H2 \| Host self-test: scripts/test_docs_only.sh \| skipped \|'
-PREFLIGHT_STUB='exit 1' expect host-fails-no-container 1 'container not started: a host self-test failed'
+PREFLIGHT_STUB='exit 1' expect host-fails-no-container 1 'container (not started|stopped): a host self-test failed'
+# T4: the record says the host phase ran beside the container
+expect host-beside-line 0 '^- Host self-tests: beside the container \(T4\): [0-9]+ s from the host clone; their CPU is host.tsv column host_tests_cores, not in Busy$'
+# T4: the host phase overlaps the container: a 10 s host self-test beside a 10 s step takes well under
+# the 20 s they take one after the other
+workflow '      - name: slow10
+        run: sleep 10'
+s0=$(date +%s)
+PREFLIGHT_STUB='sleep 10' expect host-overlap 0 '^## Run .*: passed$'
+el=$(( $(date +%s) - s0 ))
+if [ "$el" -lt 19 ]; then echo "ok   host-overlap-time ($el s < 19 s)"
+else echo "FAIL host-overlap-time: $el s, wanted < 19 s (not overlapped?)"; fails=$((fails + 1)); fi
+# T4: a host self-test failing while the container runs stops it: FAILED within seconds, not after
+# the 120 s step
+workflow '      - name: slow120
+        run: sleep 120'
+s0=$(date +%s)
+PREFLIGHT_STUB='sleep 8; exit 1' expect host-fails-stops 1 'container stopped: a host self-test failed'
+el=$(( $(date +%s) - s0 ))
+if [ "$el" -lt 60 ]; then echo "ok   host-fails-stops-time ($el s < 60 s)"
+else echo "FAIL host-fails-stops-time: $el s, wanted < 60 s (container not stopped?)"; fails=$((fails + 1)); fi
+workflow '      - name: one
+        run: echo one'
 # the commit lacks one: FAILED
 EDITS="rm:scripts/test_docs_only.sh" expect host-missing 1 '^\| H2 \| Host self-test: scripts/test_docs_only.sh \| FAILED \|'
 # forgery: a run that loses a host row must be an ERROR, not passed
