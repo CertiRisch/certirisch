@@ -286,3 +286,38 @@ pinned toolchain: **no errors**. Its `sorry`s are the proofs, the two terminatio
 > F3-S′, F3-S∞, F3-C, F3-II, F3-I, F3-I′; probes as guards; stop rule
 > 3,200 lines. Keep Risch/Sturm/Theorem.lean importing only Mathlib, in
 > Mathlib style, for a possible later submission. Build it.
+
+## 13. F3-S′ as signed is false at a multiple root (found at the build, 2026-12-17; reported, amendment proposed)
+
+**Counterexample.** `p = X²(X − 2)`, `a = −3`, `b = 0`.
+- `sturmSeq p p′ = [X³ − 2X², 3X² − 4X, (8/9)X]`.
+- `sturmVar` is 2 at `−3` (signs `−, +, −`) and 0 at `0`, where every entry vanishes.
+- So the difference is 2, but `(−3, 0]` holds one distinct root.
+
+The signed statement drops F3-S's `p.eval b ≠ 0` with no replacement. Cohen's Theorem 4.1.10 assumes `T` squarefree,
+and the draft's generalization missed that the whole sequence vanishes at a multiple root, since the gcd divides
+every entry.
+
+**Numerical check** (`notes/research/analytic-model/adr71/check_sturm.py`, exact rationals, 3,000 random polynomials
+with multiplicities 1–3 and an optional `X² + 1` factor; endpoints on a grid of step 1/4 in `[−5, 5]`, plus the roots):
+
+| statement | failures |
+|---|---|
+| signed F3-S′ (`p.eval a ≠ 0` only) | 57,253 |
+| F3-S (both ends non-roots) | 0 |
+| F3-S∞ | 0 |
+| F3-S′ amended with "`b` is not a multiple root" | 0 of 2,229,264 |
+
+**Proposed amendment** (for the lead's decision):
+- **(A)** add `(hb : p.eval b ≠ 0 ∨ (derivative p).eval b ≠ 0)`, i.e. `b` is not a multiple root. It contains F3-S's case
+  and simple roots at `b`.
+- **(B)** add `Squarefree p` (Cohen's hypothesis exactly). This is weaker in reach.
+
+Under (A), the proof's reduction holds as planned: `gcd(p, p′)` divides `p′`, so it is nonzero at `b`, and the reduced
+sequence's count applies. The original statement becomes a permanent false control (this counterexample).
+
+**Nothing else is affected:**
+- F3-S, F3-S∞, F3-C;
+- F3-II and F3-I, whose procedure counts with the squarefree part `r`, for which any ends are allowed.
+
+F3-S′ is used by none of them.
