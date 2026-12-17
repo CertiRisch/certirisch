@@ -20,6 +20,11 @@ export CI_LOCAL_DIR="$T/ci" CI_LOCAL_RECORD_DIR="$T/records" CI_LOCAL_CPUS=2
 # no memory wait here (its cases are in test_gate_merge.sh and test_gate_lock.py): a busy machine
 # must not make these cases wait
 export RISCH_MEM_WAIT_GB=0
+# the timing window (lead, 2026-12-17): every run here freezes a test slice and keeps its markers in
+# $T, never the real rischbuild.slice or ~/scratch/ci-local/timing.d (no "-": systemd reads a dash in
+# a slice name as nesting)
+export RISCH_BUILD_SLICE="rischbuildcitest$$.slice" RISCH_TIMING_DIR="$T/timing.d"
+trap 'systemctl --user thaw "$RISCH_BUILD_SLICE" 2>/dev/null; systemctl --user stop "$RISCH_BUILD_SLICE" 2>/dev/null' EXIT
 fails=0
 
 # mkcommit FILE...: commit = HEAD's tree with ci.yml := $T/ci.yml and the given edits.
@@ -37,6 +42,8 @@ fails=0
 # $T1I_STUB (bash) if set, else one that exits 0 (the real one needs flock, GNU time and a lock).
 # scripts/test_capped.sh (a host self-test since 2026-12-07) is a stub too: $CAPPED_STUB (bash) if set,
 # else one that exits 0 (the real one needs systemd-run --user).
+# scripts/test_build_run.sh and scripts/test_check_known_debt.py (host self-tests since 2026-12-17)
+# are stubs too: $BUILDRUN_STUB (bash) / $KDCHECK_STUB (Python) if set, else ones that exit 0.
 # scripts/ci_local/m3timeguard.sh (ADR 0060's timing guard, 2026-12-07) is always a stub too:
 # $M3TIME_STUB (bash) if set, else one that exits 0 (the real one builds and runs Lean).
 # scripts/ci_local/routecheck.sh (the routed check's step) is always a stub: $ROUTECHECK_STUB (bash)
@@ -55,6 +62,8 @@ mkcommit() {
   printf '%s\n' "${LEANCAPS_STUB:-print(\"test_lean_caps stub\")}" >"$T/test_lean_caps.py"
   printf '%s\n' "${T1I_STUB:-echo test_t1_interleave stub}" >"$T/test_t1_interleave.sh"
   printf '%s\n' "${CAPPED_STUB:-echo test_capped stub}" >"$T/test_capped.sh"
+  printf '%s\n' "${BUILDRUN_STUB:-echo test_build_run stub}" >"$T/test_build_run.sh"
+  printf '%s\n' "${KDCHECK_STUB:-print(\"test_check_known_debt stub\")}" >"$T/test_check_known_debt.py"
   GIT_INDEX_FILE=$idx git read-tree "${MK_PARENT:-HEAD}"
   GIT_INDEX_FILE=$idx git update-index --cacheinfo "100644,$(git hash-object -w "$T/ci.yml"),.github/workflows/ci.yml"
   GIT_INDEX_FILE=$idx git update-index --cacheinfo "100644,$(git hash-object -w "$T/run_tests.py"),scripts/run_tests.py"
@@ -67,6 +76,8 @@ mkcommit() {
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100644,$(git hash-object -w "$T/test_lean_caps.py"),scripts/test_lean_caps.py"
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100755,$(git hash-object -w "$T/test_t1_interleave.sh"),scripts/test_t1_interleave.sh"
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100755,$(git hash-object -w "$T/test_capped.sh"),scripts/test_capped.sh"
+  GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100755,$(git hash-object -w "$T/test_build_run.sh"),scripts/test_build_run.sh"
+  GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100644,$(git hash-object -w "$T/test_check_known_debt.py"),scripts/test_check_known_debt.py"
   for e in "$@"; do
     case "$e" in
       rm:*) GIT_INDEX_FILE=$idx git update-index --force-remove "${e#rm:}" ;;
@@ -239,6 +250,9 @@ rm -f "$T/records/$sha.md"
 # the container runs, as host_monitor.py reads it.
 workflow '      - name: wait
         run: sleep 20'
+# rischgate.slice's swap setting is a runtime property that outlives a run: reset it, so the default
+# case sees what this ci_local.sh set (not a value left by an earlier gate)
+systemctl --user set-property --runtime rischgate.slice MemorySwapMax=infinity 2>/dev/null
 for cp in default empty; do
   sha=$(mkcommit)
   if [ "$cp" = default ]; then scripts/ci_local.sh "$sha" >"$T/cpuprio-$cp.out" 2>&1 & cpid=$!
@@ -251,10 +265,12 @@ for cp in default empty; do
   done
   wait "$cpid"; rc=$?
   rec="$T/records/$sha.md"; w=$(cat /sys/fs/cgroup/user.slice/user-*.slice/user@*.service/rischgate.slice/cpu.weight 2>/dev/null | head -1)
+  sw=$(cat /sys/fs/cgroup/user.slice/user-*.slice/user@*.service/rischgate.slice/memory.swap.max 2>/dev/null | head -1)
   if [ "$cp" = default ]; then
     if [ "$rc" = 0 ] && [[ $cg == */rischgate.slice/* ]] && [ "$w" = 10000 ] \
-       && grep -q '^- CPU priority: rischgate.slice, CPUWeight=10000$' "$rec"; then echo "ok   cpu-priority-default (cgroup $cg)"
-    else echo "FAIL cpu-priority-default: exit $rc, cgroup '$cg', weight '$w' (output $T/cpuprio-$cp.out)"; fails=$((fails + 1)); fi
+       && grep -q '^- CPU priority: rischgate.slice, CPUWeight=10000, no swap$' "$rec" \
+       && [ "$sw" = 0 ]; then echo "ok   cpu-priority-default (cgroup $cg)"
+    else echo "FAIL cpu-priority-default: exit $rc, cgroup '$cg', weight '$w', swap '$sw' (output $T/cpuprio-$cp.out)"; fails=$((fails + 1)); fi
   else
     if [ "$rc" = 0 ] && [ -n "$cg" ] && [[ $cg != */rischgate.slice/* ]] \
        && grep -q "^- CPU priority: podman's default cgroup (CI_LOCAL_CGROUP_PARENT empty)$" "$rec"; then echo "ok   cpu-priority-control (cgroup $cg)"
@@ -335,6 +351,43 @@ else
   else echo "FAIL light-not-busy: light '$ll', mean other cores '$base' -> '$lm' ($rec)"; fails=$((fails + 1)); fi
   rm -f "$rec"
 fi
+
+# the timing window (lead, 2026-12-17): a capped build (scripts/build_run.sh, the test slice) runs a
+# busy loop from before the gate; the gate freezes the slice once S2 starts (here: at once, the stub
+# steps run after S1), so the record's "Capped builds" line shows 0.0 CPU-s inside the window over
+# several samples, and Busy is not raised by it. Forgery: a systemctl that ignores `freeze` (exit 0,
+# nothing frozen): the line must say FREEZE FAILED and Busy must be "yes: capped builds ...".
+build_line() { sed -n 's/^- Capped builds (scripts\/build_run.sh, [^)]*): //p' "$1"; }
+workflow '      - name: wait
+        run: sleep 15'
+mkdir -p "$T/nofreeze"
+printf '#!/bin/sh
+[ "$1" = --user ] && [ "$2" = freeze ] && exit 0
+exec /usr/bin/systemctl "$@"
+' >"$T/nofreeze/systemctl"
+chmod +x "$T/nofreeze/systemctl"
+for mode in freeze nofreeze; do
+  sha=$(mkcommit)
+  scripts/build_run.sh 256 -- timeout 60 sh -c 'while :; do :; done' 2>/dev/null &
+  bpid=$!
+  sleep 2
+  if [ "$mode" = freeze ]; then CI_LOCAL_SAMPLE_SECS=3 scripts/ci_local.sh "$sha" >"$T/window-$mode.out" 2>&1; rc=$?
+  else PATH="$T/nofreeze:$PATH" CI_LOCAL_SAMPLE_SECS=3 scripts/ci_local.sh "$sha" >"$T/window-$mode.out" 2>&1; rc=$?; fi
+  kill "$bpid" 2>/dev/null; wait "$bpid" 2>/dev/null
+  systemctl --user thaw "$RISCH_BUILD_SLICE" 2>/dev/null
+  rec="$T/records/$sha.md"; bl=$(build_line "$rec")
+  if [ "$mode" = freeze ]; then
+    if [ "$rc" = 0 ] && [[ $bl =~ ' 0.0 CPU-s in '[1-9][0-9]*' samples inside it' ]] && [[ $bl != *FREEZE* ]] \
+       && ! grep -q '^- Busy: yes: capped builds' "$rec" && [ -z "$(ls -A "$RISCH_TIMING_DIR" 2>/dev/null)" ]; then
+      echo "ok   window-freeze ($bl)"
+    else echo "FAIL window-freeze: exit $rc, line '$bl', markers left: $(ls -A "$RISCH_TIMING_DIR" 2>/dev/null) ($rec)"; fails=$((fails + 1)); fi
+  else
+    if [[ $bl == *"FREEZE FAILED"* ]] && grep -q '^- Busy: yes: capped builds used CPU inside the timing window (freeze failed)' "$rec"; then
+      echo "ok   window-nofreeze forgery: FREEZE FAILED, Busy: yes"
+    else echo "FAIL window-nofreeze: exit $rc, line '$bl' ($rec)"; fails=$((fails + 1)); fi
+  fi
+  rm -f "$rec"
+done
 
 # the script is overwritten while a run is in progress (an edit, a checkout) by one that would
 # report success: the run must still execute what it started with and report the failure. Runs
@@ -588,6 +641,12 @@ T1I_STUB='echo t1 interleave stub fails; exit 1' \
 expect host-rows-h7 0 '^\| H7 \| Host self-test: scripts/test_capped.sh \| passed \| 0 \|'
 CAPPED_STUB='echo capped stub fails; exit 1' \
   expect host-h7-fails 1 '^\| H7 \| Host self-test: scripts/test_capped.sh \| FAILED \| 1 \|'
+expect host-rows-h8 0 '^\| H8 \| Host self-test: scripts/test_build_run.sh \| passed \| 0 \|'
+BUILDRUN_STUB='echo build_run stub fails; exit 1' \
+  expect host-h8-fails 1 '^\| H8 \| Host self-test: scripts/test_build_run.sh \| FAILED \| 1 \|'
+expect host-rows-h9 0 '^\| H9 \| Host self-test: scripts/test_check_known_debt.py \| passed \| 0 \|'
+KDCHECK_STUB='import sys; print("known-debt check stub fails"); sys.exit(1)' \
+  expect host-h9-fails 1 '^\| H9 \| Host self-test: scripts/test_check_known_debt.py \| FAILED \| 1 \|'
 # the record names how the host clone got its Lean packages (lead, 2026-11-24): the stub repository
 # has no .lake/packages at CI_LOCAL_PACKAGES's default unless the shared checkout's manifest matches,
 # so either line is a pass here; the decision itself is scripts/ci_local/test_host_packages.sh's

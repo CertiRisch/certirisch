@@ -80,6 +80,35 @@ Branch `ci-local`, 2026-11-06/07. `.github/workflows/ci.yml` is unchanged.
    - lean/lake processes outside the container that actually used CPU (idle language servers
      don't count);
    - memory used outside the container, and the container's peak memory.
+   **The timing window and capped builds** (the interim concurrency rule; lead, 2026-12-17,
+   signed off subject to measurement; design `~/scratch/fqperf2/interim-concurrency.md`):
+   - capped builds (`scripts/build_run.sh MB -- CMD`, MB ≤ 24576) run beside a gate in
+     `rischbuild.slice` (8 CPUs, 24 GB for all sessions together, `CPUWeight=idle`; the only slice
+     with swap);
+   - when S1 has passed, `run_steps.py` creates `/out/timing_window` just before S2; a watcher in
+     `ci_local.sh` then writes a marker `~/scratch/ci-local/timing.d/<run>` (its PID, a deadline)
+     and freezes the slice (`systemctl --user freeze`; no root), re-freezing every 2 s; the EXIT
+     trap removes the marker and thaws when no other live marker remains. A build started inside
+     a window waits in `build_run.sh`. A freeze left by a killed gate (dead PID, past deadline) is
+     cleared by the next gate or build (`scripts/ci_local/timing_window.sh`, `tw_cleanup`);
+   - why S2 as well as S3: every S2 step has a time limit too (worst over 40 gates: L2's
+     statement scripts 790–900 s of 900, L1 0.49 of its limit), and CPU weights do not stop a busy
+     hyperthread sibling (66 s → 130 s, 2026-12-08). After C1 (cpuset), the window may shrink to S3;
+   - `host.tsv` columns `build_cores` and `in_window`; the record's "Capped builds" line gives
+     their CPU outside and inside the window. Any build CPU inside it (a sample with more than
+     0.05 cores), or a freeze error, prints `FREEZE FAILED` and makes the record's Busy `yes`;
+   - the quiet wait before a gate (`load_wait.sh`) leaves the slice's CPU out, as "Busy" does;
+   - **swap**: none for the gate (`rischgate.slice` `MemorySwapMax=0`; the container's
+     `--memory-swap` equals `--memory`), light and heavy jobs (`heavy_run.sh` sets
+     `MemorySwapMax=0` on their slices) and `capped.sh` scopes (unless `CAPPED_SWAP_MB`, which only
+     `build_run.sh` sets, 8192); so frozen builds can be paged out, and nothing else crawls in swap.
+     Not covered: `run_tests.py` run directly on the host (its cap is summed RSS, polled), which
+     can still swap.
+   - self-tests: `scripts/test_build_run.sh` (a host self-test of every gate, H8), the
+     `window-freeze` case and its `window-nofreeze` forgery in `scripts/test_ci_local.sh`, the
+     window file in `scripts/ci_local/test_run_steps.py`, swap cases in `scripts/test_capped.sh`
+     and `scripts/test_heavy_run.sh`. Self-tests use their own slice and marker directory
+     (`RISCH_BUILD_SLICE`, `RISCH_TIMING_DIR`), never the real ones.
 6. **Appends a record** to `notes/ci-runs/<sha>.md`:
    - the commit and its tree hash, the date and the wall time;
    - the cap, and whether the cap killed anything (Podman's conmon leaves a file `oom`);

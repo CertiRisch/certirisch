@@ -91,6 +91,19 @@ light_line="not reached (the container did not start)"
 # during the container goes on the record's own "Light jobs" line. RISCH_LIGHT_SLICE_DIR: self-tests.
 LIGHTDIR=${RISCH_LIGHT_SLICE_DIR:-/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service/rischlight.slice}
 light_usec() { if [ -r "$LIGHTDIR/cpu.stat" ]; then awk '$1 == "usage_usec" { print $2 }' "$LIGHTDIR/cpu.stat"; else echo 0; fi; }
+# The timing window (lead, 2026-12-17, the interim concurrency rule): capped builds
+# (scripts/build_run.sh, rischbuild.slice) run beside the gate, but the slice is frozen from S2's start
+# (run_steps.py creates $OUT/timing_window) to the container's end, when every step has a time limit.
+# A watcher (below) enters the window (a marker in TW_DIR, then `systemctl --user freeze`), re-freezes
+# every 2 s (a build started in the instant before the marker), and the EXIT trap leaves it (thaw
+# when no other gate's marker is live). The record's "Capped builds" line gives their CPU before and
+# inside the window (host.tsv columns build_cores, in_window); CPU inside it is "freeze failed",
+# which makes Busy: yes. RISCH_BUILD_SLICE, RISCH_TIMING_DIR: self-tests only.
+# shellcheck source=ci_local/timing_window.sh
+. "$HERE/ci_local/timing_window.sh"
+build_line="not reached (the container did not start)"
+TW_ID=""; TWPID=""
+trap '[ -n "$TW_ID" ] && tw_leave "$TW_ID" >>"${LOG:-/dev/null}" 2>&1' EXIT
 BASE=${CI_LOCAL_DIR:-$HOME/scratch/ci-local}
 WARM=${CI_LOCAL_WARM:-0}
 IMAGE=localhost/risch-ci-local:latest
@@ -248,7 +261,11 @@ cp "$HERE/ci_local/run_steps.py" "$RUN/run_steps.py"   # the runner of this chec
 # the container has no /usr/bin/time (gate eb7e694e: every stub run exited 127; lead, 2026-11-25).
 # scripts/test_capped.sh (scripts/capped.sh: a memory-capped run killed at its cap prints "KILLED: memory
 # cap ..."; lead, 2026-12-07) runs here: it needs `systemd-run --user`.
-HOST_TESTS="scripts/test_preflight.sh scripts/test_docs_only.sh scripts/ci_local/test_run_steps.py scripts/ci_local/test_host_packages.sh scripts/test_lean_caps.py scripts/test_t1_interleave.sh scripts/test_capped.sh"
+# scripts/test_build_run.sh (capped builds and the timing window: freezing a slice; lead, 2026-12-17)
+# runs here: it needs `systemctl --user` (a slice of its own, never the real rischbuild.slice).
+# scripts/test_check_known_debt.py (known-debt entry IDs, pre-flight's check, and the union merge of
+# that file; lead, 2026-12-17) runs here: git in a scratch repository, a few seconds.
+HOST_TESTS="scripts/test_preflight.sh scripts/test_docs_only.sh scripts/ci_local/test_run_steps.py scripts/ci_local/test_host_packages.sh scripts/test_lean_caps.py scripts/test_t1_interleave.sh scripts/test_capped.sh scripts/test_build_run.sh scripts/test_check_known_debt.py"
 HOST_SECS=600
 NAME="risch-ci-local-${SHA:0:12}-$STAMP"
 HOSTTSV="$OUT/host_selftests.tsv"
@@ -320,8 +337,25 @@ if [ -e "$HOSTFAIL" ]; then
   rc=1
 else
 # host monitor (CPU and memory of the host, the container, and everything else)
-python3 "$HERE/ci_local/host_monitor.py" "$NAME" --exclude-tree "$HOSTPID" --every "${CI_LOCAL_SAMPLE_SECS:-30}" >"$OUT/host.tsv" 2>>"$LOG" &
+python3 "$HERE/ci_local/host_monitor.py" "$NAME" --exclude-tree "$HOSTPID" --window-file "$OUT/timing_window" \
+  --every "${CI_LOCAL_SAMPLE_SECS:-30}" >"$OUT/host.tsv" 2>>"$LOG" &
 MON=$!
+# the timing window's watcher (see TW_SLICE above): a stale freeze left by a killed gate is cleared
+# first; the marker's deadline is the container's own limit plus 10 minutes
+tw_cleanup >>"$LOG" 2>&1
+TW_ID=$NAME
+{
+  until [ -e "$CDONE" ] || [ -e "$OUT/timing_window" ]; do sleep 1; done
+  if [ ! -e "$CDONE" ]; then
+    if tw_enter "$TW_ID" "$$" "$(( $(date +%s) + GATE_SECS + 600 ))" >>"$LOG" 2>&1; then
+      echo "entered $(date +%s)" >"$RUN/timing_window_state"
+    else
+      echo "freeze-error $(date +%s)" >"$RUN/timing_window_state"
+    fi
+    until [ -e "$CDONE" ]; do tw_hold >>"$LOG" 2>&1 || echo "freeze-error $(date +%s)" >>"$RUN/timing_window_state"; sleep 2; done
+  fi
+} &
+TWPID=$!
 
 # from $RUN: when the memory cap kills a process, conmon (podman 5.4) writes an empty file `oom`
 # into its current directory; here that is $RUN/oom, which the record reports
@@ -331,8 +365,10 @@ MON=$!
 cgp=()
 if [ -z "$GSLICE" ]; then
   cpuprio="podman's default cgroup (CI_LOCAL_CGROUP_PARENT empty)"
-elif systemctl --user set-property --runtime "$GSLICE" CPUWeight=10000 >>"$LOG" 2>&1; then
-  cgp=(--cgroup-parent="$GSLICE"); cpuprio="$GSLICE, CPUWeight=10000"
+elif systemctl --user set-property --runtime "$GSLICE" CPUWeight=10000 MemorySwapMax=0 >>"$LOG" 2>&1; then
+  # MemorySwapMax=0 (lead, 2026-12-17): no swap for the gate (the container has none either:
+  # --memory-swap equals --memory), so a job over its cap fails instead of crawling in swap
+  cgp=(--cgroup-parent="$GSLICE"); cpuprio="$GSLICE, CPUWeight=10000, no swap"
 else
   cpuprio="podman's default cgroup: setting $GSLICE's CPUWeight failed (see the log)"
 fi
@@ -365,6 +401,18 @@ oom=$([ -e "$RUN/oom" ] && echo "yes: the memory cap killed a process" || echo n
 t1=$(date +%s)
 : >"$CDONE"
 wait "$HOSTPID"
+[ -n "$TWPID" ] && wait "$TWPID" 2>/dev/null
+[ -n "$TW_ID" ] && { tw_leave "$TW_ID" >>"$LOG" 2>&1; TW_ID=""; }
+# the capped builds' line and the freeze self-check (host.tsv columns 11 build_cores, 12 in_window)
+tw_err=$(grep -c '^freeze-error' "$RUN/timing_window_state" 2>/dev/null)
+[ -s "$OUT/host.tsv" ] && build_line=$(awk -F'\t' -v e="${tw_err:-0}" -v st="$(cat "$RUN/timing_window_state" 2>/dev/null | head -1)" \
+  -v every="${CI_LOCAL_SAMPLE_SECS:-30}" '
+  NR > 1 && $2 != "" { if ($12 == 1) { iw += $11 * every; n++; if ($11 > 0.05) bad++ } else { ow += $11 * every } }
+  END { printf "%.0f CPU-s outside the timing window; ", ow
+        if (st == "") printf "the window was not entered (S1 did not pass)"
+        else printf "%.1f CPU-s in %d samples inside it (host.tsv columns build_cores, in_window)", iw, n
+        if (bad || e) printf "; FREEZE FAILED (%d samples with build CPU, %d freeze errors)", bad, e }' "$OUT/host.tsv")
+case $build_line in *"FREEZE FAILED"*) freeze_failed=yes ;; *) freeze_failed=no ;; esac
 host_ok=$([ -e "$HOSTFAIL" ] && echo no || echo yes)
 host_phase="beside the container (T4): $(cat "$RUN/host_phase_secs" 2>/dev/null || echo '?') s from the host clone"
 if [ "$host_ok" = no ] && [ -s "$OUT/host.tsv" ]; then
@@ -485,6 +533,8 @@ hms=$(printf '%dh%02dm%02ds' $((secs / 3600)) $((secs % 3600 / 60)) $((secs % 60
 # busy: at least 10% of samples with 2 or more cores in use outside the container (light jobs excluded)
 # (scripts/ci_local/busy_report.awk; its self-test is scripts/ci_local/test_busy_report.sh)
 busy=$(awk -F'\t' -v nproc="$(nproc)" -f "$HERE/ci_local/busy_report.awk" "$OUT/host.tsv")
+# a failed freeze lets capped builds into the timing window: the run counts as busy (rule 12)
+[ "${freeze_failed:-no}" = yes ] && busy="yes: capped builds used CPU inside the timing window (freeze failed); otherwise $busy"
 
 rec="${CI_LOCAL_RECORD_DIR:-$REPO/notes/ci-runs}/$SHA.md"
 {
@@ -502,6 +552,7 @@ rec="${CI_LOCAL_RECORD_DIR:-$REPO/notes/ci-runs}/$SHA.md"
     echo "- Busy: $busy"
     echo "- CPU priority: $cpuprio"
     echo "- Light jobs (scripts/heavy_run.sh --light, rischlight.slice; not in Busy): $light_line"
+    echo "- Capped builds (scripts/build_run.sh, $TW_SLICE, frozen in the timing window; not in Busy): $build_line"
     echo "- Load wait (gate_merge.sh, before the gate): ${CI_LOCAL_LOAD_WAIT:-none (not started by gate_merge.sh)}"
     echo "- Host clone's Lean packages: ${host_pkgs:-not reached}"
     echo "- Host self-tests: $host_phase; their CPU is host.tsv column host_tests_cores, not in Busy"

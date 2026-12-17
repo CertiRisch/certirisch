@@ -68,6 +68,10 @@ after the build (oleans, ileans) are listed with size and mtime before S2, and c
 S2. A changed or removed file fails the routed check's row (its log says which): the lanes read
 those files while `lake build routecheck` writes next to them.
 
+The timing window (lead, 2026-12-17): when S1 has passed, OUT_DIR/timing_window is created just
+before S2 starts. scripts/ci_local.sh, on the host, freezes rischbuild.slice (capped builds,
+scripts/build_run.sh) from then until the container ends: S2's and S3's steps all have time limits.
+
 Writes one log per step, and `steps.tsv` (n, name, status, exit code, seconds, lane, start and
 end in seconds since the first step) to OUT_DIR, in ci.yml's order. Rows are kept in memory and
 `steps.tsv` is written only after the last step, so no step can overwrite it (a step sees OUT_DIR
@@ -337,6 +341,10 @@ class Runner:
         # S1: in order, a failure skips everything after it
         for n, name, script, lane in s1:
             self.run(n, name, script, lane, skip=self.failed)
+        # The timing window (lead, 2026-12-17): from here to the container's end, every step has a
+        # time limit; ci_local.sh freezes the capped-build slice when this file appears
+        if not self.failed:
+            (self.out / "timing_window").touch()
         # S2: concurrent lanes; L5 after L1; the build directory is watched while L5 runs
         routecheck_runs = any(isinstance(x[2], str) for x in s2["L5"])
         before = snapshot(BUILD_LIB) if routecheck_runs and not self.failed else None

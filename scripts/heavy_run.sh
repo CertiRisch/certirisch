@@ -36,6 +36,8 @@
 # app.slice on the CPU of a gate-like compile in user.slice (podman's default) doubled its time
 # (66.2 s -> 133.1 s); in a CPUWeight=idle slice it cost nothing (66.2 s). Not covered by weights:
 # a busy SMT sibling (130.3 s) and the all-core clock drop (30 busy cores: 76.3 s).
+# No swap in either slice (MemorySwapMax=0; lead, 2026-12-17): a light or heavy job fails at its
+# memory cap instead of crawling in swap. Only the capped-build slice (scripts/build_run.sh) swaps.
 # Self-test: scripts/test_heavy_run.sh.
 set -u
 usage() { echo "usage: scripts/heavy_run.sh [--light] COMMAND [ARG]..." >&2; exit 2; }
@@ -44,7 +46,7 @@ if [ "$1" = --light ]; then
   shift
   [ "$#" -eq 0 ] && usage
   SLICE=rischlight.slice
-  if ! systemctl --user set-property --runtime "$SLICE" CPUQuota=200% CPUWeight=idle; then
+  if ! systemctl --user set-property --runtime "$SLICE" CPUQuota=200% CPUWeight=idle MemorySwapMax=0; then
     echo "heavy_run: cannot set $SLICE's CPU limits: not running" >&2
     exit 2
   fi
@@ -74,7 +76,7 @@ elif [ "$rc" -ne 0 ]; then
 fi
 # rischbg.slice at CPUWeight=idle (lead, 2026-12-08, signed off), as for light jobs but with no quota.
 SLICE=rischbg.slice
-if ! systemctl --user set-property --runtime "$SLICE" CPUWeight=idle; then
+if ! systemctl --user set-property --runtime "$SLICE" CPUWeight=idle MemorySwapMax=0; then
   echo "heavy_run: cannot set $SLICE's CPU weight: not running" >&2
   exit 2
 fi

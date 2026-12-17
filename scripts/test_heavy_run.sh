@@ -318,11 +318,16 @@ run --light printf '[%s]' -n 'a b' -- '' --light
 [ "$RC" = 0 ] && [ "$OUT" = '[-n][a b][--][][--light]' ] && ok "light: arguments passed verbatim" \
   || bad "light: arguments" "rc=$RC out=$OUT"
 if [ "$SD" = yes ]; then
+  # the slice's swap setting is a runtime property that outlives the job: reset it first, so the
+  # check below sees what this run of heavy_run.sh set (not a value left by an earlier run)
+  systemctl --user set-property --runtime rischlight.slice MemorySwapMax=infinity
   run --light cat /proc/self/cgroup
   case $OUT in */rischlight.slice/*) ok "light: the job is in rischlight.slice";; *) bad "light: slice" "rc=$RC out=$OUT";; esac
   q=$(cat "$CGB/rischlight.slice/cpu.max" 2>/dev/null); i=$(cat "$CGB/rischlight.slice/cpu.idle" 2>/dev/null)
   [ "$q" = "200000 100000" ] && [ "$i" = 1 ] && ok "light: the slice has CPUQuota=200% and CPUWeight=idle" \
     || bad "light: slice limits" "cpu.max=$q cpu.idle=$i"
+  w=$(cat "$CGB/rischlight.slice/memory.swap.max" 2>/dev/null)
+  [ "$w" = 0 ] && ok "light: the slice has no swap (MemorySwapMax=0)" || bad "light: swap" "memory.swap.max=$w"
   CAP="$(dirname "$HR")/capped.sh"
   run --light "$CAP" 512 -- cat /proc/self/cgroup
   case $OUT in */rischlight.slice/*) ok "light: capped.sh inside the job stays in the slice";; *) bad "light: capped.sh slice" "rc=$RC out=$OUT err=$ERR";; esac
@@ -338,7 +343,7 @@ if [ "$SD" = yes ]; then
   [ "$RC" = 0 ] && [ "$used" -le 7 ] && [ "$used" -ge 4 ] && ok "light: 4 busy loops for 3 s use ${used} CPU-s (quota 2 CPUs)" \
     || bad "light: quota" "rc=$RC used=${used}s"
 else
-  for c in 'light: slice' 'light: slice limits' 'light: capped.sh slice' 'capped.sh alone (control)' 'light: quota'; do skip "$c"; done
+  for c in 'light: slice' 'light: slice limits' 'light: swap' 'light: capped.sh slice' 'capped.sh alone (control)' 'light: quota'; do skip "$c"; done
 fi
 # the point of --light: it runs while the lock is held, exclusively, directly or inherited
 for style in direct inherited; do
@@ -368,10 +373,13 @@ HOME="$FH" PATH="$T/stub:$PATH" timeout 20 "$HR" --light touch "$T/marker" >"$T/
 [ "$RC" != 0 ] && [ ! -e "$T/marker" ] && ok "light: systemd-run fails: nonzero ($RC), not run" || bad "light: systemd-run fails" "rc=$RC"
 # heavy jobs: rischbg.slice at CPUWeight=idle (no quota), capped.sh inside stays there
 if [ "$SD" = yes ]; then
+  systemctl --user set-property --runtime rischbg.slice MemorySwapMax=infinity  # as for the light slice
   run cat /proc/self/cgroup
   case $OUT in */rischbg.slice/*) ok "heavy: the job is in rischbg.slice";; *) bad "heavy: slice" "rc=$RC out=$OUT";; esac
   i=$(cat "$CGB/rischbg.slice/cpu.idle" 2>/dev/null); q=$(cat "$CGB/rischbg.slice/cpu.max" 2>/dev/null)
   [ "$i" = 1 ] && [ "$q" = "max 100000" ] && ok "heavy: the slice has CPUWeight=idle and no quota" || bad "heavy: slice limits" "cpu.idle=$i cpu.max=$q"
+  w=$(cat "$CGB/rischbg.slice/memory.swap.max" 2>/dev/null)
+  [ "$w" = 0 ] && ok "heavy: the slice has no swap (MemorySwapMax=0)" || bad "heavy: swap" "memory.swap.max=$w"
   # control for the light quota case: the same 4 loops in rischbg.slice (no quota) use about 4 CPUs
   u1=$(awk '/usage_usec/ {print $2}' "$CGB/rischbg.slice/cpu.stat" 2>/dev/null)
   run sh -c 'for j in 1 2 3 4; do timeout 3 sh -c "while :; do :; done" & done; wait'
@@ -382,7 +390,7 @@ if [ "$SD" = yes ]; then
   run "$CAP" 512 -- cat /proc/self/cgroup
   case $OUT in */rischbg.slice/*) ok "heavy: capped.sh inside the job stays in the slice";; *) bad "heavy: capped.sh slice" "rc=$RC out=$OUT err=$ERR";; esac
 else
-  for c in 'heavy: slice' 'heavy: slice limits' 'heavy: no-quota control' 'heavy: capped.sh slice'; do skip "$c"; done
+  for c in 'heavy: slice' 'heavy: slice limits' 'heavy: swap' 'heavy: no-quota control' 'heavy: capped.sh slice'; do skip "$c"; done
 fi
 printf '#!/bin/sh\nexit 1\n' >"$T/stub/systemctl"; chmod +x "$T/stub/systemctl"; rm -f "$T/marker"
 HOME="$FH" PATH="$T/stub:$PATH" timeout 20 "$HR" touch "$T/marker" >"$T/out" 2>"$T/err"; RC=$?
