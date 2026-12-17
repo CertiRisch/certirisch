@@ -90,4 +90,30 @@ theorem sturmSeqC_toR (p q : QP) : (sturmSeqC p q).map toR = Polynomial.sturmSeq
   rw [h, ← List.map_map, sturmSeqC_toPoly, map_sturmSeq]
   rfl
 
+/-! ## Sturm's theorem in the `Risch` namespace
+
+`Risch/Sturm/Theorem.lean` states Sturm's theorem in Mathlib's `Polynomial` namespace (a possible upstream file). These
+aliases are what the lemma map and the statement check (`Test/Adr71Statements.lean`) cite; the statement check also
+compares their types with the `Polynomial` originals. -/
+
+theorem card_roots_Ioo_eq_sturmVar {p : Polynomial ℝ} (hp : p ≠ 0) {a b : ℝ} (hab : a < b) (ha : p.eval a ≠ 0)
+    (hb : p.eval b ≠ 0) :
+    ((p.roots.toFinset.filter fun x => a < x ∧ x < b).card : ℤ) =
+      Polynomial.sturmVar (Polynomial.sturmSeq p (Polynomial.derivative p)) a -
+        Polynomial.sturmVar (Polynomial.sturmSeq p (Polynomial.derivative p)) b :=
+  Polynomial.card_roots_Ioo_eq_sturmVar hp hab ha hb
+
+theorem card_roots_Ioc_eq_sturmVar {p : Polynomial ℝ} (hp : p ≠ 0) {a b : ℝ} (hab : a < b) (ha : p.eval a ≠ 0)
+    (hb : p.eval b ≠ 0 ∨ (Polynomial.derivative p).eval b ≠ 0) :
+    ((p.roots.toFinset.filter fun x => a < x ∧ x ≤ b).card : ℤ) =
+      Polynomial.sturmVar (Polynomial.sturmSeq p (Polynomial.derivative p)) a -
+        Polynomial.sturmVar (Polynomial.sturmSeq p (Polynomial.derivative p)) b :=
+  Polynomial.card_roots_Ioc_eq_sturmVar hp hab ha hb
+
+theorem card_roots_eq_sturmVarBot_sub_sturmVarTop {p : Polynomial ℝ} (hp : p ≠ 0) :
+    (p.roots.toFinset.card : ℤ) =
+      Polynomial.sturmVarBot (Polynomial.sturmSeq p (Polynomial.derivative p)) -
+        Polynomial.sturmVarTop (Polynomial.sturmSeq p (Polynomial.derivative p)) :=
+  Polynomial.card_roots_eq_sturmVarBot_sub_sturmVarTop hp
+
 end Risch.Sturm

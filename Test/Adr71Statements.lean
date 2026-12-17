@@ -88,9 +88,11 @@ theorem card_roots_Ioo_eq_sturmVar :
     ∀ {p : ℝ[X]} (hp : p ≠ 0) {a b : ℝ} (hab : a < b) (ha : p.eval a ≠ 0) (hb : p.eval b ≠ 0),
       ((p.roots.toFinset.filter fun x => a < x ∧ x < b).card : ℤ) =
         sturmVar (sturmSeq p (derivative p)) a - sturmVar (sturmSeq p (derivative p)) b :=
-  @_root_.Polynomial.card_roots_Ioo_eq_sturmVar
+  @_root_.Risch.Sturm.card_roots_Ioo_eq_sturmVar
 example : type_of% @card_roots_Ioo_eq_sturmVar = type_of% @_root_.Polynomial.card_roots_Ioo_eq_sturmVar := rfl
 #same_binders card_roots_Ioo_eq_sturmVar _root_.Polynomial.card_roots_Ioo_eq_sturmVar
+example : type_of% @card_roots_Ioo_eq_sturmVar = type_of% @_root_.Risch.Sturm.card_roots_Ioo_eq_sturmVar := rfl
+#same_binders card_roots_Ioo_eq_sturmVar _root_.Risch.Sturm.card_roots_Ioo_eq_sturmVar
 
 -- card_roots_Ioc_eq_sturmVar (F3-S′, amended §13.1)
 theorem card_roots_Ioc_eq_sturmVar :
@@ -98,19 +100,23 @@ theorem card_roots_Ioc_eq_sturmVar :
       (hb : p.eval b ≠ 0 ∨ (derivative p).eval b ≠ 0),
       ((p.roots.toFinset.filter fun x => a < x ∧ x ≤ b).card : ℤ) =
         sturmVar (sturmSeq p (derivative p)) a - sturmVar (sturmSeq p (derivative p)) b :=
-  @_root_.Polynomial.card_roots_Ioc_eq_sturmVar
+  @_root_.Risch.Sturm.card_roots_Ioc_eq_sturmVar
 example : type_of% @card_roots_Ioc_eq_sturmVar = type_of% @_root_.Polynomial.card_roots_Ioc_eq_sturmVar := rfl
 #same_binders card_roots_Ioc_eq_sturmVar _root_.Polynomial.card_roots_Ioc_eq_sturmVar
+example : type_of% @card_roots_Ioc_eq_sturmVar = type_of% @_root_.Risch.Sturm.card_roots_Ioc_eq_sturmVar := rfl
+#same_binders card_roots_Ioc_eq_sturmVar _root_.Risch.Sturm.card_roots_Ioc_eq_sturmVar
 
 -- card_roots_eq_sturmVarBot_sub_sturmVarTop (F3-S∞)
 theorem card_roots_eq_sturmVarBot_sub_sturmVarTop :
     ∀ {p : ℝ[X]} (hp : p ≠ 0),
       (p.roots.toFinset.card : ℤ) =
         sturmVarBot (sturmSeq p (derivative p)) - sturmVarTop (sturmSeq p (derivative p)) :=
-  @_root_.Polynomial.card_roots_eq_sturmVarBot_sub_sturmVarTop
+  @_root_.Risch.Sturm.card_roots_eq_sturmVarBot_sub_sturmVarTop
 example : type_of% @card_roots_eq_sturmVarBot_sub_sturmVarTop =
     type_of% @_root_.Polynomial.card_roots_eq_sturmVarBot_sub_sturmVarTop := rfl
 #same_binders card_roots_eq_sturmVarBot_sub_sturmVarTop _root_.Polynomial.card_roots_eq_sturmVarBot_sub_sturmVarTop
+example : type_of% @card_roots_eq_sturmVarBot_sub_sturmVarTop = type_of% @_root_.Risch.Sturm.card_roots_eq_sturmVarBot_sub_sturmVarTop := rfl
+#same_binders card_roots_eq_sturmVarBot_sub_sturmVarTop _root_.Risch.Sturm.card_roots_eq_sturmVarBot_sub_sturmVarTop
 
 -- sturmSeqC_toPoly (F3-C)
 theorem sturmSeqC_toPoly :
