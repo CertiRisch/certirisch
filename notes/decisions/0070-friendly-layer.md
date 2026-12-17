@@ -1051,16 +1051,24 @@ radical, mixed; classified from the input's syntax) and by outcome:
 The trig and radical rows then show what U4, U4b, U6 and C7 each move from "refused" to "answered". This is built
 in U4b, together with the trig textbook cases the lead asked for. Until then each run's report names its outcomes.
 
-**Where it slots.**
-1. The `adr70-u4` gate (U4), bundled with `preflight-disk` (the disk check) and the gate-log progress lines.
-2. **U4b:** the sin/cos back-substitution (tan x → −log|cos x|, …), the benchmark's trig cases, and the per-class
-   outcome counts above. Small: Lean 300–500.
-3. **U5:** parameters.
-4. **U6:** routing as above (Lean 1,200–2,000, Python 400–800, §16).
-5. **C7's integration**, when ADR 0065 C7 lands. This session doesn't schedule it.
+**Where it slots** (§14.4 approved by the lead, 2026-12-16, with U6 moved before U5 unless parametric answers
+on `main` print without their provisos).
 
-U5 and U6 are independent, and swapping them is possible if radical coverage matters more than parameters: U6 is
-the larger reach gain (the textbook benchmark's radical rows) and the larger build.
+**Checked, 2026-12-16**, on `adr70-u4`'s build (`main` plus U4, which doesn't change parameter handling). Every
+input with a symbolic constant is refused, so none prints without its conditions, and no special value is
+misstated. U5a (proviso display first) is therefore not needed. The inputs:
+- the lead's four, `x^n`, `e^(a*x)`, `1/(x^2+a)`, `x^n*e^x`;
+- also `exp(a*x)`, `x^n*exp(x)`, `c*x`, `x^2+k`, `log(a*x)`, `sin(a*x)`.
+
+Each gives `notAnswered` (exit code 2) with the symbolic-constant sentence ("… arrive in a later version"); the
+trig one gives "Symbolic constants with trigonometric functions are not in this version".
+
+**Order:**
+1. The `adr70-u4` gate (U4), with `preflight-disk` and the gate-log progress lines.
+2. **U4b**: the sin/cos back-substitution, the benchmark's trig cases and per-class outcome counts.
+3. **U6**: routing.
+4. **U5**: parameters, with its proviso display.
+5. C7's integration, when ADR 0065 C7 lands.
 
 ## 15. Amendment 7: inverse trigonometric functions and `abs` as input, stage U11 (the lead, 2026-12-15)
 
