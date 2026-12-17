@@ -1203,6 +1203,12 @@ sums, H(t) = R(t) + Σ aᵢ·log|uᵢ(t)| with t = tan y and y = qx/2.
   - tan² x keeps its arctan(tan(x/2)) form (root sums are not rewritten; 2·arctan(tan(x/2)) = x on each interval
     would collapse it);
   - sec x keeps log|tan(x/2) + 1| − log|tan(x/2) − 1| (the sin/cos form is longer).
+- **CLI corpus check, 2026-12-17** (`adr70-u4b` cd37a934; `scripts/cli_corpus_check.py --jobs 4`; 320 inputs):
+  - controls all caught;
+  - verdicts: 168 integral, 50 notElementary, 2 timeout, 100 notAnswered (the same counts as U4's run);
+  - numerical re-verification: 161 ok, 7 skipped;
+  - lints: none; inputs with failures: 0;
+  - per input, no verdict changed against U4's run (309 ids compared), so no integral↔notElementary flip (rule 14).
 
 
 ## 15. Amendment 7: inverse trigonometric functions and `abs` as input, stage U11 (the lead, 2026-12-15)
