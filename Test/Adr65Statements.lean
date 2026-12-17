@@ -853,34 +853,9 @@ example (K : Type) [Field K] [DecidableEq K] [CharZero K] : (taylorCK (K := K)) 
 example (K : Type) [Field K] [DecidableEq K] [CharZero K] : (InBK (K := K)) = fun (C : Curve K) (B : OrderBasis K) (z : FF C) (b : Fin C.n → Polynomial K) =>
     ((z = ∑ i : Fin C.n, b i • B.elemR C i) : Prop) := rfl
 
--- C6b-P2: `ckPrime`'s text, re-derived from `ckPrime_K` at `K = ℚ`
-open Risch.GC.C5b in
-theorem ckPrime_ofK (C : Curve ℚ) [Fact (Irreducible C.toPolyK)] (hn : 2 ≤ C.n) (hl : C.low.length = C.n)
-    {B Bi : OrderBasis ℚ} {mc mci : MaxCert ℚ} {δ : List ℤ}
-    (hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true)
-    (R : DegOnePrime ℚ) [Fact R.p.Prime] (σ : ℚ →+* ℚ_[R.p]) (hR : R.Realizes σ) (hp2 : R.p ≠ 2)
-    (hgood : Risch.GC.C5.goodRedC R.p C B mc Bi mci δ = true)
-    (xA : ℚ) (a : List ℚ) (hPA : checkPtA C.n mc xA a = true) (hxA : pIntK R xA = true)
-    (ha : ∀ i, pIntK R (a.getD i 0) = true)
-    (hD : (discB C.n mc).eval xA ≠ 0)
-    (vA : HeightOneSpectrum (Risch.GC.K.OC C)) (hvA : IsPlaceA C B vA xA a)
-    (ε : List (ZMod R.p)) (hε : checkTube R C.n mc xA a ε = true)
-    (E : Risch.GC.K.Divisor C) (hE0 : 0 ≤ E) (hEaff : ∀ w, E (.inr w) = 0) (d : ℕ) (hd : 1 ≤ d)
-    (θ : List (Poly ℚ)) (θO : Risch.GC.K.OC C)
-    (hθO : (θO : FF C) = ∑ i : Fin C.n, algebraMap (Polynomial ℚ) (FF C) (tp (lget θ i)) * B.elemR C i)
-    (η : List (ZMod R.p)) (hsep : checkSep R C.n mc xA a ε θ η = true)
-    (hix : CheckI R (normCoord C E (xOC C)) xA d) (hiθ : CheckI R (normCoord C E θO) (thetaA C.n xA θ a) d)
-    (hDA : E ≠ d • Finsupp.single (.inl vA) 1)
-    (L : List (List ℚ)) (hL : leftInvPK R L (taylorC C.n mc xA a δ d) d = true)
-    (N : ℕ) (hN : 1 ≤ N) :
-    ¬ ∃ φ : FF C, Risch.GC.K.PrincipalRel C (N • (E - d • Finsupp.single (.inl vA) 1)) 0 φ := by
-  exact _root_.Risch.GC.C5b.OverK.ckPrime_ofK C hn hl hA R σ hR hp2 hgood xA a hPA hxA ha hD vA hvA ε hε E hE0 hEaff d
-    hd θ θO hθO η hsep hix hiθ hDA L hL N hN
-
-example : type_of% @ckPrime_ofK = type_of% @_root_.Risch.GC.C5b.OverK.ckPrime_ofK := rfl
-example : type_of% @ckPrime_ofK = type_of% @_root_.Risch.GC.C5b.ckPrime := rfl
-#same_binders ckPrime_ofK _root_.Risch.GC.C5b.OverK.ckPrime_ofK
-#same_binders ckPrime_ofK _root_.Risch.GC.C5b.ckPrime
+-- C6b-P2: `ckPrime_ofK` has `ckPrime`'s text (§23.3): its type is the pinned copy's (section `C5b` above)
+example : type_of% @_root_.Risch.GC.C5b.OverK.ckPrime_ofK = type_of% @ckPrime := rfl
+#same_binders _root_.Risch.GC.C5b.OverK.ckPrime_ofK ckPrime
 
 -- C6b-P1: descent of `n·D` along `K ⊆ K′` (the stronger form), and the lead's `[K′:K]·n·D` form
 theorem descent_nsmul {K K' : Type} [Field K] [DecidableEq K] [CharZero K] [Field K'] [DecidableEq K'] [CharZero K']

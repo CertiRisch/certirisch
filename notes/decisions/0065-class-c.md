@@ -6493,7 +6493,18 @@ control) awaits the lead's sign-off.
   - `ckPrime_ofK` with `n ≥ 1`;
   - `descent_nsmul` concluding `D`;
   - `descent_nsmul_deg` without `[K′:K]`.
-- Commit `3e9816e5`.
+- Commits `3e9816e5` and the follow-up below.
+- **Follow-up (after the full negative-control run).** The first full run of `test_adr65_statements.py` failed:
+  - the `ckPrime_ofK` copy repeated `ckPrime`'s text verbatim, so 9 of C5b's existing perturbation patterns occurred
+    twice;
+  - "ckPrime without HC8" also matched `ckPrime_K`'s identical `hDA` line, so it occurred 3 times.
+- **Fix.** None of these weakens a check:
+  - the P2 pin is now §23.3's form, `type_of%` `rfl` and `#same_binders` of the library's `ckPrime_ofK` against the
+    pinned `ckPrime` copy, with no second copy of the text;
+  - the HC8 entry gets one preceding line of context (`(thetaA C.n xA θ a) d)`), the same perturbation;
+  - the "n ≥ 1" perturbation of the removed copy is replaced by "the P2 comparison against `ckPrime_K` at `ℚ`", which
+    must fail.
+- **Full run after the fix:** passed (2 positive, 128 negative controls).
 
 **Mutation table** (checklist item 8). Not proposed, as for C6-7a. The 13 body pins (`rfl` against the signed text)
 catch any change to a body, and the perturbations above show it for `checkTubeK` and `checkPtAK`.
