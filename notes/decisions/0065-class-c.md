@@ -6353,3 +6353,19 @@ C6-7b's figure drops by about 2,500.
 - **D-C6b-4.** Re-estimates per §23.5, with stop rules at +30% per sub-stage.
 - **Next after sign-off:** the Lean draft of C6-7b's definitions and `ckPrime_K` (elaborated, `sorry` in the proof),
   with the full checklist, then the build.
+
+### 23.7 C6b design signed off (the lead, 2026-12-16)
+
+> Signed off: ADR 0065 §23 (C6b design). D-C6b-1: (a), copies beside C5b. Record the duplication as known debt: once C6
+> is complete, consider redefining the ℚ versions as special cases of the K versions, with the existing pins checked
+> by rfl. D-C6b-2: P1 in the stronger form (n·D principal over K, via principal_of_baseChangeK) plus the [K':K]·n·D
+> corollary pin; P2 and P3 as written, with the type_of% rfl checks. D-C6b-3: agreed, no unramified restriction
+> (Realizes into ℚ_p already forces e = f = 1). D-C6b-4: re-estimates accepted. C6-7c is the one to watch; report early
+> if its factor goes past 1.3.
+>
+> The sign-off on C6-7b's definitions and ckPrime_K becomes final when the Lean draft elaborates after your gate, with
+> the checklist and the probes over a quadratic field. Send me the results, then build.
+
+**Recorded:**
+- **Known debt 52:** the duplicated C5 chains (C5a in C6-7a, C5b in C6-7b, C5c in C6-7c).
+- **C6-7c's port factor:** report early if it passes 1.3.
