@@ -34,6 +34,7 @@ def usage : String :=
   "       certirisch --format=ascii EXPR\n" ++
   "       certirisch            (no EXPR: the interactive prompt; --no-banner, --no-history, --history-file PATH)\n" ++
   "       certirisch --version | --coverage-markdown | --help\n" ++
+  "       --time-limit S: stop a run after S seconds (default 10; 0: no limit) and say \"Not answered (time limit)\"\n" ++
   "Exit codes (the same with --json and --format): 0 an antiderivative; 1 proved not elementary, a definite\n" ++
   "result and not a failure (with `set -e`, test for it: `certirisch EXPR || [ $? -eq 1 ]`); 2 not answered (input\n" ++
   "not read or not supported, or an answer the chosen --format cannot express); 64 a usage error.\n" ++
@@ -52,6 +53,10 @@ structure Opts where
   help : Bool := false
   exprs : List String := []
   bad : List String := []
+  /-- UR: the time limit in seconds (`--time-limit S`; `0`: none). -/
+  timeLimit : Nat := 10
+  /-- UR: this process is the child that runs the integrand (internal; the parent enforces the time limit). -/
+  internalChild : Bool := false
 
 def parseArgs : List String → Opts → Opts
   | [], o => o
@@ -64,6 +69,11 @@ def parseArgs : List String → Opts → Opts
   | "--version" :: r, o => parseArgs r { o with version := true }
   | "--coverage-markdown" :: r, o => parseArgs r { o with coverageMd := true }
   | "--help" :: r, o => parseArgs r { o with help := true }
+  | "--time-limit" :: n :: r, o =>
+    match n.toNat? with
+    | some k => parseArgs r { o with timeLimit := k }
+    | none => parseArgs r { o with bad := o.bad ++ [s!"--time-limit {n}"] }
+  | "--internal-child" :: r, o => parseArgs r { o with internalChild := true }
   | "-h" :: r, o => parseArgs r { o with help := true }
   | a :: r, o =>
     if a.startsWith "--format=" then parseArgs r { o with format := some (a.drop 9).toString }
@@ -242,6 +252,30 @@ def repl (opts : Opts) (st : Display.Style) : IO UInt32 := do
       IO.println (Repl.tourEnd st)
   return 0
 
+/-- **UR: one integrand under the time limit** (the lead, 2026-12-17; ADR 0070 §27.5 item 2). A pure computation
+cannot be interrupted, so the run is a child process of this program (`--internal-child`, the same options), which
+prints its own answer to the inherited standard output and error. The parent waits for it; after `opts.timeLimit`
+seconds it kills the child, which has printed nothing yet (answers are printed at the end), and prints the
+time-limit answer (`timeLimitOutcome`) in the requested mode. Exit code: the child's, or 2 (not answered). -/
+def limitedOneShot (opts : Opts) (st : Display.Style) (args : List String) (s : String) : IO UInt32 := do
+  let self ← IO.appPath
+  let child ← IO.Process.spawn
+    { cmd := self.toString, args := (args ++ ["--internal-child"]).toArray,
+      stdin := .null, stdout := .inherit, stderr := .inherit }
+  let deadline := (← IO.monoMsNow) + opts.timeLimit * 1000
+  repeat
+    if let some code ← child.tryWait then return code
+    if (← IO.monoMsNow) ≥ deadline then break
+    IO.sleep 20
+  child.kill
+  let _ ← child.wait
+  let o := timeLimitOutcome s opts.timeLimit
+  match opts.format with
+  | some _ => IO.eprint (o.toText .ascii)
+  | none =>
+    IO.print (if opts.json then o.toJson.pretty ++ "\n" else if opts.details then o.toDetails st else o.toText st)
+  return exitCode o
+
 def main (args : List String) : IO UInt32 := do
   let opts := parseArgs args {}
   let st ← if opts.ascii then pure .ascii else Display.styleFromEnv
@@ -255,6 +289,8 @@ def main (args : List String) : IO UInt32 := do
     IO.println ((l.dropWhile (· != 'C')).toString); return 0
   if opts.coverageMd then IO.print Coverage.markdown; return 0
   match opts.exprs with
-  | [s] => oneShot opts st s
+  | [s] =>
+    if opts.internalChild || opts.timeLimit == 0 then oneShot opts st s
+    else limitedOneShot opts st args s
   | [] => repl opts st
   | _ => IO.eprintln ("Give one integrand, in quotes: certirisch '1/(x^2 - 1)'.\n" ++ usage); return usageError

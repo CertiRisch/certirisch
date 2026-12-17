@@ -393,6 +393,23 @@ def trigAscii (d : String) : Option String :=
     | .ok _ => some a
     | .error _ => none
 
+/-- **UR (ADR 0070 §27.5 item 1).** `true` only if the trig integrand `e` is **defined** at `x₀ = π/q`, where
+`tan(qx/2)` is undefined: every `nonzero` condition `a` of `e` (an inverse's or a negative power's base) has the normal
+form `[(0, c)]`, `c ∈ ℚ(i)(u)` with `u = e^{iqx}`, and `c`'s reduced numerator is nonzero at `u = e^{iπ} = −1`.
+`trig_floor` assumes exactly this (`KHypsK`'s `hnz`) at every real point. The points `x = (2k+1)π/q` all have
+`u = −1`, so one point covers them; the other real points are `e_t`'s, covered by "every real t". A bounded but
+undefined integrand (a removable singularity, `sin(x)^2/(1+cos(x))` at `π`) fails, as it must: `trig_floor` does
+not apply there. Exact; conservative (`false` with a radicand or when a normal form is missing); untrusted: it only
+decides whether the tool may claim the whole line and cite `trig_floor`. -/
+def definedAtPoles (q : ℚ) (e : Risch.M2I.ExprK Risch.Trig.QI) : Bool :=
+  (Risch.Trig.radicandK e).isNone &&
+    e.conditions.all fun
+      | .nonzero a =>
+        match Risch.Trig.nf q (.cst 1) a with
+        | some [(0, c)] => ((show Risch.Frac Risch.Trig.QI from c).1.num.eval (-1)) != 0
+        | _ => false
+      | _ => true
+
 /-- **U4: a trigonometric input** through the library's trig route (`routeTrig3`, no producers). The answer on a
 rational `e_t` whose real form is certified on the whole line is printed as `H(tan(qx/2)) + P·⌊(qx + π)/(2π)⌋`
 (`trig_floor`). -/
@@ -448,10 +465,13 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
       | .base (.base (.direct (.ran _ o _ (.integral c _)))) =>
         if o.n != 0 || p.q ≤ 0 then notShown else
         let tOut := integralOutcome { base with var := "ŧ" } "ŧ" p.et o.T o.top c
+        -- UR (the lead, 2026-12-17; ADR 0070 §27.5 item 1): `trig_floor` assumes the x-integrand defined at every
+        -- real point. "Every real t" misses `x = (2k+1)π/q`, where `t = tan(qx/2) = −i(u−1)/(u+1)` is infinite
+        -- (`u = −1`): `definedAtPoles` checks those points exactly.
         -- the real form is continuous on ℝ: certified on the whole line, or with no root sums at all and holding
-        -- for every real t
-        let whole := (tOut.main.map (·.thm)) == some rLineQ.thm ||
-          (c.roots.isEmpty && tOut.holds == "Holds for every real ŧ.")
+        -- for every real t, and the integrand defined where tan(qx/2) is undefined
+        let whole := definedAtPoles p.q e && ((tOut.main.map (·.thm)) == some rLineQ.thm ||
+          (c.roots.isEmpty && tOut.holds == "Holds for every real ŧ."))
         let perO : Option (ℚ × Rioboo.QD) := if c.roots.isEmpty then some (1, (0, 0)) else Rioboo.periodOverPi p.et c
         let half := linText (p.q / 2) v
         let tanT := s!"tan({half})"
@@ -715,8 +735,19 @@ def run (s : String) : Outcome :=
     { o with kind := o.verdict, verdict := "notAnswered" }
   else o
 
+/-- **UR: the time limit** (the lead, 2026-12-17; ADR 0070 §27.5 item 2): the answer when the run did not finish
+within `secs` seconds. The run is in a child process (`Tool/Main.lean`), since a pure computation cannot be
+interrupted. Its kind is `timeLimit`. -/
+def timeLimitOutcome (s : String) (secs : Nat) : Outcome :=
+  { input := s
+    verdict := "notAnswered"
+    kind := "timeLimit"
+    plainReason := some s!"The run did not finish within {secs} s. Some integrals take longer: try --time-limit 60."
+    reason := some s!"time limit ({secs} s)" }
+
 /-- The kind of a refusal, in the JSON's words. -/
 def kindWords : String → String
+  | "timeLimit" => "time limit"
   | "parseError" => "could not read the input"
   | "needsInput" => "needs more input"
   | "unsupported" => "not supported by this version"
@@ -788,6 +819,7 @@ def Outcome.toText (o : Outcome) (st : Display.Style := .unicode) (repl : Bool :
       String.join ((Display.breakFormula s!"∫ {m (o.integrand.getD o.input)} d{o.var} = " rhs w).map (· ++ "\n")) ++ "\n" ++
         (if o.holds = "" then "" else String.join ((Display.wrapWords (m o.holds) w "  ").map (· ++ "\n"))) ++ notes
     | "notElementary", _ => s!"∫ {m (o.integrand.getD o.input)} d{o.var} is not an elementary function.\n\n" ++ notes
+    | _, "timeLimit" => s!"Not answered (time limit). {o.plainReason.getD ""}\n"
     | _, "needsInput" => s!"Not answered. {o.plainReason.getD ""}\n"
     | _, "parseError" => s!"Not answered. {o.plainReason.getD ""}\n{ex}\n"
     | _, "unsupported" => s!"Not answered. {o.plainReason.getD ""}\n{ex}\n"
