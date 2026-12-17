@@ -1896,3 +1896,22 @@ That is about **45–55 lemmas**, counting G7's cases and G5's parts separately.
   - Until then, "checked numerically" and "in the form shown by --details" keep every printed answer honest.
   - Within U12, the order would be A and K (notation and normalization: most answers), then C and D (rational answers),
     then G (trig), then E and F.
+
+### 24.6 Approved, with the incremental rule (the lead, 2026-12-17)
+
+§24 is approved as planned:
+- the round-trip runtime check right after U5, with its two printer-mutation controls (dropped parentheses, `-(2)`
+  folded into `-2`);
+- U12 (proved rewrite rules) after U9 and the release.
+
+**Addition: U12 lands incrementally.**
+- An answer whose trace uses only rules that have lemmas gets "Proved in Lean" for the printed form.
+- Every other answer keeps today's wording ("checked numerically", or "in the form shown by --details").
+- So each lemma that lands upgrades the answers that use it, and no answer waits for the whole list.
+
+**Order: by how often the rules fire.**
+- U12's first step instruments the trace and counts each rule's applications on the textbook benchmark and the CLI
+  corpus.
+- The lemmas are then proved in decreasing order of those counts. Groups A (printer normalization), C (sums over
+  roots) and G (trig) are expected first.
+- The counts and the resulting order are recorded in this ADR before the first lemma is proved.
