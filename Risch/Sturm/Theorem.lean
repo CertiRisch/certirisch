@@ -360,18 +360,19 @@ theorem signVariations_map_mul {c : ℝ} (hc : c ≠ 0) (l : List ℝ) :
 theorem exists_sturm_reduction {p : ℝ[X]} (hp : p ≠ 0) :
     ∃ g p₁ q₁ : ℝ[X], g ≠ 0 ∧ p = g * p₁ ∧ derivative p = g * q₁ ∧
       sturmSeq p (derivative p) = (sturmSeq p₁ q₁).map (g * ·) ∧
-      ∀ h, (sturmSeq p₁ q₁).getLast h = 1 := by
+      (∀ h, (sturmSeq p₁ q₁).getLast h = 1) ∧ ∀ h, (sturmSeq p (derivative p)).getLast h = g := by
   have hne : sturmSeq p (derivative p) ≠ [] := by simpa using hp
   have key := getLast_sturmSeq_dvd (q := derivative p) hp
   have hmem := List.getLast_mem hne
   have h1 : (sturmSeq p (derivative p)).getLast? = some ((sturmSeq p (derivative p)).getLast hne) :=
     List.getLast?_eq_some_getLast hne
-  generalize (sturmSeq p (derivative p)).getLast hne = g at key hmem h1
+  have hgl : ∀ h, (sturmSeq p (derivative p)).getLast h = (sturmSeq p (derivative p)).getLast hne := fun _ => rfl
+  generalize (sturmSeq p (derivative p)).getLast hne = g at key hmem h1 hgl
   have hg0 : g ≠ 0 := ne_zero_of_mem_sturmSeq hmem
   obtain ⟨⟨p₁, hp₁⟩, ⟨q₁, hq₁⟩⟩ := key
   have hS : sturmSeq p (derivative p) = (sturmSeq p₁ q₁).map (g * ·) := by
     rw [← sturmSeq_mul_left hg0 p₁ q₁, ← hp₁, ← hq₁]
-  refine ⟨g, p₁, q₁, hg0, hp₁, hq₁, hS, fun h => ?_⟩
+  refine ⟨g, p₁, q₁, hg0, hp₁, hq₁, hS, fun h => ?_, hgl⟩
   rw [hS, List.getLast?_map, List.getLast?_eq_some_getLast h, Option.map_some, Option.some.injEq] at h1
   exact mul_left_cancel₀ hg0 (h1.trans (mul_one g).symm)
 
@@ -475,21 +476,27 @@ theorem card_filter_le_sub {s : Finset ℝ} {a b : ℝ} (hab : a < b) :
   rw [e1, e2] at h
   omega
 
+/-- The half-open count for any ends that are not multiple roots. -/
+theorem card_roots_Ioc_eq_sturmVar' {p : ℝ[X]} (hp : p ≠ 0) {a b : ℝ} (hab : a < b)
+    (ha : p.eval a ≠ 0 ∨ (derivative p).eval a ≠ 0) (hb : p.eval b ≠ 0 ∨ (derivative p).eval b ≠ 0) :
+    ((p.roots.toFinset.filter fun x => a < x ∧ x ≤ b).card : ℤ) =
+      sturmVar (sturmSeq p (derivative p)) a - sturmVar (sturmSeq p (derivative p)) b := by
+  obtain ⟨g, p₁, q₁, hg0, hp₁, hq₁, hS, hT, -⟩ := exists_sturm_reduction hp
+  have hg : ∀ t, (p.eval t ≠ 0 ∨ (derivative p).eval t ≠ 0) → g.eval t ≠ 0 := fun t ht h => by
+    rcases ht with ht | ht
+    · exact ht (by rw [hp₁, eval_mul, h, zero_mul])
+    · exact ht (by rw [hq₁, eval_mul, h, zero_mul])
+  rw [sturmVar_eq_of_reduction hS (hg a ha), sturmVar_eq_of_reduction hS (hg b hb), ← card_filter_le_sub hab]
+  have := sturmVar_add_card_eq hp hg0 hp₁ hq₁ hT a b
+  linarith
+
 /-- **Sturm's theorem, half-open form.** For `a` not a root and `b` not a multiple root of `p`, the number of
 distinct roots of `p` in `(a, b]` is `sturmVar S a - sturmVar S b`, `S = sturmSeq p p'`. -/
 theorem card_roots_Ioc_eq_sturmVar {p : ℝ[X]} (hp : p ≠ 0) {a b : ℝ} (hab : a < b) (ha : p.eval a ≠ 0)
     (hb : p.eval b ≠ 0 ∨ (derivative p).eval b ≠ 0) :
     ((p.roots.toFinset.filter fun x => a < x ∧ x ≤ b).card : ℤ) =
-      sturmVar (sturmSeq p (derivative p)) a - sturmVar (sturmSeq p (derivative p)) b := by
-  obtain ⟨g, p₁, q₁, hg0, hp₁, hq₁, hS, hT⟩ := exists_sturm_reduction hp
-  have hga : g.eval a ≠ 0 := fun h => ha (by rw [hp₁, eval_mul, h, zero_mul])
-  have hgb : g.eval b ≠ 0 := by
-    rcases hb with hb | hb
-    · exact fun h => hb (by rw [hp₁, eval_mul, h, zero_mul])
-    · exact fun h => hb (by rw [hq₁, eval_mul, h, zero_mul])
-  rw [sturmVar_eq_of_reduction hS hga, sturmVar_eq_of_reduction hS hgb, ← card_filter_le_sub hab]
-  have := sturmVar_add_card_eq hp hg0 hp₁ hq₁ hT a b
-  linarith
+      sturmVar (sturmSeq p (derivative p)) a - sturmVar (sturmSeq p (derivative p)) b :=
+  card_roots_Ioc_eq_sturmVar' hp hab (Or.inl ha) hb
 
 /-- **Sturm's theorem.** For `a < b` not roots of `p ≠ 0`, the number of distinct roots of `p` in `(a, b)` is
 `sturmVar S a - sturmVar S b`, `S = sturmSeq p p'`. -/
@@ -578,6 +585,53 @@ theorem card_roots_eq_sturmVarBot_sub_sturmVarTop {p : ℝ[X]} (hp : p ≠ 0) :
     simp only [List.map_map]
     exact List.map_congr_left fun q hq => hAs q (List.mem_toFinset.2 hq)
   rw [hcount, hVA, hVB]
+
+/-- The reduced polynomial `p / gcd(p, p')` has only simple real roots. -/
+theorem derivative_eval_ne_zero_of_reduction {p g p₁ q₁ : ℝ[X]} (hp : p ≠ 0) (hp₁ : p = g * p₁)
+    (hq₁ : derivative p = g * q₁) (hgl : ∀ h, (sturmSeq p (derivative p)).getLast h = g) {x : ℝ}
+    (hx : p₁.eval x = 0) : (derivative p₁).eval x ≠ 0 := by
+  have hpx : p.eval x = 0 := by rw [hp₁, eval_mul, hx, mul_zero]
+  have hg0 : g ≠ 0 := by rintro rfl; simp at hp₁; exact hp hp₁
+  have hp₁0 : p₁ ≠ 0 := by rintro rfl; simp at hp₁; exact hp hp₁
+  set m := p.rootMultiplicity x
+  -- `(X - x)^(m-1)` divides `p` and `p'`, hence every entry of the Sturm sequence, hence `g`
+  have hd1 : (X - C x) ^ (m - 1) ∣ p := (pow_dvd_pow _ (Nat.sub_le m 1)).trans (pow_rootMultiplicity_dvd p x)
+  have hd2 : (X - C x) ^ (m - 1) ∣ derivative p := by
+    rw [show m - 1 = (derivative p).rootMultiplicity x from (derivative_rootMultiplicity_of_root hpx).symm]
+    exact pow_rootMultiplicity_dvd _ x
+  have hne : sturmSeq p (derivative p) ≠ [] := by simpa using hp
+  have hdg : (X - C x) ^ (m - 1) ∣ g := by
+    rw [← hgl hne]
+    exact dvd_of_mem_sturmSeq hd1 hd2 (List.getLast_mem hne)
+  have hmg : m - 1 ≤ g.rootMultiplicity x := by
+    have := rootMultiplicity_le_rootMultiplicity_of_dvd hg0 hdg x
+    rwa [rootMultiplicity_X_sub_C_pow] at this
+  have hsum : m = g.rootMultiplicity x + p₁.rootMultiplicity x := by
+    simp only [m]; rw [hp₁, rootMultiplicity_mul (hp₁ ▸ hp)]
+  have hpos : 0 < p₁.rootMultiplicity x := (rootMultiplicity_pos hp₁0).2 hx
+  have h1 : p₁.rootMultiplicity x = 1 := by omega
+  intro hd
+  have hd0 : derivative p₁ ≠ 0 := by
+    intro h0
+    obtain ⟨c, hc⟩ : ∃ c, p₁ = C c := ⟨p₁.coeff 0, eq_C_of_derivative_eq_zero h0⟩
+    rw [hc, eval_C] at hx
+    exact hp₁0 (by rw [hc, hx, C_0])
+  have := (rootMultiplicity_pos hd0).2 hd
+  rw [derivative_rootMultiplicity_of_root hx, h1] at this
+  exact lt_irrefl _ this
+
+/-- For the reduced polynomial the half-open count holds for any ends. -/
+theorem card_roots_Ioc_eq_sturmVar_of_reduction {p g p₁ q₁ : ℝ[X]} (hp : p ≠ 0) (hp₁ : p = g * p₁)
+    (hq₁ : derivative p = g * q₁) (hgl : ∀ h, (sturmSeq p (derivative p)).getLast h = g) {a b : ℝ}
+    (hab : a < b) :
+    ((p₁.roots.toFinset.filter fun x => a < x ∧ x ≤ b).card : ℤ) =
+      sturmVar (sturmSeq p₁ (derivative p₁)) a - sturmVar (sturmSeq p₁ (derivative p₁)) b := by
+  have hp₁0 : p₁ ≠ 0 := by rintro rfl; simp at hp₁; exact hp hp₁
+  have hor : ∀ t, p₁.eval t ≠ 0 ∨ (derivative p₁).eval t ≠ 0 := fun t => by
+    by_cases ht : p₁.eval t = 0
+    · exact Or.inr (derivative_eval_ne_zero_of_reduction hp hp₁ hq₁ hgl ht)
+    · exact Or.inl ht
+  exact card_roots_Ioc_eq_sturmVar' hp₁0 hab (hor a) (hor b)
 
 end Count
 
