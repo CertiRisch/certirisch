@@ -1325,6 +1325,37 @@ entry.
   producer.
 - **Found by:** ADR 0070's CLI corpus check (U4c) and holds audit (2026-12-17).
 
+## 2026-12-17-integratec-bexc22. A degree-10 rational integrand with a factor x² − 2 takes 51.7 s in the constant-field closure's root-sum check
+
+- **What:** corpus `B-Exc2.2`, `(8x⁹ + x⁸ − 12x⁷ − 4x⁶ − 26x⁵ − 6x⁴ + 30x³ + 23x² − 2x − 7)/(x¹⁰ − 2x⁸ − 2x⁷ − 4x⁶ + 7x⁴ +
+  10x³ + 3x² − 4x − 2)`, denominator `(x² − 2)(x⁸ − 2x⁵ − 4x⁴ − 4x³ − x² + 2x + 1)`, answers `integral` in 51.7 s
+  (alone, no time limit). Under UR's first default limit (10 s) it was not answered; the lead raised the default to
+  60 s (ADR 0070 §27.7), so it keeps its answer, with a few seconds' margin only.
+- **Where:** gdb at 8 s: `Risch.Tool.closure` → `Risch.Const.integrateC` → `Risch.Build.walk` → `visitOne` →
+  `RatFn.normalizeRFast` (`gcdUWithFuel`). At 30 s: `Risch.Const.buildC` → `decideC` → `Risch.Build.decide` →
+  `Risch.spanQ` → `Risch.P11b.coeffRows` (`flatQ`, `baseParamX`) → `Risch.Tower.w` → `RatFn.mulH` →
+  `normalizeRFast` (`gcdUWithFuel`). Inside the verified run over the constant field with `√2`; the same hot spot as
+  `2026-12-17-rootsumok-gexc13` (`spanQ` → `coeffRows` → `Tower.w` → `normalizeRFast`).
+- **Why it is debt:** close to the default limit; a slower machine or a busier host turns it into "Not answered
+  (time limit)".
+- **Suggested fix:** measure it together with `2026-12-17-rootsumok-gexc13`: coefficient growth in the `Rat` gcds of
+  `normalizeRFast` over the tower, against the sizes of the spans `spanQ` builds.
+- **Found by:** ADR 0070 UR's CLI corpus check under the 10 s limit (2026-12-17).
+
+## 2026-12-17-sturm-hdeg29. The conditions line's positivity test spends most of H-deg29's 11.9 s on Sturm sequences
+
+- **What:** corpus `H-deg29` (degree 14 over degree 15, denominator `35(3x³ − 6x + 11)(2x⁴ + 2x² − 5)(3x⁴ − x + 7)²`)
+  answers `integral` in 11.9 s (alone, no time limit).
+- **Where:** gdb at 4 s and at 9 s, both after the verified run, in the tool: `Risch.Tool.integralOutcome` →
+  `Risch.Tool.whereOf` → `Where.nonzeroOf` → `alwaysPos` → `structPos` → `nonneg` → `ratAlwaysPos` →
+  `RealRoots.countReal` → `RealRoots.sturmA` (`Risch.Poly.sqfPart`, `gcdMonic`) and `RealRoots.evalQ`. Exact
+  Sturm sequences over `ℚ` on the answer's large polynomials: coefficient growth, untrusted tool code.
+- **Why it is debt:** most of the time goes to deciding the conditions line's wording, not to the answer.
+- **Suggested fix:** Sturm sequences on primitive integer parts (or subresultants) instead of the rational remainder
+  sequence; reuse the squarefree part across the condition checks of one answer; count real roots once per factor.
+  Untrusted tool code, no proof change.
+- **Found by:** ADR 0070 UR's CLI corpus check under the 10 s limit (2026-12-17).
+
 ## 54. Sq-E′/Sq-RE (and Hyp's A6e-E′/RE) assume the radicands nonzero on `J`, which `e`'s real conditions already imply
 
 - **What:** a radical node `exp(c·log a)` has the condition `logArg a`, whose real reading is `0 < realValAt t a`. So

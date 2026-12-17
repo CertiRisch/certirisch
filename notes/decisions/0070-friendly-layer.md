@@ -2269,3 +2269,39 @@ for the parent to render, one path for both.
 **Approved** (the lead, 2026-12-17): the exact check (every denominator nonzero at `u = −1`, `trig_floor`'s own
 hypothesis) in place of the degree test, which would have passed `sin²x/(1+cos x)`; both negative controls and the
 honest controls as listed; the interactive loop's time limit in UR's structured-result refactor, as above.
+
+### 27.7 The time limit's default, the "Still working…" notice and Ctrl-C (the lead, 2026-12-17)
+
+**Finding.** UR's corpus check (320 inputs, `16a9d2fe`) under the first default limit, 10 s: no
+`integral`↔`notElementary` flip, 0 failures; four verdicts changed against U4c:
+
+| Input | U4c | UR at 10 s | Alone, no limit |
+|---|---|---|---|
+| `H-big2` | timeout (hours) | `integral` | 0.7 s |
+| `G-Exc13` | timeout | not answered (time limit) | over 60 s |
+| `B-Exc2.2` | `integral` | not answered (time limit) | 51.7 s |
+| `H-deg29` | `integral` | not answered (time limit) | 11.9 s |
+
+**Decision (the lead).**
+- The default `--time-limit` is **60 s**, in every mode, so `B-Exc2.2` and `H-deg29` keep their answers. A run that
+  reaches the limit still says "Not answered (time limit)", and suggests five times the limit.
+- **On a terminal:** a quiet "Still working… (Ctrl-C to stop)" after about 3 s, cleared when the answer prints;
+  Ctrl-C stops the child cleanly and leaves the terminal as it was.
+- The slow paths are known debt with dated IDs: `2026-12-17-integratec-bexc22` (inside the run; the same hot spot as
+  `2026-12-17-rootsumok-gexc13`) and `2026-12-17-sturm-hdeg29` (tool code: the conditions line's Sturm sequences).
+- A test that the notice never appears in `--json` or non-terminal output.
+
+**Built.**
+- `Tool/Main.lean`, `limitedOneShot`: the child's standard output is piped through the parent (read by a task, so a
+  long answer cannot block the child); the notice only when standard output is a terminal and the mode is neither
+  `--json` nor `--format`; the child then renders for the terminal (hidden `--internal-tty WIDTH`). Ctrl-C:
+  `Std.Async.Signal` (SIGINT) in the parent; the child, in the same foreground process group, stops too; the parent
+  kills it if it is still there, clears the notice and prints "Stopped."; exit code **130** (in `--help`'s exit codes).
+- The wording is content (`Explain.stillWorking`, `Explain.stopped`); the dimming and the clearing (`\r\x1b[2K`) are
+  layout.
+- **Test** `Test/Adr70URNotice.lean` runs `scripts/check_still_working.py`: captured output (plain and `--json`, a
+  slow input under `--time-limit 5`): no notice, the time-limit answer, exit 2; `--help` states the default; a
+  pseudo-terminal: the notice appears and is cleared before the answer, none with `--json`, none on a fast input,
+  Ctrl-C gives "Stopped.", exit 130, no child left running, terminal settings unchanged. **Negative control:** a
+  command that prints the notice to captured output is caught. With no pseudo-terminal the terminal cases are
+  reported SKIPPED, and a failure of the captured-output cases is still a failure.
