@@ -39,6 +39,14 @@ lemma σS_apply (x : ZS hR) : σS hR x = PadicInt.toZMod ⟨σ x, (mem_ZS hR).1 
 
 lemma res_eq_σS (x : ZS hR) : R.res x = σS hR x := (RedData.ofPrime R hR).ρ_eq x x.2
 
+include hR in
+lemma res_zero : R.res 0 = 0 := by
+  rw [res_eq_σS hR ⟨0, (ZS hR).zero_mem⟩, show (⟨0, (ZS hR).zero_mem⟩ : ZS hR) = 0 from rfl, map_zero]
+
+include hR in
+lemma res_one : R.res 1 = 1 := by
+  rw [res_eq_σS hR ⟨1, (ZS hR).one_mem⟩, show (⟨1, (ZS hR).one_mem⟩ : ZS hR) = 1 from rfl, map_one]
+
 lemma one_lt_p : (1 : ℝ) < R.p := by exact_mod_cast (Fact.out : R.p.Prime).one_lt
 
 lemma norm_σ_p : ‖σ (R.p : K)‖ = (R.p : ℝ)⁻¹ := by rw [map_natCast, Padic.norm_p]

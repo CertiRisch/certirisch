@@ -872,6 +872,17 @@ import Risch.GC.C6.C5c.RedIneq
 import Risch.GC.C6.C5c.RedInf
 import Risch.GC.C6.C5c.RedCompat
 import Risch.GC.C6.C5c.RedRank
+import Risch.GC.C6.C5c.RedS5
+import Risch.GC.C6.C5c.RedS5c
+import Risch.GC.C6.C5c.RedS5d
+import Risch.GC.C6.C5c.RedS5thm
+import Risch.GC.C6.C5c.RedS6
+import Risch.GC.C6.C5c.RedS7
+import Risch.GC.C6.C5c.RedS8
+import Risch.GC.C6.C5c.RedS10
+import Risch.GC.C6.C5c.RedA
+import Risch.GC.C6.C5c.RedLat
+import Risch.GC.C6.C5c.RedHomK
 import Risch.GC.R2Prod
 import Risch.GC.R2Decide
 import Risch.GC.R2Refuse
