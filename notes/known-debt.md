@@ -13,6 +13,12 @@ is not lost. One entry per item, each giving:
 An ADR may record debt in its own text; its entry here is then a pointer, whose **Where** cites
 the ADR section and may stand in for **Why it is debt** and **Suggested fix** ("Where and fix").
 
+**IDs** (the lead, 2026-12-17): entries 1–55 keep their numbers. Every new entry is headed
+`## YYYY-MM-DD-slug. Title` (the date it is written, a short slug of lowercase letters, digits
+and single hyphens) and cited as "known debt YYYY-MM-DD-slug"; append it at the end. IDs cannot
+collide between branches, and this file merges with git's union driver (`.gitattributes`).
+`scripts/check_known_debt.py` (pre-flight, `docs_only.sh`) checks the headings.
+
 Entries are scheduled only by the lead. When one is resolved, say so in the entry and keep the
 entry.
 

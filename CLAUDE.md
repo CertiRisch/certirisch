@@ -558,6 +558,19 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
 
     An ADR may also record debt in its own text, but the file is the index:
     each debt an ADR records gets a one-line pointer there.
+    **Entry IDs** (lead, 2026-12-17, after three numbering collisions in
+    a day): a new entry is headed `## YYYY-MM-DD-slug. Title`, the date
+    it is written and a short slug of lowercase letters, digits and single
+    hyphens (e.g. `## 2026-12-17-g0k-repeated-root. …`), and is referred
+    to as "known debt 2026-12-17-g0k-repeated-root". Entries 1–55 keep
+    their numbers; no new numbered entry. `scripts/check_known_debt.py`
+    (pre-flight tier 0, and `docs_only.sh` when a documentation-only
+    change touches the file) refuses any other heading form, a number
+    above 55, and any number or ID that appears twice. The file merges
+    with git's union driver (`.gitattributes`), so two branches' appended
+    entries are both kept; the same driver also keeps both sides of a
+    conflicting edit to one entry, so after a merge read the entries you
+    edited (a doubled heading fails the check).
 20. **Shell pitfalls in check scripts** (lead, 2026-12-12).
     - Never combine `set -o pipefail` with `grep -q` reading a pipeline
       (`cmd | grep -q x`). `grep -q` exits at its first match, `cmd` then

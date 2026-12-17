@@ -21,7 +21,8 @@ T=$(mktemp -d "$HOME/scratch/test_docs_only.XXXXXX")
 fails=0
 D=scripts/ci_local/docs_only.sh
 
-# mkcommit EDIT...: HEAD's tree with edits "add:PATH" (new content), "rm:PATH", "mv:OLD:NEW"
+# mkcommit EDIT...: HEAD's tree with edits "add:PATH" (new content), "rm:PATH", "mv:OLD:NEW",
+# "addc:PATH=CONTENT" (that content)
 mkcommit() {
   local idx="$T/index" e blob tree n=0
   GIT_INDEX_FILE=$idx git read-tree HEAD
@@ -31,6 +32,8 @@ mkcommit() {
       add:*) blob=$(printf 'docs_only self-test %s\n' "$n" | git hash-object -w --stdin)
              GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100644,$blob,${e#add:}" ;;
       rm:*) GIT_INDEX_FILE=$idx git update-index --force-remove "${e#rm:}" ;;
+      addc:*) e=${e#addc:}; blob=$(printf '%s\n' "${e#*=}" | git hash-object -w --stdin)
+              GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100644,$blob,${e%%=*}" ;;
       mv:*) local old=${e#mv:}; old=${old%%:*}; local new=${e##*:}
             blob=$(git rev-parse "HEAD:$old")
             GIT_INDEX_FILE=$idx git update-index --force-remove "$old"
@@ -79,6 +82,25 @@ expect lookalike-case 1 add:Notes/a.md
 expect lookalike-prefix 1 add:scripts/notes/a.md
 expect root-non-md 1 add:notes.lean
 expect md-suffix-only 1 add:README.md.lean
+# notes/known-debt.md (lead, 2026-12-17): documentation, but its new version must pass
+# scripts/check_known_debt.py: a dated ID appended passes; a numbered entry above 55, or an ID twice, needs CI
+KD0=$(git show HEAD:notes/known-debt.md)
+expect known-debt-new-id 0 "addc:notes/known-debt.md=$KD0
+
+## 2026-12-17-docs-only-selftest. A dated entry
+
+- **What:** x."
+expect known-debt-number-56 1 "addc:notes/known-debt.md=$KD0
+
+## 56. The next number
+
+- **What:** x."
+expect known-debt-id-twice 1 "addc:notes/known-debt.md=$KD0
+
+## 2026-12-17-twice. One
+
+## 2026-12-17-twice. Two"
+expect known-debt-deleted 0 rm:notes/known-debt.md
 # sources/: only the manifest itself is documentation
 expect sources-pdf 1 add:sources/risch1969.pdf
 expect sources-other-md 1 add:sources/NOTES.md

@@ -24,6 +24,10 @@
 #     scan's scope, read from Test/Adr57K03Binders.lean's inScope) is imported by the scan file, directly
 #     or transitively, so the gate's scan sees its theorems (P1; lead, 2026-12-02: B4/B5's 41 RB/
 #     modules were unscanned). The scan itself needs a build: scripts/ci_local/pregate_t8.sh (P2).
+#   - scripts/check_known_debt.py: notes/known-debt.md's entry headings are legacy numbers (<= 55) or
+#     dated IDs `YYYY-MM-DD-slug`, none twice (lead, 2026-12-17: numbered entries collided three times
+#     in a day). scripts/ci_local/docs_only.sh runs it too when a documentation-only change touches
+#     the file.
 #   - scripts/check_no_implemented_by.py: no `@[implemented_by]` or `@[extern]` in Risch/ (ADR 0052
 #     rule R2, re-review M-1 (a); signed off by the lead, 2026-11-21): either makes the compiled code
 #     differ from the logical definition, so a `#guard` on a run would test other code than the
@@ -78,6 +82,8 @@ check "check_imports.py" python3 scripts/check_imports.py
 check "check_lemma_map.py --text-only" python3 scripts/check_lemma_map.py --text-only
 check "no implemented_by/extern" python3 scripts/check_no_implemented_by.py
 check "T8 binder scan scope" python3 scripts/check_t8_scope.py
+# known-debt entry IDs (lead, 2026-12-17): new entries 'YYYY-MM-DD-slug', legacy numbers <= 55, none twice
+check "known-debt entry IDs" python3 scripts/check_known_debt.py
 check "user-level hook" python3 scripts/hooks/install_user_hook.py --check \
   ${RISCH_HOOK_HOME:+--home "$RISCH_HOOK_HOME"} ${RISCH_HOOK_REF:+--ref-file "$RISCH_HOOK_REF"}
 
