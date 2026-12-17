@@ -3303,3 +3303,25 @@ the textbook route. sq leads on recorded traffic, not on being the first cases u
 Commands run (read-only, on `main` 9cefcc3c): the recorded results `corpus/route*_results.json`,
 `corpus/*RESULTS.md`, read with `python3` (counts by the `routed` field; radical counts by pattern); `Route/Run.lean`,
 `Route/Run2.lean`, `Sqrt/Defs.lean`, `G0K/Defs.lean`, `Tool/Run.lean`, and §2, §18–§19 of this ADR.
+
+### 27.8 Sign-off (lead, 2026-12-16, verbatim)
+
+> Decisions on §27:
+> 1. Order: the τ step first, as its own small stage (it de-risks both
+>    routes, and the Mathlib composition question is the main unknown;
+>    report early if support is missing). Then sq with the hyp real-part
+>    corollary folded in, then g0k.
+> 2/3. Form: complex form plus real-part corollary for both sq and g0k,
+>    as for hyp. Bounded R2-K and real forms proper stay on the later list.
+> 4. §27.3 and §27.6 approved on one condition: confirm that §27.3 covers
+>    the standing probes: k = 1 (overlap with .g0, answers must agree),
+>    a radicand identically zero or a perfect square, repeated roots, an
+>    interval touching a radicand's zero, a zero-length interval, and a
+>    trivial-witness control (a checker that accepts everything must fail
+>    a test). Add any that are missing, then proceed.
+>
+> Yes, merge §27 to main as docs-only. Then design the τ step for
+> sign-off.
+
+All six probes were missing from §27.3 as first written; they are added there (the probes table), with how each is
+tested.
