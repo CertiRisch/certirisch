@@ -4107,6 +4107,10 @@ at 94, 873 s at 105 (the τ merge), then over 900 s at 113. Nothing was pushed.
 - **What `test_adr69_statements.py` keeps:** 53 rows and 61 path pins (53 + 41 = 94; 61 + 96 = 157).
 - **Where it runs.** `ci.yml`'s trust-base step and `fullsuite.sh`.
 - **The cost of one copy:** the old file took 6.5 s; the new A takes 3.8 s and C 6.5 s.
+- **Full runs** (both at once, outside the gate, 2026-12-17):
+  - `test_adr69_statements.py`: 208.2 s, 23% of 900 s (2 honest copies, 53 controls, 61 path pins);
+  - `test_adr69c_statements.py`: 229.7 s, 26% (2 honest copies, 41 controls, 96 path pins);
+  - with `test_adr69b_statements.py` at 63–66 s, every statement script is under 30% of its limit.
 
 ## 30. Scoping: completeness on real intervals, class by class (2026-12-17, for sign-off; nothing built)
 
