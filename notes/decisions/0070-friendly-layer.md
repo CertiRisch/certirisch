@@ -2175,3 +2175,7 @@ UR goes **before U5**, with its own gate, not inside U5:
   benchmark (the same text, except the stale `:help`).
 
 **Order:** U4c → **UR** → U5 → the round-trip check → U6 → UL + UN → UA (smaller) → U7–U9 → UP.
+
+**Approved** (the lead, 2026-12-17): UR as its own stage before U5, in the order U4c → UR → U5 → the round-trip check → U6 → UL + UN → UA → U7–U9 → UP, with the design as in §27 (schema 3, the parity test and its control, `:help` generated from the capability list).
+
+**Condition: audit the render-time "Holds for every real x." fill-in.** Before the fill-in moves into the core, list every case where it appears today and confirm that each is backed by a proved whole-line statement (no poles, no interval split). Where one is not, the core states the proved intervals instead, or says nothing beyond what is proved. The result is reported with UR. Any current over-claim is fixed in UR and recorded under rule 14.
