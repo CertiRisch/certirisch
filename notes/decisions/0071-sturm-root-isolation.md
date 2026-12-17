@@ -88,7 +88,7 @@ Write `pℝ = (toPoly p).map (algebraMap ℚ ℝ)`.
 | **F3-S′ `Polynomial.card_roots_Ioc_eq_sturmVar`** | as F3-S, with `p.eval b ≠ 0` dropped and `Ioc a b` (Cohen's `]a, b]`) |
 | **F3-S∞ `Polynomial.card_roots_eq_sturmVarBot_sub_sturmVarTop`** | `p ≠ 0`: `(p.roots.toFinset.card : ℤ) = sturmVarBot (sturmSeq p p′) − sturmVarTop (sturmSeq p p′)` |
 | **F3-C `sturmSeqC_toPoly`** | `(sturmSeqC p q).map toPoly = sturmSeq (toPoly p) (toPoly q)`, and its `map (algebraMap ℚ ℝ)`: `= sturmSeq pℝ qℝ` (by `map_mod`) |
-| **F3-II `isolateIcc_spec`** | `p ≠ 0`, `a ≤ b`: (o) every cell's set lies in `Icc a b`; (i) each cell holds exactly one real root of `pℝ` (`∃! x ∈ c.set, pℝ.eval x = 0`); (ii) every real root of `pℝ` in `Icc a b` lies in a cell, **including roots at `a`, at `b` and at any subdivision point** (those are `pt` cells); (iii) the cells are sorted and pairwise disjoint (`l < u` for `ivl`, and `List.Chain'` of "lies strictly left of"); (iv) every `ivl l u` has `pℝ.eval l ≠ 0` and `pℝ.eval u ≠ 0` |
+| **F3-II `isolateIcc_spec`** | `p ≠ 0` (no order on `a`, `b`: for `b < a`, `Icc a b = ∅` and the output must be `[]` by (o) and (i)): (o) every cell's set lies in `Icc a b`; (i) each cell holds exactly one real root of `pℝ` (`∃! x ∈ c.set, pℝ.eval x = 0`); (ii) every real root of `pℝ` in `Icc a b` lies in a cell, **including roots at `a`, at `b` and at any subdivision point** (those are `pt` cells); (iii) the cells are sorted and pairwise disjoint (`l < u` for `ivl`, and `List.Chain'` of "lies strictly left of"); (iv) every `ivl l u` has `pℝ.eval l ≠ 0` and `pℝ.eval u ≠ 0` |
 | **F3-I `isolate_spec`** | `p ≠ 0`: (i), (iii), (iv) as F3-II, and (ii) every real root of `pℝ` lies in a cell (F3-II on `[−B, B]` and the root bound) |
 | F3-I′ `isolate_length` | `p ≠ 0`: `(isolate p).length = pℝ.roots.toFinset.card` (a corollary of F3-I) |
 
@@ -138,7 +138,6 @@ Write `pℝ = (toPoly p).map (algebraMap ℚ ℝ)`.
 | F3-S with `b < a` allowed | false. `p = X`, `(a, b) = (1, −1)`: count 0, difference `−1`. To be proved |
 | F3-S counting with multiplicity (`(p.roots.filter …).card`) | false. `p = X²`, `(−1, 1)`: two with multiplicity, Sturm gives 1. To be proved |
 | F3-C with CompPoly's unscaled `mod` | false. `p = X² + 1`, `q = −2X` (`q.leadingCoeff = −2`): the unscaled sequence differs from Mathlib's in the sign of its third entry. A `#guard` and a proof |
-| F3-II without `a ≤ b` | false. `p = X`, `(a, b) = (1, −1)`: `Icc 1 (−1)` is empty, so (ii) holds vacuously, but `(i)`, `(o)` are then statements about cells the procedure need not produce; the control is the clause set with `(o)` replaced by `Icc b a`, false for `isolateIcc X 1 (−1)`'s output. To be fixed at the draft (a different statement at least) |
 | F3-I without `p ≠ 0` | false. `isolate 0` is a finite list, but every real is a root of `0`. To be proved |
 | F3-I without clause (ii) | a different statement (`isolate p = []` meets the rest). Its control: the probe that `isolate (X² − 2)` has length 2 |
 | D-SVinf with `(-1) ^ natDegree` dropped | a different definition. `X² − 1` then gets count 0. A `#guard` and a proof |
@@ -152,6 +151,7 @@ Write `pℝ = (toPoly p).map (algebraMap ℚ ℝ)`.
 | repeated roots | `(X − 1)²(X + 1)`: 2 distinct roots, `isolate` gives 2 cells |
 | a root at a bisection midpoint | `X(X − 1)` and `X`: `pt` cells, exact |
 | **roots at successive midpoints** (the lead, 2026-12-17) | `(X − 1)(X − 1/2)` on `[0, 2]`: the first midpoint `1` is a root (`pt 1`), the next midpoint of `(0, 1)`, `1/2`, is a root (`pt 1/2`); the result is `[pt (1/2), pt 1]` (a compiled `#guard`), and F3-II's clauses for it are proved by `decide`-free evaluation |
+| `b < a` and `a = b` | `isolateIcc p 1 0 = []`; `isolateIcc (X − 1) 1 1 = [pt 1]`, `isolateIcc X 1 1 = []` |
 | a root at an end | `isolateIcc (X − 1) 1 2 = [pt 1]`, and `isolateIcc (X − 1) 0 1 = [pt 1]` |
 | roots at the root bound's scale | `X − 100`, and `X² − 10⁶` |
 | close roots | `(X − 1)(X − 1 − 1/1000)`: depth about 11 |
@@ -167,7 +167,8 @@ Write `pℝ = (toPoly p).map (algebraMap ℚ ℝ)`.
    - `p = 0` (control);
    - `p` constant (probe);
    - repeated roots (probe);
-   - `a = b` (F3-S needs `a < b`; F3-S′ gives 0 on the empty `Ioc`);
+   - `a = b` (F3-S needs `a < b`; F3-S′ gives 0 on the empty `Ioc`); `isolateIcc` with `b ≤ a` (probes, no
+     hypothesis needed);
    - the characteristic is 0 throughout.
 3. Honest inputs: every probe with roots is an accepted, nontrivial case.
 4. Every stage stated: F3-S, F3-S′, F3-S∞, F3-C, F3-II, F3-I, F3-I′.
