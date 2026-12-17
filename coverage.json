@@ -3,7 +3,9 @@
   "schema": 1,
   "project": {
     "name": "CertiRisch",
-    "repository": "",
+    "summary": "Finds antiderivatives, or proves none is elementary, checked by Lean.",
+    "url": "https://github.com/CertiRisch",
+    "repository": "https://github.com/CertiRisch/certirisch",
     "tutorial_path": "docs/tutorial.md"
   },
   "classes": [
@@ -23,7 +25,8 @@
       "conditions": [],
       "read_more": [
         "README: The transcendental side"
-      ]
+      ],
+      "banner": "rational functions"
     },
     {
       "id": "explog",
@@ -43,12 +46,13 @@
       ],
       "read_more": [
         "README: The transcendental side"
-      ]
+      ],
+      "banner": "exp/log expressions"
     },
     {
       "id": "trig",
       "short": "rational functions of sin, cos",
-      "plain": "Fractions built from sin x and cos x, such as 1/(2 + cos x).",
+      "plain": "Fractions built from sin, cos, tan, cot, sec and csc of a rational multiple of x, such as 1/(2 + cos x).",
       "library": {
         "status": "decides",
         "theorems": [
@@ -56,13 +60,14 @@
         ]
       },
       "tool": {
-        "status": "not-yet",
-        "until": "U4"
+        "status": "answers-some",
+        "note": "on the whole real line the printed formula is proved; where the integrand has poles, an antiderivative is proved to exist on each interval and the printed formula is checked numerically; some answers are not printed yet"
       },
       "conditions": [],
       "read_more": [
         "README: Real intervals (the trig route)"
-      ]
+      ],
+      "banner": "trig"
     },
     {
       "id": "parametric",
@@ -84,7 +89,8 @@
       ],
       "read_more": [
         "README: Conditional answers"
-      ]
+      ],
+      "banner": "symbolic constants"
     },
     {
       "id": "algebraic",
@@ -110,7 +116,8 @@
       ],
       "read_more": [
         "README: The algebraic side"
-      ]
+      ],
+      "banner": "roots"
     },
     {
       "id": "singular",
@@ -126,7 +133,8 @@
       "conditions": [],
       "read_more": [
         "README: Not covered"
-      ]
+      ],
+      "banner": "singular curves"
     },
     {
       "id": "mixed",
@@ -141,7 +149,8 @@
       "conditions": [],
       "read_more": [
         "README: Not covered"
-      ]
+      ],
+      "banner": "roots inside exp/log"
     }
   ]
 }

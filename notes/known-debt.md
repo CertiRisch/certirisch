@@ -1234,3 +1234,28 @@ entry.
   lemma states that every reading's index is then in range (amendment F's option (β)). The statements at infinity
   that name `fibreC2 F S C.atInf Bi mci pX` change text with it.
 - **Found by:** ADR 0065 amendment F's consumer audit (2026-12-16).
+
+## 51. Genus-0 completeness for residue-free integrands (ADR 0065 CG-5) is not proved
+
+- **What:** on an accepted curve of genus 0, an integrand whose Hermite remainder `r` has every residue zero always has
+  an algebraic antiderivative (second-kind differentials on genus 0 are exact). Nothing in the library proves it, so
+  C4b's `notElementary` exit (sound through C6-6) is not proved never to fire on genus 0.
+- **Where:** ADR 0065 §20.4 (CG-5); the corollary `integral_of_genus0` (to be drafted at C6) is stated, per D-CG-3
+  (iii), only for genus-0 inputs with a nonzero residue or with C4b's system consistent.
+- **Why it is debt:** the headline claim of §13.3 (never `notElementary` on genus 0) is narrowed until CG-5 is proved.
+  The run's answers are sound either way.
+- **Suggested fix:** the different and the canonical divisor (holomorphic at the finite places ⇔ `r ∈ span wᵢ*`,
+  `deg div(dx) = 2g − 2`, toward Riemann–Roch), the lead's preferred route (§20.4 (i)); the parametrization route
+  (§20.4 (ii)) is the alternative. To be decided at C6's design, with its cost.
+- **Found by:** ADR 0065 CG design v1's genus audit (2026-12-16); recorded at the lead's sign-off.
+
+## 52. ADR 0065 C6-7: C5's ℚ chains are duplicated by their `K`-copies
+
+- **What:** C6-7a (`Risch/GC/C6/Red*.lean`, `Prime.lean`, `Search.lean`), C6-7b and C6-7c port C5a, C5b and C5c to a
+  number field `K` as copies beside the ℚ files (D-C6b-1 (a), ADR 0065 §23.7). The ℚ files stay as they are, so
+  their pins are visibly unchanged. C5a's chain is about 1,210 lines; C5b's and C5c's will add about 4,800 and 7,000.
+- **Why it is debt:** two copies of the same proofs, kept in step by hand.
+- **Suggested fix:** once C6 is complete, redefine the ℚ versions as special cases of the `K` versions (the ℚ
+  definitions as wrappers, the ℚ lemmas as instances, e.g. at C6-7a's `RedData.ofQ`), with the existing pins checked
+  by `rfl`.
+- **Found by:** the lead, at the C6b design's sign-off (2026-12-16).

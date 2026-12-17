@@ -1,0 +1,100 @@
+import Tool.Display
+import Tool.SelfCheck
+
+/-!
+# ADR 0070 U4: the numerical check of a printed formula (U3c's self-check, on the printed text)
+
+The formula as printed (sin, cos, tan, arctan, log|…|, …) is read back by the tool's own parser and evaluated in
+doubles; its central difference is compared with the integrand's value at sample points where both are finite. Used
+for trigonometric answers on intervals (ADR 0070 §14.3, the lead, 2026-12-16): such a formula is checked
+numerically, never "Proved in Lean".
+-/
+
+namespace Risch.Tool.DispCheck
+
+open Risch.Tool Risch.Build
+
+/-- `log|A|` → `log(abs(A))`, other `|A|` → `abs(A)` (the parser does not read bars). -/
+def bars (s : String) : String := Id.run do
+  let cs := s.toList.toArray
+  let mut out := ""
+  let mut stack : List String := []
+  let mut i := 0
+  while i < cs.size do
+    let c := cs[i]!
+    if c == '|' then
+      -- an opening bar follows an operator, `(`, a space or `log`; a closing one follows an operand
+      let prev := if out.isEmpty then ' ' else out.back
+      let opening := stack.isEmpty || prev == '(' || prev == ' ' || prev == '*' || prev == '/' || prev == '+' ||
+        prev == '-' || out.endsWith "log"
+      if opening then
+        if out.endsWith "log" then
+          out := out ++ "(abs("
+          stack := "))" :: stack
+        else
+          out := out ++ "abs("
+          stack := ")" :: stack
+      else
+        match stack with
+        | t :: r => out := out ++ t; stack := r
+        | [] => out := out.push c
+    else out := out.push c
+    i := i + 1
+  return out
+
+/-- The printed formula, ready for the parser: ASCII, bars as `abs`. -/
+def prep (disp : String) : String := bars (Display.asciiText disp)
+
+/-- A source tree in doubles, `v` at `x`. `none` where undefined or not finite. -/
+partial def evalSrc (v : String) (s : Src) (x : Float) : Option Float := do
+  let r ← match s with
+    | .num t => match parseNum t with
+      | some q => some (Float.ofInt q.num / Float.ofNat q.den)
+      | none => none
+    | .ident n =>
+      if n == v then some x else if n == "pi" || n == "π" then some 3.141592653589793
+      else if n == "e" then some (Float.exp 1) else none
+    | .paren a => evalSrc v a x
+    | .add a b => return (← evalSrc v a x) + (← evalSrc v b x)
+    | .sub a b => return (← evalSrc v a x) - (← evalSrc v b x)
+    | .mul a b => return (← evalSrc v a x) * (← evalSrc v b x)
+    | .div a b => do
+      let d ← evalSrc v b x
+      if d == 0 then none else return (← evalSrc v a x) / d
+    | .neg a => return -(← evalSrc v a x)
+    | .pow a b => return Float.pow (← evalSrc v a x) (← evalSrc v b x)
+    | .app f a => do
+      let y ← evalSrc v a x
+      match f with
+      | "sin" => some (Float.sin y) | "cos" => some (Float.cos y) | "tan" => some (Float.tan y)
+      | "cot" => some (1 / Float.tan y) | "sec" => some (1 / Float.cos y) | "csc" => some (1 / Float.sin y)
+      | "exp" => some (Float.exp y)
+      | "log" | "ln" => if y > 0 then some (Float.log y) else none
+      | "sqrt" => if y ≥ 0 then some (Float.sqrt y) else none
+      | "abs" => some (Float.abs y)
+      | "arctan" | "atan" => some (Float.atan y)
+      | "inv" => if y == 0 then none else some (1 / y)
+      | "sinh" => some (Float.sinh y) | "cosh" => some (Float.cosh y) | "tanh" => some (Float.tanh y)
+      | _ => none
+    | .call _ _ => none
+  if r.isNaN || r.isInf then none else some r
+
+/-- **The check:** at the sample points where the integrand is finite (and not huge) and the formula is defined on
+both sides, the formula's central difference matches the integrand; at least three such points, none failing. -/
+def check (disp : String) (integrand : Src) (v : String) : Bool :=
+  match parse (prep disp) with
+  | .error _ => false
+  | .ok F => Id.run do
+    let mut good := 0
+    for x in SelfCheck.candidates do
+      let h := 1e-5 * (1 + Float.abs x)
+      match evalSrc v integrand x, evalSrc v F (x + h), evalSrc v F (x - h) with
+      | some f, some a, some b =>
+        if Float.abs f < 1e4 then
+          let d := (a - b) / (2 * h)
+          if Float.abs (d - f) > 1e-5 * (1 + Float.abs f) then return false
+          good := good + 1
+      | _, _, _ => pure ()
+    return good ≥ 3
+
+end Risch.Tool.DispCheck

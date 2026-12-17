@@ -1,0 +1,13 @@
+proofs sorried (rule 12): 19; kept: ['x_from0 (equations)']
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (4.1 s, peak 5601 MB)
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+BASE (proofs on): 0 #guard failures, 0 other errors (7.0 s, peak 5692 MB)
+P1 g0_bridge_pin without the generator pin: 0 #guard failures, 2 other errors -> caught (proofs on)
+P2 g0Gen reading node i instead of i - 1: 0 #guard failures, 1 other errors -> caught (proofs on)
+P3 g0Y with exponent n instead of 1/n: 0 #guard failures, 1 other errors -> caught (proofs on)
+P4 A6e-2-T without hbr: 0 #guard failures, 1 other errors -> caught (proofs on)
+P5 A6e-2-T without hcos: 0 #guard failures, 1 other errors -> caught (proofs on)
+P6 the chain rule without the factor τ′: 0 #guard failures, 3 other errors -> caught (proofs on)
+proofs-on summary: 6 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+EXIT 0

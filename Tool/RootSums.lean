@@ -1,5 +1,6 @@
 import Tool.Answer
 import Tool.RealRoots
+import Tool.Conditions
 import Risch.Fac.Defs
 
 /-!
@@ -53,6 +54,8 @@ structure Term where
   arg : Expr
   /-- a rational function of the tower whose real zeros and poles are where `arg` is zero or undefined -/
   gapArg : Expr
+  /-- `arg` is positive everywhere by construction (a split pair's `A² + B²`): no `|…|`, no zeros -/
+  positive : Bool := false
 
 /-- What remains compact: the text of the sum over the roots of one factor, its degree and its real roots. -/
 structure Compact where
@@ -61,6 +64,13 @@ structure Compact where
   poly : String := ""
   degree : ℕ
   real : ℕ
+  /-- for the self-check: the factor's coefficients (lowest first) and `S mod F`'s coefficients in `x` -/
+  rcoeffs : List Float := []
+  scoeffs : List Expr := []
+  /-- exact: the factor's coefficients (lowest first) and `S mod F`'s as polynomials in `x` (level 0 only), for
+  writing out quartics (U3b) -/
+  rexact : List ℚ := []
+  sPolys : Option (List (Poly ℚ)) := none
 
 /-- An arctangent term `±coef·arctan(arg)` (display only: `Expr` has no arctan, so these answers are not read back). -/
 structure Atan where
@@ -114,8 +124,16 @@ def reduceMod (S : Poly (Lvl n)) (F : Poly ℚ) : Poly (Lvl n) :=
 
 /-- A factor's sum kept compact (`Σ` over its roots `α`, integer coefficients). -/
 def compactOf (g : Array Expr) (rs : RootSumX n) (F : Poly ℚ) : Compact :=
-  { text := rootSumText g { rs with R := F, S := reduceMod rs.S F }, poly := polyText ratCoef "α" (intPoly F),
-    degree := F.natDegree, real := countReal F }
+  let S := reduceMod rs.S F
+  { text := rootSumText g { rs with R := F, S := S }, poly := polyText ratCoef "α" (intPoly F),
+    degree := F.natDegree, real := countReal F,
+    rcoeffs := (List.range (F.natDegree + 1)).map fun k => let q := F.coeff k; Float.ofInt q.num / Float.ofNat q.den,
+    scoeffs := (List.range (S.natDegree + 1)).map fun k => toExpr n g (S.coeff k),
+    rexact := (List.range (F.natDegree + 1)).map F.coeff,
+    sPolys := (List.range (S.natDegree + 1)).mapM fun k =>
+      match Risch.Tool.ratFn (toExpr n g (S.coeff k)) with
+      | some (p, q) => if q.natDegree = 0 && q.coeff 0 ≠ 0 then some (CompPoly.CPolynomial.C (1 / q.coeff 0) * p) else none
+      | none => none }
 
 /-- **Expand one root sum.** -/
 def expand (g : Array Expr) (rs : RootSumX n) : Expanded := Id.run do
@@ -178,10 +196,28 @@ def expand (g : Array Expr) (rs : RootSumX n) : Expanded := Id.run do
           let coefE : Option Expr :=
             if e = 1 then (if k = 1 then none else some (.rat k)) else
             some (if k = 1 then sqrtE e else .mul (.rat k) (sqrtE e))
-          -- `P/(√e·|c|) = (√e/(e·|c|))·P`
+          -- `P/(√e·|c|)`, written with integer coefficients over `L·√e` when `P` is a polynomial in the variable
+          -- (`(2x − 1)/√3`; the lead, 2026-12-16), else as `(√e/(e·|c|))·P`
           let Pe := toExpr n g P
-          let arg : Expr := if e = 1 then (if |c| = 1 then Pe else .mul (.rat (1 / |c|)) Pe)
-            else .mul (.mul (.rat (1 / (e * |c|))) (sqrtE e)) Pe
+          let arg : Expr := match ratFn Pe with
+            | some (pp, 1) =>
+              let cs := (List.range (pp.natDegree + 1)).map fun i => pp.coeff i / |c|
+              let L : ℕ := cs.foldl (fun a (x : ℚ) => Nat.lcm a x.den) 1
+              let G : ℕ := cs.foldl (fun a (x : ℚ) => Nat.gcd a (x * (L : ℚ)).num.natAbs) 0
+              let G := if G = 0 then 1 else G
+              -- `P/|c| = (G/L)·N` with `N` primitive; the argument is `G·N/(L·√e)`
+              let N : Poly ℚ := ((List.range cs.length).map fun i =>
+                CompPoly.CPolynomial.C (cs[i]! * (L : ℚ)) * CompPoly.CPolynomial.X ^ i).sum
+              let Ne := polyE ratCoef .x N
+              let den : Option Expr :=
+                if e = 1 then (if L = 1 then none else some (.rat L))
+                else some (if L = 1 then sqrtE e else .mul (.rat L) (sqrtE e))
+              match den with
+              | none => Ne
+              | some d => .mul Ne (.inv d)
+            | _ =>
+              if e = 1 then (if |c| = 1 then Pe else .mul (.rat (1 / |c|)) Pe)
+              else .mul (.mul (.rat (1 / (e * |c|))) (sqrtE e)) Pe
           out := { out with atans := out.atans ++ [{ neg := c < 0, coef := coefE, arg := arg }] }
         | _ =>
           out := { out with compact := out.compact ++ [compactOf g rs F] }

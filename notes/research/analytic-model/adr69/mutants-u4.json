@@ -1,0 +1,35 @@
+{
+ "draft": [
+  "/home/claude/scratch/wt-u4/Risch/Analytic/RiobooBoundedQ.lean",
+  "/home/claude/scratch/wt-u4/Risch/Analytic/RiobooProduceB.lean",
+  "/home/claude/scratch/wt-u4/Risch/Analytic/TrigCellQ.lean"
+ ],
+ "tests": [
+  "/home/claude/scratch/wt-u4/Test/Adr69U4.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [
+  {
+   "name": "M1 checkPosB without b₁ < b₂",
+   "old": "  decide (b1 < b2) && checkPosH (moebP p b1 b2) 0 true w",
+   "new": "  checkPosH (moebP p b1 b2) 0 true w"
+  },
+  {
+   "name": "M2 moebP with (1 + u)^k",
+   "old": "    (CompPoly.CPolynomial.C 1 + CompPoly.CPolynomial.X) ^ (p.natDegree - k)).sum",
+   "new": "    (CompPoly.CPolynomial.C 1 + CompPoly.CPolynomial.X) ^ k).sum"
+  },
+  {
+   "name": "M3 moebP with b₂ + b₁u",
+   "old": "    (CompPoly.CPolynomial.C b1 + CompPoly.CPolynomial.C b2 * CompPoly.CPolynomial.X) ^ k *",
+   "new": "    (CompPoly.CPolynomial.C b2 + CompPoly.CPolynomial.C b1 * CompPoly.CPolynomial.X) ^ k *"
+  },
+  {
+   "name": "M4 checkCondB accepting neg for logArg",
+   "old": "    | some p => !w.neg && checkPosB p b1 b2 w.w",
+   "new": "    | some p => checkNzB p b1 b2 w"
+  }
+ ]
+}

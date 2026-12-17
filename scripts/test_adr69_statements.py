@@ -28,6 +28,15 @@ Stage R2-Q (§20, signed off §20.6) adds pins of its checkers' definitions (`qm
 `checkRiobooQL`), copies of its soundness lemmas and of R2Q-I, R2Q-L, R2Q-T, 10 controls, and path pins on
 `Test/Adr69R2Q.lean` (its `#guard`s) and `path_floor_checked`.
 
+Stage U4 (§25, signed off §25.8) adds pins of R2-B's checker bodies (`moebP`, `checkPosB`, `checkNzB`,
+`checkCondB`, `RiobooCertQB.toQ`, `checkRiobooQB`), copies of `evalR_moebP`, the soundness lemmas, R2Q-B, T-I
+(three certificate kinds) and T-X, 5 controls, and path pins on `Test/Adr69U4.lean`.
+Stage A6e-2 (§24, signed off §25.8) adds copies of A6e-2-F, -R, -T, 5 controls, and path pins on
+`Test/Adr69A6e2.lean` and `Test/Kernel/Adr69A6e2T.lean`.
+Stage τ (§28, signed off §28.8) adds pins of D-τN and D-τT, copies of its signed statements (less the false
+`rootFn_rational`) and of τ-N′ `rootFn_rational'`, `comp_hnz'`, `rootFn_rational_den` (signed off §28.10), 11 controls, and path pins on
+`Test/Adr69Tau.lean`.
+
 Stage R2-K (§23.3, signed off §23.7) adds pins of its checkers' bodies (the field layer `smul`, `kmul`,
 `kpow`, `kEval`, `nonSq`, `toS`, `toCK`; `checkRootsK`, `partAK`, `partBK`, `checkRootWK`, `nonzeroPolysK`; the
 certificates' projections and `checkRiobooK`/`KL`/`KH`), copies of `toCK_injective`, R2K-R, `svalK_ne_zero` and
@@ -298,6 +307,54 @@ PERTURB = [
      ['(gFn e o.vals cert.gen x)) b -\n', '(gFn e o.vals cert.gen x)) a :=\n'],
      ['(gFn e o.vals cert.gen x)) a -\n', '(gFn e o.vals cert.gen x)) b :=\n'], 'a false statement'),
     ('toCK_injective with h implicit', 'toCK_injective', '(h : nonSq d = true)', '{h : nonSq d = true}', 'a binder change'),
+    ('checkPosB pin without b₁ < b₂ (accepts the forgery b₁ = b₂ of Test/Adr69U4.lean)', None,
+     '      decide (b1 < b2) && checkPosH (moebP p b1 b2) 0 true w) := rfl',
+     '      checkPosH (moebP p b1 b2) 0 true w) := rfl', 'a different body'),
+    ('moebP pin with (1 + u)^k in place of (1 + u)^{deg p − k}', None,
+     '        (CompPoly.CPolynomial.C 1 + CompPoly.CPolynomial.X) ^ (p.natDegree - k)).sum) := rfl',
+     '        (CompPoly.CPolynomial.C 1 + CompPoly.CPolynomial.X) ^ k).sum) := rfl', 'a different body'),
+    ('T-I (whole-line certificate) without the chart-point hypothesis (false: 1/(2 + cos x) with the flagship certificate certCos on (0, 2π): H(tan(x/2)) jumps by −2π/√3 at π)',
+     'trig_cell_lineQ', '\n    (hcos : ∀ x ∈ I, Real.cos (p.q * x / 2) ≠ 0)', '', 'a false statement'),
+    ('T-X with Lm subtracted on the left (false: 1/(2 + cos x), whose Lp − Lm = 2π/√3 ≠ 0, makes F discontinuous at the chart point)',
+     'trig_chart_cross', "Hp (Real.tan (p.q * x / 2)) - Lp", "Hp (Real.tan (p.q * x / 2)) - Lm", 'a false statement'),
+    ('checkPosB_sound with w explicit', 'checkPosB_sound', '{w : PosWH}', '(w : PosWH)', 'a binder change'),
+    ('A6e-2-T without hbr (a different statement: the principal-branch hypothesis of §22.11 dropped; its truth is '
+     'not claimed, the type check refuses it)', 'trig_g0_cross',
+     '\n    (hbr : ∀ x ∈ J, ∀ a, ExprK.log a ∈ e.subterms → (L a x).im = 0)', '', 'a different statement'),
+    ('A6e-2-T without hcos (a different statement: chart points allowed in J; D3 (a) signed only between them)',
+     'trig_g0_cross', '\n    (hcos : ∀ x ∈ J, Real.cos (p.q * x / 2) ≠ 0)', '', 'a different statement'),
+    ('A6e-2-R with the integrand negated (false: for log(x)/sqrt(x) on (0, inf), Test/Adr69A6e2.lean, F = realForm off '
+     'a discrete set has derivative Re e there, so Re e = -Re e, but log(x)/sqrt(x) is not 0 at x = 4)',
+     'g0_cross_of_hyps', 'HasDerivAt F (cvalL L (toK e) t).re t', 'HasDerivAt F (-(cvalL L (toK e) t).re) t',
+     'a false statement'),
+    ('A6e-2-F without KHypsK (false: J = {0} for log(x)/sqrt(x) with Lprin, whose reading Log z / exp(Log z / 2) is not '
+     'analytic at 0)', 'g0_family_exists', '\n    (hkh : ∀ x ∈ J, KHypsK (toK e) x L (D x))', '',
+     'a false statement'),
+    ('A6e-2-R with J explicit binder changed to implicit', 'g0_cross_of_hyps', '(J : Set ℝ) (hJo', '{J : Set ℝ} (hJo',
+     'a binder change'),
+    ('D-τN pin with ∃ c for ∀ c (a different body: a constant τ passes it)', None,
+     'NonConstAt s τ = ∀ c : ℂ, ∃ᶠ w in 𝓝[≠] s, τ w ≠ c := rfl', 'NonConstAt s τ = ∃ c : ℂ, ∃ᶠ w in 𝓝[≠] s, τ w ≠ c := rfl',
+     'a different body'),
+    ('D-τT pin with τ dropped (a different body)', None,
+     'termsComp T τ = T.map fun cu => (cu.1, fun w => cu.2 (τ w)) := rfl', 'termsComp T τ = T.map fun cu => (cu.1, cu.2) := rfl',
+     'a different body'),
+    ('τ-C without the chain rule (false: τ = 2z, v = x, no logs: certValAt is (2X)′ = 2, the mutant reads 1)',
+     'germ_certValAt_comp', 'deriv (fun u => lvlFn v (τ u)) w', 'deriv (lvlFn v) (τ w)', 'a false statement'),
+    ('τ-H reading a at w (false: τ = 2z, a = x, φ x = [2z], lvlFn x w = w)', 'germ_lvlFn_comp',
+     'GermOf s (fun w => lvlFn a (τ w)) (φ a)', 'GermOf s (fun w => lvlFn a w) (φ a)', 'a false statement'),
+    ('τ-N without NonConstAt (false: C1, τ ≡ 0, p = X, q = 1)', 'comp_eventually_ne', ' (hnc : NonConstAt s τ)', '',
+     'a false statement'),
+    ('τ-E without t ∉ range ℂ (false: C2, t = 0)', 'evalAt_eq_hom', ' (ht : t ∉ (algebraMap ℂ (M s)).range)', '',
+     'a false statement'),
+    ('τ-NC without t ∉ range ℂ (false: C3, a constant germ)', 'nonConst_of_germ',
+     ' (ht : t ∉ (algebraMap ℂ (M s)).range)', '', 'a false statement'),
+    ('τ-HK without hc (false: C4, ℚ(i) with ψ honest for σC read against conj ∘ σC)', 'germ_lvlKFn_comp',
+     ' (hc : ∀ c : k, ψ (LvlK.const c) = algebraMap ℂ (M s) (σ c))', '', 'a false statement'),
+    ('τ-H with φ implicit', 'germ_lvlFn_comp', '(φ : Lvl 0 →+* M s)', '{φ : Lvl 0 →+* M s}', 'a binder change'),
+    ("τ-N′ without q ≠ 0 (a different statement: vacuous with q = 0, ctl_ratOff_without_q_ne_zero)", "rootFn_rational'",
+     'q ≠ 0 ∧ ', '', 'a different statement'),
+    ('τ-N′ with the explicit denominator dropped (false: rsC5 of Test/Adr69Tau.lean, rootFn = 1 + z⁻¹ off 0, no polynomial)', 'rootFn_rational_den',
+     'rootFn rs α z = p.eval z / (∏ k ∈ Finset.range (N + 1), D k).eval z', 'rootFn rs α z = p.eval z', 'a false statement'),
 ]
 HONEST = [('unchanged', None, None),
           ('whitespace only', 'theorem riobooChain_exists :', 'theorem  riobooChain_exists :')]
@@ -331,6 +388,11 @@ PATHS += [('Test/Adr69R2H.lean', s) for s in ["#guard decide (shiftP pF2' 1 true
 PATHS += [('Test/Adr69R2K.lean', s) for s in ['#guard (prodKL e4).isSome', '#guard (prodKL eC).isSome', '#guard match prodKL e4 with | some cert => cert.d == 2 && chkKL e4 cert | none => false', '#guard checkRootsK 2 R8 [((0, 1/4), (0, 0)), ((0, -1/4), (0, 0))]', '#guard !checkRootsK 3 R8 [((0, 1/4), (0, 0)), ((0, -1/4), (0, 0))]', '#guard decide rtsK1.Nodup && rtsK1.length == R12.natDegree &&', '#guard !checkRootsK 4 R12 rtsK1', '#guard !nonSq 4', '#guard rtsK2.all (fun u => kEval (-1/8) R8 u == ((0, 0), (0, 0)))', '#guard !checkRootsK (-1/8) R8 rtsK2', '#guard !checkRootsK 0 R8 [((0, 0), (0, 0)), ((1, 0), (0, 0))]', '#guard !checkRootsK 2 R8 [((0, 1/4), (0, 0)), ((0, 1/4), (0, 0))]', '#guard match prodKL e4 with | some cert => !chkKL e4 { cert with d := 4 } | none => false', "#guard qnorm 2 (X', c' (-1)) == X' * X' - c' 2", "#guard !checkNzH (qnorm 2 (X', c' (-1))) 0 false ⟨false, ⟨0, ⟨1, []⟩, []⟩⟩", "#guard !checkNzH (qnorm 2 (X', c' (-1))) 0 false ⟨true, ⟨0, ⟨1, []⟩, []⟩⟩", 'theorem im_zero_real (d : ℚ) (a : ℚ × ℚ) : (toCK d (a, (0, 0))).im = 0 :=', 'theorem two_inj : Function.Injective (toCK 2) :=']]
 PATHS += [('Test/Adr69R2K.lean', s) for s in ['#guard chkK e81 certK81 (-1) 1', '#guard !chkK e81 { certK81 with d := 1 } (-1) 1']]
 PATHS += [('Test/Adr69R2K.lean', s) for s in ['#guard !checkRootsK 2 R8 [((0, 1/4), (0, 0))]', '#guard !chkK e81 { certK81 with rootW := [{ rwK81 with chains := [.div (X\', 0), .div (X\', 0)] }] } (-1) 1']]
+PATHS += [('Test/Adr69U4.lean', s) for s in ['theorem path_tan_cross (pr : Producers) (pr2 : Producers2) (p : TrigProblem) (hp : toTrig eTan = some p)\n    (hq1 : p.q = 1) (rc : RepCert) (o : RepOut) (h : repOf p.et rc = .ok o)\n    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)\n    (hr : routeExpr3 pr pr2 p.et = .base (.base (.direct (.ran rc o h (.integral c hc)))))\n    (ho : o.n = 0) (cp cm : RiobooCertQH) (hkp : checkRiobooQH p.et c cp = true)\n    (hkm : checkRiobooQH p.et c cm = true) (hup : cp.up = true) (hdn : cm.up = false)\n    (hbp : cp.b = 1) (hbm : cm.b = -1) :\n    let Hp := realForm c (vFnQ cp.toQ id) (uFnQ c cp.toQ id) (sFnQ c cp.toQ id)\n      (fun rs α x => -atanSum (psOfQ c cp.toQ rs α) x)\n    let Hm := realForm c (vFnQ cm.toQ id) (uFnQ c cm.toQ id) (sFnQ c cm.toQ id)\n      (fun rs α x => -atanSum (psOfQ c cm.toQ rs α) x)\n    ∃ Lp Lm, Tendsto Hp atTop (𝓝 Lp) ∧ Tendsto Hm atBot (𝓝 Lm) ∧\n      let F := fun x => if x < Real.pi then Hp (Real.tan (p.q * x / 2)) - Lp\n        else if x = Real.pi then 0 else Hm (Real.tan (p.q * x / 2)) - Lm\n      (∀ x ∈ Set.Ioo (Real.pi / 2) (3 * Real.pi / 2), HasDerivAt F (cvalL Lprin eTan x).re x) ∧\n        ∀ a ∈ Set.Ioo (Real.pi / 2) (3 * Real.pi / 2), ∀ b ∈ Set.Ioo (Real.pi / 2) (3 * Real.pi / 2),\n          ∫ x in a..b, (cvalL Lprin eTan x).re = F b - F a :=', '#guard !checkCondB (.logArg (.rat (-1))) 0 1 ⟨true, w1⟩', '#guard checkCondB (.logArg (.rat 1)) 0 1 ⟨false, w1⟩', "#guard (prodQB (etOf' eTan) (-1) 1).isSome", "#guard (prodQH (etOf' eTan) 1 true).isSome && (prodQH (etOf' eTan) (-1) false).isSome", "#guard (prodQB (etOf' eSec) (-1) 1).isSome", "#guard (prodQH (etOf' eSec) 1 true).isSome && (prodQH (etOf' eSec) (-1) false).isSome", "#guard (prodQH (etOf' eS1) (-1) true).isSome && (prodQH (etOf' eS1) (-1) false).isSome", "#guard (prodQB (etOf' eTan) (-2) 1).isNone", "#guard (prodQH (etOf' eTan) 0 true).isNone", "#guard checkPosH (moebP (c' 1) 1 1) 0 true w1", "#guard !checkPosB (c' 1) 1 1 w1", "#guard checkPosB (c' 1) 0 1 w1", "#guard decide (moebP (X' - c' (1/2)) 0 1 =", "#guard !checkPosB (X' - c' (1/2)) 0 1 wZ", "#guard checkPosB X' 0 1 ⟨1, ⟨1, []⟩, []⟩", "#guard !checkPosB X' 0 1 ⟨0, ⟨1, []⟩, []⟩", 'theorem path_tan_cell (pr : Producers) (pr2 : Producers2) (p : TrigProblem) (hp : toTrig eTan = some p)\n    (hq1 : p.q = 1) (rc : RepCert) (o : RepOut) (h : repOf p.et rc = .ok o)\n    (c : TowerIntegralCert o.T o.top) (hc : checkTowerIntegral o.T o.top c = true)\n    (hr : routeExpr3 pr pr2 p.et = .base (.base (.direct (.ran rc o h (.integral c hc)))))\n    (ho : o.n = 0) (cert : RiobooCertQB) (hkc : checkRiobooQB p.et c cert = true)\n    (hb1 : cert.b1 = -1) (hb2 : cert.b2 = 1) :\n    let H :=']]
+PATHS += [('Test/Adr69A6e2.lean', '#guard tagR (routeExpr pr e) == "g0 integral"'), ('Test/Adr69A6e2.lean', 'theorem path_g0_cross (pr : Producers) (pr2 : Producers2) (prF : ProducerF) (prG : ProducerGC)\n    (p : XYProblem) (hp : toXY e = some p) (hk : p.kind = .g0) (s : G0Stored) (c : ParamCert)\n    (hc : checkParam (p.toG0 s) c = true) (hs : checkSrc (p.toG0 s) c = true)\n    (ic : TowerIntegralCert (p.toG0 s).T (gOf (p.toG0 s) c))\n    (hic : checkTowerIntegral (p.toG0 s).T (gOf (p.toG0 s) c) ic = true)\n    (hr : routeExpr6 pr pr2 prF prG e =\n      .base (.base (.base (.base (.base (.g0 p hp hk s (.answer c hc hs (.integral ic hic))))))))\n    (J : Set ℝ) (hJ : J = Set.Ioi 0) (L : ExprK QI → ℂ → ℂ) (hL : L = Lprin) :\n    ∃ hF : ∀ x ∈ J, AnalyticAt ℂ (cvalL L (toK e)) x,\n    ∃ φ : ∀ x : ℝ, x ∈ J → (Lvl (p.toG0 s).m →+* M (x : ℂ)),\n      (∀ a, CohF J fun x hx => φ x hx a) ∧\n      (∀ x (hx : x ∈ J), mk (x : ℂ) (cvalL L (toK e)) (hF x hx).meromorphicAt = certRHS ic (φ x hx)) ∧\n      (∀ x ∈ J, ∀ᶠ t in 𝓝[≠] x, t ∉ exclSet J φ ic) ∧\n      ∃ (V : ℝ → ℂ) (U : Lvl (p.toG0 s).m → ℝ → ℂ) (S : RootSumX (p.toG0 s).m → ℂ → ℝ → ℂ)\n        (θ : RootSumX (p.toG0 s).m → ℂ → ℝ → ℝ),\n        RealRep (J \\ exclSet J φ ic) (fun x hx => φ x hx.1 ic.v) V ∧\n        (∀ cu ∈ ic.logs, RealRep (J \\ exclSet J φ ic) (fun x hx => φ x hx.1 cu.2) (U cu.2)) ∧\n        (∀ rs ∈ ic.roots, ∀ α ∈ rootsC rs, RealRep (J \\ exclSet J φ ic)\n          (fun x hx => rootArg (x : ℂ) (φ x hx.1) rs α) (S rs α)) ∧\n        (∀ rs ∈ ic.roots, ∀ α ∈ rootsC rs, α.im ≠ 0 → ContArg (J \\ exclSet J φ ic) (S rs α) (θ rs α)) ∧\n        ∃ F : ℝ → ℝ, (∀ t ∈ J, HasDerivAt F (cvalL L (toK e) t).re t) ∧\n          ∀ t ∈ J \\ exclSet J φ ic, F t = realForm ic V U S θ t  :='), ('Test/Adr69A6e2.lean', 'theorem toXY_g0 : ((toXY e).map fun p => decide (p.kind = .g0)) = some true :='), ('Test/Adr69A6e2.lean', 'theorem conds_e : e.conditions = [.logArg .x, .expArg (.mul (.rat ((1 : ℚ) / 2)) (.log .x)),\n    .nonzero (.exp (.mul (.rat ((1 : ℚ) / 2)) (.log .x)))] :='), ('Test/Kernel/Adr69A6e2T.lean', "theorem path_trig_g0_cross (pr : Producers) (pr2 : Producers2) (p : TrigProblem) (hp : toTrig eC = some p)\n    (pE : XYProblem) (hpE : toXY p.et = some pE) (hk' : pE.kind = .g0)\n    (s : G0Stored) (c : ParamCert) (hc : checkParam (pE.toG0 s) c = true)\n    (hs : checkSrc (pE.toG0 s) c = true) (ic : TowerIntegralCert (pE.toG0 s).T (gOf (pE.toG0 s) c))\n    (hic : checkTowerIntegral (pE.toG0 s).T (gOf (pE.toG0 s) c) ic = true)\n    (hr : routeExpr3 pr pr2 p.et =\n      .base (.base (.g0 pE hpE hk' s (.answer c hc hs (.integral ic hic)))))\n    (J : Set ℝ) (hJ : J = Set.Ioo 0 Real.pi) (L : ExprK QI → ℂ → ℂ) (hL : L = Lprin) (e : ExprK QI) (he : e = eC) :\n    ∃ hF : ∀ x ∈ J, AnalyticAt ℂ (cvalL L e) x,\n    ∃ φ : ∀ x : ℝ, x ∈ J → (Lvl (pE.toG0 s).m →+* M (x : ℂ)),\n      (∀ a, CohF J fun x hx => φ x hx a) ∧\n      (∀ x (hx : x ∈ J), mk (x : ℂ) (cvalL L e) (hF x hx).meromorphicAt = certRHS ic (φ x hx)) ∧\n      (∀ x ∈ J, ∀ᶠ t in 𝓝[≠] x, t ∉ exclSet J φ ic) ∧\n      ∃ (V : ℝ → ℂ) (U : Lvl (pE.toG0 s).m → ℝ → ℂ) (S : RootSumX (pE.toG0 s).m → ℂ → ℝ → ℂ)\n        (θ : RootSumX (pE.toG0 s).m → ℂ → ℝ → ℝ),\n        RealRep (J \\ exclSet J φ ic) (fun x hx => φ x hx.1 ic.v) V ∧\n        (∀ cu ∈ ic.logs, RealRep (J \\ exclSet J φ ic) (fun x hx => φ x hx.1 cu.2) (U cu.2)) ∧\n        (∀ rs ∈ ic.roots, ∀ α ∈ rootsC rs, RealRep (J \\ exclSet J φ ic)\n          (fun x hx => rootArg (x : ℂ) (φ x hx.1) rs α) (S rs α)) ∧\n        (∀ rs ∈ ic.roots, ∀ α ∈ rootsC rs, α.im ≠ 0 → ContArg (J \\ exclSet J φ ic) (S rs α) (θ rs α)) ∧\n        ∃ F : ℝ → ℝ, (∀ t ∈ J, HasDerivAt F (cvalL L e t).re t) ∧\n          ∀ t ∈ J \\ exclSet J φ ic, F t = realForm ic V U S θ t  :="), ('Test/Kernel/Adr69A6e2T.lean', 'theorem ctl_ok : ctl = true :='), ('Test/Kernel/Adr69A6e2T.lean', 'theorem litK_ok : ((toXY etC).map fun pE => decide (pE.kind = .g0)) = some true :=')]
+PATHS += [('Test/Adr69Tau.lean', s) for s in ['theorem ctl_comp_without_nonconst :', 'theorem ctl_evalAt_without_ht :',
+    'theorem ctl_nonConst_without_ht :', 'theorem ctl_lvlKFn_without_hc :', 'theorem ctl_rootFn_rational_false :\n    ¬ ∀ (rs : RootSumX 0) (α : ℂ), ∃ p q : ℂ[X], q ≠ 0 ∧ ∀ z, rootFn rs α z = p.eval z / q.eval z :=',
+    'theorem rootFn_rsC5 (z : ℂ) : rootFn rsC5 1 z = 1 + z⁻¹ :=', 'theorem sq_not_const : Analytic.X (0 : ℂ) ^ 2 ∉ (algebraMap ℂ (M 0)).range :=', 'theorem rootFn_rsP_zero : rootFn rsP 1 0 = 0 :=', 'theorem probe_reduced_den_false :', 'theorem probe_unreduced_den :', 'theorem ctl_ratOff_without_q_ne_zero :']]
 FILES = sorted({f for f, _ in PATHS})
 
 

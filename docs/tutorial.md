@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="../assets/certirisch-logo.png" alt="CertiRisch" width="240">
+</p>
+
 # CertiRisch: a short tutorial
 
 `certirisch` finds antiderivatives, or proves that there is none built from the usual functions. Every answer
@@ -43,6 +47,82 @@ Read as:  1/(x² − 1)
 <!-- /example -->
 
 <!-- example tour -->
+Complex roots in the denominator give arctangents, checked against a Lean certificate.
+
+```input
+x/(x^2+2*x+5)
+```
+
+```output
+Read as:  x/(x² + 2x + 5)
+
+∫ x/(x² + 2x + 5) dx = (1/2)·log(x² + 2x + 5) − (1/2)·arctan((x + 1)/2) + C
+
+  Holds for every real x.
+  Proved in Lean (--details for the theorem).
+```
+<!-- /example -->
+
+<!-- example tour -->
+Square roots appear when the denominator splits over a field like ℚ(√2). This form is checked numerically;
+the compact form behind it is proved in Lean.
+
+```input
+1/(x^4+1)
+```
+
+```output
+Read as:  1/(x⁴ + 1)
+
+∫ 1/(x⁴ + 1) dx = (√2/8)·log(x² + √2·x + 1) − (√2/8)·log(x² − √2·x + 1) + (√2/4)·arctan(√2·x + 1)
+                  + (√2/4)·arctan(√2·x − 1) + C
+
+  Holds for every real x.
+  Proved in Lean in the form shown by --details; this display rewrites it algebraically.
+```
+<!-- /example -->
+
+<!-- example tour -->
+Fractions of sin and cos go through tan(x/2). The ⌊…⌋ term makes the answer hold on the whole real line, not only
+between the points where tan(x/2) is undefined.
+
+```input
+1/(2+cos(x))
+```
+
+```output
+Read as:  1/(2 + cos(x))
+
+∫ 1/(2 + cos(x)) dx = (2/√3)·arctan(tan(x/2)/√3) + (2π/√3)·⌊(x + π)/(2π)⌋ + C
+
+  Holds for every real x.
+  Where tan(x/2) is undefined (cos(x/2) = 0), the formula's value is its limit; the ⌊…⌋ term keeps
+  it continuous.
+  Proved in Lean (--details for the theorem).
+```
+<!-- /example -->
+
+<!-- example -->
+Where the integrand itself has poles, as tan x does, the answer holds on each interval between them. Lean proves an
+antiderivative exists there; the printed formula is checked numerically.
+
+```input
+tan(x)
+```
+
+```output
+Read as:  tan(x)
+
+∫ tan(x) dx = log(tan(x/2)² + 1) − log|tan(x/2)² − 1| + C
+
+  Holds on each interval where tan(x/2), the integrand and the formula are defined (C may differ on
+  each).
+  The |…| keeps each logarithm real where its argument is negative.
+  An antiderivative is proved to exist on each interval; this formula is checked numerically.
+```
+<!-- /example -->
+
+<!-- example tour -->
 Some integrals have no elementary antiderivative: no formula built from x, numbers, powers, roots, exp and log
 has the right derivative. The tool proves it, rather than giving up.
 
@@ -55,7 +135,8 @@ Read as:  exp(x²)
 
 ∫ exp(x²) dx is not an elementary function.
 
-  No formula built from x, numbers, + − × ÷, powers, roots, exp and log has this derivative: proved, not a failed search.
+  No formula built from x, numbers, + − × ÷, powers, roots, exp and log has this derivative: proved,
+  not a failed search.
   Proved in Lean (--details for the theorem).
 ```
 <!-- /example -->

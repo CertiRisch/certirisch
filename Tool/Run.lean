@@ -4,6 +4,14 @@ import Tool.Explain
 import Tool.Conditions
 import Tool.Display
 import Tool.RootSums
+import Tool.Hyperbolic
+import Tool.Latex
+import Tool.Rioboo
+import Tool.SelfCheck
+import Tool.QuarticSplit
+import Tool.Trig
+import Tool.TrigBack
+import Tool.DispCheck
 import Tool.BuildInfo
 import Lean.Data.Json
 
@@ -119,6 +127,7 @@ def unsupportedPlain (input : String) : Unsupported → String
   | .notFunction n a => Explain.notAFunction n a
   | .notYetInput n => Explain.notYetInput n
   | .unknownName n => Explain.unknownName n
+  | .latex t => Latex.message t
   | .other m => m
 
 /-- The "Read as" clauses: the variable (when it is not `x`), the symbolic constants, the reserved constants used. -/
@@ -163,25 +172,56 @@ def formulaGaps (w : Where) (args : List Expr) : Option (List ℚ) := do
     pts := pts ++ rs.filter fun t => w.inside t && !w.points.contains t
   pure (pts.dedup.mergeSort (· ≤ ·))
 
+/-- A printed formula read back in the variable `v`. -/
+def readIn (t v : String) : Option Expr :=
+  match analyze s!"{t} d{v}" with
+  | .ok i => some i.lowered.expr
+  | .error _ => none
+
 /-- The `integral` outcome. -/
 def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Tower n) (f : Lvl n) (c : TowerIntegralCert T f) :
     Outcome :=
   let g := gensOf T
   let ex := c.roots.map (RootSums.expand g)
-  let extra := ex.flatMap (·.terms)
-  let compact := ex.flatMap (·.compact)
-  let G := sumE (antiTerms T f c ++ extra.map fun t => (t.neg, t.term))
+  -- U3b: an irreducible quartic factor split over ℚ(√d) and written out (self-checked below)
+  let splitRes := (ex.flatMap (·.compact)).map fun cc =>
+    match cc.degree, cc.sPolys with
+    | 4, some sp => (cc, QuarticSplit.split cc.rexact sp)
+    | _, _ => (cc, none)
+  let quarticT := splitRes.flatMap fun (_, r) => (r.getD []).map QuarticSplit.pairTerms
+  let extra0 := ex.flatMap (·.terms) ++ quarticT.flatMap (·.1)
+  let compact0 := splitRes.filterMap fun (cc, r) => if r.isSome then none else some cc
+  let atans0 := ex.flatMap (·.atans) ++ quarticT.flatMap (·.2)
+  let G0 := sumE (antiTerms T f c ++ extra0.map fun t => (t.neg, t.term))
+  let absArgs0 := (c.logs.map (fun (cu : ℚ × Lvl n) => toExpr n g cu.2) ++
+    (extra0.filter (!·.positive)).map (fun (t : RootSums.Term) => t.arg)).filter fun u => !alwaysPos u
+  -- U3c: a rewritten display not covered by a certificate is checked numerically; on failure, the compact form
+  let rewritten := !extra0.isEmpty || !atans0.isEmpty
+  let dispF : SelfCheck.Disp :=
+    { terms := G0, absArgs := absArgs0, atans := atans0.map fun t => (t.neg, t.coef, t.arg),
+      sums := compact0.map fun cc => (cc.rcoeffs, cc.scoeffs) }
+  let selfOk := !rewritten || SelfCheck.check e dispF (SelfCheck.insideOf (whereOf e v))
+  let compact := if selfOk then compact0 else
+    -- fall back to the certificate's own root sums
+    c.roots.map fun rs =>
+      let cc : RootSums.Compact :=
+        { text := rootSumText g rs, poly := polyText ratCoef "α" (intPoly rs.R), degree := rs.R.natDegree,
+          real := RealRoots.countReal rs.R }
+      cc
+  let extra := if selfOk then extra0 else []
+  let G := if selfOk then G0 else antiderivative T f c
   let txt := printExpr G
   -- a logarithm whose argument is positive everywhere needs no |·| (UT-1 polish)
-  let allArgs : List Expr := c.logs.map (fun (cu : ℚ × Lvl n) => toExpr n g cu.2) ++ extra.map (fun (t : RootSums.Term) => t.arg)
+  let allArgs : List Expr := c.logs.map (fun (cu : ℚ × Lvl n) => toExpr n g cu.2) ++
+    (extra.filter (!·.positive)).map (fun (t : RootSums.Term) => t.arg)
   let absArgs := allArgs.filter fun u => !alwaysPos u
   -- where each |·| matters: the zeros of its argument, through the rational function behind it (the norm for a
   -- pair of conjugate real roots)
   let absZeroArgs : List Expr := (c.logs.map (fun (cu : ℚ × Lvl n) => toExpr n g cu.2) ++
-    extra.map (fun (t : RootSums.Term) => t.gapArg)).filter fun u => !alwaysPos u
-  let gapArgs := c.logs.map (fun (_, u) => toExpr n g u) ++ extra.map (·.gapArg)
+    (extra.filter (!·.positive)).map (fun (t : RootSums.Term) => t.gapArg)).filter fun u => !alwaysPos u
+  let gapArgs := c.logs.map (fun (_, u) => toExpr n g u) ++ (extra.filter (!·.positive)).map (·.gapArg)
   let shown0 := printReal absArgs G v
-  let atans := ex.flatMap (·.atans)
+  let atans := if selfOk then atans0 else []
   -- an answer with arctan or a compact sum is not an `Expr`: not read back, so not re-checked
   let exprOnly := compact.isEmpty && atans.isEmpty
   let x₀ := if exprOnly then closure e txt else none
@@ -234,6 +274,7 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
     (match gaps with
       | none => ["The formula may be undefined at isolated points where a logarithm's argument is 0; take the limit there."]
       | _ => []) ++
+    (if selfOk then [] else ["The written-out form failed the tool's own numerical check, so the compact form is shown."]) ++
     [if x₀.isSome then Explain.provedShort else Explain.provedCompact]
   let caveats : List String :=
     (if exprOnly then [] else
@@ -242,6 +283,51 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
       ["integrateC did not accept the printed antiderivative: display only"] else []) ++
     (if absArgs.isEmpty then [] else
       ["log|u| is the real form (realForm_cross_unconditional); the checked form uses log u"])
+  -- cosh/sinh (§20.1): only for a hyperbolic integrand, and kept only if the rewritten text passes the closure check
+  let hyp := ["sinh(", "cosh(", "tanh(", "coth(", "sech(", "csch("].any fun f =>
+    ((base.integrand.getD "").splitOn f).length > 1
+  let hypText : Option String := if hyp && exprOnly && absArgs.isEmpty then Hyperbolic.rewrite G v else none
+  let hypChecked : Option (String × ℚ) := hypText.bind fun t => (closure e (if v = "x" then t else t)).map (t, ·)
+  -- U3: a rational integrand defined on the whole line with root sums: the display from a certificate the
+  -- library's checker accepts (`integrateExpr_lineQ`), so the printed arctangent form is proved
+  let certified := Rioboo.certify e c v (w.sentence v = "")
+  match certified with
+  | some cert =>
+    let baseE := antiderivative T f c
+    let baseArgs := (c.logs.map fun (cu : ℚ × Lvl n) => toExpr n g cu.2).filter fun u => !alwaysPos u
+    let baseS := if baseE = .rat 0 then "" else printReal baseArgs baseE v
+    let shown := cert.rootText.foldl (fun acc (neg, t) =>
+      if acc = "" then (if neg then "-" ++ t else t) else acc ++ (if neg then " - " else " + ") ++ t) baseS
+    { base with
+      verdict := "integral", display := some (if shown = "" then "0" else shown),
+      answer := some (printExpr baseE ++ (if c.roots.isEmpty then "" else " + " ++ " + ".intercalate (c.roots.map (rootSumText g)))),
+      checked := true, sample := none, answerExpr := some G, asciiForm := none,
+      notes := [Explain.provedShort], holds := w.line v, main := some { rLineQ with thm := cert.theorem_ },
+      also := [rExprInt, { rCross with cond := s!"{condTxt}; {gapCond}" }],
+      caveats := [s!"the display is the real form read off a {cert.how}"],
+      certificate := Json.mkObj [("tower", Json.arr (towerJson T g).toArray),
+        ("non_log_part", Json.str (printExpr (toExpr n g c.v))),
+        ("log_terms", Json.arr (c.logs.map fun (q, u) =>
+          Json.arr #[Json.str (toString q), Json.str (printExpr (toExpr n g u))]).toArray),
+        ("root_sum_terms", Json.arr ((c.roots.map (rootSumText g)).map Json.str).toArray),
+        ("display_check", Json.str cert.how)] }
+  | none =>
+  match hypChecked with
+  | some (t, x₁) =>
+    { base with
+      verdict := "integral", display := some t, answer := some t, checked := true, sample := some x₁,
+      -- the expression re-checked is the rewritten text's own (`:as ascii` reads back to it)
+      answerExpr := some ((readIn t v).getD G), asciiForm := some t, notes := [Explain.provedShort], holds := w.line v,
+      main := some rExprInt,
+      also := [{ rCross with cond := s!"{condTxt}; {gapCond}" },
+               { rCrossInt with cond := "for a, b in such an interval (values of definite integrals: a later version)" }],
+      caveats := ["the display writes the certificate's exponentials as cosh and sinh; the printed text was read back and re-checked"],
+      certificate := Json.mkObj [("tower", Json.arr (towerJson T g).toArray),
+        ("non_log_part", Json.str (printExpr (toExpr n g c.v))),
+        ("log_terms", Json.arr (c.logs.map fun (q, u) =>
+          Json.arr #[Json.str (toString q), Json.str (printExpr (toExpr n g u))]).toArray),
+        ("root_sum_terms", Json.arr ((c.roots.map (rootSumText g)).map Json.str).toArray)] }
+  | none =>
   { base with
     verdict := "integral"
     display := some (join0 true shown0)
@@ -266,6 +352,189 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
         Json.arr #[Json.str (toString q), Json.str (printExpr (toExpr n g u))]).toArray),
       ("root_sum_terms", Json.arr ((c.roots.map (rootSumText g)).map Json.str).toArray)] }
 
+/-- `w` written for the placeholder variable `ŧ` in a printed formula: `2ŧ` becomes `2·tan(x/2)`. -/
+def substVar (txt w : String) : String := Id.run do
+  let mut out := ""
+  let mut prev : Char := ' '
+  for c in txt.toList do
+    if c == 'ŧ' then
+      out := out ++ (if prev.isDigit || prev == ')' then "·" else "") ++ w
+    else out := out.push c
+    prev := c
+  return out
+
+/-- `r·v` written as in textbooks: `x`, `2x`, `x/2`, `3x/2`, `−x/2`. -/
+def linText (r : ℚ) (v : String) : String :=
+  let a := r.num.natAbs
+  let core := (if a == 1 then v else s!"{a}{v}") ++ (if r.den == 1 then "" else s!"/{r.den}")
+  if r < 0 then "−" ++ core else core
+
+/-- `c·π` as text, `c` printed by `qdExpr` (`2/√3` → `2π/√3`, `3/4` → `3π/4`, `1` → `π`). -/
+def piText (cs0 : String) : String :=
+  let cs := if cs0.startsWith "(" && cs0.endsWith ")" then ((cs0.drop 1).dropEnd 1).toString else cs0
+  match cs.splitOn "/" with
+  | [n] => if n == "1" then "π" else if n.any (· == '√') then s!"{n}·π" else s!"{n}π"
+  | [n, d] =>
+    let num := if n == "1" then "π" else if n.any (· == '√') then s!"{n}·π" else s!"{n}π"
+    s!"({num}/{d})"
+  | _ => s!"({cs})·π"
+
+/-- U4: a trig answer's text in input syntax, when it has one: the ASCII form parses back, and it uses only
+functions the input accepts (no `floor`, `arctan`, `|…|` or root sums). -/
+def trigAscii (d : String) : Option String :=
+  let a := Display.asciiText d
+  if ["floor", "arctan", "|", "Σ", "sum"].any (fun w => (a.splitOn w).length > 1) then none
+  else match Risch.Tool.parse a with
+    | .ok _ => some a
+    | .error _ => none
+
+/-- **U4: a trigonometric input** through the library's trig route (`routeTrig3`, no producers). The answer on a
+rational `e_t` whose real form is certified on the whole line is printed as `H(tan(qx/2)) + P·⌊(qx + π)/(2π)⌋`
+(`trig_floor`). -/
+def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List String) : Outcome :=
+  let base : Outcome :=
+    { input := s
+      readAs := some (srcText src)
+      readNotes := readClauses v params reserved
+      route := "routeTrig3"
+      verdict := ""
+      var := v
+      integrand := some (srcText src) }
+  let scope := Explain.trigScope v
+  if !params.isEmpty then
+    { base with
+      verdict := "unsupported"
+      plainReason := some "Symbolic constants with trigonometric functions are not in this version."
+      reason := some "trig with parameters" } else
+  match Trig.lowerK v src with
+  | .error u =>
+    { base with
+      verdict := "unsupported"
+      plainReason := some (unsupportedPlain s u)
+      reason := some u.msg }
+  | .ok e =>
+  match Risch.Trig.routeTrig3 Trig.noPr Trig.noPr2 e with
+  | .noRoute =>
+    { base with
+      verdict := "unsupported"
+      plainReason := some scope
+      reason := some "toTrig: no trig problem" }
+  | .routed p _ r =>
+    match r.verdict with
+    | some false =>
+      { base with
+        verdict := "notElementary"
+        notes := [Explain.notElemShort, Explain.provedShort]
+        main := some rTrigNE }
+    | none =>
+      { base with
+        verdict := "refused"
+        plainReason := some Explain.internal
+        reason := some "the trig route gave no verdict" }
+    | some true =>
+      let notShown : Outcome :=
+        { base with
+          verdict := "unsupported"
+          plainReason := some ("This integral has an elementary antiderivative (proved in Lean), but this version " ++
+            "cannot print it yet.")
+          reason := some "trig: answer shape not printed"
+          main := some rTrigInt }
+      match r with
+      | .base (.base (.direct (.ran _ o _ (.integral c _)))) =>
+        if o.n != 0 || p.q ≤ 0 then notShown else
+        let tOut := integralOutcome { base with var := "ŧ" } "ŧ" p.et o.T o.top c
+        -- the real form is continuous on ℝ: certified on the whole line, or with no root sums at all and holding
+        -- for every real t
+        let whole := (tOut.main.map (·.thm)) == some rLineQ.thm ||
+          (c.roots.isEmpty && tOut.holds == "Holds for every real ŧ.")
+        let perO : Option (ℚ × Rioboo.QD) := if c.roots.isEmpty then some (1, (0, 0)) else Rioboo.periodOverPi p.et c
+        let half := linText (p.q / 2) v
+        let tanT := s!"tan({half})"
+        let qx := linText p.q v
+        match tOut.display with
+        | none => notShown
+        | some H0 =>
+          if H0.any (· == 'Σ') then notShown else
+          -- the rational part back in sin and cos of multiples of qx, when its denominator is a power of 1 + t²
+          -- (checked numerically; otherwise it stays in tan(qx/2))
+          let Vx := toExpr o.n (gensOf o.T) c.v
+          let Vtxt := printReal [] Vx "ŧ"
+          let H : String := match ratFn Vx with
+            | some (N, D) =>
+              match TrigBack.back N D with
+              | some f =>
+                if Vtxt == "0" || !H0.startsWith Vtxt || !TrigBack.check Vx f then H0 else
+                let rest := (H0.drop Vtxt.length).toString.trimAscii.toString
+                let trigT := TrigBack.text f (fun r => linText r v) p.q
+                if f.terms.isEmpty then (if rest.startsWith "+ " then (rest.drop 2).toString else rest)
+                else if rest == "" then trigT else trigT ++ " " ++ rest
+              | none => H0
+            | none => H0
+          let d := (perO.map (·.1)).getD 1
+          let per0 := (perO.map (·.2)).getD (0, 0)
+          -- `c·arctan(t)` written `c·(q/2)·x`: exact with the ⌊…⌋ term on the whole line
+          -- (`arctan(tan y) + π·⌊(2y + π)/(2π)⌋ = y` where `cos y ≠ 0`); on each interval they differ by a constant
+          let (H, per) := match Rioboo.rationalAtanT p.et c with
+            | some (cq, txt) =>
+              if per0.2 == 0 || !whole then
+                let rest := (H.replace txt "").trimAscii.toString
+                let rest := if rest.startsWith "+ " then (rest.drop 2).toString else rest
+                let lin := cq * p.q / 2
+                let lin1 := linText |lin| v
+                -- the linear term first, as in textbooks
+                let first := if lin < 0 then "−" ++ lin1 else lin1
+                let restS := if rest == "" then "" else
+                  if rest.startsWith "−" then " − " ++ (rest.drop 1).toString
+                  else if rest.startsWith "- " || rest.startsWith "+ " then " " ++ rest else " + " ++ rest
+                (first ++ restS, (per0.1 - cq, per0.2))
+              else (H, per0)
+            | none => (H, per0)
+          if whole then
+            if perO.isNone then notShown else
+            let perTxt : Option String :=
+              if per == (0, 0) then none else
+              match Rioboo.qdExpr d per with
+              | some (neg, ce) =>
+                some ((if neg then "− " else "+ ") ++ piText (printFamiliar ce v) ++ s!"·⌊({qx} + π)/(2π)⌋")
+              | none => none
+            { base with
+              verdict := "integral"
+              display := some (substVar H tanT ++ (perTxt.map (" " ++ ·)).getD "")
+              asciiForm := trigAscii (substVar H tanT ++ (perTxt.map (" " ++ ·)).getD "")
+              checked := true
+              holds := s!"Holds for every real {v}."
+              -- the ⌊…⌋ note only when the printed formula has that term (none after a collapse to a linear term)
+              notes := (if perTxt.isSome then [s!"Where tan({half}) is undefined (cos({half}) = 0), the formula's " ++
+                  "value is its limit; the ⌊…⌋ term keeps it continuous."]
+                else if (substVar H tanT).contains tanT then
+                  [s!"Where tan({half}) is undefined (cos({half}) = 0), the formula's value is its limit."]
+                else []) ++
+                [Explain.provedShort]
+              -- with a certificate, R2Q-T (its H is the printed real form); with no root sums, A6d-1b's trig_floor
+              main := some (if c.roots.isEmpty then rTrigFloor else rTrigFloorChecked)
+              also := [rTrigInt] }
+          else
+            -- real singularities (the lead, 2026-12-16): the formula on each interval, checked numerically; an
+            -- antiderivative is proved to exist on each interval (A6d-C); never "Proved in Lean" for the formula
+            let disp := substVar H tanT
+            if !DispCheck.check disp src v then
+              { notShown with plainReason := some ("This integral has an elementary antiderivative (proved in Lean), " ++
+                "but this version could not check a printed form of it.") }
+            else
+            { base with
+              verdict := "integral"
+              display := some disp
+              asciiForm := trigAscii disp
+              checked := false
+              holds := s!"Holds on each interval where tan({half}), the integrand and the formula are defined " ++
+                "(C may differ on each)."
+              notes := (if disp.any (· == '|') then ["The |…| keeps each logarithm real where its argument is negative."]
+                  else []) ++
+                [Explain.existsChecked]
+              main := some rTrigCross
+              also := [rTrigInt] }
+      | _ => notShown
+
 /-- The run, before the refusals are folded into one verdict. -/
 def runCore (s : String) : Outcome :=
   let srcOr (e : Expr) (v : String) : String :=
@@ -286,6 +555,13 @@ def runCore (s : String) : Outcome :=
       verdict := "parseError"
       reason := some m
       plainReason := some s!"I could not read that: {m}." }
+  | .error (pa, .inl (.trig _)) =>
+    match parseD s, pa with
+    | .ok (src, _), some p => trigOutcome s src (p.var.getD "x") p.params p.reserved
+    | _, _ =>
+      { input := s
+        verdict := "parseError"
+        plainReason := some "I could not read that." }
   | .error (pa, .inl u) =>
     let ra : Option (String × List String) := match pa, parse s with
       | some p, .ok src => some (srcText src, readClauses (p.var.getD "x") p.params p.reserved)
@@ -376,7 +652,13 @@ def Outcome.toJson (o : Outcome) : Json :=
     | some a => [("antiderivative", Json.mkObj [("text", Json.str (o.display.getD a)), ("checked_form", Json.str a),
         ("rechecked", Json.bool o.checked),
         ("witness_point", match o.sample with | some q => Json.str (toString q) | none => Json.null)])]
-    | none => []
+    | none =>
+      -- an answer printed with no separate checked form (U4's trig answers): the printed text; `checked_form`
+      -- is null and `rechecked` says whether the printed form is the proved one
+      match o.verdict, o.display with
+      | "integral", some d => [("antiderivative", Json.mkObj [("text", Json.str d), ("checked_form", Json.null),
+          ("rechecked", Json.bool o.checked), ("witness_point", Json.null)])]
+      | _, _ => []
   let rd := (o.main.map fun r => readingJson r true).toList ++ o.also.map (readingJson · false)
   Json.mkObj ([("schema", Json.num 2), ("tool", Json.str s!"certirisch {BuildInfo.version}"), ("input", Json.str o.input)] ++
     optStr "read_as" (o.readAs.map (withClauses · o.readNotes)) ++ optStr "parsed" o.exact ++ [("variable", Json.str o.var)] ++ optStr "variable_hint" o.varHint ++
@@ -390,7 +672,8 @@ def Outcome.toJson (o : Outcome) : Json :=
 
 /-- **The default text** (ADR 0070 §9): plain words, one explanation line per non-obvious feature. Mathematics in
 Unicode, or the whole text in ASCII under the fallback (`Display`, U2r). -/
-def Outcome.toText (o : Outcome) (st : Display.Style := .unicode) (repl : Bool := false) (dim : Bool := false) :
+def Outcome.toText (o : Outcome) (st : Display.Style := .unicode) (repl : Bool := false) (dim : Bool := false)
+    (width : Nat := 100) :
     String :=
   let ex := if repl then Explain.examplesRepl else Explain.examples
   let m := Display.math st
@@ -400,11 +683,23 @@ def Outcome.toText (o : Outcome) (st : Display.Style := .unicode) (repl : Bool :
     | some "0" | none => "C"
     | some d => s!"{m d} + C"
   -- explanation lines: indented, and dim where the terminal shows it (the lead, 2026-12-16)
-  let expl (l : String) : String := if dim then s!"  \x1b[2m{l}\x1b[22m\n" else s!"  {l}\n"
+  -- notes wrap at word boundaries to `width`, continuation lines keeping the indentation (the lead, 2026-12-16)
+  let w := min width 100
+  let expl (l : String) : String := String.join ((Display.wrapWords l w "  ").map fun x =>
+    if dim then s!"  \x1b[2m{(x.drop 2).toString}\x1b[22m\n" else x ++ "\n")
+  -- every answer states where it holds and its proof status (the lead, 2026-12-16): supplied here if a path
+  -- ever left them out
+  let proofLines := [Explain.provedShort, Explain.provedCompact, Explain.proved, Explain.existsChecked]
+  let o := if o.verdict == "integral" && o.holds == "" then { o with holds := s!"Holds for every real {o.var}." } else o
+  let o := if (o.verdict == "integral" || o.verdict == "notElementary") && !o.notes.any proofLines.contains then
+    { o with notes := o.notes ++ [if o.verdict == "integral" && !o.checked then Explain.provedCompact else Explain.provedShort] }
+    else o
   let notes := String.join (o.notes.map expl)
   let body := match o.verdict, o.kind with
-    | "integral", _ => s!"∫ {m (o.integrand.getD o.input)} d{o.var} = {rhs}\n\n" ++
-        (if o.holds = "" then "" else s!"  {m o.holds}\n") ++ notes
+    | "integral", _ =>
+      -- a long answer breaks only between top-level terms, so no term is split (the lead, 2026-12-16)
+      String.join ((Display.breakFormula s!"∫ {m (o.integrand.getD o.input)} d{o.var} = " rhs w).map (· ++ "\n")) ++ "\n" ++
+        (if o.holds = "" then "" else String.join ((Display.wrapWords (m o.holds) w "  ").map (· ++ "\n"))) ++ notes
     | "notElementary", _ => s!"∫ {m (o.integrand.getD o.input)} d{o.var} is not an elementary function.\n\n" ++ notes
     | _, "needsInput" => s!"Not answered. {o.plainReason.getD ""}\n"
     | _, "parseError" => s!"Not answered. {o.plainReason.getD ""}\n{ex}\n"

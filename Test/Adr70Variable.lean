@@ -110,7 +110,8 @@ def has (hay needle : String) : Bool := (hay.splitOn needle).length ≥ 2
 #guard (r "abs(x)").plainReason = some (Explain.notYetInput "abs")
 #guard (r "|x|").kind = "unsupported"
 #guard (r "|x|").plainReason = some (Explain.notYetInput "abs")
-#guard (r "sin(x)").plainReason = some (Explain.trig "sin")
+-- old pin: `sin(x)` refused as trig (`Explain.trig`); since U4 it is answered, still read as sin, not s·i·n·x
+#guard (r "sin(x)").display = some "−cos(x)"
 
 -- negative control 1: a chooser that guesses would answer where the rule asks
 def guess (ns : List String) : String := ns.headD "x"

@@ -71,7 +71,9 @@ Writes one log per step, and `steps.tsv` (n, name, status, exit code, seconds, l
 end in seconds since the first step) to OUT_DIR, in ci.yml's order. Rows are kept in memory and
 `steps.tsv` is written only after the last step, so no step can overwrite it (a step sees OUT_DIR
 as $CI_LOCAL_OUT); `steps.partial.tsv` gets each row as it finishes, for runs that are killed.
-A step's output goes to its log and, when the step ends, to stdout as one block. Exits 1 if a step
+A step's output goes to its log and, when the step ends, to stdout as one block; meanwhile its lines that
+start with `progress: ` (the kernel examples' run_tests.py --progress: each file's start and end, with
+time and result) go to stdout as they appear (lead, 2026-12-16). Exits 1 if a step
 failed; the exit code, not the table, decides the result.
 
 Usage: python3 run_steps.py OUT_DIR
@@ -179,7 +181,7 @@ def plan(workflow):
         else:
             raise SystemExit(f"run_steps: step without uses/run: {s}")
     kernel = (f"test -f {KERNEL_FILE} || {{ echo 'error: {KERNEL_FILE} missing' >&2; exit 1; }}\n"
-              f"python3 scripts/run_tests.py --only Test/Kernel/*.lean --jobs 1 "
+              f"python3 scripts/run_tests.py --only Test/Kernel/*.lean --jobs 1 --progress "
               f"--log \"$CI_LOCAL_OUT/kernel_examples.tsv\"")
     lean = os.environ.get("CI_LOCAL_LEAN_DECISION")
     lean_why = os.environ.get("CI_LOCAL_LEAN_WHY", "")
@@ -284,14 +286,35 @@ class Runner:
         with open(log, "w") as fh:
             fh.write(f"$ bash --noprofile --norc -eo pipefail <<'EOF'\n{script}\nEOF\n")
             fh.flush()
-            rc = subprocess.run(["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", script],
-                                stdout=fh, stderr=subprocess.STDOUT).returncode
+            proc = subprocess.Popen(["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", script],
+                                    stdout=fh, stderr=subprocess.STDOUT)
+            follow = threading.Thread(target=self.progress, args=(n, log, proc), daemon=True)
+            follow.start()
+            rc = proc.wait()
+            follow.join()
         end = time.monotonic() - self.t0
         status = "passed" if rc == 0 else "FAILED"
         body = log.read_text(errors="replace").split("\nEOF\n", 1)[-1]
         self.say(f"== [{n}] {name} ({lane}): output\n{body}"
                  f"== [{n}] {status} (exit {rc}, {end - start:.0f} s)\n")
         self.record(n, name, status, rc, end - start, lane, start, end)
+
+    def progress(self, n, log, proc):
+        """While a step runs, echo its `progress:` lines (e.g. run_tests.py --progress) to stdout as they
+        appear, so a long step is visibly alive in the gate log (lead, 2026-12-16). The step's full
+        output still follows as one block when it ends."""
+        with open(log, errors="replace") as rd:
+            buf = ""
+            while True:
+                done = proc.poll() is not None
+                buf += rd.read()
+                *lines, buf = buf.split("\n")
+                for ln in lines:
+                    if ln.startswith("progress: "):
+                        self.say(f"== [{n}] {ln}\n")
+                if done:
+                    return
+                time.sleep(1)
 
     def lane(self, items):
         """Run a lane's steps one after another; a failure skips the rest of the lane."""

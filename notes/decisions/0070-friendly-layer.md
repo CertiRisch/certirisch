@@ -553,8 +553,8 @@ PyPI's 100 MB limit applies to each wheel file (about 35 MB). The unpacked binar
 re-measured at each milestone.
 
 **The wheels.**
-- **Tags:** `py3-none-manylinux2014_x86_64` and `py3-none-macosx_11_0_arm64` at launch; others later (Linux
-  arm64, macOS x86-64, then Windows).
+- **Tags:** `py3-none-manylinux2014_x86_64`, `py3-none-manylinux2014_aarch64` (added by the lead, 2026-12-16;
+  §11.0) and `py3-none-macosx_11_0_arm64` at launch; others later (macOS x86-64, then Windows, §11.1).
 - **Contents:**
   - the stripped binary;
   - the `certirisch` Python package: a `console_scripts` launcher that `exec`s the binary and passes it the
@@ -631,6 +631,22 @@ re-measured at each milestone.
 | **Total** | **≈ 450–900** |
 
 No build-time spike is needed now (Linux runs on this machine; macOS by hand).
+
+### 11.0 Linux arm64 at launch (the lead, 2026-12-16)
+
+A third launch wheel: **`py3-none-manylinux2014_aarch64`**. Agents increasingly run in ARM Linux containers, on
+Apple Silicon and on ARM cloud machines.
+- **Build:** reuse the Linux build script unchanged (Lean ships an aarch64 Linux toolchain). Build it on an
+  hourly-rented ARM Linux machine (e.g. an AWS Graviton instance), or on a GitHub ARM runner if the build fits
+  its limits. The x86-64 build stays on the self-hosted runner (maintainer tags only).
+- **Checks:** the same as x86-64:
+  - `auditwheel show` reports manylinux2014 (glibc ≤ 2.17);
+  - the size is within PyPI's limit (the x86-64 wheel was 34.3 MB);
+  - the pipx and `uvx`/`pipx run` smoke tests (§21): the prompt appears, an answer prints, the exit codes hold,
+    and the terminal is left as it was;
+  - the pseudo-terminal test (`scripts/check_repl_tty.py`) on the built binary.
+- **Size:** the build script gains an architecture parameter (scripts +20–50 lines); the rented machine's time is
+  a few hours per release.
 
 ### 11.1 Windows (the lead, 2026-12-16)
 
@@ -842,9 +858,217 @@ complex roots of a quadratic (correct). The U3 target is
 x − ½·log|x + 1| − ¾·log(x² + 1) + ½·arctan x + C, with the line "Proved in Lean" once U3's display rewrites are
 checked. A second target (the lead, 2026-12-16): x/(x² + 2x + 5) → ½·log(x² + 2x + 5) − ½·arctan((x + 1)/2) + C. (On
 `adr70-u2r` after UT-1 the tool already prints `(1/2)·log(x² + 2x + 5) − (1/2)·arctan((1/2)·(x + 1))`, a display
-rewrite not yet checked; U3 makes it checked and prints the argument as `(x + 1)/2`.) Both go in U3's tests and in
+rewrite not yet checked; U3 makes it checked and prints the argument as `(x + 1)/2`.) A third (the lead, 2026-12-16): expand root sums whose polynomial splits into quadratics over a real quadratic field
+ℚ(√d), which R2-Q (ADR 0069) now supports: ∫ 1/(x⁴ + 1) dx → (√2/8)·log((x² + √2x + 1)/(x² − √2x + 1)) +
+(√2/4)·(arctan(√2x + 1) + arctan(√2x − 1)) + C. The Σ form stays only when that fails. Radicals are displayed in
+conventional form: coefficients as `(√2/8)` or `1/√3`, arctangent arguments with integer coefficients over `√d`
+(`1/(x³ + 1)` → `(1/√3)·arctan((2x − 1)/√3)`; done on `adr70-u2r`). All three go in U3's tests and in
 the tutorial. Until U3, an answer printed in a rewritten form says "Proved in
 Lean in the exact form shown by --details; the display here is an algebraic rewriting of it." (the lead's wording).
+
+### 14.2 U3b: quartics split over a real quadratic field (built 2026-12-16)
+
+`Tool/QuarticSplit.lean` (untrusted). A compact `Σ` over an irreducible quartic `F` is written out when:
+- Ferrari's resolvent cubic of the depressed quartic has a positive rational root `m`, so that `F` splits into two
+  quadratics over `ℚ(√d)`, with `d` the squarefree part of `2m`;
+- each factor's roots are `p ± iq` with `p, q ∈ ℚ(√d)`.
+
+With `S(p + iq) = A + iB`, the pair is `p·log(A² + B²) + 2q·Σ arctan Pₖ`, where the `Pₖ` are LogToAtan's chain over
+`ℚ(√d)[x]` (U3a's `Rioboo.logToAtan`). `A² + B²` is positive by construction, so it takes no `|…|` and no gap
+points. The display passes U3c's numerical self-check before it is shown (otherwise the compact form is shown). Its
+note reads "Proved in Lean in the form shown by --details; this display rewrites it algebraically." (the lead,
+2026-12-16: shortened from "…in the exact form shown by --details; the display here is an algebraic rewriting of
+it.", which wrapped with an orphan word at 100 columns). It will become "Proved in Lean" when the analytic session's biquadratic certificate is added to
+`Rioboo.certify`'s certifier list.
+
+**Certified as a side effect:** a quartic `R` that factors over `ℚ` into quadratics whose roots lie in one `ℚ(√−d)`
+(e.g. `x⁴ + 4`, `x⁴ + x² + 1`) is now certified by R2-Q, because the producer finds the roots factor by factor
+(`rootsBy`).
+
+**Order:** certified terms are printed as in textbooks: logarithms before arctangents, positive coefficients first.
+
+**Results:**
+- `1/(x⁴ + 1)` → `(√2/8)·log(x² + √2·x + 1) − (√2/8)·log(x² − √2·x + 1) + (√2/4)·arctan(√2·x + 1) +
+  (√2/4)·arctan(√2·x − 1)`.
+- `x²/(x⁴ + 1)` and `(x³ + 1)/(x⁴ + 1)` are written out the same way.
+- `1/(x⁴ + 2)` stays a `Σ`: its resolvent cubic has no positive rational root.
+- **For later (the lead, 2026-12-16):** the quartic factor of `1/(x⁵ + 1)` splits over `ℚ(√5)`, but its roots'
+  imaginary parts need nested radicals (`√(10 ± 2√5)`), so the arctangents are not over `ℚ(√5)`. Keeping the `Σ` is
+  correct for now.
+- Textbook benchmark: 48 of 55 answers are now in textbook shape (45 before U3b); 49 of 49 answers re-verified.
+- Tests: `Test/Adr70U3b.lean`, which includes a control: a display with one arctangent's sign flipped fails the
+  self-check.
+- Tutorial: the second and third targets (`x/(x² + 2x + 5)`, `1/(x⁴ + 1)`) are now tutorial examples.
+
+**The check scripts read wrapped text:** `cli_corpus_check.unwrap` rejoins a wrapped answer and its "Holds" line.
+Its controls: a wrapped sample is rejoined, and two separate notes are not.
+
+### 14.3 U4: trigonometric input (2026-12-16; built on `adr70-u4`; the lead's decisions below)
+
+**Input.** `sin`, `cos`, `tan`, `cot`, `sec` and `csc` of a rational multiple of `x`, combined with + − × ÷ and
+integer powers. They are written over `ℚ(i)` with `sin a = (e^{ia} − e^{−ia})/(2i)` and
+`cos a = (e^{ia} + e^{−ia})/2`; the others are quotients of these. The result goes to the library's trig route,
+`routeTrig3` with no producers (Tool/Trig.lean). Other inputs with trig functions (`x·sin x`, `exp(sin x)`, symbolic
+constants) are refused, with the scope sentence.
+
+**Answers printed today.** The answer is printed when the route's answer is the direct one on a rational `e_t`
+(`o.n = 0`, `q > 0`) whose real form holds on all of `ℝ`. That means one of:
+- an accepted whole-line Rioboo certificate;
+- no root sums, and the answer holds for every real `t`.
+
+It is printed as `H(tan(qx/2)) + P·⌊(qx + π)/(2π)⌋`. `P/π` is read off the certified form's arctangents: each
+`c·arctan(P_k)` contributes `c·oddSign(P_k)`.
+
+**Display rewrites.**
+- `c·arctan(tan(qx/2)) + c·π·⌊…⌋` is written `c·qx/2`. This is exact:
+  `arctan(tan y) + π·⌊(2y + π)/(2π)⌋ = y` where `cos y ≠ 0`.
+- A rational part `N(t)/(c·(1 + t²)^k)` with `deg N ≤ 2k` is written back as a combination of `cos(r·qx)` and
+  `sin(r·qx)` (Tool/TrigBack.lean). The rewrite is exact, and it is checked numerically at six points before it is
+  used.
+
+**Results:**
+- `1/(2 + cos x)` → `(2/√3)·arctan(tan(x/2)/√3) + (2π/√3)·⌊(x + π)/(2π)⌋` (the lead's target);
+- `sin²x` → `x/2 − (1/4)·sin(2x)`;
+- `cos⁴x` → `3x/8 + (1/4)·sin(2x) + (1/32)·sin(4x)`;
+- `cos x` → `sin(x)`.
+
+**Citation.** The build cites `Risch.Analytic.A6r.trig_floor`. It should cite
+`Risch.Analytic.A6r.trig_floor_checked` (ADR 0069 R2Q-T, signed off 2026-12-16). That theorem composes `trig_floor`
+with the accepted certificate, so its `H` is exactly the printed real form, and it states `P`'s formula. To change
+after the `adr70-u3` gate. For answers with no root sums (no certificate), `trig_floor` with the rational `H` is the
+reading.
+
+**Not printed yet: integrands with real singularities** (`tan x`, `sec x`, `1/(1 + sin x)`). The route proves an
+elementary antiderivative exists, and the tool says so ("not printed in this version"). The interval readings on
+`main` are:
+- `Risch.Analytic.A6d.trig_cross_of_hyps` (A6d-C): on any open interval, some antiderivative agrees with the real
+  form off the excluded points. This is an existence form; it says nothing about the printed formula's arguments.
+- `trig_pullback` (A6d-P): the pointwise identity.
+
+Printing `H(tan(qx/2))` with "Holds on each interval between …" needs either an interval-wise checked certificate
+(the analytic session's planned half-line and interval extensions) or the lead's decision to print with the
+existence reading.
+
+**Decided (the lead, 2026-12-16):**
+1. Cite `trig_floor_checked` for whole-line answers, as planned.
+2. Integrands with real singularities: print `H(tan(qx/2))` in the nicest real form (the same rewrites as above,
+   checked), with:
+   - "Holds on each interval where … (C may differ on each)";
+   - the status line "An antiderivative is proved to exist on each interval; this formula is checked numerically."
+
+   The check is U3c's numerical self-check. The status is **never** "Proved in Lean" for such a formula.
+3. **It upgrades automatically:** once a certified interval version exists (the analytic session's interval and
+   half-line certificates), it is added as a certifier, and these answers then show "Proved in Lean" with no other
+   change. This is the same mechanism as U3a's certifier list.
+
+**Built (`cc43e963`, 2026-12-16).**
+- Whole-line answers cite `trig_floor_checked` when the certificate has root sums, and `trig_floor` when it has none.
+- Interval answers, as decided:
+  - `tan x` → `log(tan(x/2)² + 1) − log|tan(x/2)² − 1|`;
+  - `sec²x` → `−2·tan(x/2)/(tan(x/2)² − 1)`;
+  - `1/(1 + sin x)` → `−2/(tan(x/2) + 1)`;
+  - `1/sin x` → `log|tan(x/2)|`.
+
+  Each comes with the interval Holds line and the status line (`Explain.existsChecked`), `checked = false`, and main
+  theorem `trig_cross_of_hyps`. The answer path counts the status line as the proof-status line, so no "Proved in
+  Lean" line is appended (pinned in `Test/Adr70U4.lean`).
+- **The check.** U3c's self-check evaluates the answer expression. Here the printed formula is itself a rewrite
+  (back-substitution, collapse), so `Tool/DispCheck.lean` parses the **printed text** and compares its central
+  difference with the integrand at U3c's sample points (relative 1e-5, at least 3 usable points). A formula that
+  fails is not shown: the answer says it exists and could not be checked.
+  Its controls are in `Test/Adr70U4.lean`: a wrong sign, a factor 2, an added `sin(x)/1000`, a formula defined
+  nowhere, an unparseable text, and the right formula against another integrand.
+- The ⌊…⌋ note appears only when the formula has a ⌊…⌋ term (it had appeared under `sin²x`).
+- **Changed expectations (rule 14).** None of these flips between `integral` and `notElementary`.
+  - `tan x`: `notAnswered` ("whole real line") → `integral`, interval form.
+  - `1/(2 + cos x)`'s main theorem: `trig_floor` → `trig_floor_checked`.
+  - `Test/Adr70U1.lean` and `Test/Adr70Variable.lean` used `cos(x)` and `sin(x)` as trig refusals. Since U4 they are
+    answered (`sin(x)` → `−cos(x)`), and `x*sin(x)` now stands for the refusal.
+
+**Open.**
+- A rational part whose denominator is not a power of `1 + t²` (e.g. `1/(2 + cos x)²`) stays in `tan(qx/2)`.
+- Nicer interval forms: `tan x` as `−log|cos x|`, `sec²x` as `tan x`. These would be the same back-substitution idea
+  for logs and for denominators `1 − t²`. They are not built; the check would cover them unchanged.
+- `Explain.trig` ("coming to the tool soon") is still the text of a fallback branch; reword it when U4 lands.
+- Tutorial example.
+- Rerun the corpus check and the textbook benchmark (the trig rows were "not reachable").
+- `coverage.json`'s "Coming soon: trig" line, once U4 lands.
+
+### 14.4 Plan: routing in the tool (U6, then C7), and where it slots (2026-12-16; for the lead)
+
+**The gap** (the analytic session's note, 2026-12-16). On `main` the tool calls only `integrateExpr` (and
+`Risch.Const.integrateC`). No answer goes through the routed entry points (`routeExpr4`'s `.g0`, `.g0k`, `.g0f`,
+`.sq`, `.hyp`, `.g0x`, …), so their readings and the analytic session's interval certificates cannot reach users.
+U4 (`adr70-u4`, not yet merged) adds one routed entry point, `routeTrig3`, with no producers.
+
+**What U6 routes, and in what order.** Each input goes to the first path that accepts its class:
+1. **Rational and exp/log input: `integrateExpr`**, as now. It decides, and U6 never sends one of its answers
+   elsewhere. Conservativity guard (checklist item 11): an input `integrateExpr` answers, including through a
+   producer, gets the same answer with routing on.
+2. **Trig input (U4's scope): `routeTrig3`.** U6 adds the producers (`pr`, `pr2`), so routes that need them
+   (§3's table: "the trig route with producers") answer instead of returning `unknown`.
+3. **Radical and algebraic input** (`sqrt`, fractional powers; refused today): `routeExpr4 pr pr2`, with the producers
+   run as a capped subprocess (option (a), §3).
+   - Every offer goes through the signed-off checks (`checkParam`, `checkSrc`, …). A forged offer is rejected with
+     no change of verdict, and a producer timeout gives the run's report, not a failure.
+   - The route's internal dispatch order is the library's; the tool doesn't reorder it.
+4. **Otherwise: refused**, with the class's plain sentence, as now.
+
+**How certificates attach to answers.** This uses U3a's certifier list (`Tool/Theorems.lean`):
+- Each answer kind has its readings: the main theorem plus "also", in `--details` and JSON.
+  - For a routed answer, the reading for its route constructor: AC-2's germ readings (e.g. AC-2b-g0x in
+    `Risch/Analytic/Coverage2b.lean`, `routeExpr4_notElementary_germ` in `Coverage.lean`).
+  - The trig readings of §14.3.
+- An interval certificate from the analytic session joins the list as a **certifier**. The tool runs its
+  computable checker on the route's answer.
+  - If the checker accepts, the answer says "Proved in Lean" on the certified domain, and cites the certificate's
+    reading theorem.
+  - Otherwise the answer keeps the U4 wording: "An antiderivative is proved to exist on each interval; this
+    formula is checked numerically."
+  - This is the automatic upgrade of §14.3, decision 3: a new certificate changes the status line and nothing else.
+- What the tool needs from each certificate:
+  - (i) a computable checker on the route's answer, with the witnesses computed by a producer (rule 9c);
+  - (ii) a reading theorem from `checker = true` to the real statement on the stated intervals;
+  - (iii) the printed real form it certifies.
+
+  If the tool prints a different form (U4b's back-substitution, for instance), the answer says "Proved in Lean in
+  the form shown by --details; this display rewrites it algebraically", and DispCheck checks the printed form.
+  `Test/Adr70Theorems.lean` pins every cited name.
+
+**C7** (ADR 0065's front end; known debts 46 and 48). Once typed algebraic input reaches the milestone runs
+(`completeOn_M3`), algebraic input goes to C7's decided path first, where it decides. The routed path (U6) stays as
+the fallback for what C7 doesn't cover. The order becomes: `integrateExpr`, then C7, then routed, then refused.
+`coverage.json` changes the algebraic class's tool status at that point (manifest only, §13).
+
+**Measuring the gain.** `scripts/textbook_benchmark.py` will report each run by class (rational, exp/log, trig,
+radical, mixed; classified from the input's syntax) and by outcome:
+- proved;
+- answered, checked numerically;
+- not elementary;
+- refused (unsupported input);
+- not shown (exists, not printed).
+
+The trig and radical rows then show what U4, U4b, U6 and C7 each move from "refused" to "answered". This is built
+in U4b, together with the trig textbook cases the lead asked for. Until then each run's report names its outcomes.
+
+**Where it slots** (§14.4 approved by the lead, 2026-12-16, with U6 moved before U5 unless parametric answers
+on `main` print without their provisos).
+
+**Checked, 2026-12-16**, on `adr70-u4`'s build (`main` plus U4, which doesn't change parameter handling). Every
+input with a symbolic constant is refused, so none prints without its conditions, and no special value is
+misstated. U5a (proviso display first) is therefore not needed. The inputs:
+- the lead's four, `x^n`, `e^(a*x)`, `1/(x^2+a)`, `x^n*e^x`;
+- also `exp(a*x)`, `x^n*exp(x)`, `c*x`, `x^2+k`, `log(a*x)`, `sin(a*x)`.
+
+Each gives `notAnswered` (exit code 2) with the symbolic-constant sentence ("… arrive in a later version"); the
+trig one gives "Symbolic constants with trigonometric functions are not in this version".
+
+**Order:**
+1. The `adr70-u4` gate (U4), with `preflight-disk` and the gate-log progress lines.
+2. **U4b**: the sin/cos back-substitution, the benchmark's trig cases and per-class outcome counts.
+3. **U6**: routing.
+4. **U5**: parameters, with its proviso display.
+5. C7's integration, when ADR 0065 C7 lands.
 
 ## 15. Amendment 7: inverse trigonometric functions and `abs` as input, stage U11 (the lead, 2026-12-15)
 
@@ -910,6 +1134,10 @@ output levels, amendment 5, the gloss test; branch `adr70-u1`, not yet merged): 
 | UW: native Windows wheel (§11.1); at launch WSL with the Linux wheel, documented | post-launch | to be estimated |
 | Tab completion | post-launch | 30–60 |
 | U10 minimal SymPy bridge: `certirisch.integrate(expr, var)` (§18) | launch (the lead, 2026-12-16) | Python 250–450, Lean 40–80 |
+| UL: LaTeX reader (§23; step 1, detection with the plain equivalent, done) | launch (the lead, 2026-12-16) | Lean 250–450 |
+| UA: agent interface: one-liners, `--help` manual, stable versioned `--json`, Python API, `AGENTS.md`/`llms.txt`, agent usability test (§21) | launch (the lead, 2026-12-16) | Lean 140–270 + docs |
+| MCP server | post-launch, only if demanded (§21) | unsized |
+| WebAssembly spike (time-boxed 1–2 days); a JupyterLite/Pyodide demo only if it works (§22) | post-launch | time box |
 | U10 later: inside SymPy's `integrate()`, and certifying SymPy's `NonElementaryIntegral` results (§18) | post-launch | Python 150–300 |
 | U11: inverse trig and `abs` as input | post-launch | 300–600 |
 | The waiting animation (§16.1) | tabled, post-launch | unsized |
@@ -1136,3 +1364,240 @@ CertiRisch's classes: nothing is claimed).
 
 Order: after the minimal bridge (§18) and with or after `certify`, since the run uses it. Not scheduled; to be
 sized and signed off when taken up.
+
+## 19. Exit codes (the lead, 2026-12-16)
+
+The same in every mode (default text, `--json`, `--format=…`), and documented in `--help`:
+- **0** an antiderivative;
+- **1** proved not elementary. This is a definite result, not a failure; `--help` says so for `set -e` users
+  (`certirisch EXPR || [ $? -eq 1 ]`);
+- **2** not answered: input not read or not supported, a case the run does not answer, or an answer the chosen
+  `--format` cannot express (e.g. arctan under `--format=ascii`);
+- **64** a usage error (an unknown option, several integrands, an unknown `--format`).
+
+This replaces the earlier scheme: 0 for both verdicts, 2 for refusals, and under `--format=ascii`, 1 for anything
+but an answer. It comes from UT-2 item 3 and the Sonnet read's B4
+(`notes/findings/2026-12-16-ut2-usability.md`). The corpus harness checks it.
+
+
+## 20. Display benchmarks and reads (the lead, 2026-12-16)
+
+- **The corpus harness** (`scripts/cli_corpus_check.py`) is rerun after every U-stage. It re-verifies every
+  displayed antiderivative numerically inside its "Holds" domain and lints the output
+  (`notes/findings/2026-12-16-cli-corpus-check.md`).
+- **The textbook benchmark** (`scripts/textbook_benchmark.py`, data `corpus/textbook.json`): 55 classic
+  integrals with their conventional textbook forms.
+  - Each textbook form is itself checked numerically first.
+  - The report gives the tool's display beside the textbook form, with shape flags: `sigma`, `radical`,
+    `nested`, `exp-form`, `long`, `not reachable`. It covers shape, not only correctness.
+  - It includes the trig and root entries, such as `1/(2 + cos x)`, which are "not reachable" until U4 and U6.
+  - Rerun after every U-stage, with the harness.
+- **Persona reads:** every future read (UT sessions, the newcomer reads) also asks the reader to compare each
+  answer with what a textbook or Wolfram Alpha would show.
+- **Before launch:** the full stratified newcomer read (150–300 outputs), once U3–U6 are in.
+
+### 20.1 Scope guard for display simplification (the lead, 2026-12-16)
+
+Display simplification is bounded polish, not a computer algebra system. Only these four:
+1. clearing nested fractions;
+2. conventional radical forms (`1/√3`, `(√2/4)`, arguments such as `(2x − 1)/√3`);
+3. expanding root sums whose polynomial splits into quadratics over a real quadratic field ℚ(√d) (with R2-Q,
+   ADR 0069; §14.1's third target);
+4. recognizing cosh and sinh.
+
+**Target:** about 45 of the textbook benchmark's 55 integrals in textbook shape. Then stop, and record the rest in
+the benchmark report as "correct, not textbook shape".
+
+**Every display rewrite stays checked:** either the printed formula is read back and re-checked by the library's
+closure check, or the corpus harness and the textbook benchmark verify it numerically. No rewrite ships
+unchecked by both.
+
+**The docs say** (tutorial, U9; the bridge's documentation, U10) that SymPy users can simplify a verified result
+further with SymPy's own `simplify`, through the bridge (`certirisch.integrate` returns a SymPy expression). The
+tool's job is the verified answer, not the most compact form.
+
+## 21. Stage UA: the agent interface (the lead, 2026-12-16)
+
+**Goal:** an AI agent with only a shell and the package name can find the tool, run it, and interpret every
+answer correctly. MCP is **not** at launch: it is post-launch, and only if there is demand.
+
+**At launch:**
+1. **Zero-install one-liners**, prominent on the PyPI page and in the README: `uvx certirisch --json '…'` and
+   `pipx run certirisch --json '…'`. Their smoke tests are part of UP's.
+2. **`--help` as a complete, concise manual** an agent can rely on: the input syntax, the variable rule, the
+   reserved constants, the flags, the JSON fields, the exit codes (§19) and the verdicts' meanings. It stresses:
+   - **"not elementary" is a proof**, a definite answer (exit 1): no elementary antiderivative exists;
+   - **"not answered" carries no information** (exit 2) about whether one exists.
+
+   About 80–150 Lean lines; a test pins that every JSON field and exit code appears in `--help`.
+3. **Stable, versioned `--json`:**
+   - a `schema` number (2 today), bumped on any incompatible change;
+   - one fixed set of keys for every verdict, with `null` where a key does not apply (UT-2 item 16);
+   - the domain as data as well as words: intervals and excluded points;
+   - the field list documented in `--help` and in `docs/json-schema.md`;
+   - a test pins the key set per verdict.
+
+   About 60–120 Lean lines.
+4. **The Python API:** `certirisch.integrate(expr, var)` (§18's minimal bridge), and a string form
+   `certirisch.integrate_text("x*exp(x)")` returning the parsed JSON as a dataclass. No new parts beyond §18.
+5. **`AGENTS.md` and `llms.txt`** at the repository root and in the package's metadata. They are short, in plain
+   text: what the tool does, the one-liner, the verdicts' meanings, the exit codes, the JSON keys, and the
+   limits (what is not reachable yet, and that "not answered" is no information).
+
+**The agent usability test (UTA), before launch.** A fresh agent session with only shell access and the package
+name (no repository, no docs given) solves a few problems that need antiderivatives, for example:
+- a definite integral by the fundamental theorem;
+- "does ∫ e^(x²) have a closed form?";
+- a rational integral to be used in a later computation.
+
+It passes if the agent:
+- finds and installs or runs the tool (the one-liner);
+- reads `--help` or the JSON correctly;
+- treats "not elementary" as a proof and "not answered" as no information;
+- respects the "Holds" domain.
+
+The test is run after UA, again on the release candidate, and recorded in `notes/findings/`.
+
+**Size:** about 140–270 Lean lines, plus the docs (`AGENTS.md`, `llms.txt`, `docs/json-schema.md`) and the UTA
+session. MCP (post-launch, only if demanded): unsized.
+
+## 22. Post-launch spike: WebAssembly (the lead, 2026-12-16)
+
+Time-boxed to about 1–2 days, after launch.
+- **First goal:** compile the `certirisch` tool to WebAssembly (with lasm or lean2wasm, whichever builds this
+  toolchain, Lean 4.35) and run a few integrals under Node.js, e.g. the tutorial's examples and three
+  benchmark entries.
+- **Measure:** the `.wasm` size, raw and compressed (gzip and brotli); peak memory; the time per query against
+  the native binary's (startup about 30 ms; 0.25–1.3 ms per query in the REPL).
+- **Report blockers:** the Lean runtime (threads, tasks, stack depth), GMP (big integers; the native build links
+  it statically), libuv (I/O), `mmap` (`.olean` loading is not needed for an executable, but check), and the
+  executable's size.
+- **Only if it works:** plan a JupyterLite/Pyodide demo page that calls it alongside SymPy (the bridge, §18).
+- **Where the page would live** (the lead, 2026-12-16): https://certirisch.github.io, the GitHub Pages site of the
+  `CertiRisch` organization. Optionally `certirisch.mctague.org` points to it (a CNAME record, and the custom
+  domain set in the Pages settings).
+
+### 22.1 The project URL (the lead, 2026-12-16)
+
+The project's home is **https://github.com/CertiRisch**. It is `coverage.json`'s `project.url`, shown on its own
+line at the end of the REPL banner ("Project: https://github.com/CertiRisch") and at the top of `:about`. The public repository is **https://github.com/CertiRisch/certirisch** (the lead, 2026-12-16; `project.repository`).
+The banner's tutorial link points to `docs/tutorial.md` there: on `main` in a development build, at the release tag
+in a release.
+
+**Banner revisions (the lead, 2026-12-16):**
+- **Version.** A development build shows the next planned release with `-dev` (`3.0.0-dev`), until `v3.0` is
+  tagged; a release shows its tag's version (`v3.0` → `3.0.0`). This replaces amendment 3's "<last tag>+dev".
+- **Layout.**
+  - Beside the picture: the version line, split in two (the name with its stamp, then the Lean and Mathlib
+    versions), then the summary.
+  - The summary opens with one sentence (`project.summary`: "Antiderivatives, or proofs that none is elementary,
+    checked by Lean.").
+  - Below the picture, at full width: the tutorial line, with the URL on its own line, and the project line.
+- **Width.** Every line stays under 78 columns, however wide the terminal. Short class names are used (`banner`
+  in `coverage.json`: "Coming soon: trig · symbolic constants · roots").
+- Not sized beyond the time box; the result goes in `notes/findings/`.
+
+### 22.2 The banner, after Julia's (the lead, 2026-12-16)
+
+The text beside the logo, in this order:
+1. `CertiRisch 3.0.0-dev · Lean 4.35.0 · Mathlib v4.35.0`;
+2. the summary and the project URL: "Finds antiderivatives, or proves none is elementary, / checked by Lean.
+   https://github.com/CertiRisch";
+3. `Decides: rational functions · exp/log expressions`;
+4. `Coming soon: trig · symbolic constants · roots`;
+5. `:tutorial to start · :help · :about · :license`.
+
+The logo is 12 rows (24 columns), so the widest line fits in 80 columns. Narrower than 70 columns, the emoji
+banner. The tutorial URL and the project page are in `:about`.
+
+**`:license`** (in `:help` and `:about`, not in the banner) prints:
+- CertiRisch's licence (Apache-2.0);
+- the third-party software compiled in: the Lean runtime, Batteries, Mathlib and CompPoly (Apache-2.0); GMP
+  (LGPL-3.0, statically linked, with how to relink in `THIRD_PARTY_NOTICES.txt`); libuv (MIT);
+- the logo's provenance note.
+
+CompPoly's licence, "to be confirmed" in the pre-release legal checklist, is Apache-2.0 (its `LICENSE`, checked
+2026-12-16). The checklist's linenoise entry no longer applies (the Lean line editor, §17).
+
+**Inline images beside the text.** kitty draws without moving the cursor (`C=1`). iTerm2's cursor is moved back up
+over the image. For sixel (foot, the lead's report: it stacked at 160 columns):
+- the terminal's cell size is asked with `CSI 16 t`;
+- the reply is read in raw mode with a 100 ms timeout, by a child shell reading `/dev/tty`, so the REPL's own
+  buffered input never sees a timed-out read; up to 64 bytes are read and anything else is discarded;
+- the settings are restored on every path with the line editor's `restore`; it is asked once per session;
+- the image's size in cells is computed from the cell size; its rows are reserved, the cursor is saved, the image
+  drawn, the cursor restored, and the text written at the column right of the image;
+- with no reply, the banner stacks.
+
+`scripts/check_repl_tty.py` tests both cases under a pseudo-terminal posing as foot. With a 20×10-pixel reply the
+text is written at column 18; with no reply the banner stacks; the settings are unchanged after either. foot and
+kitty themselves are not available on this machine, so the escape sequences were checked in the captured output,
+not on screen.
+
+**Sixel sizes (the lead, 2026-12-16; low priority, after U3).** The sixel image is a fixed 160 px, so after a font
+change it no longer spans the intended rows. At draw time, choose among two or three pre-rendered sixel sizes
+(e.g. 180, 240 and 300 px, from `scripts/make_banner.py`), the nearest to 12 × the queried cell height, or scale.
+kitty already takes its placement size in cells (`c=24,r=12`) and scales the image itself. A banner already drawn
+cannot follow a later font change; that is expected.
+
+## 23. LaTeX input (the lead, 2026-12-16)
+
+**Step 1, done (on `adr70-u2r`).** Input that looks like LaTeX (a backslash command or braces) is refused with a
+specific message, and with its plain-notation equivalent where that can be derived:
+- `Tool/Latex.lean`'s `toPlain` rewrites the common subset: `\frac`, `\sqrt`/`\sqrt[n]`, `^{…}`, `\cdot`,
+  `\left`/`\right`, `\exp`, `\ln`, `\log`, `\sin`, `\cos`, `\pi`, `\int`, `\,dx`, `\mathrm{d}x` and braces;
+- subscripts and other commands give no equivalent, and the message says how to write plain notation;
+- `Test/Adr70Latex.lean`: each suggested plain text parses to the same expression as the hand-written plain form,
+  with controls.
+
+**Step 2, at launch: stage UL, a LaTeX reader.** The same rewrite becomes the front end:
+- LaTeX input is converted, and "Read as" shows the plain reading, so the user confirms it;
+- the subset is as listed, with `_` refused, `e^{…}` read as `exp(…)`, and an optional `\int … \,dx` or
+  `\mathrm{d}x`;
+- unsupported commands are refused by name.
+
+Tests:
+- the round trip against the plain syntax: every corpus input is printed as LaTeX (a LaTeX printer for `Expr`,
+  the core of the post-launch `:as latex`) and read back to the same expression;
+- the step-1 pins;
+- controls: a wrong rewrite and an unsupported command.
+
+**Estimate:** about 250–450 Lean lines:
+- hardening the front end and its messages: 80–150, on top of the 130 lines of step 1;
+- the LaTeX printer: 100–150, shared with `:as latex` later;
+- tests: 80–150.
+
+Plus the tutorial's and `--help`'s LaTeX section. The launch total grows by the same.
+
+**Which picture (the lead, 2026-12-16).**
+- **The REPL banner shows the avatar.** On the very first launch it shows the full logo instead. The launch is
+  recorded by a marker in the config directory (`$XDG_CONFIG_HOME/certirisch/launched`, else
+  `~/.config/certirisch/launched`); without a usable config directory, the avatar.
+- **`:about` shows the full logo** above its text, on terminals with an image protocol.
+- **`CERTIRISCH_BANNER=full|avatar` overrides** both.
+- **The colour-block fallback always uses the avatar.**
+- **The README and the tutorial open with the full logo** (`assets/certirisch-logo.png`), and so will the web
+  page.
+- **Sixel sizes** follow the terminal's cell height: 160–960 px, the largest within 12 rows. The cell size comes
+  from the window's pixel size (`TIOCGWINSZ`), else from the `CSI 16 t` reply.
+
+**Line wrapping (the lead, 2026-12-16).**
+- **Banner lines never wrap; the layout adapts.** A picture goes beside the text only if margin + picture + gap +
+  the longest line fits the terminal's actual width. Images shrink from 12 rows down to 6 to fit; otherwise the
+  banner stacks. There is no fixed 80-column cap any more.
+- **Notes and the "Holds" line** wrap at word boundaries to min(terminal width, 100), with continuation lines keeping
+  their indentation.
+- **Long answers** break only between top-level terms (at ` + ` and ` − ` outside brackets and `|…|`), with
+  continuation lines indented under the first term. A term wider than the line is broken at its own `+`/`−` one
+  bracket level down, 4 columns further in. So the terminal's own wrapping never splits a formula, unless a single
+  term with no `+`/`−` is wider than the line.
+
+**The banner inside tmux (the lead, 2026-12-16).** The tool asks tmux what the client supports
+(`tmux display -p '#{client_termfeatures}'`):
+- `sixel` listed (tmux ≥ 3.4 built with it): sixel;
+- otherwise `RGB` listed: colour blocks;
+- otherwise: the emoji banner.
+
+If tmux gives no answer (an old tmux, or an empty list, as for a detached session), the earlier rule applies: colour
+blocks with `COLORTERM=truecolor`, else the emoji banner. `CERTIRISCH_DEBUG=banner` prints the answer.
+

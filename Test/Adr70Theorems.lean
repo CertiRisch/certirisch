@@ -3,6 +3,11 @@ import Risch.Build.EndToEnd
 import Risch.Analytic.Cross
 import Risch.Analytic.Coverage
 import Risch.Analytic.ComplexReal
+import Risch.Analytic.RiobooCheckQ
+import Risch.Analytic.FloorForm
+import Risch.Analytic.RiobooTrigQ
+import Risch.Analytic.TrigCross
+import Risch.Trig.Run3
 
 /-!
 # ADR 0070 U1: every theorem the tool names exists
