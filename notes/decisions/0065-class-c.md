@@ -7580,3 +7580,111 @@ So it never relies on irreducibility mod a prime. Its completeness is `Risch.Alg
 > Signed off: C6a-1/C6a-2 draft (Draft.lean 64b5cfcf…) with probes v2 (Probes.lean 8db5be61…), including probe 11
 > (x⁴ − 10x² + 1 via recombination). Good catch on the vacuous guard. Build once the C6-7de gate lands; merge C6a-1+2
 > together as planned.
+
+### 26.10 C6a-1 and C6a-2 built (2026-12-17)
+
+**Branch** `adr65-c6a12`, worktree `~/scratch/wt-adr65c6a12`. The modules are in `Risch/GC/C6a/`, namespace
+`Risch.GC.C6a`. All 16 signed declarations (C6a-1's 7 definitions and 2 theorems, C6a-2's 4 definitions and 3
+theorems) are text-identical to the signed draft (`64b5cfcf…`): checked by script, and the theorems are pinned below.
+
+| item | modules | lines | estimate |
+|---|---|---|---|
+| C6a-1 `flattenNF` | `Flatten` (123), `FlattenComplete` (294) | 417 | 300–700 |
+| C6a-2 `taylorCKc` | `Taylor` (112), `TaylorEq` (228) | 340 | 400–900 |
+| **total** | | **757** | 700–1,600 |
+
+The factor is 0.47–1.08 of the estimate, below its middle. Two sub-agents built the items in their own worktrees
+(branches `adr65-c6a1`, `adr65-c6a2`), and they were merged here. They ran only capped single-file compiles and no
+`lake build`.
+
+**C6a-1's route.**
+- **Soundness.** Unpack the checks. `fact_irreducible_of_checkIrrZ` gives the field. `ι` is `AdjoinRoot.lift` at
+  `β` through `NF.equivAdjoinRoot`, and `evalQ_eq` and `toPoly_mapNF` translate the computed checks.
+- **Completeness.**
+  - F2's `findShift_spec`, `irreducible_normQ` and `monic_normQ`, plus `natDegree_normQ_shift` (`deg M = P.d·deg q`),
+    then `zcertOf_complete`.
+  - `gcd_linear`: over an algebraic closure of `NF M`, F2's `normQ_map_eq_prod` and `M` squarefree make `γ` a root of
+    exactly one conjugate factor. So the gcd's roots are one root of the separable `P`, and the gcd is linear.
+- The producer's body is unchanged.
+
+**C6a-2's route.**
+- **The adjugate.** `toPoly_madjK` shows `madjK` is Mathlib's `adjugate` (`Matrix.adjugate_fin_succ_eq_det_submatrix`,
+  `toPoly_detAux`).
+- **`taylorCKc_eq`** follows class P's `taylorPK_eq` (the `ag_*` lemmas, `branchK_eq`, and a new `ag_foldl`), then
+  C6-7de's `branchC_eq_WA` and `taylorC_eq`.
+- **`yA_eq_of_check` is proved without determinants.**
+  - Write `y = Σ cᵢwᵢ`. Then `H(x, Y) := Σᵢ cᵢ·(∏_{j≠i} dⱼ)·Σᵣ nᵢᵣYʳ − (∏ dⱼ)·Y` vanishes at `y`, so the monic `F`
+    divides it.
+  - At a checked `y_A′`, `0 = H(x_A, y_A′) = ∏dⱼ(x_A)·(Σ cᵢ(x_A)aᵢ − y_A′)`.
+  - So only `dⱼ(x_A) ≠ 0` and `checkYA` are used. The statement keeps the signed hypotheses: it uses fewer than it
+    has, as E5′ did.
+- **`genericA_of_nonWeier`** takes `Rg = D·∏dⱼ·q₂`, from C6-7de's `R_ne_zero`, `R_eval_ne_zero` and
+  `fy_ne_zero_of_q2`.
+
+**Tests.**
+- `Test/Adr65C6a1.lean`: probes 1–5 and 11, 16 `#guard`s.
+- `Test/Adr65C6a2.lean`: probes 6–10, including the hand-checked `[[1/6, −1/9]]`.
+- Each sub-agent ran a negative control on its test file (2 flipped guards, 2 errors each).
+
+**Lemma map.** Rows RISCH-0065-67 (C6a-1) and 68 (C6a-2). Trager's lemma is cited as F2 cites it (GCL
+Theorems 8.17–8.18), marked unverified here.
+
+**Trust base, for sign-off** (`Test/Adr65Statements.lean`, sections `C6a` and `C6aT`; `scripts/test_adr65_statements.py`).
+- **The pins.** The five theorems in the signed draft's text, each with `type_of%` `rfl` and `#same_binders`.
+- **Six new perturbations:**
+  - `checkFlat_sound` without the root of `q`;
+  - `checkFlat_sound` with the degree claim (false: probe 5);
+  - `checkFlat_flattenNF` without irreducibility (false: probe 3);
+  - `yA_eq_of_check` without `checkYA` (false: probe 6);
+  - `taylorCKc_eq` without `genericA`;
+  - `genericA_of_nonWeier` without `Rg ≠ 0`.
+- All 146 patterns match exactly once.
+- **Body pins** (the body-pinning rule, §18.17; my first version of this note wrongly said the file pins only
+  statements, and the lead corrected it). Section `C6aBody` has 17 body pins: `rfl` against verbatim copies.
+  - C6a's ten definitions: `evalQ`, `embNF`, `mapNF`, `flatField`, `checkFlat`, `flattenNF`, `madjK`, `checkYA`,
+    `genericA`, `taylorCKc`.
+  - The K-level class C definitions the five statements name: `trMK`, `discBK`, `checkPtAK`, `atAK`, `branchCK`,
+    `taylorCK`, `yA`.
+  - Four body perturbations: `checkFlat` without the root check; `embNF` at `β²`; `checkYA` without
+    `F(x_A, y_A) = 0`; `genericA` without `F_y ≠ 0`. That makes 150 patterns, each matching exactly once.
+  - **Helpers not body-pinned (the lead's decision, 2026-12-17).** The 17 pins and four body perturbations are the
+    set. The helpers stay unpinned, for these reasons:
+    - `checkIrrZ` and `zcertOf` have proved soundness and completeness (`irreducible_of_checkIrrZ`,
+      `zcertOf_complete`).
+    - F2's `normQ`, `shiftNF`, `findShift` and `shiftBound` only feed the producer's output, which the pinned
+      `checkFlat` checks.
+    - The series operations, `detAux` and the matrix helpers are covered by `taylorCKc_eq`, which equates the
+      computed matrix with the spec-level `taylorCK`.
+
+**Checks (2026-12-17).**
+- `lake build Risch` (heavy mode, after waiting for the gate lock): 6,456 jobs, ok.
+- `#print axioms` gives only `propext`, `Classical.choice` and `Quot.sound` for `checkFlat_sound`,
+  `checkFlat_flattenNF`, `yA_eq_of_check`, `taylorCKc_eq` and `genericA_of_nonWeier`.
+- No `sorry`; `check_imports` passes.
+- `Test/Adr65Statements.lean`: 0 errors. The 5 statement pins and 17 body pins hold.
+- `Test/Adr65C6a1.lean` and `Test/Adr65C6a2.lean`: 0 errors.
+- The ten new perturbations (`~/scratch/adr65/c6a/run_new_perturb.py`, which compiles the honest file first and
+  flags wrong-reason catches) are all caught for the right reason.
+  - **The statement perturbations** fail at the pin's `exact` line and at its `type_of%`/`#same_binders` lines.
+  - **The body perturbations** fail at their `rfl` line.
+- The full `test_adr65_statements.py` (heavy mode) passes: 2 positive, 150 negative controls.
+- `preflight.sh` passes.
+
+**Corrections made during the checks.**
+- The first run found the pin sections lacking the local `tp` notation. The honest file did not elaborate, so 9 of
+  10 perturbations were "caught" for the wrong reason. The notation is now added, and the helper compiles the honest
+  file first.
+- Three hypothesis removals failed with "unknown identifier", because the removed name was still in the pin's
+  `exact` line. Each now replaces the name with `sorry` there, so the perturbed copy elaborates and fails only on the
+  comparison.
+- The `checkYA` body perturbation is re-bracketed. It had failed with a parse error.
+- 54 earlier perturbations have the same unknown-identifier pattern
+  (`~/scratch/adr65/c6a/wrong_reason_survey.txt`). They will be fixed right after C6a-1+2 lands, as their own small
+  trust-base change (the lead, 2026-12-17).
+
+**Trust base signed off (the lead, 2026-12-17).**
+
+> Signed off: the C6a trust-base diff on adr65-c6a12 (b4708cfd, bbbb3492, 4ffd0e3d, c4d9aae0): sections C6a, C6aT
+> and C6aBody (5 statement pins, 17 body pins) and the 10 perturbations, all caught for the right reason. Run
+> pre-flight and gate it. Then the 54 wrong-reason perturbations as their own small trust-base change, then
+> C6a-3+4's design.
