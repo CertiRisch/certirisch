@@ -14,6 +14,11 @@ lead, 2026-12-03: `test_s2b_statements.py`, whose sequential compiles timed out 
 gate 106a242a timed it out at 1,213 s, ~2.3× its 1,053 s solo time at 152 negative controls). Self-test:
 scripts/test_run_selftests.py.
 
+**Early warning** (lead, 2026-12-17, ADR 0069 §29.13): a statement script (`test_*_statements.py`) that passes but
+takes more than WARN_FRAC (75%) of its limit gets a `WARNING` line in the step log, and `WARNING (… % of the … s
+limit)` before its last output line in selftests.tsv (so in the record). It still counts as passed: the warning
+is for splitting the check before the limit is reached, as test_adr69_statements.py had to be.
+
 Every script's full output is printed afterwards, in the order given, each under a header, so the
 step log keeps each test's output whole rather than interleaved. Under local CI ($CI_LOCAL_OUT
 set) each output is also kept as $CI_LOCAL_OUT/selftests/<script>.log, and a table
@@ -58,6 +63,12 @@ def limit_for(script, default):
 
 
 STATEMENT_SCRIPT = re.compile(r"(^|/)test_\w+_statements\.py$")
+WARN_FRAC = 0.75
+
+
+def near_limit(script, secs, limit):
+    """A statement script's run over WARN_FRAC of its limit (the early warning; module docstring)."""
+    return bool(STATEMENT_SCRIPT.search(str(script))) and secs > WARN_FRAC * limit
 INPUT_FILES = ("lean-toolchain", "lakefile.toml", "lakefile.lean", "lake-manifest.json",
                "scripts/run_selftests.py")
 
@@ -186,6 +197,9 @@ def main():
                 if status != "passed":
                     failed.set()
             print(f"run_selftests: {s}: {status} ({secs:.1f} s)", flush=True)
+            if status == "passed" and near_limit(s, secs, limit_for(s, a.limit)):
+                print(f"run_selftests: WARNING: {s} took {secs:.1f} s, {100 * secs / limit_for(s, a.limit):.0f}% of "
+                      f"its {limit_for(s, a.limit):.0f} s limit (over {100 * WARN_FRAC:.0f}%): split it", flush=True)
 
     threads = [threading.Thread(target=worker) for _ in range(max(1, a.jobs))]
     for t in threads:
@@ -200,6 +214,8 @@ def main():
         print(f"\n===== {s}: {status} (exit {rc}, {secs:.1f} s) =====", flush=True)
         sys.stdout.write(out if out.endswith("\n") or not out else out + "\n")
         last = next((l.strip() for l in reversed(out.splitlines()) if l.strip()), "")
+        if status == "passed" and near_limit(s, secs, limit_for(s, a.limit)):
+            last = f"WARNING ({100 * secs / limit_for(s, a.limit):.0f}% of the {limit_for(s, a.limit):.0f} s limit) {last}"
         log = ""
         if out_dir:
             log = str(out_dir / f"{name}.log")

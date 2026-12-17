@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Self-test of scripts/run_selftests.py's per-script limits (LIMITS; lead, 2026-11-29).
+"""Self-test of scripts/run_selftests.py's per-script limits (LIMITS; lead, 2026-11-29) and its early warning
+(over 75% of the limit, statement scripts only; lead, 2026-12-17).
 
 Stub scripts that sleep 3 s, run with --limit 1: one named test_k0_wrappers.py (LIMITS gives it 1,200 s)
 must pass; one with another name must time out (the global limit still applies to it); `limit_for` reads
@@ -46,6 +47,24 @@ with tempfile.TemporaryDirectory() as d:
     r = subprocess.run([sys.executable, str(HERE / "run_selftests.py"), "--limit", "1", str(other)],
                        capture_output=True, text=True, env=ENV)
     check(r.returncode != 0 and "timeout" in r.stdout, f"another script still times out at --limit 1 (exit {r.returncode})")
+
+# The early warning (lead, 2026-12-17): a statement script over 75% of its limit warns, and still passes; one under
+# it does not; a script that is not a statement check does not, however long it takes.
+check(run_selftests.near_limit("scripts/test_x_statements.py", 0.8, 1), "near_limit: a statement script at 80%")
+check(not run_selftests.near_limit("scripts/test_x_statements.py", 0.7, 1), "near_limit: not at 70%")
+check(not run_selftests.near_limit("scripts/test_other_selftest.py", 0.8, 1), "near_limit: not for other scripts")
+with tempfile.TemporaryDirectory() as d:
+    slow = Path(d) / "test_zz_statements.py"
+    fast = Path(d) / "test_zy_statements.py"
+    plain = Path(d) / "test_zz_selftest.py"
+    slow.write_text("import time\ntime.sleep(1.6)\nprint('done')\n")
+    fast.write_text("print('done')\n")
+    plain.write_text("import time\ntime.sleep(1.6)\nprint('done')\n")
+    for f, want in ((slow, True), (fast, False), (plain, False)):
+        r = subprocess.run([sys.executable, str(HERE / "run_selftests.py"), "--limit", "2", str(f)],
+                           capture_output=True, text=True, env=ENV)
+        check(r.returncode == 0 and ("WARNING" in r.stdout) == want,
+              f"{f.name}: passes, {'warns' if want else 'no warning'} at --limit 2 (exit {r.returncode})")
 
 outer = os.environ.get("CI_LOCAL_OUT")
 if outer:
