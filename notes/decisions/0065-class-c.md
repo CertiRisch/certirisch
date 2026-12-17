@@ -7382,3 +7382,24 @@ sub-stage.
     it);
   - a non-canonical `M` (trailing zeros);
   - for `taylorCKc`, a point `a` whose `y_A` is right but `fy = 0`.
+
+### 26.6 Sign-off (the lead, 2026-12-17)
+
+> Signed off: ADR 0065 §26 (ae5bd1c0): D-C6a-1 (b), base change, closing known debt 47 when C6a lands; D-C6a-3,
+> flattenNF's completeness in C6a; D-C6a-4, the order and merge grouping. The correction to §25.6 (Kᵢ already
+> absolute) is accepted.
+>
+> D-C6a-2 accepted with a condition: record "the residue divisor always has degree 0 (residue theorem), so the
+> runtime gate never fails" as an explicit C6c requirement, R-C6c-2, alongside R-C6c-1, so completeness can't rest
+> on an unproved check.
+>
+> Merge §26 as docs-only after the C6-7de gate lands, then draft C6a-1 and C6a-2 with probes for sign-off.
+
+**Requirement recorded for C6c.**
+- **C6c requirement R-C6c-2, degree 0 of the residue divisor.**
+  - **Statement.** For every residue factor `Rᵢ` and every coordinate `k`, the divisor `resDivCK … i` has
+    `degWK = 0` (the residue theorem: the residues of `r dx` sum to zero over each conjugate class). So the run's
+    degree gate (D-C6a-2) never fails.
+  - **Why.** C6c's completeness may not rest on an unproved check.
+  - **Precedent.** On Kummer curves, M3's `degWK_resDivNFU3` and `inf_sum_zero3` prove this.
+  - **Ordering.** It is recorded beside R-C6c-1, and C6c's design includes it in its estimate.
