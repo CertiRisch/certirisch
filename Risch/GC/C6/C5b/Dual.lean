@@ -55,7 +55,7 @@ theorem trace_dualB_elemR (hmax : checkMax C B mc = true) (i j : Fin C.n) :
   exact LinearMap.BilinForm.apply_dualBasis_left _ _ i j
 
 /-- **Lemma C3.** `Tr(z·wᵢ*) = bᵢ` for `z = Σ_j b_j w_j`. -/
-theorem trace_mul_dualB (hmax : checkMax C B mc = true) (z : FF C) (b : Fin C.n → Polynomial K) (hz : InB C B z b)
+theorem trace_mul_dualB (hmax : checkMax C B mc = true) (z : FF C) (b : Fin C.n → Polynomial K) (hz : InBK C B z b)
     (i : Fin C.n) :
     Algebra.trace (RatFunc K) (FF C) (z * dualB C hmax i) = algebraMap (Polynomial K) (RatFunc K) (b i) := by
   rw [hz, Finset.sum_mul, map_sum]

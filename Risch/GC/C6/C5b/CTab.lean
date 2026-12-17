@@ -7,7 +7,7 @@ import Risch.GC.C6.C5b.InfBoundK
 
 Under C1's `checkAccept`, `w₀ = 1`, and the table `c_{ijk} = m3 mc i j k` of `wᵢw_j = Σ_k c_{ijk}w_k` is commutative,
 unital at `0` and associative (by the linear independence of C1's basis over `K[x]`). Coordinates in C1's basis
-(`InB`) are unique, and multiply by the table: `InB z u → InB z' v → InB (z z') (u ⋆ v)`.
+(`InBK`) are unique, and multiply by the table: `InBK z u → InBK z' v → InBK (z z') (u ⋆ v)`.
 -/
 
 open Polynomial Risch.GC CompPoly
@@ -143,9 +143,9 @@ theorem tab1_z (hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true) :
 /-- Coordinates multiply by the table (for any table with C1's entries). -/
 theorem InB_mul (hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true) {𝒯 : Table (Polynomial K) C.n}
     (h𝒯 : ∀ i j k, 𝒯.T i j k = tp (m3 mc i j k)) {z z' : FF C} {u v : Fin C.n → Polynomial K}
-    (hz : InB C B z u) (hz' : InB C B z' v) :
-    InB C B (z * z') (TabAlg.coord ((TabAlg.ofCoord u : TabAlg 𝒯) * TabAlg.ofCoord v)) := by
-  unfold InB at *
+    (hz : InBK C B z u) (hz' : InBK C B z' v) :
+    InBK C B (z * z') (TabAlg.coord ((TabAlg.ofCoord u : TabAlg 𝒯) * TabAlg.ofCoord v)) := by
+  unfold InBK at *
   rw [hz, hz', Finset.sum_mul_sum]
   simp_rw [smul_mul_smul_comm, elemR_mul hA, Finset.smul_sum, smul_smul]
   simp only [TabAlg.coord_mul, TabAlg.coord_ofCoord, Finset.sum_smul, h𝒯]
@@ -158,8 +158,8 @@ theorem InB_mul (hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true) {𝒯 : T
   exact e _
 
 theorem InB_one (hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true) {𝒯 : Table (Polynomial K) C.n}
-    (hz : 𝒯.z = ⟨0, n_pos_of_accept hA⟩) : InB C B 1 (TabAlg.coord (1 : TabAlg 𝒯)) := by
-  unfold InB
+    (hz : 𝒯.z = ⟨0, n_pos_of_accept hA⟩) : InBK C B 1 (TabAlg.coord (1 : TabAlg 𝒯)) := by
+  unfold InBK
   rw [Finset.sum_eq_single ⟨0, n_pos_of_accept hA⟩ (fun k _ hk => by
       rw [TabAlg.coord_one, hz]; simp [hk]) (by simp)]
   rw [TabAlg.coord_one, hz]

@@ -6,7 +6,7 @@ import Risch.AlgC.M4.Step1
 # ADR 0065 C5b-1: step 1 of Theorem CK′ (§10.4; internal statement C5b-I1)
 
 If `N·(E − d·A) = (φ)`, then `ψ := (x − x_A)^{Nd}·φ` has no affine pole, so it lies in `O` (Lemma C1, through
-`span_eq_integralClosure`) and is `Σᵢ bᵢ(x)·wᵢ` in C1's basis. At every place over `∞`, `φ` is a unit (`E` is affine) and
+`Risch.GC.K.span_eq_integralClosure`) and is `Σᵢ bᵢ(x)·wᵢ` in C1's basis. At every place over `∞`, `φ` is a unit (`E` is affine) and
 `x − x_A` has the valuation of `x`, so `v(ψ) = v(x^{Nd})`, and C4b's `bound_of_val` (Lemma C2) gives
 `deg bᵢ + δᵢ ≤ Nd` (1C). Scaling by the inverse of a coefficient of largest `σ`-norm (M4's step 1) makes every
 coefficient `p`-integral and one of them `1`.
@@ -119,14 +119,14 @@ theorem psi_val_inf (xA : K) (vA : HeightOneSpectrum (Risch.GC.K.OC C)) (E : Ris
     mul_zero, neg_zero, WithZero.exp_zero] at hval
   rw [← vInf_apply, ← vInf_apply, map_mul, map_pow, map_pow, vInf_xsub, vInf_apply C w a, hval, mul_one]
 
-/-- An element of `O` has coordinates in C1's basis (Lemma C1: `span_eq_integralClosure`). -/
+/-- An element of `O` has coordinates in C1's basis (Lemma C1: `Risch.GC.K.span_eq_integralClosure`). -/
 theorem exists_InB {B : OrderBasis K} {mc : MaxCert K} (hmax : checkMax C B mc = true) (z : Risch.GC.K.OC C) :
-    ∃ b : Fin C.n → Polynomial K, InB C B (z : FF C) b := by
+    ∃ b : Fin C.n → Polynomial K, InBK C B (z : FF C) b := by
   have hz : (z : FF C) ∈ B.span C := by
     rw [Risch.GC.K.span_eq_integralClosure C B mc hmax]; exact z.2
   obtain ⟨b, hb⟩ := (Submodule.mem_span_range_iff_exists_fun (Polynomial K)).1 hz
   refine ⟨b, ?_⟩
-  unfold InB
+  unfold InBK
   rw [← hb, Risch.GC.KR.elemR_eq_elem]
 
 /-- **C5b-I1 (step 1).** -/
@@ -138,7 +138,7 @@ theorem step1_main {B Bi : OrderBasis K} {mc mci : MaxCert K} {δ : List ℤ}
     (E : Risch.GC.K.Divisor C) (hE0 : 0 ≤ E) (hEaff : ∀ w, E (Sum.inr w) = 0) (d N : ℕ) (φ : FF C)
     (hφ : Risch.GC.K.PrincipalRel C (N • (E - d • Finsupp.single (Sum.inl vA) 1)) 0 φ) :
     ∃ (c₀ : K) (b : Fin C.n → Polynomial K), c₀ ≠ 0 ∧
-      InB C B ((xF C - algebraMap K (FF C) xA) ^ (N * d) * (algebraMap K (FF C) c₀ * φ)) b ∧
+      InBK C B ((xF C - algebraMap K (FF C) xA) ^ (N * d) * (algebraMap K (FF C) c₀ * φ)) b ∧
       (∀ i : Fin C.n, b i ≠ 0 → ((b i).natDegree : ℤ) + δ.getD i 0 ≤ (N * d : ℕ)) ∧
       (∀ i k, R.isInt ((b i).coeff k) = true) ∧ ∃ i k, R.res ((b i).coeff k) ≠ 0 := by
   classical
@@ -149,7 +149,7 @@ theorem step1_main {B Bi : OrderBasis K} {mc mci : MaxCert K} {δ : List ℤ}
   set ψ := (xF C - algebraMap K (FF C) xA) ^ (N * d) * φ
   obtain ⟨z, hz⟩ := psi_mem_OC C xA vA hvA E hE0 d N φ hφ
   obtain ⟨b', hb'⟩ := exists_InB C hmax z
-  change InB C B (algebraMap (Risch.GC.K.OC C) (FF C) z) b' at hb'
+  change InBK C B (algebraMap (Risch.GC.K.OC C) (FF C) z) b' at hb'
   rw [hz] at hb'
   have hx0 : xF C - algebraMap K (FF C) xA ≠ 0 := by
     rw [xsub_eq, ← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_apply (Polynomial K) (RatFunc K) (FF C)]
@@ -179,7 +179,7 @@ theorem step1_main {B Bi : OrderBasis K} {mc mci : MaxCert K} {δ : List ℤ}
   refine ⟨cm⁻¹, fun i => Polynomial.C cm⁻¹ * b' i, inv_ne_zero hcm, ?_, ?_, ?_, ⟨i₀, k₀, ?_⟩⟩
   · have hψe : (xF C - algebraMap K (FF C) xA) ^ (N * d) * (algebraMap K (FF C) cm⁻¹ * φ) =
         algebraMap K (FF C) cm⁻¹ * ψ := by simp only [ψ]; ring
-    unfold InB
+    unfold InBK
     rw [hψe, show ψ = _ from hb', Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ => ?_
     rw [Algebra.smul_def, Algebra.smul_def, map_mul, ← mul_assoc]
