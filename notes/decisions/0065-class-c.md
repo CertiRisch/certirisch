@@ -6205,6 +6205,11 @@ and CLAUDE.md rule 13), which is in the same gate per the lead's instruction. No
 | `Test/Adr65C67a.lean` (S4 on `Ce1` at 3, 5, 7, 11 with both outcomes; the junk-prime probe; `goodAt` over `degOnePrimeQ` against C5a at indices 1, 4, 10) | passes, 7.2 s, 4.4 GB peak. Negative control: the flipped junk guard fails |
 | `scripts/test_new_worktree.sh` | passed: 1 positive, 4 negative controls. A helper that skips the link fails it |
 | `check_lemma_map.py --text-only` | passed (row RISCH-0065-59) |
+| `lake build Risch` | green, 6374 jobs |
+| `check_imports.py` | passed (2313 files) |
+| `scripts/check_axioms.sh` | passed: 47,924 declarations |
+| `check_lemma_map.py` (full) | passed: 481 proved rows, 0 warnings |
+| `scripts/ci_local/preflight.sh` | passed |
 
 **Size and the port factor (D-C6-4's calibration).**
 - **Size.** 1,597 library lines against an estimate of 800–1,600 (stop rule 2,080), plus 63 test lines.
