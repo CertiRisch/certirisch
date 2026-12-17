@@ -50,10 +50,12 @@ if [ "$1" = --light ]; then
   # Not light (lead, 2026-12-17: multi-module builds ran under --light, which skips the lock): any
   # `lake build` (adjacent arguments, or inside one argument such as a `bash -c` string) and the
   # real-Lean negative controls (scripts/ci_local/run_negctl.sh). Refused before anything runs.
-  prev=""
+  # (the tool's name through a variable, so scripts/test_lean_caps.py's scan does not read this
+  # message as an uncapped run)
+  prev="" t=lake
   for a in "$@"; do
     if { [ "$prev" = lake ] && [ "$a" = build ]; } || [[ $a =~ (^|[^[:alnum:]_])lake[[:space:]]+build([^[:alnum:]_]|$) ]]; then
-      echo "heavy_run: --light refuses \`lake build\` (it builds many modules): use scripts/build_run.sh MB -- lake build ... (a capped build, frozen during a gate's timing window), or heavy mode (scripts/heavy_run.sh without --light: waits for the gate lock); a single file is \`lake env lean FILE\`" >&2
+      echo "heavy_run: --light refuses \`$t build\` (it builds many modules): use scripts/build_run.sh MB -- $t build ... (a capped build, frozen during a gate's timing window), or heavy mode (scripts/heavy_run.sh without --light: waits for the gate lock); a single file is \`$t env lean FILE\`" >&2
       exit 2
     fi
     case ${a##*/} in

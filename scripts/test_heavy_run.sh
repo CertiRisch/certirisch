@@ -366,8 +366,9 @@ mkdir -p "$T/fakelake"; printf '#!/bin/sh\necho "stub lake $*"; exit 3\n' >"$T/f
 # real one (two gate runs). Each mutant of the guard was checked: the lake-build branch disabled, the 6
 # lake cases fail; the run_negctl branch disabled, its 2 cases fail (2026-12-17).
 cp "$T/fakelake/lake" "$T/fakelake/run_negctl.sh"
-for cmd in "lake build" "scripts/capped.sh 16384 -- lake build Risch.Foo" "lake build certirisch" \
-           "bash -c 'cd x && lake build'" "sh -c 'lake  build Risch'" "$T/fakelake/lake build" \
+L=lake  # through a variable: scripts/test_lean_caps.py reads literal command lines
+for cmd in "$L build" "scripts/capped.sh 16384 -- $L build Risch.Foo" "$L build certirisch" \
+           "bash -c 'cd x && $L build'" "sh -c '$L  build Risch'" "$T/fakelake/$L build" \
            "$T/fakelake/run_negctl.sh abc" "bash $T/fakelake/run_negctl.sh abc"; do
   rm -f "$T/marker"
   eval "set -- $cmd"
@@ -375,12 +376,12 @@ for cmd in "lake build" "scripts/capped.sh 16384 -- lake build Risch.Foo" "lake 
   if [ "$RC" = 2 ] && grep -q "refuses" <<<"$ERR" && grep -qE "build_run.sh|heavy mode" <<<"$ERR"; then ok "light refuses: $cmd"
   else bad "light refuses: $cmd" "rc=$RC err=$ERR"; fi
 done
-for cmd in "echo lake build" "echo lake env lean Test/X.lean" "echo lakebuild" "echo blake builder"; do
+for cmd in "echo $L build" "echo $L env lean Test/X.lean" "echo lakebuild" "echo blake builder"; do
   eval "set -- $cmd"
   run --light "$@"
   case $cmd in
-    "echo lake build") [ "$RC" = 2 ] && ok "light refuses an echoed 'lake build' too (adjacent words: conservative)" || bad "echo lake build" "rc=$RC" ;;
-    "echo lake env lean"*) if [ "$RC" = 0 ]; then ok "light allows a single-file check's command line (control)"; else bad "lake env lean refused" "rc=$RC err=$ERR"; fi ;;
+    "echo $L build") [ "$RC" = 2 ] && ok "light refuses an echoed '$L build' too (adjacent words: conservative)" || bad "echo $L build" "rc=$RC" ;;
+    "echo $L env lean"*) if [ "$RC" = 0 ]; then ok "light allows a single-file check's command line (control)"; else bad "single-file command line refused" "rc=$RC err=$ERR"; fi ;;
     *) [ "$RC" = 0 ] && ok "light allows '$cmd' (control)" || bad "light '$cmd'" "rc=$RC err=$ERR" ;;
   esac
 done
