@@ -81,6 +81,10 @@ def bareLogs : String := "Logs without |…| come from your integrand, and are u
 def provedShort : String := "Proved in Lean (--details for the theorem)."
 def provedCompact : String :=
   "Proved in Lean in the form shown by --details; this display rewrites it algebraically."
+/-- U4, real singularities (the lead, 2026-12-16): the existence is proved (A6d-C), the printed formula only checked
+numerically. Never "Proved in Lean" for it; certified interval versions upgrade it (ADR 0070 §14.3). -/
+def existsChecked : String :=
+  "An antiderivative is proved to exist on each interval; this formula is checked numerically."
 def gapsAt (v : String) (pts : List String) : String :=
   s!"At {v} = {pmList pts} the formula is undefined but the integral is not; take the limit there."
 def rootSumLine (deg real : Nat) (poly : String) : String :=
@@ -139,9 +143,13 @@ def internal : String :=
   "The integrator could not process this expression. This is a limitation of the tool, not a statement about " ++
   "the integral."
 
+/-- U4's scope sentence (the trig route's input, ADR 0070 §14.3). -/
+def trigScope (v : String) : String :=
+  "Trigonometric input in this version: sin, cos, tan, cot, sec and csc of a rational multiple of " ++
+    s!"{v}, combined with + − × ÷ and integer powers (no {v} outside them)."
+/-- A trig refusal outside `trigOutcome` (a fallback): the scope sentence, naming the function. -/
 def trig (f : String) : String :=
-  s!"Trigonometric integrals like this one ({f} here) are coming to the tool soon; CertiRisch's library already " ++
-  "handles integrals built from sin x and cos x with + − × ÷."
+  s!"This input uses {f} outside what the tool handles. " ++ trigScope "x"
 def param (n : String) : String :=
   s!"{n} is read as a symbolic constant (a letter standing for an unknown number). Symbolic constants arrive " ++
   "in a later version of this tool."

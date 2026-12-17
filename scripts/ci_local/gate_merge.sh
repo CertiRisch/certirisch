@@ -86,12 +86,14 @@ trap 'flock -u 9 2>/dev/null; exec 9>&-' EXIT
 trap 'on_signal TERM 143' TERM
 trap 'on_signal INT 130' INT
 trap 'on_signal HUP 129' HUP
+# the wait and the moment the lock is taken are logged separately, with wall-clock times (lead, 2026-12-16)
+wait_t0=$(date +%s)
 if ! flock -n 9; then
-  echo "gate_merge: another run holds $BASE/lock; waiting" >&2
+  echo "gate_merge: [$(date +%s.%N)] another run holds $BASE/lock; waiting (since $(date -u +%FT%TZ))" >&2
   flock 9
 fi
 export RISCH_GATE_LOCK_HELD=1
-log "holding $BASE/lock"
+log "holding $BASE/lock: taken at $(date -u +%FT%TZ) after $(( $(date +%s) - wait_t0 )) s waiting"
 
 # 1b. memory: never start a gate into a squeeze
 # shellcheck source=scripts/ci_local/mem_wait.sh

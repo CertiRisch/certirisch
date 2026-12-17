@@ -93,10 +93,15 @@ def lam(e):
 
 def to_sympy(s):
     """The tool's ASCII math text as SymPy (no simplification)."""
+    # the display's Unicode (U4's trig answers come as display text): − · π ⌊…⌋ ² ³ √
+    for a, b in (("−", "-"), ("·", "*"), ("π", "pi"), ("⌊", "floor("), ("⌋", ")"), ("²", "^2"), ("³", "^3")):
+        s = s.replace(a, b)
+    s = re.sub(r"√(\d+)", r"sqrt(\1)", s).replace("√(", "sqrt(")
     t = s.replace("^", "**")
     t = re.sub(r"log\|([^|]*)\|", r"log(Abs(\1))", t)
     t = re.sub(r"(\d)([a-zA-Z(])", r"\1*\2", t)  # 2x, 2(…) from the display
-    return sp.sympify(t, locals={"x": X, "e": sp.E, "E": sp.E, "arctan": sp.atan, "sqrt": sp.sqrt}, evaluate=False)
+    return sp.sympify(t, locals={"x": X, "e": sp.E, "E": sp.E, "arctan": sp.atan, "sqrt": sp.sqrt, "pi": sp.pi,
+                                   "floor": sp.floor}, evaluate=False)
 
 
 def num(v):
