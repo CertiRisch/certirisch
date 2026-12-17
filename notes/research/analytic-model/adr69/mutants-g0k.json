@@ -1,0 +1,35 @@
+{
+ "draft": [
+  "/home/claude/scratch/wt-g0k/Risch/Analytic/G0KAlong.lean"
+ ],
+ "tests": [
+  "/home/claude/scratch/wt-g0k/Test/Adr69G0K.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "P1 g0kTerms without σ on the coefficient (reading 1)",
+   "old": "ic.logs.map fun cG => (σ cG.1, fun z => lvlKFn σ (ofPolyK cG.2) (g0kTau σ inp Y z))",
+   "new": "ic.logs.map fun cG => (1, fun z => lvlKFn σ (ofPolyK cG.2) (g0kTau σ inp Y z))"
+  },
+  {
+   "name": "P2 g0kTau with Y replaced by 1",
+   "old": "(inp.coord.zipIdx.map fun p => lvlKFn σ p.1 z * Y z ^ p.2).sum",
+   "new": "(inp.coord.zipIdx.map fun p => lvlKFn σ p.1 z * 1 ^ p.2).sum"
+  },
+  {
+   "name": "P3 PowAlong without the radicand clause",
+   "old": "  ∀ t ∈ J, AnalyticAt ℂ Y t ∧ ∀ᶠ z in 𝓝 (t : ℂ), Y z ^ n = lvlFn P z",
+   "new": "  ∀ t ∈ J, AnalyticAt ℂ Y t"
+  },
+  {
+   "name": "P4 G0K-R⁺'s log‖·‖ replaced by ‖·‖",
+   "old": "((g0kTerms σ (p.toG0K o.s) ic Y).map fun cu => cu.1.re * Real.log ‖cu.2 t‖).sum + C := by",
+   "new": "((g0kTerms σ (p.toG0K o.s) ic Y).map fun cu => cu.1.re * ‖cu.2 t‖).sum + C := by"
+  }
+ ],
+ "prop_survivors": {}
+}

@@ -712,6 +712,15 @@ before creating or changing** any of these:
   fact). Adding rows to a statement-check negative-control script in its
   established pattern (logic unchanged) does not need prior sign-off, but must
   be reported; changing a script's logic does (lead, 2026-11-15).
+  A statement-check script whose run nears its step limit is **split**: its later
+  stages' rows, pins and path pins move unchanged to a new file and script, which
+  joins `ci.yml`'s statement step in the same merge (rule 14). `run_selftests.py`
+  warns when a statement script passes after more than 75% of its limit. Example:
+  ADR 0069's `test_adr69b_statements.py` (`Test/Adr69StatementsB.lean`, stages
+  from §28 on), split when `test_adr69_statements.py` timed out at 900 s in gate
+  `f0cce754`, and `test_adr69c_statements.py` (`Test/Adr69StatementsC.lean`,
+  A6e-1 to A6e-2), split so every script runs well under 75% of its limit on a
+  busy host (lead, 2026-12-17, ADR 0069 §29.13).
 
 When proposing a definition, also give **sanity tests** that would fail if it
 were vacuous or trivial: for example, `X′ = 1` in `K(X)`, `c′ = 0` for

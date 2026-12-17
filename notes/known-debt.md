@@ -1281,3 +1281,110 @@ entry.
   honours, and a test shows a marked line is exempt and an unmarked one is not. Then spell `lake`
   literally in all three scripts.
 - **Found by:** the lead, reviewing the light-job guard (gate-buildslice, 2026-12-17). Not blocking.
+## 53. ∫ log(x)/xⁿ grows about fourfold per unit of n over ℚ (P11b's limited integration)
+
+- **What:** on main at `29f6f106`, the CLI's time on `log(x)/x^n` grows about fourfold with each step of n. Measured
+  under the gate lock: n = 2, 4, 6, 7, 8 take 0.1, 0.2, 3.6, 15.4 and 65.5 s, and n = 9 times out (120 s). Its answer
+  is short: −log(x)/((n−1)xⁿ⁻¹) − 1/((n−1)²xⁿ⁻¹). Positive powers are instant (`x^9*log(x)`: 0.1 s). Related shapes
+  behave the same way: `log(x^2+1)/x^7` takes 22.9 s and `/x^9` times out; `(x^2+1)^3*log(x)/x^8` takes 105.8 s;
+  `log(x^2+1)^2/x^8` takes 107 s (`notElementary`).
+- **Where:** all 25 gdb samples of `log(x)/x^8` are in `Risch.Run.paramAns` → `Risch.Run.limitedIntegrateX` (P11b's
+  limited integration, through `Risch.Run.stepsWit`). 20 of the 25 are in `Risch.Run.liouRunX` /
+  `Risch.Rde.constFieldAns` / `Risch.Run.ansCheckX`, and the leaves are mostly `CompPoly` array arithmetic over `Rat`.
+  The cause is not yet known.
+- **Why it is debt:** these are plausible first tries (an exercise-sized power of x in a denominator), and the user
+  sees a timeout where the answer takes two lines. The answers stay sound; only the time is at stake.
+- **Suggested fix:** profile the Liouville step's candidate loop on `log(x)/x^n` for n = 6 to 9, to find which count
+  grows with n. Then decide between a P14-style fast producer with a checked answer and a change to the untrusted
+  search. Not yet scoped.
+- **Found by:** the FQ assessment for the lead (2026-12-17; ADR 0051, "B″ and G1 parked").
+
+## 2026-12-17-ratroots-divisor-search. The CLI's conditions line finds rational zeros by divisor search (`O(√N₀)`): a 27-digit constant term never finishes
+
+- **What:** for `1/(x³ − 998244423x² − 999999874122894849x + 998244297098315791774240327)` (corpus `H-big2`; the roots
+  are 1000000007, 998244353 and −999999937) the verified run answers at once, and the CLI then runs for hours (one
+  run was stopped after 87 minutes). The time grows like the square root of the denominator's constant term: with the
+  denominator expanded, roots near 10⁴ and 10⁵ take 0.7 s, near 10⁶ 2.4 s, near 10⁷ over 120 s. Written as a product
+  of factors, the same inputs take 0.7–0.9 s.
+- **Where:** gdb on the running CLI: `Risch.Tool.run` → `Risch.Tool.integralOutcome` → `Risch.Tool.whereOf` →
+  `Risch.Tool.Where.addZeros` → `Risch.Tool.realZeros` → `Risch.Tool.ratRoots` → `Risch.Poly.rationalRoots` →
+  `Risch.Poly.candidatesOf` → `Risch.Poly.divisorsAux` (trial division up to `√N₀`, `lean_nat_big_mod`). The
+  conditions line ("Holds except at …") lists the denominator's real zeros, and `Tool/Conditions.lean`'s `ratRoots`
+  calls the slow complete search directly, never the fast one. `Tool/QuarticSplit.lean` calls `ratRoots` too.
+  Not the same as debt 53 (P11b's limited integration, inside the verified run): this is untrusted tool code, after
+  the run, and the cause is known.
+- **Why it is debt:** the tool hangs a user on a short rational input whose answer (three logs) is already computed.
+  The library has had a proved-complete fast finder since v1.1 (`Risch.Poly.fastRationalRoots`: roots mod a prime
+  `p` not dividing an integer Bézout witness, Newton lifting past `2·|G(0)|` of the monic transform, symmetric residue,
+  each candidate checked by exact evaluation; `mem_fastRationalRoots`, `mem_fastRationalRoots_of_eval_eq_zero`).
+  The slow search also remains inside the library: `integrateRational` (`Risch/Rational/Integrate.lean`, "Known
+  limit"), `Risch/S2b/OpsCore.lean`, `Risch/Exp/PolyStages.lean`, `Risch/Exp/OracleCore.lean`,
+  `Risch/Exp/ElemForm0.lean`, `Risch/Jac/Defs.lean`, and `fastRationalRoots`' own fallback when `bezoutZ` fails. Since
+  the fast finder is complete, the slow search after it never finds a new root: it can only cost time.
+- **Suggested fix:** (1) the tool: `ratRoots` calls `fastRationalRoots` (no new proof; ADR 0070, in UR). (2) the
+  library: drop the slow search after the fast one, citing `mem_fastRationalRoots_of_eval_eq_zero` where proofs cite
+  `mem_rationalRoots_of_eval_eq_zero`; the slow search stays only as `fastRationalRoots`' fallback, which is
+  unreachable on a squarefree input. Some stated lemmas name `Poly.rationalRoots` in their text
+  (`Risch/Rational/IntegrateSound.lean`, `Risch/Exp/Spec/OracleC.lean`, `Risch/Exp/Spec/WeakNormTotal.lean`), so (2)
+  comes for sign-off as its own small stage. (3) the general time limit (ADR 0070 §27, UR) as a backstop.
+- **Found by:** ADR 0070's holds audit (the audit run stalled on `H-big2`; 2026-12-17).
+
+## 2026-12-17-rootsumok-gexc13. A degree-8 rational integrand with a degree-6 irreducible factor runs past the CLI corpus limit in the root-sum check
+
+- **What:** corpus `G-Exc13`, `(6x⁷ + 7x⁶ − 38x⁵ − 53x⁴ + 40x³ + 96x² − 38x − 39)/(x⁸ − 10x⁶ − 8x⁵ + 23x⁴ + 42x³ +
+  11x² − 10x − 5)`, whose denominator is `(x² − 5)(x⁶ − 5x⁴ − 8x³ − 2x² + 2x + 1)`, times out in the CLI corpus run
+  (all three output formats) and is unanswered after 60 s in the holds audit.
+- **Where:** gdb at 10 s: `Risch.spanQ` → `Risch.flatQ` → `Risch.P11b.coeffRows` → `Risch.Tower.w` →
+  `Risch.RatFn.normalizeRFast` → `RatFn.mulH` → `CPolynomial.divRFast`. At 40 s: `Risch.rootSumOk` →
+  `Risch.Run.rootOkG` → `Risch.TowerK.D` → `Risch.Frac.derivation` → `RatFn.normalizeRFast` → `gcdUWithFuel`
+  (`Rat` gcds). Inside the verified run, in the root-sum check over the tower for the degree-6 factor's roots, not in
+  root finding (2026-12-17-ratroots-divisor-search) and not in limited integration (debt 53).
+- **Why it is debt:** a textbook-sized rational integrand (the Lazard–Rioboo–Trager case with an irreducible sextic
+  resultant factor) gets no answer.
+- **Suggested fix:** not yet known. First measure where the time goes (coefficient growth in `Rat` gcds over the
+  tower, against the size of the root sum), then decide between a smaller tower for the check and a checked fast
+  producer.
+- **Found by:** ADR 0070's CLI corpus check (U4c) and holds audit (2026-12-17).
+
+## 54. Sq-E′/Sq-RE (and Hyp's A6e-E′/RE) assume the radicands nonzero on `J`, which `e`'s real conditions already imply
+
+- **What:** a radical node `exp(c·log a)` has the condition `logArg a`, whose real reading is `0 < realValAt t a`. So
+  `e`'s real conditions on `J` force every radicand positive there. The headlines still take the hypothesis `hP`
+  (every `lvlFn Pᵢ` analytic and nonzero on `J`) separately.
+- **Where:** ADR 0069 §29.6 correction 2: `sq_e_along`, `sq_e_formB`, `sq_e_formRe` (`Risch/Analytic/SqAlong.lean`), and
+  Hyp's six A6e-E′/RE headlines (`Risch/Analytic/HypAlong.lean`). Also G0K's `g0k_e_along`, `g0k_e_real_pos` and
+  `g0k_e_formRe_neg` (`Risch/Analytic/G0KAlong.lean`, ADR 0069 §31.12).
+- **Why it is debt:** a redundant hypothesis the caller must discharge by hand. The statements are true either way.
+- **Suggested fix:** a lemma linking `toLvl0` of a radicand to `realValAt` (`lvlFn (toLvl0 a) t = realValAt t a` where
+  defined), then derive `hP` from `hcond` and drop it from the headlines.
+- **Companion (repeated roots; ADR 0069 §31.6):** the same hypothesis is also conservative where a radicand has a
+  repeated root. For `√((x−1)²(x+1))` the branch `(x−1)√(x+1)` is analytic at `x = 1`, yet `hP` (the radicand nonzero)
+  excludes that point, so G0K's (and the other routes') interval statements split `(−1, ∞)` at `1`. The fix there is
+  different: state the branch hypothesis (an analytic `Y` with `Yⁿ = a`) instead of `hP`, where `branch_exists` is
+  not needed.
+- **Found by:** the sq design (ADR 0069 §29.6); recorded at the lead's sign-off (2026-12-17). The companion: the g0k
+  design (§31.6), filed under this number at the lead's request (§31.10). Numbered 54 at the merge: 53 was taken on
+  `main` by `gate-scope` (68a363e7) first.
+## 55. ADR 0065 C6-7c: D-C67c-1's adversarial test shows non-membership on the generators `(f, 0)` only
+
+- **What:** `Test/Adr65C67c.lean` makes the difference between C6-7c-D4's `S[x]`-lattice reduction and C5c's copied
+  `ℤ[x]`-lattice reduction visible over `ℚ(√2)`, on `Cc: y² = x² + 2`, at a place `P` over `(√2, 2)`:
+  - `x − ξ ∈ redIdealK` at `P`, the place reading;
+  - every generator `(f, 0)` of the `ℤ[x]` reading reduces to a multiple of the norm `(x − ξ)(x + ξ)`, which vanishes
+    at `−ξ`, where `x − ξ` does not.
+
+  This holds for every accepted basis `B`. It does not show that `x − ξ` lies outside the `ℤ[x]`-lattice's **full**
+  ideal.
+- **Why it is debt:** the full non-membership is what demonstrates the bug D-C67c-1 avoids. For an arbitrary `B` it
+  may even be false: with irrational basis entries the `ℤ[x]`-lattice is not Galois-stable. So it needs a fixed
+  rational basis.
+- **Suggested fix:** option (a) of the lead's 2026-12-17 decision. About 400–700 lines:
+  - fix `B₀ = {1, y}`;
+  - compute `redCurveK R Cc = (y² = x² + 2 over 𝔽̄_p)` and `redBasisK R B₀ = {1, ȳ}`;
+  - build a place of the reduced curve at `(−ξ, 2)` in characteristic `p`: an evaluation map on
+    `𝔽̄_p[X][Y]/(Y² − X² − 2)`, passed to the subring generated by `x` and `ȳ`, then lying-over to the integral
+    closure. The library has places at points only in characteristic 0 (`exists_placeAt`);
+  - every element of the ideal then vanishes at that place, and `x − ξ` does not (`−2ξ ≠ 0` for `p ≠ 2`).
+
+  Low priority.
+- **Found by:** the lead, reviewing checkpoint c-3 (2026-12-17; ADR 0065 §24.10).

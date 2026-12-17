@@ -130,6 +130,12 @@ jobs:
         # ADR 0069's test_adr69_statements.py (Test/Adr69Statements.lean: stage R1's signed texts, 10 theorems in
         # forall-form, pins of RiobooChain (constructors, recursor) and atanSum); signed off by the lead with R1,
         # 2026-12-15.
+        # ADR 0069's test_adr69b_statements.py (Test/Adr69StatementsB.lean: the stages from §28 on, the τ step and sq,
+        # split from test_adr69_statements.py when its run reached the 900 s limit; rows moved unchanged); the lead,
+        # 2026-12-17, ADR 0069 §29.13.
+        # ADR 0069's test_adr69c_statements.py (Test/Adr69StatementsC.lean: stages A6e-1, A6d-2, R2-H, R2-K, U4, A6e-2,
+        # split from test_adr69_statements.py so every statement script runs well under 75% of its limit; rows moved
+        # unchanged); the lead, 2026-12-17, ADR 0069 §29.13.
         # test_schanuel_statement.py (Test/SchanuelStatement.lean: SchanuelConj's body pinned, OpenAI's statement
         # restated verbatim as equivalent, sanity tests); signed off by the lead, 2026-12-13.
         # Debt 21 S5-S8's test_k0g5_wrappers.py (Test/K0WrapperDeps.lean's G5 scope, G1-G4, on a copy narrowed
@@ -203,6 +209,8 @@ jobs:
             scripts/test_adr67_statements.py \
             scripts/test_adr68_statements.py \
             scripts/test_adr69_statements.py \
+            scripts/test_adr69b_statements.py \
+            scripts/test_adr69c_statements.py \
             scripts/test_schanuel_statement.py \
             scripts/test_release_statements.py \
             scripts/test_k0_compat.py scripts/test_k0_iface.py scripts/test_k0_wrappers.py scripts/test_k0g5_wrappers.py \

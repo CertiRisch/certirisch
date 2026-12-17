@@ -3608,3 +3608,1211 @@ So the statement as proved is consistent with the probe. A reading with the redu
   `scripts/test_adr69_statements.py`.
 - The two §28.4 text corrections are accepted as recorded in §28.9 (Findings 2 and 3).
 - RISCH-0069-14 is now marked signed.
+
+### 28.11 Merged
+
+`adr69-tau` merged as `9b5cb6b9`, with CI record `33c5b794` (local CI passed, 0h48m, 2026-12-17).
+
+## 29. The sq stage: form (b) for the Sq route, with the hyp real-part corollary (design, 2026-12-17, for sign-off)
+
+The lead (2026-12-17), verbatim:
+
+> Next: the sq stage design, with the hyp real-part corollary folded in,
+> per §27. Design first, with pinned statements, controls and §27.3's
+> probes table carried over; send it for sign-off before building.
+
+The draft, with every statement elaborated against `main` (proofs `sorry`):
+`notes/research/analytic-model/adr69/DraftSq.lean`. Command:
+`lake env lean -DautoImplicit=false DraftSq.lean`, run in the τ build (`adr69-tau`, now merged). Output: only
+`declaration uses 'sorry'` warnings. `hyp_e_formRe` is already proved there, as `rAlong_re` applied to
+`hyp_e_formB`.
+
+### 29.1 What the stage builds
+
+The pieces follow §27.2 items 1–4. Two of them are simpler than §27.2 said (29.6, corrections 1 and 2).
+
+1. **Branches.** `k` branches `Y i`, each a `HypAlong` branch of `yᵢ² = Pᵢ` (Hyp's definition, reused per radicand).
+2. **The log form of a checked certificate along the branches**, one piece per component kind:
+
+   | kind | `V` | terms |
+   |---|---|---|
+   | `rat` | `lvlFn v` | `baseTerms` |
+   | `log` | `lvlFn w · y_S` | HypB's pairs on `y_S`, nondegenerate ones only (`nzB`) |
+   | `g0` | `lvlFn v ∘ τ_S` | `termsComp (baseTerms …) τ_S` (the τ step) |
+
+3. **The identity at each point.**
+   - A realization `ℂ(X, Y₀, …, Y_{k−1}) ⊆ M t` (`hypReal_of` with `k` generators, the construction of `sq_bridge`).
+   - `rischSq_integral_holds` read through it.
+   - AC-2b's `compVal_logForm` pattern per component; τ-C for `g0`.
+4. **`hnz`** for the log terms:
+   - `rat`: `logArg_ne_zero` and `rootArg_ne_zero`.
+   - `log`: `SqRealization.norm_ne_zero`, which uses `checkIndep`.
+   - `g0`: τ-N (`comp_hnz'`). The needed non-constancy of `τ_S` comes from `checkParam`: a hom `ψ` with
+     `ψ x = τ`'s germ and `ψ X = X`. The construction is in `g0_identity`'s proof; I would restate it as a lemma in
+     `Risch/Analytic`, leaving `Risch/Sqrt` untouched. If `τ` were a constant `c`, then `ψ X` would be the constant
+     `X(c)` (`hom_eq_eval₂`), not the germ `X`.
+5. **The e-level sibling and the sign choice.** `sq_bridge`'s construction exposing `R.ev x = X`, and a one-point sign
+   argument (29.6, correction 1).
+6. **The route headline** at `routeExpr6`'s Sq answer (`.base (.base (.base (.base (.sq …))))`, as AC-2b's `sq_germ6`).
+7. **The real part.** One generic lemma from `FormB` to its real reading. It gives Sq-Re and the six Hyp corollaries,
+   each one line.
+
+New file `Risch/Analytic/SqAlong.lean`, imported from `Risch.lean`. No change under `Risch/Route`, `Risch/Sqrt` or
+`Risch/G0F`.
+
+### 29.2 Definitions for sign-off (as in the draft)
+
+| id | definition |
+|---|---|
+| D-SA `SqAlong P J Y` | `∀ i < P.length, HypAlong (P.getD i 1) J (Y i)` |
+| D-SS `sqSrcFn inp Y z` | `inp.src.eval z (fun i => Y i z)` |
+| D-SY `ySFn P Y n z` | `∏_{i < P.length} (if n.testBit i then Y i z else 1)` (as `SqRealization.yS`) |
+| D-ST `tauFn P Y n coord z` | `Σ_{(a, j) ∈ coord.zipIdx} lvlFn a z · ySFn P Y n z ^ j` (as AC-2b's `sqCoord`) |
+| D-SV `compV`, D-SL `compT` | per component: the table of 29.1 item 2 (`zero`: `0`, `[]`) |
+| D-SF `sqV inp c Y`, `sqTerms inp c Y` | the sum of `compV`, the concatenation of `compT`, over `c.comps.zipIdx` |
+| D-RE `FormRe J G V T` | `FormB` with `F : ℝ → ℝ`: `F′ = G` on `J`; `F − Re antiLF` locally constant off `Z`; its differences are `Re j` for some `j ∈ jumpLF T` |
+| D-SE `SqEAlong`, D-SR `SqRAlong` | `EAlong` and `RAlong` with `SqAlong` and `sqSrcFn` |
+| D-RR `RAlongRe inp e J VT` | `∃ Y, HypAlong inp.P J Y ∧ FormRe J (realValAt · e) (VT Y).1 (VT Y).2` |
+| D-SX `SibSq inp e` | `SibHyp` with `SqRealization` |
+
+The jump clause of `FormRe`: `jumpLF T = span_ℤ{2πi·c}`, so a real jump is `−2π·Im c` times an integer. This is the
+arcsin jump of §27.2.
+
+### 29.3 Statements for sign-off
+
+| id | statement (in full in the draft) |
+|---|---|
+| **Sq-Z `sq_hnz`** | `h` (the checks of an `integral` answer: `checkIndep && checkSrcQ && checkAllComps`), and at `t` every `Y i` analytic with `Y i ² = lvlFn Pᵢ` near `t`: every term of `sqTerms inp c Y` is meromorphic at `t` and not identically zero near `t` |
+| **Sq-H `sq_along`** | `h`, `J` open and preconnected, `SqAlong inp.P J Y`, the source analytic on `J`: `FormB J (sqSrcFn inp Y) (sqV inp c Y) (sqTerms inp c Y)` (`hnz` discharged by Sq-Z) |
+| **Sq-X `sq_bridge_evX`** | `toXYk e = some p`: `SibSq (p.toSq s) e` |
+| **Sq-E′ `sq_e_along`** | at `routeExpr6`'s `.sq p hp s r` (any `r`), `J` preconnected, `e`'s real conditions on `J`, every `Pᵢ` analytic and nonzero on `J`: `SqEAlong (p.toSq s) e J` |
+| **Sq-RE `sq_e_formB`** | at `routeExpr6`'s `.sq p hp s (.integral c hc)`, `J` open and preconnected, the same hypotheses: `SqRAlong (p.toSq s) e J c` |
+| **Re-B `formRe_of_formB`** | `FormB J g V T` and `g t = G t` on `J`: `FormRe J G V T` |
+| **Sq-Re `sq_e_formRe`** | Sq-RE's hypotheses: `∃ Y, SqAlong ∧ FormRe J (realValAt · e) (sqV …) (sqTerms …)` |
+| **Hyp-Re `rAlong_re`**, then `hyp_e_formRe`, `hypB_e_formRe`, `hypK_e_formRe` (every `σ`), and the three `_base` forms | `RAlong inp e J VT → RAlongRe inp e J VT`; each corollary has its A6e-RE headline's hypotheses |
+
+Where these differ from §27.3's shapes:
+- **Sq-H and Sq-Z take the checks `h`,** not `rischSq prod inp = .integral c h`. Every `integral` answer carries `h`,
+  so this form is stronger, and it is the form the route lemma has (`hc`).
+- **Sq-H has `hnz` discharged in its statement.** Hyp has two forms, `hyp_along` and `hyp_along'`; Sq gets only the
+  discharged one, with Sq-Z also stated on its own.
+- **Sq-E′ does not require `J` nonempty.** With `J = ∅` it picks the branches of `branch_exists`.
+
+### 29.4 Controls (rule 9, checklist 12)
+
+Statement-check rows. Each perturbed copy must be rejected, and each is non-vacuous for the reason given:
+
+| control | why it is a genuine change |
+|---|---|
+| Sq-H with `SqAlong`'s radicand clause dropped (`AnalyticAt` only) | false. `P = [x]`, `src = y₀`, `comps = [0, 1]`, component 1 a `log` with `w = 2x/3` and no log terms (`w′ + w·P′/(2P) = 1`): the checks pass. With the analytic non-branch `Y₀ = 1` on `(0, 1)`: the source is `1`, `V = 2z/3`, `T = []`, and `FormB` would need `F′ = 1` with `F − 2t/3` locally constant. A test proves the `FormB` false and `#guard`s the checks |
+| Sq-Z without `checkIndep` (the checks `checkSrcQ && checkAllComps` only) | false. `P = [x²]`, `src = 0`, `comps = [0, 0]`, component 1 a `log` with `w = 0` and the one log term `(c, a, b) = (1, x, 1)`. `checkLog` passes: `logOdd`'s norm `x² − x²` is `0`, so `logOdd = 0`. `nzB` keeps the term, and along `Y = id` the term `a − b·Y = 0` is identically zero. A `#guard` shows the checks pass without `checkIndep` and fail with it |
+| Sq-E′ with pointwise equality (`sqSrcFn inp Y t = cval (toK e) t`) | a different statement: §19.3's withdrawn form |
+| `SqRAlong` without its real-value clause | a different statement (as for `RAlong`) |
+| `formRe_of_formB` without `hg` | false. `g = 0`, `V = 0`, `T = []`, `G = 1` on `J = (0, 1)`: `FormB` holds with `F = 0`, but `FormRe` would need `F′ = 1` with `F` locally constant on `J` |
+| a binder change (Sq-H with `Y` implicit) | the usual row |
+| `FormRe` pinned with `F : ℝ → ℂ` (the complex reading) | a different definition |
+
+Tests (machine-checked, `Test/Adr69Sq.lean`):
+- **Sanity tests for the definitions:**
+  - `ySFn … 0 = 1`, and `ySFn … 3 = Y₀·Y₁`.
+  - `SqAlong` holds on `(0, 1)` for the path input's branches and fails for `Y = 0`.
+  - `FormRe (0,1) (fun _ => 1) (fun z => z) []` holds, and `FormRe (0,1) (fun _ => 1) 0 []` is false, so `FormRe`
+    is not vacuous.
+- **Honest-input controls (checklist 3):** the path test (29.5) discharges every hypothesis of Sq-RE and Sq-Re on a
+  real corpus answer.
+
+### 29.5 Probes (§27.3's table, carried over and updated)
+
+| probe | test in the build |
+|---|---|
+| `k = 1`: overlap with `.g0`, answers agree | The router never sends one `e` to both (Sq only when `toXY e = none`; `toXYk` needs `k ≥ 2`), so the probe runs the entry points. `1/√(1−x²)` on `(−1, 1)`: Sq at `k = 1` (certificate built by the corpus tests' computable `g0c`, `X = 2t/(1+t²)`, `Y = (1−t²)/(1+t²)`, `τ = (1−y)/x`) gives `FormB` through Sq-H, and A6e-2-R (`g0_cross_of_hyps`) gives a real `F` with `F′ = Re(integrand)`. A lemma `antideriv_unique_on` (two real antiderivatives on an open preconnected `J` differ by a constant) shows `Re F_Sq − F_G0` is constant on `(−1, 1)`. `#guard`s show both runs answer `integral`. A6e-2-R's `hr` is a stand-in, as in A6e-2's path tests. If discharging A6e-2-R's hypotheses on this input takes more than about 250 lines, I stop and report before going on |
+| a radicand identically zero or a perfect square | `checkIndep` refuses `P = [0]` and `P = [x²]`: the forgeries with the nearest Bézout data are refused (kernel `= false`). Also the Sq-Z control above (`P = [x²]`) |
+| repeated roots | inside one radicand (`(x−1)²·(x+1)`) and across radicands (`[x, x]`, `[x, x·(x+1)]`): forgeries `= false`. The second case is where a sign vector would be ambiguous (`y₀ = ±y₁`); `checkIndep` excludes it |
+| an interval touching a radicand's zero | the path test's `J = (0, 1)` for `√x/√(1−x)`, with both ends zeros. A zero inside `J`: a lemma `no_branch_at_zero` (no `Y` analytic at `0` with `Y² = z` near `0`, by orders) makes `SqAlong [x] (−1, 1)` empty, so Sq-H says nothing there. And `e`'s real conditions fail at `0` (`realValAt 0 x = 0`, not `> 0`). **Correction to §27.3** in 29.6 |
+| a zero-length interval | `FormB ∅ g V T` and `FormRe ∅ G V T` hold for all data (a test records that the empty case says nothing); Sq-E′ holds for `J = ∅`; the path tests use nonempty `J` |
+| trivial-witness control | (a) `SqCert`s with every component `zero` for a nonzero source, and the empty component list, are refused (`#guard` on `rischSq`); (b) the mutation `checkComp := true` is caught by a `#guard` (the forgery in (a) is then answered `integral`); `k = 0` (`P = []`) is refused by `checkIndep` (`1 ≤ P.length`). Plus the trivial witness of the form: `sqV`, `sqTerms` of the all-`zero` certificate are `0`, `[]`, and Sq-H then claims `F′ = 0`; the checks refuse it for a nonzero source, which is (a) |
+
+**Path test** (non-vacuity, checklist 10): `√x/√(1−x)` on `J = (0, 1)` (corpus entry `m:953`, `Test/Route2Sq01.lean`).
+- Its certificate has one `g0` component (`n = 3`, `coord = [0, 1/x]`, so `τ = y₀y₁/x`), so the τ step is exercised.
+- Branches: `Y₀ = √z` and `Y₁ = √(1−z)`, by `branch_exists`.
+- `e`'s conditions on `(0, 1)`: by hand (`realValAt t x = t > 0`, `realValAt t (1 − x) > 0`). Kernel interval
+  checks can't reach the open ends, where the values are `0`.
+- `hr` is a stand-in (the `#guard` on `routeExpr2`'s answer, as recorded in A7 and A6e-2).
+- Sq's checks `hc`: by `decide +kernel` in `Test/Kernel/` if that fits the 300 s / 12 GB budget (unmeasured). If not,
+  `hc` is a stand-in too, recorded.
+- Sq-E′, Sq-RE and Sq-Re are applied. `Re F` is a real antiderivative of `√t/√(1−t)` on `(0, 1)`, with jumps
+  `−2π·Im c` across `Z`.
+
+### 29.6 Corrections to §27 (for the record)
+
+1. **The `2^k` sign argument is not needed.**
+   - §27.2 item 3 planned a cover of `J` by `2^k` clopen sets. One point suffices.
+   - At `t₀ ∈ J`, the sibling gives germs `yᵢ = ±Yᵢ`. With those signs, let `A` be the set where
+     `sqSrcFn − cval = 0` on a punctured neighbourhood, and `V` the set where it is `≠ 0` on one.
+   - `A` and `V` are open (`isOpen_punct`) and disjoint, and the meromorphic dichotomy covers `J` by `A ∪ V` (both
+     functions are meromorphic on `J`). So `J ∩ A`, which contains `t₀`, is all of `J`.
+   - Hyp's `e_along_core` needs the germ fact at every point. This argument needs it at one.
+   - Sq-E′ still assumes the conditions on all of `J`, for `cval`'s analyticity and real values.
+2. **The "nonzero radicand" control of §27.3 was not false.**
+   - §27.3 proposed "Sq-E′ without the nonzero clause on `(−1, 1)`" as a false control. But a radical node
+     `exp(c·log a)` has the condition `logArg a`, whose real reading is `0 < realValAt t a`. So `e`'s real conditions
+     already force every radicand positive on `J`, and dropping `hP` from Sq-E′ probably leaves a true statement.
+   - I keep `hP`, as Hyp's A6e-E′ does: deriving it from `hcond` needs a link from `toLvl0` to `realValAt`, which
+     does not exist yet.
+   - I replace the control with `no_branch_at_zero` and the failed condition at `0` (29.5).
+   - The redundancy is recorded, not proved.
+3. **`k = 1` never reaches Sq through the router** (`toXYk` requires at least two radicands). This was already implicit
+   in §27.3's probe row, and is now stated.
+
+### 29.7 Pre-sign-off checklist
+
+1. **Rule 9c.**
+   - Problem data, computed from `e`: `P` and `src` (`toXYk e`).
+   - Stored problem data, written by the producer and tied to the source by `checkSrcQ`: `comps`.
+   - Witnesses: the `SqCert` (`IndepCert`, the `CompCert`s, including `g0`'s `X`, `Y`, `coord`).
+   - Quantified, not supplied:
+     - The branches `Y`: `∀` in Sq-H and Sq-Z; in Sq-E′ and Sq-RE, `∃`, fixed up to the sign at `t₀` by `e`.
+     - `J`: the user's interval.
+   - No sub-problem is cited.
+2. **Degenerate settings.**
+
+   | setting | outcome |
+   |---|---|
+   | `k = 0` | refused |
+   | zero or square radicand | refused |
+   | repeated roots | refused |
+   | zero components | contribute `0` |
+   | `log` term with `a = 0` or `b = 0` or `c = 0` | dropped by `nzB`; its contribution to the identity is `0` (`logDeriv(−u) = logDeriv u`) |
+   | `g0` with `τ` having a pole in `J` | allowed: `Z` contains the pole. Test: the path certificate's `τ = y₀y₁/x` has its pole at the end `0`. A probe with `J = (−1, 1)` and `τ = 1/x` on a `k = 1` input has the pole inside |
+   | empty `J` | 29.5 |
+   | `J` touching a zero | 29.5 |
+
+   Sq-H's statement is more general than its call site (any `h`, any branches). Its proof uses only `h` and the
+   branch facts, and the controls test both.
+3. **Honest-input controls:** the path test; and the `k = 1` probe (both entry points answer `integral` and agree).
+4. **No unstated signatures:** every piece is listed in 29.3. The helpers are unpinned:
+   - `sqReal_of`, the germ lemmas, the `checkParam` hom;
+   - `sq_hid`, the identity at a point;
+   - the one-point sign lemma, and `antideriv_unique_on`.
+5. **Path coverage.**
+   - The route's `integral` exit is `.sq` at `routeExpr6`, and Sq-RE covers it.
+   - Every component kind lands in a stated case of `compV`/`compT`.
+   - `notElementary` and `refused` claim nothing new.
+   - The path test runs a real corpus entry with a `g0` component. `rat` and `log` components are exercised by Sq-Z's
+     and Sq-H's tests on small inputs, plus one corpus entry with a `log` component, chosen at build time from the
+     `Route2Sq` files.
+6. **Stand-ins:**
+   - `hr` in the path test and in the `k = 1` probe.
+   - Possibly `hc` (29.5).
+   - Each recorded at the build.
+7. **Failure-site table:** 29.8. `python3 scripts/check_failure_sites.py notes/decisions/0069-analytic-a6e-and-jumps.md --section "29.8 Failure-site table" --draft notes/research/analytic-model/adr69/DraftSq.lean`: `failure-site check passed (11 rows, …)`, exit 0.
+8. **Mutation:** at the build, from `mutate_common.py` on a spec beside the draft (`mutants-sq.json`). Mutants:
+   - `compT`'s `log` case without `nzB`;
+   - `tauFn` with `y_S` replaced by `Y₀`;
+   - `ySFn` with the bit test negated;
+   - `formRe_of_formB`'s `re` replaced by `im`.
+
+   Each must be caught by a `#guard` or a test failing to compile.
+9. **Corpus reach:** no new reach claim. The 552 recorded Sq answers get form (b) through Sq-RE when their hypotheses
+   hold.
+10. **Non-vacuity:** the path test (a realization exists). Failure-site row "no branches exist".
+11. **Routing:** no routing change.
+12. **Controls are non-vacuous:** 29.4 gives each reason.
+13. **`ImplSound`:** not applicable (no level questions implemented).
+14. **Statement check:** joins `Test/Adr69Statements.lean`, which is already in `ci.yml`'s step. Rows only.
+
+### 29.8 Failure-site table
+
+| failure site | excluded by |
+|---|---|
+| a function claimed a branch that is not one (wrong square) | `sq_along` (hypothesis `SqAlong`) |
+| a log term identically zero near a point of `J` (A6e-C's `hnz`) | `sq_hnz` |
+| a `g0` coordinate `τ` locally constant, so the composition is meaningless | `sq_hnz` (through `comp_hnz'`) |
+| a pair term degenerate because `R_S` is a square | `sq_hnz` (`norm_ne_zero`, `checkIndep`) |
+| the source not analytic on `J` (a radicand zero or pole inside `J`) | `sq_along` (its source-analyticity hypothesis), `sq_e_formB` (its radicand hypothesis) |
+| no realization reading `x` as `X` | `sq_bridge_evX` |
+| different signs at different points of `J` | `sq_e_along` |
+| no branches exist (non-vacuity) | `sq_e_along` |
+| `cval (toK e)` not the real integrand on `J` | `sq_e_formB` (`SqRAlong`'s real-value clause) |
+| the real part taken of a non-real integrand | `formRe_of_formB` (its hypothesis that the integrand is real on the interval) |
+| jumps of the real reading unaccounted for | `formRe_of_formB` (`FormRe`'s jump clause), `rAlong_re` |
+
+### 29.9 Size and stop rule
+
+| piece | estimate (lines) |
+|---|---|
+| `sqReal_of` (`k` generators), the germ lemmas, the `checkParam` hom and non-constancy | 200–260 |
+| `sq_hid`, meromorphy, Sq-H | 200–260 |
+| Sq-Z | 110–160 |
+| Sq-X, the germ fact at a point, the one-point sign argument, Sq-E′ | 180–240 |
+| Sq-RE, Sq-Re, `FormRe`, Re-B, Hyp-Re and its six corollaries | 140–200 |
+| tests: sanity, controls, probes, path test, `k = 1` probe | 450–650 |
+| statement rows | 80–120 |
+| **total** | **1,360–1,890** |
+
+§27.6's figures:
+- sq after the τ step: 1,050–1,750, stop rule 2,100.
+- The hyp `Re` corollary: 60–120, stop rule 200.
+
+I propose the combined stop rule **2,300**. If the `k = 1` probe's A6e-2 side alone threatens to pass about 250 lines,
+I stop and report (29.5).
+
+### 29.10 Questions for sign-off
+
+1. The definitions of 29.2, the statements of 29.3, the controls of 29.4 and the probes of 29.5.
+2. The three corrections of 29.6. Especially 2: keep `hP` (redundant, as Hyp), not derive it from `hcond`.
+3. The stop rule 2,300 (29.9).
+
+### 29.11 Sign-off (lead, 2026-12-17, verbatim)
+
+> Signed off: ADR 0069 §29 (70d77988). §29.2 definitions, §29.3
+> statements (with certificate checks as hypotheses, provided the route
+> headline links routeExpr6's answer to those checks), §29.4 controls,
+> §29.5 probes, and the 2,300-line combined stop rule.
+>
+> §29.6 corrections accepted: (1) the clopen argument replaces the 2^k
+> cases; (2) keep the redundant nonzero-radicand hypothesis, and record
+> it as known debt to drop once the link from the real conditions exists;
+> (3) the k = 1 probe through the two entry points directly.
+>
+> Condition: if the path test's checks exceed the kernel budget and you
+> use a recorded stand-in, label it clearly in the test and ADR, don't
+> count it as kernel evidence, and tell me in the build report. Also stop
+> and report if A6e-2's side of the k = 1 probe passes ~250 lines, as you
+> proposed. Build it.
+
+- **The link to `routeExpr6`'s answer:** Sq-RE and Sq-Re take `hr : routeExpr6 … = .base (.base (.base (.base (.sq p hp
+  s (.integral c hc)))))`. The checks `hc` are the field of the answer itself, so the headline's checks are exactly the
+  ones the router's answer carries.
+- **Correction 2** is recorded as known debt 54 (`notes/known-debt.md`; filed as 53, renumbered at the merge: `main`'s 53 came first).
+
+### 29.12 Build log (2026-12-17)
+
+Branch `adr69-sq`. Every statement of §29.3 is proved as signed. A script compared the built signatures (9 theorems,
+13 definitions) with `DraftSq.lean` after whitespace normalization: identical. The five Hyp-Re corollaries signed by
+shape have their A6e-RE headlines' hypotheses verbatim. `#print axioms` on `sq_along`, `sq_hnz`, `sq_bridge_evX`,
+`sq_e_formB`, `sq_e_formRe` and `hypK_e_formRe_base`: `[propext, Classical.choice, Quot.sound]`.
+
+| piece | where | status |
+|---|---|---|
+| D-SA … D-SX (§29.2) | `Risch/Analytic/SqAlong.lean` | as signed |
+| `sqReal_of` (`k` generators), `sqReal_germ` | same | proved |
+| `YBound` (helper), `toMQ_yBound`, `checkSrcQ_yBound`, `trk_yBound`, `toXYk_yBound` | same | proved |
+| germs: `germ_srcK`, `germ_ySFn`, `germ_tauFn`, `germ_yS`, `GermOf.list_prod` | same | proved |
+| `param_hom` (`g0_identity`'s hom restated), `tau_not_const`, `germ_tau` | same | proved |
+| `certValAt_map`, `germ_comp` (per component), `sq_germs`, `sq_hid` | same | proved |
+| **Sq-Z** `sq_hnz` (`comp_hnz_terms`), **Sq-H** `sq_along` | same | proved |
+| **Sq-X** `sq_bridge_evX` | same | proved |
+| `germ_y_of_sibSq`, `punct_eq_of_one` (the one-point argument, §29.6 correction 1), `sq_e_along_core` | same | proved |
+| **Sq-E′** `sq_e_along`, **Sq-RE** `sq_e_formB` | same | proved |
+| **Re-B** `formRe_of_formB`, **Sq-Re** `sq_e_formRe`, **Hyp-Re** `rAlong_re` and its six corollaries | same | proved |
+
+**Tests** (all proved; times and peaks alone, `/usr/bin/time`, outside the lock):
+
+| file | contents | time, peak |
+|---|---|---|
+| `Test/Adr69Sq.lean` | sanity tests (`ySFn`, `SqAlong`, `FormRe` holds and fails); controls `ctl_sq_along_without_radicand`, `ctl_sq_hnz_without_indep`, `ctl_formRe_without_hg` (each perturbed statement shown false on an instance whose checks pass, kernel); probes: `probe_k0`, `probe_zero_radicand`, `probe_square_radicand`, `probe_repeated_inside`, `probe_repeated_across`(`'`) (kernel `= false`), `no_branch_at_zero`, `sqAlong_empty_at_zero`, `probe_conditions_fail_at_zero`, `formB_empty`, `formRe_empty`, `sqEAlong_empty`; trivial witness: three refusal `#guard`s, `trivial_witness_form`, and the `checkComp := true` mutation's `#guard` (`acceptAllChecks` passes the all-zero forgery) | 6 s, 5.2 GB |
+| `Test/Kernel/Adr69Sq.lean` | **path test** `path_sq`: `√x/√(1−x)` on `(0, 1)`, Sq-E′, Sq-RE and Sq-Re | 39 s, 10.35 GB |
+| `Test/Kernel/Adr69SqK1.lean` | **the `k = 1` probe**: `probe_k1_sq` (Sq-H on `1/√(1−x²)`, `(−1, 1)`, checks in the kernel), `probe_k1_g0` (A6e-2-R), `probe_k1_agree` (`Re F_Sq − F_G0` constant, `antideriv_unique_on`) | 38.5 s, 10.7 GB |
+| `Test/Kernel/Adr69SqLog.lean` | Sq-H on a corpus answer with a `log` component: `x^(3/2)/√(x⁵+1)` (m:1970) on `(0, ∞)`, checks in the kernel (§29.7 item 5) | 31 s, 9.1 GB |
+
+**Kernel evidence and stand-ins** (§29.11's condition).
+- **Kernel:**
+  - `kernel_P`, the path entry's radicands from `toXYk e`, so `hP` is discharged with no stand-in.
+  - `kernel_IS` and `kernel_A`, the path entry's literal certificate. The two were split for memory: one
+    `decide` over all the checks peaked at 12.7 GB, over the 12,000 MB budget; split, they peak at 7.3 GB and 10.7 GB.
+  - The `k = 1` and `log` entries' checks, also split.
+- **Recorded stand-ins, not counted as kernel evidence:**
+  - The router's dispatch `hr` in `path_sq`, pinned by `#guard isSqIntegral (routeExpr2 pr pr2 e)`, as in A7's and
+    A6e-2's path tests.
+  - `hr` in `probe_k1_g0`, pinned by `#guard isG0Integral (routeExpr pr e1)`.
+  - `path_sq` takes the checks `hc` as the answer's own. `kernel_checks` shows they hold for the literal certificate;
+    the literal's agreement with the router's stored part is part of the dispatch stand-in.
+- **The `k = 1` probe's `.g0` side:** about 65 lines (`e1`, its producer, conditions, `KHypsK`, `probe_k1_g0`), well
+  under the ~250-line stop. Its producer was generated by `scripts/route_producers.py`'s `produce_g0` on
+  `expcorpus xy`'s output (an existing binary, `~/scratch/wt-adr70/.lake/build/bin/expcorpus`). It is untrusted data,
+  and the run checks it (`#guard`).
+
+**Statement check** (`Test/Adr69Statements.lean`, namespace `Adr69CheckSq`; `scripts/test_adr69_statements.py`, rows
+only; logic unchanged):
+- Pins of the 13 definitions' bodies, `compV` and `compT` per constructor.
+- 14 copies, each with `type_of%` `rfl` and `#same_binders`: the 9 drafted statements and the 5 Hyp-Re corollaries.
+- 8 controls:
+  - Sq-H without the radicand clause;
+  - Sq-Z without `checkIndep`;
+  - the `SqEAlong` pin with pointwise equality;
+  - `SqRAlong` without its real-value clause;
+  - Re-B without `hg`;
+  - Sq-H with `Y` explicit;
+  - `FormRe` with a complex antiderivative;
+  - Sq-RE with the router's answer decoupled from its checks (§29.11's condition: `r` arbitrary, `hc` no longer the
+    answer's).
+- Path pins on the four test files.
+
+Run (`~/scratch/sq/run_new_rows.py`, the script's own functions on the new rows): both honest copies compile; all 8
+perturbed copies rejected. The full script runs in the gate.
+
+**Mutation** (`python3 scripts/mutate_common.py notes/research/analytic-model/adr69/mutants-sq.json --root
+~/scratch/wt-sq --strict-listings`, proofs-on mode; `mut-sq.out`; exit 0):
+
+| mutant | result |
+|---|---|
+| P1 `compT`'s `log` case without `nzB` | caught (2 errors) |
+| P2 `tauFn` with `y_S` replaced by `Y 0` | caught (1) |
+| P3 `ySFn` with the bit test negated | caught (5) |
+| P4 Re-B taking the imaginary part | caught (3) |
+| P5 `SqAlong` without the radicand clause | caught (14) |
+
+The trivial-witness mutation (`checkComp := true`, in `Risch/Sqrt/`, outside the harness's draft) is shown by
+`acceptAllChecks`'s `#guard`: the mutated check passes the all-zero forgery that the real one refuses.
+
+**Trust-base rows** (reported, rows only):
+- `scripts/run_tests.py`: `TIMED` 300 s and `RSS_MB` 12,000 MB for `Test/Kernel/Adr69Sq.lean`, `Adr69SqK1.lean` and
+  `Adr69SqLog.lean`. The peaks above leave about 1.3–2.9 GB of headroom; Adr66Trig's container overhead was
+  0.8 GB.
+- `scripts/test_adr69_statements.py`: the rows above. Its self-test `test_run_tests.py` passes.
+
+**Lemma map:** RISCH-0069-15 (Sq-Z/H/X/E′/RE) and RISCH-0069-16 (Re-B, Sq-Re, Hyp-Re and its six corollaries).
+`check_lemma_map.py --text-only` passes (485 proved rows).
+
+**Size:**
+
+| part | lines |
+|---|---|
+| `SqAlong.lean` | 957 |
+| tests | 764 |
+| statement-check block | 234 |
+| script rows | 58 |
+| `Risch.lean` import | 1 |
+| **total** | **about 2,014** |
+
+That is against the stop rule 2,300. It is above the §29.9 estimate (1,360–1,890), because of two additions:
+- the `log`-component corpus test (125 lines);
+- splitting the kernel checks.
+
+**Known debt 54** (correction 2): recorded in `notes/known-debt.md` (filed as 53; renumbered at the merge).
+
+### 29.13 Memory headroom (lead, 2026-12-17)
+
+The lead, verbatim:
+
+> Approved: gate adr69-sq once memory headroom is fixed. The three new
+> kernel test files peak at 9.1–10.7 GB against the 12,000 MB limit,
+> leaving 0.5–2 GB, which is too tight and risks flaky gate failures later.
+> Split the heaviest checks further (as you did for the path test) so each
+> file peaks at ≤ 9.5 GB measured inside the container, then rerun
+> preflight and start the gate. If splitting doesn't get there cheaply,
+> stop and tell me rather than raising the budget.
+>
+> The size overrun (2,014 vs 1,360–1,890, under the 2,300 stop rule) is
+> accepted.
+
+**Where the memory went** (measured piece by piece, alone, outside the container):
+- **The path entry:**
+  - The certificate's `g0` component was computed in the kernel by the corpus tests' helper `g0c`, which runs
+    `risch`. Evaluating it alone peaked at 9.5 GB.
+  - Its checks are cheap: `checkParam` 5.7 GB, against the 5.3 GB import baseline.
+  - The `k = 1` probe's certificate is built the same way.
+- **The `log` entry m:1970:** `checkSrcQ` alone peaked at 8.5 GB, from an inverse in the multiquadratic algebra.
+
+**The fix** (no budget change; the rows stay at 12,000 MB):
+- **Path test and `k = 1` probe:** the `g0` component is now written as a literal (`sqCLit`; `c1`). It is `g0c`'s
+  output, printed once by an untrusted printer (`~/scratch/sq/lit/Print.lean`). The data is untrusted either way:
+  the kernel checks the literal, and a `#guard` shows the run accepts it. The path test's dispatch stand-in is
+  unchanged. `path_sq` quantifies over the router's certificate, and `kernel_checks` is about the literal.
+- **The `log` test:** moved to m:877, `√(x+1)·√(x²−x+1)/x`, a `log` component with the log term `(1/3, −1, 1)`. Its
+  second argument is negative on `J = (0, ∞)`, so the test also covers a constant `πi` jump.
+
+| file | before | after (outside) | expected inside (+0.45–0.6 GB, Adr66Trig and Adr66Quad's recorded gaps) |
+|---|---|---|---|
+| `Test/Kernel/Adr69Sq.lean` | 10.35 GB, 39 s | 7.37 GB, 25 s | ≈ 7.9 GB |
+| `Test/Kernel/Adr69SqK1.lean` | 10.7 GB, 38.5 s | 7.79 GB, 20 s | ≈ 8.3 GB |
+| `Test/Kernel/Adr69SqLog.lean` | 9.1 GB, 31 s | 7.46 GB, 19 s | ≈ 8.0 GB |
+
+The gate record's per-file peaks will give the in-container figures.
+
+**Literal guard** (lead, 2026-12-17: "a compiled #guard that the producer's current output for each literal certificate
+equals the literal").
+- `compEq` and `rsEq` compare the certificates field by field. `Lvl 0` and `Poly` are canonical, so no normalization
+  is needed.
+- The guards: `Test/Kernel/Adr69Sq.lean` compares `sqC`, the producer's certificate through `g0c`, with `sqCLit`.
+  `Test/Kernel/Adr69SqK1.lean` compares `g0c` on the route producer's parametrization with `c1`.
+- Negative controls in both files: the literal with its `v` changed, and with its root sums dropped, are told apart.
+- Peaks unchanged: 7.37 GB and 7.79 GB.
+- This came after the gate on `84069e02` started, so it is in the next merge.
+
+**The statement-check split** (lead, 2026-12-17, decision (b), verbatim):
+
+> Decision: (b). Move the statement checks for §28 onward (τ step, sq,
+> and future stages) into Test/Adr69StatementsB.lean with its own script,
+> added to ci.yml's statement step in the same merge (rule 14). The rows
+> move unchanged; record the move in §29.13 and note it under the
+> trust-base rule. Add an early warning: each statement-check script's
+> self-test warns when its run time exceeds 75% of the step's limit.
+> (c), parallel compilation inside the script, goes to the optimization
+> session's gate-throughput list, not now.
+> Renumber your debt entry to 54 at merge. Then re-run the sq gate; g0k
+> after it passes.
+
+**Why.** The sq gate `f0cce754` FAILED: `test_adr69_statements.py` timed out at the step's 900 s limit (step 8,
+trust-base self-tests). It compiles the whole file once per row, sequentially. Recorded times: 478 s at 84 rows, 734 s
+at 94, 873 s at 105 (the τ merge), then over 900 s at 113. Nothing was pushed.
+
+**The move:**
+- **The file.** `Test/Adr69StatementsB.lean` holds the `Adr69CheckTau` and `Adr69CheckSq` blocks, moved verbatim,
+  with a copy of the `#same_binders` command. `Test/Adr69Statements.lean` keeps R1 through A6e-2 and no longer
+  imports `Tau` or `SqAlong`.
+- **The scripts.** `scripts/test_adr69b_statements.py` holds the 19 rows (τ's 11, sq's 8) and the 36 path pins on
+  `Test/Adr69Tau.lean`, `Test/Adr69Sq.lean` and `Test/Kernel/Adr69Sq*.lean`, unchanged. It has its own honest
+  whitespace copy (`theorem lvlFn_comp_mero :`) and three path controls on its own files:
+  - `rootFn_rsC5`'s value changed;
+  - `probe_reduced_den_false` renamed;
+  - the sq kernel file's `#guard` dropped.
+- **The code** is the old script's. The one difference: a path control edits whichever pinned file contains its
+  pattern (exactly one must).
+- **What is left behind.** `test_adr69_statements.py` keeps 94 rows and 157 path pins.
+- **Where it runs.** `ci.yml`'s trust-base self-tests step and `fullsuite.sh` (rule 14).
+
+**The early warning** (`scripts/run_selftests.py`, logic change signed off in the decision above):
+- A statement script that passes after more than 75% of its limit prints a `WARNING` line, and gets `WARNING (…% of
+  the … s limit)` before its last line in `selftests.tsv`, so in the record.
+- `test_run_selftests.py` has the controls. A statement stub at 80% of `--limit 2` warns. One that returns at once
+  does not. A non-statement stub at 80% does not.
+
+**The trust-base rule** in `CLAUDE.md` notes the split pattern and the warning.
+
+**The second split** (lead, 2026-12-17, verbatim):
+
+> After the sq gate passes (before or alongside g0k): split the old
+> statement check once more, e.g. its earlier stages (R1 through A6e-2)
+> into a third file and script, the same pattern as today, so every
+> statement script runs well under 75% of its limit even on a busy host.
+> Same rules: rows moved unchanged, own honest copy and path controls,
+> added to ci.yml and fullsuite.sh in the same merge.
+
+**Why.** In the sq gate `d237e051` the scripts passed: `test_adr69_statements.py` in 557.3 s (62% of 900 s) and
+`test_adr69b_statements.py` in 63.3 s. Outside the gate, on a busy host, the first took 713 s (79%).
+
+**The split** (branch `adr69-stmt-c`):
+- **The file.** `Test/Adr69StatementsC.lean` holds stages A6e-1 (with A6e-E′/RE), A6d-2, R2-H, R2-K, U4 and A6e-2:
+  lines 399–1864 of the old file, moved verbatim into the same namespace `Adr69Check`, with the same imports and a
+  copy of `#same_binders`.
+- **What `Test/Adr69Statements.lean` keeps:** R1, A6d-1b, item 1 (improper integrals), R2 and R2-Q.
+- **The script.** `scripts/test_adr69c_statements.py` holds 41 rows and 96 path pins, unchanged. Its honest
+  whitespace copy is `theorem hyp_along :`. It has three path controls on its own files:
+  - `hypAlong_zero_false` renamed;
+  - `conds_e`'s list changed;
+  - an R2-H `#guard` dropped.
+- **The code** is `test_adr69b_statements.py`'s.
+- **What `test_adr69_statements.py` keeps:** 53 rows and 61 path pins (53 + 41 = 94; 61 + 96 = 157).
+- **Where it runs.** `ci.yml`'s trust-base step and `fullsuite.sh`.
+- **The cost of one copy:** the old file took 6.5 s; the new A takes 3.8 s and C 6.5 s.
+- **Full runs** (both at once, outside the gate, 2026-12-17):
+  - `test_adr69_statements.py`: 208.2 s, 23% of 900 s (2 honest copies, 53 controls, 61 path pins);
+  - `test_adr69c_statements.py`: 229.7 s, 26% (2 honest copies, 41 controls, 96 path pins);
+  - with `test_adr69b_statements.py` at 63–66 s, every statement script is under 30% of its limit.
+
+## 30. Scoping: completeness on real intervals, class by class (2026-12-17, for sign-off; nothing built)
+
+The lead (2026-12-17), verbatim:
+
+> Next after the sq gate: a scoping note, no build, for completeness on
+> real intervals. Target statement per class: for every integrand in the
+> class and every maximal interval of continuity, the tool's printed
+> formula (⌊…⌋ terms allowed) is proved to be an antiderivative on that
+> interval. Assess per class, in this order: rational (what, if anything,
+> is missing given Rioboo), trig (whole class via floor-and-period),
+> algebraic genus 0 (.g0, sq, g0k: exact isolation of jump points),
+> exp/log with a single generator (via t = e^x). State why the mixed
+> exp/log corner is out of scope. For each: the statements you'd pin,
+> what existing machinery carries over, size estimate. g0k comes after
+> the note unless the note shows it should be folded in.
+
+Sources read for this note (read-only, on `adr69-sq` = `main` + §29):
+- this ADR's §1, §3–§4, §13, §14.1, §17.4, §23 and §25;
+- ADR 0070 §14.3 (the tool's trig stage);
+- `Tool/Run.lean`, `Tool/Rioboo.lean`, `Tool/Answer.lean`, `Tool/DispCheck.lean`, `Tool/Explain.lean`;
+- Mathlib on our pin: `Mathlib/Algebra/Polynomial/Sturm/Sequence.lean` and `RuleOfSigns.lean`.
+
+### 30.1 What the target statement needs, whatever the class
+
+The target is a **completeness** statement: every integrand of the class, every maximal interval, a printed formula
+proved. Today every real-interval result is **per answer**: an untrusted producer offers a certificate, a signed
+checker accepts it, and a theorem gives the real form on the certificate's interval. When the producer refuses, the
+tool falls back to "proved to exist" or to a root-sum display. Three things are missing for every class.
+
+1. **F1: the printed formula as a Lean object** (definitions; sign-off).
+   - The tool prints text built by untrusted code in `Tool/`. Some of it is a rewrite of the proved form:
+     - back-substitution to `sin` and `cos`;
+     - `arctan(tan y) + π⌊…⌋ = y`;
+     - quartic splits.
+   - The rewrites are checked either by `integrateC`'s closure (which reads only `Expr`: no `arctan`, `|…|` or `⌊…⌋`)
+     or numerically (`DispCheck`).
+   - A theorem about "the printed formula" needs an output language with a real semantics: `ROut`, with `x`,
+     rationals, real-algebraic constants, `+ − × ÷`, integer powers, `exp`, `log|·|`, `arctan`, `⌊·⌋`, `π`, and
+     `sin`/`cos`/`tan` of `qx`.
+   - The tool must print an `ROut` value **from** the value the theorem is about. Display rewrites become either
+     proved `ROut` identities or are dropped.
+   - The interface is ADR 0070's. The definitions are this ADR's, for sign-off.
+2. **F2: maximal intervals, computed exactly** (definitions; trust base if done by certificate).
+   - "Maximal interval of continuity" needs a definition: `IsMaxInterval e I`, a connected component of
+     `{t | ∀ cd ∈ e.conditions, cd.RealHoldsAt t}`.
+   - It also needs a procedure that lists the components, with a theorem `I ∈ maxIntervals e ↔ IsMaxInterval e I`.
+   - For the algebraic classes the endpoints are real roots of polynomials in `ℚ[x]`: denominators, radicands, and
+     for logs the norms. They are generally irrational (`1/(x² − 2)`).
+   - Today every interval certificate has **rational** endpoints (§23.2 decision H1). R2-H at an irrational pole
+     covers only `(b, ∞)` for a rational `b` beyond it.
+3. **F3: exact real root isolation, verified.** F2, the irrational endpoints, and any "no zero inside" claim made
+   without a certificate need Sturm's theorem, or an equivalent, **proved**.
+   - Mathlib on our pin has the Sturm sequence (`Polynomial.sturmSeq`: its algebraic properties only, 147 lines) and
+     Descartes' rule of signs (`roots_countP_pos_le_signVariations`, an upper bound).
+   - It does **not** have Sturm's theorem (the count of real roots in an interval).
+   - A verified isolation needs:
+     - Sturm's theorem;
+     - a computable Sturm sequence over `ℚ` (CompPoly) proved equal to Mathlib's;
+     - bisection, with termination by `Nat.find` on "every cell has ≤ 1 root and no root at an endpoint", whose
+       existence follows from the finiteness of the roots.
+   - Certificates alone (R2-H's sums-of-squares witnesses) are sound but do not give completeness. That would need
+     the producer proved complete: Lukács's theorem plus rational sums of squares (Pourchet). Both are **unverified**
+     citations, not in `sources/`, and far heavier to formalize.
+
+**Completeness also needs canonical answers (rule 9c (a)).** The printed formula must be a function of `e` alone.
+Today's producers are untrusted and may refuse.
+- The answer's **log part** is the deterministic run's, so it is a function of `e`.
+- The **real form** (Rioboo chains, positivity witnesses, roots) comes from producers. For completeness it must
+  instead be computed by verified procedures: the chain by the extended Euclidean algorithm (Rioboo, Bronstein
+  Theorem 2.8.1, p. 62, as checked in ADR 0066), the roots and signs by F3.
+- The certificate checkers stay, as a second reading. They are no longer the source of the claim.
+
+### 30.2 Rational
+
+**Have.**
+- `integrateExpr` (Hermite plus Lazard–Rioboo–Trager), and A6c's real form.
+- Rioboo certificates with an accepted certificate per answer:
+  - R1/R2: intervals `[a, b]`, roots in `ℚ(i)`, plus one tower generator;
+  - R2-Q: roots `a + b√d·i`; the whole line and intervals;
+  - R2-H: half-lines with a rational endpoint;
+  - R2-K: roots in `ℚ(√d, i)`;
+  - R2-B: bounded open intervals with rational endpoints.
+- The tool prints the arctangent form when `checkRiobooQL` accepts its own certificate (U3).
+
+**Missing**, in decreasing cost:
+1. **Roots outside the supported fields.**
+   - `R` (the Rothstein–Trager resultant factor) of degree ≥ 3 with non-real roots, or of degree 4 not of the form
+     `z⁴ + κ`.
+   - The real and imaginary parts of `α` are then real algebraic numbers of higher degree. Their field
+     `K = ℚ(Re α, Im α)` is a real number field.
+   - What is needed:
+     - arithmetic in `K` with a fixed real embedding (ADR 0033's `NF P` plus an isolating interval for the real
+       root of the minimal polynomial);
+     - the `LogToAtan` chain over `K[x]`;
+     - signs of elements of `K` (F3 on the minimal polynomial, or Sturm–Tarski).
+   - This is §14.1's R2-C / §17.4's A6r-2, now required for completeness and not only for reach.
+   - The printed formula then has `RootOf` constants (degree ≥ 5 roots have no radical form). F1's output language
+     carries them.
+2. **Irrational interval endpoints** (F2 and F3): the maximal intervals between irrational real poles.
+3. **The printed formula defined on all of `I`.** A real zero of a log argument `u` strictly inside a maximal
+   interval would make `log|u|` undefined at a point where the integrand is continuous. `Tool/Explain.formulaGaps`
+   exists for this case.
+   - For the run's Lazard–Rioboo–Trager output (`S_α` coprime, `uᵢ | denominator`), such zeros are poles. That is a
+     property of the run, to prove: Rat-D below.
+   - Hermite's `v` has poles only at poles of `e`. Also part of Rat-D.
+4. **Completeness of the chain.** Rioboo's theorem guarantees the Euclidean chain exists. The procedure must be
+   proved never to fail on the run's `(A, B)` (`gcd(A, B)` has no real zero in `I`, by Rat-D).
+
+**Statements I would pin** (shapes):
+
+| id | statement |
+|---|---|
+| D-OUT | `ROut` and `ROut.eval : ROut → ℝ → ℝ` (F1) |
+| D-MAX | `IsMaxInterval e I`; `maxIntervals e` with real-algebraic endpoints (F2) |
+| F3-S | Sturm's theorem over `ℝ` for `p ∈ ℚ[x]`, and `isolate p` complete: its cells' roots are exactly `p`'s real roots |
+| Rat-D | for `e` rational, `integrateExpr e = .ran … (.integral c …)`: every real zero of `v`'s denominator, of a log argument, and of `gcd(A_α, B_α)` is a real pole of `e` |
+| Rat-F | `printRat e : ROut`, computed from the run's answer and verified procedures (no producer) |
+| **Rat-C** | for every rational `e` and every `I` with `IsMaxInterval e I`: `∀ t ∈ I, HasDerivAt (printRat e).eval (realValAt t e) t` |
+| Rat-T | the tool prints `printRat e` (ADR 0070 side: a round-trip pin) |
+
+**Carries over:**
+- A6c's real form;
+- R-A, R-F and R-F′ (the chain's analytic lemma): soundness of an arctangent chain on any open preconnected
+  interval free of `gcd(A, B)`'s zeros;
+- R2-Q, R2-K, R2-H and R2-B's statements, as instances once the procedure's output is shown to pass their checkers
+  (a cross-check, not needed for Rat-C).
+
+**Size:**
+
+| piece | lines |
+|---|---|
+| F1 | 800–1,500 |
+| F2 + F3 (Sturm's theorem 800–1,500 on Mathlib's sequence; computable sequence and equality 300–600; isolation and `Nat.find` termination 300–600; `maxIntervals` 200–400) | 1,600–3,100 |
+| number fields with a real embedding, and signs | 1,200–2,500 |
+| the `LogToAtan` procedure over `K[x]`, proved | 600–1,200 |
+| Rat-D | 400–900 |
+| Rat-F, Rat-C assembly | 400–800 |
+| tests | 600–1,000 |
+| **total** | **5,600–11,000** |
+
+Splitting it into stages:
+- F3 first. It is reusable by every class, and it is the one piece without a precedent here.
+- Then F1/F2, Rat-D, and the number fields.
+
+### 30.3 Trig (rational in `sin`, `cos` of rational multiples of `x`)
+
+**Have:**
+- `toTrig` (`t = tan(qx/2)`), and `routeTrig3`'s direct answers on `ℚ(t)`.
+- A6d-1b's `trig_floor` and `trig_floor_checked`: the whole line, `H(tan(qx/2)) + P·⌊(qx + π)/(2π)⌋`, and the
+  period integral.
+- U4 on main (`TrigCellQ.lean`, `RiobooBoundedQ.lean`): T-I inside a chart cell, T-X across chart points
+  (`floorForm` on `I`), R2-B in `t`.
+
+**Missing**, given Rat-C in `t`:
+1. Rat-C's completeness in `t`, on half-lines and bounded intervals with **algebraic** endpoints (F2 in `t`).
+2. **Every maximal `x`-interval.**
+   - Endpoints are `x = (2/q)(arctan t₀ + kπ)` for real poles `t₀` of `e_t`, and chart points where `e` itself is
+     singular.
+   - Membership is decided in `t`, so no isolation in `x` is needed.
+   - Every period has the same cell pattern, so one statement covers the infinitely many intervals, with `k(x)`
+     counting the chart points crossed (T-X's `floorForm`).
+3. **`q < 0`** (U3 excluded it): normalize by `x ↦ −x`, or state both orientations. Small.
+4. **The display rewrites** (`x/2` for `arctan(tan(x/2)) + π⌊…⌋`, and the back-substitution to `sin`/`cos`)
+   become proved `ROut` identities. Today they are checked numerically.
+5. **Routed trig answers** (radicals, A6d-2) are not in "rational in `sin`, `cos`". They belong with the algebraic
+   classes (30.4) through `t`.
+
+**Statements:**
+
+| id | statement |
+|---|---|
+| Trig-F | `printTrig e : ROut`: `H_t(tan(qx/2)) + Σ_{chart crossings} (Lp − Lm)·⌊…⌋`, with `H_t = printRat e_t` |
+| Trig-I | the maximal `x`-intervals as the preimages of `e_t`'s maximal `t`-intervals, cell by cell, plus the gluing at the chart points where `e` is analytic |
+| **Trig-C** | for every rational-trig `e` and every `I` with `IsMaxInterval e I`: `∀ x ∈ I, HasDerivAt (printTrig e).eval (realValAt x e) x` |
+| Trig-P | the period integral `∫_{x₀}^{x₀ + 2π/q} e = P` whenever `e` is defined on all of `ℝ` (A6d-1b's, now complete) |
+
+**Carries over:** `trig_pullback` (A6d-P), `floorForm`, T-I and T-X's proofs, and R2Q-T's limit lemmas at `t → ±∞`.
+
+**Size, after Rat-C:**
+
+| piece | lines |
+|---|---|
+| Trig-I | 400–800 |
+| Trig-F and Trig-C, generalizing T-X to `e_t` with algebraic poles | 500–1,000 |
+| `q < 0` | 100–200 |
+| display identities | 200–400 |
+| tests | 300–500 |
+| **total** | **1,500–2,900** |
+
+### 30.4 Algebraic genus 0 (`.g0`, sq, g0k)
+
+**Scope:**
+- `.g0`: G0's answers with **no tower generators** (`m = 0`). The 22 corpus answers with log/exp generators
+  (`log(x)/√x`) are in the mixed corner (30.6).
+- sq: all of it. Its `log` components are not genus 0 (`y_S² = R_S` of any degree), but their real reading is a
+  `log|·|` form, handled here.
+- g0k.
+
+**Have:**
+- A6e-2 (real form for `.g0` with continuous arguments, ∃ form);
+- §29 (complex form plus `Re` for sq);
+- the τ step (compositions through `τ`).
+
+**The real form, by pulling back through `t`.**
+- **Mechanism.** For a `g0` piece, `x = X(t)` and `y = Y(t)` give `e dx = g(t) dt` with `g` rational, and
+  `τ = Σ coordᵢ(x)·yⁱ` is the inverse.
+  - On a maximal `x`-interval `I` where `e` is continuous, `τ` is continuous except at its own real poles.
+  - So `F(x) = H(τ(x)) + Σ_{x_j ∈ I, x_j < x} (Lp_j − Lm_j)`, with `H = printRat g` on the `t`-intervals.
+  - The sum runs over `τ`'s real poles `x_j` in `I`. These are finitely many. At each one, `τ → ±∞` and
+    `L±` = `H(±∞)`, which exist because `e` is analytic at `x_j`. This is the same gluing as the trig chart points.
+- **"Exact isolation of jump points"** then means: the real poles of `τ` (roots of `coordᵢ`'s denominators, and of
+  the norm of `τ`'s denominator after clearing `y`), and the branch points (radicand roots). All of them are real
+  roots of polynomials in `ℚ[x]`, so F3 isolates them exactly.
+- **sq's `log` components** (`c·(log(a + b·y_S) − log(a − b·y_S))`, rational `c`):
+  - The real reading is `c·log|(a + b·y_S)/(a − b·y_S)|`.
+  - Its zeros and poles inside `I` are real roots of the norm `a² − b²·R_S ∈ ℚ(x)`, again F3.
+  - A zero there that is not a pole of `e` must cancel between components (as Rat-D). That is a property to prove,
+    Alg-D.
+- **g0k:**
+  - For `d > 0`, the parametrization is real and the same pull-back works, with `H` over `ℚ(√d)` (R2-K's field
+    layer).
+  - For `d < 0`, `X(t)` and `Y(t)` are complex. A real form needs the conjugate pair combined, as in Rioboo, with
+    `t` complex along a real path. That is a separate design.
+
+**Statements:**
+
+| id | statement |
+|---|---|
+| Alg-J | the jump points: `τ`'s real poles in `I`, and the norms' real zeros, listed by F3 with a completeness theorem |
+| Alg-D | for a checked certificate's real reading, every real zero of a log argument (or a norm) inside a maximal interval is a pole of `e` or cancels |
+| Alg-F | `printG0 e`, `printSq e`, `printG0K e : ROut`: `H(τ(x))` per component, plus the step terms at Alg-J's points |
+| **Alg-C** | for each route, every `e` it answers `integral` with `m = 0` (`.g0`), every `I` with `IsMaxInterval e I`: `HasDerivAt (print… e).eval (realValAt t e) t` on `I`; for g0k, `d > 0` only |
+
+**Carries over:**
+- the τ step (meromorphy and germs of compositions);
+- §29's realization along branches and its one-point sign argument (which branch is `e`'s on `I`);
+- A6e-2's `RealRep` and `ContArg`;
+- T-X's gluing, with `τ → ±∞` in place of `tan → ±∞`.
+
+**Size**, after Rat-C and Trig (the gluing generalized once):
+
+| piece | lines |
+|---|---|
+| `.g0` (`m = 0`) | 1,000–1,800 |
+| sq | 1,200–2,200 (the `log` components and Alg-D add to `.g0`'s) |
+| g0k, `d > 0` | 600–1,100 |
+| g0k, `d < 0` | not estimated (own design) |
+
+### 30.5 Exp/log with a single generator, via `t = e^{qx}`
+
+**Class:** `e = f(e^{qx})` with `f ∈ ℚ(T)`, and no free `x`.
+- `∫ f(e^{qx}) dx = ∫ f(t)/(q·t) dt` with `t = e^{qx}`, a monotone bijection from `ℝ` onto `(0, ∞)`.
+- The maximal `x`-intervals are the logarithms of the maximal `t`-intervals inside `(0, ∞)`. Their endpoints
+  `x_j = (1/q)·log t_j` have real algebraic `t_j`, so F3 isolates them in `t`.
+- The printed formula is `printRat(f(t)/(qt))(e^{qx})`. Its `log t` terms become `qx`. No `⌊…⌋` terms are needed,
+  since `t` never leaves `(0, ∞)`.
+- The log analogue, `g(log x)/x` on `(0, ∞)` by `t = log x`, is the same argument. I would include it.
+
+**Missing:**
+- **A route.** `integrateExpr` answers in the tower `ℚ(x)(θ)`, not through `t`. Two options:
+  - *(a)* a new route `toExpT` (as `toTrig`) with a bridge, so that the printed formula is `printRat` composed with
+    `e^{qx}`. I recommend (a).
+  - *(b)* prove that the tower answer's real form equals `H(e^{qx})` up to a constant on each interval.
+- `q` rational: `e^{x/2}` is `t = e^{x/2}`, so the route computes `q` as the gcd of the exponents, as `toTrig`
+  does.
+
+**Statements:**
+
+| id | statement |
+|---|---|
+| E1-R | `toExpT e = some p` exactly for `f(e^{qx})` (and `g(log x)/x`); a bridge as `toTrig`'s |
+| E1-I | maximal `x`-intervals ↔ maximal `t`-intervals inside `(0, ∞)` |
+| **E1-C** | for every such `e` and every maximal `I`: `HasDerivAt (printExp e).eval (realValAt t e) t` on `I` |
+
+**Carries over:** Rat-C on `(0, ∞)`-intervals (half-lines and bounded ones), the chain rule, and A6d-P's pattern.
+
+**Size**, after Rat-C:
+
+| piece | lines |
+|---|---|
+| route and bridge | 600–1,100 (trig's `toTrig` is the precedent) |
+| pull-back and E1-C | 300–600 |
+| tests | 200–400 |
+| **total** | **1,100–2,100** |
+
+### 30.6 Why the mixed exp/log corner is out of scope
+
+The mixed corner covers:
+- integrands with `x` and `e^x` (or `log x`) together, e.g. `x·eˣ/(1 + eˣ)²`, `1/(x − e^{−x})`;
+- several generators;
+- `.g0` answers with tower generators.
+
+**Why.** Every maximal interval's endpoint, and every jump point of a printed formula, is a real zero of an
+exp-log function: a polynomial in `x` and `e^x`, or a `θ`-argument's real part. Neither the target statement nor F2
+can be met without a procedure that:
+1. finds **all** real zeros of such a function, and
+2. decides whether two of them coincide.
+
+No unconditional decision procedure for the real exponential field is known:
+- Macintyre and Wilkie (1996) decide it assuming Schanuel's conjecture.
+- Richardson's results show related problems with `sin` are undecidable.
+
+Both are **unverified** citations, not in `sources/`.
+
+What remains possible is what exists now: per-answer numeric certificates on bounded intervals with rational
+endpoints (R2's one-generator interval checks). They are sound but not complete. The target statement fails there for
+a reason no stage of this ADR removes.
+
+### 30.7 Summary, order, and g0k
+
+| class | after | size (lines) | status of the target statement |
+|---|---|---|---|
+| foundations F1–F3 | — | 2,400–4,600 (F1 800–1,500; F2+F3 1,600–3,100) | needed by every class |
+| rational (beyond F) | F | 3,200–6,400 | complete |
+| trig | rational | 1,500–2,900 | complete (`q ≠ 0`, the rational-trig class) |
+| `.g0` (`m = 0`), sq, g0k `d > 0` | rational, trig's gluing | 2,800–5,100 | complete for those; g0k `d < 0` and `.g0` with generators excluded |
+| exp/log, single generator | rational | 1,100–2,100 | complete for `f(e^{qx})`, `g(log x)/x` |
+| mixed corner | — | — | out of scope (30.6) |
+| **total** | | **11,000–21,100** | |
+
+Calibration: the analytic stages so far overran their estimates by up to 1.4 (A6c). The figures above are not
+multiplied.
+
+**The largest risk** is the number-field layer (30.2 item 1). If it overruns, a fallback presentation is A6c's log
+form, with explicit step terms at exactly isolated jump points (§4 (b1)). F3 now makes those points computable on
+`ℚ[x]`. That keeps completeness without a generic `LogToAtan` over `K[x]`, at the cost of a formula with step terms.
+
+**Order I would propose:**
+1. F3 (Sturm's theorem; it unblocks everything);
+2. F1/F2 (definitions; sign-off, with ADR 0070);
+3. rational;
+4. trig;
+5. exp/log single generator;
+6. genus 0.
+
+**g0k.** The note does **not** show it should be folded in. g0k's complex form plus `Re` (signed in §27.8, 800–1,250
+lines) gives coverage now, through the τ step. The completeness stage for genus 0 is several stages away (after F,
+rational and trig). It would reuse g0k's realization-along-branch pieces either way. So g0k stays next, as planned.
+
+**One adjustment if the lead accepts this programme:** give g0k's `d > 0` and `d < 0` cases separate headlines,
+since 30.4 treats them differently.
+
+### 30.8 Questions for the lead
+
+1. The programme and its order (30.7). Alternatively, only some classes (e.g. rational and trig first, as the
+   tool's flagship inputs).
+2. F1 (`ROut` and the printed-formula contract) is shared with ADR 0070. Should it be designed jointly with the tool
+   session (facts only between sessions, through the lead)?
+3. For roots beyond `ℚ(√d, i)` (30.2 item 1): arctangent forms over number fields (complete, larger), or the
+   step-term fallback (smaller, with step terms in the printed formula)?
+4. g0k next as planned (30.7)?
+
+### 30.9 Decisions on §30 (lead, 2026-12-17, verbatim)
+
+> Decisions on §30:
+> 1. Programme accepted in stages: F3 (Sturm's theorem) first, then F1/F2,
+>    then rational and trig. Then stop and report before exp/log single
+>    generator and genus 0; I'll re-confirm those. Each stage gets its own
+>    design, pins and stop rule as usual.
+> 2. F1 jointly: the main session's ADR 0070 §24 (U12) also needs a real
+>    semantics for the printed language, with a trace/checker. There must
+>    be ONE semantics. You draft it as a small shared ADR (math owner),
+>    the main session reviews it for printer fit via me, then sign-off.
+> 3. Roots beyond ℚ(√d, i): step-term fallback first; arctan forms over
+>    number fields later, as polish.
+> 4. g0k next, with separate d > 0 and d < 0 headlines.
+> Macintyre–Wilkie (1996) is correctly cited as conditional on Schanuel;
+> note it as unverified-in-sources until the paper is added. Also consider
+> Sturm's theorem as a Mathlib upstream contribution later.
+
+**Order:**
+1. g0k: complex form plus `Re`, with separate `d > 0` and `d < 0` headlines.
+2. F3: Sturm's theorem. It is written so it could later go upstream to Mathlib: Mathlib's style, and statements over
+   any real closed field where that costs nothing.
+3. F1: a small shared ADR on the one real semantics of the printed language, with a trace checker. I own the
+   mathematics; the main session reviews it for printer fit through the lead.
+4. F2.
+5. Rational, with the step-term fallback for roots beyond `ℚ(√d, i)`.
+6. Trig.
+7. Stop and report.
+
+Macintyre–Wilkie (1996) stays marked unverified in sources until the paper is added (30.6).
+
+## 31. g0k: form (b) for the G0K route, with separate `d > 0` and `d < 0` headlines (design, 2026-12-17, for sign-off)
+
+The lead (§30.9, item 4): "g0k next, with separate d > 0 and d < 0 headlines." This follows §27's plan: complex form
+plus `Re`, through the τ step.
+
+The draft, with every statement elaborated against the τ and sq builds (proofs `sorry`):
+`notes/research/analytic-model/adr69/DraftG0K.lean`. Command: `lake env lean -DautoImplicit=false DraftG0K.lean`;
+the output is only `declaration uses 'sorry'` warnings.
+
+### 31.1 What G0K's answer is, and why the sign of `d` matters
+
+`G0KResult.integral w hc hs ic hi` carries:
+- a parametrization `x = X(t)`, `y = Y(t)` over `k = ℚ(√d)`;
+- the coordinate `t = Σ coord[i](x)·yⁱ`;
+- Phase 1's certificate `ic = (v, [(cᵢ, Gᵢ)])` over `k` for `g = f·X′`: `cᵢ ∈ k`, `Gᵢ ∈ k[t]`, and
+  `checkIntegral` already requires `Gᵢ ≠ 0`.
+
+There are no root sums.
+
+Read along a branch `Y` of `yⁿ = a`, with an embedding `σ : k → ℂ`, the log form is:
+- the algebraic part `V = v^σ(τ)`;
+- the terms `(σ(cᵢ), Gᵢ^σ(τ))`;
+- where `τ = Σ coordᵢ^σ(x)·Y(x)ⁱ`.
+
+This is the τ step's τ-HK (`germ_lvlKFn_comp`, `homAtK`), built for this use. The two signs of `d` then differ:
+- **`d > 0`:** both embeddings are real (`σ(√d) = ±√d`), so every `σ(cᵢ)` is real.
+  - `jumpLF`'s real parts are `−2π·Im σ(cᵢ)·k = 0`.
+  - So the real reading has **no jumps**: `F = Re v^σ(τ) + Σ σ(cᵢ)·log|Gᵢ^σ(τ)| + C` with **one** constant `C` on
+    all of `J` minus the excluded points.
+  - This is stronger than `FormRe`, and it is the headline G0K-R⁺.
+- **`d < 0`:** `σ(√d) = ±i·√|d|`, so the coefficients are complex and the real reading has the arcsin-type jumps
+  `−2π·Im σ(cᵢ)`. The headline G0K-R⁻ is the complex form plus `FormRe`, as Sq-Re.
+- **Corpus:** of the 122 g0k answers (`Test/Route2G0k0*.lean`), 90 have `d > 0` (`d ∈ {2, 3, 5, 7, 11, 35}`) and
+  32 have `d < 0` (`d ∈ {−1, −2, −3}`). The sign is the producer's choice of field.
+
+### 31.2 Definitions for sign-off (as in the draft)
+
+| id | definition |
+|---|---|
+| D-GA `PowAlong n P J Y` | `∀ t ∈ J, AnalyticAt ℂ Y t ∧ ∀ᶠ z in 𝓝 t, Y z ^ n = lvlFn P z` (`HypAlong` is `n = 2`; G0K allows any `n ≥ 1`) |
+| D-GS `g0kSrcFn inp Y z` | `inp.src.f.eval z (Y z) (fun _ => 0)` |
+| D-GT `g0kTau σ inp Y z` | `Σ_{(a, i) ∈ coord.zipIdx} lvlKFn σ a z · Y z ^ i` |
+| D-GV `g0kV σ inp ic Y z` | `lvlKFn σ (ofRatFnK ic.v) (g0kTau σ inp Y z)` |
+| D-GL `g0kTerms σ inp ic Y` | `ic.logs.map fun (c, G) => (σ c, lvlKFn σ (ofPolyK G) ∘ g0kTau σ inp Y)` |
+| D-GX `SibG0K σ inp e` | `SibSq`'s shape with `OrigRealizationK`, plus `ρ (const c) = σ c` (the realization's constants are read through `σ`) |
+| D-GE `G0KEAlong inp e J` | `SqEAlong`'s shape with `PowAlong` and `g0kSrcFn` |
+
+### 31.3 Statements for sign-off
+
+| id | statement |
+|---|---|
+| **G0K-Z `g0k_hnz`** | `hc`, `hi` (the checks), every `σ`; at `t` with `Y` analytic and `Yⁿ = a` near `t`: every term is meromorphic and not identically zero near `t` (`Gᵢ ≠ 0` from `checkIntegral`, `τ` non-constant from `checkParamK`, τ-N) |
+| **G0K-H `g0k_along`** | `hc`, `hs`, `hi`, every `σ`, `J` open and preconnected, `PowAlong n a J Y`, the source analytic on `J`: `FormB J (g0kSrcFn inp Y) (g0kV σ …) (g0kTerms σ …)` |
+| **G0K-X `g0k_bridge_evX`** | `toXY e = some p`, `p.kind = .g0`, `checkParamK` on the offer's witness: `SibG0K σ (p.toG0K o.s) e` for **every** `σ` (the existing `g0k_bridge` fixes one, `IsAlgClosed.lift`) |
+| **G0K-E′ `g0k_e_along`** | at `routeExpr6`'s `.g0k … (.integral w hc hs ic hi)`, `J` preconnected, `e`'s real conditions and the radicand analytic and nonzero on `J`: `G0KEAlong (p.toG0K o.s) e J` |
+| **G0K-R⁺ `g0k_e_real_pos`** | as G0K-E′, plus `0 < o.d`, every `σ`, `J` open: some branch along `J`, `cval (toK e)` real on `J`, `FormB`, **and** a real `F` with `F′ = realValAt · e` on `J` and one `C` with `F = Re v^σ(τ) + Σ (σ cᵢ).re·log‖Gᵢ^σ(τ)‖ + C` on `J \ Z` |
+| **G0K-R⁻ `g0k_e_formRe_neg`** | as G0K-E′, plus `o.d < 0`, every `σ`, `J` open: some branch, real values, `FormB`, and `FormRe J (realValAt · e) …` (jumps `Re(jumpLF)`) |
+
+Notes on the statements:
+- **The checks come from the router's answer.** The headlines take them as the fields of `hr`'s answer
+  (`.integral w hc hs ic hi`), as Sq-RE does (§29.11's condition).
+- **G0K-R⁺ has no `ℓ`.** `Re` of a continuous logarithm is `log|·|`, and real coefficients make the jumps' real parts
+  zero. So the conclusion names no continuous logarithms at all.
+- **Every `σ`.** The two embeddings give two different log forms of the same real function, both proved.
+
+### 31.4 Proof plan (what carries over)
+
+- **The realization along `Y` at a point.**
+  - `exists_paramK_hom`, the G0K bridge's construction, gives a hom `ψ : k(t) → M z` with `ψ t = τ`'s germ, `ψ X = x`,
+    `ψ Y = y` and `ψ(const) = σ`. It is applied with `ev` the germ hom reading constants through `σ`.
+  - `τ` is non-constant because `ψ X = x` (the τ step's τ-T argument over `k`, through `homAtK`).
+  - Then `holds_integral` gives the identity in `M z`, and τ-HK turns it into functions.
+- **G0K-Z:** `comp_hnz'` with `Gᵢ^σ` a nonzero polynomial (`σ` injective).
+- **G0K-E′:**
+  - `branch_exists` generalized to `n`: `Y = c·exp(log(P/P(t₀))/n)`.
+  - §29's one-point sign argument, with `n`-th roots of unity in place of signs. At `t₀` the sibling's germ `y` has
+    `yⁿ = Yⁿ`, so `y/Y` is a constant `ζ` with `ζⁿ = 1`, and `ζ·Y` is a branch.
+  - `punct_eq_of_one` carries it along `J`.
+- **G0K-R⁺:**
+  - `formRe_of_formB` on `FormB`.
+  - With all `σ(cᵢ)` real (`σ(√d)² = d > 0`), `Re` of every element of `jumpLF` is `0`. So `F − Re antiLF` is
+    constant on `J \ Z`.
+  - `Re antiLF = Re V + Σ σ(cᵢ)·log|Uᵢ|` for any continuous logarithms (`Complex.exp ℓ = U` gives `Re ℓ = log|U|`).
+    Some exist, by `contLogLF_exists`.
+
+### 31.5 Controls (rule 9, checklist 12)
+
+| control | why it is a genuine change |
+|---|---|
+| G0K-H without `PowAlong`'s radicand clause | false. `y² = x`, `X = t²`, `Y = t`, `coord = [0, 1]`, `f = t` (source `y`), `ic = ((2/3)t³, [])`, `d = 2`. With the non-branch `Y = 1` on `(0, 1)`, the source is `1` and `V` is constant, so `FormB` would need `F′ = 1` with `F` locally constant. Proved in the test, with the checks pinned |
+| G0K-Z without `checkParamK` | false. `coord = [0]` (`τ ≡ 0`), `X = t`, `f = 1/t`, `ic = (0, [(1, t)])` (`checkIntegral` passes). The term `G^σ(τ) = 0` is identically zero. Proved in the test |
+| G0K-R⁺ without `0 < d` | a different statement. With `d < 0` the coefficients are not real and the one-constant clause fails (arcsin-type jumps). Evidence: the `d < 0` path test's certificate has a coefficient with `Im σ(c) ≠ 0` (a test). A full falsity proof on an instance is not planned |
+| G0K-E′ with pointwise equality | a different statement (§19.3's withdrawn form) |
+| `SibG0K` without its `σ` clause | a different definition (the constants' embedding is unpinned) |
+| G0K-H with `σ` implicit | a binder change |
+| G0K-R⁺ with its checks decoupled from `hr`'s answer | a different statement (as Sq-RE's control) |
+
+### 31.6 Probes (the standing six)
+
+| probe | test |
+|---|---|
+| overlap (the `k = 1` analogue) | `1/√(1−x²)` answered by G0K over `ℚ(√2)` with rational parametrization data (the route producer's, embedded): G0K-H's antiderivative agrees with the §29.5 probe's Sq and `.g0` ones up to a constant on `(−1, 1)` (`antideriv_unique_on`) |
+| radicand zero or a perfect square | `checkParamK` needs `degXK X = n` and `Σ coordᵢ(X)·Yⁱ = t`. With `a = 0` that forces `coord₀(X) = t`, impossible at degree `n = 2`. With `a = x²`, `Y = ±X` and the coordinate cannot separate `t` from `−t`. Nearest forgeries refused (kernel `= false`) |
+| repeated roots | `a = (x−1)²(x+1)` (a nodal cubic, `X = t² − 1`) is accepted (genus 0): FormB on `(−1, 1)`. The radicand hypothesis excludes `x = 1` although a branch `(x−1)√(x+1)` is analytic there: recorded as conservative (known debt 54's companion) |
+| an interval touching a radicand's zero | the `d < 0` path test on the maximal interval `((2−√10)/3, (2+√10)/3)` of `√(−3x²+4x+2)`, both ends radicand zeros (positivity proved by hand) |
+| a zero-length interval | `FormB ∅` and `FormRe ∅` (§29's lemmas); G0K-E′ for `J = ∅` |
+| trivial witness | `ic = (0, [])` for a nonzero `g`, and `w.integral = none`, refused (`#guard`); the mutation `checkIntegral := true` caught by that `#guard` (as §29's `acceptAllChecks`) |
+
+**Path tests:**
+- `d > 0`: `√(3x²+4x−2)` (m:235, `d = 3`) on `(1, ∞)`, giving G0K-R⁺.
+- `d < 0`: `√(−3x²+4x+2)` (m:232, `d = −3`) on its maximal interval, giving G0K-R⁻.
+- In both, `hr` is the recorded dispatch stand-in.
+- The checks `hc`, `hs`, `hi` go in the kernel, as literals, if each file stays at or below 9.5 GB inside the
+  container (§29.13's rule). Otherwise they become a labelled stand-in, reported.
+
+### 31.7 Checklist and failure sites
+
+**Rule 9c.**
+- Problem data: `n`, `a` and `src`, all from `toXY e`.
+- Stored data: `coord` and `f`. They are tied by `checkSrcK` and `checkParamK`.
+- Witnesses: `w` and `ic`.
+- Quantified, not supplied: `σ` (every embedding), `Y`, `J`.
+
+**Degenerate settings:** 31.6.
+
+**Path coverage:** the route's `integral` exit at `routeExpr6`; `refused` claims nothing.
+
+**Non-vacuity:** the path tests, plus a failure-site row "no branch exists".
+
+**Mutation (planned):**
+- `g0kTerms` without `σ` on the coefficient (reading `1`);
+- `g0kTau` with `Y` replaced by `1`;
+- `PowAlong` without the radicand clause;
+- G0K-R⁺'s `log‖·‖` replaced by `‖·‖`.
+
+**Failure sites:**
+
+| failure site | excluded by |
+|---|---|
+| a non-branch `Y` | `g0k_along` (its branch hypothesis) |
+| a log term identically zero near a point | `g0k_hnz` |
+| `τ` locally constant | `g0k_hnz` (through `checkParamK`) |
+| no realization with the chosen embedding | `g0k_bridge_evX` |
+| different roots of unity at different points | `g0k_e_along` |
+| no branch exists (non-vacuity) | `g0k_e_along` |
+| jumps in the real reading for `d > 0` | `g0k_e_real_pos` |
+| the real part taken of a non-real integrand | `g0k_e_formRe_neg` (its real-value clause) |
+
+`python3 scripts/check_failure_sites.py … --section "31.7 Checklist and failure sites" --draft notes/research/analytic-model/adr69/DraftG0K.lean`: `failure-site check passed (8 rows, …)`, exit 0.
+
+### 31.8 Size and stop rule
+
+| piece | lines |
+|---|---|
+| definitions, `branch_exists` for `n` | 80–120 |
+| the realization along `Y` with `σ`, `τ` non-constant | 150–220 |
+| the identity at a point, G0K-Z, G0K-H | 180–260 |
+| G0K-X (every `σ`) | 80–130 |
+| the germ at a point, the roots-of-unity sign argument, G0K-E′ | 120–180 |
+| G0K-R⁺ (the jump-free real form), G0K-R⁻ | 120–200 |
+| tests (controls, probes, two path tests) | 350–500 |
+| statement rows | 90–130 |
+| **total** | **1,170–1,740** |
+
+§27.6's figure for g0k's complex form was 800–1,250 lines with a stop rule of 1,500. This design adds G0K-R⁺'s
+jump-free real form, general `n`, and every `σ`. I propose the stop rule **1,900**.
+
+### 31.9 Questions for sign-off
+
+1. The definitions of 31.2, the statements of 31.3 (in particular G0K-R⁺'s jump-free form), the controls and probes.
+2. The stop rule 1,900.
+3. `PowAlong` for general `n`, rather than restricting to `n = 2` with `HypAlong`.
+
+### 31.10 Sign-off (lead, 2026-12-17, verbatim)
+
+> Signed off: ADR 0069 §31 (cd19f47f): §31.2 definitions (PowAlong with
+> general n), §31.3 statements including the jump-free d > 0 headline,
+> controls and probes, stop rule 1,900.
+>
+> One upgrade: give the d > 0 headline a real false control, not just a
+> "different statement" label. Use the d < 0 path test: show that the
+> real-coefficient, single-constant form fails there (a derivative
+> mismatch at a point or a jump), proved or as a kernel-checked numerical
+> witness.
+>
+> Numbering clash: the optimization session also filed "known debt 53"
+> (log(x)/x^n slowdown, branch gate-scope). Check notes on main for the
+> next free number before filing; whichever merges second renumbers. Put
+> the repeated-root conservativeness under your debt, with the correct
+> number. Build it after the sq gate.
+
+**Upgrade.** The G0K-R⁺-without-`0 < d` control becomes a false control on the `d < 0` path test:
+- the real-coefficient, single-constant form `Re v(τ) + Σ (σ c).re·log|G(τ)| + C` is not an antiderivative there;
+- proved, or as a kernel-checked numerical witness (a derivative mismatch at a point, or a jump).
+
+**Known debt.**
+- On `main` (2026-12-17) the list ends at 52. `origin/gate-scope` also adds a 53.
+- The radicand hypothesis's redundancy (§29.6) is filed as 53 on `adr69-sq`, which is in the gate now. After the
+  gate, I check `main` and renumber mine if `gate-scope` merged first.
+- The repeated-root conservativeness (31.6) goes under the same entry.
+### 31.11 G0K-X amended (lead, 2026-12-17, verbatim)
+
+> Approved: amend G0K-X (g0k_bridge_evX) to require checkSrcK together
+> with checkParamK. Record the amendment and this sign-off verbatim in
+> §31, add the log(x)/√x counterexample (the unamended statement is false)
+> as a permanent test, and update its statement-check row accordingly.
+>
+> The d > 0 false control: do the exact version (derivative mismatch at
+> t₀ = 2/3) if the stage stays under the 1,900 stop rule; otherwise use a
+> kernel-checked numerical witness instead and tell me. Good work on the
+> headlines, especially the jump-free d > 0 form and the general-n sign
+> argument.
+
+**What was false.** The signed G0K-X took only `checkParamK` on the offer's witness. A `.g0` problem's source may
+mention a tower generator: `log(x)/√x` routes as kind `.g0` with the step `log x`. `OrigRealizationK.srcVal` reads
+generators as `0`, so no realization has `e`'s value, while `checkParamK` passes for `y² = x`. The existing
+`g0k_bridge` takes `checkSrcK` for this reason: its steps are empty, so there are no generators.
+
+**The amended statement** (`Risch/Analytic/G0KAlong.lean`):
+- `g0k_bridge_evX hp hk o (w) (hc : checkParamK (p.toG0K o.s) w = true) (hs : checkSrcK (p.toG0K o.s) w = true) σ`.
+- It holds for any witness passing both checks, not only the offer's. The headlines apply it to the router's
+  answer's witness, whose checks are the fields `hc` and `hs` of `.integral w hc hs ic hi`.
+- **Done (§31.12):** the counterexample is the permanent test `ctl_bridge_without_src` (`Test/Adr69G0K.lean`), and
+  the statement-check row is a false control (`scripts/test_adr69b_statements.py`).
+
+### 31.12 Build log (branch `adr69-g0k`, 2026-12-17)
+
+**Built as signed** (§31.2, §31.3), with G0K-X amended (§31.11). `Risch/Analytic/G0KAlong.lean`, imported from
+`Risch.lean` after `SqAlong`. Every declaration is proved, and each depends only on `propext`, `Classical.choice` and
+`Quot.sound`. A comparison of the draft's and the built signatures differs only by section-variable binders (`hnz`,
+`along`) and by the amendment.
+
+| statement | Lean name |
+|---|---|
+| G0K-Z | `g0k_hnz` |
+| G0K-H | `g0k_along` |
+| G0K-X (amended) | `g0k_bridge_evX` |
+| G0K-E′ | `g0k_e_along` (with `g0k_e_along_core`, the roots-of-unity sign argument, and `branch_exists_pow`) |
+| G0K-R⁺ | `g0k_e_real_pos` (`qf_real_of_pos`: every embedding of `ℚ(√d)`, `d > 0`, is real; `jumpLF_re_zero`) |
+| G0K-R⁻ | `g0k_e_formRe_neg` (`formRe_of_formB`) |
+
+**Controls** (§31.5, all proved in Lean):
+
+| control | test | status |
+|---|---|---|
+| G0K-H without `PowAlong`'s radicand clause | `ctl_g0k_along_without_radicand` (`Test/Adr69G0K.lean`; `y² = x`, `Y = 1`, checks by `decide +kernel`) | false, proved |
+| G0K-Z without `checkParamK` | `ctl_g0k_hnz_without_param` (`coord = [0]`, `τ ≡ 0`) | false, proved |
+| G0K-X without `checkSrcK` (the unamended statement) | `ctl_bridge_without_src` (`log(x)/√x`, `toXY` by the kernel) | false, proved (§31.11) |
+| G0K-R⁺ without `0 < d` | `ctl_real_pos_neg` (`Test/Kernel/Adr69G0K.lean`) | **false, proved exactly** (below) |
+| G0K-E′ pointwise; `SibG0K` without `σ`; `σ` implicit; R⁺'s checks decoupled from `hr` | statement-check rows | different statements, definitions or binders |
+
+**The `d > 0` false control, exact** (the lead's condition, §31.11: the stage stays under 1,900 lines). The entry is
+the `d < 0` path test's √(−3x²+4x+2) on its maximal interval `J`, with the corpus certificate. For **every** `σ` and
+every branch `Y`, the conclusion of G0K-R⁺ without `0 < d` is false. The proof is a continuity argument at
+`t₀ = 2/3`, not a derivative mismatch:
+- `σ(√−3)` is purely imaginary, so the one log term's coefficient `(5/9)·σ(√−3)` has zero real part;
+- the one-constant form then makes `Im ℓ₀`, and with it `q = Im U / Re U = tan(Im ℓ₀)`, locally constant on `J \ Z`,
+  where `U = Y + σ(√−3)·(2/3 − x)`;
+- explicitly, `q(x) = Im σ(√−3)·(2/3 − x)/Y(x)`, which is continuous at `2/3` with value 0. A right neighbourhood of
+  `2/3` lies in `J \ Z`, and `q` is constant there, so it equals 0 there. That is false at `2/3 + ε/2`.
+
+The certificate's log argument and the coordinate are read through CompPoly's `toPoly` lemmas. The proof is about 190
+lines. No numerical witness was needed.
+
+**Probes** (§31.6):
+
+| probe | result |
+|---|---|
+| `k = 1` / overlap | `probe_overlap_g0k`, `probe_overlap_agree`, `probe_overlap_nonvac`. G0K over `ℚ(i)` on `1/√(1−x²)` (`x = −2t/(t²+1)`, log part `i·log(t−i) − i·log(t+i)`, checks by the kernel) gives `FormB` on `(−1, 1)`. Its real part differs by a constant from any real antiderivative of `.g0`'s integrand (`probe_k1_g0`, `Test/Kernel/Adr69SqK1.lean`, gives one) |
+| radicand zero / a perfect square | `probe_zero_radicand`, `probe_square_radicand`: `checkParamK … = false` by the kernel |
+| repeated roots | `probe_nodal`: `y² = (x−1)²(x+1)`, `X = t²−1`, `Y = t³−2t`, `FormB` on `(−1, 1)` with every hypothesis discharged. The exclusion of `x = 1` is debt 54's companion |
+| an interval touching a radicand's zero | `path_g0k_neg`: the maximal interval `((2−√10)/3, (2+√10)/3)`, whose ends are both zeros |
+| zero-length interval | `g0kEAlong_empty` |
+| trivial witness | `#guard`s: `integral = none` and the all-zero certificate are refused, and the honest one is accepted. The mutation `checkIntegral := true` is exhibited: the parametrization and source checks alone pass the all-zero certificate, which `checkIntegral` refuses |
+
+**Path tests** (`Test/Kernel/Adr69G0K.lean`; literal offers copied from `Test/Route2G0k01.lean`). In each, the kernel
+checks `toXY`'s kind, `n` and radicand and the offer's three checks (`kernel_pos`, `kernel_neg`). Every hypothesis
+except `hr` is discharged.
+- `path_g0k_pos`: √(3x²+4x−2), `d = 3`, on `(1, ∞)`, G0K-R⁺.
+- `path_g0k_neg`: √(−3x²+4x+2), `d = −3`, on its maximal interval, G0K-R⁻.
+- **Recorded stand-in:** the router's dispatch `hr`, as in A6e-2's and §29's path tests, pinned by the corpus file's
+  `#guard`.
+
+**Measurements** (outside the container, 2026-12-17):
+
+| file | time | peak |
+|---|---|---|
+| `Test/Adr69G0K.lean` | 39.6 s | 6.5 GB |
+| `Test/Kernel/Adr69G0K.lean` | 31.0 s | 7.5 GB (the target is ≤ 9.5 GB inside the container) |
+| `scripts/test_adr69b_statements.py` | 88.6 s | 2 positive and 27 negative controls (8 new), 51 path pins, 3 path controls |
+
+**Mutation** (`python3 scripts/mutate_common.py notes/research/analytic-model/adr69/mutants-g0k.json --root
+~/scratch/wt-g0k --strict-listings`, proofs-on mode; `mut-g0k.out`; exit 0):
+
+| mutant | result |
+|---|---|
+| P1 `g0kTerms` without `σ` on the coefficient (reading 1) | caught (2) |
+| P2 `g0kTau` with `Y` replaced by 1 | caught (1) |
+| P3 `PowAlong` without the radicand clause | caught (22) |
+| P4 G0K-R⁺'s `log‖·‖` replaced by `‖·‖` | caught (1) |
+
+**Trust-base rows** (reported, rows only, no logic change):
+- `scripts/run_tests.py`: `TIMED` 300 s and `RSS_MB` 12,000 MB for `Test/Kernel/Adr69G0K.lean`. Its self-test passes.
+- `scripts/test_adr69b_statements.py`: the eight rows and the path pins above.
+
+**Lemma map:** RISCH-0069-17 (G0K-Z/H/X/E′/R⁺/R⁻).
+
+**Known debt:** 54's "Where" now names G0K's three e-level headlines, which take the same redundant `hP`.
+
+**Size:** 1,684 lines against the stop rule of 1,900.
+
+| file | lines |
+|---|---|
+| `G0KAlong.lean` | 718 |
+| tests | 418 |
+| kernel tests | 390 |
+| statement rows | 121 + 33 |
+| `run_tests.py` | 4 |
+
+The estimate was 1,170–1,740.
+

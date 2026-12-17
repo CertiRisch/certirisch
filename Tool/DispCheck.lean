@@ -76,6 +76,8 @@ partial def evalSrc (v : String) (s : Src) (x : Float) : Option Float := do
       | "inv" => if y == 0 then none else some (1 / y)
       | "sinh" => some (Float.sinh y) | "cosh" => some (Float.cosh y) | "tanh" => some (Float.tanh y)
       | _ => none
+    -- `⌊…⌋` prints as `floor(…)`, which the input parser does not apply (a `call`): evaluated here only
+    | .call "floor" a => return Float.floor (← evalSrc v a x)
     | .call _ _ => none
   if r.isNaN || r.isInf then none else some r
 
@@ -96,5 +98,23 @@ def check (disp : String) (integrand : Src) (v : String) : Bool :=
           good := good + 1
       | _, _, _ => pure ()
     return good ≥ 3
+
+/-- **U4c: the jump check.** The points `x₀ = (2k + 1)π/q` (`|k| ≤ 3`), where `tan(qx/2)` is undefined, at which the
+integrand is finite (so continuous there) but the printed formula's one-sided values differ: there the formula is not
+an antiderivative across `x₀`. A formula undefined at `x₀` itself with equal one-sided limits does not jump. -/
+def jumps (disp : String) (integrand : Src) (v : String) (q : ℚ) : List Int :=
+  match parse (prep disp) with
+  | .error _ => []
+  | .ok F =>
+    let qf := Float.ofInt q.num / Float.ofNat q.den
+    (List.range 7).filterMap fun i =>
+      let k : Int := (i : Int) - 3
+      let x0 := Float.ofInt (2 * k + 1) * 3.141592653589793 / qf
+      let e := 1e-7 * (1 + Float.abs x0)
+      match evalSrc v integrand (x0 - e), evalSrc v integrand (x0 + e), evalSrc v F (x0 - e), evalSrc v F (x0 + e) with
+      | some fl, some fr, some a, some b =>
+        if Float.abs fl < 1e4 && Float.abs fr < 1e4 && Float.abs (a - b) > 1e-4 * (1 + Float.abs a) then some k else none
+      | _, _, _, _ => none
+
 
 end Risch.Tool.DispCheck
