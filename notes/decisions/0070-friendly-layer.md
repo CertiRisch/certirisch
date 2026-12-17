@@ -1255,6 +1255,12 @@ Found on U4b's outputs (the benchmark's trig cases):
   accepts but which jumps, is not shown; near-miss controls: `tan x + x`, `tan x − 2x`, `log|sec x − tan x|`,
   `−log|sec x + tan x|`, `sec(2x)`'s with `sec x`'s formula).
 
+**Checks, 2026-12-17** (`adr70-u4c` 55c452fe + docs):
+- textbook benchmark: 66 answered, all re-verified, 65 in textbook shape (64 before: tan²x);
+- CLI corpus check: 320 inputs; verdicts 168 integral, 50 notElementary, 2 timeout, 100 notAnswered (as U4b's); 161 ok
+  and 7 skipped on re-verification; 0 failures; controls all caught. Per input (309 ids), no verdict changed against
+  U4b's run, so no integral↔notElementary flip.
+
 **Changed expectations** (rule 14; no verdict changes):
 - `tan(x)^2`: `−2·tan(x/2)/(tan(x/2)² − 1) − 2·arctan(tan(x/2))` → `tan(x) − x`;
 - `sec(x)`: `log|tan(x/2) + 1| − log|tan(x/2) − 1|` → `log|sec(x) + tan(x)|`.
