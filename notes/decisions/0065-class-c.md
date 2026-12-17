@@ -7219,3 +7219,9 @@ true`, and `x₀ : K`, with nothing on `x₀`.
   existence. So E2 is unchanged.
 
 **Re-frozen.** `Probes.lean` with probe 8: sha256 `672c73f6…`, 8/8 pass. `Draft.lean` is unchanged (`a64cde01…`).
+
+### 25.9 C6-7de draft signed off (the lead, 2026-12-17)
+
+> Signed off: C6-7de draft a64cde01… (T1, E1–E4, E5′, E2 unchanged) and probes 672c73f6… (8 probes, including probe 8
+> on the monic boundary). Thanks for checking E2 against the definitions; right answer. Build C6-7de under the
+> 4,100-line stop rule.
