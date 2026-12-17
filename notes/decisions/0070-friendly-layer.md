@@ -1138,6 +1138,41 @@ formula and a wrong-formula control:
   - elementary, so no note: `x*exp(x^2)`.
 - Changed expectation: `docs/tutorial.md`'s `exp(x^2)` output gains the erfi line.
 
+**Built (2026-12-17): back in sin and cos** (`Tool/TrigSinCos.lean`, untrusted). For a trig answer with no root
+sums, H(t) = R(t) + Σ aᵢ·log|uᵢ(t)| with t = tan y and y = qx/2.
+- **Logs.** Each polynomial is homogenized in (sin y, cos y). An even-degree piece becomes a trig polynomial in
+  qx (`TrigBack.back`); an odd-degree one is squared and halved.
+- **The log|cos y| and log|tan y| terms** become ½·log(1 ± cos qx), or log|sin qx| when they pair up. A lone
+  log|tan y| stays.
+- **The arguments** are scaled to coprime integer coefficients, and the |…| is dropped when the argument is
+  always positive.
+- **The rational part** is multiplied, top and bottom, by the conjugate D_h(−s, c). The denominators A·cos qx and
+  k·(1 ± cos 2qx) then split into tan, sec, tan², cot, csc, cot² and tan·sec / cot·csc terms; any other
+  denominator gives a quotient.
+- **When it is shown.** Only if the result is no longer than the tan form and `DispCheck` accepts it; otherwise
+  the tan form stays.
+  - On interval answers the status is unchanged: existence proved, formula checked numerically.
+  - On whole-line answers it applies only with no ⌊…⌋ term. The proved tan form moves to the new
+    `provedForm` field: "proved form" under `--details`, `checked_form` in JSON. The proof line becomes
+    `Explain.provedCompact` ("Proved in Lean in the form shown by --details; this display rewrites it
+    algebraically.").
+- **Results:**
+  - the lead's targets: tan x → −log|cos x|, sec² x → tan x, 1/sin x → log|tan(x/2)| (unchanged),
+    1/(1 + sin x) → tan x − sec x;
+  - also: cot x → log|sin x|, csc² x → −cot x, cos x/sin² x → −csc x, sin x/cos² x → sec x,
+    sin x/cos³ x → ½·tan² x;
+  - whole line: sin x/(1 + cos x) → −log(1 + cos x), cos x/(2 + sin x) → log(2 + sin x);
+  - unchanged: 1/(1 + cos x) stays tan(x/2) (the length rule), and 1/(2 + cos x) (arctan and ⌊…⌋).
+- **Changed expectations (rule 14; display only, no verdict changes):**
+  - `tan(x)`'s display and JSON text: old "log(tan(x/2)^2 + 1) - log|tan(x/2)^2 - 1|", new "−log|cos(x)|".
+  - The interval holds line names tan(x/2) only when the display contains it. tan x's line is now "Holds on each
+    interval where the integrand and the formula are defined (C may differ on each)."; 1/sin x keeps the
+    tan(x/2) clause.
+  - `docs/tutorial.md`'s tan x example.
+- **Tests.** `Test/Adr70U4b.lean` pins the targets and the whole-line provenance. Its controls are near-miss
+  rewrites that DispCheck must reject: the wrong sign of sec, cot for −cot, a half-angle slip, log|sin| for tan,
+  a wrong coefficient, and tan² without the ½.
+
 ## 15. Amendment 7: inverse trigonometric functions and `abs` as input, stage U11 (the lead, 2026-12-15)
 
 **A later stage, U11** (after the release unless the lead moves it). The parser reads `arctan`, `arcsin` and

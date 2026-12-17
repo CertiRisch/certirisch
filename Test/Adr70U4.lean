@@ -47,15 +47,18 @@ def r (s : String) : Outcome := run s
 -- real singularities: old answer (a8dc1416) notAnswered, "whole real line"; now the interval form (the lead,
 -- 2026-12-16; ADR 0070 §14.3)
 #guard (r "tan(x)").verdict == "integral"
-#guard (r "tan(x)").display == some "log(tan(x/2)^2 + 1) - log|tan(x/2)^2 - 1|"
+-- U4b (2026-12-17): back in sin and cos; the U4 display was "log(tan(x/2)^2 + 1) - log|tan(x/2)^2 - 1|"
+#guard (r "tan(x)").display == some "−log|cos(x)|"
 #guard !(r "tan(x)").checked
 #guard (r "tan(x)").main.map (·.thm) == some "Risch.Analytic.A6d.trig_cross_of_hyps"
-#guard (r "tan(x)").holds.startsWith "Holds on each interval where tan(x/2)"
+-- U4b: tan(x/2) left the display, so the holds line no longer names it; 1/sin(x) keeps log|tan(x/2)| and the clause
+#guard (r "tan(x)").holds == "Holds on each interval where the integrand and the formula are defined (C may differ on each)."
+#guard (r "1/sin(x)").holds.startsWith "Holds on each interval where tan(x/2)"
 #guard (r "tan(x)").notes.contains Explain.existsChecked
 #guard !(((r "tan(x)").toText).contains "Proved in Lean")
 #guard ((r "tan(x)").toText).contains "checked numerically"
 -- JSON: a trig answer has its antiderivative (found by textbook_benchmark.py, 2026-12-16: the key was missing)
-#guard ((r "tan(x)").toJson.getObjValD "antiderivative").getObjValD "text" == Lean.Json.str "log(tan(x/2)^2 + 1) - log|tan(x/2)^2 - 1|"
+#guard ((r "tan(x)").toJson.getObjValD "antiderivative").getObjValD "text" == Lean.Json.str "−log|cos(x)|"
 #guard ((r "tan(x)").toJson.getObjValD "antiderivative").getObjValD "rechecked" == Lean.Json.bool false
 #guard ((r "1/(2+cos(x))").toJson.getObjValD "antiderivative").getObjValD "rechecked" == Lean.Json.bool true
 -- --format=ascii: an input-syntax form when there is one, read back to the same integrand class; none with |…|,

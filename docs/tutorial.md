@@ -113,10 +113,9 @@ tan(x)
 ```output
 Read as:  tan(x)
 
-∫ tan(x) dx = log(tan(x/2)² + 1) − log|tan(x/2)² − 1| + C
+∫ tan(x) dx = −log|cos(x)| + C
 
-  Holds on each interval where tan(x/2), the integrand and the formula are defined (C may differ on
-  each).
+  Holds on each interval where the integrand and the formula are defined (C may differ on each).
   The |…| keeps each logarithm real where its argument is negative.
   An antiderivative is proved to exist on each interval; this formula is checked numerically.
 ```

@@ -54,4 +54,62 @@ def named (s name : String) : Bool := note s == some (Explain.special name)
 #guard Special.name? (.mul (.exp (.zpow .x 2)) (.inv .x)) == none
 #guard Special.name? (.inv (.log (.add .x (.rat 1)))) == none
 
+/-! ## Back in sin and cos (the lead, 2026-12-16): interval and whole-line answers, each checked by DispCheck -/
+
+def disp (s : String) : Option String := (r s).display
+
+-- the lead's targets
+#guard disp "tan(x)" == some "−log|cos(x)|"
+#guard disp "sec(x)^2" == some "tan(x)"
+#guard disp "1/sin(x)" == some "log|tan(x/2)|"
+#guard disp "1/(1+sin(x))" == some "tan(x) − sec(x)"
+-- more of the same shapes
+#guard disp "cot(x)" == some "log|sin(x)|"
+#guard disp "csc(x)^2" == some "−cot(x)"
+#guard disp "cos(x)/sin(x)^2" == some "−csc(x)"
+#guard disp "sin(x)/cos(x)^2" == some "sec(x)"
+#guard disp "1/(1-sin(x))" == some "tan(x) + sec(x)"
+#guard disp "sin(x)/cos(x)^3" == some "(1/2)·tan(x)²"
+#guard disp "tan(2*x)" == some "−(1/2)·log|cos(2x)|"
+#guard disp "tan(x/3)" == some "−3·log|cos(x/3)|"
+-- every one is still an interval answer: existence proved, the printed formula checked numerically
+#guard ["tan(x)", "sec(x)^2", "1/(1+sin(x))", "cot(x)", "csc(x)^2"].all fun s =>
+  (r s).verdict == "integral" && !(r s).checked && (r s).notes.contains Explain.existsChecked &&
+    !((r s).toText.contains "Proved in Lean")
+-- whole line: the proved tan form under --details and in JSON, and the "rewrites it algebraically" proof line
+#guard disp "sin(x)/(1+cos(x))" == some "−log(1 + cos(x))"
+#guard (r "sin(x)/(1+cos(x))").provedForm == some "log(tan(x/2)^2 + 1)"
+#guard (r "sin(x)/(1+cos(x))").notes.contains Explain.provedCompact
+#guard !((r "sin(x)/(1+cos(x))").notes.contains Explain.provedShort)
+#guard ((r "sin(x)/(1+cos(x))").toJson.getObjValD "antiderivative").getObjValD "checked_form" ==
+  Lean.Json.str "log(tan(x/2)^2 + 1)"
+#guard ((r "sin(x)/(1+cos(x))").toDetails).contains "proved form"
+#guard disp "cos(x)/(2+sin(x))" == some "log(2 + sin(x))"
+-- not rewritten when the sin/cos form is longer: tan(x/2) stays, proved as printed
+#guard disp "1/(1+cos(x))" == some "tan(x/2)"
+#guard (r "1/(1+cos(x))").provedForm == none && (r "1/(1+cos(x))").notes.contains Explain.provedShort
+-- not rewritten with a ⌊…⌋ term or arctan (root sums): unchanged from U4
+#guard disp "1/(2+cos(x))" ==
+  some "(2/sqrt(3))*arctan(tan(x/2)/sqrt(3)) + (2π/sqrt(3))·⌊(x + π)/(2π)⌋"
+#guard (r "1/(2+cos(x))").provedForm == none
+
+/-! ## Negative controls: a wrong rewrite would be refused by the check that guards it (rule 9) -/
+
+def dc (d f : String) : Bool := match parse f with
+  | .ok src => DispCheck.check d src "x"
+  | .error _ => false
+
+-- the honest rewrites pass
+#guard dc "tan(x) − sec(x)" "1/(1+sin(x))"
+#guard dc "−csc(x)" "cos(x)/sin(x)^2"
+#guard dc "(1/2)·tan(x)²" "sin(x)/cos(x)^3"
+-- near misses fail: the wrong sign of sec, tan + sec for 1/(1+sin), cot for −cot, a half-angle slip, log|sin| for cot's
+-- −log|cos| (tan), 2+sin with the wrong coefficient
+#guard !dc "tan(x) + sec(x)" "1/(1+sin(x))"
+#guard !dc "cot(x)" "csc(x)^2"
+#guard !dc "−csc(x/2)" "cos(x)/sin(x)^2"
+#guard !dc "log|sin(x)|" "tan(x)"
+#guard !dc "log(1 + 2·sin(x))" "cos(x)/(2+sin(x))"
+#guard !dc "tan(x)²" "sin(x)/cos(x)^3"
+
 end Risch.Tool.TestU4b
