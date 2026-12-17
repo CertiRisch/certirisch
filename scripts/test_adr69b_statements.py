@@ -16,6 +16,11 @@ Stage sq (§29, signed off §29.11) adds pins of D-SA … D-SX (`compV`, `compT`
 statements and of the five Hyp-Re corollaries (signed by shape), 8 controls (among them Sq-RE with the router's answer
 decoupled from its checks, §29.11's condition), and path pins on `Test/Adr69Sq.lean` and `Test/Kernel/Adr69Sq*.lean`.
 
+Stage g0k (§31, signed off §31.10; G0K-X amended with `checkSrcK`, §31.11) adds pins of D-GA … D-GE, copies of its six
+signed statements, 8 controls (four false statements, each proved false in the tests: G0K-H without the radicand
+clause, G0K-Z without `checkParamK`, G0K-X without `checkSrcK`, G0K-R⁺ without `0 < d`), and path pins on
+`Test/Adr69G0K.lean` and `Test/Kernel/Adr69G0K.lean`.
+
 **The path-test statement check.** `path_check` asserts that each pinned statement and `#guard` occurs verbatim,
 exactly once, in its file. Its negative controls: `rootFn_rsC5`'s value changed and `probe_reduced_den_false` renamed
 (`Test/Adr69Tau.lean`), and the sq kernel file's `#guard` dropped, must each fail it.
@@ -82,6 +87,26 @@ PERTURB = [
      '(hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.base (.sq p hp s (.integral c hc))))))',
      '(r : SqResult (p.toSq s)) (hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.base (.sq p hp s r)))))',
      'a different statement'),
+    # ADR 0069 §31 (g0k, signed off §31.10; G0K-X amended §31.11)
+    ("G0K-H without PowAlong's radicand clause (false: ctl_g0k_along_without_radicand, y² = x, Y = 1)", 'g0k_along',
+     '(hY : PowAlong inp.n inp.a J Y)', '(hY : ∀ t ∈ J, AnalyticAt ℂ Y t)', 'a false statement'),
+    ('G0K-Z without checkParamK (false: ctl_g0k_hnz_without_param, coord = [0], τ ≡ 0)', 'g0k_hnz',
+     '(hc : checkParamK inp w = true) ', '', 'a false statement'),
+    ('G0K-X without checkSrcK (false: ctl_bridge_without_src, log(x)/√x; the unamended statement, §31.11)', 'g0k_bridge_evX',
+     ' (hs : checkSrcK (p.toG0K o.s) w = true)', '', 'a false statement'),
+    ('G0K-R⁺ without 0 < d (false: ctl_real_pos_neg, √(−3x²+4x+2), d = −3, at t₀ = 2/3)', 'g0k_e_real_pos',
+     '(hd : 0 < o.d) ', '', 'a false statement'),
+    ("G0KEAlong pin with pointwise equality (§19.3's withdrawn form)", None,
+     'g0kSrcFn inp Y =ᶠ[𝓝[≠] (t : ℂ)] cval (toK e) ∧ cval (toK e) t = (realValAt t e : ℂ)) := rfl',
+     'g0kSrcFn inp Y t = cval (toK e) t ∧ cval (toK e) t = (realValAt t e : ℂ)) := rfl', 'a different statement'),
+    ('SibG0K pin without its σ clause (the constants unpinned)', None,
+     '((R.srcVal inp.src.f : K) : L) = e.eval S X ∧ ∀ c : k, ((R.ρ (LvlK.const c) : K) : L) = algebraMap ℂ L (σ c)) :=',
+     '((R.srcVal inp.src.f : K) : L) = e.eval S X) :=', 'a different definition'),
+    ('G0K-H with σ implicit', 'g0k_along', '(σ : k →+* ℂ) {J : Set ℝ}', '{σ : k →+* ℂ} {J : Set ℝ}', 'a binder change'),
+    ("G0K-R⁺ with the router's answer decoupled from the checks (as Sq-RE's control)", 'g0k_e_real_pos',
+     '(hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.base (.g0k p hp hk o (.integral w hc hs ic hi))))))',
+     '(r : G0KResult (p.toG0K o.s)) (hr : routeExpr6 pr pr2 prF prG e = .base (.base (.base (.base (.g0k p hp hk o r)))))',
+     'a different statement'),
 ]
 HONEST = [('unchanged', None, None),
           ('whitespace only', 'theorem lvlFn_comp_mero :', 'theorem  lvlFn_comp_mero :')]
@@ -113,6 +138,14 @@ PATHS += [('Test/Kernel/Adr69Sq.lean', s) for s in ['theorem kernel_P : (toXYk e
 PATHS += [('Test/Kernel/Adr69SqK1.lean', s) for s in ['theorem probe_k1_sq : FormB (Set.Ioo (-1) 1) (sqSrcFn inp1 Y1) (sqV inp1 c1 Y1) (sqTerms inp1 c1 Y1) :=',
     'theorem probe_k1_agree (F : ℝ → ℂ)', 'theorem probe_k1_g0 (pr2 : Producers2)', '#guard isG0Integral (routeExpr pr e1)',
     '#guard isIntegralR (rischSq (fun _ => some c1) inp1)']]
+PATHS += [('Test/Adr69G0K.lean', s) for s in ['theorem ctl_g0k_along_without_radicand :',
+    'theorem ctl_g0k_hnz_without_param :', 'theorem ctl_bridge_without_src :',
+    'theorem probe_zero_radicand :', 'theorem probe_square_radicand :', 'theorem probe_nodal :',
+    'theorem probe_overlap_g0k :', 'theorem probe_overlap_agree (F : ℝ → ℂ)', 'theorem g0kEAlong_empty',
+    '#guard !isRefusedK (rischG0K (fun _ => some wY) inpY)']]
+PATHS += [('Test/Kernel/Adr69G0K.lean', s) for s in ['theorem kernel_pos :', 'theorem kernel_neg :',
+    'theorem path_g0k_pos (prF : ProducerF)', 'theorem path_g0k_neg (prF : ProducerF)',
+    'theorem ctl_real_pos_neg (p : XYProblem) (hp : toXY e = some p) (σ : QF (-3) →+* ℂ) :']]
 PATHS += [('Test/Kernel/Adr69SqLog.lean', s) for s in ['theorem sq_along_log : FormB (Set.Ioi 0) (sqSrcFn sqIn Yb) (sqV sqIn sqC Yb) (sqTerms sqIn sqC Yb) :=']]
 FILES = sorted({f for f, _ in PATHS})
 
