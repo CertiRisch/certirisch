@@ -4695,3 +4695,27 @@ jump-free real form, general `n`, and every `σ`. I propose the stop rule **1,90
 - The radicand hypothesis's redundancy (§29.6) is filed as 53 on `adr69-sq`, which is in the gate now. After the
   gate, I check `main` and renumber mine if `gate-scope` merged first.
 - The repeated-root conservativeness (31.6) goes under the same entry.
+### 31.11 G0K-X amended (lead, 2026-12-17, verbatim)
+
+> Approved: amend G0K-X (g0k_bridge_evX) to require checkSrcK together
+> with checkParamK. Record the amendment and this sign-off verbatim in
+> §31, add the log(x)/√x counterexample (the unamended statement is false)
+> as a permanent test, and update its statement-check row accordingly.
+>
+> The d > 0 false control: do the exact version (derivative mismatch at
+> t₀ = 2/3) if the stage stays under the 1,900 stop rule; otherwise use a
+> kernel-checked numerical witness instead and tell me. Good work on the
+> headlines, especially the jump-free d > 0 form and the general-n sign
+> argument.
+
+**What was false.** The signed G0K-X took only `checkParamK` on the offer's witness. A `.g0` problem's source may
+mention a tower generator: `log(x)/√x` routes as kind `.g0` with the step `log x`. `OrigRealizationK.srcVal` reads
+generators as `0`, so no realization has `e`'s value, while `checkParamK` passes for `y² = x`. The existing
+`g0k_bridge` takes `checkSrcK` for this reason: its steps are empty, so there are no generators.
+
+**The amended statement** (`Risch/Analytic/G0KAlong.lean`):
+- `g0k_bridge_evX hp hk o (w) (hc : checkParamK (p.toG0K o.s) w = true) (hs : checkSrcK (p.toG0K o.s) w = true) σ`.
+- It holds for any witness passing both checks, not only the offer's. The headlines apply it to the router's
+  answer's witness, whose checks are the fields `hc` and `hs` of `.integral w hc hs ic hi`.
+- **Still to come:** the counterexample as a permanent test, and the statement-check row.
+
