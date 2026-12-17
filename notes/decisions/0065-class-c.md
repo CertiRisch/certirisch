@@ -6192,8 +6192,10 @@ and CLAUDE.md rule 13), which is in the same gate per the lead's instruction. No
 
 **Departure (internal, unpinned).** S1's `AllInt` is stated through the generic integrality predicates
 (`IC ∧ IB ∧ IMC ∧ IB ∧ IMC` at `ofPrime R hR`), not as "every reduction is `some`".
-- The two say the same thing.
-- The predicate form is what S2 produces from coefficient lists, and it avoids unpacking 23 certificate fields.
+- The two say the same thing. At the lead's request this is now proved: `allInt_iff` (`Risch/GC/C6/AllInt.lean`)
+  states that `AllInt R hR C B mc Bi mci` holds iff every reduction `redCK`, `redBK`, `redMCK` is `some` (§22.2's
+  draft text). So the departure changes the form, not the meaning.
+- The predicate form is what S2 produces from coefficient lists.
 
 **Checks as run** (Lean runs under `heavy_run.sh --light scripts/capped.sh 16384`, with time limits):
 
