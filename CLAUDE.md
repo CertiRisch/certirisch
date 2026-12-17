@@ -439,10 +439,14 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
 13. **One session per checkout.** Several sessions work on this machine at
     once, and a branch switch in a shared checkout silently redirects
     another session's commits (2026-11-05). So:
-    - branch work happens in a worktree under `~/scratch`
-      (`git worktree add ~/scratch/wt-<topic> -b <branch> origin/main`);
-      symlink `.lake/packages` from the shared checkout to avoid a
-      Mathlib rebuild;
+    - branch work happens in a worktree under `~/scratch`, created with
+      **`scripts/new_worktree.sh ~/scratch/wt-<topic> <branch> [base]`**
+      (`--detach` instead of a branch for reviews and merges), which links
+      `.lake/packages` to the shared checkout's and checks the pins. Never
+      run a Lake command in a worktree without that link: on 2026-12-16 a
+      worktree made by hand with `git worktree add` alone began a full
+      Mathlib clone on its first `lake env lean` (lead). Self-test:
+      `scripts/test_new_worktree.sh`;
     - a new worktree should start from a copy of an up-to-date
       `.lake/build` from another worktree at the same (or a nearby)
       base, then rebuild; only changed files and their dependents
