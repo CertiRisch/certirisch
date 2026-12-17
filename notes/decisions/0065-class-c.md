@@ -6696,3 +6696,197 @@ extended). The 17 generic modules are imported, not copied.
   - The non-membership half needs the reduction machinery (`Place.val` under reduction, c-2), so it goes in c-3
     with P3, estimated at 150–300 lines.
 - Both halves become permanent tests in `Test/`.
+
+### 24.8 Checkpoint c-1 built (2026-12-17): factor 0.91
+
+**Branch** `adr65-c67c`, commits `680ef2e4` and `628ba9ac`. The modules are in `Risch/GC/C6/C5c/`, namespace
+`Risch.GC.C5c.OverK`.
+
+**Two corrections to §24.5's plan.**
+- **The checkpoints follow C5c's import order.** The import graph is not the grouping §24.5 assumed: `RedLat` imports
+  `RedA`, which imports `RedS10`. The checkpoints are now prefixes of the import order:
+
+  | checkpoint | ℚ modules | ℚ lines |
+  |---|---|---|
+  | c-1 | `ZqPID`, `Defs`, `LeftInv`, `RedInst`, `RedBasic`, `RedIntegral`, `RedLattice`, `RedIneq`, `RedInf`, `RedCompat`, `RedRank` | 2,174 |
+  | c-2 | `RedS5`, `RedS5c`, `RedS5d`, `RedS5thm`, `RedS6`, `RedS7`, `RedS8`, `RedS10`, `RedA`, `RedLat`, `RedHomK` | 2,055 |
+  | c-3 | `RedS9a`–`RedS9c`, `RedL5`, `RedL7`, `RedTors`, `RedL4C`–`RedL4C3`, `Torsion`; then P3 and the non-membership half of the §24.7 test | 1,906 |
+
+- **The headline does not need `NonWeier*`, `Branch*`, `Consts` or `Genus0` (1,175 lines).** These are C5c-5's L8 (the
+  Wronskian lemma). `Torsion` does not import them, and they are imported only by `Test/Adr65C5c5` and
+  `Test/Adr65CG`. So the port base for `torsion_iff_red_C_K` is **6,135 lines**, not 7,310. Whether C6-7e (base
+  points) needs L8 over `K` is C6-7e's question.
+
+**c-1 as built: 1,979 lines against 2,174, a factor of 0.91.**
+
+| module | lines | notes |
+|---|---|---|
+| `SDVR` | 175 | **new** (replaces `ZqPID`, 62 lines): `S = σ⁻¹ℤ_p` is a DVR (`ofHasUnitMulPowIrreducibleFactorization`, uniformizer `p`); `IsFractionRing S K`; `σS` onto, with kernel `p·S`; `ringHom_ZS_eq` (every ring map out of `S` into characteristic `p` factors through `σS`, shown by `x = n + p·y` without the DVR) |
+| `Defs` | 86 | the signed definitions, **text-identical** to the frozen draft (`6a62c70c…`), checked |
+| `LeftInv`, `RedInst`, `RedBasic`, `RedIntegral` | 366 | the generic sections stay in C5c's files; `RedIntegral` is written over any `RedData`, plus `redCK R = redCG (RedData.ofPrime R hR)` |
+| `RedLattice` | 455 | `redK R := resKbar R`, which depends on `R` only, so `LamK`'s 170 call sites are unchanged; `resKbar_eq` gives the `rPoly` form; the `Div` section is new (`p`-divisibility through `σS`, `pᵏ·r ∈ S` through the valuation) |
+| `RedIneq`, `RedInf` | 697 | **`exists_unit_content`** replaces ℤ's content/primitive part: scale by `p^(−v)` at the coefficient of largest `‖σ ·‖`. `redIdeal_ne_bot` and `exists_primitive_mem` use it, so no Gauss lemma over `S` is needed |
+| `RedCompat`, `RedRank` | 200 | S3 (`exists_indep_reduction`) rewritten to clear denominators by `pᴺ` and lift residues through `σS` |
+
+**The §24.7 adversarial test, membership half** (`Test/Adr65C67c.lean`).
+- **The setting.** `K₂ = ℚ(√2)`, `Cc: y² = x² + 2`, any degree-one prime `R` with `R.Realizes σ`, and any finite place
+  `v` over `x = √2`.
+- **What it proves.**
+  - The vector `(x − √2, 0)` is `IntK`. That `√2` is `R`-integral is proved, not computed: `‖σ √2‖² = ‖2‖ ≤ 1`.
+  - The vector vanishes at `v`, and its reduction is `x − ξ` with `ξ = R.res √2` (`adv_mem`).
+  - So `x − ξ ∈ redIdealK` (`adv_mem_ideal`).
+- **Negative control.** `~/scratch/adr65/c67c/negctl/NegCtl.lean` restates C5c-D4's `ℤ[x]`-lattice over `K₂` and
+  applies it to the test's vector. It fails to elaborate: "argument `cAdv` has type `Fin Cc.n → K₂[X]` but is
+  expected to have type `Fin Cc.n → ℤ[X]`".
+
+**Checks.**
+- All 11 modules build.
+- No `sorry`.
+- `check_imports` passes.
+- `#print axioms` gives only `propext`, `Classical.choice` and `Quot.sound` for `isDiscreteValuationRing_ZS`,
+  `ringHom_ZS_eq`, `exists_indep_reduction`, `redIdeal_ne_bot`, `redIdealInf_ne_bot`, `div_le_redDiv_aff` and
+  `div_le_redDiv_inf`.
+
+**Tooling.** `~/scratch/adr65/c67c/portC.py`, `patchesC.py` and `checkmarks.py`.
+
+**The lead on c-1 (2026-12-17):**
+
+> The c-1 negative control is a type error, which guards against regression but doesn't show the mathematical
+> difference. The non-membership half at c-3 is the real demonstration: make sure it exhibits a concrete vector whose
+> reductions differ between the ℤ[x]-lattice (norm) reading and redIdealK (place) reading. Excellent c-1: factor 0.91.
+
+**Requirement for c-3.** The non-membership test must exhibit a concrete vector whose two readings differ:
+- the ℤ[x]-lattice (norm) reading, where the vector vanishes at both `P` and `P′`;
+- `redIdealK` (place), where it vanishes at `P` only.
+
+`x − ξ` is the planned witness: it is in `redIdealK` at `P` (c-1), and it is not in the ℤ[x]-lattice's ideal, which
+lies inside the ideal of `P′`'s reduction over `x = −ξ`.
+
+### 24.9 Checkpoint c-2 built (2026-12-17): factor 1.00
+
+- **Commit:** `9cdc220c`.
+- **Modules:** `RedS5`, `RedS5c`, `RedS5d`, `RedS5thm`, `RedS6`, `RedS7`, `RedS8`, `RedS10`, `RedA`, `RedLat` and `RedHomK`.
+- **Factor: 2,057 lines against 2,055.** `SDVR` grew by 8 lines (`res_zero`, `res_one`).
+- **Cumulative after c-2: 4,044 lines against 4,229, a factor of 0.96.**
+
+**Departures.**
+- The `S[x]`-lattice removes C5c's integer-scaling steps (`exists_int_scale`: clear denominators by an integer `M`
+  prime to `p`, then cancel `M`'s unit reduction):
+  - in `RedS5c`, `RedS5d` and `RedA`, the `IntK` vector `u` itself is the lattice element;
+  - the "unit constant" witnesses become `c = 1`.
+- `exists_witness` (`RedS5thm`) takes c-1's `exists_primitive_mem` directly.
+- `inv_q_not_mem` (`RedS8`) is `‖σ p⁻¹‖ = p > 1`.
+- `ringHom_Zq_eq` (`RedHomK`) is c-1's `ringHom_ZS_eq`.
+
+**Checks.**
+- All 11 modules build.
+- No `sorry`.
+- `check_imports` passes.
+- `#print axioms` gives only `propext`, `Classical.choice` and `Quot.sound` for `deg_redPlace_le`, `ell_le_of_red`,
+  `red_mem_LSpace`, `deg_redPlace_eq`, `redPlace_rational`, `red_mem_wA`, `redDiv_rel` and `ringHom_Zq_eq`.
+
+**Tooling.**
+- `portC.py` now classifies each declaration by `#check` (`sigs.py`): whether it takes `hR`, explicitly or
+  implicitly. It adjusts call sites from that.
+- It inserts `include hR in` where a proof uses `hR` but the statement does not.
+- The script changed during the build, so re-porting an early module does not reproduce it byte for byte. The
+  committed `.lean` files are authoritative, and each was compiled as committed.
+
+### 24.10 Checkpoint c-3 built (2026-12-17): `torsion_iff_red_C_K` and P3 proved; factor 1.00
+
+**Commits:** `d53648d5` (c-3 modules and the headline), then the P3 and test commit.
+
+**c-3: 1,905 lines against 1,906, a factor of 1.00.** The modules are `RedS9a`–`RedS9c`, `RedL5`, `RedL7`, `RedTors`,
+`RedL4C`–`RedL4C3` and `Torsion`.
+
+**C6-7c in total: 6,232 library lines in 33 modules, a factor of 1.02 on the 6,135-line port base.** This includes the
+new `SDVR` (183 lines) and the P3 bridge `OfQ` (283 lines). It is below §24.5's 7,300–8,500, because the L8 modules are
+not needed (§24.8), and far below the stop rule of 11,700.
+
+**The headline.**
+- `Risch.GC.C5c.OverK.torsion_iff_red_C_K` is proved.
+- Its type is the signed draft's: `example : type_of% @torsion_iff_red_C_K_draft = type_of% @torsion_iff_red_C_K :=
+  rfl` passes, with the frozen draft's statement (`6a62c70c…`) compiled beside the library.
+- It uses C6-7b's `ckPrime_K`.
+
+**Departures in c-3 (the lying-over chain).**
+- **Gauss's lemma over `S`, by reduction (`gauss_IntP`).** C5c used `ℤ`'s `IsPrimitive` and
+  `dvd_of_fraction_map_dvd_fraction_map`. Over `S` it is shown directly:
+  - if `f` is `R`-integral with nonzero reduction, `g = f·h` is `R`-integral and `h` is not;
+  - then scaling by `p^(−v)` (`v` the valuation of `h`'s largest coefficient) makes both sides integral;
+  - the left side then reduces to 0 and the right side to a product of nonzero polynomials over `K̄`.
+
+  No GCD structure on `S` is needed.
+- **"Primitive" is `IntP ∧ redK ≠ 0` throughout.** This holds for `exists_prim_gen` (c-1's `exists_unit_content`),
+  `under_le_qX`, `isUnit_lc_of_X_mem` (now concluding `R.res lc ≠ 0`) and `lc_unit_of_affine`.
+- **`RedS9c`'s monic generator** is `lc(f)⁻¹·f`, with `f` lifted to `S[x]` (`lift_of_IntP`); `inv_mem_Zq` is
+  RedData's `inv_mem`.
+- **The `σ`-bridges of `RedS9b`, `RedTors` and `RedL4C2`** (`σ_eq_cast`, `norm_le_one_iff_Zq`, `zqToZp`) become
+  `SDVR`'s `mem_ZS` and `res_eq_σS`.
+
+**P3 (`Risch.GC.C5c.torsion_iff_red_C_ofK`, `Risch/GC/C6/C5c/OfQ.lean`).**
+- Its statement is `torsion_iff_red_C`'s text, and `type_of% … = type_of% torsion_iff_red_C` passes by `rfl`.
+- The proof is `torsion_iff_red_C_K` at `K = ℚ`, through these steps:
+  - `goodRedCK_ofRealizes` and `IsPlaceA → IsPlaceAK`, as in P2;
+  - `redCurveK R C = redCurve R.p C` and `redBasisK R B = redBasis R.p B` (`redCK_ofRealizes`, from C6-7b's
+    `redRatK_ofRealizes`);
+  - **`redIdealK_eq_Z` and `redIdealInfK_eq_Z`.** At `K = ℚ`, on the same reduced curve, the `S[x]`-lattice ideals
+    equal C5c's `ℤ[x]`-lattice ideals:
+    - `⊇`: integer vectors are `R`-integral;
+    - `⊆`: an `R`-integral vector times an integer `M` prime to `p` is an integer vector (C5c's `exists_int_scale`),
+      `M` does not change `Place.val`, and it reduces to a unit.
+
+    So `redDivK = redDivZ`, where `redDivZ` is C5c-D4 with the reduced curve and bases as parameters, and C5c's
+    `redDiv` is `redDivZ` by `rfl`;
+  - `hred_transport` moves `hred` along these equalities (every instance argument is a proposition).
+
+**The §24.7 adversarial test** (`Test/Adr65C67c.lean`).
+- **Membership half (c-1).** `x − ξ ∈ redIdealK` at a place over `x = √2`.
+- **Non-membership half (c-3), the norm reading against the place reading.** The lead asked for a concrete vector
+  whose two reductions differ:
+  - `intPoly_vanish_dvd`: every `f ∈ ℤ[x]` vanishing at `√2` is a multiple of `x² − 2`.
+  - `adv_norm_reading`: so every generator `(f, 0)` of the `ℤ[x]`-reading reduces to a polynomial vanishing at `x = −ξ`.
+  - `adv_norm_vector`: the concrete vector `(x² − 2, 0)` lies in the `ℤ[x]`-lattice, vanishes at `x = √2`, and
+    reduces to `(x − ξ)(x + ξ)`.
+  - `adv_place_reading`: the place reading's `x − ξ` is nonzero at `−ξ` for `p ≠ 2`.
+- **Limit, stated plainly.**
+  - The non-membership is proved for the generators `(f, 0)`, for every accepted basis `B`.
+  - The full statement `x − ξ ∉` the `ℤ[x]`-lattice's ideal needs `B` to be defined over `ℚ`, so that a vanishing
+    integer vector is Galois-stable. That holds for the producer's certificate for `Cc`, but proving it would
+    evaluate the producer in the kernel (ℚ arithmetic, so gcds).
+- **Negative control.** `~/scratch/adr65/c67c/negctl/NegCtl2.lean` asserts the place reading at `ξ` in place of
+  `−ξ`. It fails (1 error).
+
+**Checks.**
+- All modules build; no `sorry`; `check_imports` passes.
+- `#print axioms` gives only `propext`, `Classical.choice` and `Quot.sound` for `torsion_iff_red_C_K`,
+  `torsion_iff_red_C_ofK`, `redIdealK_eq_Z`, `redIdealInfK_eq_Z`, `gauss_IntP`, `lc_unit_of_affine` and
+  `torsion_of_L4`.
+- Lemma-map rows RISCH-0065-62 (`torsion_iff_red_C_K`) and RISCH-0065-63 (P3) added; the text-only check passes.
+
+**Trust base, for sign-off** (`Test/Adr65Statements.lean`, section `C6c`, and `scripts/test_adr65_statements.py`).
+- **The pins**, as §24.3 specified:
+  - `torsion_iff_red_C_K` in the signed draft's text, with `type_of%` `rfl` and `#same_binders`;
+  - body pins on the 12 definitions of §24.2;
+  - P3 as `type_of%` `rfl` and `#same_binders` against the pinned `torsion_iff_red_C`.
+- **Six new perturbations:**
+  - `redIdealK` without `IntK`;
+  - `redPlaceK` with the chart condition dropped;
+  - the headline with `hred` at `N = 1`;
+  - the headline without `goodRedCK`;
+  - the headline with `D`'s degree unrestricted;
+  - P3 compared with `torsion_iff_red_C_K` at ℚ, which must fail.
+
+**The lead's decision (2026-12-17):**
+
+> Decision: gate C6-7c with the adversarial test as is. State in the test file and §24.10 exactly what it shows:
+> generators (f, 0) for every basis, not the full ideal. Record full non-membership (option (a), B₀ = {1, y},
+> ~400–700 lines) as known debt, low priority, taking the next free number from main at merge time. Trust-base diff
+> signed off (C6c section pins, the 12 body pins, P3 by rfl, the six perturbations), conditional on the full
+> negative-control script passing. When it does, gate adr65-c67c.
+
+**Recorded.**
+- **What is shown.** The adversarial test's non-membership half shows the difference on the generators `(f, 0)`,
+  for every accepted basis. It does **not** show non-membership in the full `ℤ[x]`-lattice ideal. The test file's
+  docstring says so.
+- **Known debt 55** records the full non-membership: option (a), `B₀ = {1, y}`, about 400–700 lines, low priority.
