@@ -5894,3 +5894,267 @@ known debt 51 (D-CG-3 (iii)). The genus-0 corollary and D-CG-2's path are C6's.
 **Size.** 72 library lines and 36 test lines, against an estimate of 150–350 with a stop rule of 455.
 
 **Not yet done:** the gate (the lead decides when). C6's design takes D-CG-2 and the corollary's text.
+
+## 21. C6: the plan, C6-7 first (plan v1, 2026-12-16, for the lead's sign-off; no build)
+
+**Scope of this section.** The lead asked for a plan for C6-7 (number-field base points) first, with three things
+folded in:
+- CG's corollary;
+- D-CG-2's genus-0 path;
+- known debt 51 (CG-5), by route (i), the different.
+
+This is a plan. Each stage below gets its own design, with Lean texts, before it is built.
+
+### 21.1 C6-7 is needed twice, and one port serves both
+
+1. **Base points** (§19.30.3). A usable rational `A` need not exist. The Fermat quartic has only ramified or Weierstrass
+   rational points, and `x⁴ + y⁴ + 1 = 0` has no rational point at all. A base point over a number field `K′` always
+   exists: take a factor of the fibre at a generic `x_A` (L8-C's `R(x_A) ≠ 0`). So CK′ is needed over `K′`.
+2. **Residue fields.** C6-2's residue divisors live on the curve base-changed to the residues' field `Kᵢ` (§15.9). Their
+   torsion question is a question over `Kᵢ`, so CK′ is needed over `Kᵢ` whenever a residue is irrational, whatever
+   the base point.
+
+So C6-7 is **CK′ over a number field `K`** (`K = NF P`, as in ADR 0057), with the base point in an extension
+`K′ = K(α)`. It is one port of C5's reduction chain. The torsion question moves from `K` to `K′` by base change and back
+by norms:
+- if `N·D` is principal over `K′`, then `[K′ : K]·N·D` is principal over `K`;
+- conversely, principal over `K` stays principal over `K′`.
+
+### 21.2 What is already generic, and what is ℚ-specific (measured)
+
+| layer | over | evidence |
+|---|---|---|
+| GC/K (places, divisors, `L(D)`, `PrincipalRel`), C1's `checkAccept` and `checkAccept_map`, `AbsIrr` | any field `K` | ADR 0057 K0, D-C5c-1 |
+| C5c-2 (Riemann, `exists_reducedC_deg`), L4 `eq_dA_of_rank`, CG-1/CG-2, C5c-4's `TubeAt`, `LamG` | any perfect field | C5c-2, C5c-4, CG |
+| degree-one primes of a number field: `DegOnePrimeSystem (NF P)`, `degOnePrimeNF` (`find`, `realizes`, `cofinite`) | `NF P` | `Risch/NumField/ServiceNF.lean` |
+| base change of curves and its irreducibility | `K → L` | ADR 0057 A.10 |
+| **C5a** (`goodRedC`, the reduced certificate) | **ℚ** (`ZMod p` by `Rat` casts) | 1,158 of 1,579 lines in files naming ℚ-specific types |
+| **C5b** (CK′ `ckPrime`: tubes over `ℤ_p⟦t⟧`, `σ : ℚ →+* ℚ_p`) | **ℚ** | 4,060 of 4,793 |
+| **C5c** (`redCurve`, `redDiv`, lattices over `ℤ[x]`, S9, L4-C, L5, L7, C5c-5) | **ℚ** | 6,989 of 10,151 |
+
+These figures are line counts of the whole files that name `Curve ℚ`, `MaxCert ℚ`, `DegOnePrime ℚ` or `ℚ_[p]`. They
+are upper bounds on what the port touches. Many such files mix generic and ℚ-specific lemmas.
+
+**The port's pattern** follows K0 (ADR 0057).
+- Each ℚ definition gets its `K`-version over a degree-one prime `R : DegOnePrime K` with `R.Realizes σ`, `σ : K →+* ℚ_p`.
+  The pieces map as follows:
+  - `ℤ_(p)` becomes `{x | R.isInt x}`;
+  - the `Rat` cast to `ZMod p` becomes `R.res`;
+  - `σ_eq_cast` (any `ℚ →+* ℚ_p` is the cast) is replaced by `Realizes`.
+- The ℚ statements become instances through `degOnePrimeQ`.
+- **The pinned statements (`ckPrime`, `torsion_iff_red_C`) keep their ℚ texts.** They are re-proved as instances, so
+  their pins do not change.
+
+### 21.3 C6-7's sub-stages and estimates
+
+| sub-stage | content | raw lines |
+|---|---|---|
+| C6-7a | C5a over `K`: `goodRedC_K`, the reduced certificate over `𝔽_p = ZMod p` via `R.res`, the reduced curve's instances | 800–1,600 |
+| C6-7b | C5b over `K`: `ckPrime_K` (tubes over `ℤ_p⟦t⟧` through `σ : K →+* ℚ_p`; most of the tube algebra is already generic in the ring) | 2,000–4,500 |
+| C6-7c | C5c over `K`: `redCurve_K`, `redDiv_K` (lattices over the `p`-integral subring of `K`), S5–S10, S9's lying-over at the local ring of `K` at `p`, L4-C, L5, L7: `torsion_iff_red_C_K` | 3,500–7,000 |
+| C6-7d | base change of divisors and places to `K′ ⊇ K`, the norm descent (`N·D` principal over `K′` gives `[K′:K]·N·D` principal over `K`), and the torsion equivalence | 600–1,500 |
+| C6-7e | the base point over `K′`: C5c-5 over `K` (L8-C, L8-P, S11′, S12), the fibre factor at a generic `x_A`, and the prime search's termination over `K′` (`degOnePrimeNF`'s `cofinite`, with `goodRedC_K`, the tube and separator checks, and L8-P) | 1,000–2,200 |
+| **C6-7 total** | | **7,900–16,800** |
+
+**This is far above §15.9's rough 2,000–5,000.** That figure predates C5c, which came in at about 10,000 lines. Stop
+rule: +30% per sub-stage, as for every stage.
+
+**Alternatives considered:**
+- **(α) Tubes at `k` conjugate points over ℚ.**
+  - Keep the curve over ℚ, take a base place `A` of degree `k` whose residue field `K′` has a split prime, and work with
+    the `k` points `σⱼ(A)` over `ℚ_p`.
+  - This is new mathematics: L2 along a degree-`k` place, and L4 with a `dk`-column Taylor matrix.
+  - It does not cover irrational residues (item 2 of §21.1), so the port would still be needed. **Rejected.**
+- **(β) The Witt-vector `ℚ_q`** (ADR 0057's recorded fallback). Not needed, because `degOnePrimeNF` already gives
+  degree-one primes. **Rejected.**
+- **(γ) Answer `unknown`** when no rational base point exists. This was rejected at D-C5c5-2's sign-off (the intended
+  plan is to build C6-7), and it would leave irrational residues open anyway. **Rejected.**
+
+### 21.4 Folded in: CG's corollary, D-CG-2's path, known debt 51
+
+- **D-CG-2 (the genus-0 path), in C6's run.**
+  - When `genusC δ = 0`, skip the order search and the torsion test.
+  - For each residue divisor `Eⱼ` over `Kᵢ`, compute `L(Eⱼ)` and take any nonzero vector (CG-1).
+  - CG-2 makes this complete over any `Kᵢ` (`checkAccept_map` keeps `δ`).
+  - No prime, no base point, and no C6-7 is needed on genus 0.
+- **CG's corollary `integral_of_genus0`**, drafted with C6's run.
+  - **Statement shape.** `SC inp`, `genusMC inp = 0`, and (a nonzero residue, or C4b's system consistent) give
+    `∃ a, integrateMC inp = .integral a ∧ a checks`.
+  - **Proof.** D-CG-2's path with CG-2, and C4b-S3. Narrowed per D-CG-3 (iii).
+- **Known debt 51 (CG-5), route (i), the different.** This becomes stage **C6-9**:
+  - holomorphic at the finite places ⇔ `r ∈ span_{ℚ[x]} wᵢ*` (Stichtenoth 4.37);
+  - `deg div(dx) = 2g − 2`;
+  - CG-5 by a dimension count at genus 0.
+  
+  2,000–4,000 lines (rough). It also gives §10.7 (a)'s basis statement, and a step toward Riemann–Roch.
+  - Nothing else in C6 consumes it. C6's soundness and its completeness for `g ≥ 1` do not need it (C4b-S3 is an iff).
+  - If C6-9 is built before C6's headline is pinned, the corollary drops D-CG-3 (iii)'s narrowing.
+
+### 21.5 C6 as a whole: order and sizes (§15.9's list, redone)
+
+| stage | content (§15.9 item) | lines (rough) |
+|---|---|---|
+| C6a | number-field places and residue divisors (C6-1, C6-2), the computable `taylorC` (C6-8), generic over `K` | 2,900–6,500 |
+| **C6b** | **C6-7** (§21.3) | **7,900–16,800** |
+| C6c | the run `integrateMC`: Hermite (C3), residues (C4), residue-free (C4b), the log part (D-CG-2's path at genus 0; otherwise the order search over `𝔽_q` with §19.15's L9, then `N·D` principal by `L(N·D)` and CG-1, or not torsion by CK′ over `Kᵢ`/`K′`); the semantic links (C6-3, C6-4, C6-6); `completeOn_MC`; the genus-0 corollary | 4,000–8,000 |
+| C6-9 (optional) | known debt 51 by route (i) | 2,000–4,000 |
+| **total** | without C6-9 | **14,800–31,300** |
+
+§7's row for C6 was 12,000–22,000. The increase is C6-7, measured against the built C5.
+
+**Order.**
+1. C6a and C6-7a can start in parallel: C6-7a needs no places.
+2. Then C6-7b, C6-7c, C6-7d and C6-7e.
+3. Then C6c.
+4. C6-9 when the lead decides: before C6c's headline pin, to get the unnarrowed genus-0 corollary, or after it.
+
+### 21.6 Decisions for sign-off
+
+- **D-C6-1.** C6-7 by porting C5's reduction chain to a number field `K` (§21.2's pattern, K0's). The ℚ pins stay
+  unchanged as instances. Alternatives (α), (β) and (γ) are rejected.
+- **D-C6-2.** Base points over `K′ = K(α)`, from a fibre factor at a generic `x_A` (L8-C over `K`). The torsion question
+  moves by base change and norm descent (C6-7d).
+- **D-C6-3.** C6's re-sized estimate and the split C6a, C6b (= C6-7), C6c, C6-9, with stop rules at +30% per sub-stage.
+  Each sub-stage gets its own design with Lean texts and the pre-sign-off checklist, including the two standing
+  probes.
+- **D-C6-4.** C6-9's timing (known debt 51): before C6c's headline pin, or after. **Recommended: after C6b, before C6c's
+  pin**, because the different also serves §10.7 (a) and Riemann–Roch. That is the lead's call.
+- **First design after sign-off:** C6-7a (C5a over `K`), the smallest and least coupled piece, to calibrate the port
+  factor before C6-7b and C6-7c are re-estimated.
+
+### 21.7 C6 plan signed off (the lead, 2026-12-16)
+
+> Signed off: ADR 0065 §21 (dfb57421), D-C6-1, D-C6-2 and D-C6-3 as written. D-C6-4: agreed in principle (build C6-9
+> after C6b, before C6c's headline is pinned); re-confirm once C6-7a has calibrated the port factor.
+>
+> Pin the descent step as its own statement in the C6b design: if n·D is principal over K' then [K':K]·n·D is
+> principal over K. And pin the special-case reproofs of ckPrime and torsion_iff_red_C, so the ℚ pins are visibly
+> unchanged.
+>
+> Next: merge the design docs (docs-only), let the CG gate run after the CG docs merge, then send the C6-7a design for
+> sign-off.
+
+**Recorded for C6b's design:**
+- **The descent lemma is a pinned statement of its own:** if `n·D` is principal over `K′`, then `[K′:K]·n·D` is
+  principal over `K`.
+- **The ℚ reproofs are pinned:** `ckPrime` and `torsion_iff_red_C` as instances of their `K`-versions, with their
+  existing pins unchanged, and a statement check that the instance and the pin agree.
+- **D-C6-4** is to be re-confirmed after C6-7a.
+
+## 22. C6-7a: C5a over a number field (design v1, 2026-12-16, for the lead's sign-off)
+
+**Scope.** C5a's D1–D4 and S1–S3 (§17) with `ℚ` and the prime `p` replaced by a field `K` and a degree-one prime
+`R : DegOnePrime K` (K0's interface, ADR 0057):
+- integrality is `R.isInt` and the reduction is `R.res`;
+- their meaning comes from `R.Realizes σ` (`σ : K →+* ℚ_p`);
+- the prime search runs over a `DegOnePrimeSystem K`.
+
+C5a's ℚ definitions and statements are unchanged. A new statement, S4, shows that the `K`-definition at K0's `Rp q`
+*is* C5a's `goodRedC q`, so the C5a pins stand. C6-7a is also the calibration stage of D-C6-4: its measured size
+against C5a's 1,579 lines gives the port factor for C6-7b and C6-7c.
+
+**Draft.** `~/scratch/adr65/c67a/draft-v1-frozen/Draft.lean` (sha256 `429fbbcb…`). It elaborates against
+`adr65-c6-design` with `sorry` in the four proofs only. The checks are in `Checks.lean` there (sha256 `065dd304…`).
+
+### 22.1 Definitions (new; for sign-off, to be body-pinned at the build)
+
+- **C6-7a-D1** `redRatK R r := if R.isInt r then some (R.res r) else none`. From it, `redPK`, `redLK`, `redMK`,
+  `redM3K`, `redCK`, `redBK` and `redMCK` take C5a's shapes verbatim, with `redRat q` replaced by `redRatK R`.
+- **C6-7a-D2** `goodRedCK R C B mc Bi mci δ`: the reduced data exist and pass `checkAccept` over `ZMod R.p` (C5a-D2's
+  shape).
+- **C6-7a-D3** `goodAt D m … b`: at the service's `b`-th prime `D.find b m`, `p ≠ 2` and `goodRedCK`. This replaces
+  C5a-D3 `badBound`, which has no `K`-analogue: over `K` there is no `num`/`den` bound, and `cofinite` gives only
+  existence.
+- **C6-7a-D4** `primeSearchCK D m … fuel`: the least index `b < fuel` with `goodAt` (C5a's `searchFrom`).
+
+### 22.2 Statements (internal; not pinned)
+
+- **C6-7a-S1** (C5a-S1 over `K`).
+  - **Statement.** Given `R.Realizes σ` and `checkAccept` over `K`, if every datum is `R`-integral (`AllInt`) and
+    G1's nonvanishing list has unit leading coefficients at `R`, then `goodRedCK R … = true`.
+  - G1's list is the denominators, `det(num)`, `lc(c.p)`, `w` for both certificates, and the nonzero `lowᵢ`'s
+    leading coefficients.
+  - **Route.** C5a's `checkAccept_red`, with `rc` replaced by the ring hom `R.res` on the `R`-integral subring
+    (`Realizes`). The units' inverses are integral (`‖σ a‖ = 1`).
+- **C6-7a-S2** (C5a-S2 over `K`).
+  - **Statement.** `∃ b₀, ∀ b ≥ b₀, goodAt D m … b`.
+  - **Route.** `cofinite` on the finitely many nonzero data and units, together with S1 and the service's `gt`
+    (`p > 2` eventually).
+- **C6-7a-S3** (C5a-S3 over `K`).
+  - **Statement.** The search is sound (a returned `b` has `goodAt`), and it is total for enough fuel: `∃ fuel b, … = some b`.
+  - **Route.** S2 and `searchFrom_spec`.
+- **C6-7a-S4** (the ℚ instance).
+  - **Statement.** `goodRedCK (Rp q) … = goodRedC q …`.
+  - **Route.** `redRatK (Rp q) = redRat q`, since `Rp q`'s `isInt` is `den % q ≠ 0` and its `res` is `ratRes q`.
+    Then pointwise through the shapes.
+
+### 22.3 Checks run on the design (machine-checked, `Checks.lean`, 5.7 s)
+
+The checks run on C1's certificate for `Ce1` (§11's test curve).
+
+| # | check | what it shows | result |
+|---|---|---|---|
+| 1 | `goodRedCK (Rp q)` = `goodRedC q` at `q` = 3, 5, 7, 11 | S4 on real data | pass |
+| 2 | `goodRedC` true at some of these `q` | S4's comparison is not vacuous (good case) | pass |
+| 3 | `goodRedC` false at some of these `q` | the same (bad case) | pass |
+| 4 | a junk prime (`isInt` accepts everything, `res ≡ 1`): `goodRedCK` is false | **standing probe, trivial witness.** S1's integrality and unit hypotheses hold for it, but its reduction fails. S1 needs `Realizes` | pass |
+
+Negative control: flipping check 4 makes the file fail.
+
+### 22.4 Pre-sign-off checklist
+
+- **Item 1, rule 9c.**
+  - `C`, `B`, `mc`, `Bi`, `mci` and `δ` are C1's checked witnesses.
+  - `R` and the service `D` are checked through `Realizes` and the service's fields.
+  - `b` and `fuel` are search indices.
+  - The reduced data are computed. Nothing is supplied.
+- **Item 2, degenerate settings, with the two standing probes.**
+  - **Sizes.**
+    - `n < 2` is rejected by `checkAccept`.
+    - `fuel = 0` gives `none`; S3 is stated with `∃ fuel`.
+    - `m = 0` is allowed: the service's `cong` asks nothing at `n = 0`.
+    - Empty `δ` is rejected by `checkAccept`.
+  - **Trivial witnesses.**
+    - A junk prime is check 4.
+    - A prime whose `isInt` rejects everything makes `redRatK` `none`, so `goodRedCK` is false. S1's hypothesis
+      `AllInt` fails, so S1 is not falsified.
+  - **Characteristic.** `K` has characteristic 0 in S1–S3 (`[CharZero K]`); `ZMod p` has characteristic `p`, as C5a's.
+- **Item 3, honest inputs.** Checks 1–2: on good primes the `K`-definition accepts.
+- **Item 5, path coverage.** C6-7a's consumers are C6-7b and C6-7c (the good prime for CK′ over `K`) and C6c (the
+  search). Over ℚ, S4 hands C5a's existing path over unchanged.
+- **Item 8, mutation table.** Not proposed: `goodRedCK` is a shape copy, and S4's equality check on real data (check 1)
+  catches a mutated copy at the primes tried. A shared-harness spec can be added if the lead wants one.
+
+### 22.5 Decisions for sign-off
+
+- **D-C67a-1.** `K`-generic definitions beside C5a's, not replacing them. C5a's bodies and pins are unchanged; S4
+  ties them together.
+- **D-C67a-2.** No `badBound` over `K`. The search runs over the service's index with fuel, total by `cofinite` (S2/S3).
+  How C6c's run supplies fuel (a bound from the existence proof, or the entry point's fuel argument) is decided in
+  C6c's design.
+- **D-C67a-3.** The estimate stays at 800–1,600 lines, stop rule 2,080. The measured size calibrates C6-7b and C6-7c's
+  estimates before their designs (D-C6-4's re-confirmation).
+
+### 22.6 C6-7a design signed off (the lead, 2026-12-16), with D-C67a-2 amended
+
+> Signed off: ADR 0065 §22 (04e0168d). D-C67a-1 and D-C67a-3 as written.
+>
+> D-C67a-2, amended: no fuel. S2 plus the infinitude of degree-one primes gives ∃ a good index, and goodAt is
+> decidable, so define the search with Nat.find on that existence proof. It is total by construction, and C6c has
+> nothing to supply. Restate S3 as: the search's result is good (soundness) and is the least good index. Record in §22,
+> as an unbuilt option, that a computable bound exists via norms of the denominators and of the nonvanishing list.
+>
+> Process: add a worktree-creation helper (or extend sync_build.sh) that links the shared .lake/packages
+> automatically, and have CLAUDE.md point to it, so the Mathlib clone can't happen again.
+>
+> Build C6-7a after the CG gate, in the queue order you gave.
+
+**D-C67a-2 as amended (replaces §22.1's D4 and §22.2's S3):**
+- **C6-7a-D4** `primeSearchCK D m … hA := Nat.find (exists_goodAt D m hA)`.
+  - `exists_goodAt` comes from S2: `∃ b, goodAt D m … b = true`.
+  - The search takes the acceptance proof `hA`. It has no fuel and returns an index, not an `Option`.
+- **C6-7a-S3.** `goodAt D m … (primeSearchCK …) = true` (soundness), and for every `b < primeSearchCK …`,
+  `goodAt … b = false` (it is the least good index): `Nat.find_spec` and `Nat.find_min`.
+- **Recorded unbuilt option.** A computable bound exists: past the largest prime dividing the norms `N_{K/ℚ}` of the
+  data's denominators and of the nonvanishing list's elements, every degree-one prime is good. That is C5a's
+  `badBound` with norms in place of numerators and denominators. It is not built, because `Nat.find` needs no bound.
