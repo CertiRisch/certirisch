@@ -821,28 +821,32 @@ def imageMod (v : ℕ) (x : SP) : List ℕ :=
   ((terms v x).foldl (fun arr t => arr.set! t.1 (evalMod t.2))
     (Array.replicate (deg v x + 1) 0)).toList.reverse
 
-/-- `a mod b` over `ℤ/modP` (highest coefficient first; `b`'s first entry nonzero), with fuel. -/
+/-- `a mod b` over `ℤ/modP` (highest coefficient first; `b` monic: its first entry is `1`), with fuel. -/
 def remModP : ℕ → List ℕ → List ℕ → List ℕ
   | 0, a, _ => a
   | f + 1, a, b =>
     let a := a.dropWhile (· == 0)
-    match a, b with
-    | [], _ => []
-    | a₀ :: _, b₀ :: _ =>
+    match a with
+    | [] => []
+    | a₀ :: _ =>
       if a.length < b.length then a
       else
-        let q := a₀ * powModP b₀ (modP - 2) % modP
         let b' := b ++ List.replicate (a.length - b.length) 0
-        remModP f (List.zipWith (fun x y => (x + modP - q * y % modP) % modP) a b').tail b
-    | _, [] => a
+        remModP f (List.zipWith (fun x y => (x + modP - a₀ * y % modP) % modP) a b').tail b
 
-/-- The number of coefficients of `gcd(a, b)` over `ℤ/modP` (1: a nonzero constant), with fuel. -/
+/-- `b` made monic over `ℤ/modP` (its first entry nonzero): one inversion, by Fermat. -/
+def monicModP : List ℕ → List ℕ
+  | [] => []
+  | b₀ :: bs => let i := powModP b₀ (modP - 2); 1 :: bs.map (fun y => y * i % modP)
+
+/-- The number of coefficients of `gcd(a, b)` over `ℤ/modP` (1: a nonzero constant), with fuel. Each step makes the
+divisor monic once, so the remainder loop does no inversions. -/
 def gcdLenModP : ℕ → List ℕ → List ℕ → ℕ
   | 0, a, _ => (a.dropWhile (· == 0)).length
   | f + 1, a, b =>
     match b.dropWhile (· == 0) with
     | [] => (a.dropWhile (· == 0)).length
-    | b => gcdLenModP f b (remModP (a.length + 1) a b)
+    | b => let b := monicModP b; gcdLenModP f b (remModP (a.length + 1) a b)
 
 /-- **The test:** both leading coefficients survive the evaluation and the reduction mod `modP` (so the degrees in
 `v` are kept), and the images have a constant gcd. Then `x` and `y` have no common factor of positive degree in

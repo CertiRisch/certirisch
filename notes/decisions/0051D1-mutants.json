@@ -34,8 +34,8 @@
   },
   {
    "name": "M6 the remainder keeps its top coefficient (Euclid mod P wrong)",
-   "old": "        remModP f (List.zipWith (fun x y => (x + modP - q * y % modP) % modP) a b').tail b",
-   "new": "        remModP f (List.zipWith (fun x y => (x + modP - q * y % modP) % modP) a b') b"
+   "old": "        remModP f (List.zipWith (fun x y => (x + modP - a₀ * y % modP) % modP) a b').tail b",
+   "new": "        remModP f (List.zipWith (fun x y => (x + modP - a₀ * y % modP) % modP) a b') b"
   },
   {
    "name": "M7 evaluation ignores exponents",
@@ -46,6 +46,11 @@
    "name": "M8 the image test reads 'at most one coefficient' as 'constant or zero'",
    "old": "ix iy == 1\n",
    "new": "ix iy ≤ 1\n"
+  },
+  {
+   "name": "M9 the divisor is not made monic (the remainder loop subtracts a₀·b with b's head not 1)",
+   "old": "  | b₀ :: bs => let i := powModP b₀ (modP - 2); 1 :: bs.map (fun y => y * i % modP)",
+   "new": "  | b₀ :: bs => b₀ :: bs"
   }
  ],
  "equivalent": {
