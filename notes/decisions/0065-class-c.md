@@ -7456,7 +7456,7 @@ statements.
 | `taylorCKc`, `checkYA`, `genericA` | `x_A`, `a`, `y_A` | the base point: a witness, checked by `checkPtAK` and `checkYA` |
 | `taylorCKc`, `checkYA`, `genericA` | `d` | computed (`genusC δ`) |
 
-**Probes**, run in `Probes.lean`: 24 `#guard`s, all passing.
+**Probes**, run in `Probes.lean`: 22 `#guard`s, all passing.
 
 | # | probe | result |
 |---|---|---|
