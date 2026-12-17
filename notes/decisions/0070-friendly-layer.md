@@ -2030,7 +2030,7 @@ U12 does not design its own semantics for the display language (§24.2's `DExpr`
 
 **Approved** (the lead, 2026-12-17): §25 as planned, including the order U4c → U5 → the round-trip check → U6 → UL + UN → UA → U7–U9 → UP. The Jupyter-in-CI change comes for sign-off with the stage.
 
-## 26. Post-launch: three entry points, one per audience (the lead, 2026-12-17; plan only)
+## 26. Three entry points, one per audience (the lead, 2026-12-17; the web page pre-launch since §26.3)
 
 The product has three entry points:
 1. **Web:** a single simple "integrate" page on the project site (§22: `certirisch.github.io`).
@@ -2108,6 +2108,20 @@ Compare two routes for compiling the `certirisch` executable to WebAssembly:
    - a recommendation, with the numbers.
 
 The page (§26.1) is planned only after the spike, on the chosen route.
+
+### 26.3 Plan change: the web page is a pre-launch stage, UW (the lead, 2026-12-17)
+
+- **UW, the web page (§26.1), moves before launch.** It comes after UL + UN, because it needs schema 3 (UR) and the
+  LaTeX printer (UL), and runs alongside UA.
+- **Launch does not depend on UW.** If the spike shows the browser route isn't workable, the page follows after
+  launch, as first planned.
+- **The spike (§26.2) runs now,** in parallel, by a separate session, so it doesn't slow the main path. Its brief:
+  `~/scratch/adr70/uw-spike/BRIEF.md` (toolchain check first; then size, memory and time on the 100-entry benchmark
+  in Node.js and headless Chromium; recursion depth). Its report comes back to the lead; this section records the
+  outcome.
+
+**Stage order** (replacing the order recorded in §27.3 and §25):
+U4c → UR → U5 → the round-trip check → U6 → UL + UN → **UA and UW** → U7–U9 → UP. Launch needs UA and U7–U9, not UW.
 
 ## 27. Architecture principle: one structured result, front ends only render (the lead, 2026-12-17)
 
