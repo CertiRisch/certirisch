@@ -345,6 +345,9 @@ def main():
                     help="give FILE this limit in the parallel phase (for controls)")
     ap.add_argument("--rss-file", nargs="+", default=[], metavar="FILE=MB",
                     help="give FILE this memory cap in either phase, as RSS_MB (for controls)")
+    ap.add_argument("--timed-in-parallel", action="store_true",
+                    help="with --only: run the TIMED files among them in the parallel phase, each with "
+                         "its TIMED limit (local CI's kernel examples, T2; lead, 2026-12-17)")
     ap.add_argument("--phase", choices=("all", "parallel", "timed"), default="all",
                     help="run only the parallel phase (budget files included) or only the timed "
                          "phase (local CI's lanes, scripts/ci_local/run_steps.py); default both")
@@ -389,6 +392,13 @@ def main():
         if missing:
             print(f"error: limit entries name missing files: {missing}", file=sys.stderr)
             sys.exit(1)
+    if a.timed_in_parallel:
+        if not a.only:
+            print("error: --timed-in-parallel needs --only", file=sys.stderr)
+            sys.exit(2)
+        for f in files:
+            if f in TIMED:
+                BUDGET[f] = TIMED.pop(f)
     sys_mb = proclimit.default_sys_mb(a.sys_reserve_mb)
     par = order_parallel([f for f in files if f not in TIMED], BUDGET)
     seq = [f for f in files if f in TIMED]
