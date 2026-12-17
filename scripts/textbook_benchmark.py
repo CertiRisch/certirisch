@@ -82,8 +82,27 @@ def shape(display, textbook, text):
 TRIG = r"\b(sin|cos|tan|cot|sec|csc)\("
 
 
+KNOWN = {"x", "exp", "log", "ln", "sqrt", "sin", "cos", "tan", "cot", "sec", "csc", "sinh", "cosh", "tanh", "coth",
+         "sech", "csch", "asinh", "acosh", "atanh", "asin", "acos", "atan", "arcsin", "arccos", "arctan", "abs", "e", "pi"}
+
+
+def params_of(inp):
+    """The symbolic constants of an input: names other than x and the known functions and constants."""
+    return sorted({w for w in re.findall(r"[A-Za-z]+", inp) if w not in KNOWN})
+
+
+def subst(s, params):
+    """`s` with each parameter replaced by its sample value in parentheses (whole words only)."""
+    if not params:
+        return s
+    return re.sub(r"\b(" + "|".join(map(re.escape, params)) + r")\b", lambda m: f"({params[m.group(1)]})", s)
+
+
 def klass(inp):
-    """The input's class from its syntax. Trig with x outside the trig functions counts as mixed."""
+    """The input's class from its syntax. Any symbolic constant makes it parametric (ADR 0070 U5's class, the lead,
+    2026-12-17); otherwise trig with x outside the trig functions counts as mixed."""
+    if params_of(inp):
+        return "parametric"
     trig = re.search(TRIG, inp) is not None
     radical = re.search(r"sqrt|√|\^\(?-?\d+/\d+", inp) is not None
     explog = re.search(r"exp|log|e\^|sinh|cosh|tanh", inp) is not None
@@ -100,7 +119,7 @@ def klass(inp):
 
 
 OUTCOMES = ["proved", "checked numerically", "not elementary", "not shown", "refused"]
-CLASSES = ["rational", "exp/log", "trig", "radical", "mixed"]
+CLASSES = ["rational", "exp/log", "trig", "radical", "mixed", "parametric"]
 
 
 def outcome(verdict, text):
@@ -134,9 +153,20 @@ def self_test():
     bad = []
     for inp, want in [("1/(x^2+1)", "rational"), ("x*exp(x)", "exp/log"), ("sinh(x)", "exp/log"),
                       ("tan(x)", "trig"), ("1/(2+cos(x))", "trig"), ("sqrt(1-x^2)", "radical"),
-                      ("x*sin(x)", "mixed"), ("exp(x)*sin(x)", "mixed"), ("sin(2*x)/(1+cos(x)^2)", "trig")]:
+                      ("x*sin(x)", "mixed"), ("exp(x)*sin(x)", "mixed"), ("sin(2*x)/(1+cos(x)^2)", "trig"),
+                      ("x^n", "parametric"), ("exp(a*x)", "parametric"), ("(a*x+b)^n", "parametric"),
+                      ("1/(x^2+a)", "parametric"), ("e^x*x", "exp/log"),
+                      ("exp(x)/(x+1)", "exp/log"), ("sqrt(x)/sqrt(1-x)", "radical")]:
         if klass(inp) != want:
             bad.append(f"klass({inp}) = {klass(inp)}, want {want}")
+    # known names are never parameters (negative controls): atan, asinh, e, pi, sqrt
+    for inp in ["atan(x)", "asinh(x)+e^x", "pi*sqrt(x)", "exp(x)*sin(x)"]:
+        if params_of(inp):
+            bad.append(f"params_of({inp}) = {params_of(inp)}, want none")
+    for s0, prm, want in [("exp(a*x)/a", {"a": "7/5"}, "exp((7/5)*x)/(7/5)"), ("atan(x/a)", {"a": "2"}, "atan(x/(2))"),
+                          ("exp(x)", {"e": "9"}, "exp(x)")]:
+        if subst(s0, {k: v for k, v in prm.items() if k != "e"}) != want:
+            bad.append(f"subst({s0}) = {subst(s0, prm)}, want {want}")
     for v, text, want in [("integral", "... Proved in Lean (--details for the theorem).", "proved"),
                           ("integral", "... this formula is checked numerically.", "checked numerically"),
                           ("notElementary", "", "not elementary"),
@@ -161,7 +191,13 @@ def main():
     rows = []
     co = []
     for e in json.load(open(ROOT / "corpus/textbook.json")):
-        tb_check = "piecewise (not checked)" if e.get("piecewise") else textbook_ok(e["input"], e["textbook"], rng)
+        prm = e.get("params") or {}
+        if e.get("textbook") is None:
+            tb_check = "none (not elementary for generic parameters)"
+        elif e.get("piecewise"):
+            tb_check = "piecewise (not checked)"
+        else:
+            tb_check = textbook_ok(subst(e["input"], prm), subst(e["textbook"], prm), rng)
         p = subprocess.run([a.binary, "--json", e["input"]], capture_output=True, text=True, timeout=120,
                            env=dict(os.environ, LANG="C.UTF-8"))
         t = subprocess.run([a.binary, e["input"]], capture_output=True, text=True, timeout=120,
@@ -171,12 +207,13 @@ def main():
         co.append((klass(e["input"]), outcome(v, c.unwrap(t))))
         disp_u = next((l.split(" = ", 1)[1].rsplit(" + C", 1)[0] for l in c.unwrap(t).splitlines() if l.startswith("∫ ") and " = " in l), "")
         if v != "integral":
-            rows.append((e["id"], e["input"], e["textbook"], tb_check, v, "", "", ["not reachable"] if v == "notAnswered" else [v]))
+            rows.append((e["id"], e["input"], e["textbook"] or "—", tb_check, v, "", "", ["not reachable"] if v == "notAnswered" else [v]))
             continue
         disp = j["antiderivative"]["text"]
         holds = next((l.strip() for l in c.unwrap(t).splitlines() if l.strip().startswith("Holds ")), "")
-        num = c.check_numeric(e["input"], disp, holds.replace("≠", "!=").replace("−", "-").replace("…", "..."), rng)
-        rows.append((e["id"], e["input"], e["textbook"], tb_check, v, disp_u, num, shape(disp_u, e["textbook"], t)))
+        num = c.check_numeric(subst(e["input"], prm), subst(disp, prm),
+                              holds.replace("≠", "!=").replace("−", "-").replace("…", "..."), rng)
+        rows.append((e["id"], e["input"], e["textbook"] or "—", tb_check, v, disp_u, num, shape(disp_u, e["textbook"] or "", t)))
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     from collections import Counter

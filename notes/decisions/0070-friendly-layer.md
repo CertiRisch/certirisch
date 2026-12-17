@@ -1585,6 +1585,40 @@ but an answer. It comes from UT-2 item 3 and the Sonnet read's B4
   answer with what a textbook or Wolfram Alpha would show.
 - **Before launch:** the full stratified newcomer read (150–300 outputs), once U3–U6 are in.
 
+**Extended for first tries (the lead, 2026-12-17; U5's and U6's baselines).**
+- **Added to `corpus/textbook.json`, now 100 entries:**
+  - 18 parametric inputs, T-p01–T-p18: `x^n`, `x^n·e^x`, `x^n·log x`, `e^(ax)`, `x·e^(ax)`, `x²·e^(ax)`,
+    `1/(x² + a²)`, `1/(x² + a)`, `1/(x² − a²)`, `(ax + b)^n`, `log(ax)`, `x·log(ax)`, `1/(ax + b)`,
+    `(ax + b)/(x² + c)`, `e^(ax)·e^(bx)`, `1/(x(x + a))`, `x/(x² + a²)`, `x·e^(ax²)`.
+    - Each carries sample values (`params`: a = 7/5, b = 3/2, c = 5/2, n = 5/3), at which the textbook form and,
+      later, the tool's answer are checked numerically.
+    - `x^n·e^x` has no textbook form ("not elementary for generic n").
+  - 11 radical inputs, T-q04–T-q14: `1/√(1 − x²)`, `x/√(x² + 1)`, `√x/√(1 − x)`, `1/(x√(x² − 1))`, `√(x² + 1)`,
+    `1/√(x² − 1)`, `x√(1 − x²)`, `1/(x²√(1 + x²))`, `√x/(1 + x)`, `x²/√(1 − x²)`, `1/(1 + √x)`.
+- **`scripts/textbook_benchmark.py`:**
+  - a "parametric" class, for any name other than x and the known functions and constants; it takes precedence over
+    the other classes;
+  - parameter substitution by whole words;
+  - entries with no textbook form;
+  - self-test controls: known names (`atan`, `asinh`, `e`, `pi`, `sqrt`) are never parameters, and substitution
+    leaves `exp` and `atan` alone. The `asinh` control failed on the first run, and the name was added.
+- **Baseline, 2026-12-17** (`adr70-u4c`'s build: `main` plus U4c, which changes only trig answers):
+  - textbook forms: 98 ok, 1 piecewise, 1 none;
+  - verdicts: 66 integral, 34 notAnswered;
+  - all 66 answers re-verified;
+  - 65 in textbook shape.
+
+  | class | proved | checked numerically | not elementary | not shown | refused | total |
+  |---|---|---|---|---|---|---|
+  | rational | 26 | 0 | 0 | 0 | 0 | 26 |
+  | exp/log | 23 | 0 | 0 | 0 | 0 | 23 |
+  | trig | 9 | 8 | 0 | 0 | 0 | 17 |
+  | radical | 0 | 0 | 0 | 0 | 14 | 14 |
+  | mixed | 0 | 0 | 0 | 0 | 2 | 2 |
+  | parametric | 0 | 0 | 0 | 0 | 18 | 18 |
+
+  U5 should move the parametric row, and U6 the radical row.
+
 ### 20.1 Scope guard for display simplification (the lead, 2026-12-16)
 
 Display simplification is bounded polish, not a computer algebra system. Only these four:
