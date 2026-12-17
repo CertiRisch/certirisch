@@ -1,0 +1,222 @@
+import Risch.Analytic.G0KAlong
+
+/-!
+# ADR 0069 §31: tests for the g0k stage
+
+§31.5's controls (each perturbed statement shown false on a concrete instance whose checks pass), §31.11's
+counterexample to the unamended G0K-X, and §31.6's probes. The path tests and the `d > 0` headline's false control are
+in `Test/Kernel/Adr69G0K.lean`.
+-/
+
+open Polynomial Filter Topology
+open scoped Differential
+
+noncomputable section
+
+namespace Risch.Analytic.A6e.G0KTest
+
+open Risch Risch.Analytic Risch.Analytic.A6 Risch.Hyp Risch.Build Risch.G0 Risch.G0K Risch.Route Risch.Interval
+  Risch.Analytic.A6e Risch.Analytic.Tau Risch.Analytic.Alg Risch.Trig
+
+abbrev tt {K : Type} [Field K] [DecidableEq K] [CharZero K] : LvlK K 0 := LvlK.x 0
+abbrev cc {K : Type} [Field K] [DecidableEq K] [CharZero K] (q : K) : LvlK K 0 := LvlK.const q
+
+instance : Fact (¬ IsSquare (2 : ℚ)) := Risch.QF.fact_not_isSquare (by decide +kernel)
+
+/-- With no log terms, `FormB` pins `g` to `V`'s derivative wherever `V` is analytic (as `Test/Adr69Sq.lean`'s). -/
+theorem formB_nil_deriv {J : Set ℝ} {g V : ℂ → ℂ} (hB : FormB J g V []) {t : ℝ} (ht : t ∈ J)
+    (hVa : AnalyticAt ℂ V t) {d : ℂ} (hd : HasDerivAt (fun s : ℝ => V s) d t) : g t = d := by
+  obtain ⟨-, F, hF, hrest⟩ := hB
+  have hℓ : ContLogLF [] J (exclLF V [] J) (fun _ _ => 0) := fun i hi => absurd hi (Nat.not_lt_zero _)
+  obtain ⟨h1, -⟩ := hrest _ hℓ
+  have htZ : t ∈ J \ exclLF V [] J := ⟨ht, fun h => by
+    rcases h.2 with h | ⟨cu, hcu, -⟩
+    · exact h hVa
+    · simp at hcu⟩
+  have hev := h1 t htZ
+  have hanti : ∀ y, antiLF V [] (fun _ _ => 0) y = V y := fun y => by simp [antiLF]
+  simp only [hanti] at hev
+  have h2 : HasDerivAt (fun y => F y - V y) (g t - d) t := (hF t ht).sub hd
+  have h3 : HasDerivAt (fun y => F y - V y) 0 t := (hasDerivAt_const t (F t - V t)).congr_of_eventuallyEq hev
+  exact sub_eq_zero.1 (h2.unique h3)
+
+theorem half_mem : (1 / 2 : ℝ) ∈ Set.Ioo (0 : ℝ) 1 := ⟨by norm_num, by norm_num⟩
+
+theorem lvlKFn_one' {k : Type} [Field k] [DecidableEq k] [CharZero k] (σ : k →+* ℂ) (z : ℂ) :
+    lvlKFn σ (1 : LvlK k 0) z = 1 := by
+  show (CompPoly.CPolynomial.toPoly (1 : Poly k)).eval₂ σ z / (CompPoly.CPolynomial.toPoly (1 : Poly k)).eval₂ σ z = 1
+  simp
+
+theorem lvlKFn_zero' {k : Type} [Field k] [DecidableEq k] [CharZero k] (σ : k →+* ℂ) (z : ℂ) :
+    lvlKFn σ (0 : LvlK k 0) z = 0 := by
+  show (CompPoly.CPolynomial.toPoly (0 : Poly k)).eval₂ σ z / (CompPoly.CPolynomial.toPoly (1 : Poly k)).eval₂ σ z = 0
+  simp
+
+/-- An embedding of `ℚ(√2)`. -/
+def σ2 : QF 2 →+* ℂ := (IsAlgClosed.lift : QF 2 →ₐ[ℚ] ℂ).toRingHom
+
+/-! ## Control: G0K-H without `PowAlong`'s radicand clause (false) -/
+
+/-- `y² = x` over `ℚ(√2)`: `X = t²`, `Y = t`, `t = y` (`coord = [0, 1]`), source `y`, `f = t`, `∫ 2t² = (2/3)t³`. -/
+def inpY : G0KInput (QF 2) := ⟨2, Lvl.x 0, [0, 1], ⟨[], .y⟩, tt⟩
+
+def vY : RatFn (QF 2) := (show Frac (QF 2) from (cc (⟨2 / 3, 0⟩ : QF 2) * tt ^ 3)).1
+
+def wY : G0KWitness (QF 2) := ⟨tt ^ 2, tt, some ⟨vY, []⟩⟩
+
+def icY : IntegralCert (QF 2) := ⟨vY, []⟩
+
+theorem hcY : checkParamK inpY wY = true := by decide +kernel
+theorem hsY : checkSrcK inpY wY = true := by decide +kernel
+theorem hiY : checkIntegral (show Frac (QF 2) from gOfK inpY wY).1 icY = true := by decide +kernel
+
+/-- **Control (G0K-H without the radicand clause): false.** With the analytic non-branch `Y = 1` on `(0, 1)` the
+source is `1`, `τ = 1`, the log form `V` constant with no log terms, and `FormB` would need `1 = 0`. -/
+theorem ctl_g0k_along_without_radicand : ¬ ∀ (inp : G0KInput (QF 2)) (w : G0KWitness (QF 2))
+    (_ : checkParamK inp w = true) (_ : checkSrcK inp w = true) (ic : IntegralCert (QF 2))
+    (_ : checkIntegral (show Frac (QF 2) from gOfK inp w).1 ic = true) (σ : QF 2 →+* ℂ) (J : Set ℝ),
+    IsOpen J → IsPreconnected J → ∀ Y : ℂ → ℂ, (∀ t ∈ J, AnalyticAt ℂ Y t) →
+      (∀ t ∈ J, AnalyticAt ℂ (g0kSrcFn inp Y) t) → FormB J (g0kSrcFn inp Y) (g0kV σ inp ic Y) (g0kTerms σ inp ic Y) := by
+  intro H
+  have hsrc : g0kSrcFn inpY (fun _ => 1) = fun _ => 1 := funext fun z => by simp [g0kSrcFn, inpY, XYExpr.eval]
+  have htau : g0kTau σ2 inpY (fun _ => 1) = fun _ => 1 := funext fun z => by
+    simp [g0kTau, inpY, lvlKFn_zero', lvlKFn_one']
+  have hV : g0kV σ2 inpY icY (fun _ => 1) = fun _ => lvlKFn σ2 (ofRatFnK icY.v) 1 := funext fun z => by
+    simp only [g0kV, htau]
+  have hT : g0kTerms σ2 inpY icY (fun _ => 1) = [] := by simp [g0kTerms, icY]
+  have hB := H inpY wY hcY hsY icY hiY σ2 _ isOpen_Ioo (convex_Ioo (0 : ℝ) 1).isPreconnected (fun _ => 1)
+    (fun _ _ => analyticAt_const) (fun t _ => by rw [hsrc]; exact analyticAt_const)
+  rw [hsrc, hV, hT] at hB
+  have := formB_nil_deriv hB half_mem analyticAt_const (d := 0) (hasDerivAt_const _ _)
+  norm_num at this
+
+/-! ## Control: G0K-Z without `checkParamK` (false) -/
+
+theorem lvlFn_x' (z : ℂ) : lvlFn (Lvl.x 0) z = z := by
+  rw [Tau.lvlFn_eq, Tau.eRF_x, RatFunc.num_X, RatFunc.denom_X]; simp
+
+/-- `τ ≡ 0` (`coord = [0]`), `X = t`, `f = 1/t`, the certificate `log t` (`checkIntegral` passes; `checkParamK` does
+not run). -/
+def inpZ : G0KInput (QF 2) := ⟨1, Lvl.x 0, [0], ⟨[], .y⟩, 1 / tt⟩
+
+def wZ : G0KWitness (QF 2) := ⟨tt, tt, none⟩
+
+def icZ : IntegralCert (QF 2) := ⟨(show Frac (QF 2) from (0 : LvlK (QF 2) 0)).1, [(1, CompPoly.CPolynomial.X)]⟩
+
+theorem hiZ : checkIntegral (show Frac (QF 2) from gOfK inpZ wZ).1 icZ = true := by decide +kernel
+
+theorem hcZ_false : checkParamK inpZ wZ = false := by decide +kernel
+
+/-- **Control (G0K-Z without `checkParamK`): false.** Along `Y = id` (a branch of `y¹ = x`) the term `G(τ) = τ = 0` is
+identically zero. -/
+theorem ctl_g0k_hnz_without_param : ¬ ∀ (inp : G0KInput (QF 2)) (w : G0KWitness (QF 2)) (ic : IntegralCert (QF 2))
+    (_ : checkIntegral (show Frac (QF 2) from gOfK inp w).1 ic = true) (σ : QF 2 →+* ℂ) (t : ℂ) (Y : ℂ → ℂ),
+    (AnalyticAt ℂ Y t ∧ ∀ᶠ z in 𝓝 t, Y z ^ inp.n = lvlFn inp.a z) →
+    ∀ cu ∈ g0kTerms σ inp ic Y, MeromorphicAt cu.2 t ∧ ∃ᶠ w in 𝓝[≠] t, cu.2 w ≠ 0 := by
+  intro H
+  have hY : AnalyticAt ℂ (fun z : ℂ => z) 1 ∧ ∀ᶠ z in 𝓝 (1 : ℂ), (fun z : ℂ => z) z ^ inpZ.n = lvlFn inpZ.a z :=
+    ⟨analyticAt_id, Eventually.of_forall fun z => by simp [inpZ, lvlFn_x']⟩
+  have hmem : ((σ2 1), fun z => lvlKFn σ2 (ofPolyK CompPoly.CPolynomial.X) (g0kTau σ2 inpZ (fun z => z) z)) ∈
+      g0kTerms σ2 inpZ icZ (fun z => z) := by simp [g0kTerms, icZ]
+  apply (H inpZ wZ icZ hiZ σ2 1 _ hY _ hmem).2
+  refine Eventually.of_forall fun z => ?_
+  have htau : g0kTau σ2 inpZ (fun z => z) z = 0 := by simp [g0kTau, inpZ, lvlKFn_zero']
+  simp only [htau, not_not]
+  show (CompPoly.CPolynomial.toPoly (CompPoly.CPolynomial.X : Poly (QF 2))).eval₂ σ2 0 /
+    (CompPoly.CPolynomial.toPoly (1 : Poly (QF 2))).eval₂ σ2 0 = 0
+  simp
+
+/-! ## §31.11: the unamended G0K-X is false (`log(x)/√x`) -/
+
+/-- A source expression that is `0` when the generators are read as `0`: a generator, or a product with such a
+factor. -/
+def zeroAtGen0 : XYExpr → Bool
+  | .gen _ => true
+  | .mul a b => zeroAtGen0 a || zeroAtGen0 b
+  | .neg a => zeroAtGen0 a
+  | .pow a k => zeroAtGen0 a && decide (1 ≤ k)
+  | _ => false
+
+theorem zeroAtGen0_eval {L : Type*} [Field L] (x y : L) : ∀ v : XYExpr, zeroAtGen0 v = true →
+    v.eval x y (fun _ => 0) = 0
+  | .gen _, _ => rfl
+  | .mul a b, h => by
+    simp only [zeroAtGen0, Bool.or_eq_true] at h
+    simp only [XYExpr.eval]
+    rcases h with h | h
+    · rw [zeroAtGen0_eval x y a h, zero_mul]
+    · rw [zeroAtGen0_eval x y b h, mul_zero]
+  | .neg a, h => by simp only [zeroAtGen0] at h; simp only [XYExpr.eval, zeroAtGen0_eval x y a h, neg_zero]
+  | .pow a k, h => by
+    simp only [zeroAtGen0, Bool.and_eq_true, decide_eq_true_eq] at h
+    simp only [XYExpr.eval, zeroAtGen0_eval x y a h.1]
+    exact zero_pow (by omega)
+  | .x, h | .y, h | .rat _, h | .add _ _, h | .inv _, h => by simp [zeroAtGen0] at h
+
+/-- `log(x)/√x`, as the corpus spells it (`Test/Adr69A6e2.lean`'s `R-log-434`). -/
+def eL : Expr := (Expr.mul (Expr.log Expr.x) (Expr.zpow (Expr.exp (Expr.mul (Expr.rat ((1 : ℚ) / 2))
+  (Expr.log Expr.x))) (-1 : ℤ)))
+
+/-- `toXY` gives the `.g0` kind, `y² = x`, and a source that is `0` with the generator read as `0` (kernel). -/
+theorem toXY_eL : (toXY eL).map (fun p => decide (p.kind = .g0) && decide (p.n = 2) && decide (p.a = Lvl.x 0) &&
+    zeroAtGen0 p.src.f) = some true := by decide +kernel
+
+theorem conds_eL : eL.conditions = [.logArg .x, .expArg (.mul (.rat ((1 : ℚ) / 2)) (.log .x)),
+    .nonzero (.exp (.mul (.rat ((1 : ℚ) / 2)) (.log .x)))] := by decide +kernel
+
+/-- The offer: `y² = x` over `ℚ(√2)`, `X = t²`, `Y = t`, `t = y` (its `checkParamK` passes; no certificate). -/
+def oL : G0KOffer := { d := 2, s := ⟨[0, 1], tt⟩, w := ⟨tt ^ 2, tt, none⟩ }
+
+/-- **§31.11's counterexample: G0K-X without `checkSrcK` is false.** -/
+theorem ctl_bridge_without_src : ¬ ∀ (e : Expr) (p : XYProblem) (_ : toXY e = some p) (_ : p.kind = .g0)
+    (o : G0KOffer) {w : G0KWitness (QF o.d)} (_ : checkParamK (p.toG0K o.s) w = true) (σ : QF o.d →+* ℂ),
+    SibG0K σ (p.toG0K o.s) e := by
+  intro H
+  obtain ⟨p, hp⟩ : ∃ p, toXY eL = some p := by
+    rcases h : toXY eL with _ | p
+    · have h0 := toXY_eL; rw [h] at h0; simp at h0
+    · exact ⟨p, rfl⟩
+  have hfacts := toXY_eL
+  rw [hp] at hfacts
+  simp only [Option.map_some, Option.some.injEq, Bool.and_eq_true, decide_eq_true_eq] at hfacts
+  obtain ⟨⟨⟨hk, hn⟩, ha⟩, hz⟩ := hfacts
+  have hc : checkParamK (p.toG0K oL.s) oL.w = true := by
+    have h1 : p.toG0K oL.s = { inpY with src := ⟨[], p.src.f⟩ } := by
+      simp only [XYProblem.toG0K, inpY, oL, hn, ha]
+    rw [h1]; exact hcY
+  have hsib : SibG0K σ2 (p.toG0K oL.s) eL := H eL p hp hk oL hc σ2
+  -- read it at the real point `2`
+  have hcond : ∀ cd ∈ eL.conditions, cd.RealHoldsAt (2 : ℝ) := by
+    rw [conds_eL]
+    intro cd hcd
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at hcd
+    rcases hcd with rfl | rfl | rfl
+    · simp [Expr.Cond.RealHoldsAt, realValAt]
+    · trivial
+    · simp only [Expr.Cond.RealHoldsAt, realValAt]; exact (Real.exp_pos _).ne'
+  obtain ⟨hA, hval, hdef, hge⟩ := real_facts eL hcond
+  obtain ⟨hFs, hcF, hCF, hXF, hgenF, hdefF, hevF⟩ := valField_germ eL (2 : ℝ) (cSDom 2).toExpLog hdef
+  let _ := restrictDifferential (valField ℂ (cSDom 2).toExpLog (Analytic.X ((2 : ℝ) : ℂ)) eL) hFs
+  obtain ⟨K', hK', R, -, hsrcv, -⟩ := hsib hcF hCF _ _ hXF hgenF hdefF
+  let _ := restrictDifferential K' hK'
+  -- the source's value is `0` (the generator read as `0`), so `e`'s germ is `0`
+  have h0 : R.srcVal (p.toG0K oL.s).src.f = 0 := zeroAtGen0_eval _ _ _ hz
+  have he0 : eL.eval (cSDom 2).toExpLog (Analytic.X ((2 : ℝ) : ℂ)) = 0 := by
+    rw [← (congrArg Subtype.val hsrcv).trans hevF]
+    have h0' : ((R.srcVal (p.toG0K oL.s).src.f : K') : valField ℂ (cSDom 2).toExpLog (Analytic.X ((2 : ℝ) : ℂ)) eL) = 0 := by
+      rw [h0]; rfl
+    exact (congrArg Subtype.val h0').trans rfl
+  rw [he0] at hge
+  have hev := hge.eventuallyEq GermOf.zero
+  have h1 : Tendsto (cval (toK eL)) (𝓝[≠] ((2 : ℝ) : ℂ)) (𝓝 (cval (toK eL) ((2 : ℝ) : ℂ))) :=
+    hA.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
+  have h2 : Tendsto (cval (toK eL)) (𝓝[≠] ((2 : ℝ) : ℂ)) (𝓝 0) := tendsto_const_nhds.congr' hev.symm
+  have h3 := tendsto_nhds_unique h1 h2
+  rw [hval] at h3
+  have h4 : realValAt 2 eL = 0 := by exact_mod_cast h3
+  simp only [eL, realValAt] at h4
+  rcases mul_eq_zero.1 h4 with h | h
+  · exact (Real.log_pos (by norm_num : (1 : ℝ) < 2)).ne' h
+  · exact zpow_ne_zero _ (Real.exp_ne_zero _) h
+
+end Risch.Analytic.A6e.G0KTest
