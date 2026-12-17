@@ -145,4 +145,159 @@ theorem cntC_sqfr {p : QP} (hp : p ≠ 0) {l u : ℚ} (hlu : l < u) :
   · rw [if_neg hu0, if_neg (fun h => hu0 (hu.1 h)), Finset.union_empty]
     ring
 
+/-! ## Bisection -/
+
+/-- Adaptive bisection with fuel (`none`: out of fuel). -/
+def bisectF (r : QP) : ℕ → ℚ → ℚ → Option (List Cell)
+  | n, l, u =>
+    let k := cntC r l u
+    if k = 0 then some []
+    else if k = 1 ∧ r.eval l ≠ 0 ∧ r.eval u ≠ 0 then some [.ivl l u]
+    else match n with
+      | 0 => none
+      | n + 1 =>
+        let m := (l + u) / 2
+        match bisectF r n l m, bisectF r n m u with
+        | some A, some B => some (A ++ (if r.eval m = 0 then [.pt m] else []) ++ B)
+        | _, _ => none
+
+/-- What a list of cells must satisfy on an open interval `(l, u)`. -/
+def OpenSpec (P : ℝ[X]) (l u : ℚ) (cs : List Cell) : Prop :=
+  (∀ c ∈ cs, c.set ⊆ Set.Ioo (l : ℝ) u) ∧ (∀ c ∈ cs, ∃! x, x ∈ c.set ∧ P.eval x = 0) ∧
+    (∀ x ∈ Set.Ioo (l : ℝ) u, P.eval x = 0 → ∃ c ∈ cs, x ∈ c.set) ∧
+    cs.Pairwise (fun c d => ∀ x ∈ c.set, ∀ y ∈ d.set, x < y) ∧
+    (∀ l' u', Cell.ivl l' u' ∈ cs → l' < u' ∧ P.eval (l' : ℝ) ≠ 0 ∧ P.eval (u' : ℝ) ≠ 0)
+
+theorem eval_sqfr_rat_eq_zero_iff {p : QP} (hp : p ≠ 0) (x : ℚ) :
+    (sqfr p).eval x = 0 ↔ (toR p).eval (x : ℝ) = 0 := by
+  rw [← eval_sqfr_eq_zero_iff hp, toR_eval]; exact_mod_cast Iff.rfl
+
+theorem mem_roots_toFinset_iff {P : ℝ[X]} (hP : P ≠ 0) (x : ℝ) : x ∈ P.roots.toFinset ↔ P.eval x = 0 := by
+  simp [mem_roots hP]
+
+theorem openSpec_nil {p : QP} (hp : p ≠ 0) {l u : ℚ} (hlu : l < u) (hk : cntC (sqfr p) l u = 0) :
+    OpenSpec (toR p) l u [] := by
+  have hP : toR p ≠ 0 := (toR_eq_zero_iff p).not.2 hp
+  refine ⟨by simp, by simp, fun x hx hx0 => ?_, by simp, by simp⟩
+  rw [cntC_sqfr hp hlu, nroots] at hk
+  have : x ∈ (toR p).roots.toFinset.filter fun x => (l : ℝ) < x ∧ x < u :=
+    Finset.mem_filter.2 ⟨(mem_roots_toFinset_iff hP x).2 hx0, hx⟩
+  have h0 : ((toR p).roots.toFinset.filter fun x => (l : ℝ) < x ∧ x < u).card = 0 := by exact_mod_cast hk
+  rw [Finset.card_eq_zero.1 h0] at this
+  simp at this
+
+theorem openSpec_single {p : QP} (hp : p ≠ 0) {l u : ℚ} (hlu : l < u) (hk : cntC (sqfr p) l u = 1)
+    (hl : (sqfr p).eval l ≠ 0) (hu : (sqfr p).eval u ≠ 0) : OpenSpec (toR p) l u [.ivl l u] := by
+  have hP : toR p ≠ 0 := (toR_eq_zero_iff p).not.2 hp
+  rw [cntC_sqfr hp hlu, nroots] at hk
+  obtain ⟨a, ha⟩ := Finset.card_eq_one.1 (by exact_mod_cast hk)
+  have hmem : ∀ x, x ∈ Set.Ioo (l : ℝ) u ∧ (toR p).eval x = 0 ↔ x = a := fun x => by
+    have := Finset.ext_iff.1 ha x
+    rw [Finset.mem_filter, mem_roots_toFinset_iff hP, Finset.mem_singleton] at this
+    exact ⟨fun h => this.1 ⟨h.2, h.1⟩, fun h => ⟨(this.2 h).2, (this.2 h).1⟩⟩
+  refine ⟨?_, ?_, ?_, by simp, ?_⟩
+  · simp [Cell.set]
+  · simp only [List.mem_singleton, forall_eq, Cell.set]
+    exact ⟨a, (hmem a).2 rfl, fun y hy => (hmem y).1 hy⟩
+  · intro x hx hx0
+    exact ⟨.ivl l u, List.mem_singleton_self _, hx⟩
+  · intro l' u' h
+    simp only [List.mem_singleton, Cell.ivl.injEq] at h
+    rw [h.1, h.2]
+    exact ⟨hlu, (eval_sqfr_rat_eq_zero_iff hp l).not.1 hl, (eval_sqfr_rat_eq_zero_iff hp u).not.1 hu⟩
+
+theorem openSpec_split {p : QP} (hp : p ≠ 0) {l u : ℚ} (hlu : l < u) {A B : List Cell}
+    (hA : OpenSpec (toR p) l ((l + u) / 2) A) (hB : OpenSpec (toR p) ((l + u) / 2) u B) :
+    OpenSpec (toR p) l u (A ++ (if (sqfr p).eval ((l + u) / 2) = 0 then [.pt ((l + u) / 2)] else []) ++ B) := by
+  set m := (l + u) / 2 with hm
+  have hlm' : l < m := by rw [hm]; linarith
+  have hmu' : m < u := by rw [hm]; linarith
+  have hlm : (l : ℝ) < m := by exact_mod_cast hlm'
+  have hmu : (m : ℝ) < u := by exact_mod_cast hmu'
+  have hmr := eval_sqfr_rat_eq_zero_iff hp m
+  obtain ⟨hA0, hA1, hA2, hA3, hA4⟩ := hA
+  obtain ⟨hB0, hB1, hB2, hB3, hB4⟩ := hB
+  set M : List Cell := if (sqfr p).eval m = 0 then [.pt m] else []
+  have hM : ∀ c ∈ M, c = .pt m ∧ (toR p).eval (m : ℝ) = 0 := fun c hc => by
+    simp only [M] at hc
+    split_ifs at hc with h
+    · exact ⟨List.mem_singleton.1 hc, hmr.1 h⟩
+    · simp at hc
+  have hsub : ∀ c ∈ A ++ M ++ B, c.set ⊆ Set.Ioo (l : ℝ) u := by
+    intro c hc
+    simp only [List.mem_append] at hc
+    rcases hc with (hc | hc) | hc
+    · exact (hA0 c hc).trans (Set.Ioo_subset_Ioo le_rfl hmu.le)
+    · obtain ⟨rfl, -⟩ := hM c hc
+      simp [Cell.set, hlm, hmu]
+    · exact (hB0 c hc).trans (Set.Ioo_subset_Ioo hlm.le le_rfl)
+  refine ⟨hsub, ?_, ?_, ?_, ?_⟩
+  · intro c hc
+    simp only [List.mem_append] at hc
+    rcases hc with (hc | hc) | hc
+    · exact hA1 c hc
+    · obtain ⟨rfl, h0⟩ := hM c hc
+      exact ⟨m, ⟨rfl, h0⟩, fun y hy => hy.1⟩
+    · exact hB1 c hc
+  · intro x hx hx0
+    rcases lt_trichotomy x m with h | h | h
+    · obtain ⟨c, hc, hxc⟩ := hA2 x ⟨hx.1, h⟩ hx0
+      exact ⟨c, by simp [hc], hxc⟩
+    · have : (sqfr p).eval m = 0 := hmr.2 (h ▸ hx0)
+      exact ⟨.pt m, by simp [M, this], h⟩
+    · obtain ⟨c, hc, hxc⟩ := hB2 x ⟨h, hx.2⟩ hx0
+      exact ⟨c, by simp [hc], hxc⟩
+  · have hMp : M.Pairwise (fun c d => ∀ x ∈ c.set, ∀ y ∈ d.set, x < y) := by
+      simp only [M]; split_ifs <;> simp
+    rw [List.pairwise_append, List.pairwise_append]
+    refine ⟨⟨hA3, hMp, ?_⟩, hB3, ?_⟩
+    · intro c hc d hd x hx y hy
+      obtain ⟨rfl, -⟩ := hM d hd
+      simp only [Cell.set, Set.mem_singleton_iff] at hy
+      rw [hy]; exact ((hA0 c hc) hx).2
+    · intro c hc d hd x hx y hy
+      have hy' := (hB0 d hd) hy
+      simp only [List.mem_append] at hc
+      rcases hc with hc | hc
+      · exact ((hA0 c hc) hx).2.trans hy'.1
+      · obtain ⟨rfl, -⟩ := hM c hc
+        simp only [Cell.set, Set.mem_singleton_iff] at hx
+        rw [hx]; exact hy'.1
+  · intro l' u' h
+    simp only [List.mem_append] at h
+    rcases h with (h | h) | h
+    · exact hA4 l' u' h
+    · exact absurd (hM _ h).1 (by simp)
+    · exact hB4 l' u' h
+
+/-- **Bisection is correct.** -/
+theorem bisectF_spec {p : QP} (hp : p ≠ 0) :
+    ∀ n (l u : ℚ) cs, l < u → bisectF (sqfr p) n l u = some cs → OpenSpec (toR p) l u cs := by
+  have hP : toR p ≠ 0 := (toR_eq_zero_iff p).not.2 hp
+  intro n
+  induction n with
+  | zero =>
+    intro l u cs hlu h
+    unfold bisectF at h
+    dsimp only at h
+    split_ifs at h with h0 h1
+    · cases h; exact openSpec_nil hp hlu h0
+    · cases h; exact openSpec_single hp hlu h1.1 h1.2.1 h1.2.2
+  | succ n ih =>
+    intro l u cs hlu h
+    unfold bisectF at h
+    dsimp only at h
+    split_ifs at h with h0 h1 hm
+    · cases h; exact openSpec_nil hp hlu h0
+    · cases h; exact openSpec_single hp hlu h1.1 h1.2.1 h1.2.2
+    all_goals
+      have hlm : l < (l + u) / 2 := by linarith
+      have hmu : (l + u) / 2 < u := by linarith
+      split at h
+      · rename_i A B hA hB
+        cases h
+        have := openSpec_split hp hlu (ih l _ A hlm hA) (ih _ u B hmu hB)
+        simpa [hm] using this
+      · cases h
+
 end Risch.Sturm
