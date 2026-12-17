@@ -40,7 +40,7 @@
 #     tree, and untracked files). When that cannot be determined (no git, no origin/main), it runs anyway.
 #     RISCH_PREFLIGHT_CHANGED (a file listing changed paths, one per line) replaces the git query (self-test
 #     only).
-#   - free disk space (PROPOSED for the lead's sign-off, 2026-12-16, after the disk reached 96 %): the
+#   - free disk space (signed off by the lead, 2026-12-16, after the disk reached 96 %): the
 #     filesystems of this checkout and of ~/scratch (worktrees, build copies, gate runs) must each have at
 #     least RISCH_PREFLIGHT_MIN_FREE_GIB GiB free (default 100), read with `df -Pk`. An unreadable or
 #     non-numeric value fails the check. RISCH_PREFLIGHT_AVAIL_KIB replaces df's answer and

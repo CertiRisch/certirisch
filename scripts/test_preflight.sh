@@ -52,7 +52,7 @@
 #   27 (negative, the incident; then positive) 5c42b846's RISCH-0051-18 row (six deleted declarations;
 #     the gate of 81f886b3 failed on them) in today's map: exactly those six errors, pre-flight fails;
 #     3f400d4a's fixed row passes.
-#   28-33 free disk space (PROPOSED, 2026-12-16): 28 (negative) 99 GiB free: fails; 29 (positive, boundary)
+#   28-33 free disk space (signed off by the lead, 2026-12-16): 28 (negative) 99 GiB free: fails; 29 (positive, boundary)
 #     exactly 100 GiB: passes; 30 (positive) the real df, minimum 0: passes and prints a size; 31 (negative)
 #     the real df, minimum 1,000,000 GiB: fails (so the real path is read, not skipped); 32 (negative) an
 #     unreadable size ('12a'): fails; 33 (negative) a minimum that is not a number: fails. Every other case
