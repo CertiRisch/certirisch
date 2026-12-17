@@ -14,6 +14,10 @@
    - `long`: the display is more than twice as long as the textbook form;
    - `not reachable`: the tool does not answer it yet.
 
+The report also counts each run by **class** (rational, exp/log, trig, radical, mixed; from the input's syntax)
+and **outcome** (proved, checked numerically, not elementary, not shown, refused), so each stage's gain shows as
+moves from "refused" to "answered" (ADR 0070 §14.4).
+
 Usage: textbook_benchmark.py BINARY [--out FILE.md]   (exit 0 always; the report lists the differences)
 """
 import argparse
@@ -75,13 +79,87 @@ def shape(display, textbook, text):
     return flags
 
 
+TRIG = r"\b(sin|cos|tan|cot|sec|csc)\("
+
+
+def klass(inp):
+    """The input's class from its syntax. Trig with x outside the trig functions counts as mixed."""
+    trig = re.search(TRIG, inp) is not None
+    radical = re.search(r"sqrt|√|\^\(?-?\d+/\d+", inp) is not None
+    explog = re.search(r"exp|log|e\^|sinh|cosh|tanh", inp) is not None
+    if trig:
+        rest = inp
+        for _ in range(4):
+            rest = re.sub(TRIG + r"[^()]*\)", "1", rest)
+        if "x" in rest:
+            return "mixed"
+    n = trig + radical + explog
+    if n > 1:
+        return "mixed"
+    return "trig" if trig else "radical" if radical else "exp/log" if explog else "rational"
+
+
+OUTCOMES = ["proved", "checked numerically", "not elementary", "not shown", "refused"]
+CLASSES = ["rational", "exp/log", "trig", "radical", "mixed"]
+
+
+def outcome(verdict, text):
+    if verdict == "integral":
+        if "Proved in Lean" in text:
+            return "proved"
+        if "checked numerically" in text:
+            return "checked numerically"
+        return "refused"  # an answer with neither status line would be a tool bug; counted as not answered
+    if verdict == "notElementary":
+        return "not elementary"
+    if "has an elementary antiderivative (proved in Lean), but" in text:
+        return "not shown"
+    return "refused"
+
+
+def class_table(co):
+    """Markdown table: classes x outcomes."""
+    from collections import Counter
+    cnt = Counter(co)
+    out = ["| class | " + " | ".join(OUTCOMES) + " | total |", "|---|" + "---|" * (len(OUTCOMES) + 1)]
+    for k in CLASSES:
+        row = [cnt[(k, o)] for o in OUTCOMES]
+        if sum(row):
+            out.append(f"| {k} | " + " | ".join(str(r) for r in row) + f" | {sum(row)} |")
+    return out
+
+
+def self_test():
+    """Negative controls for the classifier (rule 9)."""
+    bad = []
+    for inp, want in [("1/(x^2+1)", "rational"), ("x*exp(x)", "exp/log"), ("sinh(x)", "exp/log"),
+                      ("tan(x)", "trig"), ("1/(2+cos(x))", "trig"), ("sqrt(1-x^2)", "radical"),
+                      ("x*sin(x)", "mixed"), ("exp(x)*sin(x)", "mixed"), ("sin(2*x)/(1+cos(x)^2)", "trig")]:
+        if klass(inp) != want:
+            bad.append(f"klass({inp}) = {klass(inp)}, want {want}")
+    for v, text, want in [("integral", "... Proved in Lean (--details for the theorem).", "proved"),
+                          ("integral", "... this formula is checked numerically.", "checked numerically"),
+                          ("notElementary", "", "not elementary"),
+                          ("notAnswered", "This integral has an elementary antiderivative (proved in Lean), but this "
+                           "version cannot print it yet.", "not shown"),
+                          ("notAnswered", "Not answered. Trigonometric input ...", "refused")]:
+        if outcome(v, text) != want:
+            bad.append(f"outcome({v}, ...) = {outcome(v, text)}, want {want}")
+    return bad
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("binary")
     ap.add_argument("--out", default=str(Path.home() / "scratch/adr70/textbook/report.md"))
     a = ap.parse_args()
+    bad = self_test()
+    if bad:
+        print("SELF-TEST FAILED:", *bad, sep="\n  ")
+        return 2
     rng = random.Random(3)
     rows = []
+    co = []
     for e in json.load(open(ROOT / "corpus/textbook.json")):
         tb_check = "piecewise (not checked)" if e.get("piecewise") else textbook_ok(e["input"], e["textbook"], rng)
         p = subprocess.run([a.binary, "--json", e["input"]], capture_output=True, text=True, timeout=120,
@@ -90,6 +168,7 @@ def main():
                            env=dict(os.environ, LANG="C.UTF-8")).stdout
         j = json.loads(p.stdout)
         v = j.get("verdict")
+        co.append((klass(e["input"]), outcome(v, c.unwrap(t))))
         disp_u = next((l.split(" = ", 1)[1].rsplit(" + C", 1)[0] for l in c.unwrap(t).splitlines() if l.startswith("∫ ") and " = " in l), "")
         if v != "integral":
             rows.append((e["id"], e["input"], e["textbook"], tb_check, v, "", "", ["not reachable"] if v == "notAnswered" else [v]))
@@ -108,13 +187,14 @@ def main():
              f"tool answers re-verified: {dict(Counter((r[6] or 'n/a').split(':')[0] for r in rows if r[4] == 'integral'))}",
              f"shape differences: {dict(fl)}",
              f"answers in textbook shape (no flag): {sum(1 for r in rows if r[4] == 'integral' and not r[7])}", "",
+             "By class and outcome:", ""] + class_table(co) + ["",
              "| id | input | textbook | certirisch | flags |", "|---|---|---|---|---|"]
     for r in rows:
         lines.append(f"| {r[0]} | `{r[1]}` | `{r[2]}` | {('`' + r[5] + '`') if r[5] else r[4]} | {', '.join(r[7]) or '—'}"
                      + (f" (tool check: {r[6]})" if r[6] and r[6] != 'ok' else "")
                      + (f" (textbook check: {r[3]})" if not r[3].startswith(('ok', 'piecewise')) else "") + " |")
     out.write_text("\n".join(lines) + "\n")
-    print("\n".join(lines[:8]))
+    print("\n".join(lines[:8 + len(class_table(co)) + 2]))
     return 0
 
 

@@ -1173,6 +1173,38 @@ sums, H(t) = R(t) + Σ aᵢ·log|uᵢ(t)| with t = tan y and y = qx/2.
   rewrites that DispCheck must reject: the wrong sign of sec, cot for −cot, a half-angle slip, log|sin| for tan,
   a wrong coefficient, and tan² without the ½.
 
+**Built (2026-12-17): the benchmark's trig cases and per-class counts** (§14.4's measure).
+- `corpus/textbook.json` gains 16 entries:
+  - T-t04–T-t17: the lead's four targets; cot x, csc² x, sec x and tan² x; sin³ x, cos² x and sin x·cos² x;
+    1/(1 + cos x), sin x/(1 + cos x) and cos x/(2 + sin x);
+  - T-m01 and T-m02, mixed inputs refused today: x·sin x and eˣ·sin x.
+- `scripts/textbook_benchmark.py` counts each run by class (from the input's syntax; trig with x outside the
+  trig functions counts as mixed) and by outcome (proved, checked numerically, not elementary, not shown,
+  refused), with a classifier self-test.
+- `scripts/cli_corpus_check.py` reads the interval holds lines ("on each interval where [tan(y), ]the integrand and
+  the formula are defined") and skips undefined points. Its new controls: honest tan and 1/sin answers pass,
+  a wrong sign fails, and an unreadable clause is refused.
+- **Run 2026-12-17** (`adr70-u4b` d7b43d09 + these changes), 71 integrals:
+  - textbook forms: 70 ok, 1 piecewise;
+  - verdicts: 66 integral, 5 notAnswered;
+  - all 66 answers re-verified;
+  - 64 in textbook shape.
+
+  | class | proved | checked numerically | not elementary | not shown | refused | total |
+  |---|---|---|---|---|---|---|
+  | rational | 26 | 0 | 0 | 0 | 0 | 26 |
+  | exp/log | 23 | 0 | 0 | 0 | 0 | 23 |
+  | trig | 9 | 8 | 0 | 0 | 0 | 17 |
+  | radical | 0 | 0 | 0 | 0 | 3 | 3 |
+  | mixed | 0 | 0 | 0 | 0 | 2 | 2 |
+
+  The radical and mixed rows are what U6 (routing) and C7 should move.
+- **Open:**
+  - tan² x keeps its arctan(tan(x/2)) form (root sums are not rewritten; 2·arctan(tan(x/2)) = x on each interval
+    would collapse it);
+  - sec x keeps log|tan(x/2) + 1| − log|tan(x/2) − 1| (the sin/cos form is longer).
+
+
 ## 15. Amendment 7: inverse trigonometric functions and `abs` as input, stage U11 (the lead, 2026-12-15)
 
 **A later stage, U11** (after the release unless the lead moves it). The parser reads `arctan`, `arcsin` and

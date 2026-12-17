@@ -53,5 +53,21 @@
  {"id": "T-t03", "input": "sin(x)*cos(x)", "textbook": "sin(x)**2/2"},
  {"id": "T-q01", "input": "sqrt(1-x^2)", "textbook": "(x*sqrt(1-x**2) + asin(x))/2"},
  {"id": "T-q02", "input": "1/sqrt(x^2+1)", "textbook": "asinh(x)"},
- {"id": "T-q03", "input": "x*sqrt(x+1)", "textbook": "(2/5)*(x+1)**(5/2) - (2/3)*(x+1)**(3/2)"}
+ {"id": "T-q03", "input": "x*sqrt(x+1)", "textbook": "(2/5)*(x+1)**(5/2) - (2/3)*(x+1)**(3/2)"},
+ {"id": "T-t04", "input": "tan(x)", "textbook": "-log(Abs(cos(x)))"},
+ {"id": "T-t05", "input": "sec(x)^2", "textbook": "tan(x)"},
+ {"id": "T-t06", "input": "1/sin(x)", "textbook": "log(Abs(tan(x/2)))"},
+ {"id": "T-t07", "input": "1/(1+sin(x))", "textbook": "tan(x) - sec(x)"},
+ {"id": "T-t08", "input": "cot(x)", "textbook": "log(Abs(sin(x)))"},
+ {"id": "T-t09", "input": "csc(x)^2", "textbook": "-cot(x)"},
+ {"id": "T-t10", "input": "sec(x)", "textbook": "log(Abs(sec(x) + tan(x)))"},
+ {"id": "T-t11", "input": "tan(x)^2", "textbook": "tan(x) - x"},
+ {"id": "T-t12", "input": "sin(x)^3", "textbook": "cos(x)**3/3 - cos(x)"},
+ {"id": "T-t13", "input": "cos(x)^2", "textbook": "x/2 + sin(2*x)/4"},
+ {"id": "T-t14", "input": "sin(x)*cos(x)^2", "textbook": "-cos(x)**3/3"},
+ {"id": "T-t15", "input": "1/(1+cos(x))", "textbook": "tan(x/2)"},
+ {"id": "T-t16", "input": "sin(x)/(1+cos(x))", "textbook": "-log(1 + cos(x))"},
+ {"id": "T-t17", "input": "cos(x)/(2+sin(x))", "textbook": "log(2 + sin(x))"},
+ {"id": "T-m01", "input": "x*sin(x)", "textbook": "sin(x) - x*cos(x)"},
+ {"id": "T-m02", "input": "exp(x)*sin(x)", "textbook": "exp(x)*(sin(x) - cos(x))/2"}
 ]
