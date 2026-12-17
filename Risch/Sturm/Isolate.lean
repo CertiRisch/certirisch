@@ -509,4 +509,74 @@ theorem isolateIcc_closedSpec {p : QP} (hp : p ≠ 0) (a b : ℚ) : ClosedSpec (
       · exact h'.2.2.2.2 l u h
     · exact absurd (hPB _ h).1 (by simp)
 
+/-- **F3-II.** -/
+theorem isolateIcc_spec {p : QP} (hp : p ≠ 0) (a b : ℚ) :
+    (∀ c ∈ isolateIcc p a b, c.set ⊆ Set.Icc (a : ℝ) b) ∧
+    (∀ c ∈ isolateIcc p a b, ∃! x, x ∈ c.set ∧ (toR p).eval x = 0) ∧
+    (∀ x : ℝ, x ∈ Set.Icc (a : ℝ) b → (toR p).eval x = 0 → ∃ c ∈ isolateIcc p a b, x ∈ c.set) ∧
+    (isolateIcc p a b).Pairwise (fun c d => ∀ x ∈ c.set, ∀ y ∈ d.set, x < y) ∧
+    (∀ l u, Cell.ivl l u ∈ isolateIcc p a b → l < u ∧ (toR p).eval (l : ℝ) ≠ 0 ∧ (toR p).eval (u : ℝ) ≠ 0) :=
+  isolateIcc_closedSpec hp a b
+
+theorem le_foldr_max {l : List ℚ} {x : ℚ} (hx : x ∈ l) : x ≤ l.foldr max 0 := by
+  induction l with
+  | nil => simp at hx
+  | cons y l ih =>
+    simp only [List.mem_cons] at hx
+    simp only [List.foldr_cons]
+    rcases hx with rfl | hx
+    · exact le_max_left _ _
+    · exact (ih hx).trans (le_max_right _ _)
+
+theorem foldr_max_nonneg (l : List ℚ) : 0 ≤ l.foldr max 0 := by
+  induction l with
+  | nil => simp
+  | cons y l ih => simp only [List.foldr_cons]; exact ih.trans (le_max_right _ _)
+
+/-- Every real root lies strictly inside `(-rootBound p, rootBound p)`. -/
+theorem abs_lt_rootBound {p : QP} (hp : p ≠ 0) {x : ℝ} (hx : (toR p).eval x = 0) : |x| < rootBound p := by
+  have hP : toR p ≠ 0 := (toR_eq_zero_iff p).not.2 hp
+  have h1 := IsRoot.norm_lt_cauchyBound hP hx
+  have hdeg : (toR p).natDegree = p.natDegree := by
+    rw [toR, natDegree_map_eq_of_injective (algebraMap ℚ ℝ).injective, CPolynomial.natDegree_toPoly]
+  have hcoeff : ∀ i, (toR p).coeff i = (p.coeff i : ℝ) := fun i => by
+    rw [toR, coeff_map, CPolynomial.coeff_toPoly]; rfl
+  have hlc : (toR p).leadingCoeff = (p.leadingCoeff : ℝ) := by
+    rw [leadingCoeff, hdeg, hcoeff, CPolynomial.leadingCoeff_toPoly, Polynomial.leadingCoeff,
+      CPolynomial.coeff_toPoly, CPolynomial.natDegree_toPoly]
+  have hlc0 : p.leadingCoeff ≠ 0 := by
+    intro h0
+    have : (toR p).leadingCoeff = 0 := by rw [hlc, h0]; simp
+    exact hP (leadingCoeff_eq_zero.1 this)
+  set M := ((List.range p.natDegree).map fun i => |p.coeff i / p.leadingCoeff|).foldr max 0
+  have h2 : (cauchyBound (toR p) : ℝ) ≤ 1 + M := by
+    rw [cauchyBound, NNReal.coe_add, NNReal.coe_one, add_comm]
+    gcongr
+    rw [NNReal.coe_div, div_le_iff₀ (by simpa [hlc] using hlc0), hdeg]
+    have hM0 : (0 : ℝ) ≤ M := by exact_mod_cast foldr_max_nonneg _
+    have hs : ∀ i ∈ Finset.range p.natDegree, (‖(toR p).coeff i‖₊ : ℝ) ≤ M * ‖(toR p).leadingCoeff‖₊ :=
+      fun i hi => by
+        have hmem : |p.coeff i / p.leadingCoeff| ∈
+            (List.range p.natDegree).map fun i => |p.coeff i / p.leadingCoeff| :=
+          List.mem_map.2 ⟨i, List.mem_range.2 (Finset.mem_range.1 hi), rfl⟩
+        have hle : ((|p.coeff i / p.leadingCoeff| : ℚ) : ℝ) ≤ M := by exact_mod_cast le_foldr_max hmem
+        rw [coe_nnnorm, coe_nnnorm, Real.norm_eq_abs, Real.norm_eq_abs, hcoeff, hlc]
+        have hlcR : (p.leadingCoeff : ℝ) ≠ 0 := by exact_mod_cast hlc0
+        have e : |(p.coeff i : ℝ)| = |((p.coeff i / p.leadingCoeff : ℚ) : ℝ)| * |(p.leadingCoeff : ℝ)| := by
+          rw [← abs_mul]; push_cast; rw [div_mul_cancel₀ _ hlcR]
+        rw [e]
+        push_cast at hle ⊢
+        exact mul_le_mul_of_nonneg_right hle (abs_nonneg _)
+    have hK : (Finset.range p.natDegree).sup (fun i => ‖(toR p).coeff i‖₊) ≤
+        ⟨M * ‖(toR p).leadingCoeff‖₊, mul_nonneg hM0 (NNReal.coe_nonneg _)⟩ :=
+      Finset.sup_le fun i hi => by
+        show (‖(toR p).coeff i‖₊ : ℝ) ≤ M * ‖(toR p).leadingCoeff‖₊
+        exact hs i hi
+    exact_mod_cast hK
+  have h3 : |x| = (‖x‖₊ : ℝ) := by simp [Real.norm_eq_abs]
+  rw [h3]
+  calc (‖x‖₊ : ℝ) < cauchyBound (toR p) := by exact_mod_cast h1
+    _ ≤ 1 + M := h2
+    _ = (rootBound p : ℝ) := by rw [rootBound]; push_cast; rfl
+
 end Risch.Sturm
