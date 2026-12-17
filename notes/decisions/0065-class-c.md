@@ -7973,3 +7973,10 @@ computed `resFactorsC`. Nothing is supplied.
 Probes 2 and 4 also check, on these examples, the degree-0 claim R-C6c-2 asks C6c to prove.
 
 **Harness negative control.** Two flipped guards (probe 2's values, probe 5) give 2 errors.
+
+### 27.11 C6a-4 draft signed off (the lead, 2026-12-17)
+
+> Signed off: C6a-4 draft (Draft.lean a29b966b…, Probes.lean 86873115…): resPolyC, resFactorsC, resFieldC, avgFinC,
+> avgInfC, resDivCK, readFin_bcAt, readInf_bcAt and the algebraic resDivCK_spec (degree 0 left to R-C6c-2, the
+> realization form to C6-4), with the 10 probes. Build C6a-4 once C6a-3 is in; merge C6a-3+4 together and close known
+> debt 47.
