@@ -4423,3 +4423,176 @@ since 30.4 treats them differently.
 7. Stop and report.
 
 Macintyre–Wilkie (1996) stays marked unverified in sources until the paper is added (30.6).
+
+## 31. g0k: form (b) for the G0K route, with separate `d > 0` and `d < 0` headlines (design, 2026-12-17, for sign-off)
+
+The lead (§30.9, item 4): "g0k next, with separate d > 0 and d < 0 headlines." This follows §27's plan: complex form
+plus `Re`, through the τ step.
+
+The draft, with every statement elaborated against the τ and sq builds (proofs `sorry`):
+`notes/research/analytic-model/adr69/DraftG0K.lean`. Command: `lake env lean -DautoImplicit=false DraftG0K.lean`;
+the output is only `declaration uses 'sorry'` warnings.
+
+### 31.1 What G0K's answer is, and why the sign of `d` matters
+
+`G0KResult.integral w hc hs ic hi` carries:
+- a parametrization `x = X(t)`, `y = Y(t)` over `k = ℚ(√d)`;
+- the coordinate `t = Σ coord[i](x)·yⁱ`;
+- Phase 1's certificate `ic = (v, [(cᵢ, Gᵢ)])` over `k` for `g = f·X′`: `cᵢ ∈ k`, `Gᵢ ∈ k[t]`, and
+  `checkIntegral` already requires `Gᵢ ≠ 0`.
+
+There are no root sums.
+
+Read along a branch `Y` of `yⁿ = a`, with an embedding `σ : k → ℂ`, the log form is:
+- the algebraic part `V = v^σ(τ)`;
+- the terms `(σ(cᵢ), Gᵢ^σ(τ))`;
+- where `τ = Σ coordᵢ^σ(x)·Y(x)ⁱ`.
+
+This is the τ step's τ-HK (`germ_lvlKFn_comp`, `homAtK`), built for this use. The two signs of `d` then differ:
+- **`d > 0`:** both embeddings are real (`σ(√d) = ±√d`), so every `σ(cᵢ)` is real.
+  - `jumpLF`'s real parts are `−2π·Im σ(cᵢ)·k = 0`.
+  - So the real reading has **no jumps**: `F = Re v^σ(τ) + Σ σ(cᵢ)·log|Gᵢ^σ(τ)| + C` with **one** constant `C` on
+    all of `J` minus the excluded points.
+  - This is stronger than `FormRe`, and it is the headline G0K-R⁺.
+- **`d < 0`:** `σ(√d) = ±i·√|d|`, so the coefficients are complex and the real reading has the arcsin-type jumps
+  `−2π·Im σ(cᵢ)`. The headline G0K-R⁻ is the complex form plus `FormRe`, as Sq-Re.
+- **Corpus:** of the 122 g0k answers (`Test/Route2G0k0*.lean`), 90 have `d > 0` (`d ∈ {2, 3, 5, 7, 11, 35}`) and
+  32 have `d < 0` (`d ∈ {−1, −2, −3}`). The sign is the producer's choice of field.
+
+### 31.2 Definitions for sign-off (as in the draft)
+
+| id | definition |
+|---|---|
+| D-GA `PowAlong n P J Y` | `∀ t ∈ J, AnalyticAt ℂ Y t ∧ ∀ᶠ z in 𝓝 t, Y z ^ n = lvlFn P z` (`HypAlong` is `n = 2`; G0K allows any `n ≥ 1`) |
+| D-GS `g0kSrcFn inp Y z` | `inp.src.f.eval z (Y z) (fun _ => 0)` |
+| D-GT `g0kTau σ inp Y z` | `Σ_{(a, i) ∈ coord.zipIdx} lvlKFn σ a z · Y z ^ i` |
+| D-GV `g0kV σ inp ic Y z` | `lvlKFn σ (ofRatFnK ic.v) (g0kTau σ inp Y z)` |
+| D-GL `g0kTerms σ inp ic Y` | `ic.logs.map fun (c, G) => (σ c, lvlKFn σ (ofPolyK G) ∘ g0kTau σ inp Y)` |
+| D-GX `SibG0K σ inp e` | `SibSq`'s shape with `OrigRealizationK`, plus `ρ (const c) = σ c` (the realization's constants are read through `σ`) |
+| D-GE `G0KEAlong inp e J` | `SqEAlong`'s shape with `PowAlong` and `g0kSrcFn` |
+
+### 31.3 Statements for sign-off
+
+| id | statement |
+|---|---|
+| **G0K-Z `g0k_hnz`** | `hc`, `hi` (the checks), every `σ`; at `t` with `Y` analytic and `Yⁿ = a` near `t`: every term is meromorphic and not identically zero near `t` (`Gᵢ ≠ 0` from `checkIntegral`, `τ` non-constant from `checkParamK`, τ-N) |
+| **G0K-H `g0k_along`** | `hc`, `hs`, `hi`, every `σ`, `J` open and preconnected, `PowAlong n a J Y`, the source analytic on `J`: `FormB J (g0kSrcFn inp Y) (g0kV σ …) (g0kTerms σ …)` |
+| **G0K-X `g0k_bridge_evX`** | `toXY e = some p`, `p.kind = .g0`, `checkParamK` on the offer's witness: `SibG0K σ (p.toG0K o.s) e` for **every** `σ` (the existing `g0k_bridge` fixes one, `IsAlgClosed.lift`) |
+| **G0K-E′ `g0k_e_along`** | at `routeExpr6`'s `.g0k … (.integral w hc hs ic hi)`, `J` preconnected, `e`'s real conditions and the radicand analytic and nonzero on `J`: `G0KEAlong (p.toG0K o.s) e J` |
+| **G0K-R⁺ `g0k_e_real_pos`** | as G0K-E′, plus `0 < o.d`, every `σ`, `J` open: some branch along `J`, `cval (toK e)` real on `J`, `FormB`, **and** a real `F` with `F′ = realValAt · e` on `J` and one `C` with `F = Re v^σ(τ) + Σ (σ cᵢ).re·log‖Gᵢ^σ(τ)‖ + C` on `J \ Z` |
+| **G0K-R⁻ `g0k_e_formRe_neg`** | as G0K-E′, plus `o.d < 0`, every `σ`, `J` open: some branch, real values, `FormB`, and `FormRe J (realValAt · e) …` (jumps `Re(jumpLF)`) |
+
+Notes on the statements:
+- **The checks come from the router's answer.** The headlines take them as the fields of `hr`'s answer
+  (`.integral w hc hs ic hi`), as Sq-RE does (§29.11's condition).
+- **G0K-R⁺ has no `ℓ`.** `Re` of a continuous logarithm is `log|·|`, and real coefficients make the jumps' real parts
+  zero. So the conclusion names no continuous logarithms at all.
+- **Every `σ`.** The two embeddings give two different log forms of the same real function, both proved.
+
+### 31.4 Proof plan (what carries over)
+
+- **The realization along `Y` at a point.**
+  - `exists_paramK_hom`, the G0K bridge's construction, gives a hom `ψ : k(t) → M z` with `ψ t = τ`'s germ, `ψ X = x`,
+    `ψ Y = y` and `ψ(const) = σ`. It is applied with `ev` the germ hom reading constants through `σ`.
+  - `τ` is non-constant because `ψ X = x` (the τ step's τ-T argument over `k`, through `homAtK`).
+  - Then `holds_integral` gives the identity in `M z`, and τ-HK turns it into functions.
+- **G0K-Z:** `comp_hnz'` with `Gᵢ^σ` a nonzero polynomial (`σ` injective).
+- **G0K-E′:**
+  - `branch_exists` generalized to `n`: `Y = c·exp(log(P/P(t₀))/n)`.
+  - §29's one-point sign argument, with `n`-th roots of unity in place of signs. At `t₀` the sibling's germ `y` has
+    `yⁿ = Yⁿ`, so `y/Y` is a constant `ζ` with `ζⁿ = 1`, and `ζ·Y` is a branch.
+  - `punct_eq_of_one` carries it along `J`.
+- **G0K-R⁺:**
+  - `formRe_of_formB` on `FormB`.
+  - With all `σ(cᵢ)` real (`σ(√d)² = d > 0`), `Re` of every element of `jumpLF` is `0`. So `F − Re antiLF` is
+    constant on `J \ Z`.
+  - `Re antiLF = Re V + Σ σ(cᵢ)·log|Uᵢ|` for any continuous logarithms (`Complex.exp ℓ = U` gives `Re ℓ = log|U|`).
+    Some exist, by `contLogLF_exists`.
+
+### 31.5 Controls (rule 9, checklist 12)
+
+| control | why it is a genuine change |
+|---|---|
+| G0K-H without `PowAlong`'s radicand clause | false. `y² = x`, `X = t²`, `Y = t`, `coord = [0, 1]`, `f = t` (source `y`), `ic = ((2/3)t³, [])`, `d = 2`. With the non-branch `Y = 1` on `(0, 1)`, the source is `1` and `V` is constant, so `FormB` would need `F′ = 1` with `F` locally constant. Proved in the test, with the checks pinned |
+| G0K-Z without `checkParamK` | false. `coord = [0]` (`τ ≡ 0`), `X = t`, `f = 1/t`, `ic = (0, [(1, t)])` (`checkIntegral` passes). The term `G^σ(τ) = 0` is identically zero. Proved in the test |
+| G0K-R⁺ without `0 < d` | a different statement. With `d < 0` the coefficients are not real and the one-constant clause fails (arcsin-type jumps). Evidence: the `d < 0` path test's certificate has a coefficient with `Im σ(c) ≠ 0` (a test). A full falsity proof on an instance is not planned |
+| G0K-E′ with pointwise equality | a different statement (§19.3's withdrawn form) |
+| `SibG0K` without its `σ` clause | a different definition (the constants' embedding is unpinned) |
+| G0K-H with `σ` implicit | a binder change |
+| G0K-R⁺ with its checks decoupled from `hr`'s answer | a different statement (as Sq-RE's control) |
+
+### 31.6 Probes (the standing six)
+
+| probe | test |
+|---|---|
+| overlap (the `k = 1` analogue) | `1/√(1−x²)` answered by G0K over `ℚ(√2)` with rational parametrization data (the route producer's, embedded): G0K-H's antiderivative agrees with the §29.5 probe's Sq and `.g0` ones up to a constant on `(−1, 1)` (`antideriv_unique_on`) |
+| radicand zero or a perfect square | `checkParamK` needs `degXK X = n` and `Σ coordᵢ(X)·Yⁱ = t`. With `a = 0` that forces `coord₀(X) = t`, impossible at degree `n = 2`. With `a = x²`, `Y = ±X` and the coordinate cannot separate `t` from `−t`. Nearest forgeries refused (kernel `= false`) |
+| repeated roots | `a = (x−1)²(x+1)` (a nodal cubic, `X = t² − 1`) is accepted (genus 0): FormB on `(−1, 1)`. The radicand hypothesis excludes `x = 1` although a branch `(x−1)√(x+1)` is analytic there: recorded as conservative (known debt 53's companion) |
+| an interval touching a radicand's zero | the `d < 0` path test on the maximal interval `((2−√10)/3, (2+√10)/3)` of `√(−3x²+4x+2)`, both ends radicand zeros (positivity proved by hand) |
+| a zero-length interval | `FormB ∅` and `FormRe ∅` (§29's lemmas); G0K-E′ for `J = ∅` |
+| trivial witness | `ic = (0, [])` for a nonzero `g`, and `w.integral = none`, refused (`#guard`); the mutation `checkIntegral := true` caught by that `#guard` (as §29's `acceptAllChecks`) |
+
+**Path tests:**
+- `d > 0`: `√(3x²+4x−2)` (m:235, `d = 3`) on `(1, ∞)`, giving G0K-R⁺.
+- `d < 0`: `√(−3x²+4x+2)` (m:232, `d = −3`) on its maximal interval, giving G0K-R⁻.
+- In both, `hr` is the recorded dispatch stand-in.
+- The checks `hc`, `hs`, `hi` go in the kernel, as literals, if each file stays at or below 9.5 GB inside the
+  container (§29.13's rule). Otherwise they become a labelled stand-in, reported.
+
+### 31.7 Checklist and failure sites
+
+**Rule 9c.**
+- Problem data: `n`, `a` and `src`, all from `toXY e`.
+- Stored data: `coord` and `f`. They are tied by `checkSrcK` and `checkParamK`.
+- Witnesses: `w` and `ic`.
+- Quantified, not supplied: `σ` (every embedding), `Y`, `J`.
+
+**Degenerate settings:** 31.6.
+
+**Path coverage:** the route's `integral` exit at `routeExpr6`; `refused` claims nothing.
+
+**Non-vacuity:** the path tests, plus a failure-site row "no branch exists".
+
+**Mutation (planned):**
+- `g0kTerms` without `σ` on the coefficient (reading `1`);
+- `g0kTau` with `Y` replaced by `1`;
+- `PowAlong` without the radicand clause;
+- G0K-R⁺'s `log‖·‖` replaced by `‖·‖`.
+
+**Failure sites:**
+
+| failure site | excluded by |
+|---|---|
+| a non-branch `Y` | `g0k_along` (its branch hypothesis) |
+| a log term identically zero near a point | `g0k_hnz` |
+| `τ` locally constant | `g0k_hnz` (through `checkParamK`) |
+| no realization with the chosen embedding | `g0k_bridge_evX` |
+| different roots of unity at different points | `g0k_e_along` |
+| no branch exists (non-vacuity) | `g0k_e_along` |
+| jumps in the real reading for `d > 0` | `g0k_e_real_pos` |
+| the real part taken of a non-real integrand | `g0k_e_formRe_neg` (its real-value clause) |
+
+`python3 scripts/check_failure_sites.py … --section "31.7 Checklist and failure sites" --draft notes/research/analytic-model/adr69/DraftG0K.lean`: `failure-site check passed (8 rows, …)`, exit 0.
+
+### 31.8 Size and stop rule
+
+| piece | lines |
+|---|---|
+| definitions, `branch_exists` for `n` | 80–120 |
+| the realization along `Y` with `σ`, `τ` non-constant | 150–220 |
+| the identity at a point, G0K-Z, G0K-H | 180–260 |
+| G0K-X (every `σ`) | 80–130 |
+| the germ at a point, the roots-of-unity sign argument, G0K-E′ | 120–180 |
+| G0K-R⁺ (the jump-free real form), G0K-R⁻ | 120–200 |
+| tests (controls, probes, two path tests) | 350–500 |
+| statement rows | 90–130 |
+| **total** | **1,170–1,740** |
+
+§27.6's figure for g0k's complex form was 800–1,250 lines with a stop rule of 1,500. This design adds G0K-R⁺'s
+jump-free real form, general `n`, and every `σ`. I propose the stop rule **1,900**.
+
+### 31.9 Questions for sign-off
+
+1. The definitions of 31.2, the statements of 31.3 (in particular G0K-R⁺'s jump-free form), the controls and probes.
+2. The stop rule 1,900.
+3. `PowAlong` for general `n`, rather than restricting to `n = 2` with `HypAlong`.
