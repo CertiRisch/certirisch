@@ -395,4 +395,30 @@ theorem rootFn_rational' (rs : RootSumX 0) (α : ℂ) :
   obtain ⟨p, q, hq, h⟩ := lvlFn_rational ((CompPoly.CPolynomial.toPoly rs.S).coeff k)
   exact ⟨p * Polynomial.C (α ^ k), q, hq, fun z _ => by rw [h z, eval_mul, eval_C, div_mul_eq_mul_div]⟩
 
+/-- **τ-N′, the denominator made explicit** (§28.10, condition 1). The `q` of `rootFn_rational'` can be taken as the
+**unreduced** common denominator `Q = ∏ₖ den(cₖ)` of `S`'s coefficients `cₖ` (each reduced, through `ℚ → ℂ`), not the
+reduced denominator of the sum: `Q ≠ 0`, and `rootFn rs α` is `p/Q` wherever `Q ≠ 0`. -/
+theorem rootFn_rational_den (rs : RootSumX 0) (α : ℂ) :
+    let N := (CompPoly.CPolynomial.toPoly rs.S).natDegree
+    let D := fun k => ((eRF ((CompPoly.CPolynomial.toPoly rs.S).coeff k)).denom.map (algebraMap ℚ ℂ))
+    (∏ k ∈ Finset.range (N + 1), D k) ≠ 0 ∧ ∃ p : ℂ[X], ∀ z, (∏ k ∈ Finset.range (N + 1), D k).eval z ≠ 0 →
+      rootFn rs α z = p.eval z / (∏ k ∈ Finset.range (N + 1), D k).eval z := by
+  intro N D
+  set c := fun k => (CompPoly.CPolynomial.toPoly rs.S).coeff k
+  set Nm := fun k => ((eRF (c k)).num.map (algebraMap ℚ ℂ))
+  have hD : ∀ k, D k ≠ 0 := fun k =>
+    (Polynomial.map_ne_zero_iff (algebraMap ℚ ℂ).injective).2 (RatFunc.denom_ne_zero _)
+  refine ⟨Finset.prod_ne_zero_iff.2 fun k _ => hD k, ∑ k ∈ Finset.range (N + 1),
+    Nm k * Polynomial.C (α ^ k) * ∏ j ∈ (Finset.range (N + 1)).erase k, D j, fun z hz => ?_⟩
+  rw [Polynomial.eval_prod] at hz
+  have hz' : ∀ k ∈ Finset.range (N + 1), (D k).eval z ≠ 0 := fun k hk => (Finset.prod_ne_zero_iff.1 hz) k hk
+  rw [rootFn, Polynomial.eval_finsetSum, Polynomial.eval_prod, Finset.sum_div]
+  refine Finset.sum_congr rfl fun k hk => ?_
+  rw [lvlFn_eq, ← Finset.mul_prod_erase _ _ hk, eval_mul, eval_mul, eval_C, Polynomial.eval_prod]
+  have h1 := hz' k hk
+  have h2 : ∏ j ∈ (Finset.range (N + 1)).erase k, (D j).eval z ≠ 0 :=
+    Finset.prod_ne_zero_iff.2 fun j hj => hz' j (Finset.mem_of_mem_erase hj)
+  change (Nm k).eval z / (D k).eval z * α ^ k = _
+  field_simp
+
 end Risch.Analytic.Tau

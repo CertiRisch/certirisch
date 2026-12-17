@@ -181,4 +181,109 @@ example : Analytic.X (0 : ℂ) ∉ (algebraMap ℂ (M 0)).range :=
     obtain ⟨φ, hφ, hev⟩ := evalAt_eq_hom (s := 0) (fun ⟨c, hc⟩ => Analytic.X_not_const 0 ⟨c, hc⟩)
     rw [hev, hφ])
 
+/-! ## §28.10: which `q` (the lead's probe), and `q ≠ 0` (condition 2) -/
+
+/-- A coefficient with a simple pole at `0`: if `a·x = P` then off `0` it reads `P(z)/z`, and at `0` (when
+`P(0) ≠ 0`) its reduced denominator vanishes, so `lvlFn` reads `0` there. -/
+theorem lvlFn_simplePole (a : Lvl 0) (P : ℚ[X]) (hP : eRF a * RatFunc.X = algebraMap ℚ[X] (RatFunc ℚ) P) :
+    (∀ z : ℂ, z ≠ 0 → lvlFn a z = (P.map (algebraMap ℚ ℂ)).eval z / z) ∧
+      (P.eval 0 ≠ 0 → lvlFn a 0 = 0) := by
+  set Nn := (eRF a).num
+  set Dn := (eRF a).denom
+  have hD : Dn ≠ 0 := RatFunc.denom_ne_zero _
+  have hD' : algebraMap ℚ[X] (RatFunc ℚ) Dn ≠ 0 :=
+    (map_ne_zero_iff _ (IsFractionRing.injective ℚ[X] (RatFunc ℚ))).2 hD
+  have h : Nn * Polynomial.X = P * Dn := by
+    apply IsFractionRing.injective ℚ[X] (RatFunc ℚ)
+    have e : algebraMap ℚ[X] (RatFunc ℚ) Nn = eRF a * algebraMap ℚ[X] (RatFunc ℚ) Dn := by
+      rw [eq_comm, ← eq_div_iff hD']; exact (RatFunc.num_div_denom (eRF a)).symm
+    rw [map_mul, map_mul, RatFunc.algebraMap_X, ← hP, e]
+    ring
+  have hdvd : Dn ∣ Polynomial.X :=
+    (RatFunc.isCoprime_num_denom (eRF a)).symm.dvd_of_dvd_mul_left ⟨P, by rw [h, mul_comm]⟩
+  have hC : ∀ z : ℂ, (Nn.map (algebraMap ℚ ℂ)).eval z * z = (P.map (algebraMap ℚ ℂ)).eval z *
+      (Dn.map (algebraMap ℚ ℂ)).eval z := fun z => by
+    have := congrArg (fun r => (r.map (algebraMap ℚ ℂ)).eval z) h
+    simpa using this
+  refine ⟨fun z hz => ?_, fun h0 => ?_⟩
+  · obtain ⟨r, hr⟩ := hdvd
+    have hDz : (Dn.map (algebraMap ℚ ℂ)).eval z ≠ 0 := by
+      intro h0
+      have := congrArg (fun r => (r.map (algebraMap ℚ ℂ)).eval z) hr
+      simp only [Polynomial.map_X, eval_X, Polynomial.map_mul, eval_mul] at this
+      rw [h0, zero_mul] at this
+      exact hz this
+    rw [lvlFn_eq, div_eq_div_iff hDz hz]
+    exact hC z
+  · have h00 := hC 0
+    rw [mul_zero] at h00
+    have hP0 : (P.map (algebraMap ℚ ℂ)).eval 0 ≠ 0 := by
+      rw [Polynomial.eval_map, Polynomial.eval₂_at_zero, Polynomial.coeff_zero_eq_eval_zero]
+      simpa using h0
+    have hD0 : (Dn.map (algebraMap ℚ ℂ)).eval 0 = 0 :=
+      (mul_eq_zero.1 h00.symm).resolve_left hP0
+    rw [lvlFn_eq, hD0, div_zero]
+
+/-- The lead's probe: `S = (−1/x)·T + (1+x)/x`, `α = 1`. The coefficients sum to `1` (reduced fraction `1/1`). -/
+noncomputable def rsP : RootSumX 0 :=
+  { R := 0, S := CompPoly.CPolynomial.ringEquiv.symm
+      (Polynomial.C (-(Lvl.x 0)⁻¹) * Polynomial.X + Polynomial.C (1 + (Lvl.x 0)⁻¹)),
+    u := 0, v := 0, A := 0, B := 0, Q := 0, e := 0, g := 0, H := 0 }
+
+theorem rootFn_rsP (z : ℂ) : rootFn rsP 1 z = lvlFn (1 + (Lvl.x 0)⁻¹) z + lvlFn (-(Lvl.x 0)⁻¹) z := by
+  have hS : CompPoly.CPolynomial.toPoly rsP.S =
+      Polynomial.C (-(Lvl.x 0)⁻¹) * Polynomial.X + Polynomial.C (1 + (Lvl.x 0)⁻¹) := by
+    rw [← CompPoly.CPolynomial.ringEquiv_apply]; exact RingEquiv.apply_symm_apply _ _
+  have hdeg : (Polynomial.C (-(Lvl.x 0 : Lvl 0)⁻¹) * Polynomial.X + Polynomial.C (1 + (Lvl.x 0)⁻¹)).natDegree = 1 :=
+    Polynomial.natDegree_linear (neg_ne_zero.2 (inv_ne_zero (Lvl.x_ne_zero 0)))
+  rw [rootFn, hS, hdeg, Finset.sum_range_succ, Finset.sum_range_one]
+  simp only [Polynomial.coeff_add, Polynomial.coeff_C_mul_X, Polynomial.coeff_C, ite_true, ite_false,
+    one_ne_zero, zero_ne_one, add_zero, zero_add, one_pow, mul_one]
+
+theorem eRF_c0 : eRF (1 + (Lvl.x 0)⁻¹) * RatFunc.X = algebraMap ℚ[X] (RatFunc ℚ) (Polynomial.X + 1) := by
+  rw [map_add, map_one, map_inv₀, eRF_x, map_add, map_one, RatFunc.algebraMap_X, add_mul, one_mul,
+    inv_mul_cancel₀ RatFunc.X_ne_zero]
+
+theorem eRF_c1 : eRF (-(Lvl.x 0)⁻¹) * RatFunc.X = algebraMap ℚ[X] (RatFunc ℚ) (-1) := by
+  rw [map_neg, map_inv₀, eRF_x, neg_mul, inv_mul_cancel₀ RatFunc.X_ne_zero, map_neg, map_one]
+
+/-- Off `0` the probe's `rootFn` is `1`; at `0` it is `0` (each coefficient reads `0` at its pole). -/
+theorem rootFn_rsP_ne {z : ℂ} (hz : z ≠ 0) : rootFn rsP 1 z = 1 := by
+  rw [rootFn_rsP, (lvlFn_simplePole _ _ eRF_c0).1 z hz, (lvlFn_simplePole _ _ eRF_c1).1 z hz]
+  simp only [Polynomial.map_add, Polynomial.map_X, Polynomial.map_one, Polynomial.map_neg, eval_add, eval_X,
+    eval_one, eval_neg]
+  field_simp
+  ring
+
+theorem rootFn_rsP_zero : rootFn rsP 1 0 = 0 := by
+  rw [rootFn_rsP, (lvlFn_simplePole _ _ eRF_c0).2 (by simp), (lvlFn_simplePole _ _ eRF_c1).2 (by simp), add_zero]
+
+/-- With `q` the **reduced** denominator of the sum (`1`, `p = 1`), the identity is false at `0`. -/
+theorem probe_reduced_den_false :
+    ¬ ∀ z : ℂ, (1 : ℂ[X]).eval z ≠ 0 → rootFn rsP 1 z = (1 : ℂ[X]).eval z / (1 : ℂ[X]).eval z := by
+  intro h
+  have := h 0 (by simp)
+  rw [rootFn_rsP_zero] at this
+  simp at this
+
+/-- With the **unreduced** common denominator (`rootFn_rational_den`: `Q = x·x`, which excludes `0`) the statement
+holds, as proved; here with the explicit witness `p = q = X·X`. -/
+theorem probe_unreduced_den :
+    ∀ z : ℂ, (Polynomial.X * Polynomial.X : ℂ[X]).eval z ≠ 0 →
+      rootFn rsP 1 z = (Polynomial.X * Polynomial.X : ℂ[X]).eval z / (Polynomial.X * Polynomial.X : ℂ[X]).eval z := by
+  intro z hz
+  rw [div_self hz]
+  refine rootFn_rsP_ne fun h0 => hz ?_
+  simp [h0]
+
+example : ∃ p q : ℂ[X], q ≠ 0 ∧ ∀ z, q.eval z ≠ 0 → rootFn rsP 1 z = p.eval z / q.eval z :=
+  rootFn_rational' rsP 1
+
+/-- **Condition 2.** `q ≠ 0` is a hypothesis of `rootFn_rational'` (and of `comp_hnz'`'s `hU`), so only the finitely
+many roots of `q` are excluded. Without it the form is vacuous: `q = 0` excludes every point, so every function,
+`Complex.exp` included, would be "rational". -/
+theorem ctl_ratOff_without_q_ne_zero :
+    ∀ U : ℂ → ℂ, ∃ p q : ℂ[X], ∀ z, q.eval z ≠ 0 → U z = p.eval z / q.eval z :=
+  fun _ => ⟨0, 0, fun z h => absurd (eval_zero (x := z)) h⟩
+
 end Risch.Analytic.Tau.Test

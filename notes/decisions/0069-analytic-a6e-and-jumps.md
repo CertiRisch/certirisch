@@ -3553,4 +3553,58 @@ perturbations are rejected. The full script runs in the gate.
 | P4 τ-H reading `a` at `w` | caught (proofs on) |
 
 **Awaiting:** the lead's sign-off on τ-N′ (`rootFn_rational'`, `comp_hnz'`) in place of `rootFn_rational` (Finding 1),
-before the gate.
+before the gate. (Given in §28.10.)
+
+### 28.10 Sign-off of τ-N′ (lead, 2026-12-16), verbatim, and its two conditions
+
+> Approved: rootFn_rational' and comp_hnz' in place of the false
+> rootFn_rational, with two conditions:
+> 1. State in §28.9/§28.10 exactly which q is meant. I expect the
+>    unreduced common denominator of the coefficients. Add a probe: the
+>    coefficients (1+z)/z and −1/z with α = 1 sum to 1, whose reduced
+>    fraction is 1/1, yet the pointwise sum at 0 is 0. Check that this case
+>    is consistent with the statement as proved (it would be false if q
+>    were the reduced denominator).
+> 2. Confirm the statement requires q ≠ 0 as a polynomial, so only
+>    finitely many points are excluded. If it doesn't, add that hypothesis
+>    or a control showing the vacuous case.
+> The two §28 text corrections (x ↦ π; the non-canonical-fraction probe)
+> are accepted. Keep C5 as a permanent test. With those done, record this
+> sign-off in §28.10 and start the gate. Good catch on the junk value.
+
+**Condition 1: which `q`.**
+- `rootFn_rational'` is existential in `p` and `q`.
+- The `q` it is meant with, and the one its proof builds, is the **unreduced common denominator**
+  `Q = ∏_{k ≤ deg S} den(cₖ)`: the product of the reduced denominators of `S`'s coefficients `cₖ`, mapped to `ℂ[X]`.
+- New lemma (also pinned in the statement check): `rootFn_rational_den` states `Q ≠ 0` and
+  `∃ p, ∀ z, Q.eval z ≠ 0 → rootFn rs α z = p.eval z / Q.eval z`, with `Q` written out.
+- Its zeros are exactly the coefficients' poles, the points where a coefficient's `lvlFn` reads the junk value `0`.
+
+The lead's probe, in `Test/Adr69Tau.lean`, all proved: `rsP`, with `S = (−1/x)·T + (1+x)/x` and `α = 1`.
+
+| fact | Lean |
+|---|---|
+| `rootFn = 1` off `0` | `rootFn_rsP_ne` |
+| `rootFn(0) = 0`: each coefficient reads `0` at its pole, through `lvlFn_simplePole` | `rootFn_rsP_zero` |
+| with `q` the **reduced** denominator of the sum (`1`, `p = 1`), the identity is false at `0` | `probe_reduced_den_false` |
+| with the unreduced `Q = x·x` the identity holds | `probe_unreduced_den`; `rootFn_rational' rsP 1` itself |
+
+So the statement as proved is consistent with the probe. A reading with the reduced denominator would be false.
+
+**Condition 2: `q ≠ 0`.**
+- Confirmed. Both statements require it: `rootFn_rational'` concludes `q ≠ 0 ∧ …`, and `comp_hnz'`'s `hU` assumes it.
+- So only the finitely many roots of `q` are excluded.
+- Control `ctl_ratOff_without_q_ne_zero`: without `q ≠ 0`, the form holds for **every** `U : ℂ → ℂ`, `exp` included,
+  with `p = q = 0`. The hypothesis is what makes it say something.
+- Statement-check rows (two more, 11 for the τ block):
+  - `rootFn_rational'` without `q ≠ 0` is rejected as a different statement.
+  - `rootFn_rational_den` with its denominator dropped is rejected as false: on `rsC5`, `1 + z⁻¹` off `0` is no
+    polynomial.
+
+**Re-runs after the conditions:** the eleven τ rows and both honest copies pass (11 rejected, 2 compile); the mutation table is unchanged (4/4 caught, exit 0; `mut-tau.out` refreshed).
+
+**Also:**
+- C5 (`ctl_rootFn_rational_false`, with `rootFn_rsC5`) stays as a permanent test, path-pinned in
+  `scripts/test_adr69_statements.py`.
+- The two §28.4 text corrections are accepted as recorded in §28.9 (Findings 2 and 3).
+- RISCH-0069-14 is now marked signed.

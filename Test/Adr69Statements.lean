@@ -2228,10 +2228,10 @@ example : type_of% @trig_floor_checked = type_of% @_root_.Risch.Analytic.A6r.tri
 
 end Adr69CheckR2Q
 
-/-! ## ADR 0069 §28: the τ step (signed off §28.8; `rootFn_rational'` and `comp_hnz'` pending §28.9)
+/-! ## ADR 0069 §28: the τ step (signed off §28.8; τ-N′ `rootFn_rational'`, `comp_hnz'`, `rootFn_rational_den` signed off §28.10)
 
 Copies of the signed-off statements of §28.3 (from the signed draft, `ae4300d5`), less `rootFn_rational`, which is
-false (`Test/Adr69Tau.lean`, `ctl_rootFn_rational_false`); pins of D-τN and D-τT. -/
+false (`Test/Adr69Tau.lean`, `ctl_rootFn_rational_false`), with τ-N′ in its place (§28.10); pins of D-τN and D-τT. -/
 
 namespace Adr69CheckTau
 
@@ -2357,7 +2357,7 @@ theorem lvlFn_rational :
 example : type_of% @lvlFn_rational = type_of% @_root_.Risch.Analytic.Tau.lvlFn_rational := rfl
 #same_binders lvlFn_rational _root_.Risch.Analytic.Tau.lvlFn_rational
 
--- rootFn_rational' (PENDING the lead's sign-off, §28.9)
+-- rootFn_rational' (τ-N′, signed off §28.10)
 theorem rootFn_rational' :
     ∀ (rs : RootSumX 0) (α : ℂ),
       ∃ p q : ℂ[X], q ≠ 0 ∧ ∀ z, q.eval z ≠ 0 → rootFn rs α z = p.eval z / q.eval z :=
@@ -2365,12 +2365,23 @@ theorem rootFn_rational' :
 example : type_of% @rootFn_rational' = type_of% @_root_.Risch.Analytic.Tau.rootFn_rational' := rfl
 #same_binders rootFn_rational' _root_.Risch.Analytic.Tau.rootFn_rational'
 
--- comp_hnz' (PENDING the lead's sign-off, §28.9)
+-- comp_hnz' (τ-N′, signed off §28.10)
 theorem comp_hnz' :
     ∀ {τ : ℂ → ℂ} {s : ℂ} (hτ : MeromorphicAt τ s) (hnc : NonConstAt s τ) {U : ℂ → ℂ} (hU : ∃ p q : ℂ[X], q ≠ 0 ∧ ∀ z, q.eval z ≠ 0 → U z = p.eval z / q.eval z) (h0 : ∃ z₀, ∃ᶠ w in 𝓝[≠] z₀, U w ≠ 0),
       ∀ᶠ w in 𝓝[≠] s, U (τ w) ≠ 0 :=
   @_root_.Risch.Analytic.Tau.comp_hnz'
 example : type_of% @comp_hnz' = type_of% @_root_.Risch.Analytic.Tau.comp_hnz' := rfl
 #same_binders comp_hnz' _root_.Risch.Analytic.Tau.comp_hnz'
+
+-- rootFn_rational_den (τ-N′, which `q`; signed off §28.10)
+theorem rootFn_rational_den :
+    ∀ (rs : RootSumX 0) (α : ℂ),
+    let N := (CompPoly.CPolynomial.toPoly rs.S).natDegree
+    let D := fun k => ((eRF ((CompPoly.CPolynomial.toPoly rs.S).coeff k)).denom.map (algebraMap ℚ ℂ))
+    (∏ k ∈ Finset.range (N + 1), D k) ≠ 0 ∧ ∃ p : ℂ[X], ∀ z, (∏ k ∈ Finset.range (N + 1), D k).eval z ≠ 0 →
+      rootFn rs α z = p.eval z / (∏ k ∈ Finset.range (N + 1), D k).eval z :=
+  @_root_.Risch.Analytic.Tau.rootFn_rational_den
+example : type_of% @rootFn_rational_den = type_of% @_root_.Risch.Analytic.Tau.rootFn_rational_den := rfl
+#same_binders rootFn_rational_den _root_.Risch.Analytic.Tau.rootFn_rational_den
 
 end Adr69CheckTau
