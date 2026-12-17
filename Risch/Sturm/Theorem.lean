@@ -454,6 +454,56 @@ theorem sturmVar_add_card_eq {p g p₁ q₁ : ℝ[X]} (hp : p ≠ 0) (hg0 : g �
       simp [hp₁x, hmem, hpx]
   exact IsLocallyConstant.apply_eq_of_preconnectedSpace hf a b
 
+/-- `sturmVar` of `sturmSeq p p'` agrees with the reduced sequence's where the gcd does not vanish. -/
+theorem sturmVar_eq_of_reduction {g p₁ q₁ : ℝ[X]} {S : List ℝ[X]} (hS : S = (sturmSeq p₁ q₁).map (g * ·)) {t : ℝ}
+    (ht : g.eval t ≠ 0) : sturmVar S t = sturmVar (sturmSeq p₁ q₁) t := by
+  rw [sturmVar, sturmVar, hS, List.map_map,
+    ← signVariations_map_mul ht ((sturmSeq p₁ q₁).map fun q => q.eval t), List.map_map]
+  congr 1
+  apply List.map_congr_left
+  intro q _
+  simp
+
+theorem card_filter_le_sub {s : Finset ℝ} {a b : ℝ} (hab : a < b) :
+    ((s.filter (· ≤ b)).card : ℤ) - (s.filter (· ≤ a)).card = (s.filter fun x => a < x ∧ x ≤ b).card := by
+  have h := Finset.card_filter_add_card_filter_not (s := s.filter (· ≤ b)) (p := (· ≤ a))
+  rw [Finset.filter_filter, Finset.filter_filter] at h
+  have e1 : s.filter (fun x => x ≤ b ∧ x ≤ a) = s.filter (· ≤ a) :=
+    Finset.filter_congr fun x _ => ⟨fun h => h.2, fun h => ⟨h.trans hab.le, h⟩⟩
+  have e2 : s.filter (fun x => x ≤ b ∧ ¬ x ≤ a) = s.filter fun x => a < x ∧ x ≤ b :=
+    Finset.filter_congr fun x _ => ⟨fun h => ⟨not_le.1 h.2, h.1⟩, fun h => ⟨h.2, not_le.2 h.1⟩⟩
+  rw [e1, e2] at h
+  omega
+
+/-- **Sturm's theorem, half-open form.** For `a` not a root and `b` not a multiple root of `p`, the number of
+distinct roots of `p` in `(a, b]` is `sturmVar S a - sturmVar S b`, `S = sturmSeq p p'`. -/
+theorem card_roots_Ioc_eq_sturmVar {p : ℝ[X]} (hp : p ≠ 0) {a b : ℝ} (hab : a < b) (ha : p.eval a ≠ 0)
+    (hb : p.eval b ≠ 0 ∨ (derivative p).eval b ≠ 0) :
+    ((p.roots.toFinset.filter fun x => a < x ∧ x ≤ b).card : ℤ) =
+      sturmVar (sturmSeq p (derivative p)) a - sturmVar (sturmSeq p (derivative p)) b := by
+  obtain ⟨g, p₁, q₁, hg0, hp₁, hq₁, hS, hT⟩ := exists_sturm_reduction hp
+  have hga : g.eval a ≠ 0 := fun h => ha (by rw [hp₁, eval_mul, h, zero_mul])
+  have hgb : g.eval b ≠ 0 := by
+    rcases hb with hb | hb
+    · exact fun h => hb (by rw [hp₁, eval_mul, h, zero_mul])
+    · exact fun h => hb (by rw [hq₁, eval_mul, h, zero_mul])
+  rw [sturmVar_eq_of_reduction hS hga, sturmVar_eq_of_reduction hS hgb, ← card_filter_le_sub hab]
+  have := sturmVar_add_card_eq hp hg0 hp₁ hq₁ hT a b
+  linarith
+
+/-- **Sturm's theorem.** For `a < b` not roots of `p ≠ 0`, the number of distinct roots of `p` in `(a, b)` is
+`sturmVar S a - sturmVar S b`, `S = sturmSeq p p'`. -/
+theorem card_roots_Ioo_eq_sturmVar {p : ℝ[X]} (hp : p ≠ 0) {a b : ℝ} (hab : a < b) (ha : p.eval a ≠ 0)
+    (hb : p.eval b ≠ 0) :
+    ((p.roots.toFinset.filter fun x => a < x ∧ x < b).card : ℤ) =
+      sturmVar (sturmSeq p (derivative p)) a - sturmVar (sturmSeq p (derivative p)) b := by
+  have e : (p.roots.toFinset.filter fun x => a < x ∧ x < b) = p.roots.toFinset.filter fun x => a < x ∧ x ≤ b := by
+    refine Finset.filter_congr fun x hx => ?_
+    have hx0 : p.eval x = 0 := by simpa [mem_roots hp] using hx
+    exact ⟨fun h => ⟨h.1, h.2.le⟩, fun h => ⟨h.1, lt_of_le_of_ne h.2 fun e => hb (e ▸ hx0)⟩⟩
+  rw [e]
+  exact card_roots_Ioc_eq_sturmVar hp hab ha (Or.inl hb)
+
 end Count
 
 end Polynomial
