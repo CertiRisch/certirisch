@@ -1090,4 +1090,69 @@ example : type_of% @deg_divBCK = type_of% @_root_.Risch.GC.C5c.OverK.deg_divBCK 
 
 end C6de
 
+section C6a
+open CompPoly Risch Risch.NumField Polynomial Risch.GC.C6a
+
+variable {P : CompPoly.Extension.ExtensionParams ℚ}
+
+-- C6a-1 soundness (the signed draft's text, §26.9, `64b5cfcf…`)
+theorem checkFlat_sound [Fact (Irreducible P.poly)] (q : Poly (NF P)) (f : Flat) (h : checkFlat q f = true) :
+    Fact (Irreducible (flatField f).poly) ∧
+      ∃ ι : NF P →+* NF (flatField f), (∀ x, ι x = embNF (NF.ofCPoly f.β) x) ∧
+        ι NF.gen = NF.ofCPoly f.β ∧ ((tp q).map ι).eval (NF.ofCPoly f.α) = 0 := by
+  exact _root_.Risch.GC.C6a.checkFlat_sound q f h
+
+example : type_of% @checkFlat_sound = type_of% @_root_.Risch.GC.C6a.checkFlat_sound := rfl
+#same_binders checkFlat_sound _root_.Risch.GC.C6a.checkFlat_sound
+
+-- C6a-1 completeness (D-C6a-3) (the signed draft's text, §26.9, `64b5cfcf…`)
+theorem checkFlat_flattenNF [Fact (Irreducible P.poly)] (q : Poly (NF P)) (hm : q.leadingCoeff = 1)
+    (hirr : Irreducible (tp q)) : checkFlat q (flattenNF q) = true := by
+  exact _root_.Risch.GC.C6a.checkFlat_flattenNF q hm hirr
+
+example : type_of% @checkFlat_flattenNF = type_of% @_root_.Risch.GC.C6a.checkFlat_flattenNF := rfl
+#same_binders checkFlat_flattenNF _root_.Risch.GC.C6a.checkFlat_flattenNF
+
+end C6a
+
+section C6aT
+open CompPoly Risch Risch.NumField Polynomial Risch.GC.C6a
+open Risch.GC.C5b.OverK Risch.GC.C5c.OverK Risch.AlgC.M4.P2 Risch.G5.K Risch.GC.K
+open Risch.GC.C5b (holoIdxC)
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+
+-- C6a-2 (the signed draft's text, §26.9, `64b5cfcf…`)
+theorem yA_eq_of_check {C : Curve K} [Fact (Irreducible C.toPolyK)] {B Bi : OrderBasis K} {mc mci : MaxCert K}
+    {δ : List ℤ} (hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true) (xA : K) (a : List K)
+    (hPA : checkPtAK C.n mc xA a = true) (yA' : K) (hy : checkYA C B xA a yA' = true)
+    (hg : genericA C B mc xA yA' = true) : yA' = yA hA xA a hPA := by
+  exact _root_.Risch.GC.C6a.yA_eq_of_check hA xA a hPA yA' hy hg
+
+example : type_of% @yA_eq_of_check = type_of% @_root_.Risch.GC.C6a.yA_eq_of_check := rfl
+#same_binders yA_eq_of_check _root_.Risch.GC.C6a.yA_eq_of_check
+
+-- C6a-2 (C6-8) (the signed draft's text, §26.9, `64b5cfcf…`)
+theorem taylorCKc_eq {C : Curve K} [Fact (Irreducible C.toPolyK)] {B Bi : OrderBasis K} {mc mci : MaxCert K}
+    {δ : List ℤ} (hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true) (xA : K) (a : List K)
+    (hPA : checkPtAK C.n mc xA a = true) (yA' : K) (hy : checkYA C B xA a yA' = true)
+    (hg : genericA C B mc xA yA' = true) (d : ℕ) :
+    taylorCKc C B mc xA yA' δ d = taylorCK C.n mc xA a δ d := by
+  exact _root_.Risch.GC.C6a.taylorCKc_eq hA xA a hPA yA' hy hg d
+
+example : type_of% @taylorCKc_eq = type_of% @_root_.Risch.GC.C6a.taylorCKc_eq := rfl
+#same_binders taylorCKc_eq _root_.Risch.GC.C6a.taylorCKc_eq
+
+-- C6a-2 (the signed draft's text, §26.9, `64b5cfcf…`)
+theorem genericA_of_nonWeier {C : Curve K} [Fact (Irreducible C.toPolyK)] {B Bi : OrderBasis K}
+    {mc mci : MaxCert K} {δ : List ℤ} (hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true) :
+    ∃ Rg : K[X], Rg ≠ 0 ∧ ∀ (xA : K) (a : List K) (hPA : checkPtAK C.n mc xA a = true), Rg.eval xA ≠ 0 →
+      genericA C B mc xA (yA hA xA a hPA) = true ∧ checkYA C B xA a (yA hA xA a hPA) = true := by
+  exact _root_.Risch.GC.C6a.genericA_of_nonWeier hA
+
+example : type_of% @genericA_of_nonWeier = type_of% @_root_.Risch.GC.C6a.genericA_of_nonWeier := rfl
+#same_binders genericA_of_nonWeier _root_.Risch.GC.C6a.genericA_of_nonWeier
+
+end C6aT
+
 end Adr65Check
