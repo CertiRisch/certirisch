@@ -7580,3 +7580,65 @@ So it never relies on irreducibility mod a prime. Its completeness is `Risch.Alg
 > Signed off: C6a-1/C6a-2 draft (Draft.lean 64b5cfcf…) with probes v2 (Probes.lean 8db5be61…), including probe 11
 > (x⁴ − 10x² + 1 via recombination). Good catch on the vacuous guard. Build once the C6-7de gate lands; merge C6a-1+2
 > together as planned.
+
+### 26.10 C6a-1 and C6a-2 built (2026-12-17)
+
+**Branch** `adr65-c6a12`, worktree `~/scratch/wt-adr65c6a12`. The modules are in `Risch/GC/C6a/`, namespace
+`Risch.GC.C6a`. All 16 signed declarations (C6a-1's 7 definitions and 2 theorems, C6a-2's 4 definitions and 3
+theorems) are text-identical to the signed draft (`64b5cfcf…`): checked by script, and the theorems are pinned below.
+
+| item | modules | lines | estimate |
+|---|---|---|---|
+| C6a-1 `flattenNF` | `Flatten` (123), `FlattenComplete` (294) | 417 | 300–700 |
+| C6a-2 `taylorCKc` | `Taylor` (112), `TaylorEq` (228) | 340 | 400–900 |
+| **total** | | **757** | 700–1,600 |
+
+The factor is 0.47–1.08 of the estimate, below its middle. Two sub-agents built the items in their own worktrees
+(branches `adr65-c6a1`, `adr65-c6a2`), and they were merged here. They ran only capped single-file compiles and no
+`lake build`.
+
+**C6a-1's route.**
+- **Soundness.** Unpack the checks. `fact_irreducible_of_checkIrrZ` gives the field. `ι` is `AdjoinRoot.lift` at
+  `β` through `NF.equivAdjoinRoot`, and `evalQ_eq` and `toPoly_mapNF` translate the computed checks.
+- **Completeness.**
+  - F2's `findShift_spec`, `irreducible_normQ` and `monic_normQ`, plus `natDegree_normQ_shift` (`deg M = P.d·deg q`),
+    then `zcertOf_complete`.
+  - `gcd_linear`: over an algebraic closure of `NF M`, F2's `normQ_map_eq_prod` and `M` squarefree make `γ` a root of
+    exactly one conjugate factor. So the gcd's roots are one root of the separable `P`, and the gcd is linear.
+- The producer's body is unchanged.
+
+**C6a-2's route.**
+- **The adjugate.** `toPoly_madjK` shows `madjK` is Mathlib's `adjugate` (`Matrix.adjugate_fin_succ_eq_det_submatrix`,
+  `toPoly_detAux`).
+- **`taylorCKc_eq`** follows class P's `taylorPK_eq` (the `ag_*` lemmas, `branchK_eq`, and a new `ag_foldl`), then
+  C6-7de's `branchC_eq_WA` and `taylorC_eq`.
+- **`yA_eq_of_check` is proved without determinants.**
+  - Write `y = Σ cᵢwᵢ`. Then `H(x, Y) := Σᵢ cᵢ·(∏_{j≠i} dⱼ)·Σᵣ nᵢᵣYʳ − (∏ dⱼ)·Y` vanishes at `y`, so the monic `F`
+    divides it.
+  - At a checked `y_A′`, `0 = H(x_A, y_A′) = ∏dⱼ(x_A)·(Σ cᵢ(x_A)aᵢ − y_A′)`.
+  - So only `dⱼ(x_A) ≠ 0` and `checkYA` are used. The statement keeps the signed hypotheses: it uses fewer than it
+    has, as E5′ did.
+- **`genericA_of_nonWeier`** takes `Rg = D·∏dⱼ·q₂`, from C6-7de's `R_ne_zero`, `R_eval_ne_zero` and
+  `fy_ne_zero_of_q2`.
+
+**Tests.**
+- `Test/Adr65C6a1.lean`: probes 1–5 and 11, 16 `#guard`s.
+- `Test/Adr65C6a2.lean`: probes 6–10, including the hand-checked `[[1/6, −1/9]]`.
+- Each sub-agent ran a negative control on its test file (2 flipped guards, 2 errors each).
+
+**Lemma map.** Rows RISCH-0065-67 (C6a-1) and 68 (C6a-2). Trager's lemma is cited as F2 cites it (GCL
+Theorems 8.17–8.18), marked unverified here.
+
+**Trust base, for sign-off** (`Test/Adr65Statements.lean`, sections `C6a` and `C6aT`; `scripts/test_adr65_statements.py`).
+- **The pins.** The five theorems in the signed draft's text, each with `type_of%` `rfl` and `#same_binders`.
+- **Six new perturbations:**
+  - `checkFlat_sound` without the root of `q`;
+  - `checkFlat_sound` with the degree claim (false: probe 5);
+  - `checkFlat_flattenNF` without irreducibility (false: probe 3);
+  - `yA_eq_of_check` without `checkYA` (false: probe 6);
+  - `taylorCKc_eq` without `genericA`;
+  - `genericA_of_nonWeier` without `Rg ≠ 0`.
+- All 146 patterns match exactly once.
+- **As in every earlier section, the file pins theorem statements, not definition bodies.** A change to `checkFlat`,
+  `checkYA` or `genericA` that keeps the theorems provable would not be caught by the pins. It would be caught by
+  the probes (rule 9b's forgeries in `Test/Adr65C6a1.lean`, and probes 6–7) and by the definitions' sign-off rule.
