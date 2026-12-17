@@ -105,6 +105,9 @@ def validWhere (conds : List String) : String :=
 The trig part of `elemDef` rests on `Test/Adr70ElemExamples.lean` (the lead's condition): `elementaryOn_sin`,
 `elementaryOn_cos`, `elementaryOn_tan`, `elementaryOn_arcsin`, with the library's `AC1.elementaryOn_arctan`. -/
 def notElemShort : String := "No elementary formula has this derivative: proved, not a failed search."
+/-- U4b: the special function an integral of one of four shapes is usually written with (name only). -/
+def special (name : String) : String :=
+  s!"Its antiderivative is usually written with {name}, a named special function."
 def elemDef : String :=
   "(Elementary: built from x, constants (complex too), + − × ÷, powers, roots and other algebraic functions, exp, " ++
   "log, sin, cos, tan and their inverses.)"

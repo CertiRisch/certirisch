@@ -28,7 +28,7 @@ def lines : List String :=
    Explain.provedShort, Explain.provedCompact, Explain.gapsAt "x" ["1"], Explain.rootSumLine 3 1 "α^3 - 2",
    Explain.rootSumLine 2 0 "α^2 + 1", Explain.validWhere ["x"], -- U4b: the not-elementary claim and its definition are always printed together (`Tool/Run.lean`), so the
    -- definition glosses the claim; checked as one unit, and the claim alone is caught below
-   Explain.notElemShort ++ " " ++ Explain.elemDef, Explain.unknownName "foo", Explain.unknownName "help", Explain.unknownName "dx",
+   Explain.notElemShort ++ " " ++ Explain.elemDef, Explain.special "the error function erf", Explain.unknownName "foo", Explain.unknownName "help", Explain.unknownName "dx",
    Explain.internal, Explain.trig "cos", Explain.param "a", Explain.pi, Explain.imag, Explain.reservedVar "e",
    Explain.reservedVar "i", Explain.reservedVar "pi", Explain.reservedClause "e", Explain.reservedClause "i",
    Explain.reservedClause "pi", Explain.fnVar "log", Explain.needVar "a*t^2" ["a", "t"],

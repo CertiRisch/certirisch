@@ -1118,6 +1118,26 @@ formula and a wrong-formula control:
   - `Test/Adr70U1.lean` adds pins for the order (claim, definition, proof line), the complex-constants and
     trig phrases, and the absence of the old phrase.
 
+**Built (2026-12-17): special-function names.**
+- `Tool/Special.lean` matches the integrand on `integrateExpr`'s not-elementary path. Only that path: the trig
+  path has no not-elementary special shapes yet.
+- One note is added after the proof line: "Its antiderivative is usually written with {name}, a named special
+  function." It gives the name only.
+- The shapes and their names:
+  - `c·xᵐ·e^(a·xⁿ)` with m ≥ 0 and n ≥ 2: erf (n = 2, a < 0), erfi (n = 2, a > 0), otherwise the incomplete gamma
+    function;
+  - `c·e^(a·x+b)/(linear)`: Ei;
+  - `c/log(x)`: li;
+  - `e^(e^x)`: Ei, at e^x.
+- `scripts/check_special_names.py` (mpmath, 40 digits; by hand, not a CI step) checks each formula's derivative
+  against the integrand at three points, and a wrong formula per case (a sign flip or the neighbouring function)
+  must fail. Run 2026-12-17: all 10 formulas ok, all 10 wrong formulas caught.
+- `Test/Adr70U4b.lean` pins each name, the note's position, and these controls:
+  - not elementary but outside the shapes, so no note: `exp(x^2)/x`, `exp(x)/(x^2+1)`, `1/log(x+1)`,
+    `exp(x)*log(x)`, `exp(x)/x^2`;
+  - elementary, so no note: `x*exp(x^2)`.
+- Changed expectation: `docs/tutorial.md`'s `exp(x^2)` output gains the erfi line.
+
 ## 15. Amendment 7: inverse trigonometric functions and `abs` as input, stage U11 (the lead, 2026-12-15)
 
 **A later stage, U11** (after the release unless the lead moves it). The parser reads `arctan`, `arcsin` and

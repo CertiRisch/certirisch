@@ -12,6 +12,7 @@ import Tool.QuarticSplit
 import Tool.Trig
 import Tool.TrigBack
 import Tool.DispCheck
+import Tool.Special
 import Tool.BuildInfo
 import Lean.Data.Json
 
@@ -598,7 +599,8 @@ def runCore (s : String) : Outcome :=
       | .notElementary =>
         { base with
           verdict := "notElementary"
-          notes := [Explain.notElemShort, Explain.elemDef, Explain.provedShort]
+          notes := [Explain.notElemShort, Explain.elemDef, Explain.provedShort] ++
+            ((Special.name? e).map Explain.special).toList
           main := some rExprNE
           also := [rNEOn, rNEReal]
           certificate := Json.mkObj [("tower", Json.arr (towerJson o.T (gensOf o.T)).toArray)] }

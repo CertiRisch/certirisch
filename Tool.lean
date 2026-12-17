@@ -12,6 +12,7 @@ import Tool.Rioboo
 import Tool.SelfCheck
 import Tool.QuarticSplit
 import Tool.DispCheck
+import Tool.Special
 import Tool.Trig
 import Tool.TrigBack
 import Tool.Run

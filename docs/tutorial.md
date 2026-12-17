@@ -140,6 +140,8 @@ Read as:  exp(x²)
   (Elementary: built from x, constants (complex too), + − × ÷, powers, roots and other algebraic
   functions, exp, log, sin, cos, tan and their inverses.)
   Proved in Lean (--details for the theorem).
+  Its antiderivative is usually written with the imaginary error function erfi, a named special
+  function.
 ```
 <!-- /example -->
 
