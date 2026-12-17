@@ -120,6 +120,16 @@ def holds_clauses(sentence):
         return None
     s = s[:-1]
     s = re.sub(r"\s*\([^()]*(\([^()]*\)[^()]*)*\)$", "", s)  # the trailing parenthetical
+    # U4/U4b interval answers: "Holds on each interval where [tan(y), ]the integrand and the formula are defined"
+    m = re.fullmatch(r"Holds on each interval where (?:tan\((.*?)\), )?the integrand and the formula are defined", s)
+    if m:
+        if m.group(1) is None:
+            return [("defined", s, lambda t: True)]
+        try:
+            y = lam(to_sympy(m.group(1)))
+        except Exception:
+            return None
+        return [("defined", s, lambda t, y=y: abs(mp.cos(y(t))) > 1e-3)]
     if s.startswith("Holds on "):
         ivs = re.split(r",? and on |, on ", s[len("Holds on "):])
         bounds = []
@@ -216,6 +226,9 @@ def check_numeric(expr, display, holds, rng, n=6):
         fv = realval(f, t)
         if fv is not None and abs(fv) > mp.mpf(10) ** 30:
             continue  # too large to differentiate numerically at this precision
+        defined_only = any(k == "defined" for k, _, _ in preds)
+        if defined_only and (fv is None or realval(F, t) is None):
+            continue  # "on each interval where the integrand and the formula are defined": skip undefined points
         if fv is None:
             return f"FAIL: Holds for admits x = {mp.nstr(t, 8)}, where the integrand is not real/finite"
         try:
@@ -367,6 +380,17 @@ def controls():
         bad.append("unwrap stopped at a line ending in an ellipsis")
     if unwrap("  One note.\n  Another note.\n") != "  One note.\n  Another note.\n":
         bad.append("unwrap joined two separate notes (control)")
+    hd = "Holds on each interval where the integrand and the formula are defined (C may differ on each)."
+    if check_numeric("tan(x)", "-log|cos(x)|", hd, rng) != "ok":
+        bad.append("an interval-where-defined Holds line failed (honest control)")
+    if not check_numeric("tan(x)", "log|cos(x)|", hd, rng).startswith("FAIL"):
+        bad.append("a wrong sign under an interval-where-defined Holds line passed")
+    ht = ("Holds on each interval where tan(x/2), the integrand and the formula are defined (C may differ on "
+          "each).")
+    if check_numeric("1/sin(x)", "log|tan(x/2)|", ht, rng) != "ok":
+        bad.append("an interval Holds line naming tan(x/2) failed (honest control)")
+    if holds_clauses("Holds on each interval where banana, the integrand and the formula are defined.") is not None:
+        bad.append("an unreadable interval Holds line was accepted")
     if holds_clauses("Holds on x < 0 and on banana.") is not None:
         bad.append("an unreadable Holds line was accepted")
     if not always_true("Holds for x^2 + 1 != 0."):

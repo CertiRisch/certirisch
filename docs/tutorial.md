@@ -113,18 +113,18 @@ tan(x)
 ```output
 Read as:  tan(x)
 
-∫ tan(x) dx = log(tan(x/2)² + 1) − log|tan(x/2)² − 1| + C
+∫ tan(x) dx = −log|cos(x)| + C
 
-  Holds on each interval where tan(x/2), the integrand and the formula are defined (C may differ on
-  each).
+  Holds on each interval where the integrand and the formula are defined (C may differ on each).
   The |…| keeps each logarithm real where its argument is negative.
   An antiderivative is proved to exist on each interval; this formula is checked numerically.
 ```
 <!-- /example -->
 
 <!-- example tour -->
-Some integrals have no elementary antiderivative: no formula built from x, numbers, powers, roots, exp and log
-has the right derivative. The tool proves it, rather than giving up.
+Some integrals have no elementary antiderivative: no formula built from x, constants (complex too), + − × ÷,
+powers, roots and other algebraic functions, exp, log, sin, cos, tan and their inverses has the right derivative.
+The tool proves it, rather than giving up.
 
 ```input
 exp(x^2)
@@ -135,9 +135,12 @@ Read as:  exp(x²)
 
 ∫ exp(x²) dx is not an elementary function.
 
-  No formula built from x, numbers, + − × ÷, powers, roots, exp and log has this derivative: proved,
-  not a failed search.
+  No elementary formula has this derivative: proved, not a failed search.
+  (Elementary: built from x, constants (complex too), + − × ÷, powers, roots and other algebraic
+  functions, exp, log, sin, cos, tan and their inverses.)
   Proved in Lean (--details for the theorem).
+  Its antiderivative is usually written with the imaginary error function erfi, a named special
+  function.
 ```
 <!-- /example -->
 

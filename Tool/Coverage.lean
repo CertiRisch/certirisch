@@ -162,8 +162,8 @@ def about (m : Manifest := manifest) : String :=
     (if c.readMore.isEmpty then "" else s!"    read more:   {"; ".intercalate c.readMore}\n")
   versionLine ++ "\n" ++ (if manifest.url = "" then "" else s!"Project: {manifest.url}\n") ++ "\n" ++
   "What \"decides\" means: for every input in the class, the answer is either an antiderivative or a proof that " ++
-  "none is elementary (no formula built from x, numbers, + − × ÷, powers, roots, exp and log has it as " ++
-  "derivative), never \"don't know\"; each answer is checked by a Lean theorem.\n\n" ++
+  "none is elementary (no formula built from x, constants (complex too), + − × ÷, powers, roots and other " ++
+  "algebraic functions, exp, log, sin, cos, tan and their inverses has it as derivative), never \"don't know\"; each answer is checked by a Lean theorem.\n\n" ++
   String.join cls ++ "\n" ++
   "Refusals say what they mean: an input outside these classes, or a case the run cannot settle, gets a plain " ++
   "reason instead of an answer.\n" ++

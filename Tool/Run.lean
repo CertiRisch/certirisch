@@ -12,6 +12,8 @@ import Tool.QuarticSplit
 import Tool.Trig
 import Tool.TrigBack
 import Tool.DispCheck
+import Tool.Special
+import Tool.TrigSinCos
 import Tool.BuildInfo
 import Lean.Data.Json
 
@@ -57,6 +59,9 @@ structure Outcome where
   kind : String := ""
   /-- The default form: real logarithms `log|u|`, `+ C` added when printed. -/
   display : Option String := none
+  /-- U4b: the proved form, when the display is a checked algebraic rewrite of it (trig answers back in sin and
+  cos); `--details` and JSON's `checked_form` show it. -/
+  provedForm : Option String := none
   /-- The checked form (the certificate's `log u`), as `integrateC` reads it. -/
   answer : Option String := none
   checked : Bool := false
@@ -424,7 +429,7 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
     | some false =>
       { base with
         verdict := "notElementary"
-        notes := [Explain.notElemShort, Explain.provedShort]
+        notes := [Explain.notElemShort, Explain.elemDef, Explain.provedShort]
         main := some rTrigNE }
     | none =>
       { base with
@@ -489,6 +494,13 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
                 (first ++ restS, (per0.1 - cq, per0.2))
               else (H, per0)
             | none => (H, per0)
+          -- U4b: back in sin and cos of qx (half-angle identities); shown only if DispCheck accepts it
+          let sc : Option String :=
+            if !c.roots.isEmpty then none else
+            let g := gensOf o.T
+            let logs := c.logs.filterMap fun (a, u) => (ratFn (toExpr o.n g u)).map fun (N, D) => (a, N, D)
+            if logs.length != c.logs.length then none else
+            (ratFn Vx).bind fun V => TrigSinCos.rewrite (fun r => linText r v) p.q tanT V logs
           if whole then
             if perO.isNone then notShown else
             let perTxt : Option String :=
@@ -497,26 +509,38 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
               | some (neg, ce) =>
                 some ((if neg then "− " else "+ ") ++ piText (printFamiliar ce v) ++ s!"·⌊({qx} + π)/(2π)⌋")
               | none => none
+            -- U4b: with no ⌊…⌋ term, the sin/cos form when DispCheck accepts it; the proved tan form under --details
+            let tform := substVar H tanT
+            let shown : Option String := if perTxt.isSome then none else
+              match sc with
+              | some s' =>
+                if s' != tform && s'.length ≤ tform.length && DispCheck.check s' src v then some s' else none
+              | none => none
+            let dtext := shown.getD tform ++ (perTxt.map (" " ++ ·)).getD ""
             { base with
               verdict := "integral"
-              display := some (substVar H tanT ++ (perTxt.map (" " ++ ·)).getD "")
-              asciiForm := trigAscii (substVar H tanT ++ (perTxt.map (" " ++ ·)).getD "")
+              display := some dtext
+              asciiForm := trigAscii dtext
+              provedForm := shown.map fun _ => tform
               checked := true
               holds := s!"Holds for every real {v}."
               -- the ⌊…⌋ note only when the printed formula has that term (none after a collapse to a linear term)
               notes := (if perTxt.isSome then [s!"Where tan({half}) is undefined (cos({half}) = 0), the formula's " ++
                   "value is its limit; the ⌊…⌋ term keeps it continuous."]
-                else if (substVar H tanT).contains tanT then
+                else if dtext.contains tanT then
                   [s!"Where tan({half}) is undefined (cos({half}) = 0), the formula's value is its limit."]
                 else []) ++
-                [Explain.provedShort]
+                [if shown.isSome then Explain.provedCompact else Explain.provedShort]
               -- with a certificate, R2Q-T (its H is the printed real form); with no root sums, A6d-1b's trig_floor
               main := some (if c.roots.isEmpty then rTrigFloor else rTrigFloorChecked)
               also := [rTrigInt] }
           else
             -- real singularities (the lead, 2026-12-16): the formula on each interval, checked numerically; an
             -- antiderivative is proved to exist on each interval (A6d-C); never "Proved in Lean" for the formula
-            let disp := substVar H tanT
+            let disp0 := substVar H tanT
+            let disp := match sc with
+              | some s' => if s'.length ≤ disp0.length && DispCheck.check s' src v then s' else disp0
+              | none => disp0
             if !DispCheck.check disp src v then
               { notShown with plainReason := some ("This integral has an elementary antiderivative (proved in Lean), " ++
                 "but this version could not check a printed form of it.") }
@@ -526,8 +550,10 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
               display := some disp
               asciiForm := trigAscii disp
               checked := false
-              holds := s!"Holds on each interval where tan({half}), the integrand and the formula are defined " ++
-                "(C may differ on each)."
+              -- with tan(qx/2) gone from the display (U4b), the points where it is undefined no longer split intervals
+              holds := (if disp.contains tanT then s!"Holds on each interval where tan({half}), the integrand and the " ++
+                  "formula are defined (C may differ on each)."
+                else "Holds on each interval where the integrand and the formula are defined (C may differ on each).")
               notes := (if disp.any (· == '|') then ["The |…| keeps each logarithm real where its argument is negative."]
                   else []) ++
                 [Explain.existsChecked]
@@ -598,7 +624,8 @@ def runCore (s : String) : Outcome :=
       | .notElementary =>
         { base with
           verdict := "notElementary"
-          notes := [Explain.notElemShort, Explain.provedShort]
+          notes := [Explain.notElemShort, Explain.elemDef, Explain.provedShort] ++
+            ((Special.name? e).map Explain.special).toList
           main := some rExprNE
           also := [rNEOn, rNEReal]
           certificate := Json.mkObj [("tower", Json.arr (towerJson o.T (gensOf o.T)).toArray)] }
@@ -656,7 +683,8 @@ def Outcome.toJson (o : Outcome) : Json :=
       -- an answer printed with no separate checked form (U4's trig answers): the printed text; `checked_form`
       -- is null and `rechecked` says whether the printed form is the proved one
       match o.verdict, o.display with
-      | "integral", some d => [("antiderivative", Json.mkObj [("text", Json.str d), ("checked_form", Json.null),
+      | "integral", some d => [("antiderivative", Json.mkObj [("text", Json.str d),
+          ("checked_form", match o.provedForm with | some f => Json.str f | none => Json.null),
           ("rechecked", Json.bool o.checked), ("witness_point", Json.null)])]
       | _, _ => []
   let rd := (o.main.map fun r => readingJson r true).toList ++ o.also.map (readingJson · false)
@@ -718,6 +746,7 @@ def Outcome.toDetails (o : Outcome) (st : Display.Style := .unicode) (repl : Boo
   line "verdict" (if o.kind = "" then o.verdict else s!"{o.verdict} ({kindWords o.kind})") ++
   opt "reason" o.reason ++
   opt "checked form" o.answer ++
+  opt "proved form" o.provedForm ++
   (if o.answer.isSome then line "re-checked" (match o.checked, o.sample with
     | true, some q => "yes: the printed formula (with log u) was read back, and Risch.Const.integrateC proved " ++
         s!"that its derivative is the integrand; it also confirmed that the formula's conditions hold near {o.var} = {q} " ++

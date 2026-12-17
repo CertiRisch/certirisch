@@ -1070,6 +1070,147 @@ trig one gives "Symbolic constants with trigonometric functions are not in this 
 4. **U5**: parameters, with its proviso display.
 5. C7's integration, when ADR 0065 C7 lands.
 
+### 14.5 U4b additions: the not-elementary wording and special-function notes (the lead, 2026-12-16)
+
+**Checked against the theorems.**
+- `integrateExpr_sound`'s not-elementary verdict is `¬ HasElementaryIntegralAnyConstants`. Its steps
+  (`IsElementaryOver`, Bronstein Def. 5.1.3) allow **any algebraic element**, not only roots. Its constants are any
+  algebraically closed field of characteristic 0 (ℂ included), and new constants are allowed.
+- The interval reading (`AC1.integrateExpr_notElementary_on`) uses germs over `ℂ(z)`.
+- So sin, cos, tan and their inverses (exp and log with complex constants) are elementary in both readings. The
+  library proves `elementaryOn_arctan` and `elementaryOn_sqrt` as positive controls, but none for sin, cos or arcsin.
+
+**Decided: wording.** A claim and a definition:
+- "No elementary formula has this derivative: proved, not a failed search."
+- "(Elementary: built from x, constants (complex too), + − × ÷, powers, roots and other algebraic functions, exp,
+  log, sin, cos, tan and their inverses.)"
+
+The trig part lands only with `Test/Adr70ElemExamples.lean`, which proves sin, cos and arcsin elementary in the germ
+sense. `--details`' theorem gloss changes the same way.
+
+**Decided: special-function note**, the name only, no formula. Each shape gets a numerical check of the underlying
+formula and a wrong-formula control:
+- `x^m·e^(a·xⁿ)` with n ≥ 2: the incomplete gamma function (erf or erfi when n = 2). Checked 2026-12-16 with
+  mpmath: `−x·Γ(1/3, −x³)/(3·(−x³)^{1/3})` has derivative `e^{x³}` at 0.7, −1.3 and 2.1, error ≤ 1e-26; the
+  sign-flipped formula fails.
+- `e^(a·x)/(x + b)`: the exponential integral Ei.
+- `1/log(x)`: the logarithmic integral li.
+- `e^(e^x)`: Ei(e^x).
+
+**Later**, once trig integrands can get not-elementary verdicts: `sin(x)/x` → Si, `cos(x)/x` → Ci,
+`sin(x²)` and `cos(x²)` → Fresnel S and C, with the same tests.
+
+**Built (2026-12-17, `adr70-u4b`): the wording and its basis.**
+- `Test/Adr70ElemExamples.lean` (48e6a991): `elementaryOn_sin` and `elementaryOn_cos` on ℝ, `elementaryOn_tan` on
+  (−π/2, π/2) (each germ lies in `ℂ(z)(e^{iz})`, one exp step), and `elementaryOn_arcsin` on (−1, 1)
+  (`−i·log(iz + √(1 − z²))`: an algebraic step, then a log step; derivative `1/√(1 − z²)`, value 0 at 0). With the
+  library's `AC1.elementaryOn_arctan`. Axioms: `propext`, `Classical.choice`, `Quot.sound`.
+- `Explain.notElemShort` is the claim, and the new `Explain.elemDef` is the definition. Both not-elementary paths in
+  `Tool/Run.lean` print [claim, definition, proof line]. The same definition replaces the old one in
+  `Explain.notElementary`, in the coverage page's "decides" sentence (`Tool/Coverage.lean`), in the `--details`
+  gloss (`Tool/Theorems.lean`) and in the tutorial's tour text.
+- Changed expectations (rule 14; wording only, no verdict changes):
+  - `docs/tutorial.md`'s `exp(x^2)` output: old "No formula built from x, numbers, + − × ÷, powers, roots, exp
+    and log has this derivative: proved, not a failed search."; new: the claim line, then the definition line.
+  - `Test/Adr70Gloss.lean`: the gloss for "elementary" was "no formula built from"; it is now "built from x".
+    The claim and the definition are checked as one unit, because they are always printed together. A new
+    negative control shows the claim alone is still caught.
+  - `Test/Adr70U1.lean` adds pins for the order (claim, definition, proof line), the complex-constants and
+    trig phrases, and the absence of the old phrase.
+
+**Built (2026-12-17): special-function names.**
+- `Tool/Special.lean` matches the integrand on `integrateExpr`'s not-elementary path. Only that path: the trig
+  path has no not-elementary special shapes yet.
+- One note is added after the proof line: "Its antiderivative is usually written with {name}, a named special
+  function." It gives the name only.
+- The shapes and their names:
+  - `c·xᵐ·e^(a·xⁿ)` with m ≥ 0 and n ≥ 2: erf (n = 2, a < 0), erfi (n = 2, a > 0), otherwise the incomplete gamma
+    function;
+  - `c·e^(a·x+b)/(linear)`: Ei;
+  - `c/log(x)`: li;
+  - `e^(e^x)`: Ei, at e^x.
+- `scripts/check_special_names.py` (mpmath, 40 digits; by hand, not a CI step) checks each formula's derivative
+  against the integrand at three points, and a wrong formula per case (a sign flip or the neighbouring function)
+  must fail. Run 2026-12-17: all 10 formulas ok, all 10 wrong formulas caught.
+- `Test/Adr70U4b.lean` pins each name, the note's position, and these controls:
+  - not elementary but outside the shapes, so no note: `exp(x^2)/x`, `exp(x)/(x^2+1)`, `1/log(x+1)`,
+    `exp(x)*log(x)`, `exp(x)/x^2`;
+  - elementary, so no note: `x*exp(x^2)`.
+- Changed expectation: `docs/tutorial.md`'s `exp(x^2)` output gains the erfi line.
+
+**Built (2026-12-17): back in sin and cos** (`Tool/TrigSinCos.lean`, untrusted). For a trig answer with no root
+sums, H(t) = R(t) + Σ aᵢ·log|uᵢ(t)| with t = tan y and y = qx/2.
+- **Logs.** Each polynomial is homogenized in (sin y, cos y). An even-degree piece becomes a trig polynomial in
+  qx (`TrigBack.back`); an odd-degree one is squared and halved.
+- **The log|cos y| and log|tan y| terms** become ½·log(1 ± cos qx), or log|sin qx| when they pair up. A lone
+  log|tan y| stays.
+- **The arguments** are scaled to coprime integer coefficients, and the |…| is dropped when the argument is
+  always positive.
+- **The rational part** is multiplied, top and bottom, by the conjugate D_h(−s, c). The denominators A·cos qx and
+  k·(1 ± cos 2qx) then split into tan, sec, tan², cot, csc, cot² and tan·sec / cot·csc terms; any other
+  denominator gives a quotient.
+- **When it is shown.** Only if the result is no longer than the tan form and `DispCheck` accepts it; otherwise
+  the tan form stays.
+  - On interval answers the status is unchanged: existence proved, formula checked numerically.
+  - On whole-line answers it applies only with no ⌊…⌋ term. The proved tan form moves to the new
+    `provedForm` field: "proved form" under `--details`, `checked_form` in JSON. The proof line becomes
+    `Explain.provedCompact` ("Proved in Lean in the form shown by --details; this display rewrites it
+    algebraically.").
+- **Results:**
+  - the lead's targets: tan x → −log|cos x|, sec² x → tan x, 1/sin x → log|tan(x/2)| (unchanged),
+    1/(1 + sin x) → tan x − sec x;
+  - also: cot x → log|sin x|, csc² x → −cot x, cos x/sin² x → −csc x, sin x/cos² x → sec x,
+    sin x/cos³ x → ½·tan² x;
+  - whole line: sin x/(1 + cos x) → −log(1 + cos x), cos x/(2 + sin x) → log(2 + sin x);
+  - unchanged: 1/(1 + cos x) stays tan(x/2) (the length rule), and 1/(2 + cos x) (arctan and ⌊…⌋).
+- **Changed expectations (rule 14; display only, no verdict changes):**
+  - `tan(x)`'s display and JSON text: old "log(tan(x/2)^2 + 1) - log|tan(x/2)^2 - 1|", new "−log|cos(x)|".
+  - The interval holds line names tan(x/2) only when the display contains it. tan x's line is now "Holds on each
+    interval where the integrand and the formula are defined (C may differ on each)."; 1/sin x keeps the
+    tan(x/2) clause.
+  - `docs/tutorial.md`'s tan x example.
+- **Tests.** `Test/Adr70U4b.lean` pins the targets and the whole-line provenance. Its controls are near-miss
+  rewrites that DispCheck must reject: the wrong sign of sec, cot for −cot, a half-angle slip, log|sin| for tan,
+  a wrong coefficient, and tan² without the ½.
+
+**Built (2026-12-17): the benchmark's trig cases and per-class counts** (§14.4's measure).
+- `corpus/textbook.json` gains 16 entries:
+  - T-t04–T-t17: the lead's four targets; cot x, csc² x, sec x and tan² x; sin³ x, cos² x and sin x·cos² x;
+    1/(1 + cos x), sin x/(1 + cos x) and cos x/(2 + sin x);
+  - T-m01 and T-m02, mixed inputs refused today: x·sin x and eˣ·sin x.
+- `scripts/textbook_benchmark.py` counts each run by class (from the input's syntax; trig with x outside the
+  trig functions counts as mixed) and by outcome (proved, checked numerically, not elementary, not shown,
+  refused), with a classifier self-test.
+- `scripts/cli_corpus_check.py` reads the interval holds lines ("on each interval where [tan(y), ]the integrand and
+  the formula are defined") and skips undefined points. Its new controls: honest tan and 1/sin answers pass,
+  a wrong sign fails, and an unreadable clause is refused.
+- **Run 2026-12-17** (`adr70-u4b` d7b43d09 + these changes), 71 integrals:
+  - textbook forms: 70 ok, 1 piecewise;
+  - verdicts: 66 integral, 5 notAnswered;
+  - all 66 answers re-verified;
+  - 64 in textbook shape.
+
+  | class | proved | checked numerically | not elementary | not shown | refused | total |
+  |---|---|---|---|---|---|---|
+  | rational | 26 | 0 | 0 | 0 | 0 | 26 |
+  | exp/log | 23 | 0 | 0 | 0 | 0 | 23 |
+  | trig | 9 | 8 | 0 | 0 | 0 | 17 |
+  | radical | 0 | 0 | 0 | 0 | 3 | 3 |
+  | mixed | 0 | 0 | 0 | 0 | 2 | 2 |
+
+  The radical and mixed rows are what U6 (routing) and C7 should move.
+- **Open:**
+  - tan² x keeps its arctan(tan(x/2)) form (root sums are not rewritten; 2·arctan(tan(x/2)) = x on each interval
+    would collapse it);
+  - sec x keeps log|tan(x/2) + 1| − log|tan(x/2) − 1| (the sin/cos form is longer).
+- **CLI corpus check, 2026-12-17** (`adr70-u4b` cd37a934; `scripts/cli_corpus_check.py --jobs 4`; 320 inputs):
+  - controls all caught;
+  - verdicts: 168 integral, 50 notElementary, 2 timeout, 100 notAnswered (the same counts as U4's run);
+  - numerical re-verification: 161 ok, 7 skipped;
+  - lints: none; inputs with failures: 0;
+  - per input, no verdict changed against U4's run (309 ids compared), so no integral↔notElementary flip (rule 14).
+
+
 ## 15. Amendment 7: inverse trigonometric functions and `abs` as input, stage U11 (the lead, 2026-12-15)
 
 **A later stage, U11** (after the release unless the lead moves it). The parser reads `arctan`, `arcsin` and

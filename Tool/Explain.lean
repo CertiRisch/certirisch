@@ -17,8 +17,9 @@ def absLog : String :=
 
 /-- A `notElementary` verdict. -/
 def notElementary : String :=
-  "\"Not elementary\" means that no formula built from x, numbers, + − × ÷, powers, roots, exp and log has this " ++
-  "derivative. This is proved, not a failure to find one (functions such as erf exist to name integrals like this)."
+  "\"Not elementary\" means that no formula built from x, constants (complex too), + − × ÷, powers, roots and " ++
+  "other algebraic functions, exp, log, sin, cos, tan and their inverses has this derivative. This is proved, not " ++
+  "a failure to find one (functions such as erf exist to name integrals like this)."
 
 /-- A compact sum over the roots of a polynomial whose roots are not all real. -/
 def rootSumComplex : String :=
@@ -97,9 +98,19 @@ def rootSumLine (deg real : Nat) (poly : String) : String :=
 def validWhere (conds : List String) : String :=
   s!"Valid where {" and ".intercalate (conds.map (· ++ " > 0"))}: roots and fractional powers take their usual " ++
   "real values."
-def notElemShort : String :=
-  "No formula built from x, numbers, + − × ÷, powers, roots, exp and log has this derivative: proved, not a " ++
-  "failed search."
+/-- The not-elementary lines: a claim and a definition (the lead, 2026-12-16). Checked against the theorems:
+`IsElementaryOver` allows any algebraic element (not only roots); the constants are complex
+(`integrateExpr_sound`: any algebraically closed field of characteristic 0; the interval reading: germs over
+`ℂ(z)`), so sin, cos, tan and their inverses (exp and log with complex constants) are elementary too.
+The trig part of `elemDef` rests on `Test/Adr70ElemExamples.lean` (the lead's condition): `elementaryOn_sin`,
+`elementaryOn_cos`, `elementaryOn_tan`, `elementaryOn_arcsin`, with the library's `AC1.elementaryOn_arctan`. -/
+def notElemShort : String := "No elementary formula has this derivative: proved, not a failed search."
+/-- U4b: the special function an integral of one of four shapes is usually written with (name only). -/
+def special (name : String) : String :=
+  s!"Its antiderivative is usually written with {name}, a named special function."
+def elemDef : String :=
+  "(Elementary: built from x, constants (complex too), + − × ÷, powers, roots and other algebraic functions, exp, " ++
+  "log, sin, cos, tan and their inverses.)"
 
 /-! ## Refusals, in plain words -/
 
