@@ -33,6 +33,20 @@ def B1 : SP := mul (add (X 1) (X 0)) (add (X 1) (K 3))
 #guard !coprimeModB 1 A1 B1
 #guard sub (gcd F A1 B1) (add (X 1) (X 0)) |>.isZero
 
+-- the pre-check: both divisible by `c₁` (`c₁³`, `c₁⁵`): the test is skipped, the gcd is `c₁³`
+def M3 : SP := mul (X 1) (mul (X 1) (X 1))
+#guard lowExp 1 M3 == 3
+#guard !coprimeModB 1 M3 (mul M3 (mul (X 1) (X 1)))
+#guard sub (gcd F M3 (mul M3 (mul (X 1) (X 1)))) M3 |>.isZero
+-- only one side divisible by `c₁`: `c₁(c₁ + 1)` and `c₁ + 2` are coprime, and the test still fires (both orders)
+def D1a : SP := mul (X 1) (add (X 1) (K 1))
+#guard coprimeModB 1 D1a (add (X 1) (K 2))
+#guard coprimeModB 1 (add (X 1) (K 2)) D1a
+#guard isOne (gcd F D1a (add (X 1) (K 2)))
+-- both divisible by `c₁` with other factors: `c₁(c₁ + 1)`, `c₁(c₁ + 2)`: no test, the gcd is `c₁`
+#guard !coprimeModB 1 D1a (mul (X 1) (add (X 1) (K 2)))
+#guard sub (gcd F D1a (mul (X 1) (add (X 1) (K 2)))) (X 1) |>.isZero
+
 /-! ## Unlucky inputs: the fallback -/
 
 /-- The evaluation point's value for `c₀`. -/

@@ -51,11 +51,22 @@
    "name": "M9 the divisor is not made monic (the remainder loop subtracts a₀·b with b's head not 1)",
    "old": "  | b₀ :: bs => let i := powModP b₀ (modP - 2); 1 :: bs.map (fun y => y * i % modP)",
    "new": "  | b₀ :: bs => b₀ :: bs"
+  },
+  {
+   "name": "M10 the pre-check skips the test when either side is divisible by v (|| for &&)",
+   "old": "  if lowExp v x != 0 && lowExp v y != 0 then false else",
+   "new": "  if lowExp v x != 0 || lowExp v y != 0 then false else"
+  },
+  {
+   "name": "M11 the pre-check dropped",
+   "old": "  if lowExp v x != 0 && lowExp v y != 0 then false else",
+   "new": "  if false then false else"
   }
  ],
  "equivalent": {
   "M5": "D1 changes no output, only time: with the test off, gcd is the code before D1, whose results the captured-pair guards record. Not observable by a #guard.",
   "M6": "remModP drops leading zeros (dropWhile) at the start of every step, so keeping the zero top coefficient only defers its removal by one step; the fuel (a.length + 1 per remainder) still suffices.",
-  "M8": "gcdLenModP returns 0 only when both images are zero; the guards before it require each image's top coefficient to be nonzero, so the two comparisons agree wherever they are evaluated."
+  "M8": "gcdLenModP returns 0 only when both images are zero; the guards before it require each image's top coefficient to be nonzero, so the two comparisons agree wherever they are evaluated.",
+  "M11": "performance only: when both x and y are divisible by v, v divides both images, so gcdLenModP returns at least 2 and the test below the pre-check returns false anyway; the pre-check only skips work whose result it already knows."
  }
 }

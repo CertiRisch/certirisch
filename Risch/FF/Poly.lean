@@ -848,10 +848,16 @@ def gcdLenModP : ℕ → List ℕ → List ℕ → ℕ
     | [] => (a.dropWhile (· == 0)).length
     | b => let b := monicModP b; gcdLenModP f b (remModP (a.length + 1) a b)
 
+/-- The lowest exponent of `v` in `x` (`0` when `x` has a constant term in `v`). -/
+def lowExp (v : ℕ) (x : SP) : ℕ := ((terms v x).getLast?.map (·.1)).getD 0
+
 /-- **The test:** both leading coefficients survive the evaluation and the reduction mod `modP` (so the degrees in
 `v` are kept), and the images have a constant gcd. Then `x` and `y` have no common factor of positive degree in
 `v`. -/
 def coprimeModB (v : ℕ) (x y : SP) : Bool :=
+  -- both divisible by `v` (no constant term in `v`): then `v` divides both images, so the test below cannot fire;
+  -- skipping it changes nothing (R-3.1.4-98 makes tens of thousands of calls on monomials `v^d`)
+  if lowExp v x != 0 && lowExp v y != 0 then false else
   let ix := imageMod v x
   let iy := imageMod v y
   ix.head! != 0 && iy.head! != 0 && gcdLenModP (ix.length + iy.length + 2) ix iy == 1
