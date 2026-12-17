@@ -4081,6 +4081,33 @@ at 94, 873 s at 105 (the τ merge), then over 900 s at 113. Nothing was pushed.
 
 **The trust-base rule** in `CLAUDE.md` notes the split pattern and the warning.
 
+**The second split** (lead, 2026-12-17, verbatim):
+
+> After the sq gate passes (before or alongside g0k): split the old
+> statement check once more, e.g. its earlier stages (R1 through A6e-2)
+> into a third file and script, the same pattern as today, so every
+> statement script runs well under 75% of its limit even on a busy host.
+> Same rules: rows moved unchanged, own honest copy and path controls,
+> added to ci.yml and fullsuite.sh in the same merge.
+
+**Why.** In the sq gate `d237e051` the scripts passed: `test_adr69_statements.py` in 557.3 s (62% of 900 s) and
+`test_adr69b_statements.py` in 63.3 s. Outside the gate, on a busy host, the first took 713 s (79%).
+
+**The split** (branch `adr69-stmt-c`):
+- **The file.** `Test/Adr69StatementsC.lean` holds stages A6e-1 (with A6e-E′/RE), A6d-2, R2-H, R2-K, U4 and A6e-2:
+  lines 399–1864 of the old file, moved verbatim into the same namespace `Adr69Check`, with the same imports and a
+  copy of `#same_binders`.
+- **What `Test/Adr69Statements.lean` keeps:** R1, A6d-1b, item 1 (improper integrals), R2 and R2-Q.
+- **The script.** `scripts/test_adr69c_statements.py` holds 41 rows and 96 path pins, unchanged. Its honest
+  whitespace copy is `theorem hyp_along :`. It has three path controls on its own files:
+  - `hypAlong_zero_false` renamed;
+  - `conds_e`'s list changed;
+  - an R2-H `#guard` dropped.
+- **The code** is `test_adr69b_statements.py`'s.
+- **What `test_adr69_statements.py` keeps:** 53 rows and 61 path pins (53 + 41 = 94; 61 + 96 = 157).
+- **Where it runs.** `ci.yml`'s trust-base step and `fullsuite.sh`.
+- **The cost of one copy:** the old file took 6.5 s; the new A takes 3.8 s and C 6.5 s.
+
 ## 30. Scoping: completeness on real intervals, class by class (2026-12-17, for sign-off; nothing built)
 
 The lead (2026-12-17), verbatim:
