@@ -1,0 +1,11 @@
+proofs sorried (rule 12): 39; kept: ['eval_congr_yBound (equations)', 'toMQ_yBound (equations)']
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (7.5 s, peak 5894 MB)
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+BASE (proofs on): 0 #guard failures, 0 other errors (9.6 s, peak 5996 MB)
+P1 compT's log case without nzB: 0 #guard failures, 2 other errors -> caught (proofs on)
+P2 tauFn with y_S replaced by Y 0: 0 #guard failures, 1 other errors -> caught (proofs on)
+P3 ySFn with the bit test negated: 0 #guard failures, 5 other errors -> caught (proofs on)
+P4 Re-B taking the imaginary part: 0 #guard failures, 3 other errors -> caught (proofs on)
+P5 SqAlong without the radicand clause: 0 #guard failures, 14 other errors -> caught (proofs on)
+proofs-on summary: 5 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []

@@ -266,6 +266,14 @@ def cAllZero : SqCert := ⟨⟨[(0, 1)], []⟩, [.zero, .zero], none⟩
 #guard isRefusedR (rischSq (fun _ => some (⟨⟨[(0, 1)], []⟩, [], none⟩ : SqCert)) inpC)
 #guard isRefusedR (rischSq (fun _ => some (⟨⟨[], []⟩, [.zero], none⟩ : SqCert)) (⟨[], .rat 1, [1]⟩ : SqInput))
 
+/-- **The mutation `checkComp := true`** (§29.5 trivial-witness probe (b)): a run whose component check accepts
+everything (only the length is checked) passes the all-zero forgery, so the refusal `#guard` above fails under it. -/
+def acceptAllChecks (inp : SqInput) (c : SqCert) : Bool :=
+  checkIndep inp.P c.indep && checkSrcQ inp && c.comps.length == 2 ^ inp.P.length
+
+#guard acceptAllChecks inpC cAllZero
+#guard !(checkIndep inpC.P cAllZero.indep && checkSrcQ inpC && checkAllComps inpC cAllZero)
+
 /-- The trivial witness's log form is `0` with no terms: Sq-H would claim `F′ = 0`; the checks refuse it for a
 nonzero source (above). -/
 theorem trivial_witness_form (Y : ℕ → ℂ → ℂ) : sqV inpC cAllZero Y = 0 ∧ sqTerms inpC cAllZero Y = [] := by
