@@ -466,14 +466,17 @@ copyrighted papers once committed under `sources/`.
 
 ## Licence
 
-CertiRisch is licensed under the Apache License 2.0 (`LICENSE`), as Mathlib is. Third-party material
-keeps its own licence:
+CertiRisch is licensed under the Apache License 2.0 (`LICENSE`, `NOTICE`), as Mathlib is. Third-party material
+keeps its own licence (`THIRD_PARTY_NOTICES` has every text):
 
 - Rubi's integration test suite: MIT (`sources/rubi-*/LICENSE`,
   `corpus/LICENSE-rubi-testsuite.txt`).
 - SymPy test integrands: 3-clause BSD (`sources/sympy-1.14.0-LICENSE.txt`,
   `corpus/LICENSE-sympy-test_risch.txt`).
 - Three arXiv papers: CC BY 4.0 (`sources/SOURCES.md`).
+- The `certirisch` binary statically links GMP 6.3.0 (LGPL-3.0; `THIRD_PARTY_NOTICES` says how to relink it with a
+  modified GMP), the Lean 4 runtime and the Lean libraries it uses (Apache-2.0), lean4-cli, libuv and mimalloc
+  (MIT), and LLVM's C++ runtime (Apache-2.0 with LLVM exceptions).
 
 **The logo and avatar** (`assets/certirisch-logo.png`, `assets/certirisch-logo-1024.png`,
 `assets/certirisch-avatar.png`) are AI-generated with Google Gemini (Nano Banana), then cropped. They are not

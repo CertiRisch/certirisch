@@ -1,5 +1,5 @@
 #!/bin/bash
-# Run both real-Lean negative controls of local CI and check that each fails at its intended step
+# Run the real-Lean negative controls of local CI and check that each fails at its intended step
 # (lead, 2026-11-11): the type error at "Build with Mathlib cache", `sorry` at the host self-test
 # test_preflight.sh (see make_negctl.sh). For each KIND of scripts/ci_local/make_negctl.sh:
 #   1. make the broken commit on BASE (make_negctl.sh BASE KIND);
@@ -13,7 +13,10 @@
 #   scripts/ci_local/run_negctl.sh --selftest  # the verdict logic on synthetic records (no Lean)
 set -u
 cd "$(dirname "$(readlink -f "$0")")/../.."
-KINDS="type-error sorry"
+KINDS=${NEGCTL_KINDS:-type-error sorry deleted-module}  # NEGCTL_KINDS: a subset, named explicitly
+# (e.g. before the first seed exists, deleted-module cannot run warm; the run then says which ran)
+# deleted-module runs warm (T1): with CI_LOCAL_SEED=use, and its record must say "warm from seed"
+# (a cold run of it would test nothing about seeds: an error, not a pass)
 
 # verdict RECORD KIND: print "ok <step>" or "error <reason>"; exit 0 / 1
 verdict() {
@@ -78,11 +81,19 @@ RD=$(mktemp -d "$HOME/scratch/run_negctl.XXXXXX")
 bad=0
 for kind in $KINDS; do
   sha=$(scripts/ci_local/make_negctl.sh "$base" "$kind") || { echo "negctl $kind: error: cannot make the commit"; bad=1; continue; }
-  CI_LOCAL_RECORD_DIR="$RD" scripts/ci_local.sh "$sha" >"$RD/$kind.out" 2>&1
+  if [ "$kind" = deleted-module ]; then
+    CI_LOCAL_SEED=use CI_LOCAL_RECORD_DIR="$RD" scripts/ci_local.sh "$sha" >"$RD/$kind.out" 2>&1
+  else
+    CI_LOCAL_RECORD_DIR="$RD" scripts/ci_local.sh "$sha" >"$RD/$kind.out" 2>&1
+  fi
   v=$(verdict "$RD/$sha.md" "$kind"); rc=$?
+  if [ "$kind" = deleted-module ] && ! grep -q '^- Build: warm from seed' "$RD/$sha.md" 2>/dev/null; then
+    v="error: not warm ($(sed -n 's/^- Build: //p' "$RD/$sha.md" 2>/dev/null)): the control needs a seed"; rc=1
+  fi
   echo "negctl $kind ($sha): ${v#ok }"
   [ $rc -eq 0 ] || bad=1
 done
 echo "records and output: $RD"
-if [ "$bad" -eq 0 ]; then echo "run_negctl: both controls failed at their intended steps"; exit 0; fi
+echo "controls run: $KINDS"
+if [ "$bad" -eq 0 ]; then echo "run_negctl: all controls failed at their intended steps"; exit 0; fi
 echo "run_negctl: a control did not fail where intended (an error, not a pass)"; exit 1

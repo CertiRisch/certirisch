@@ -8727,6 +8727,29 @@ S12's other cases are deferred (§28.16).
 > Signed off: C6c-1+2 trust-base diff 09da7ba5 (12 statement pins, 35 body pins including integrateMC0's certificate
 > check, ResThmC and CG5C, liftWN by its two equations, 15 perturbations all right-reason) and the lowercase debt ID
 > 2026-12-17-residue-calculus-c. Gate adr65-c6c12.
+### The 54 wrong-reason perturbations fixed (2026-12-18, trust base, for sign-off; branch `adr65-perturb-fix`)
+
+**The change** (`scripts/test_adr65_statements.py` only, 108 lines; commits `e26e1698`, `02fd9553`, and the main merge
+`d6461e60`). In 54 perturbations that remove a binder, the removed names in the pin's proof (`exact …`) are now
+replaced by `sorry`, so the perturbed copy elaborates and fails only on its comparison with the library. These
+include the data binder `Lg` in `torsion_iff_red_C` without the left inverse. On the merge, the `readInf_eq_res`
+without `hBi` entry takes this branch's form (through the `exact` line), which supersedes main's context-line form.
+
+**Results** (`~/scratch/adr65/pfix/`; the helper `run_subset.py`: the honest file first, CPU-time limits, WRONG REASON
+flagged):
+- **Before** (the old patterns, on the C6a-1+2 worktree): the honest file compiles cleanly, and 53 of 54 are
+  **WRONG REASON** (unknown identifier: the removed name was still in the pin's `exact` line). The one exception,
+  `dvd_of_trager_C without k ≥ 1`, was already caught on the comparison.
+- **After** (this branch, on main with C6a-3+4): the honest file compiles cleanly, and **54 of 54 are caught for the
+  right reason** (`after2.log`).
+- The full `test_adr65_statements.py` (under the lock) passes: 2 positive, 160 negative controls.
+- `preflight.sh` passes.
+
+**Signed off (the lead, 2026-12-18).**
+
+> Signed off: the 54-perturbation fix on adr65-perturb-fix (scripts/test_adr65_statements.py; 53→0 wrong-reason, 54/54
+> right-reason, full script passes). Gate it, bundled with your next gate if convenient.
+
 ### 28.19 C6c-6 draft v1 signed off, with F1 (the lead, 2026-12-18)
 
 > C6c-6 (§28.17): (1) yes: S11 and S12 move onto the headline's critical path; narrow known debt

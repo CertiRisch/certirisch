@@ -138,9 +138,16 @@ GATED=$(git rev-parse HEAD)
 log "pre-flight tier 0"
 run scripts/ci_local/preflight.sh || fail "pre-flight failed; the gate did not run; nothing pushed"
 
-# 4. the gate
+# 4. the gate. T1 (lead, 2026-12-17): a passed run keeps its container build as a pending seed,
+# promoted to the current seed only after the push below (scripts/ci_local/seed.sh); removed otherwise
+# shellcheck source=scripts/ci_local/seed.sh
+. "$HERE/seed.sh" || die "cannot read $HERE/seed.sh"
+PENDING="$SEED_DIR/pending-$GATED"
+# the lock first, then the clean-up with fd 9 closed: podman can leave a detached process (its pause
+# process; the self-test's shim does the same), which must not inherit the lock (test_gate_merge case 10)
+trap 'flock -u 9 2>/dev/null; exec 9>&-; podman unshare rm -rf "$PENDING" 2>/dev/null; rm -rf "$PENDING" 2>/dev/null' EXIT
 log "gate: scripts/ci_local.sh $GATED"
-run env CI_LOCAL_RECORD_DIR="$WT/notes/ci-runs" scripts/ci_local.sh "$GATED"
+run env CI_LOCAL_RECORD_DIR="$WT/notes/ci-runs" CI_LOCAL_SEED_OUT="$PENDING" scripts/ci_local.sh "$GATED"
 grc=$?
 REC="notes/ci-runs/$GATED.md"
 mkdir -p "$BASE/records" && cp "$REC" "$BASE/records/" 2>/dev/null
@@ -167,6 +174,15 @@ fi
 log "pushing $(git rev-parse --short HEAD) (the merge ${GATED:0:7} and its record) to origin/main"
 run git push -q origin HEAD:main || fail "git push rejected; nothing pushed; record kept: $WT/$REC"
 log "pushed"
+# T1: the pushed merge's own container build becomes the current seed
+if [ -d "$PENDING/build" ]; then
+  if seed_promote "$PENDING" "$GATED" "$(git rev-parse "$GATED^{tree}")" "$(cat "$PENDING/image" 2>/dev/null)" \
+       "$(cat "$PENDING/inputs" 2>/dev/null)" "notes/ci-runs/$GATED.md" 9>&-; then
+    log "seed: the build of ${GATED:0:7} is now the current seed ($SEED_DIR/current)"
+  else
+    log "seed: promoting the build of ${GATED:0:7} failed; the previous seed stays (if any)"
+  fi
+fi
 exit 0
 }
 main "$@"; exit $?  # one line: bash parses it whole before running main

@@ -286,6 +286,20 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       of an hour. Why: the serialized lock idled every session for ~50 min
       per gate; the gate's own build has no time limit, but every S2 and S3
       step has one (L2's statement scripts reach 790–900 s of 900).
+      **Freezable work** (lead, 2026-12-17) may use the build slice too:
+      multi-process Lean work whose results do not depend on wall-clock
+      time. Its per-item limits are CPU-time limits (`ulimit -t`, e.g. 30 min
+      per compile), never wall-clock: a frozen process uses no CPU, so a
+      freeze cannot trip them, and a hang is still caught. It runs as one
+      job, `scripts/build_run.sh MB -- CMD` with MB ≤ 16384 and its compiles
+      inside that scope (no `capped.sh` per compile), with a generous
+      wall-clock backstop on the whole job (e.g. 4 h); split work into jobs
+      run one after another, never concurrently. Examples: a statement
+      script's negative controls, the wrong-reason scan. Still heavy, waiting
+      for the lock: anything with wall-clock per-item limits (corpus runners,
+      `run_tests.py`, `fullsuite.sh`, the mutation harness). Gate-like runs
+      (`ci_local.sh`, `run_negctl.sh`, `daily_full.sh`) take the lock;
+      `build_run.sh` refuses them. Timing measurements still take the lock.
     - **Merge at milestones**: a group of related stages, or the end of a
       timebox, not after every stage, unless another session is waiting on
       your work. Keep each stage's commits separate on the branch, so a gate
@@ -417,9 +431,9 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       recorded, and a disagreeing record is an ERROR (lead, 2026-11-19
       and 2026-11-20). **Before every release tag**, run
       `CI_LOCAL_ROUTECHECK=always CI_LOCAL_MUTATE_SELFTEST=always
-      CI_LOCAL_LEAN=always CI_LOCAL_STATEMENTS=always scripts/ci_local.sh
-      <commit>` on the tagged commit, so that everything runs whatever
-      changed. `scripts/ci_local/daily_full.sh` runs the same full set on
+      CI_LOCAL_LEAN=always CI_LOCAL_STATEMENTS=always CI_LOCAL_COLD=1
+      scripts/ci_local.sh <commit>` on the tagged commit, so that everything
+      runs whatever changed, from a cold build. `scripts/ci_local/daily_full.sh` runs the same full set on
       `main` once a day when the machine is quiet, and pushes its record
       like a gate's; a daily record that is not `passed` is reported
       like a failed gate. It runs from the user crontab at 03:30
@@ -428,6 +442,21 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       `~/scratch/ci-local/daily.last`. **Each morning the main session
       reads that file and reports to the lead any line that is not PASS,
       or that is not dated today** (the run did not start).
+    - **Warm builds (T1; lead, 2026-12-17).** A gate's build may start from
+      a seed: the container's own `.lake/build` of the last gate that
+      passed and was pushed (`gate_merge.sh` keeps it in
+      `~/scratch/ci-local/seed/`, read-only, with every file's SHA-256).
+      By default (`CI_LOCAL_SEED=use`, the lead, 2026-12-18, after the
+      measurement: a gate 47 → 24 min with identical results; `off` builds
+      cold), `ci_local.sh` verifies the seed, copies it
+      into the clone, removes artifacts of modules deleted since, and Lake
+      rebuilds whatever its traces show changed. Cold (`CI_LOCAL_COLD=1`, or
+      automatically): the daily run, every release tag, any change to
+      `lean-toolchain`, a lakefile or `lake-manifest.json`, a new image, a
+      seed that fails its check. The record's "Build" line says which.
+      **Safeguard:** if the cold daily run fails where the warm gates since
+      the previous one passed, report it to the lead at once and set gates
+      cold until the cause is understood.
     - **The routed G0-F corpus run** (lead, 2026-11-16): before any merge
       touching `Risch/Route/` or `Risch/G0F/`, run
       `scripts/run_route5_corpus.py` in full on the branch (no gate lock,
@@ -453,9 +482,11 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       `scripts/test_adr39_statements.py` mentioned `notes`) (lead,
       2026-11-18). After a
       change to the image, the build or the step emulation, also re-run
-      both real-Lean controls with `scripts/ci_local/run_negctl.sh <base>`:
+      the real-Lean controls with `scripts/ci_local/run_negctl.sh <base>`:
       each must FAIL at its intended step (the type error at the build,
-      `sorry` at the host self-test `test_preflight.sh`); one failing
+      `sorry` at the host self-test `test_preflight.sh`, and since T1 a
+      deleted module that is still imported, at the build, warm from a
+      seed); one failing
       elsewhere is an error, not a pass (lead, 2026-11-11). The container's
       "Reject sorry and admit" step is the same scan as preflight's. Since
       T4 (lead, 2026-12-17) the host self-tests run beside the container,

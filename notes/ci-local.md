@@ -109,6 +109,26 @@ Branch `ci-local`, 2026-11-06/07. `.github/workflows/ci.yml` is unchanged.
      window file in `scripts/ci_local/test_run_steps.py`, swap cases in `scripts/test_capped.sh`
      and `scripts/test_heavy_run.sh`. Self-tests use their own slice and marker directory
      (`RISCH_BUILD_SLICE`, `RISCH_TIMING_DIR`), never the real ones.
+   **Warm builds (T1; lead, 2026-12-17; design approved, measurement before enabling):**
+   - a seed is the container's own `.lake/build` of the last `gate_merge.sh` gate that passed and
+     was pushed: `ci_local.sh` (under `CI_LOCAL_SEED_OUT`) moves the clone's build to a pending
+     seed after a passed run; `gate_merge.sh` promotes it after its push to
+     `~/scratch/ci-local/seed/<merge sha>/` (read-only; `MANIFEST`: commit, tree, image, the
+     SHA-256 of `lean-toolchain`/lakefiles/`lake-manifest.json`, the record; `files.sha256`: every
+     file's SHA-256), repoints `seed/current` and deletes the previous seed. A failed or unpushed
+     gate leaves no seed (`scripts/ci_local/seed.sh`);
+   - with `CI_LOCAL_SEED=use` (the default since 2026-12-18, signed off after the measurement: the
+     build step on a typical merge ~1,460 s -> ~150 s; a full gate 2,812 s -> 1,438 s, every step's
+     result identical; `off` builds cold),
+     `ci_local.sh` verifies the seed, copies it into the clone, deletes the artifacts of modules
+     whose source is gone, and the build step runs as before; Lake rebuilds what its traces show
+     changed. Cold: `CI_LOCAL_COLD=1` (`daily_full.sh`, release tags), an inputs or image change,
+     no seed, a seed that fails its check. The record's "Build" line says warm (seed, files
+     verified, stale artifacts removed) or cold (why);
+   - controls: `test_ci_local.sh`'s seed cases (produce, not from a failed run, promote, warm,
+     each cold reason, a tampered seed, a bad value), `test_gate_merge.sh` (the seed after a
+     pushed gate only), and a third real-Lean control in `run_negctl.sh`, `deleted-module`
+     (`Risch/Spec/Leaf.lean` deleted while still imported: must fail at the build, warm).
 6. **Appends a record** to `notes/ci-runs/<sha>.md`:
    - the commit and its tree hash, the date and the wall time;
    - the cap, and whether the cap killed anything (Podman's conmon leaves a file `oom`);
