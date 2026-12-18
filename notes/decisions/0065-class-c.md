@@ -9182,3 +9182,35 @@ The proposed stop is 4,615.
   internalized check (i).
 - **C6c-4's consumer is `torsion_iff_red_C_ext`,** so the search and the witness set need no `CheckI`. Departure 3
   stands, and by the lead's own condition (keep it only if either theorem takes it) C6c-4 builds as drafted.
+
+**C6c-4 build, first round (2026-12-18): 7 of 10 statements done; S5 is over its design estimate.**
+- **Done** on `adr65-c6c4` (`9acaa793`; 1,259 lines plus `Test/Adr65C6c4.lean`, whose 23 guards pass with a negative
+  control):
+  - proved: S1 `primeTestAt_sound`, S2 `epsC_tube`, S3 `sepC_of_tube`, S4 `leftInvC_spec`, S9 `exists_baseOKNF`;
+  - moved, already proved: S8, S10.
+- **Checks:** text-identical (with a negative control), axioms clean, all-modules import passes. No statement was false,
+  and none needed the `CharZero` relaxation. The builder's own reading confirms departure 3 (`torsion_of_L4` builds both
+  `CheckI` facts with `checkI_of_redDiv`, then calls `ckPrime_K`).
+- **Not built:**
+  - **S5 `redGate_cofinite`** (C6c-3's S12, moved here). A sizing study
+    (`~/scratch/adr65/c6c/b4/gate/SIZING.md`, 17 items) found no counterexample but estimates **2,835–4,060 lines**,
+    against the design's 500–1,000.
+  - **S6 `primeTestC_cofinite` and S7 `primeSearchC_spec`,** which follow it.
+- **Why S5 is large:**
+  1. No layer reduces the series operations (`sadd`, `smul'`, `sevalQ`, `G`, `elemSeries`, `sord`) mod `p`. It is a
+     port of `checkPlaceK_bcAt` that must also carry integrality at `p` and integral Bézout inverses: 750–1,000 lines.
+  2. **The fibre-sum condition** (`Σ e·deg μk / deg πj = n`) has no existing support: 450–650.
+  3. **The same-place separator** needs a K-level value lemma that does not exist: 300–450.
+  4. **The semantic route over `ZMod p`** (`polyAt_mem_iff`, `mem_iff_reading_of`, `exists_fibreW_of'`) carries
+     `[CharZero K]`, is not on the relaxation list, and would still need completeness of the reduced places.
+- **The effect:** with S5–S7, C6c-4 would come to 4,300–5,600 lines, against its stop rule of 4,615.
+
+**Options, for the lead:**
+- **(a) Recommended: split.** C6c-4 closes at its seven statements, and **C6c-4b** takes S5, S6 and S7, with its own
+  estimate of 3,050–4,250 (S5's 2,835–4,060 plus about 200 for S6 and S7) and a stop at 5,525. The risky items are 7
+  (the series layer) and 11 (the missing K-level lemma), so C6c-4b starts with those two.
+- **(b)** A timeboxed spike (half a day) for a cheaper route to totality before committing to (a). For example,
+  relax the three semantic lemmas as well, and prove completeness of the reduced places over `𝔽_p` instead of the
+  syntactic port. The study judged this unlikely to be cheaper.
+
+Either way, C6c-5 and C6c-7 need S6 and S7 only for totality (that a good prime exists), not for soundness.
