@@ -9214,3 +9214,19 @@ The proposed stop is 4,615.
   syntactic port. The study judged this unlikely to be cheaper.
 
 Either way, C6c-5 and C6c-7 need S6 and S7 only for totality (that a good prime exists), not for soundness.
+
+**Decided (the lead, 2026-12-18): (a), split.**
+
+> Approved: (a). Close C6c-4 at its seven statements (S1–S4, S8–S10), trust-base package and gate as usual. Open C6c-4b
+> for S5–S7 with estimate 3,050–4,250 and stop 5,525, design first for sign-off, starting with the series-reduction
+> layer and the missing value lemma over K. Record that S5–S7 are R-C6c-1 (totality) on the headline's critical path.
+> Skip the spike.
+
+**Recorded:**
+- **C6c-4** is S1–S4 and S8–S10.
+- **C6c-4b** is S5 `redGate_cofinite`, S6 `primeTestC_cofinite` and S7 `primeSearchC_spec`: estimate 3,050–4,250, stop
+  5,525, design first.
+- **S5–S7 are R-C6c-1 (totality) on the critical path of the headline `completeOn_MC`:** without them the search has
+  no proof that a good prime exists, so the run's totality fails on genus ≥ 1. They are not needed for soundness.
+- **C6c-4b's design starts with** the series-reduction layer (SIZING item 7) and the missing value lemma over `K`
+  (item 11).
