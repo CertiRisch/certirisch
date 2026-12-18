@@ -198,6 +198,11 @@ end RootSum
 def ContLog (g : ℝ → ℂ) (I : Set ℝ) (ℓ : ℝ → ℂ) : Prop :=
   ContinuousOn ℓ I ∧ ∀ t ∈ I, Complex.exp (ℓ t) = g t
 
+/-- A function with a continuous logarithm on `I` has no zero on `I` (`exp` never vanishes): a reading
+(`DForm.ReadsOn`) exists only where every `S(α, ·)` is nonzero. -/
+theorem ContLog.ne_zero {g : ℝ → ℂ} {I : Set ℝ} {ℓ : ℝ → ℂ} (h : ContLog g I ℓ) {t : ℝ} (ht : t ∈ I) : g t ≠ 0 := by
+  rw [← h.2 t ht]; exact Complex.exp_ne_zero _
+
 /-- **D-F1-F.** A printed answer: a single-valued part and sums over roots (the sums are summands: no printer
 nests a `Σ` inside another construct, ADR 0072 §5). -/
 structure DForm where

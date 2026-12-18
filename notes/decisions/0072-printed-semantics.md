@@ -90,6 +90,7 @@ terms, `Param`), checked against `Tool/DispCheck.evalSrc`, today's numerical rea
 | `arctan(…)` | `arctan` | C3, D1, E1 |
 | `arcsin(…)` (U6, RD4: `adr70-u6`'s `Tool/RadDisplay.lean`) | `arcsin` (added at the build, §7.2) | defined on `(−1, 1)`, where it has a derivative |
 | `a^b`, `b` not a rational literal (`.exp (.mul b (.log a))` printed by `Tool/Syntax.pr`) | `exp (mul b (log a))` | no constructor: the printer's own reading (`a > 0` through `log`) |
+| U5's symbolic exponents, e.g. `x^(n + 1)` | `exp (mul (add (param n) (rat 1)) (log x))` through `ofExpr` | domain `x > 0` (the `log`); added at the main session's review, §7.7 item 6 |
 | `π` | `pi` | G3, G4 |
 | `⌊θ/π + 1/2⌋`, `⌊(qx + π)/(2π)⌋` | `floor` | G3, G4. Continuity across a jump is a fact about the whole formula (`AntiderivOn`), not the domain |
 | `Σ_{R(α)=0} α·log(S(α))` | a `RootSum` in `DForm.sums` | read on an interval by continuous logarithms. **Printer fit to confirm:** a `Σ` is only ever a summand of the answer, never inside another construct |
@@ -260,3 +261,17 @@ Read against `main` and `origin/adr70-u6` (U6's printers: `Tool/Routed.lean`, `T
    literally, as rational powers; the printed `a^b` is rule A1's, a U12 lemma), domain `a > 0` from the `log`.
 
 Nothing here blocks F1's gate, except confirming item 5's non-vanishing hypothesis.
+
+### 7.8 Item 5 settled: where `S(α, ·) ≠ 0` on `I` is stated (2026-12-18)
+
+The lead's relay of §7.7 asked to confirm where F1-N assumes `S(α, ·)` nonzero on `I`, and to add it if missing. It
+was not missing; it is stated in both places the review names:
+
+- **In F1-N**, as its hypothesis `h0 : ∀ s ∈ d.sums, ∀ α ∈ s.roots env, ∀ t ∈ I, s.argAt env α t ≠ 0`
+  (`Risch/Printed/Semantics.lean`; pinned in `∀`-form by `Test/Adr72Statements.lean`), next to the new continuity
+  hypothesis `hc`. The draft's `h` is kept as `h0`.
+- **In what `ReadsOn` requires**: D-F1-L `ContLog g I ℓ` includes `exp (ℓ t) = g t` on `I`, and `exp` never vanishes,
+  so any reading forces `S(α, t) ≠ 0` on `I`. This is now a proved lemma, `ContLog.ne_zero` (no definition changed).
+  So `x` on `(−1, 1)` has no reading: the review's example.
+
+The fit table (§4) has the row for U5's symbolic exponents (§7.7 item 6).

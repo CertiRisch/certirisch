@@ -198,6 +198,10 @@ theorem ctl_rootSum_wrong_sign (env : ℕ → ℝ) :
   have := h1.unique h2
   norm_num at this
 
+/-- **Non-vanishing is required** (§7.8, the review's example): `x` has no continuous logarithm on `(−1, 1)`. -/
+example (ℓ : ℝ → ℂ) : ¬ ContLog (fun t => (t : ℂ)) (Set.Ioo (-1) 1) ℓ := fun h =>
+  h.ne_zero (t := 0) ⟨by norm_num, by norm_num⟩ (by simp)
+
 /-! ## `WellFormed` is not vacuous -/
 
 /-- A sum over the roots of `R = 0`. -/
