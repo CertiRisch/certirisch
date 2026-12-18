@@ -217,6 +217,20 @@ def radical (part : Option String) : String :=
       "expressions are not answered by this version yet."
   | none => "The integrand has a square root or a fractional power. Integrals with those are not answered by " ++
       "this version yet."
+/-- **ADR 0070 §13.1 (U6): a radical integral the library decides (milestone 3)** that typed input does not reach yet
+(the lead's text, 2026-12-15, with the root, the radicand, the curve and its kind filled in from the scope check). -/
+def milestone3 (rootName radicandKind curveKind curve : String) : String :=
+  s!"Not available from typed input yet. This integral involves the {rootName} of {radicandKind}, which leads " ++
+  s!"to {curveKind} ({curve}), where integrals usually aren't elementary. CertiRisch's library decides such " ++
+  "integrals (milestone 3), but the tool can't reach that part from a typed formula until the planned front " ++
+  "end (C7) is built."
+
+/-- **ADR 0070 §14.5 item 8 (U6): the routes whose producers this version lacks** (G0-F, GC/GI5b). The design's
+draft said "needs"; "would go on to" is what the trigger shows (§14.12): those routes might still refuse it. -/
+def absentRoute : String :=
+  "This integral would go on to a part of CertiRisch's library (the routes for general algebraic curves) that " ++
+  "this version of the tool doesn't run yet; it is not a statement about the integral."
+
 def expRelation (part : Option String) : String :=
   match part with
   | some p => s!"{p} is a fractional power of an exponential. This version cannot handle it yet."

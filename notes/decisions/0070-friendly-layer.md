@@ -2052,6 +2052,35 @@ integral, `w·y`, and `c·(log(a + b·y) − log(a − b·y))`; over `ℚ(√d)`
 `√d`-conjugate rule had applied; equal `√d`-logarithms and equal inverse-trigonometric terms (after the RD3–RD4
 rewrites, by their printed argument) are now combined.
 
+### 14.12 Build log: §14.5's items 7–9 (2026-12-18)
+
+**Item 7, §13.1's refusal.** When the routes give no answer to a purely algebraic integrand in one radical
+`yⁿ = a` (`toXY`'s problem, no `exp`/`log` beside the radical), the tool forms the curve `y'ⁿ = p·qⁿ⁻¹` (`a = p/q`,
+`y' = q·y`) and runs milestone 3's computable scope check `kumIn` (ADR 0060's M3-D3d; untrusted use, for the message
+only). In scope, the refusal is the lead's text (§13.1) with the root, the radicand's kind, the curve's kind (from
+`kumGenus` on the normalized curve: "an elliptic curve" for genus 1, else "a curve of genus g") and the curve filled in.
+`x^6/((1-x^3)^(2/3)*(1+x^3))` prints the lead's text word for word (pinned); `1/(x^5+1)^(1/3)`: "the cube root of a
+quintic, which leads to a curve of genus 4 (y³ = x⁵ + 1)". Controls (pinned): the same shape on a genus-0 curve
+(`x^6/((1-x)^(2/3)*(1+x))`) keeps the generic message; a genus ≥ 1 curve outside the scope (`T₁·T₂²`, class K2:
+`1/((x^3+1)*(x^2+1)^2)^(1/3)`) does not claim milestone 3; a radical with an exponential never does.
+
+**Item 8, the absent routes.** For such an integrand that is not in milestone 3's scope, when `routeExpr6`'s GC trigger
+holds (`gcTrigger` on `routeExpr5`'s answer: the integral goes on to G0-F and GC, whose producers this version lacks,
+U6b), the refusal says: "This integral would go on to a part of CertiRisch's library (the routes for general algebraic
+curves) that this version of the tool doesn't run yet; it is not a statement about the integral." **Changed from the
+design's draft** ("needs a part … (the general curves' root terms)"): the trigger shows only that the input goes on to
+those routes, which may still refuse it, and `toG0F` reads the shape, not the genus, so the text claims neither.
+Order: milestone 3's text, then this, then the generic refusal.
+
+**Item 9, trig with producers.** `routeTrig3` now gets the seven Lean producers (its readings `routeTrig3_notElementary`
+and `routeTrig3_integral` hold for any producers), and the trig lowering reads a fractional power of a trigonometric
+expression as `exp(c·log u)` (refused before: "… is not in this tool yet"). New answers, no flip (all were
+`unsupported`): `sqrt(sin(x))` and `1/sqrt(1+sin(x)^2)` are `notElementary` (elliptic); `sqrt(1+cos(x))`,
+`cos(x)*sqrt(sin(x))`, `sin(x)/sqrt(1+cos(x)^2)` are proved elementary but **not printed** ("cannot print it yet"): the
+per-route printers in `x` after U4's back-substitution are not built; the design allows `notShown` there (§14.5 item 9).
+**Open:** printing routed trig answers (the radical display composed with `tan(qx/2)`'s back-substitution, and the
+`trig_*_germ` readings).
+
 ## 15. Amendment 7: inverse trigonometric functions and `abs` as input, stage U11 (the lead, 2026-12-15)
 
 **A later stage, U11** (after the release unless the lead moves it). The parser reads `arctan`, `arcsin` and

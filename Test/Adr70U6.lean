@@ -45,6 +45,32 @@ def rowQ : List String :=
   ((r "1/sqrt(x^3+1)").main.map (·.thm)) == some rRouteNE.thm
 -- a radical still refused: with an exponential (no routed producer answers it)
 #guard (r "exp(x)*sqrt(x^3+1)").verdict == "notAnswered"
+-- §13.1 (U6 item 7): the milestone-3 refusal, the lead's text with the curve filled in from the scope check `kumIn`
+#guard (r "x^6/((1-x^3)^(2/3)*(1+x^3))").verdict == "notAnswered"
+#guard (r "x^6/((1-x^3)^(2/3)*(1+x^3))").plainReason == some ("Not available from typed input yet. This integral " ++
+  "involves the cube root of a cubic, which leads to an elliptic curve (y³ = 1 − x³), where integrals usually " ++
+  "aren't elementary. CertiRisch's library decides such integrals (milestone 3), but the tool can't reach that part " ++
+  "from a typed formula until the planned front end (C7) is built.")
+#guard (r "1/(x^5+1)^(1/3)").plainReason.map (·.startsWith
+  "Not available from typed input yet. This integral involves the cube root of a quintic, which leads to a curve of genus 4 (y³ = x⁵ + 1)") == some true
+-- negative control: the same shape on a genus-0 curve does not claim milestone 3
+#guard (r "x^6/((1-x)^(2/3)*(1+x))").plainReason.map (·.startsWith "The integrand contains") == some true
+-- honest control: a genus ≥ 1 curve that fails the scope check (T₁·T₂², class K2) does not claim milestone 3; it
+-- would go on to the general-curve routes (G0-F/GC, no producer in this version: §14.5 item 8)
+#guard (r "1/((x^3+1)*(x^2+1)^2)^(1/3)").plainReason == some Explain.absentRoute
+-- the radicand's kind in words: a quadratic
+#guard (r "1/(x^2+1)^(1/3)").plainReason.map (·.startsWith
+  "Not available from typed input yet. This integral involves the cube root of a quadratic, which leads to an elliptic curve") == some true
+-- and a radical with an exponential (not purely algebraic) never claims it
+#guard (r "exp(x)*sqrt(x^3+1)").plainReason.map (·.startsWith "The integrand contains") == some true
+-- §14.5 item 9: the trig route with the producers; a radical of a trig expression is read as `exp(c·log u)` and routed
+#guard (r "sqrt(sin(x))").verdict == "notElementary" && ((r "sqrt(sin(x))").main.map (·.thm)) == some rTrigNE.thm
+#guard (r "1/sqrt(1+sin(x)^2)").verdict == "notElementary"
+-- a routed trig `integral` stays "proved, not printed yet" (no per-route printer for it in this version)
+#guard (r "sqrt(1+cos(x))").kind == "unsupported" && ((r "sqrt(1+cos(x))").main.map (·.thm)) == some rTrigInt.thm
+-- conservativity: the trig route's earlier answers keep their print
+#guard (r "tan(x)").display == some "−log|cos(x)|"
+#guard (r "sec(x)").display == some "log|sec(x) + tan(x)|"
 -- conservativity (checklist 11): integrateExpr's answers keep their route
 #guard ["x*exp(x)", "1/(x^2-1)", "exp(x^2)", "log(x)/x"].all fun s => (r s).route == "integrateExpr"
 

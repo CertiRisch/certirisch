@@ -425,7 +425,12 @@ def definedAtPoles (q : ℚ) (e : Risch.M2I.ExprK Risch.Trig.QI) : Bool :=
         | _ => false
       | _ => true
 
-/-- **U4: a trigonometric input** through the library's trig route (`routeTrig3`, no producers). The answer on a
+/-- The routed run's producers: the Lean ports `g0`, `sub`, `sq` (§14.6), `g0k` and the Hyp family `hyp`, `hypB`,
+`hypK` (§14.7, §14.9–14.10); G0-F/GC (U6b) give no offer yet. -/
+def routedProducers : Route.Producers × Route.Producers2 :=
+  (⟨Prod.g0, Prod.sub, Prod.hyp⟩, ⟨Prod.g0k, Prod.hypB, Prod.hypK, Prod.sq⟩)
+
+/-- **U4: a trigonometric input** through the library's trig route (`routeTrig3`; since U6 with the Lean producers). The answer on a
 rational `e_t` whose real form is certified on the whole line is printed as `H(tan(qx/2)) + P·⌊(qx + π)/(2π)⌋`
 (`trig_floor`). -/
 def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List String) : Outcome :=
@@ -450,7 +455,9 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
       plainReason := some (unsupportedPlain s u)
       reason := some u.msg }
   | .ok e =>
-  match Risch.Trig.routeTrig3 Trig.noPr Trig.noPr2 e with
+  -- U6 (§14.5 item 9): the route's producers are the radical routes' Lean producers (`routedProducers`); its readings
+  -- (`routeTrig3_notElementary`, `routeTrig3_integral`) hold for any producers
+  match Risch.Trig.routeTrig3 routedProducers.1 routedProducers.2 e with
   | .noRoute =>
     { base with
       verdict := "unsupported"
@@ -970,11 +977,6 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
 
 /-! ## U6: radical input through the routes (ADR 0070 §14.5–14.6) -/
 
-/-- The routed run's producers: the Lean ports `g0`, `sub`, `sq` (§14.6), `g0k` and the Hyp family `hyp`, `hypB`,
-`hypK` (§14.7, §14.9–14.10); G0-F/GC (U6b) give no offer yet. -/
-def routedProducers : Route.Producers × Route.Producers2 :=
-  (⟨Prod.g0, Prod.sub, Prod.hyp⟩, ⟨Prod.g0k, Prod.hypB, Prod.hypK, Prod.sq⟩)
-
 /-- **U6: a radical input** (`integrateExpr`'s routable report): `routeExpr6`'s answer, printed back in `x`
 (`Tool/Routed.lean`), with the route's germ reading. `none` when the routes give no answer, or the answer can't be
 printed, or its printed form fails DispCheck or the round trip (the caller keeps the report's refusal). -/
@@ -1128,6 +1130,50 @@ def radicalOutcome (base : Outcome) (src : Src) (e : Expr) (v : String) : Option
     | .refused _ => none
   | _ => none
 
+/-- An `XYExpr` with a tower generator (`exp`/`log` beside the radical). -/
+def xyHasGen : Risch.G0.XYExpr → Bool
+  | .gen _ => true
+  | .add a b | .mul a b => xyHasGen a || xyHasGen b
+  | .neg a | .inv a | .pow a _ => xyHasGen a
+  | _ => false
+
+/-- **§13.1 (U6): the milestone-3 refusal.** For a purely algebraic integrand in one radical `yⁿ = a` (`toXY`'s
+problem, no generator), the curve `y'ⁿ = p·qⁿ⁻¹` (`a = p/q`, `y' = q·y`) through milestone 3's computable scope
+check `kumIn` (ADR 0060's M3-D3d; untrusted use, for this message only). In scope: the lead's text, with the root, the
+radicand, the curve's kind (genus `kumGenus`) and the curve `yⁿ = a` filled in. -/
+def m3Refusal? (e : Expr) (v : String) : Option String := do
+  let p : Route.XYProblem ← Route.toXY e
+  if p.kind != .g0 || p.n < 2 || xyHasGen p.src.f then none
+  let num := Prod.numP p.a
+  let den := Prod.denP p.a
+  let C := Risch.AlgC.M3.supC p.n (num * den ^ (p.n - 1))
+  if !Risch.AlgC.M3.kumIn C then none
+  let (C', _) ← Risch.AlgC.M3.normC C
+  let S ← Risch.G5.superF C'
+  let g := Risch.AlgC.M3.kumGenus p.n S.natDegree
+  let rootName := match p.n with
+    | 2 => "square root" | 3 => "cube root" | 4 => "fourth root" | 5 => "fifth root" | k => s!"{k}th root"
+  let radicandKind :=
+    if den.natDegree = 0 then
+      match num.natDegree with
+      | 1 => "a linear polynomial" | 2 => "a quadratic" | 3 => "a cubic" | 4 => "a quartic" | 5 => "a quintic"
+      | d => s!"a polynomial of degree {d}"
+    else "a rational function"
+  let curveKind := if g = 1 then "an elliptic curve" else s!"a curve of genus {g}"
+  let sup := Display.uniMath s!"y^{p.n}"
+  let curve := s!"{sup} = {Display.uniMath (printFamiliar (toExpr 0 #[] p.a) v)}"
+  pure (Explain.milestone3 rootName radicandKind curveKind curve)
+
+/-- **§14.5 item 8 (U6): the absent routes.** For a purely algebraic radical integrand that the routes did not
+answer, `routeExpr6`'s GC trigger (`gcTrigger` on `routeExpr5`'s answer) means the integral goes on to the general
+curves' routes, G0-F (where `toG0F` reads it) and GC (GI5b), whose producers this version does not have (U6b). -/
+def absentRoute? (e : Expr) : Option String := do
+  let p : Route.XYProblem ← Route.toXY e
+  if xyHasGen p.src.f then none
+  let (pr, pr2) := routedProducers
+  if !GCRoute.gcTrigger (G0F.Route.routeExpr5 pr pr2 (fun _ => none) e) then none
+  pure Explain.absentRoute
+
 /-- The run, before the refusals are folded into one verdict (`depth`: U5's special answers nest). -/
 partial def runCoreD (depth : ℕ) (s : String) : Outcome :=
   let srcOr (e : Expr) (v : String) : String :=
@@ -1217,7 +1263,18 @@ partial def runCoreD (depth : ℕ) (s : String) : Outcome :=
       -- U6: a routable report (`rootOverLog`, `expPair`) goes to the routes; the refusal stays when they don't answer
       if o.kind == .rootOverLog || o.kind == .expPair then
         match parse s with
-        | .ok src => (radicalOutcome base src e v).getD refused
+        | .ok src =>
+          (radicalOutcome base src e v).getD <|
+            match m3Refusal? e v with
+            | some m =>
+              let why := "milestone 3 (ADR 0060) decides this curve's integrals; typed input reaches them with C7 (ADR 0065)"
+              { refused with plainReason := some m, reason := some why }
+            | none =>
+              match absentRoute? e with
+              | some m =>
+                { refused with plainReason := some m,
+                               reason := some "routeExpr6's G0-F/GC routes: no producer in this version (U6b)" }
+              | none => refused
         | .error _ => refused
       else refused
     | .failed m =>
