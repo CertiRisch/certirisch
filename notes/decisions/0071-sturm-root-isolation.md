@@ -457,3 +457,19 @@ The false control is `ctl_Ioc_multiple_root`, the unamended statement refuted at
 - `scripts/ci_local/preflight.sh`: passed.
 - After the `ci.yml` and `fullsuite.sh` change, these self-tests passed: `test_ci_local.sh`, `test_docs_only.sh`,
   `test_gate_merge.sh`, `test_preflight.sh`, `test_fullsuite.sh`, `test_run_tests.py` and `test_run_selftests.py`.
+
+### 14.2 Gate history
+
+- **`a7f011e9`, FAILED** at the lemma-map step. RISCH-0071-1 had a backticked namespace mention, `Risch.Sturm`, which
+  the full check reads as a declaration. Fixed in that row.
+- **`a0c77308`, FAILED** in the parallel test phase, on one file, `Test/Adr70URNotice.lean`: the case
+  `tty-ctrl-c: no 'Stopped.' line`. Every other step and file passed. That test is ADR 0070's, not this branch's.
+- **The re-gate is unchanged, as a one-off exception** (lead, 2026-12-18, verbatim):
+
+  > Re-gate adr69-f3 unchanged, as a one-off exception: the failure is a
+  > known Ctrl-C race in UR part 1's code (main session), already fixed on
+  > its part-2 branch, unrelated to your changes. Note the exception and
+  > this reason in the record or ADR 0071. If it fails the same way again,
+  > stop and report rather than rerunning.
+
+  The branch's code is unchanged since `a0c77308`; only this note was added.
