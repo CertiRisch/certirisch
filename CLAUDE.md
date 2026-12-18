@@ -244,7 +244,10 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       changes `Risch/G5/K/` or `Risch/AlgC/M2/`; it needs the branch's
       `.olean`s, which the wrapper's fresh worktree lacks) yourself before
       calling the wrapper. Why: the B4+B5 gate failed after 38 minutes on
-      that 30 s scan (2026-12-02; lead). The wrapper stops code moves only if every session that
+      that 30 s scan (2026-12-02; lead). Run the full check_lemma_map.py
+      (not --text-only) against your built worktree before starting a gate.
+      Why: gate `a7f011e9` (adr69-f3) failed at the lemma-map step on a row
+      that `--text-only` accepted (2026-12-17; lead). The wrapper stops code moves only if every session that
       merges code uses it.
     - Documentation-only changes need no record and do not use the
       wrapper:
