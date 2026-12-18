@@ -1613,6 +1613,93 @@ Found on U4b's outputs (the benchmark's trig cases):
 - `tan(x)^2`: `−2·tan(x/2)/(tan(x/2)² − 1) − 2·arctan(tan(x/2))` → `tan(x) − x`;
 - `sec(x)`: `log|tan(x/2) + 1| − log|tan(x/2) − 1|` → `log|sec(x) + tan(x)|`.
 
+
+### 14.5 U6 design v1 (2026-12-18; for sign-off)
+
+Built on §1 (signed off: option (a), Python producers emitting JSON, Lean offer readers, a capped `python -I`
+subprocess) and §14.4 (approved: routing order, forged offers rejected with no verdict change, certificates as
+certifiers). The facts below were gathered from the source at `77ebb951` (file and declaration names checked by grep).
+
+**Decisions to sign off.**
+1. **Entry point: `routeExpr6`**, not `routeExpr4`. §14.4 named `routeExpr4`, but §1.1, §3's theorem table and every
+   reading (`routeExpr6_sound`, the `*_germ6` and `routeExpr6_notElementary_*` theorems, the interval theorems in
+   `G0Cross`, `HypAlong`, `SqAlong`, `G0KAlong`) are stated on `routeExpr6`'s answer. Calling it also avoids
+   `routeExpr4`'s double evaluation of `routeExpr3`.
+2. **Producers at launch: `g0`, `sub`, `hyp`, `hypB`, `hypK`, `g0k`, `sq`. `prF` (G0-F) and `prG` (GC) answer `none`
+   at launch**, with the tool's report in plain words, and come in a follow-up (U6b). Why: G0-F's producer runs
+   929–1,199 s on 18 of its 71 entries and needs a `phis` input the problem doesn't give; GC's stage P is about
+   3,100 lines of Python and GI5b needs PARI/GP and Rubi's antiderivative, which a `pipx` install doesn't have.
+3. **Three passes per routed input** (all inside the child process of §27.7, under the one time limit):
+   1. Lean computes the producer problems the route will ask about: `toXY e` (for `g0`, `sub`, `hyp`, `hypB`,
+      `g0k`, `hypK`), `normXY`'s normalized problem (for `hyp`, `hypB`, `hypK` through `routeExpr3`), `toXYk e` (for
+      `sq`), printed as JSON (the format `expcorpus xy` uses today);
+   2. one `python -I` subprocess (the project's venv, or the package's bundled interpreter at UP) runs the producers
+      on them, each with a time cap (a share of what is left of the limit) and a memory cap, and prints the offers
+      as JSON;
+   3. Lean reads the offers (`Tool/Offer.lean`) into `Producers`, `Producers2` (each answers `some offer` only for
+      the problem it was produced for, compared by equality, else `none`) and runs `routeExpr6` with them. Every
+      offer goes through the signed-off checks; a forged or wrong offer is rejected and the answer is the run's report.
+   - Proof fields are decided at run time: `u ≠ 0` for a tower's log steps (as `ExpCorpus.build` does) and
+     `Fact (¬ IsSquare d)` through `QF.fact_not_isSquare` with Mathlib's decidable `IsSquare` on `ℚ` (as `checkK` in
+     `Risch/JacK/Defs.lean`). An offer whose proof field fails is dropped (`none`), never trusted.
+   - `ExpCorpus`'s JSON readers are copied into `Tool/` (no `lakefile.toml` change: `Scripts.ExpCorpus` is in no
+     library the tool can import).
+4. **No Python, or a producer failing or timing out:** the route gets `none` for that producer, so the answer is the
+   run's own report ("needs a producer…"), worded plainly; never a failure and never a different verdict.
+5. **Status lines, at U6:** a routed `integral` answer cites its route's germ reading (`*_germ6`) and is **checked
+   numerically** (DispCheck and the round trip on the printed real form): "An antiderivative is proved to exist near
+   each point where the integrand is defined; this formula is checked numerically." A `notElementary` answer cites
+   `routeExpr6_notElementary_on` and says "Proved in Lean", as U1's do.
+   - **Interval certificates** (g0's A6e-2-R, Sq-E′/Sq-RE/Sq-Re, the Hyp family's `*_e_formB`/`*_e_formRe`, G0K-R⁺
+     and G0K-R⁻) are theorems with hypotheses on an interval `J` (the radicands analytic and nonzero, the conditions
+     real on `J`), not computable checkers. Using them needs the intervals: the radicands' real roots, which ADR 0071
+     F3's `isolate`/`isolateIcc` now give. **Proposed: a follow-up, U6c, with the conditions-line switch to F3
+     (§27.9)**: the answer then says "Proved in Lean on each interval …" (or G0K-R⁻'s jumps) where the hypotheses are
+     established, and keeps U6's wording elsewhere.
+6. **Printing per route:** the answer in the coordinate `t` written back in `x` and `y` (`y` the principal root,
+   `√…` or `(…)^(p/q)`), `ℚ(√d)` constants as `√d`; the round trip and DispCheck check every printed form; a form
+   that fails either is not shown ("not shown" wording).
+7. **§13.1's refusal** for genus ≥ 1 typed input: the scope check is `kumIn` (`Risch/AlgC/M3/Scope.lean`, the
+   computable one; `S3` is its Prop). The text is the lead's (§13.1), with the curve and milestone filled in.
+8. **GI5b and G0-F's absence**, plain words (draft): "This integral needs a part of CertiRisch's library (the general
+   curves' root terms) that this version of the tool doesn't run yet; it is not a statement about the integral."
+9. **Trig with producers:** `routeTrig3` gets the same producers; routed trig answers (today `notShown`) print through
+   the same per-route printer, in `x` after U4's back-substitution, or stay `notShown` where that printer has no form.
+
+**Pins** (`Test/Adr70U6.lean`; the textbook benchmark's radical row, T-q01–T-q14):
+- `sqrt(1-x^2)`, `1/sqrt(1-x^2)`, `1/sqrt(x^2+1)`, `x/sqrt(x^2+1)`, `x*sqrt(x+1)`, `sqrt(x)/(1+x)`, `1/(1+sqrt(x))`:
+  `integral`, the printed form checked; the expected class of each (g0, sub, sq) pinned;
+- an elliptic integrand (`1/sqrt(x^3+1)`): `notElementary`, "Proved in Lean";
+- §13.1's example `x^6/((1-x^3)^(2/3)*(1+x^3))`: the refusal text.
+
+**Negative controls:**
+- one forged offer per producer kind (a perturbed `ParamCert`, `HypCert`, `G0KOffer`, `SqCert`): rejected by the
+  signed-off check, the verdict unchanged (the run's report);
+- a producer timeout and a missing interpreter: the run's report, not a failure;
+- an offer for the wrong problem: never used (`none` by the equality test);
+- §13.1: a genus-0 control does not claim milestone 3; a curve that fails `kumIn` gets the generic message;
+- **conservativity** (checklist 11): every input `integrateExpr` answers keeps its answer (the whole CLI corpus,
+  verdicts identical); a trig input answered today keeps its answer.
+
+**Parity** (§1's): the JSON path against today's Lean-text path on the route corpora (`route_results`,
+`route_hyp_results`, `route2_*`, `route_norm_results`): the same routed answers, before every U6 merge.
+
+**Estimate.**
+
+| Piece | Lines |
+|---|---|
+| problem emitters (Lean, JSON) | 100–200 |
+| offer readers, incl. run-time proof fields (Lean, with `ExpCorpus`'s readers copied) | 700–1,200 |
+| Python entry script and JSON emitters | 400–800 |
+| orchestration (three passes, caps, the time limit's share) | 150–250 |
+| printers per route, `t` → `x`, `y` | 400–700 |
+| status lines, readings, §13.1, GI5b and absent-producer texts | 150–250 |
+| tests, controls, parity | 400–700 |
+| **Total** | **≈ 2,300–4,100** (Lean ≈ 1,900–3,300, Python 400–800) |
+
+Above §3's 1,000–1,700 + 400–800: the printers and the three-pass orchestration were not in it. **Stop rule:** report
+before going past 4,100.
+
 ## 15. Amendment 7: inverse trigonometric functions and `abs` as input, stage U11 (the lead, 2026-12-15)
 
 **A later stage, U11** (after the release unless the lead moves it). The parser reads `arctan`, `arcsin` and
