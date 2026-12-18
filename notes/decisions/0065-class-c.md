@@ -9086,3 +9086,11 @@ stop rule (3,900). The overrun is S10 (600–1,300) and S12 (500–1,000), which
 - **Q2** (one basis at infinity) is decided in C6c-5's design.
 - **The `CharZero` relaxation (Q1)** is part of C6c-3's build, so it is held with it.
 - **No genus ≥ 1 build starts** until the lead decides the project's direction.
+
+**Hold lifted (the lead, 2026-12-18).**
+
+> Hold lifted: continue the genus ≥ 1 work as queued, starting with C6c-3 (first the CharZero → PerfectField
+> relaxation, then the order search), under its signed design and stop rule. Same process as before.
+
+C6c-3 is built on branch `adr65-c6c3`, from main `dbb4c015`. The estimate is 2,000–4,450 lines (S12 moved to C6c-4),
+and the stop is at the +30% line, 5,785.
