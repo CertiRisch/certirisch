@@ -8528,7 +8528,7 @@ C6c's modules are 5,016 lines, against the 3,250–6,800 estimate (stop rule 8,8
   totality (S11's no-refusal, extended at C6c-7), not S12 (§28.12).
 - **Options:**
   - **(i) Recommended:** move S12, beyond its zero-residue case, to the optional track with C6-9 and C6-RT. Record the
-    residue calculus as known debt `2026-12-17-residue-calculus-C` (it also serves C6-RT). C6c-1+2 then closes with
+    residue calculus as known debt `2026-12-17-residue-calculus-c` (it also serves C6-RT). C6c-1+2 then closes with
     S1–S3, S6, S6b, S7, S8, S10, S11, the zero-residue S12 case, and S9 under option (a). The genus-0 run is then
     sound and refuses only out of scope; its completeness in `CompleteOn2`'s sense comes with C6c-6.
   - **(ii)** Build the residue calculus now, as its own stage of 1,000+ lines.
@@ -8536,7 +8536,7 @@ C6c's modules are 5,016 lines, against the 3,250–6,800 estimate (stop rule 8,8
 **Decided (the lead, 2026-12-17): D-C6c12-9 = (a) and (i).**
 
 > Approved: (a) add hD : absIrrDecide C = .accept … to S9; (i) move S12's remaining cases to the optional genus-0
-> corollary track with C6-9 and C6-RT, recording the residue calculus as known debt 2026-12-17-residue-calculus-C.
+> corollary track with C6-9 and C6-RT, recording the residue calculus as known debt 2026-12-17-residue-calculus-c.
 > Close C6c-1+2 with S1–S3, S6, S6b, S7, S8, S9 (with hD), S10, S11 and S12's zero-residue case. Record in §28.16;
 > then the trust-base package and the gate. C6c-6 next.
 
@@ -8546,7 +8546,7 @@ C6c's modules are 5,016 lines, against the 3,250–6,800 estimate (stop rule 8,8
 - New: S12a `integral_of_genus0_MC0_resZero`, S12's zero-residue case.
 - S12 itself stays in the draft, marked deferred.
 
-The debt is recorded as `2026-12-17-residue-calculus-C` (commit `a91345c4` on `adr65-c6c12`).
+The debt is recorded as `2026-12-17-residue-calculus-c` (commit `a91345c4` on `adr65-c6c12`).
 
 ### 28.17 C6c-6: statement draft v1, and a correction to §28.12 (2026-12-17, for the lead's sign-off)
 
@@ -8582,7 +8582,7 @@ counterpart of `DOverK`).
 
 **F1, a correction to §28.12.** §28.12 said `completeOn_MC` needs no residue calculus. It missed E4 and E6. Their
 soundness needs the remainder after the log blocks to be residue-free at every `DPlace` (S11, S12). That is the core of
-known debt `2026-12-17-residue-calculus-C`: the residues of `c·du/u` and the readings as value-level residues. Class P
+known debt `2026-12-17-residue-calculus-c`: the residues of `c·du/u` and the readings as value-level residues. Class P
 has the same step (`logBlocks_resP`, `rb_hu_coreP`). The run cannot avoid it: it has no `unknown`, and refusing would
 break `total`. So **S11 and S12 are on the headline's critical path.** The debt narrows to what remains for the strong
 genus-0 corollary.
@@ -8611,7 +8611,7 @@ About 1,550–3,050 of the excess is F1, F3 and F5. The proposed stop rule is **
 analogous files total about 4,000 lines.
 
 **For the lead.**
-- **(1)** Accept F1: S11 and S12 move onto the critical path, and debt `2026-12-17-residue-calculus-C` narrows to the
+- **(1)** Accept F1: S11 and S12 move onto the critical path, and debt `2026-12-17-residue-calculus-c` narrows to the
   genus-0 corollary's remaining needs.
 - **(2)** Accept the place-relation form, and drop S4.
 - **(3)** Confirm `DOverC`.
