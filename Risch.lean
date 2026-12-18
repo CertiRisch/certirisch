@@ -973,6 +973,7 @@ import Risch.GC.C6c.SemSound4
 import Risch.GC.C6c.SemSound5
 import Risch.GC.C6c3.Defs
 import Risch.GC.C6c3.RedInst
+import Risch.GC.C6c3.Finite
 import Risch.GC.R2Prod
 import Risch.GC.R2Decide
 import Risch.GC.R2Refuse
