@@ -7,9 +7,10 @@ import Risch.GC.C6c.SemTail1
   is the certified function `aElem` through `embRK` at `τ_ρ` (generic in `P`).
 * `hu_coreC`: when the certificate is for `Δₖ/gₖ` on `resDivCK`'s support (lifted), its order at every `DPlace` is
   `(m/gₖ)·coord_k(avg res g)`: over a `Kᵢ`-place `Q` (`dplace_overK`) it is `e·(Δₖ/gₖ)(Q)` (`prinOfC_sound`,
-  `liftSuppC_spec`), which S2 (`resDivCK_res`) reads as `m⁻¹·gₖ⁻¹`... the residue's coordinate; elsewhere both sides
-  are `0` (`res_unseen_C`).
+  `liftSuppC_spec`), which S2 (`resDivCK_res`) reads as the averaged residue's coordinate; elsewhere both sides are `0`
+  (`res_unseen_C`).
 * `rbAt_hu`: the same for the run's outcome `rbAtC0 … i` in the final branch (`mOf`, `NOf = 1`, `gsOf`, `usOf`).
+* `logBlocks_resC`: the log blocks carry the residues, given the span of the factors' roots.
 -/
 
 set_option autoImplicit false
