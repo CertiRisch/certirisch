@@ -2668,4 +2668,176 @@ example : @_root_.Risch.GC.C6c.Srch.xASearch = fun {P : CompPoly.Extension.Exten
 
 end C6c4Body
 
+/-! C6c-3's statements (S1–S9; S10, S11, S11c moved to C6c-3b and S12 to C6c-4b, §28.23), the signed draft's text
+(frozen-v1 `b1673d6c…`), with the draft's section variables. -/
+section C6c3
+open CompPoly Risch Risch.GC Risch.AlgC Risch.AlgC.M2 Polynomial Risch.GC.C6c
+open Risch.GC.K (DegOnePrime DegOnePrimeSystem)
+open Risch.GC.C5c.OverK (redCurveK redDivK)
+open Risch.GC.C5c (Kbar)
+open Risch.GC.C6c.Ord
+
+section Red
+variable {K : Type} [Field K] [DecidableEq K] {W : Type} [Inhabited W]
+variable (R : DegOnePrime K) [Fact R.p.Prime]
+
+-- C6c-3-S1 (the signed draft's text, frozen-v1 `b1673d6c…`)
+theorem redInst (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K)
+    (δ : List ℤ) (C0 : Curve (ZMod R.p)) (hC0 : Risch.GC.C6.redCK R C = some C0)
+    (hgood : Risch.GC.C6.goodRedCK R C B mc Bi mci δ = true) (hpn : C.n % R.p ≠ 0) :
+    Irreducible C0.toPolyK ∧ Algebra.IsSeparable (RatFunc (ZMod R.p)) (FF C0) ∧
+      Irreducible (redCurveK R C).toPolyK ∧ Algebra.IsSeparable (RatFunc (Kbar R.p)) (FF (redCurveK R C)) := by
+  exact _root_.Risch.GC.C6c.Ord.redInst R C B mc Bi mci δ C0 hC0 hgood hpn
+
+example : type_of% @redInst = type_of% @_root_.Risch.GC.C6c.Ord.redInst := rfl
+#same_binders redInst _root_.Risch.GC.C6c.Ord.redInst
+
+-- C6c-3-S5 (the signed draft's text, frozen-v1 `b1673d6c…`)
+theorem exists_ordTestC (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K)
+    (δ : List ℤ) (s : Risch.GC.K.WSuppK K W) (m : Mults) (h : redGateC R C B mc Bi mci δ s m = true) :
+    ∃ k, ordTestC R C B mc Bi mci δ s m (k + 1) = true := by
+  exact _root_.Risch.GC.C6c.Ord.exists_ordTestC R C B mc Bi mci δ s m h
+
+example : type_of% @exists_ordTestC = type_of% @_root_.Risch.GC.C6c.Ord.exists_ordTestC := rfl
+#same_binders exists_ordTestC _root_.Risch.GC.C6c.Ord.exists_ordTestC
+
+-- C6c-3-S6 (the signed draft's text, frozen-v1 `b1673d6c…`)
+theorem ordC_spec (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K)
+    (δ : List ℤ) (s : Risch.GC.K.WSuppK K W) (m : Mults) (h : redGateC R C B mc Bi mci δ s m = true) :
+    1 ≤ ordC R C B mc Bi mci δ s m h ∧ ordTestC R C B mc Bi mci δ s m (ordC R C B mc Bi mci δ s m h) = true ∧
+      ∀ N, 1 ≤ N → N < ordC R C B mc Bi mci δ s m h → ordTestC R C B mc Bi mci δ s m N = false := by
+  exact _root_.Risch.GC.C6c.Ord.ordC_spec R C B mc Bi mci δ s m h
+
+example : type_of% @ordC_spec = type_of% @_root_.Risch.GC.C6c.Ord.ordC_spec := rfl
+#same_binders ordC_spec _root_.Risch.GC.C6c.Ord.ordC_spec
+
+end Red
+
+section Finite
+variable {F : Type} [Field F] [DecidableEq F] [Finite F] [PerfectField F] (C : Curve F)
+  [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc F) (FF C)]
+
+-- C6c-3-S2 (the signed draft's text, frozen-v1 `b1673d6c…`)
+theorem finite_effective (d : ℤ) :
+    {E : Risch.GC.K.Divisor C | 0 ≤ E ∧ Risch.GC.C5c.Divisor.deg C E = d}.Finite := by
+  exact _root_.Risch.GC.C6c.Ord.finite_effective C d
+
+example : type_of% @finite_effective = type_of% @_root_.Risch.GC.C6c.Ord.finite_effective := rfl
+#same_binders finite_effective _root_.Risch.GC.C6c.Ord.finite_effective
+
+-- C6c-3-S3 (the signed draft's text, frozen-v1 `b1673d6c…`)
+theorem torsion_of_finite {B Bi : OrderBasis F} {mc mci : MaxCert F} {δ : List ℤ}
+    (hA : AC.checkAccept C B mc Bi mci δ = true) (D : Risch.GC.K.Divisor C)
+    (hD : Risch.GC.C5c.Divisor.deg C D = 0) :
+    ∃ N : ℕ, 1 ≤ N ∧ ∃ φ : FF C, Risch.GC.K.PrincipalRel C (N • D) 0 φ := by
+  exact _root_.Risch.GC.C6c.Ord.torsion_of_finite C hA D hD
+
+example : type_of% @torsion_of_finite = type_of% @_root_.Risch.GC.C6c.Ord.torsion_of_finite := rfl
+#same_binders torsion_of_finite _root_.Risch.GC.C6c.Ord.torsion_of_finite
+
+end Finite
+
+section Exact
+variable {K : Type} [Field K] [DecidableEq K] {W : Type} [Inhabited W]
+variable (R : DegOnePrime K) [Fact R.p.Prime]
+
+-- C6c-3-S4 (the signed draft's text, frozen-v1 `b1673d6c…`)
+theorem ordTestC_complete (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K)
+    (δ : List ℤ) (s : Risch.GC.K.WSuppK K W) (m : Mults) (h : redGateC R C B mc Bi mci δ s m = true)
+    {C0 : Curve (ZMod R.p)} {B0 Bi0 : OrderBasis (ZMod R.p)} {mc0 mci0 : MaxCert (ZMod R.p)}
+    (hred : redAll R C B mc Bi mci = some (C0, B0, mc0, Bi0, mci0))
+    [Fact (Irreducible C0.toPolyK)] [Algebra.IsSeparable (RatFunc (ZMod R.p)) (FF C0)]
+    (D0 : Risch.GC.K.Divisor C0)
+    (hD0 : ⇑D0 = Risch.GC.K.wdivFun C0 (redSuppC R C0.n mc0 mci0 s m).1 (redSuppC R C0.n mc0 mci0 s m).2)
+    (N : ℕ) (hN : 1 ≤ N) (hpr : ∃ φ : FF C0, Risch.GC.K.PrincipalRel C0 (N • D0) 0 φ) :
+    ordTestC R C B mc Bi mci δ s m N = true := by
+  exact _root_.Risch.GC.C6c.Ord.ordTestC_complete R C B mc Bi mci δ s m h hred D0 hD0 N hN hpr
+
+example : type_of% @ordTestC_complete = type_of% @_root_.Risch.GC.C6c.Ord.ordTestC_complete := rfl
+#same_binders ordTestC_complete _root_.Risch.GC.C6c.Ord.ordTestC_complete
+
+-- C6c-3-S7 (the signed draft's text, frozen-v1 `b1673d6c…`)
+theorem ordTestC_sound (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K)
+    (δ : List ℤ) (s : Risch.GC.K.WSuppK K W) (m : Mults) (h : redGateC R C B mc Bi mci δ s m = true)
+    {C0 : Curve (ZMod R.p)} {B0 Bi0 : OrderBasis (ZMod R.p)} {mc0 mci0 : MaxCert (ZMod R.p)}
+    (hred : redAll R C B mc Bi mci = some (C0, B0, mc0, Bi0, mci0))
+    [Fact (Irreducible C0.toPolyK)] [Algebra.IsSeparable (RatFunc (ZMod R.p)) (FF C0)]
+    (D0 : Risch.GC.K.Divisor C0)
+    (hD0 : ⇑D0 = Risch.GC.K.wdivFun C0 (redSuppC R C0.n mc0 mci0 s m).1 (redSuppC R C0.n mc0 mci0 s m).2)
+    (N : ℕ) (hT : ordTestC R C B mc Bi mci δ s m N = true) :
+    ∃ φ : FF C0, Risch.GC.K.PrincipalRel C0 (N • D0) 0 φ := by
+  exact _root_.Risch.GC.C6c.Ord.ordTestC_sound R C B mc Bi mci δ s m h hred D0 hD0 N hT
+
+example : type_of% @ordTestC_sound = type_of% @_root_.Risch.GC.C6c.Ord.ordTestC_sound := rfl
+#same_binders ordTestC_sound _root_.Risch.GC.C6c.Ord.ordTestC_sound
+
+end Exact
+
+section L9
+variable {F F' : Type} [Field F] [DecidableEq F] [PerfectField F] [Field F'] [DecidableEq F'] [PerfectField F']
+
+-- C6c-3-S8 (the signed draft's text, frozen-v1 `b1673d6c…`)
+theorem principal_baseChange (C : Curve F) [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc F) (FF C)]
+    (C' : Curve F') [Fact (Irreducible C'.toPolyK)] [Algebra.IsSeparable (RatFunc F') (FF C')]
+    (ιF : FF C →+* FF C') (D : Risch.GC.K.Divisor C) (E : Risch.GC.K.Divisor C')
+    (hpull : ∀ Q' : Risch.GC.K.Place C', ∃ Q : Risch.GC.K.Place C,
+      (∀ z, Risch.GC.K.Place.val C' Q' (ιF z) = Risch.GC.K.Place.val C Q z) ∧ E Q' = D Q)
+    (N : ℕ) (φ : FF C) (h : Risch.GC.K.PrincipalRel C (N • D) 0 φ) :
+    Risch.GC.K.PrincipalRel C' (N • E) 0 (ιF φ) := by
+  exact _root_.Risch.GC.C6c.Ord.principal_baseChange C C' ιF D E hpull N φ h
+
+example : type_of% @principal_baseChange = type_of% @_root_.Risch.GC.C6c.Ord.principal_baseChange := rfl
+#same_binders principal_baseChange _root_.Risch.GC.C6c.Ord.principal_baseChange
+
+-- C6c-3-S9 (the signed draft's text, frozen-v1 `b1673d6c…`)
+theorem exists_ffRed (p : ℕ) [Fact p.Prime] (C0 : Curve (ZMod p)) [Fact (Irreducible C0.toPolyK)]
+    [Algebra.IsSeparable (RatFunc (ZMod p)) (FF C0)]
+    [Fact (Irreducible (CM.mapC (algebraMap (ZMod p) (Kbar p)) C0).toPolyK)]
+    [Algebra.IsSeparable (RatFunc (Kbar p)) (FF (CM.mapC (algebraMap (ZMod p) (Kbar p)) C0))] :
+    ∃ ιF : FF C0 →+* FF (CM.mapC (algebraMap (ZMod p) (Kbar p)) C0),
+      RelMap0 (algebraMap (ZMod p) (Kbar p)) C0 (CM.mapC (algebraMap (ZMod p) (Kbar p)) C0) ιF ∧
+      ∀ Q' : Risch.GC.K.Place (CM.mapC (algebraMap (ZMod p) (Kbar p)) C0), ∃ Q : Risch.GC.K.Place C0,
+        ∀ z, Risch.GC.K.Place.val _ Q' (ιF z) = Risch.GC.K.Place.val C0 Q z := by
+  exact _root_.Risch.GC.C6c.Ord.exists_ffRed p C0
+
+example : type_of% @exists_ffRed = type_of% @_root_.Risch.GC.C6c.Ord.exists_ffRed := rfl
+#same_binders exists_ffRed _root_.Risch.GC.C6c.Ord.exists_ffRed
+
+end L9
+
+end C6c3
+
+/-! C6c-3's definitions, as body pins (`rfl` against verbatim copies; the body-pinning rule, §18.17): the C6c-3
+definitions the nine pinned statements name that C6c-4's package does not already pin (D3a `ordTestC`, D4 `ordC`,
+D5 `RelMap0`). C6c-4's package pins the rest (`RabW`, `irrZp`, `facZp`, `redP0`, `intP`, `redPlaceAt`, `redFibre`,
+`intPlace`, `intSuppC`, `redSuppC`, `redAll`, `redGateC`). Not here: the unsigned helper `hred_of_ordTestC_of`, and
+definitions of other trust bases (`prinOfC`, `liftSuppC`, `precNC`, `goodRedCK`, `redCK`, `wdivFun`, …). -/
+section C6c3Body
+open CompPoly Risch Risch.GC Risch.AlgC Risch.AlgC.M2 Polynomial Risch.GC.C6c
+open Risch.GC.K (DegOnePrime DegOnePrimeSystem)
+open Risch.GC.C6c.Ord
+
+example : @_root_.Risch.GC.C6c.Ord.ordTestC = fun {K : Type} [Field K] {W : Type} [Inhabited W]
+    (R : DegOnePrime K) [Fact R.p.Prime] (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K)
+    (mci : MaxCert K) (δ : List ℤ) (s : Risch.GC.K.WSuppK K W) (m : Mults) (N : ℕ) =>
+  ((match redAll R C B mc Bi mci with
+  | some (C0, B0, mc0, Bi0, mci0) =>
+    let sm := redSuppC R C0.n mc0 mci0 s m
+    let mN := Risch.AlgC.M1.Mults.smul (N : ℤ) sm.2
+    (prinOfC C0 B0 mc0 Bi0 δ (liftSuppC C0 sm.1 (precNC C0 B0 Bi0 δ sm.1 mN)) mN).isSome
+  | none => false) : Bool) := rfl
+
+example : @_root_.Risch.GC.C6c.Ord.ordC = fun {K : Type} [Field K] [DecidableEq K] {W : Type} [Inhabited W]
+    (R : DegOnePrime K) [Fact R.p.Prime] (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K)
+    (mci : MaxCert K) (δ : List ℤ) (s : Risch.GC.K.WSuppK K W) (m : Mults)
+    (h : redGateC R C B mc Bi mci δ s m = true) =>
+  ((Nat.find (_root_.Risch.GC.C6c.Ord.exists_ordTestC R C B mc Bi mci δ s m h) + 1) : ℕ) := rfl
+
+example : @_root_.Risch.GC.C6c.Ord.RelMap0 = fun {F F' : Type} [Field F] [Field F'] (ι : F →+* F') (C : Curve F)
+    (C' : Curve F') (ιF : FF C →+* FF C') =>
+  ((ιF (xF C) = xF C' ∧ ιF (yF C) = yF C' ∧
+    ∀ c : F, ιF (algebraMap F (FF C) c) = algebraMap F' (FF C') (ι c)) : Prop) := rfl
+
+end C6c3Body
+
 end Adr65Check
