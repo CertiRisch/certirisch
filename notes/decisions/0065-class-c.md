@@ -8414,3 +8414,31 @@ The soundness builder stopped before writing any Lean.
 **Unaffected meanwhile.** C6-3 and S10's core (the `integral` answers hold given `checkAccept`) can be built under any
 option, and the completeness builder (S6b, S6, S9, S12) continues. Under (b), S12's and S11's proofs gain one
 `checkAccept` case, supplied by `absIrrDecide_complete`.
+
+**Decided (the lead, 2026-12-17): D-C6c12-8 = option (b).**
+
+> Approved: option (b). integrateMC0 (and later integrateMC) runs checkAccept on absIrrDecide's certificate and refuses
+> with outOfScope unless it passes; S10's and S11's statements unchanged; S11/S12 gain the easy case. Measure the cost
+> per run on the probes and record it. Record this in §28.14. Excellent catch: the run had been trusting an unchecked
+> certificate. Also check for the same pattern elsewhere in class C's run: any producer output used without its
+> checker.
+
+**Done** (`adr65-c6c12`, commit `bc88bd6a`).
+- `integrateMC0`'s accept branch reads `if AC.checkAccept inp.C B mc Bi mci δ && C5c.genusC δ == 0 then …`.
+- S11's proof (`RunARef.lean`) gains the case: `absIrrDecide_complete` supplies the check under `SC`.
+- The completeness builder was told, as a fact, to take the same case in S12.
+
+**Cost** (`~/scratch/adr65/c6c/cost/Cost.lean`; interpreted `#eval`, so the ratio is the meaningful figure):
+
+| curve | `absIrrDecide` | `checkAccept` | ratio |
+|---|---|---|---|
+| `y² = x` | 19.3 ms | 2.3 ms | 12% |
+| node `y² + x²(1+x) = 0` | 21.5 ms | 2.4 ms | 11% |
+| conic `y² = −x² − 1` | 16.2 ms | 2.0 ms | 13% |
+| `y² = x³ + 1` (genus 1) | 19.1 ms | 2.5 ms | 13% |
+| `y³ = x²(x − 1)` | 63.9 ms | 7.3 ms | 11% |
+
+So the check adds about 11–13% of the certificate's production time, and a smaller share of a whole run.
+
+**The audit** for the same pattern (a producer's output used without its checker) is running; its results go in
+§28.15.
