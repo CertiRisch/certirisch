@@ -685,6 +685,12 @@ def paramExcluded (ps : List String) (dens : List Risch.FF.SP) : List String × 
       if !texts.contains t then texts := texts ++ [t]
   return (texts, vals)
 
+/-- `A² + B²` (an arctan pair's log argument, `P² + Q²`), as the printer's tree has it. -/
+def isSumSq : Expr → Bool
+  | .add (.mul a b) (.mul c d) => a == b && c == d
+  | .add (.zpow _ 2) (.zpow _ 2) => true
+  | _ => false
+
 /-- **U5: a parametric input** (ADR 0070 §8.2: D1 lowering, D3 printing, D5 excluded values and special answers, D6
 readings, D7 numerical checks; D4 root sums later). `sub` runs a substituted input (the special answers), at
 `depth + 1`; special answers stop at depth 2. -/
@@ -732,25 +738,72 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
         -- with its sign note, come next)
         let evalAt (S : Poly (LvlK (Risch.FF.FQ k) n)) (α : Risch.FF.FQ k) : LvlK (Risch.FF.FQ k) n :=
           (List.range (S.natDegree + 1)).foldr (fun i acc => acc * LvlK.cst n α + S.coeff i) 0
-        let split := c.roots.map fun rs => (rs, Risch.Roots.rootsFQ (fun x => Risch.FF.repCanon x) rs.R)
-        if split.any (fun (rs, rts) => rts.length != rs.R.natDegree) then
-          notShown "root sums over ℚ(params) that don't split: D4 (degree 2, compact), not printed yet" else
-        let rootLogs : List (Risch.FF.FQ k × LvlK (Risch.FF.FQ k) n) :=
-          split.flatMap fun (rs, rts) => rts.map fun α => (α, evalAt rs.S α)
-        let ((G, args), st) := (do
+        let rootsOf (g : Poly (Risch.FF.FQ k)) := Risch.Roots.rootsFQ (fun x => Risch.FF.repCanon x) g
+        let cstL (a : Risch.FF.FQ k) : LvlK (Risch.FF.FQ k) n := LvlK.cst n a
+        -- per root sum: its logs `(coefficient, argument)` and arctans `(coefficient, argument)`, or `none`
+        let expand (rs : Risch.S2.RootSumC (Risch.FF.FQ k) (LvlK (Risch.FF.FQ k) n)) :
+            Option (List (Risch.FF.FQ k × LvlK (Risch.FF.FQ k) n) × List (Risch.FF.FQ k × LvlK (Risch.FF.FQ k) n)) :=
+          let rts := rootsOf rs.R
+          if rts.length == rs.R.natDegree then some (rts.map fun α => (α, evalAt rs.S α), [])
+          else if rs.R.natDegree == 2 && rts.isEmpty then
+            -- D4, degree 2 (decision 3, restricted): roots `p ± iβ` with `β ∈ FQ k`, and `S(p + iβ) = P + iQ` with `Q`
+            -- constant in x: `p·log(P² + Q²) + 2β·arctan(P/Q)`; otherwise not this form
+            let a2 := rs.R.coeff 2
+            let b := rs.R.coeff 1 / a2
+            let c0 := rs.R.coeff 0 / a2
+            let pr0 := -b / 2
+            let Δ := b * b / 4 - c0
+            match rootsOf (CompPoly.CPolynomial.X ^ 2 + CompPoly.CPolynomial.C Δ) with
+            | β :: _ =>
+              let (P, Q) := (List.range (rs.S.natDegree + 1)).foldr (fun i (acc : LvlK (Risch.FF.FQ k) n × LvlK (Risch.FF.FQ k) n) =>
+                (acc.1 * cstL pr0 - acc.2 * cstL β + rs.S.coeff i, acc.1 * cstL β + acc.2 * cstL pr0)) (0, 0)
+              if Q ≠ 0 && T.D Q = 0 then
+                some ((if pr0 = 0 then [] else [(pr0, P * P + Q * Q)]), [(2 * β, P / Q)])
+              else none
+            | [] => none
+          else none
+        let expanded := c.roots.map expand
+        if expanded.any Option.isNone then
+          notShown "root sums over ℚ(params) not in the log or arctan form: D4 (the sum-over-roots form), not printed yet" else
+        let rootLogs := expanded.flatMap fun e => (e.map (·.1)).getD []
+        let rootAtans := expanded.flatMap fun e => (e.map (·.2)).getD []
+        -- an arctan term enters the formula as a placeholder atom `exp(2000000+j/999983)` (no answer contains it), so
+        -- U1's printer lays out its coefficient; the placeholder is replaced by `arctan(…)` afterwards
+        let atanAtom (j : ℕ) : Expr := .exp (.rat (((2000000 + j : ℕ) : ℚ) / 999983))
+        let ((G, args, atanArgs), st) := (do
             let g ← Param.gensOfM ns T
             let vE ← Param.toExprM ns n g c.v
             let mut terms : List (Bool × Expr) := (exprCoef vE).toList
             let mut args : List Expr := []
             for (q, u) in c.logs ++ rootLogs do
               let uE ← Param.toExprM ns n g u
-              args := args ++ [uE]
-              if let some (ng, a) ← Param.coefM ns q then terms := terms ++ [(ng, monoE a 1 (.log uE))]
-            return (sumE terms, args) : Param.MarkM (Expr × List Expr)).run {}
-        let absArgs := args.filter fun u => Param.hasMarker u || !alwaysPos u
-        let shown := Param.unmark st.texts (printReal absArgs G v)
-        let exact := Param.unmark st.texts (printExpr G)
-        let ascii := Param.unmark st.texts (pr (fun _ => false) G 0 false v)
+              if let some (ng, a) ← Param.coefM ns q then
+                terms := terms ++ [(ng, monoE a 1 (.log uE))]
+                args := args ++ [uE]
+            let mut atanArgs : List Expr := []
+            for (q0, w0) in rootAtans do
+              -- arctan is odd: a leading minus in the argument goes to the coefficient (`arctan(x + a)`)
+              let wE0 ← Param.toExprM ns n g w0
+              let flip := (printFamiliar wE0 v).startsWith "-"
+              let (q, w) := if flip then (-q0, -w0) else (q0, w0)
+              let wE ← Param.toExprM ns n g w
+              if let some (ng, a) ← Param.coefM ns q then
+                terms := terms ++ [(ng, monoE a 1 (atanAtom atanArgs.length))]
+                atanArgs := atanArgs ++ [wE]
+            return (sumE terms, args, atanArgs) : Param.MarkM (Expr × List Expr × List Expr)).run {}
+        let withAtans (txt : String) (argText : Expr → String) : String := Id.run do
+          let mut out := txt
+          for (w, j) in atanArgs.zipIdx do
+            out := out.replace s!"exp({2000000 + j}/999983)" s!"arctan({argText w})"
+          return out
+        -- a log argument needs |…| unless it is positive whatever the parameters are (the arctan pair's `P² + Q²` is a
+        -- sum of squares: its log has no |…|)
+        let sq : List Expr := rootLogs.filterMap fun _ => none
+        let _ := sq
+        let absArgs := args.filter fun u => !(isSumSq u) && (Param.hasMarker u || !alwaysPos u)
+        let shown := Param.unmark st.texts (withAtans (printReal absArgs G v) (printFamiliar · v))
+        let exact := Param.unmark st.texts (withAtans (printExpr G) printExpr)
+        let ascii := Param.unmark st.texts (withAtans (pr (fun _ => false) G 0 false v) (pr (fun _ => false) · 0 false v))
         let (exclTexts, exclVals) := paramExcluded ps st.dens
         -- D7: the printed formula against the integrand, at both sample sets
         let checked := (paramSamples ps).all fun vals =>
