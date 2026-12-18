@@ -219,11 +219,12 @@ theorem integrateMC0_refused (inp : AlgInput) (why : AlgRefuse) (h : integrateMC
         exact absurd hcs (by simp)
       · exact rbAtC0_ne_noOrder inp hB hn hl hS.1.2.2 Bi δ i hi hno
     · cases AlgResult2.refused.inj h
-      rintro ⟨-, hg⟩
+      rintro ⟨hS, hg⟩
       apply hg0
       unfold genusMC at hg
       rw [hacc] at hg
-      simpa using hg
+      simp only [Bool.and_eq_true, beq_iff_eq]
+      exact ⟨hchk hS, by simpa using hg⟩
   · rename_i hna
     cases AlgResult2.refused.inj h
     rintro ⟨hS, -⟩
