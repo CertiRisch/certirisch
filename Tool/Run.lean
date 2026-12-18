@@ -681,8 +681,19 @@ def paramExcluded (ps : List String) (dens : List Risch.FF.SP) : List String × 
         let t := polyText ratCoef name rest ++ " = 0"
         if !texts.contains t then texts := texts ++ [t]
     | _ =>
-      let t := Param.spText ns d ++ " = 0"
-      if !texts.contains t then texts := texts ++ [t]
+      match Param.spMonos d with
+      | [(_, m)] =>
+        -- one monomial in several parameters (`4ab`): zero exactly when one of them is; each is re-run at 0
+        for i in (m.map (·.1)).mergeSort (· ≤ ·) do
+          let name := ns[i]?.getD s!"c{i}"
+          if !vals.contains (name, 0) then
+            vals := vals ++ [(name, 0)]
+            texts := texts ++ [s!"{name} = 0"]
+      | ms =>
+        -- the equation, its integer content divided out
+        let g := ms.foldl (fun acc (c, _) => Int.gcd acc c) 0
+        let t := Param.monosText ns ((Param.sortedMonos d).map fun (c, mon) => (c / (max g 1 : ℕ), mon)) ++ " = 0"
+        if !texts.contains t then texts := texts ++ [t]
   return (texts, vals)
 
 /-- `A² + B²` (an arctan pair's log argument, `P² + Q²`), as the printer's tree has it. -/
@@ -763,14 +774,15 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
             | [] => none
           else none
         let expanded := c.roots.map expand
-        if expanded.any Option.isNone then
-          notShown "root sums over ℚ(params) not in the log or arctan form: D4 (the sum-over-roots form), not printed yet" else
         let rootLogs := expanded.flatMap fun e => (e.map (·.1)).getD []
         let rootAtans := expanded.flatMap fun e => (e.map (·.2)).getD []
+        -- D4: the others are written as sums over the roots, with a note on what their explicit form depends on
+        let compactRs := (c.roots.zip expanded).filterMap fun (rs, e) => if e.isNone then some rs else none
+        let alphaAtom : Expr := .exp (.rat ((3000000 : ℚ) / 999983))
         -- an arctan term enters the formula as a placeholder atom `exp(2000000+j/999983)` (no answer contains it), so
         -- U1's printer lays out its coefficient; the placeholder is replaced by `arctan(…)` afterwards
         let atanAtom (j : ℕ) : Expr := .exp (.rat (((2000000 + j : ℕ) : ℚ) / 999983))
-        let ((G, args, atanArgs), st) := (do
+        let ((G, args, atanArgs, sums), st) := (do
             let g ← Param.gensOfM ns T
             let vE ← Param.toExprM ns n g c.v
             let mut terms : List (Bool × Expr) := (exprCoef vE).toList
@@ -790,7 +802,14 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
               if let some (ng, a) ← Param.coefM ns q then
                 terms := terms ++ [(ng, monoE a 1 (atanAtom atanArgs.length))]
                 atanArgs := atanArgs ++ [wE]
-            return (sumE terms, args, atanArgs) : Param.MarkM (Expr × List Expr × List Expr)).run {}
+            -- the sums over the roots: `R` in α, `S(α)` with α as a placeholder atom, and `S`'s coefficients in x
+            let mut sums : List (Expr × Expr × List Expr) := []
+            for rs in compactRs do
+              let RE ← Param.polyEM (Param.coefM ns) .x rs.R
+              let SE ← Param.polyEM (fun c => do return exprCoef (← Param.toExprM ns n g c)) alphaAtom rs.S
+              let sCo ← (List.range (rs.S.natDegree + 1)).mapM fun i => Param.toExprM ns n g (rs.S.coeff i)
+              sums := sums ++ [(RE, SE, sCo)]
+            return (sumE terms, args, atanArgs, sums) : Param.MarkM (Expr × List Expr × List Expr × List (Expr × Expr × List Expr))).run {}
         let withAtans (txt : String) (argText : Expr → String) : String := Id.run do
           let mut out := txt
           for (w, j) in atanArgs.zipIdx do
@@ -801,13 +820,85 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
         let sq : List Expr := rootLogs.filterMap fun _ => none
         let _ := sq
         let absArgs := args.filter fun u => !(isSumSq u) && (Param.hasMarker u || !alwaysPos u)
-        let shown := Param.unmark st.texts (withAtans (printReal absArgs G v) (printFamiliar · v))
-        let exact := Param.unmark st.texts (withAtans (printExpr G) printExpr)
+        let sumText (RE SE : Expr) (pf : Expr → String → String) : String :=
+          let rT := Param.unmark st.texts (pf RE "α")
+          let sT := (Param.unmark st.texts (pf SE v)).replace "exp(3000000/999983)" "α"
+          "Σ_{" ++ rT ++ " = 0} α*log(" ++ sT ++ ")"
+        let joinSums (base0 : String) (pf : Expr → String → String) : String :=
+          sums.foldl (fun acc (RE, SE, _) =>
+            let t := sumText RE SE pf
+            if acc = "" || acc = "0" then t else acc ++ " + " ++ t) base0
+        let explicitShown := Param.unmark st.texts (withAtans (printReal absArgs G v) (printFamiliar · v))
+        let shown := joinSums explicitShown (fun e w => printFamiliar e w)
+        let exact := joinSums (Param.unmark st.texts (withAtans (printExpr G) printExpr)) (fun e _ => printExpr e)
         let ascii := Param.unmark st.texts (withAtans (pr (fun _ => false) G 0 false v) (pr (fun _ => false) · 0 false v))
         let (exclTexts, exclVals) := paramExcluded ps st.dens
-        -- D7: the printed formula against the integrand, at both sample sets
+        -- D7: the printed formula against the integrand, at both sample sets. With sums over the roots: the explicit
+        -- part's central difference plus `Σ α·Log(S(α, x+h)/S(α, x−h))/(2h)` over `R`'s numerical roots at the sample
+        -- (the derivative needs no branch choice), against the integrand
+        let toF (q : ℚ) : Float := Float.ofInt q.num / Float.ofNat q.den
+        let checkSums (vals : List (String × ℚ)) : Bool := Id.run do
+          let va : Array ℚ := (ps.map fun n => (vals.lookup n).getD 0).toArray
+          let parseE (t : String) : Option Src := (parse (DispCheck.prep t)).toOption
+          let some fS := some (Param.substSrc vals src) | return false
+          let some eS := parseE (Param.substText vals (if explicitShown = "" then "0" else explicitShown)) | return false
+          let mut data : List (Array Param.CF × List Src) := []
+          for ((_, _, sCo), rs) in sums.zip compactRs do
+            let rc := (List.range (rs.R.natDegree + 1)).map fun i => (Param.fqEval va (rs.R.coeff i)).map toF
+            if rc.any Option.isNone then return false
+            let roots := Param.rootsCF (rc.map (·.getD 0)).toArray
+            let sSrc := sCo.map fun e => parseE (Param.substText vals (Param.unmark st.texts (printExpr e)))
+            if sSrc.any Option.isNone then return false
+            data := data ++ [(roots.map fun z => z, sSrc.map (·.getD (.num "0")))]
+          let h : Float := 1e-5
+          let mut good := 0
+          for x in [-2.7, -1.6, -0.55, 0.35, 0.8, 1.45, 2.3, 3.1] do
+            let some fx := DispCheck.evalSrc v fS x | continue
+            if !fx.isFinite || fx.abs > 1e4 then continue
+            let some e1 := DispCheck.evalSrc v eS (x + h) | continue
+            let some e0 := DispCheck.evalSrc v eS (x - h) | continue
+            let mut d := (e1 - e0) / (2 * h)
+            let mut ok := true
+            for (roots, sSrc) in data do
+              let s1 := sSrc.map fun t => DispCheck.evalSrc v t (x + h)
+              let s0 := sSrc.map fun t => DispCheck.evalSrc v t (x - h)
+              if s1.any Option.isNone || s0.any Option.isNone then ok := false; break
+              for α in roots do
+                let ev (cs : List (Option Float)) : Param.CF :=
+                  cs.reverse.foldl (fun acc c => Param.CF.add (Param.CF.mul acc α) (Param.CF.ofF (c.getD 0))) (Param.CF.ofF 0)
+                let r := Param.CF.div (ev s1) (ev s0)
+                let term := Param.CF.mul α (Param.CF.log r)
+                d := d + term.re / (2 * h)
+            if !ok || !d.isFinite then continue
+            if (d - fx).abs > 1e-4 * (1 + fx.abs) then return false
+            good := good + 1
+          return good ≥ 3
         let checked := (paramSamples ps).all fun vals =>
-          DispCheck.check (Param.substText vals shown) (Param.substSrc vals src) v
+          if sums.isEmpty then DispCheck.check (Param.substText vals shown) (Param.substSrc vals src) v
+          else checkSums vals
+        -- the sign note (decision 2): a quadratic's explicit form depends on the sign of `Δ = b²/4 − c`
+        let signNote : List String := if sums.isEmpty then [] else
+          match compactRs with
+          | rs :: _ =>
+            if rs.R.natDegree == 2 then
+              let a2 := rs.R.coeff 2
+              let b := rs.R.coeff 1 / a2
+              let Δ := b * b / 4 - rs.R.coeff 0 / a2
+              -- `Δ = q·cᵢ^{±1}` reads as the sign of `cᵢ`
+              let (dn, dd) := Param.fqND Δ
+              let monos := Param.spMonos dn ++ Param.spMonos dd
+              let oddVars := (((monos.flatMap (·.2)).filter (·.2 % 2 == 1)).map (·.1)).mergeSort (· ≤ ·)
+              match monos, oddVars.eraseDups with
+              | [(c1, _), (c2, _)], is@(_ :: _) =>
+                -- `Δ = q·(a·b…)^{±1}` (even powers aside) reads as the sign of `a·b…`
+                let nm := "·".intercalate (is.map fun i => ns[i]?.getD s!"c{i}")
+                if c1 * c2 > 0 then [Explain.paramSignNote nm s!"{nm} > 0" s!"{nm} < 0"]
+                else [Explain.paramSignNote nm s!"{nm} < 0" s!"{nm} > 0"]
+              | _, _ =>
+                let t := Param.fqText ns Δ
+                [Explain.paramSignNote t s!"{t} > 0" s!"{t} < 0"]
+            else [Explain.paramRootSum]
+          | [] => []
         if !checked then notShown "the printed form failed the numerical check at a sample value" else
         let specials : List String := if depth ≥ 2 then [] else
           exclVals.map fun (a, q) =>
@@ -818,7 +909,8 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
           answer := some exact
           asciiForm := some ascii
           holds := "Holds on each interval where the integrand and the formula are defined (C may differ on each)."
-          notes := (if absArgs.isEmpty then [] else [Explain.absGeneric]) ++ [Explain.paramInt ps exclTexts] ++ specials
+          notes := (if absArgs.isEmpty then [] else [Explain.absGeneric]) ++ signNote ++ [Explain.paramInt ps exclTexts] ++
+            specials
           main := some rParamInt }
       | .notElementary =>
         -- §8.1: the small values tried, listed where the answer is elementary

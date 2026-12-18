@@ -64,6 +64,14 @@ def spText (ns : ParamNames) (p : SP) : String :=
     let first := (if c < 0 then "-" else "") ++ monoText ns c.natAbs m
     rest.foldl (fun acc (c, m) => acc ++ (if c < 0 then " - " else " + ") ++ monoText ns c.natAbs m) first
 
+/-- Monomials (already in order) as text. -/
+def monosText (ns : ParamNames) (ms : List (ℤ × List (ℕ × ℕ))) : String :=
+  match ms with
+  | [] => "0"
+  | (c, m) :: rest =>
+    let first := (if c < 0 then "-" else "") ++ monoText ns c.natAbs m
+    rest.foldl (fun acc (c, m) => acc ++ (if c < 0 then " - " else " + ") ++ monoText ns c.natAbs m) first
+
 /-- Whether a polynomial prints as one factor (a name, a power, a product of them, or a nonnegative integer). -/
 def spAtomic (p : SP) : Bool :=
   match sortedMonos p with
@@ -233,6 +241,49 @@ def substText (vals : List (String × ℚ)) (s : String) : String := Id.run do
       out := out.push cs[i]!
       i := i + 1
   return out
+
+/-! ## D7 for the sum-over-roots form: complex numbers and polynomial roots, numerically -/
+
+/-- A complex number in floating point (the check is numerical; nothing here is trusted). -/
+structure CF where
+  re : Float
+  im : Float
+  deriving Inhabited
+
+namespace CF
+def ofF (a : Float) : CF := ⟨a, 0⟩
+def add (a b : CF) : CF := ⟨a.re + b.re, a.im + b.im⟩
+def sub (a b : CF) : CF := ⟨a.re - b.re, a.im - b.im⟩
+def mul (a b : CF) : CF := ⟨a.re * b.re - a.im * b.im, a.re * b.im + a.im * b.re⟩
+def div (a b : CF) : CF :=
+  let d := b.re * b.re + b.im * b.im
+  ⟨(a.re * b.re + a.im * b.im) / d, (a.im * b.re - a.re * b.im) / d⟩
+def abs (a : CF) : Float := Float.sqrt (a.re * a.re + a.im * a.im)
+/-- The principal logarithm. -/
+def log (a : CF) : CF := ⟨Float.log a.abs, Float.atan2 a.im a.re⟩
+def finite (a : CF) : Bool := a.re.isFinite && a.im.isFinite
+end CF
+
+/-- The roots of a polynomial with real coefficients (`cs[i]` the coefficient of `zⁱ`, the leading one nonzero), by
+Durand–Kerner: enough for the numerical check of a printed sum over the roots. -/
+def rootsCF (cs : Array Float) : Array CF := Id.run do
+  let n := cs.size - 1
+  if n == 0 then return #[]
+  let lead := cs[n]!
+  let monic := cs.map (· / lead)
+  let ev (z : CF) : CF := (List.range (n + 1)).reverse.foldl (fun acc i => CF.add (CF.mul acc z) (CF.ofF monic[i]!)) (CF.ofF 0)
+  let mut zs : Array CF := (Array.range n).map fun i =>
+    -- (0.4 + 0.9i)^i, the usual start
+    (List.range i).foldl (fun acc _ => CF.mul acc ⟨0.4, 0.9⟩) (CF.ofF 1)
+  for _ in [0:500] do
+    let mut next := zs
+    for i in [0:n] do
+      let mut den := CF.ofF 1
+      for j in [0:n] do
+        if j != i then den := CF.mul den (CF.sub zs[i]! zs[j]!)
+      next := next.set! i (CF.sub zs[i]! (CF.div (ev zs[i]!) den))
+    zs := next
+  return zs
 
 /-- Whether an `Expr` contains a marker (a coefficient with parameters): such an expression's sign or positivity can't
 be read from its markers' values. -/

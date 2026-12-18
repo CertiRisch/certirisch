@@ -110,6 +110,15 @@ def paramGen (ns : List String) : String :=
   "This answer assumes no unexpected algebraic relation between the constants it introduces (such as log 2 or " ++
   s!"e^a) and {nameList ns}; true except for special values of {nameList ns}."
 
+/-- D4: the sum over the roots, when its explicit form depends on a sign (the lead, 2026-12-17; U5b will split it). -/
+def paramSignNote (what : String) (logsWhen arctanWhen : String) : String :=
+  s!"The explicit form depends on the sign of {what}: logarithms when {logsWhen}, an arctangent when {arctanWhen}. " ++
+  "This version writes it as a sum over the roots."
+
+/-- D4: the sum over the roots of a factor of degree 3 or more. -/
+def paramRootSum : String :=
+  "A sum over the roots α of the polynomial shown: its explicit form depends on the constants' values."
+
 /-- A parametric answer this version cannot print yet (D4 root sums and the rarer shapes). -/
 def paramNotPrinted : String :=
   "This integral has an elementary antiderivative for these constants treated as symbols (proved in Lean), but this " ++
