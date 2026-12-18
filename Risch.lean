@@ -978,6 +978,9 @@ import Risch.GC.C6c3.FFRed
 import Risch.GC.C6c4.Defs
 import Risch.GC.C6c4.Sound
 import Risch.GC.C6c4.BaseNF
+import Risch.GC.C6c4.TubeAlg
+import Risch.GC.C6c4.Tube
+import Risch.GC.C6c4.LeftInv
 import Risch.GC.R2Prod
 import Risch.GC.R2Decide
 import Risch.GC.R2Refuse
