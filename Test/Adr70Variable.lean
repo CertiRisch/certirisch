@@ -34,7 +34,8 @@ def has (hay needle : String) : Bool := (hay.splitOn needle).length ≥ 2
 #guard has (clauses "t^2 dt") "integrating with respect to t"
 -- other letters are constants, stated in Read as (answered from U5; refused in plain words until then)
 #guard has (clauses "∫ a*x^2 dx") "a is a constant"
-#guard (r "∫ a*x^2 dx").kind = "unsupported"
+-- U5 (rule 14): answered now (it was refused in plain words until U5)
+#guard (r "∫ a*x^2 dx").verdict = "integral"
 #guard has (clauses "a*x^2") "a is a constant"
 #guard !(has (clauses "a*x^2") "integrating with respect to")
 -- the single free letter

@@ -265,6 +265,354 @@ antiderivatives. Example: ∫ xⁿ·eˣ dx is not elementary for generic n, but 
   checked special cases.
 - **Size:** +60–120 Lean lines in U5.
 
+### 8.2 U5 design v1 (2026-12-17; signed off with the restrictions below)
+
+**The lead's decisions for U5** (2026-12-17):
+1. **Arctan forms when the roots lie in ℚ(params)(i).** No sign split is needed then: ∫1/(x² + a²) prints
+   `(1/a)·arctan(x/a)` with "a ≠ 0", plus the special value at a = 0.
+2. **When the explicit form depends on a parameter's sign** (1/(x² + a)), print the sum-over-roots form with a plain
+   one-line note saying why. The sign split comes later as **U5b**.
+3. **Avoid freeness hypotheses where normalization removes them** (e^(ax)·e^(bx) → e^((a+b)x)). Phrase the remaining
+   ones in plain words, with an example.
+4. **A time limit** for parametric runs, giving "not answered (time limit)" rather than hanging.
+
+Also: entries whose answer depends on a sign get a second, negative sample in the benchmark.
+
+#### The probe: `runE` on 32 textbook-style parametric integrands (2026-12-17)
+
+**Harness.**
+- `Scripts/U5Probe.lean` (`lake exe u5probe FILE ID`), compiled, untrusted.
+- It runs `runE (towerBuilderFQ k) repCanon true`, as `Test/S2bRunE.lean` does.
+- The driver `u5_probe.py` runs each input in its own process, under `MemoryMax=16G` and a 120 s limit.
+- Both are committed with U5.
+
+**Result: all 32 are decided, all through `viaP`** (ADR 0044's producer path, whose reading carries no hypothesis
+beyond the genericity built into κ). 27 are `integral` and 5 `notElementary`:
+- `x^n·e^x` and `x^n·e^(bx)` (incomplete gamma);
+- `e^(ax²)` (erf/erfi);
+- `e^(ax)/x` (Ei);
+- `log x/(x + a)` (dilogarithm).
+
+Every verdict is the mathematically right one for generic parameters.
+
+| inputs | answer shape |
+|---|---|
+| `x^n`, `x^n·log x`, `x^n(1+x)`, `(ax+b)^n`, `e^(ax)`, `x·e^(ax)`, `x²e^(ax)`, `x·e^(ax²)`, `e^(ax)e^(bx)`, `log(ax)`, `x·log(ax)`, `log(ax)/x`, `1/(x+a)²` | `v` only (rational in the tower) |
+| `1/(x² + a²)`, `1/(x² + a)`, `1/(x² − a²)`, `x/(x² + a)`, `1/(x(x+a))`, `a/(x² + 1)`, `1/(ax + b)`, `(ax+b)/(x² + c)`, `1/(ax² + bx + c)`, `e^(ax)/(1 + e^(ax))`, `e^x/(e^x + a)`, `1/(x·log(ax))` | one root sum, no `v` |
+| `log(x + a)`, `x²·log(ax + b)` | `v` and one root sum |
+
+**Times.**
+- Wall time per process (startup included): min 0.12 s, median 0.13 s, max 0.53 s.
+- Run time inside the process: median 3 ms, max 418 ms (`x^n·e^x`, `x^n·e^(bx)`).
+- **None is near 10 s**, so FQ performance is not user-facing for textbook inputs. The optimization session's
+  priorities need not change for U5. Timeouts are known from corpus-scale inputs (4 and 9 parameters, ADR 0047's
+  corpus), which is what the time limit is for.
+
+**Consequence for the design.** No input reached `ranGen`, `ranAbs` or `ranRel`, so the freeness hypotheses (item 3)
+are a robustness path, not a common one.
+
+**e^(ax)·e^(bx).**
+- Answered through `viaP` with two exp generators: `e^(ax)·e^(bx)/(a + b)`.
+- Its denominator makes `a + b ≠ 0` a proviso, with the special answer `x` at `b = −a` (amendment 1).
+- `a = b` is not exceptional for the formula, which holds there too.
+- Normalizing to `e^((a+b)x)` therefore changes the display, not the claim. U5 normalizes at lowering anyway: one
+  generator gives a shorter answer, and no freeness question can arise.
+
+#### Design
+
+**D1. Lowering** (`Tool/Param.lean`, after `Tool/Trig.lean`'s `lowerK`).
+- The input's parameters, in order of first appearance, become `c₀, …, c_k` in `FQ k` (`FQ k` has k + 1 parameters),
+  via `.cst (FQ.fvar k i)`.
+- A symbolic power `u^b` lowers to `exp(b·log u)`, with U1's positivity obligation `u > 0`.
+- **Normalization before the run:**
+  - `exp(u)·exp(v)` becomes `exp(u + v)`;
+  - `exp(u)^k` becomes `exp(k·u)`;
+  - `(u^b)·(u^c)` becomes `u^(b+c)`.
+  - Each is an identity of functions wherever both sides are defined; positivity obligations are kept.
+- Trig input with parameters stays refused (the trig route works over ℚ(i), not `FQ k`), with today's sentence.
+
+**D2. The run, under a time limit.**
+- The tool runs `runE (towerBuilderFQ k) repCanon true` in a **child process of itself**
+  (`certirisch --internal-param`, the input on stdin, the answer back as JSON).
+- The parent kills it after the limit: default 10 s, `--time-limit S` to change it.
+- On a time limit, the verdict is `notAnswered`, with the plain sentence "Not answered (time limit: 10 s). Symbolic
+  constants make some integrals slow; try `--time-limit 60`, or give the constants values." The exit code is
+  §19's for not answered.
+- A pure Lean computation can't be interrupted, so the child process is the robust choice. It costs about 50 ms of
+  startup, measured on the probe.
+
+**D3. Printing over ℚ(params)** (`Tool/ParamPrint.lean`).
+- An `FQ k` element (`repCanon`: n/d over `SP`) prints with the parameters' names, in conventional order: `1/a`,
+  `(a + b)`, `1/(n + 1)`.
+- Tower elements print through a `toExprK` (U1's `toExpr` over `FQ k`).
+- The exact form (JSON, `--details`) uses the parser's syntax, so the round-trip check (§24.3, the stage after U5)
+  covers it.
+
+**D4. Root sums** (`R ∈ FQ k[z]`), per factor:
+- **Degree 1:** roots found by `rootsFQ`. Each root `α` gives `α·log|S(α)|`.
+- **Degree 2:** with `Δ = b²/4 − c ∈ FQ k`, the candidates `√Δ` and `√−Δ` are found by `rootsFQ` on `w² − Δ` and
+  `w² + Δ`. Its candidates are checked, so a wrong one is refused.
+  - `Δ = β²`: two real roots `p ± β`, printed as a log pair (as `RootSums.expand` does over ℚ).
+  - `−Δ = β²`: roots `p ± iβ` in `FQ k(i)`. With `S(p + iβ) = P + iQ` and `Q` a nonzero constant in x (as over ℚ),
+    the pair is `p·log(P² + Q²) + 2β·sign(Q)·arctan(P/|Q|)`. **The sign of `β` or `Q` is a parameter's sign, so
+    arctan's oddness is used instead: `2β·arctan(P/Q)`, with no absolute value.** Example: ∫1/(x² + a²) =
+    `(1/a)·arctan(x/a)`. This is continuous in x wherever `Q ≠ 0`, which holds for generic parameters.
+  - **Neither is a square** (1/(x² + a)): the sum-over-roots form `Σ_{α² = −1/(4a)} α·log(x + 2aα)`, with the note:
+    "The explicit form depends on the sign of a: an arctangent when a > 0, logarithms when a < 0. This version
+    writes it as a sum over the roots." (U5b: the sign split.)
+- **Degree 3 and more:** sum-over-roots form, as over ℚ today.
+
+**D5. Provisos and special values** (amendment 1, §8; §8.1).
+- **The exceptional set:**
+  - the factors of every denominator in the certificate (`v`, the log coefficients and arguments, root-sum
+    coefficients after D4) and in the tower's steps;
+  - the values where a log argument vanishes identically;
+  - the integrand's own undefined values.
+- **One parameter:** its rational roots, by `rootsFQ` on ℚ[c]. **Several parameters:** each factor printed as a
+  condition (`a + b ≠ 0`).
+- **Special answers:** at each rational exceptional value, the input is substituted and run again.
+  - The substitution `cᵢ := q` is done on the input's text, then parsed and lowered again; no `FQ` specialization is
+    needed.
+  - With no parameter left, the run is U1's `integrateExpr`; otherwise it is `runE` on k − 1 parameters.
+  - Nesting stops at depth 2.
+- **`notElementary`:** "for generic values of n; special values may differ", then §8.1's tried values (−3…5, ±1/2),
+  each a separate run under the same time limit.
+
+**D6. What is claimed** (status line; Theorems pins).
+- The reading is `integrateE_sound` (C-S9 `ExpSound`): for every κ : ℚ(c) → ℂ, which makes the parameter values
+  algebraically independent over ℚ.
+- In words, "Proved in Lean for generic values of a" (`--details`: the theorem and the reading).
+- The provisos say what holds at excluded and special values:
+  - the specialization of the generic answer is "by specializing the generic answer; not yet a Lean theorem"
+    (amendment 1, ADR 0061, AC-3);
+  - the special answers carry their own theorems.
+- **Hypotheses of the rarer shapes**, in plain words with an example:
+  - `ranGen`: "assuming no unexpected algebraic relation between the constants it introduces (such as log 2 or e^a)
+    and a; true except for special values of a".
+  - `ranRel`: "assuming the roots it introduces (such as √2) are independent of the other constants".
+  - `ranAbs`: no hypothesis beyond the constants' usual values.
+  - A refusal (`notFree`, `outOfScope`, `rootOverLog`, `undefined`) uses its meaning's plain sentence, as U1's
+    refusals do.
+
+**D7. Numerical checks.**
+- Every printed parametric answer is checked like U3c's self-check, at two sample values of each parameter: the
+  benchmark's (a = 7/5, b = 3/2, c = 5/2, n = 5/3) and a second, negative one (a = −3/4, b = −2/3, c = −5/3,
+  n = −1/3).
+- Each parameter is skipped where its conditions fail, as when n = −1/3 makes `x^n` need x > 0.
+- An answer that fails either check is not shown ("not shown" wording).
+- For the sum-over-roots form, the check evaluates the sum numerically over the roots, including at a < 0, so the
+  note's claim is tested.
+
+#### Pins and controls (Test/Adr70U5.lean; benchmark; corpus)
+
+**Pins (display, provisos, special values):**
+
+| input | display | provisos and special values |
+|---|---|---|
+| `x^n` | `x^(n+1)/(n+1)` | "valid for n ≠ −1"; "at n = −1: log(x)" |
+| `e^(a*x)` | `e^(a·x)/a` | "a ≠ 0"; "at a = 0: x" |
+| `1/(x^2+a^2)` | `(1/a)·arctan(x/a)` | "a ≠ 0"; "at a = 0: −1/x" |
+| `1/(x^2-a^2)` | `(1/(2a))·log|(x − a)/(x + a)|` | "a ≠ 0" |
+| `1/(x^2+a)` | the sum-over-roots form | the sign note; "at a = 0: −1/x" |
+| `e^(a*x)*e^(b*x)` | `e^((a + b)·x)/(a + b)` | "a + b ≠ 0"; "at b = −a: x" (normalized) |
+| `1/(a*x+b)` | `(1/a)·log|a·x + b|` | "a ≠ 0" |
+| `x^n*e^x` | not elementary for generic n | special cases n = 0…5 listed (n = 1: `(x − 1)·eˣ`) |
+
+**Negative controls:**
+- **A forged exceptional value** (added by hand) gives a special answer equal to the generic one specialized there,
+  numerically, so a padded proviso list is caught.
+- **The integrand's own undefined value** is reported ("the integrand is undefined at a = 0"), not re-run:
+  `1/(a*x)` and `log(a*x)` at a = 0.
+- **A value outside the exceptional set** is not re-run.
+- **Wrong displays are caught:**
+  - `(1/a)·arctan(x·a)` for `1/(x² + a²)`;
+  - an arctan form for `1/(x² + a)`, which fails at the negative sample (this tests the note's honesty);
+  - a sign slip in `e^((a − b)·x)`.
+- **Time limit:**
+  - an input made slow on purpose (9 parameters, from ADR 0047's corpus timeouts) gives "not answered (time limit)"
+    within limit + 1 s;
+  - an honest input under the limit is answered;
+  - the child's death (killed by the cap) gives the internal-error wording, not a crash.
+- **Normalization:**
+  - `e^(a*x)*e^(b*x)` and `e^((a+b)*x)` give the same answer;
+  - `x^n*x^m` lowers to one power;
+  - a control where merging would be wrong is not merged: `sqrt(x)^2` keeps its obligation.
+- **Conservativity** (checklist 11): every input without parameters takes U1's path unchanged. The whole CLI corpus
+  must show no verdict change.
+
+**Benchmark:**
+- U5 should move the parametric row: 18 refused → about 17 answered and 1 not elementary.
+- The sign-dependent entries (T-p08 `1/(x² + a)`, T-p14 `(ax+b)/(x² + c)`) gain a negative sample, as the lead asked.
+
+#### Estimate (revised after the probe)
+
+| Piece | Lean lines |
+|---|---|
+| D1 lowering and normalization | 100–160 |
+| D2 child process and time limit | 60–100 |
+| D3 printing over `FQ k` | 120–200 |
+| D4 root sums (degree 1, degree 2 with arctan; compact with the sign note) | 250–400 |
+| D5 provisos and special values (with §8.1) | 400–650 |
+| D6 statuses, readings, plain hypotheses | 60–100 |
+| D7 numerical checks at two samples | 60–100 |
+| Tests and controls | 250–400 |
+| **Total** | **1,300–2,110** |
+
+That is unchanged from the estimate sent earlier. The probe removes the performance risk but not any of the pieces.
+
+**Order of build:**
+1. D1 + D2 + D3 with `v`-only answers (`x^n`, `e^(ax)`, logs): the first visible gain;
+2. D4;
+3. D5;
+4. D6 and D7 throughout.
+
+Each is a separate commit, with one gate at the end, or two if D5 runs long.
+
+#### Sign-off (the lead, 2026-12-17)
+
+- **Decisions 1, 2, 4 and 6:** signed off as written.
+- **Decision 3, restricted:**
+  - Use `2β·arctan(P/Q)` only when `Q` is constant in x (the quadratic-factor case, argument `(x − α)/β`), so the
+    printed form has no jumps.
+  - Otherwise, the sum-over-roots form with the note.
+  - New control: an arctan form whose denominator depends on x must not be printed.
+- **Decision 5, reworded:**
+  - **Integral answers:** if the library proves that the answer specializes to every parameter value where its
+    denominators are nonzero (or that is cheap to add), print "Proved in Lean for every value of a except a = 0",
+    then the special answers. If not, report what it would take.
+  - **Not-elementary answers:** "Proved in Lean for a treated as a symbol; particular values can differ", then §8.1's
+    small values.
+- **Order:** report the specialization finding before building piece 3 (provisos). Pieces 1 and 2 can start after
+  U4c's gate.
+
+#### The specialization finding (2026-12-17)
+
+**Not proved today, and not cheap.**
+- Every parametric reading quantifies over ring homomorphisms `κ : FQ k →+* ℂ`: `integrateE_sound` (`ExpSound`) and
+  AC-3's `runE_notElementary_germ` and `runE_integral_germ` with `RealK κ` (`Risch/TB/Interface.lean`: real values).
+- A ring homomorphism out of the field `ℚ(c₀, …, c_k)` is injective. So `κ` can send `a` to π or e (any tuple
+  algebraically independent over ℚ) but never to `2` or `√2`, where `a − 2` would have to map to `0`.
+- The theorems are therefore **exactly "for a treated as a symbol"** (every algebraically independent value), not
+  "every value except the denominators' zeros".
+- ADR 0061 (reserved: the generic-to-special transfer) covers a different gap, `ranGen`'s ledger symbols, not
+  parameter values.
+
+**What "every value of a except a = 0" would take** (a stage in the analytic session's track):
+1. **AC-3c's `runE` corollary** (ADR 0068 §13.3, decision 2; deferred, +400–800): `runE`'s `integral` answers read
+   as real antiderivatives on intervals, at real `κ`.
+2. **A density transfer**, about 700–1,400 lines. For fixed x, both sides (the printed form's derivative and the
+   integrand) are continuous in the parameters on the open set where the denominators and the formula's conditions
+   hold, and they agree at algebraically independent real parameter values. Those are dense: their complement is a
+   countable union of zero sets of nonzero polynomials (Baire, or a measure-zero argument; Mathlib's countability of
+   algebraic numbers covers one parameter, name to be checked, rule 1). So they agree everywhere on that set.
+   - It needs joint continuity of `realFormK` in the parameters off the exceptional set, including the log branches
+     and `|…|`.
+   - The derivative identity passes to the limit through the explicit derivative formula, not through `HasDerivAt`
+     limits.
+3. **The tool's side** (150–300): the exceptional set it prints (the denominators' zeros) must imply step 2's
+   hypotheses (definedness and continuity), as a stated lemma.
+
+**Total:** about 1,250–2,500 lines, mostly analytic.
+
+**A cheaper partial alternative** (600–1,000): an algebraic specialization theorem for **rational** values only
+(evaluate the certificate where every coefficient's denominator is nonzero, and show that the evaluated certificate
+passes the ℚ checker). It would cover "a = 2", but not "a = √2". So it can't justify "every value except a = 0"
+either.
+
+**Proposed wording until then** (decision 5 for `integral` answers):
+- "Proved in Lean for a treated as a symbol; checked numerically at sample values of a (including a negative one).
+  Excluded: a = 0." Then the special answers, each with its own theorem.
+- That is, the `notElementary` wording's first half, applied to `integral` answers, plus the numerical check of D7.
+
+**Piece 3 waits for the lead's choice:** this wording, or one of the two routes above first.
+
+#### Decision 5 for `integral` answers (the lead, 2026-12-17)
+
+Ship the proposed wording now: "Proved in Lean for a treated as a symbol; checked numerically at sample values of a
+(including a negative one). Excluded: a = 0." Then the special answers. Piece 3 is built with it.
+
+#### Assessment: specializing through the localized ring `ℚ[a, 1/D]` (the lead's question, 2026-12-17; no build)
+
+**The idea.**
+- Let `R = ℚ[c][1/D] ⊂ FQ k`, with `D` the product of every denominator the answer's data divides by.
+- A ring homomorphism `ψ_{a₀} : R → ℂ` exists for **every** `a₀` with `D(a₀) ≠ 0`, rational or not, so the formal
+  identity specializes without continuity arguments.
+
+**It doesn't need `integrateE_sound` restated.** The specialization is a theorem about any certificate the checker
+accepts (`checkTowerIntegralK T f c = true`) whose data lie in `R`. That covers the tower's step data, `v`, the log
+coefficients and arguments, the root sums' `R(z)` and `S`, and the integrand's constants. The run and its κ-readings
+are not involved. With rule 9c, the certificate is a witness, the tool computes `D` from it, and the theorem holds for
+any `D` with the data in `R`.
+
+**What `D` must contain** (wider than the printed denominators):
+- the coefficient denominators;
+- a unit coefficient (for example the leading one) of every log argument `uᵢ` and of every tower-level denominator,
+  so that `Du/u` stays defined after specializing;
+- the discriminant of each root-sum polynomial, so that its roots don't collide;
+- the integrand's own denominators.
+
+For `1/(x² + a²)` this is still `a ≠ 0`. In general the printed "Excluded" list is `D`'s zeros, and it can be longer
+than a textbook's.
+
+**What it gives, in two layers:**
+1. **The formal identity at each `a₀`** (`D(a₀) ≠ 0`). The certificate's identity `f = Dv + Σ cᵢ·Duᵢ/uᵢ + …`, cleared
+   of denominators to a polynomial identity over `R[x][t₁, …]`, maps to `ℂ[x][t₁, …]`. Polynomial rings need no
+   transcendence for a ring homomorphism, and the derivation commutes because the tower's rules (`t′ = b′t`,
+   `t′ = u′/u`) have their data in `R`.
+   - Cost: `R` as a subring of `FQ k` (membership decided by dividing by `D^m` on canonical representatives; a
+     definition, needs sign-off), `ψ_{a₀}`, and mapping the cleared identity through the nested `LvlK` levels.
+   - About **800–1,500**, mostly the clearing through the levels.
+2. **The real-interval meaning.** Realize the specialized polynomial tower as functions (`t ↦ e^{a₀x}`, `log`), which
+   needs only a polynomial ring homomorphism, so no transcendence is needed even where a generator degenerates (for
+   example `e^{0·x} = 1`). Then divide by the realized cleared denominator where it is nonzero. That gives "G is an
+   antiderivative of f at every x where that denominator is nonzero and the logs are defined", with A6c's `log|…|`
+   real form, and the root sums' real forms at `a₀` (the discriminant is in `D`).
+   - Cost: A6's realization machinery generalized from ℚ to ℂ coefficients, and the real forms at `a₀`.
+   - About **700–1,400**.
+
+**Total ≈ 1,500–2,900**, against the density route's 1,250–2,500.
+
+**Compared with the density route:**
+- **Covers:** every `a₀` with `D(a₀) ≠ 0`, complex included. Density covers real `a₀` only.
+- **Simpler in kind:** algebra and polynomial realization; no Baire or measure-zero argument, and no joint continuity of
+  `realFormK` in the parameters (the density route's riskiest step: log branches and `|…|` across parameter values).
+- **Doesn't depend on AC-3c's deferred `runE` corollary**, so the analytic session's order is not changed.
+- **A side benefit:** a `ranGen` answer's ledger symbols (`σ = log 2`) can be specialized too (`σ ↦ log 2` through
+  `R[σ]`, a polynomial ring), which narrows ADR 0061's gap for those answers.
+- **Costs:** a new definition (`R`, membership by `D`) for sign-off, and an exceptional set wider than the printed
+  denominators (the tool prints `D`'s zeros).
+
+**What neither route gives:**
+- `notElementary` at particular values (it doesn't specialize: `x^n·e^x` is elementary at n ∈ ℕ);
+- coverage at `D`'s zeros, which the special answers handle for rational zeros and leave uncovered otherwise
+  (`a² = 2`).
+
+**Recommendation:** the localization route, when "for every value" is wanted. It is the same order of size, avoids
+the continuity layer, and doesn't wait for AC-3c. A natural owner is the analytic session (layer 2 reuses A6) or a
+small ADR of its own. U5 ships with the symbol wording either way.
+
+#### Planned follow-up: "every value" by localization (the lead, 2026-12-17)
+
+**The localization route is adopted as the plan for "every value".** It is not part of U5, which ships with the
+symbol wording.
+- **Owner:** the analytic session, or a small ADR of its own.
+- **Estimate:** 1,500–2,900 lines. That is the formal identity at each `a₀` (800–1,500, with one new definition for
+  sign-off: the subring `ℚ[c][1/D]` and its membership test) and the real-interval meaning (700–1,400).
+
+| | Localization (adopted) | Density |
+|---|---|---|
+| values covered | every `a₀` with `D(a₀) ≠ 0`, complex included | real `a₀` only |
+| arguments | algebra and polynomial realization | Baire or measure-zero argument; joint continuity of `realFormK` in the parameters |
+| depends on AC-3c's `runE` corollary | no | yes |
+| exceptional set | `D`'s zeros (wider than the printed denominators) | the printed denominators |
+| size | 1,500–2,900 | 1,250–2,500 |
+| side benefit | ledger symbols (`σ = log 2`) specialize too (part of ADR 0061's gap) | — |
+
+**The tool's exclusion line when it lands.** It separates technical exclusions from real failures and never implies
+the answer is wrong at an excluded value. Example: "Proved for every a except a = 0; values where a² = 2 are not
+covered by the proof". `a = 0` is a real failure, where the answer's denominator vanishes, and has its special answer.
+`a² = 2` is a zero of `D` only: the formula may well hold there.
+
 ## 9. Amendment 2: the design principle (the lead, 2026-12-15)
 
 **Principle, recorded and applied throughout.** The **default output is for someone who has never thought about these
@@ -2115,13 +2463,34 @@ The page (§26.1) is planned only after the spike, on the chosen route.
   LaTeX printer (UL), and runs alongside UA.
 - **Launch does not depend on UW.** If the spike shows the browser route isn't workable, the page follows after
   launch, as first planned.
-- **The spike (§26.2) runs now,** in parallel, by a separate session, so it doesn't slow the main path. Its brief:
+- **The spike (§26.2) runs now,** in parallel, by a separate session, so it doesn't slow the main path (outcome: §26.4). Its brief:
   `~/scratch/adr70/uw-spike/BRIEF.md` (toolchain check first; then size, memory and time on the 100-entry benchmark
   in Node.js and headless Chromium; recursion depth). Its report comes back to the lead; this section records the
   outcome.
 
 **Stage order** (replacing the order recorded in §27.3 and §25):
 U4c → UR → U5 → the round-trip check → U6 → UL + UN → **UA and UW** → U7–U9 → UP. Launch needs UA and U7–U9, not UW.
+
+### 26.4 The spike's outcome: Lasm, a Web Worker, a separate Lake project (the lead, 2026-12-17)
+
+The spike's report is `notes/research/adr70/uw-spike-report.md` (branch `uw-spike`, spike only, not merged). Its
+recommendation is adopted:
+- **Route: Lasm** (`--target browser`). It builds this toolchain and the dependencies unchanged, and every answer on the
+  benchmark and the tutorial equals the native one. The Emscripten route is dropped (upstream Lean patches, an 84 MB
+  unpruned build).
+- **The tool runs in a Web Worker**, so the page stays responsive, and §26.1's time limit is terminating the worker.
+  Running Lasm's loader inside a worker was not tried in the spike: it is UW's first check.
+- **The page is a separate small Lake project** that requires CertiRisch by path and Lasm (for its JS ↔ Lean ports).
+  `main`'s `lakefile.toml` is not changed.
+- **A permanent native-vs-wasm parity test:** over the textbook benchmark (100 entries) and the tutorial's examples,
+  every answer's whole JSON equals the native build's, with the spike's negative controls (a changed antiderivative, a
+  flipped verdict, a dropped note, a removed answer, each flagged), in Node.js and in headless Chrome. It runs **for
+  every release, before UW merges, and on every Lasm or toolchain bump**. Why: Lasm keeps 40 of 17,037 module
+  initializers and skips the rest; a future change could come to depend on one it skips, and that would show only in
+  the browser. Making it a CI check comes to the lead for sign-off with UW (it is trust-base work).
+- **T-l05** (the spike's one real slowdown, `Risch.Interval.taylor`'s Taylor sums growing to ~15,000 bits) is fixed by
+  rounding outward as it sums; queued with the optimization session (a definition signed off in ADR 0026, so its own
+  sign-off).
 
 ## 27. Architecture principle: one structured result, front ends only render (the lead, 2026-12-17)
 
@@ -2378,3 +2747,70 @@ benchmark and the CLI corpus, in the default, `--details` and `--ascii` modes, o
 except on 17 trig inputs under `--details`, where the only change is the space the label fix inserts
 (`(trig)the` → `(trig) the`; identical once whitespace is removed). Negative control: a wrapper that adds a line to
 the new binary's output differs on every input tried.
+
+### 8.3 U5 build log
+
+**Piece 1 (2026-12-17): D1 lowering and normalization, D3 printing, with `v`-and-log answers; D5's excluded values
+and special answers, D6's readings and D7's checks in their first form.**
+- `Tool/Param.lean`: the lowering into `ExprK (FQ k)` (parameters by first appearance; `u^b` as `exp(b·log u)` with
+  the obligation; trig with parameters keeps its sentence); the normalization; `FQ k` as text; tower elements to U1's
+  `Expr` with **markers** for the parametric coefficients, printed by U1's printer and replaced afterwards (a
+  coefficient `1/D` prints as a division by `D`: `exp(a·x)/a`).
+- `Tool/Run.lean`, `paramOutcome`: `runE (towerBuilderFQ k) repCanon true` on the normalized input; `viaP` and
+  `ranAbs` print. Root sums (D4) and the shapes with new constants (`ranGen`, `ranRel`, the witness forms) say "has an
+  elementary antiderivative … this version cannot print it yet" for now.
+  - Status line, decision 5: "Proved in Lean for a treated as a symbol; checked numerically at sample values of a
+    (including a negative one). Excluded: a = 0." Readings `rParamInt`/`rParamNE` (`integrateE_sound`; `runE` is
+    `integrateE` with the `dyn` run parameters).
+  - D5: the excluded values are the zeros of every parametric coefficient's denominator (one parameter: rational
+    roots, a factor without one as an equation; several: each denominator `= 0`). Each rational one is re-run on the
+    substituted input (depth ≤ 2): "At a = 0: x".
+  - D7: the printed formula against the integrand, with the parameters replaced by the benchmark's values and by the
+    negative set (`DispCheck.check`); a failure hides the formula.
+  - `notElementary`: decision 5's line, then §8.1's tried values (−3…5, ±1/2) where the answer is elementary.
+- **Rule 14** (expected answers changed; no `integral`↔`notElementary` flip): `x^n` and `a*x^2` were refused
+  (symbolic constants not supported) and are `integral` now (`Test/Adr70U1.lean`, `Test/Adr70Variable.lean`); the
+  refusal pins use `a*sin(x)` (trig with a parameter, still refused) instead.
+- First outputs: `x^n` → `x/(n + 1)·x^n` (to be written `x^(n+1)/(n+1)`), excluded `n = -1`, "At n = -1: log|x|";
+  `exp(a*x)` → `exp(a·x)/a`, "At a = 0: x"; `exp(a*x)*exp(b*x)` → `exp((a + b)·x)/(a + b)`, excluded `a + b = 0`;
+  `x^n*exp(x)` → not elementary, with n = 0…5 listed.
+
+**Piece 2 (2026-12-18): D4 root sums, display, D5's undefined values, tests, benchmark samples.**
+- **D4, step 1:** a root sum whose `R` splits over `FQ k` (`rootsFQ`, each root verified) is the logs `α·log|S(α)|`:
+  `1/(a*x+b)` → `log|x + b/a|/a` ("At a = 0: x/b"), `1/(x^2-a^2)`, `1/(x*(x+a))`.
+- **D4, step 2 (decision 3, restricted):** a quadratic factor with roots `p ± iβ`, `β ∈ FQ k`, and `S(p + iβ) = P + iQ`
+  with `Q` constant in x (its tower derivative is 0): `p·log(P² + Q²) + 2β·arctan(P/Q)`. `1/(x^2+a^2)` →
+  `arctan(x/a)/a` ("At a = 0: −1/x"); `1/(x^2+2ax+a^2+1)` → `arctan(x + a)` (arctan's oddness moves a leading minus to
+  the coefficient). Otherwise no arctangent form is printed (the lead's control).
+- **D4, step 3 (decision 2):** the others are written `Σ_{R(α) = 0} α·log(S(α))`, with the sign note for a quadratic
+  ("The explicit form depends on the sign of a: logarithms when a < 0, an arctangent when a > 0. This version writes
+  it as a sum over the roots."; `a·b` when the discriminant is `q·(ab)^{±1}`) and a general note from degree 3. D7 for
+  these: the explicit part's central difference plus `Σ α·Log(S(α, x+h)/S(α, x−h))/(2h)` over `R`'s numerical roots
+  (Durand–Kerner) at the sample, against the integrand; no branch choice is involved. It passes at both samples,
+  including the negative one, where the roots are real for `1/(x^2+a)`.
+- **Display:** `x·x^m` is merged to `x^(m+1)` (the marker table keeps each value, so `m + 1` is exact): `x^n` →
+  `x^(n + 1)/(n + 1)` (the pin). A coefficient `1/D` prints as a division.
+- **D5:** a one-monomial denominator in several parameters (`4ab`) gives each parameter `= 0`, re-run; integer content is
+  divided out; the integrand's own undefined values (constant factors of an inverse's or a log's argument) are
+  reported ("At a = 0 the integrand is undefined."), not re-run (the lead's control: `1/(a*x)`, `log(a*x)`).
+- **Tests:** `Test/Adr70U5.lean`, §8.2's pins and controls (all pass).
+- **Benchmark:** T-p08 and T-p14 gain the negative sample (`params2`), where the textbook's form and the tool's are
+  checked too.
+- **Deferred, recorded:** D6's plain-word hypotheses for the shapes with new constants (`ranGen`, `ranRel`, the witness
+  forms) — they say "has an elementary antiderivative … this version cannot print it yet" (every probe input was
+  `viaP`); the textbook shape `(1/a)·log|a·x + b|` for `log|x + b/a|/a` (they differ by a constant; both pass the
+  check).
+
+**Correctness runs (2026-12-18; `--time-limit 300`, times logged separately, not under the lock: the lead).**
+- **Textbook benchmark (100):** the parametric row moved from 18 refused to **17 proved and 1 not elementary**, as §8.2
+  predicted. All rows: 83 `integral` (81 re-verified by the benchmark, 2 sums over the roots checked by the tool), 1
+  `notElementary`, 16 not answered (the radical and mixed classes, unchanged). The negative samples: T-p08's textbook
+  form still matches as a complex function at `a = −3/4`; T-p14's does not; the tool's sums over the roots pass its
+  own check at both samples.
+- **CLI corpus (320):** 170 `integral`, 50 `notElementary`, 100 not answered; 163 re-verified, 7 skipped; 0 failures, 0
+  lints. Against UR part 2 one verdict changed, as intended: R-exp-1063, `-x**E + exp(x)` (`E` a symbolic constant),
+  was refused and is now `exp(x) − x^(E + 1)/(E + 1)`, excluded `E = -1` ("At E = -1: exp(x) − log|x|"), re-verified.
+  No `integral`↔`notElementary` flip; every input without parameters keeps its verdict (conservativity).
+- **Times** (1,160 calls): median 0.07 s; G-Exc13 reaches 300 s (known debt `2026-12-17-rootsumok-gexc13`); B-Exc2.2
+  53–56 s (`2026-12-17-integratec-bexc22`).
+- **For later (the lead, not blocking):** `∫1/(ax+b) dx` in the textbook shape `(1/a)·log|a·x + b|`.
