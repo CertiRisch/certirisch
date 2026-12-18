@@ -128,7 +128,7 @@ PERTURB = [
      'gGerm hY = (letI := branchDiff z₀ hY; ((germReal z₀ inp Y hY).y : M z₀)) := rfl', 'a different body'),
     ('germ_holds without the realization hypothesis', 'germ_holds',
      ['    (h : ∀ (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]\n      [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L), r.Holds R) :\n', ' r h\n'],
-     ['', ' r\n'], 'a false statement (notElementary read on inpI)'),
+     ['    :\n', ' r\n'], 'a false statement (notElementary read on inpI)'),
     ('integrateM1_mu with μ = 1', 'integrateM1_mu',
      ': a.μ = pX :=', ': a.μ = 1 :=', 'a false statement (inpI\'s answer is an integral, μ = z)'),
     ('germ_M3 claiming notElementary on every input', 'germ_M3',

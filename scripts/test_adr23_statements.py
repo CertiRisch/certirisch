@@ -64,7 +64,7 @@ PERTURB = [
      "a stronger statement than signed off"),
     ("V2 without deg u > g",
      "    (hdeg : genus inp.P < D.u.natDegree) :\n",
-     "",
+     "    :\n",
      "a stronger statement than signed off"),
     ("V2 with hD implicit",
      " (hD : D.Valid (polyQF d inp.P))",

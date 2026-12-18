@@ -148,7 +148,7 @@ PERTURB = [
      "a different, false statement"),
     ("D-S3d without p-integrality",
      "    (hx : pInt p xA = true) :\n    redDiv (p := p) C f (Finsupp.single A 1) =",
-     "    redDiv (p := p) C f (Finsupp.single A 1) =",
+     "    :\n    redDiv (p := p) C f (Finsupp.single A 1) =",
      "a stronger, false statement (a non-integral x_A reduces to ∞)"),
     ("D-S3e with D and E swapped",
      "((redDiv (p := p) C f D Pb - redDiv (p := p) C f E Pb : ℤ) : WithTop ℤ)",
