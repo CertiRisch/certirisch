@@ -76,18 +76,24 @@ def disp (s : String) : Option String := (r s).display
 #guard ["tan(x)", "sec(x)^2", "1/(1+sin(x))", "cot(x)", "csc(x)^2"].all fun s =>
   (r s).verdict == "integral" && !(r s).checked && (r s).notes.contains Explain.existsChecked &&
     !((r s).toText.contains "Proved in Lean")
--- whole line: the proved tan form under --details and in JSON, and the "rewrites it algebraically" proof line
+-- whole line: the proved tan form under --details and in JSON, and the "rewrites it algebraically" proof line.
+-- UR (ADR 0070 §27.6, rule 14): this was `sin(x)/(1+cos(x))`, which is undefined at x = (2k+1)π, so it is no longer
+-- a whole-line answer; `sin(x)/(2+cos(x))`, defined everywhere, carries these checks now.
+#guard disp "sin(x)/(2+cos(x))" == some "−log(2 + cos(x))"
+#guard (r "sin(x)/(2+cos(x))").provedForm == some "log(tan(x/2)^2 + 1) - log(tan(x/2)^2 + 3)"
+#guard (r "sin(x)/(2+cos(x))").notes.contains Explain.provedCompact
+#guard !((r "sin(x)/(2+cos(x))").notes.contains Explain.provedShort)
+#guard ((r "sin(x)/(2+cos(x))").toJson.getObjValD "antiderivative").getObjValD "checked_form" ==
+  Lean.Json.str "log(tan(x/2)^2 + 1) - log(tan(x/2)^2 + 3)"
+#guard ((r "sin(x)/(2+cos(x))").toDetails).contains "proved form"
+-- UR, rule 14: `sin(x)/(1+cos(x))` and `1/(1+cos(x))` are interval answers now (displays unchanged): existence
+-- proved on each interval, the formula checked numerically; no proved form, no "Proved in Lean"
 #guard disp "sin(x)/(1+cos(x))" == some "−log(1 + cos(x))"
-#guard (r "sin(x)/(1+cos(x))").provedForm == some "log(tan(x/2)^2 + 1)"
-#guard (r "sin(x)/(1+cos(x))").notes.contains Explain.provedCompact
-#guard !((r "sin(x)/(1+cos(x))").notes.contains Explain.provedShort)
-#guard ((r "sin(x)/(1+cos(x))").toJson.getObjValD "antiderivative").getObjValD "checked_form" ==
-  Lean.Json.str "log(tan(x/2)^2 + 1)"
-#guard ((r "sin(x)/(1+cos(x))").toDetails).contains "proved form"
 #guard disp "cos(x)/(2+sin(x))" == some "log(2 + sin(x))"
--- not rewritten when the sin/cos form is longer: tan(x/2) stays, proved as printed
 #guard disp "1/(1+cos(x))" == some "tan(x/2)"
-#guard (r "1/(1+cos(x))").provedForm == none && (r "1/(1+cos(x))").notes.contains Explain.provedShort
+#guard ["sin(x)/(1+cos(x))", "1/(1+cos(x))"].all fun s =>
+  (r s).provedForm == none && !(r s).checked && (r s).notes.contains Explain.existsChecked &&
+    !((r s).toText.contains "Proved in Lean")
 -- not rewritten with a ⌊…⌋ term or arctan (root sums): unchanged from U4
 #guard disp "1/(2+cos(x))" ==
   some "(2/sqrt(3))*arctan(tan(x/2)/sqrt(3)) + (2π/sqrt(3))·⌊(x + π)/(2π)⌋"
