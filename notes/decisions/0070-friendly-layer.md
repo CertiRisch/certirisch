@@ -1707,6 +1707,73 @@ with stop-and-report. **To settle before building:** the producers can't run in 
 dependencies, size and a Lean port's estimate are reported (§14.6) for the lead's choice between Python now with a port
 later, and a port now.
 
+
+### 14.6 The producers and the browser: dependencies, size, a Lean port (2026-12-18; for the lead's choice)
+
+**Why it matters.** UW's browser build (§26.4: Lasm, a Web Worker) runs Lean only: no Python, no subprocess. With
+the Python producers, the radical routes work in the terminal and the notebook but not on the web page (recorded in
+§26.5).
+
+**(1) Dependencies: SymPy and mpmath, not the standard library.** Every launch producer imports SymPy; four also use
+mpmath for numerical searches (counted by grep):
+- polynomial arithmetic and normal forms: `Poly`, `expand`, `cancel`, `together`, `fraction`, `rem`, `quo`, `gcd`,
+  `gcdex`, `invert`, `diff`, `degree`;
+- factorization: `factor_list`, `factorint`; `resultant`, `roots`;
+- linear systems: `solve`, `Matrix`, `DomainMatrix`;
+- series at infinity (`series`) and the continued fraction of `√P` (the Pell path, `hyp_log_producer.py`);
+- exact values recovered from numbers: `nsimplify`, `radsimp` (`hyp_k_producer`, `hyp_frontend`, `hyp_log_producer`);
+- mpmath: `mpf`, `mpc`, `log`, `exp`, `sqrt`, `power`, `diff` (`g0q_frontend`, `g0q_sub_frontend`, `g0k_frontend`,
+  `sq_frontend`: numerical cross-checks and searches, e.g. a rational point on a conic).
+
+**(2) Size** (lines; non-blank, non-comment in parentheses):
+
+| Producer | File | Lines |
+|---|---|---|
+| `g0` | `g0q_frontend.py` | 664 (555) |
+| `sub` | `g0q_sub_frontend.py` | 285 (239) |
+| `hyp` | `hyp_frontend.py` | 327 (257) |
+| `hypB` | `hyp_log_producer.py` | 383 (327) |
+| `hypK` | `hyp_k_producer.py` | 456 (376) |
+| `g0k` | `g0k_frontend.py` | 627 (499) |
+| `sq` | `sq_frontend.py` | 473 (386) |
+| glue | `route_producers.py` | 356 (313) |
+| **Total** | | **3,571 (2,952)** |
+
+**(3) A Lean port** (untrusted producers, their offers checked by the same signed-off checkers, as today). What Lean
+already has, computable: factorization over `ℚ` (`Risch/Fac/Defs.lean`), resultants (`rtResultant`), Bézout and gcds
+(`bezout`, `gcdMonic`), row reduction (`Risch/Fac/RRef.lean`, `Risch/Linear/ConstantSystem.lean`), root finding over
+number fields (`RiobooProduceK`). What it lacks: series of `√P` at infinity and the polynomial continued fraction (the
+Pell path), and exact replacements for the numerical steps (mpmath searches, `nsimplify`, `radsimp`).
+
+| Piece | Lean lines (untrusted) |
+|---|---|
+| `g0` (conic parametrization, rational point search by height) | 500–900 |
+| `sub` | 250–400 |
+| `hyp`, `hypB`, `hypK` (incl. series at infinity and the Pell path, the `d` search) | 1,000–1,700 |
+| `g0k` | 600–900 |
+| `sq` | 450–700 |
+| glue (calling the producers on the route's problems, in Lean) | 150–250 |
+| exact replacements for the numerical steps | 250–450 |
+| parity test, Lean producers against the Python ones on the route corpora | 300–500 |
+| **Total** | **≈ 3,500–5,800** |
+
+(§1.1's per-producer figures, plus the glue, the exact replacements and the parity test.)
+
+**U6, the two ways.**
+- **Python now (U6 as signed off):** ≈ 2,300–4,100. The terminal and the notebook get the radical routes; the web page
+  does not. A port later (§1's recommendation, "(a) for U6, with (b) afterwards producer by producer") replaces the
+  offer readers, the Python emitters and the orchestration (≈ 1,250–2,250 of U6's lines) as each producer is ported.
+- **Port now:** U6 without the Python pieces (no problem emitters, offer readers, emitters or orchestration) is
+  ≈ 1,050–1,850 (printers, status lines, texts, tests), plus the port ≈ 3,500–5,800: **≈ 4,550–7,650**, about 2,250–3,550
+  more than Python now. It also removes the Python dependency from the `pipx` package.
+- **Risk of porting now** (as §1 recorded): the Hyp family's searches take up to 240–300 s in Python, and the numerical
+  steps need exact replacements whose behaviour is unknown until built; parity is unknown until the parity test runs.
+- **A middle way:** port `g0`, `sub` and `sq` now (≈ 1,450–2,250 with glue and their part of the parity test), keep
+  the Hyp family and `g0k` in Python. The textbook benchmark's radical row (T-q01–T-q14: square roots of linear and
+  quadratic polynomials, and two roots) is all `g0`, `sub` and `sq` problems, so the page would answer the textbook
+  radicals; the Hyp family (genus ≥ 1, `y² = P`, `deg P ≥ 3`) and conics over `ℚ(√d)` would stay terminal-only until
+  ported.
+
 ## 15. Amendment 7: inverse trigonometric functions and `abs` as input, stage U11 (the lead, 2026-12-15)
 
 **A later stage, U11** (after the release unless the lead moves it). The parser reads `arctan`, `arcsin` and
@@ -2585,6 +2652,12 @@ recommendation is adopted:
 - **T-l05** (the spike's one real slowdown, `Risch.Interval.taylor`'s Taylor sums growing to ~15,000 bits) is fixed by
   rounding outward as it sums; queued with the optimization session (a definition signed off in ADR 0026, so its own
   sign-off).
+
+### 26.5 The web page and the radical routes (the lead, 2026-12-18)
+
+The browser build runs Lean only. **UW lacks the radical routes (U6's producers are Python) unless they are ported to
+Lean** (§14.6): until then the page refuses radical input with the plain sentence that the terminal and the notebook
+answer it, and the parity test of §26.4 covers what the page does answer.
 
 ## 27. Architecture principle: one structured result, front ends only render (the lead, 2026-12-17)
 
