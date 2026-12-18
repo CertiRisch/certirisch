@@ -1481,6 +1481,9 @@ import Risch.Analytic.HypAlong
 import Risch.Analytic.Tau
 import Risch.Analytic.SqAlong
 import Risch.Analytic.G0KAlong
+import Risch.Sturm.Theorem
+import Risch.Sturm.Computable
+import Risch.Sturm.Isolate
 import Risch.Analytic.G0Pin
 import Risch.Analytic.G0Cross
 import Risch.Analytic.TrigRouted

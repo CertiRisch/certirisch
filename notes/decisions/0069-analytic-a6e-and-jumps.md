@@ -4816,3 +4816,9 @@ except `hr` is discharged.
 
 The estimate was 1,170–1,740.
 
+
+## 32. F3 moved to ADR 0071 (2026-12-17)
+
+F3, the first stage of §30.9's programme (Sturm's theorem and verified real root isolation), was drafted here and
+moved to its own ADR at the lead's decision (2026-12-17: "Give F3 its own ADR number (standalone library piece,
+upstream target)"): `notes/decisions/0071-sturm-root-isolation.md`.
