@@ -9370,3 +9370,21 @@ rule-14 record is `~/scratch/adr65/c6c/c3relax/RECORD.md`).
 - **(b)** Authorize S10 now at 3,000–4,500, by the counting route, building the `𝔽̄_p` version of `DegBC`.
 - **(c)** Amend the design: add gate checks that make the reduced places' degrees sum per K-place, so that S10 needs
   less theory. This changes the signed gate (`redGateC`), which C6c-4's package has just body-pinned.
+
+**Decided (the lead, 2026-12-18): (a).**
+
+> Approved: (a). Close C6c-3 at S1–S9; move S10, S11 and S11c to a new stage C6c-3b, after C6c-4b's series layer,
+> starting with a short design check of route 1 through that layer, then its own estimate and stop rule. Record that
+> S10/S11 are on the soundness path.
+> Gate C6c-3 (S1–S9) together with C6c-4 (its seven statements) in one gate. Send me, in one message: C6c-3's and
+> C6c-4's trust-base packages (pins, perturbations, right-reason results); C6c-4b's draft v1 and the place-check port;
+> and what checklist items 7 and 8 are, with your recommendation.
+
+**Recorded:**
+- **C6c-3** is S1–S9 (S1–S5 and S7 proved, S6 and S8 proved in the draft, S9 proved), with D1–D5.
+- **C6c-3b** is S10 `redSuppC_pullback`, S11 `hred_of_ordTestC` and S11c `ordC_hred`. **S10 and S11 are on the
+  soundness path:** they supply the `hred` that lets the run call `torsion_iff_red_C_K`/`_ext` with the computed `N`,
+  so the run's genus ≥ 1 torsion answers rest on them.
+- **C6c-3b comes after C6c-4b's series layer.** It starts with a short design check of route 1 through `SRp`, then its
+  own estimate and stop rule. `hred_of_ordTestC_of` (S11 from S10) is already proved.
+- **C6c-3 and C6c-4 are gated together.**
