@@ -8532,3 +8532,18 @@ C6c's modules are 5,016 lines, against the 3,250–6,800 estimate (stop rule 8,8
     S1–S3, S6, S6b, S7, S8, S10, S11, the zero-residue S12 case, and S9 under option (a). The genus-0 run is then
     sound and refuses only out of scope; its completeness in `CompleteOn2`'s sense comes with C6c-6.
   - **(ii)** Build the residue calculus now, as its own stage of 1,000+ lines.
+
+**Decided (the lead, 2026-12-17): D-C6c12-9 = (a) and (i).**
+
+> Approved: (a) add hD : absIrrDecide C = .accept … to S9; (i) move S12's remaining cases to the optional genus-0
+> corollary track with C6-9 and C6-RT, recording the residue calculus as known debt 2026-12-17-residue-calculus-C.
+> Close C6c-1+2 with S1–S3, S6, S6b, S7, S8, S9 (with hD), S10, S11 and S12's zero-residue case. Record in §28.16;
+> then the trust-base package and the gate. C6c-6 next.
+
+**Draft v5** (`~/scratch/adr65/c6c/d12/frozen-v5/Draft.lean`, sha256 `8b65a3aebd23…`):
+- S9 `degWK_resDiv_eq_zero` takes `(hD : R2.absIrrDecide C = .accept B mc Bi mci δ)`. It is the proved theorem, renamed
+  from `degWK_resDiv_eq_zero_run`.
+- New: S12a `integral_of_genus0_MC0_resZero`, S12's zero-residue case.
+- S12 itself stays in the draft, marked deferred.
+
+The debt is recorded as `2026-12-17-residue-calculus-C` (commit `a91345c4` on `adr65-c6c12`).
