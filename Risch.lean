@@ -976,6 +976,8 @@ import Risch.GC.C6c3.RedInst
 import Risch.GC.C6c3.Finite
 import Risch.GC.C6c3.FFRed
 import Risch.GC.C6c4.Defs
+import Risch.GC.C6c4.TubeAlg
+import Risch.GC.C6c4.Tube
 import Risch.GC.R2Prod
 import Risch.GC.R2Decide
 import Risch.GC.R2Refuse
