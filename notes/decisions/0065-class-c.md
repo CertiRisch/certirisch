@@ -8305,6 +8305,11 @@ The changes from v2:
 So `completeOn_MC` needs neither C6-RT nor C6-9. Only the strong genus-0 corollary ("always `integral` at genus 0")
 does.
 
+**[Correction, 2026-12-18, §28.17 F1 and §28.19:]** this missed two `notElementary` exits (E4, E6): C4b inconsistent on
+the remainder after the log blocks. Their soundness needs that remainder to be residue-free at every `DPlace` (C6c-6's
+S11, S12), which is part of the residue calculus. So `completeOn_MC` needs that part (on its critical path). C6-RT and
+C6-9 remain off it.
+
 > Approved: C6-9 and C6-RT both optional, off the headline's critical path; known debt 51 updated (C6-9 optional, only
 > the strong genus-0 corollary depends on it); C6-RT recorded as known debt 2026-12-17-curve-residue-thm. One change:
 > don't pin the hypothesised genus-0 corollary at C6c-7. Keep it as an unpinned lemma with CG5C and ResThmC, and pin
@@ -8616,3 +8621,19 @@ analogous files total about 4,000 lines.
 - **(2)** Accept the place-relation form, and drop S4.
 - **(3)** Confirm `DOverC`.
 - **(4)** Accept the re-estimate (3,170–6,330, stop rule 8,230).
+
+### 28.19 C6c-6 draft v1 signed off, with F1 (the lead, 2026-12-18)
+
+> C6c-6 (§28.17): (1) yes: S11 and S12 move onto the headline's critical path; narrow known debt
+> 2026-12-17-residue-calculus-c to what only the strong genus-0 corollary needs, and correct §28.12's claim, recording
+> F1. (2) yes: C6-4 in the place-relation form, drop S4. (3) DOverC confirmed. (4) re-estimate 3,170–6,330 lines, stop
+> rule 8,230, accepted. Draft v1 (Draft.lean 109d51c1…, Probes.lean 8d551403…) signed off on that basis; build C6c-6.
+
+**Recorded.**
+- §28.12 carries an inline correction for F1.
+- **Draft v2** (`~/scratch/adr65/c6c/d6/frozen-v2/`) is v1 without S4 `dplace_listedC`. No other change.
+- Known debt `2026-12-17-residue-calculus-c` is narrowed when C6c-6's build branch picks up main (after C6c-1+2's
+  merge). What leaves it, onto the critical path, is the residues of the log blocks and the readings as value-level
+  residues, which S1, S2, S11 and S12 need. What stays is only what the strong genus-0 corollary needs beyond that: its
+  other cases (S12's remaining branches).
+- **The build branch** is `adr65-c6c6`, from `adr65-c6c12`.
