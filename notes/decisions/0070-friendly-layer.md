@@ -1874,6 +1874,42 @@ in the library: the row reduction, `rootsK`, `QF d`.) **Proposed order:** `g0k` 
 to the `g0` port), then `hyp`, `hypB`, `hypK`, each producer merged with its parity test, the Python producer kept as
 the fallback until its Lean port reaches parity. **Stop rule:** report before going past 3,300.
 
+
+### 14.8 U6 build log: radical input in the tool (2026-12-18)
+
+**Wired.** `integrateExpr`'s routable report (`rootOverLog`, `expPair`) now goes to `routeExpr6` with the Lean producers
+`g0`, `sub`, `sq` (§14.6); the Hyp family, `g0k` (Python, the three passes of §14.5) and G0-F/GC (U6b) give no offer
+yet. `Tool/Run.lean`, `radicalOutcome`; `Tool/Routed.lean`, the printer.
+- **Printing** (§14.5, item 6): the certificate in `t` by U1's machinery (the root sums written out by
+  `RootSums.expand`; a compact one is "not printed yet"), then `t ↦ Σ coordᵢ·yⁱ` with `y` the principal root (for Sq, a
+  component's `y_S` is the product of the principal `√Pᵢ`, not `√R_S`, which differs in sign where a factor is
+  negative). The printed form is shown only if DispCheck (the derivative against the input) and the round trip
+  (§24.3) accept it, at a denser set of points than the shared one (radicals often live on short intervals: `(0, 1)`
+  gave only two of the shared points, and `sqrt(x)/sqrt(1-x)` was withheld until the points were added).
+- **Status** (§14.5, item 5): "An antiderivative is proved in Lean to exist near each point where the integrand is
+  defined (--details for the theorem); this formula is checked numerically." Readings `g0_germ6`, `sub_germ6`,
+  `sq_germ6` (`Risch.Analytic.AC2`), `routeExpr6_notElementary_on` (`Risch.Analytic.AC1`), pinned in
+  `Test/Adr70Theorems.lean` (which also gains U5's `integrateE_sound` readings, missing there until now).
+- **Not yet in U6:** the Hyp family and `g0k` through Python; readable displays (the raw substitution of `t` is correct
+  but long: `sqrt(1-x^2)` prints as a rational function of `(√(1 − x²) − 1)/x` plus an arctangent; the per-route
+  printers of §14.5's estimate); §13.1's refusal; the GI5b text; producers on the trig route.
+
+**Results.**
+- **Textbook benchmark:** the radical row from 14 refused to **14 answered, checked numerically**; all rows: 97
+  `integral`, 1 `notElementary`, 2 not answered (the mixed class); 94 re-verified by the benchmark.
+- **CLI corpus (320):** 216 `integral` (was 170), 52 `notElementary` (was 50), 52 not answered (was 100). Every change
+  is a refusal becoming an answer (46 `integral`, 2 `notElementary`: R-log-225, R-log-524); **no
+  `integral`↔`notElementary` flip**, and every input answered before keeps its verdict (conservativity).
+- **One checker flake, not a tool error:** the corpus run reported R-log-575 (`log(√((x+1)/x) + 1)`) `FAIL: F′ =
+  −1.96·10⁵⁷` at `x ≈ −5.026`; the printed formula's derivative there is `0.6392205878` against `f = 0.6392206288`
+  (direct evaluation, and the checker's own functions), and the checker passes it in isolation, also with the full run's
+  seed (256). Likely mpmath's global precision shared by the checker's threads; to look at in the checker
+  (`scripts/cli_corpus_check.py`, not the trust base).
+- **Rule 14:** `Test/Adr70U1.lean` pinned `sqrt(1-x^2)/x` and `sqrt(x)` as refused; both are answered now. The refusal
+  pins use `1/sqrt(x^3+1)` (refused until the Hyp family's producers are wired; then `notElementary`).
+- **Tests:** `Test/Adr70U6.lean` (the radical row with status and readings, a `sub` answer, a routed `notElementary`,
+  the elliptic refusal, conservativity), and the producers' own tests (`Test/Adr70U6G0.lean`, `…Sub.lean`, `…Sq.lean`).
+
 ## 15. Amendment 7: inverse trigonometric functions and `abs` as input, stage U11 (the lead, 2026-12-15)
 
 **A later stage, U11** (after the release unless the lead moves it). The parser reads `arctan`, `arcsin` and

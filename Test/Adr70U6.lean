@@ -1,0 +1,47 @@
+import Tool.Run
+
+/-!
+# ADR 0070 U6 (§14.5–14.6): radical input through the routes, in the tool
+
+`integrateExpr`'s routable report (`rootOverLog`, `expPair`) goes to `routeExpr6` with the Lean producers `g0`, `sub`,
+`sq` (§14.6); the routed answer is printed back in `x` (`Tool/Routed.lean`) and shown only if DispCheck and the round
+trip accept it. Status (§14.5, item 5): "An antiderivative is proved in Lean to exist near each point where the integrand
+is defined …; this formula is checked numerically", citing the route's germ reading; `notElementary` answers cite
+`routeExpr6_notElementary_on`.
+
+Pinned: the textbook benchmark's radical row (T-q01–T-q14) all `integral` with the routed status line and reading; a
+`sub` route answer; a routed `notElementary` (corpus R-log-524); an elliptic radicand stays refused (the Hyp family's
+producers are not wired yet); conservativity: inputs `integrateExpr` answers keep its route.
+-/
+
+open Risch.Tool
+
+namespace Risch.Tool.TestU6
+
+def r (s : String) : Outcome := run s
+def has (hay needle : String) : Bool := (hay.splitOn needle).length ≥ 2
+
+def rowQ : List String :=
+  ["sqrt(1-x^2)", "1/sqrt(x^2+1)", "x*sqrt(x+1)", "1/sqrt(1-x^2)", "x/sqrt(x^2+1)", "sqrt(x)/sqrt(1-x)",
+   "1/(x*sqrt(x^2-1))", "sqrt(x^2+1)", "1/sqrt(x^2-1)", "x*sqrt(1-x^2)", "1/(x^2*sqrt(1+x^2))", "sqrt(x)/(1+x)",
+   "x^2/sqrt(1-x^2)", "1/(1+sqrt(x))"]
+
+#guard rowQ.all fun s => (r s).verdict == "integral" && (r s).route == "routeExpr6" &&
+  (r s).notes.contains Explain.routedChecked && !(r s).checked
+#guard rowQ.all fun s => ((r s).main.map (·.thm)) ∈
+  [some rRouteG0.thm, some rRouteSub.thm, some rRouteSq.thm]
+-- T-q06 is the sq route's; the others the g0 route's
+#guard ((r "sqrt(x)/sqrt(1-x)").main.map (·.thm)) == some rRouteSq.thm
+#guard ((r "sqrt(1-x^2)").main.map (·.thm)) == some rRouteG0.thm
+#guard (r "x*sqrt(x+1)").display == some "(2/5)*sqrt(x + 1)^5 - (2/3)*sqrt(x + 1)^3"
+-- the sub route (θ₀ = exp(x))
+#guard (r "sqrt(exp(x)+1)").verdict == "integral" && ((r "sqrt(exp(x)+1)").main.map (·.thm)) == some rRouteSub.thm
+-- a routed notElementary (corpus R-log-524)
+#guard (r "log(sqrt(x) - x + 1)/x").verdict == "notElementary" &&
+  ((r "log(sqrt(x) - x + 1)/x").main.map (·.thm)) == some rRouteNE.thm
+-- an elliptic radicand: no producer wired for it yet, the refusal stays
+#guard (r "1/sqrt(x^3+1)").verdict == "notAnswered"
+-- conservativity (checklist 11): integrateExpr's answers keep their route
+#guard ["x*exp(x)", "1/(x^2-1)", "exp(x^2)", "log(x)/x"].all fun s => (r s).route == "integrateExpr"
+
+end Risch.Tool.TestU6

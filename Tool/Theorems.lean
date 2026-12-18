@@ -23,6 +23,21 @@ structure Reading where
 def rExprInt : Reading :=
   ⟨"realization", "Risch.Build.integrateExpr_sound", "Risch/Build/EndToEnd.lean",
    "the derivative of the answer, in the form with log u, is the integrand: an identity of expressions in x, exp and log, valid in every setting where the derivative, exp and log obey their usual rules (an exp/log structure), at every point where the integrand is defined", true, ""⟩
+/-- U6: routed answers (ADR 0070 §14.5): each route's germ reading on `routeExpr6`'s answer, and the not-elementary
+reading on an interval. -/
+def rRouteG0 : Reading :=
+  ⟨"germ", "Risch.Analytic.AC2.g0_germ6", "Risch/Analytic/Coverage2b.lean",
+   "near each point where the integrand is defined, the answer (the certificate's form in the coordinate t, with t written in x and y) has the integrand as its derivative, for the principal branch of the root", true, ""⟩
+def rRouteSub : Reading :=
+  ⟨"germ", "Risch.Analytic.AC2.sub_germ6", "Risch/Analytic/Coverage2b.lean",
+   "near each point where the integrand is defined, the answer (through the substitution and the coordinate t) has the integrand as its derivative", true, ""⟩
+def rRouteSq : Reading :=
+  ⟨"germ", "Risch.Analytic.AC2.sq_germ6", "Risch/Analytic/Coverage2b.lean",
+   "near each point where the integrand is defined, the answer (component by component over the square roots) has the integrand as its derivative", true, ""⟩
+def rRouteNE : Reading :=
+  ⟨"interval", "Risch.Analytic.AC1.routeExpr6_notElementary_on", "Risch/Analytic/Coverage.lean",
+   "no function elementary on a real interval containing a point where the integrand is defined is an antiderivative there", true, ""⟩
+
 /-- U5: the parametric run's answers (ADR 0070 §8.2, D6; `runE` is `integrateE` with the `dyn` run parameters). -/
 def rParamInt : Reading :=
   ⟨"symbolic", "Risch.S2b.integrateE_sound", "Risch/S2b/IntegrateESound.lean",
@@ -80,6 +95,8 @@ def readingsExpr : String → Option (Reading × List Reading)
 
 /-- Every theorem name the tool can print (for the name check). -/
 def allTheoremNames : List String :=
-  [rExprInt, rExprNE, rExprReport, rCross, rCrossInt, rNEOn, rNEReal, rLineQ, rTrigFloor, rTrigFloorChecked, rTrigCross, rTrigNE, rTrigInt].map (·.thm) |>.eraseDups
+  -- U5's parametric readings (missing here until U6) and U6's routed ones
+  [rExprInt, rExprNE, rExprReport, rCross, rCrossInt, rNEOn, rNEReal, rLineQ, rTrigFloor, rTrigFloorChecked, rTrigCross, rTrigNE, rTrigInt,
+   rParamInt, rParamNE, rRouteG0, rRouteSub, rRouteSq, rRouteNE].map (·.thm) |>.eraseDups
 
 end Risch.Tool

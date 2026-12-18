@@ -18,6 +18,9 @@ import Tool.BuildInfo
 import Tool.Result
 import Tool.Param
 import Tool.RoundTrip
+import Tool.Routed
+import Tool.Prod.Sq
+import Risch.GCRoute.Defs
 import Lean.Data.Json
 
 /-!
@@ -962,6 +965,86 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
           | .notFree => "notFree"
           | .undecided => "undecided"}" }
 
+/-! ## U6: radical input through the routes (ADR 0070 §14.5–14.6) -/
+
+/-- The routed run's producers: the Lean ports `g0`, `sub`, `sq` (§14.6); the Hyp family and `g0k` (Python, through
+the subprocess of §14.5) and G0-F/GC (U6b) give no offer yet. -/
+def routedProducers : Route.Producers × Route.Producers2 :=
+  (⟨Prod.g0, Prod.sub, fun _ => none⟩, ⟨fun _ => none, fun _ => none, fun _ => none, Prod.sq⟩)
+
+/-- **U6: a radical input** (`integrateExpr`'s routable report): `routeExpr6`'s answer, printed back in `x`
+(`Tool/Routed.lean`), with the route's germ reading. `none` when the routes give no answer, or the answer can't be
+printed, or its printed form fails DispCheck or the round trip (the caller keeps the report's refusal). -/
+def radicalOutcome (base : Outcome) (src : Src) (e : Expr) (v : String) : Option Outcome :=
+  let (pr, pr2) := routedProducers
+  let r := GCRoute.routeExpr6 pr pr2 (fun _ => none) (fun _ => none) e
+  let ne (rd : Reading) : Option Outcome :=
+    some { base with
+      verdict := "notElementary", route := "routeExpr6"
+      notes := [Explain.notElemShort, Explain.elemDef, Explain.provedShort]
+      main := some rRouteNE, also := [rd] }
+  let integral (parts : List (String × String × String)) (rd : Reading) : Option Outcome :=
+    let join (f : String × String × String → String) : String :=
+      let ts := (parts.map f).filter (· != "0")
+      if ts.isEmpty then "0" else " + ".intercalate ts
+    let shown := join (·.1)
+    let exact := join (·.2.1)
+    let ascii := join (·.2.2)
+    -- the printed form against the input, and its round trip, before it is shown
+    -- radicals often live on short intervals ((0, 1), (−1, 1)): denser points than the shared list, so at least three
+    -- fall inside the domain
+    let pts : List Float := SelfCheck.candidates ++ [-0.93, -0.71, -0.42, -0.17, 0.08, 0.21, 0.46, 0.58, 0.69, 0.94, 1.12, 1.73]
+    if !(DispCheck.check shown src v pts && RoundTrip.displayOk shown exact v pts && RoundTrip.unicodeOk shown) then
+      none else
+    some { base with
+      verdict := "integral", route := "routeExpr6", display := some shown, answer := some exact,
+      asciiForm := some ascii, checked := false
+      holds := "Holds on each interval where the integrand and the formula are defined (C may differ on each)."
+      notes := (if (shown.splitOn "log|").length > 1 then [Explain.absGeneric] else []) ++ [Explain.routedChecked]
+      main := some rd, also := [] }
+  match r with
+  | .base (.base (.base (.base (.base (.g0 p _ _ s (.answer c _ _ res)))))) =>
+    match res with
+    | .integral ic _ =>
+      (Routed.inT (p.toG0 s).T _ ic).bind fun a =>
+        let y := Routed.rootE p.n (toExpr 0 #[] p.a)
+        integral [Routed.render a (Routed.coordE s.coord .x y) v] rRouteG0
+    | .notElementary => ne rRouteG0
+    | _ => none
+  | .base (.base (.base (.base (.base (.sub p k _ _ s (.answer c _ _ res)))))) =>
+    let θ0 : Expr := match k with
+      | .exp q => .exp (.mul (.rat q) .x)
+      | .log => .log .x
+    match res with
+    | .integral ic _ =>
+      (Routed.inT (p.toSub k s).T _ ic).bind fun a =>
+        let y := Routed.rootE p.n (Routed.substX θ0 (toExpr 0 #[] p.a))
+        integral [Routed.render a (Routed.coordE s.coord θ0 y) v] rRouteSub
+    | .notElementary => ne rRouteSub
+    | _ => none
+  | .base (.base (.base (.base (.sq p _ _ res)))) =>
+    match res with
+    | .integral cert _ =>
+      -- y_S = ∏_{i ∈ S} √Pᵢ (the generators' product, not √R_S: they differ in sign where a factor is negative)
+      let yS (n : ℕ) : Expr :=
+        (List.range p.P.length).foldl (fun acc i =>
+          if n.testBit i then (if acc = .rat 1 then Routed.rootE 2 (toExpr 0 #[] (p.P.getD i 1))
+            else .mul acc (Routed.rootE 2 (toExpr 0 #[] (p.P.getD i 1)))) else acc) (.rat 1)
+      let parts : Option (List (String × String × String)) := cert.comps.zipIdx.mapM fun (cc, n) =>
+        match cc with
+        | .zero => some ("0", "0", "0")
+        | .rat v0 logs roots =>
+          (Routed.inT Tower.base 0 (⟨v0, logs, roots⟩ : TowerIntegralCert Tower.base 0)).map fun a =>
+            Routed.render a .x v
+        | .g0 _ _ coord v0 logs roots =>
+          (Routed.inT Tower.base 0 (⟨v0, logs, roots⟩ : TowerIntegralCert Tower.base 0)).map fun a =>
+            Routed.render a (Routed.coordE coord .x (yS n)) v
+        | .log .. => none
+      parts.bind fun ps => integral ps rRouteSq
+    | .notElementary .. => ne rRouteSq
+    | .refused _ => none
+  | _ => none
+
 /-- The run, before the refusals are folded into one verdict (`depth`: U5's special answers nest). -/
 partial def runCoreD (depth : ℕ) (s : String) : Outcome :=
   let srcOr (e : Expr) (v : String) : String :=
@@ -1046,7 +1129,14 @@ partial def runCoreD (depth : ℕ) (s : String) : Outcome :=
           reason := some "unknown (not expected on this route: risch_ne_unknown)" }
     | .report _ o _ =>
       let (p, t) := reportWords o.kind (culprit o.kind e v)
-      { base with verdict := "refused", plainReason := some p, reason := some t, main := some rExprReport }
+      let refused : Outcome :=
+        { base with verdict := "refused", plainReason := some p, reason := some t, main := some rExprReport }
+      -- U6: a routable report (`rootOverLog`, `expPair`) goes to the routes; the refusal stays when they don't answer
+      if o.kind == .rootOverLog || o.kind == .expPair then
+        match parse s with
+        | .ok src => (radicalOutcome base src e v).getD refused
+        | .error _ => refused
+      else refused
     | .failed m =>
       { base with
         verdict := "refused"
@@ -1126,7 +1216,7 @@ def Outcome.toResult (o : Outcome) (front : String := "cli") : Result :=
   let proofLines := [Explain.provedShort, Explain.provedCompact, Explain.proved, Explain.existsChecked]
   let o := if o.verdict == "integral" && o.holds == "" then { o with holds := s!"Holds for every real {o.var}." } else o
   -- (U5's parametric answers state their status in their own line, decision 5)
-  let o := if (o.verdict == "integral" || o.verdict == "notElementary") && o.route != "runE" &&
+  let o := if (o.verdict == "integral" || o.verdict == "notElementary") && o.route != "runE" && o.route != "routeExpr6" &&
       !o.notes.any proofLines.contains then
     { o with notes := o.notes ++ [if o.verdict == "integral" && !o.checked then Explain.provedCompact else Explain.provedShort] }
     else o

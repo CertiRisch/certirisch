@@ -126,6 +126,11 @@ def paramUndefined (n q : String) : String := s!"At {n} = {q} the integrand is u
 def roundTripFailed : String :=
   "The simplified display failed the tool's internal print check, so the exact form is shown."
 
+/-- U6 (§14.5, item 5): a routed `integral` answer's status line. -/
+def routedChecked : String :=
+  "An antiderivative is proved in Lean to exist near each point where the integrand is defined (--details for the " ++
+  "theorem); this formula is checked numerically."
+
 /-- A parametric answer this version cannot print yet (D4 root sums and the rarer shapes). -/
 def paramNotPrinted : String :=
   "This integral has an elementary antiderivative for these constants treated as symbols (proved in Lean), but this " ++

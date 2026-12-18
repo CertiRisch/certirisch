@@ -83,12 +83,12 @@ partial def evalSrc (v : String) (s : Src) (x : Float) : Option Float := do
 
 /-- **The check:** at the sample points where the integrand is finite (and not huge) and the formula is defined on
 both sides, the formula's central difference matches the integrand; at least three such points, none failing. -/
-def check (disp : String) (integrand : Src) (v : String) : Bool :=
+def check (disp : String) (integrand : Src) (v : String) (pts : List Float := SelfCheck.candidates) : Bool :=
   match parse (prep disp) with
   | .error _ => false
   | .ok F => Id.run do
     let mut good := 0
-    for x in SelfCheck.candidates do
+    for x in pts do
       let h := 1e-5 * (1 + Float.abs x)
       match evalSrc v integrand x, evalSrc v F (x + h), evalSrc v F (x - h) with
       | some f, some a, some b =>
