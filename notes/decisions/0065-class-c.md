@@ -8291,3 +8291,30 @@ The changes from v2:
 - Builder B (S6–S8) is still running.
 - S9 restarts on v3. S10, S12 and C6-3 follow.
 - **C6-RT** gets its own design after C6c-1+2.
+
+### 28.12 C6-9 and C6-RT optional; `completeOn_MC` pinned alone (the lead, 2026-12-17)
+
+**The check (§28.10's shortcut).** `CompleteOn2` requires `sound` (the answer `Holds` in every realization), `total`
+(no refusal on `SC`) and the two refusal fields. It does not require any answer to be `integral`.
+- **The run already answers `notElementary` on a failed gate:** `ratBranchC0` (`degWK ≠ 0`) and `rbFactorC0`'s
+  `notPrin`, mapped by `rbBranchC0`.
+- **Soundness there:** an elementary integral makes some multiple `N·D` principal (C6c-6's structure argument), and a
+  principal divisor has degree 0 (`deg_divOf`). No residue theorem is needed.
+- **C4b's inconsistent system:** it answers `notElementary`, through C4b-S3 (an iff) and C6-6. No CG-5 is needed.
+
+So `completeOn_MC` needs neither C6-RT nor C6-9. Only the strong genus-0 corollary ("always `integral` at genus 0")
+does.
+
+> Approved: C6-9 and C6-RT both optional, off the headline's critical path; known debt 51 updated (C6-9 optional, only
+> the strong genus-0 corollary depends on it); C6-RT recorded as known debt 2026-12-17-curve-residue-thm. One change:
+> don't pin the hypothesised genus-0 corollary at C6c-7. Keep it as an unpinned lemma with CG5C and ResThmC, and pin
+> it only when both are discharged. C6c-7 pins completeOn_MC alone, unconditional. Record in §28 and continue C6c-1+2.
+
+**Consequences.**
+- **The degree gate's stated justification** is soundness (`deg_divOf` with C6c-6), replacing R-C6c-2 on the
+  headline's path. S9 stays, with its `ResThmC` hypothesis, as a lemma for the corollary only.
+- **S12 `integral_of_genus0_MC0` is built in C6c-1+2 as an unpinned lemma** (with `CG5C` and `ResThmC`). It is pinned
+  only when C6-9 and C6-RT have discharged both.
+- **C6c-7 pins `completeOn_MC` alone,** unconditional.
+- **C6c's critical path** loses C6-9's 2,000–4,000 and C6-RT's 2,500–5,000.
+- **Known debt:** entry 51 is updated, and `2026-12-17-curve-residue-thm` is added.

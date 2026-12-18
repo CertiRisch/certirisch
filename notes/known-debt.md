@@ -1254,6 +1254,13 @@ entry.
   `deg div(dx) = 2g − 2`, toward Riemann–Roch), the lead's preferred route (§20.4 (i)); the parametrization route
   (§20.4 (ii)) is the alternative. To be decided at C6's design, with its cost.
 - **Found by:** ADR 0065 CG design v1's genus audit (2026-12-16); recorded at the lead's sign-off.
+- **Status (2026-12-17, ADR 0065 §28.10–§28.12, the lead):** C6-9 (route (i), the different) is **optional, off the
+  headline's critical path.** `completeOn_MC` does not need CG-5. An inconsistent C4b system answers `notElementary`,
+  which is proved through C4b-S3 (an iff) and C6-6, with no CG-5 involved. Only the strong genus-0 corollary ("always
+  `integral` at genus 0") depends on CG-5. It is kept as an **unpinned** lemma with the hypotheses `CG5C` and `ResThmC`,
+  and is pinned only when both are discharged (C6-9 and C6-RT; see known debt 2026-12-17-curve-residue-thm). The text
+  of D-CG-3 (iii) is corrected in §20.5: its nonzero-residue case needs CG-5 too.
+
 
 ## 52. ADR 0065 C6-7: C5's ℚ chains are duplicated by their `K`-copies
 
@@ -1419,3 +1426,21 @@ entry.
 
   Low priority.
 - **Found by:** the lead, reviewing checkpoint c-3 (2026-12-17; ADR 0065 §24.10).
+
+## 2026-12-17-curve-residue-thm. The residue theorem for general accepted curves is not proved (ADR 0065 C6-RT, optional)
+
+- **What:** `Σ_w Tr_{κ(w)/ℚ} res_w(r·dx) = 0` over all places of an accepted class C curve. This is the hypothesis
+  `ResThmC` (`Risch/GC/C6c/Defs.lean`), stated in C4's residue readings over the run's residue support. Nothing in the
+  library proves it for general curves; only the Kummer cases (M1/M2/M3) are proved, where the sums vanish fibre by
+  fibre.
+- **Where:** `Risch.GC.C6c.ResThmC`. It is a hypothesis of S9 `degWK_resDiv_eq_zero` (R-C6c-2) and of the unpinned
+  genus-0 corollary `integral_of_genus0_MC0` (ADR 0065 §28.10–§28.12).
+- **Why it is debt:** without it the library cannot prove that the residue divisor's degree gate never fails, so the
+  strong genus-0 corollary ("always `integral` at genus 0") stays a hypothesised, unpinned lemma. `completeOn_MC` does
+  not need it: a failed gate answers `notElementary`, proved through `deg_divOf` (a principal divisor has degree 0) and
+  C6c-6's structure argument.
+- **Suggested fix:** stage C6-RT. Trace each place's residue down to `ℙ¹`: at a finite fibre,
+  `Σ_P e_P·Tr A(P) = tr M_A(α)` from `O/(x − α) ≅ ∏ O/P^{e_P}`; at infinity, full trace/residue compatibility. Then
+  apply the residue theorem on `ℙ¹` (`residue_sum_abstract`, `Risch/JacK/ResidueAll.lean`). Estimated 2,500–5,000 lines
+  (S9 builder, §28.10). Optional (D-C6c12-6 as revised, §28.12).
+- **Found by:** ADR 0065 C6c-1+2's S9 build (2026-12-17); recorded at the lead's decision.
