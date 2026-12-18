@@ -9159,3 +9159,26 @@ A sub-agent drafted it; it elaborates against `adr65-c6c3` (C6c-3's definitions 
 
 **Size: 1,860–3,550,** against §28.3's 1,400–2,900 with S12 included. The high end is 22% over, inside the +30% line.
 The proposed stop is 4,615.
+
+**Signed off (the lead, 2026-12-18): C6c-4 draft v1, with one check on departure 3.**
+
+> Signed off: C6c-4 draft v1 (frozen-v1) with departures 1, 2, 4, 5 and 6, stop rule 4,615; the bridge redDivK_divBCK
+> costed in C6c-5; the rational-point fast path deferred; Q3/Q4 noted.
+> One check before building: departure 3 says neither torsion theorem uses "CheckI on θ", but when R-C6c-1 was
+> extended (§28) you reported that ckPrime_K consumes CheckI on θ. Quote ckPrime_K's and torsion_iff_red_C_ext's actual
+> hypotheses and settle it. If CheckI is a hypothesis of either, keep it in the search and the witness set.
+
+**The check: departure 3 stands.** Both earlier statements were right, about different theorems.
+- **`ckPrime_K`** (`Risch/GC/C6/C5b/Steps.lean:94`, C5b's Theorem CK′) does take it. Its hypotheses include an
+  effective divisor `E` and a degree `d`, given by the caller, and
+  `(hix : CheckI R (normCoord C E (xOC C)) xA d) (hiθ : CheckI R (normCoord C E θO) (thetaAK C.n xA θ a) d)`.
+- **`torsion_iff_red_C_K`** (`Risch/GC/C6/C5c/Torsion.lean:27`) and **`torsion_iff_red_C_ext`**
+  (`Risch/GC/C6/C5c5/Transfer.lean:22`) do not. Their hypotheses are, in order: `hA`, the prime `R`, `σ`, `hR`, `hp2`,
+  `hgood`, the two instances, `xA`, `a`, `hPA`, `hxA`, `ha`, `hD`, `vA`, `hvA`, `ε`, `hε`, `θ`, `θO`, `hθO`, `η`,
+  `hsep`, `Lg`, `hLg`, `D` (with `hdeg` in `_K`), `N`, `hN`, `hred`. There is no `E`, `d`, `hix` or `hiθ`.
+- **Inside them, the `E` passed to `ckPrime_K` comes from Riemann's inequality,** and both `CheckI` facts are proved
+  there by C5c-4's L5 `checkI_of_redDiv` (`Risch/GC/C6/C5c/RedL5.lean:103`): from `redDivK E = d·Ā` with `E ≥ 0`,
+  every place of `E` reduces to a multiple of `Ā`, and S9b applies to each factor of `normCoord E c`. This is why C5c
+  internalized check (i).
+- **C6c-4's consumer is `torsion_iff_red_C_ext`,** so the search and the witness set need no `CheckI`. Departure 3
+  stands, and by the lead's own condition (keep it only if either theorem takes it) C6c-4 builds as drafted.
