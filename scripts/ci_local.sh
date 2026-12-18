@@ -36,8 +36,9 @@
 #   CI_LOCAL_SEED  T1 (lead, 2026-12-17; scripts/ci_local/seed.sh): `use` copies the current seed (the
 #                  container build of the last passed, pushed gate) into the clone before the build,
 #                  unless CI_LOCAL_COLD=1, the image or lean-toolchain/lakefile/lake-manifest differ
-#                  from the seed's, or the seed fails its check; `off` (the default until the lead's
-#                  sign-off of the measurement) builds cold. The record's "Build" line says which.
+#                  from the seed's, or the seed fails its check; `off` builds cold. Default `use` (the
+#                  lead, 2026-12-18, after the measurement: a gate 47 -> 24 min with identical results).
+#                  The record's "Build" line says which.
 #   CI_LOCAL_COLD  1: cold whatever CI_LOCAL_SEED says (daily_full.sh; before every release tag)
 #   CI_LOCAL_SEED_OUT  set by scripts/ci_local/gate_merge.sh: after a passed run, the clone's
 #                  .lake/build is moved there (a pending seed, promoted by gate_merge.sh after its push)
@@ -114,7 +115,7 @@ TW_ID=""; TWPID=""
 trap '[ -n "$TW_ID" ] && tw_leave "$TW_ID" >>"${LOG:-/dev/null}" 2>&1' EXIT
 BASE=${CI_LOCAL_DIR:-$HOME/scratch/ci-local}
 WARM=${CI_LOCAL_WARM:-0}
-case ${CI_LOCAL_SEED:-off} in use|off) ;; *) echo "ci_local: CI_LOCAL_SEED must be use or off, not '${CI_LOCAL_SEED}'" >&2; exit 2 ;; esac
+case ${CI_LOCAL_SEED:-use} in use|off) ;; *) echo "ci_local: CI_LOCAL_SEED must be use or off, not '${CI_LOCAL_SEED}'" >&2; exit 2 ;; esac
 IMAGE=localhost/risch-ci-local:latest
 
 die() { echo "ci_local: $*" >&2; exit 2; }
@@ -332,9 +333,9 @@ HOSTPID=$!
 # T1: warm or cold (scripts/ci_local/seed.sh); any problem with the seed means cold, never an error
 # shellcheck source=ci_local/seed.sh
 . "$HERE/ci_local/seed.sh"
-case ${CI_LOCAL_SEED:-off} in
+case ${CI_LOCAL_SEED:-use} in
   use) seed_use "$RUN/src" "$IMAGE_ID" ;;
-  off) SEED_LINE="cold (CI_LOCAL_SEED=off: warm builds not enabled)" ;;
+  off) SEED_LINE="cold (CI_LOCAL_SEED=off)" ;;
   *) die "CI_LOCAL_SEED must be use or off, not '${CI_LOCAL_SEED}'" ;;
 esac
 echo "ci_local: build: $SEED_LINE" | tee -a "$LOG"

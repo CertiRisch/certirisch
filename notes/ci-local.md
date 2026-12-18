@@ -117,7 +117,9 @@ Branch `ci-local`, 2026-11-06/07. `.github/workflows/ci.yml` is unchanged.
      SHA-256 of `lean-toolchain`/lakefiles/`lake-manifest.json`, the record; `files.sha256`: every
      file's SHA-256), repoints `seed/current` and deletes the previous seed. A failed or unpushed
      gate leaves no seed (`scripts/ci_local/seed.sh`);
-   - with `CI_LOCAL_SEED=use` (default `off` until the lead signs off the measurement),
+   - with `CI_LOCAL_SEED=use` (the default since 2026-12-18, signed off after the measurement: the
+     build step on a typical merge ~1,460 s -> ~150 s; a full gate 2,812 s -> 1,438 s, every step's
+     result identical; `off` builds cold),
      `ci_local.sh` verifies the seed, copies it into the clone, deletes the artifacts of modules
      whose source is gone, and the build step runs as before; Lake rebuilds what its traces show
      changed. Cold: `CI_LOCAL_COLD=1` (`daily_full.sh`, release tags), an inputs or image change,
