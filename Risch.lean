@@ -966,6 +966,7 @@ import Risch.GC.C6c.SemSound1
 import Risch.GC.C6c.SemTail1
 import Risch.GC.C6c.SemTail2
 import Risch.GC.C6c.SemTail3
+import Risch.GC.C6c.SemTail4
 import Risch.GC.R2Prod
 import Risch.GC.R2Decide
 import Risch.GC.R2Refuse
