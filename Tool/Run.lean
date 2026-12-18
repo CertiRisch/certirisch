@@ -15,6 +15,8 @@ import Tool.DispCheck
 import Tool.Special
 import Tool.TrigSinCos
 import Tool.BuildInfo
+import Tool.Result
+import Tool.Param
 import Lean.Data.Json
 
 /-!
@@ -32,7 +34,7 @@ certificate); `--json` has everything. The verdict is the library's run; the wor
 namespace Risch.Tool
 
 open Risch Risch.Build
-open Lean (Json)
+open Lean (Json ToJson)
 
 /-- What the tool reports for one input. -/
 structure Outcome where
@@ -79,6 +81,10 @@ structure Outcome where
   main : Option Reading := none
   also : List Reading := []
   caveats : List String := []
+  /-- UR: the time limit, in seconds, of a `timeLimit` answer (the suggestion's wording depends on the front end). -/
+  limitSecs : Nat := 0
+
+instance : Inhabited Outcome := ⟨{ input := "", verdict := "" }⟩
 
 /-- The part of the input behind a report, found in the integrand (UT-1, E: refusals phrased in terms of the
 input). -/
@@ -640,8 +646,316 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
               also := [rTrigInt] }
       | _ => notShown
 
-/-- The run, before the refusals are folded into one verdict. -/
-def runCore (s : String) : Outcome :=
+/-! ## U5: symbolic constants (ADR 0070 §8.2) -/
+
+/-- The two sample sets (D7): the benchmark's values, and a negative one (the lead: sign-dependent answers are checked
+at a negative value too). Names the design lists get their values; any other parameter gets one by position. -/
+def paramSamples (ps : List String) : List (List (String × ℚ)) :=
+  let pos : List (String × ℚ) := [("a", 7/5), ("b", 3/2), ("c", 5/2), ("n", 5/3)]
+  let neg : List (String × ℚ) := [("a", -3/4), ("b", -2/3), ("c", -5/3), ("n", -1/3)]
+  let pick (tbl : List (String × ℚ)) (fallback : ℕ → ℚ) : List (String × ℚ) :=
+    ps.zipIdx.map fun (n, i) => (n, (tbl.lookup n).getD (fallback i))
+  [pick pos (fun i => (7 + 2 * i : ℚ) / 5), pick neg (fun i => -(3 + 2 * i : ℚ) / 4)]
+
+/-- **D5: the excluded values**, from the parametric coefficients' denominators. A denominator in one parameter: its
+rational roots (`a = 0`), re-run as special answers, and a factor without a rational root as an equation
+(`a^2 - 2 = 0`); a denominator in several parameters: the equation (`a + b = 0`), not re-run. -/
+def paramExcluded (ps : List String) (dens : List Risch.FF.SP) : List String × List (String × ℚ) := Id.run do
+  let ns := ps.toArray
+  let mut texts : List String := []
+  let mut vals : List (String × ℚ) := []
+  for d in dens do
+    let vars := ((Param.spMonos d).flatMap fun (_, m) => m.map (·.1)).eraseDups
+    match vars with
+    | [] => pure ()
+    | [i] =>
+      let name := ns[i]?.getD s!"c{i}"
+      let p := Param.spPoly1 d
+      let roots := Risch.Poly.fastRationalRoots p
+      for q in roots do
+        if !vals.contains (name, q) then
+          vals := vals ++ [(name, q)]
+          texts := texts ++ [s!"{name} = {ratStrPlain q}"]
+      let rest := Risch.Poly.deflateRoots p roots
+      if rest.natDegree > 0 then
+        let t := polyText ratCoef name rest ++ " = 0"
+        if !texts.contains t then texts := texts ++ [t]
+    | _ =>
+      match Param.spMonos d with
+      | [(_, m)] =>
+        -- one monomial in several parameters (`4ab`): zero exactly when one of them is; each is re-run at 0
+        for i in (m.map (·.1)).mergeSort (· ≤ ·) do
+          let name := ns[i]?.getD s!"c{i}"
+          if !vals.contains (name, 0) then
+            vals := vals ++ [(name, 0)]
+            texts := texts ++ [s!"{name} = 0"]
+      | ms =>
+        -- the equation, its integer content divided out
+        let g := ms.foldl (fun acc (c, _) => Int.gcd acc c) 0
+        let t := Param.monosText ns ((Param.sortedMonos d).map fun (c, mon) => (c / (max g 1 : ℕ), mon)) ++ " = 0"
+        if !texts.contains t then texts := texts ++ [t]
+  return (texts, vals)
+
+/-- `A² + B²` (an arctan pair's log argument, `P² + Q²`), as the printer's tree has it. -/
+def isSumSq : Expr → Bool
+  | .add (.mul a b) (.mul c d) => a == b && c == d
+  | .add (.zpow _ 2) (.zpow _ 2) => true
+  | _ => false
+
+/-- **U5: a parametric input** (ADR 0070 §8.2: D1 lowering, D3 printing, D5 excluded values and special answers, D6
+readings, D7 numerical checks; D4 root sums later). `sub` runs a substituted input (the special answers), at
+`depth + 1`; special answers stop at depth 2. -/
+def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Src) (v : String)
+    (ps reserved : List String) (byRule : Bool := false) : Outcome :=
+  let k := ps.length - 1
+  let ns : Param.ParamNames := ps.toArray
+  let base : Outcome :=
+    { input := s, readAs := some (srcText src), readNotes := readClauses v ps reserved, route := "runE",
+      verdict := "", var := v, integrand := some (srcText src),
+      varHint := if byRule then some (Explain.varHint v ps) else none }
+  let notShown (why : String) : Outcome :=
+    { base with
+      verdict := "unsupported"
+      plainReason := some Explain.paramNotPrinted
+      reason := some why
+      main := some rParamInt }
+  -- a special answer's text: the formula, "not elementary", or "not answered"
+  let specialText (o : Outcome) : String :=
+    match o.verdict with
+    | "integral" => Display.uniMath (o.display.getD "0")
+    | "notElementary" => "not elementary"
+    | _ => "not answered"
+  match (Param.lowerP (k := k) v ps src : Except Unsupported (Param.LoweredP k)) with
+  | .error (.trig _) =>
+    -- D1: trig input with parameters stays refused, with the trig route's sentence
+    { base with
+      verdict := "unsupported"
+      reason := some "trig with parameters"
+      plainReason := some "Symbolic constants with trigonometric functions are not in this version." }
+  | .error u => { base with verdict := "unsupported", reason := some u.msg, plainReason := some (unsupportedPlain s u) }
+  | .ok l =>
+    let e := Param.normalize l.expr
+    let (oblE, oblSt) := (l.obligations.mapM (Param.exprOfK ns)).run {}
+    let (eE, eSt) := (Param.exprOfK ns e).run {}
+    let base := { base with
+      obligations := oblE.map fun o => Param.unmark oblSt.texts (printFamiliar o v)
+      exact := some (Param.unmark eSt.texts (printExpr eE)) }
+    let fromResult {n : ℕ} (T : TowerK (Risch.FF.FQ k) n) (top : LvlK (Risch.FF.FQ k) n)
+        (r : Risch.S2.RischResultK T top) : Outcome :=
+      match r with
+      | .integral c _ =>
+        -- D4, degree 1: a root sum whose `R` splits over `FQ k` (`rootsFQ`, each root verified) is the logs
+        -- `α·log S(α)`; one that doesn't split is not printed yet (degree 2 with arctan, and the sum-over-roots form
+        -- with its sign note, come next)
+        let evalAt (S : Poly (LvlK (Risch.FF.FQ k) n)) (α : Risch.FF.FQ k) : LvlK (Risch.FF.FQ k) n :=
+          (List.range (S.natDegree + 1)).foldr (fun i acc => acc * LvlK.cst n α + S.coeff i) 0
+        let rootsOf (g : Poly (Risch.FF.FQ k)) := Risch.Roots.rootsFQ (fun x => Risch.FF.repCanon x) g
+        let cstL (a : Risch.FF.FQ k) : LvlK (Risch.FF.FQ k) n := LvlK.cst n a
+        -- per root sum: its logs `(coefficient, argument)` and arctans `(coefficient, argument)`, or `none`
+        let expand (rs : Risch.S2.RootSumC (Risch.FF.FQ k) (LvlK (Risch.FF.FQ k) n)) :
+            Option (List (Risch.FF.FQ k × LvlK (Risch.FF.FQ k) n) × List (Risch.FF.FQ k × LvlK (Risch.FF.FQ k) n)) :=
+          let rts := rootsOf rs.R
+          if rts.length == rs.R.natDegree then some (rts.map fun α => (α, evalAt rs.S α), [])
+          else if rs.R.natDegree == 2 && rts.isEmpty then
+            -- D4, degree 2 (decision 3, restricted): roots `p ± iβ` with `β ∈ FQ k`, and `S(p + iβ) = P + iQ` with `Q`
+            -- constant in x: `p·log(P² + Q²) + 2β·arctan(P/Q)`; otherwise not this form
+            let a2 := rs.R.coeff 2
+            let b := rs.R.coeff 1 / a2
+            let c0 := rs.R.coeff 0 / a2
+            let pr0 := -b / 2
+            let Δ := b * b / 4 - c0
+            match rootsOf (CompPoly.CPolynomial.X ^ 2 + CompPoly.CPolynomial.C Δ) with
+            | β :: _ =>
+              let (P, Q) := (List.range (rs.S.natDegree + 1)).foldr (fun i (acc : LvlK (Risch.FF.FQ k) n × LvlK (Risch.FF.FQ k) n) =>
+                (acc.1 * cstL pr0 - acc.2 * cstL β + rs.S.coeff i, acc.1 * cstL β + acc.2 * cstL pr0)) (0, 0)
+              if Q ≠ 0 && T.D Q = 0 then
+                some ((if pr0 = 0 then [] else [(pr0, P * P + Q * Q)]), [(2 * β, P / Q)])
+              else none
+            | [] => none
+          else none
+        let expanded := c.roots.map expand
+        let rootLogs := expanded.flatMap fun e => (e.map (·.1)).getD []
+        let rootAtans := expanded.flatMap fun e => (e.map (·.2)).getD []
+        -- D4: the others are written as sums over the roots, with a note on what their explicit form depends on
+        let compactRs := (c.roots.zip expanded).filterMap fun (rs, e) => if e.isNone then some rs else none
+        let alphaAtom : Expr := .exp (.rat ((3000000 : ℚ) / 999983))
+        -- an arctan term enters the formula as a placeholder atom `exp(2000000+j/999983)` (no answer contains it), so
+        -- U1's printer lays out its coefficient; the placeholder is replaced by `arctan(…)` afterwards
+        let atanAtom (j : ℕ) : Expr := .exp (.rat (((2000000 + j : ℕ) : ℚ) / 999983))
+        let ((G, args, atanArgs, sums), st) := (do
+            let g ← Param.gensOfM ns T
+            let vE ← Param.toExprM ns n g c.v
+            let mut terms : List (Bool × Expr) := (exprCoef vE).toList
+            let mut args : List Expr := []
+            for (q, u) in c.logs ++ rootLogs do
+              let uE ← Param.toExprM ns n g u
+              if let some (ng, a) ← Param.coefM ns q then
+                terms := terms ++ [(ng, monoE a 1 (.log uE))]
+                args := args ++ [uE]
+            let mut atanArgs : List Expr := []
+            for (q0, w0) in rootAtans do
+              -- arctan is odd: a leading minus in the argument goes to the coefficient (`arctan(x + a)`)
+              let wE0 ← Param.toExprM ns n g w0
+              let flip := (printFamiliar wE0 v).startsWith "-"
+              let (q, w) := if flip then (-q0, -w0) else (q0, w0)
+              let wE ← Param.toExprM ns n g w
+              if let some (ng, a) ← Param.coefM ns q then
+                terms := terms ++ [(ng, monoE a 1 (atanAtom atanArgs.length))]
+                atanArgs := atanArgs ++ [wE]
+            -- the sums over the roots: `R` in α, `S(α)` with α as a placeholder atom, and `S`'s coefficients in x
+            let mut sums : List (Expr × Expr × List Expr) := []
+            for rs in compactRs do
+              let RE ← Param.polyEM (Param.coefM ns) .x rs.R
+              let SE ← Param.polyEM (fun c => do return exprCoef (← Param.toExprM ns n g c)) alphaAtom rs.S
+              let sCo ← (List.range (rs.S.natDegree + 1)).mapM fun i => Param.toExprM ns n g (rs.S.coeff i)
+              sums := sums ++ [(RE, SE, sCo)]
+            let G ← Param.mergeXPow ns (sumE terms)
+            return (G, args, atanArgs, sums) : Param.MarkM (Expr × List Expr × List Expr × List (Expr × Expr × List Expr))).run {}
+        let withAtans (txt : String) (argText : Expr → String) : String := Id.run do
+          let mut out := txt
+          for (w, j) in atanArgs.zipIdx do
+            out := out.replace s!"exp({2000000 + j}/999983)" s!"arctan({argText w})"
+          return out
+        -- a log argument needs |…| unless it is positive whatever the parameters are (the arctan pair's `P² + Q²` is a
+        -- sum of squares: its log has no |…|)
+        let sq : List Expr := rootLogs.filterMap fun _ => none
+        let _ := sq
+        let absArgs := args.filter fun u => !(isSumSq u) && (Param.hasMarker u || !alwaysPos u)
+        let sumText (RE SE : Expr) (pf : Expr → String → String) : String :=
+          let rT := Param.unmark st.texts (pf RE "α")
+          let sT := (Param.unmark st.texts (pf SE v)).replace "exp(3000000/999983)" "α"
+          "Σ_{" ++ rT ++ " = 0} α*log(" ++ sT ++ ")"
+        let joinSums (base0 : String) (pf : Expr → String → String) : String :=
+          sums.foldl (fun acc (RE, SE, _) =>
+            let t := sumText RE SE pf
+            if acc = "" || acc = "0" then t else acc ++ " + " ++ t) base0
+        let explicitShown := Param.unmark st.texts (withAtans (printReal absArgs G v) (printFamiliar · v))
+        let shown := joinSums explicitShown (fun e w => printFamiliar e w)
+        let exact := joinSums (Param.unmark st.texts (withAtans (printExpr G) printExpr)) (fun e _ => printExpr e)
+        let ascii := Param.unmark st.texts (withAtans (pr (fun _ => false) G 0 false v) (pr (fun _ => false) · 0 false v))
+        let (exclTexts0, exclVals0) := paramExcluded ps st.dens
+        -- the integrand's own undefined values: reported, not re-run (the lead's control)
+        let undef : List (String × ℚ) := (Param.undefVals e).map fun (i, q) => (ns[i]?.getD s!"c{i}", q)
+        let exclVals := exclVals0.filter (!undef.contains ·)
+        let exclTexts := exclTexts0 ++ ((undef.map fun (a, q) => s!"{a} = {ratStrPlain q}").filter (!exclTexts0.contains ·))
+        let undefNote : List String := undef.map fun (a, q) => Explain.paramUndefined a (ratStrPlain q)
+        -- D7: the printed formula against the integrand, at both sample sets. With sums over the roots: the explicit
+        -- part's central difference plus `Σ α·Log(S(α, x+h)/S(α, x−h))/(2h)` over `R`'s numerical roots at the sample
+        -- (the derivative needs no branch choice), against the integrand
+        let toF (q : ℚ) : Float := Float.ofInt q.num / Float.ofNat q.den
+        let checkSums (vals : List (String × ℚ)) : Bool := Id.run do
+          let va : Array ℚ := (ps.map fun n => (vals.lookup n).getD 0).toArray
+          let parseE (t : String) : Option Src := (parse (DispCheck.prep t)).toOption
+          let some fS := some (Param.substSrc vals src) | return false
+          let some eS := parseE (Param.substText vals (if explicitShown = "" then "0" else explicitShown)) | return false
+          let mut data : List (Array Param.CF × List Src) := []
+          for ((_, _, sCo), rs) in sums.zip compactRs do
+            let rc := (List.range (rs.R.natDegree + 1)).map fun i => (Param.fqEval va (rs.R.coeff i)).map toF
+            if rc.any Option.isNone then return false
+            let roots := Param.rootsCF (rc.map (·.getD 0)).toArray
+            let sSrc := sCo.map fun e => parseE (Param.substText vals (Param.unmark st.texts (printExpr e)))
+            if sSrc.any Option.isNone then return false
+            data := data ++ [(roots.map fun z => z, sSrc.map (·.getD (.num "0")))]
+          let h : Float := 1e-5
+          let mut good := 0
+          for x in [-2.7, -1.6, -0.55, 0.35, 0.8, 1.45, 2.3, 3.1] do
+            let some fx := DispCheck.evalSrc v fS x | continue
+            if !fx.isFinite || fx.abs > 1e4 then continue
+            let some e1 := DispCheck.evalSrc v eS (x + h) | continue
+            let some e0 := DispCheck.evalSrc v eS (x - h) | continue
+            let mut d := (e1 - e0) / (2 * h)
+            let mut ok := true
+            for (roots, sSrc) in data do
+              let s1 := sSrc.map fun t => DispCheck.evalSrc v t (x + h)
+              let s0 := sSrc.map fun t => DispCheck.evalSrc v t (x - h)
+              if s1.any Option.isNone || s0.any Option.isNone then ok := false; break
+              for α in roots do
+                let ev (cs : List (Option Float)) : Param.CF :=
+                  cs.reverse.foldl (fun acc c => Param.CF.add (Param.CF.mul acc α) (Param.CF.ofF (c.getD 0))) (Param.CF.ofF 0)
+                let r := Param.CF.div (ev s1) (ev s0)
+                let term := Param.CF.mul α (Param.CF.log r)
+                d := d + term.re / (2 * h)
+            if !ok || !d.isFinite then continue
+            if (d - fx).abs > 1e-4 * (1 + fx.abs) then return false
+            good := good + 1
+          return good ≥ 3
+        let checked := (paramSamples ps).all fun vals =>
+          if sums.isEmpty then DispCheck.check (Param.substText vals shown) (Param.substSrc vals src) v
+          else checkSums vals
+        -- the sign note (decision 2): a quadratic's explicit form depends on the sign of `Δ = b²/4 − c`
+        let signNote : List String := if sums.isEmpty then [] else
+          match compactRs with
+          | rs :: _ =>
+            if rs.R.natDegree == 2 then
+              let a2 := rs.R.coeff 2
+              let b := rs.R.coeff 1 / a2
+              let Δ := b * b / 4 - rs.R.coeff 0 / a2
+              -- `Δ = q·cᵢ^{±1}` reads as the sign of `cᵢ`
+              let (dn, dd) := Param.fqND Δ
+              let monos := Param.spMonos dn ++ Param.spMonos dd
+              let oddVars := (((monos.flatMap (·.2)).filter (·.2 % 2 == 1)).map (·.1)).mergeSort (· ≤ ·)
+              match monos, oddVars.eraseDups with
+              | [(c1, _), (c2, _)], is@(_ :: _) =>
+                -- `Δ = q·(a·b…)^{±1}` (even powers aside) reads as the sign of `a·b…`
+                let nm := "·".intercalate (is.map fun i => ns[i]?.getD s!"c{i}")
+                if c1 * c2 > 0 then [Explain.paramSignNote nm s!"{nm} > 0" s!"{nm} < 0"]
+                else [Explain.paramSignNote nm s!"{nm} < 0" s!"{nm} > 0"]
+              | _, _ =>
+                let t := Param.fqText ns Δ
+                [Explain.paramSignNote t s!"{t} > 0" s!"{t} < 0"]
+            else [Explain.paramRootSum]
+          | [] => []
+        if !checked then notShown "the printed form failed the numerical check at a sample value" else
+        let specials : List String := if depth ≥ 2 then [] else
+          exclVals.map fun (a, q) =>
+            Explain.atValue a (ratStrPlain q) (specialText (sub (srcText (Param.substSrc [(a, q)] src))))
+        { base with
+          verdict := "integral"
+          display := some shown
+          answer := some exact
+          asciiForm := some ascii
+          holds := "Holds on each interval where the integrand and the formula are defined (C may differ on each)."
+          notes := (if absArgs.isEmpty then [] else [Explain.absGeneric]) ++ signNote ++ [Explain.paramInt ps exclTexts] ++
+            undefNote ++ specials
+          main := some rParamInt }
+      | .notElementary =>
+        -- §8.1: the small values tried, listed where the answer is elementary
+        let tried : List ℚ := [-3, -2, -1, 0, 1, 2, 3, 4, 5, -1/2, 1/2]
+        let specials : List String := if depth ≥ 2 then [] else
+          match ps with
+          | [a] => tried.filterMap fun q =>
+              let o := sub (srcText (Param.substSrc [(a, q)] src))
+              if o.verdict == "integral" then some (Explain.atValue a (ratStrPlain q) (specialText o)) else none
+          | _ => []
+        { base with
+          verdict := "notElementary"
+          notes := [Explain.notElemShort, Explain.elemDef, Explain.paramNE ps] ++ specials
+          main := some rParamNE }
+      | .unknown => { base with verdict := "refused", plainReason := some Explain.internal, reason := some "runE: unknown" }
+      | .invalidTower _ =>
+        { base with
+          verdict := "refused"
+          plainReason := some Explain.internal
+          reason := some "runE: invalid tower" }
+    match Risch.S2b.runE (Risch.TB.towerBuilderFQ k) (fun x => Risch.FF.repCanon x) true e with
+    | .viaP _ o _ r => fromResult o.T o.top r
+    | .ranAbs _ _ _ T₀ top₀ _ r => fromResult T₀ top₀ r
+    | .ranGen .. | .ranAbsW .. | .ranGenW .. | .ranRel .. => notShown "runE: an answer shape with new constants (D6)"
+    | .refused w =>
+      { base with
+        verdict := "refused"
+        plainReason := some Explain.internal
+        reason := some s!"runE refused: {match w with
+          | .builder (.outOfScope m) => s!"out of scope ({m})"
+          | .builder .undefined => "undefined"
+          | .builder .rootOverLog => "rootOverLog"
+          | .builder (.internal m) => s!"internal ({m})"
+          | .unchecked m => s!"unchecked ({m})"
+          | .notFree => "notFree"
+          | .undecided => "undecided"}" }
+
+/-- The run, before the refusals are folded into one verdict (`depth`: U5's special answers nest). -/
+partial def runCoreD (depth : ℕ) (s : String) : Outcome :=
   let srcOr (e : Expr) (v : String) : String :=
     -- "Read as" shows the input as parsed (implicit products and `**` made explicit), not its internal form
     -- (UT-1, D15); the internal form is under `--details` ("parsed as")
@@ -667,6 +981,10 @@ def runCore (s : String) : Outcome :=
       { input := s
         verdict := "parseError"
         plainReason := some "I could not read that." }
+  | .error (some pa, .inl (.param _)) =>
+    match parseD s with
+    | .ok (src, _) => paramOutcome (runCoreD (depth + 1)) depth s src (pa.var.getD "x") pa.params pa.reserved pa.byRule
+    | .error m => { input := s, verdict := "parseError", reason := some m, plainReason := some s!"I could not read that: {m}." }
   | .error (pa, .inl u) =>
     let ra : Option (String × List String) := match pa, parse s with
       | some p, .ok src => some (srcText src, readClauses (p.var.getD "x") p.params p.reserved)
@@ -729,6 +1047,8 @@ def runCore (s : String) : Outcome :=
 
 /-- **The run** (U1: `integrateExpr`). Every way of not answering is the one verdict `notAnswered` (UT-1, E),
 with its `kind`. -/
+def runCore (s : String) : Outcome := runCoreD 0 s
+
 def run (s : String) : Outcome :=
   let o := runCore s
   if ["refused", "unsupported", "needsInput", "parseError"].contains o.verdict then
@@ -742,7 +1062,8 @@ def timeLimitOutcome (s : String) (secs : Nat) : Outcome :=
   { input := s
     verdict := "notAnswered"
     kind := "timeLimit"
-    plainReason := some s!"The run did not finish within {secs} s. Some integrals take longer: try --time-limit {secs * 5}."
+    plainReason := some s!"The run did not finish within {secs} s."
+    limitSecs := secs
     reason := some s!"time limit ({secs} s)" }
 
 /-- The kind of a refusal, in the JSON's words. -/
@@ -764,93 +1085,94 @@ def readingJson (r : Reading) (main : Bool) : Json :=
 def optStr (k : String) (v : Option String) : List (String × Json) :=
   match v with | some s => [(k, Json.str s)] | none => []
 
-def Outcome.toJson (o : Outcome) : Json :=
-  let anti : List (String × Json) := match o.answer with
-    | some a => [("antiderivative", Json.mkObj [("text", Json.str (o.display.getD a)), ("checked_form", Json.str a),
-        ("rechecked", Json.bool o.checked),
-        ("witness_point", match o.sample with | some q => Json.str (toString q) | none => Json.null)])]
-    | none =>
-      -- an answer printed with no separate checked form (U4's trig answers): the printed text; `checked_form`
-      -- is null and `rechecked` says whether the printed form is the proved one
-      match o.verdict, o.display with
-      | "integral", some d => [("antiderivative", Json.mkObj [("text", Json.str d),
-          ("checked_form", match o.provedForm with | some f => Json.str f | none => Json.null),
-          ("rechecked", Json.bool o.checked), ("witness_point", Json.null)])]
-      | _, _ => []
-  let rd := (o.main.map fun r => readingJson r true).toList ++ o.also.map (readingJson · false)
-  Json.mkObj ([("schema", Json.num 2), ("tool", Json.str s!"certirisch {BuildInfo.version}"), ("input", Json.str o.input)] ++
-    optStr "read_as" (o.readAs.map (withClauses · o.readNotes)) ++ optStr "parsed" o.exact ++ [("variable", Json.str o.var)] ++ optStr "variable_hint" o.varHint ++
-    (if o.holds = "" then [] else [("holds", Json.str o.holds)]) ++
-    [("assumed_positive", Json.arr (o.obligations.map fun a => Json.str s!"{a} > 0").toArray),
-     ("route", Json.str o.route), ("verdict", Json.str o.verdict)] ++
-    (if o.kind = "" then [] else [("reason_kind", Json.str (kindWords o.kind))]) ++ anti ++
-    [("certificate", o.certificate)] ++ optStr "reason" o.reason ++ optStr "explanation" o.plainReason ++
-    [("notes", Json.arr (o.notes.map Json.str).toArray), ("readings", Json.arr rd.toArray),
-     ("caveats", Json.arr (o.caveats.map Json.str).toArray)])
+/-! ## UR: the structured result (ADR 0070 §27) -/
 
-/-- **The default text** (ADR 0070 §9): plain words, one explanation line per non-obvious feature. Mathematics in
-Unicode, or the whole text in ASCII under the fallback (`Display`, U2r). -/
-def Outcome.toText (o : Outcome) (st : Display.Style := .unicode) (repl : Bool := false) (dim : Bool := false)
-    (width : Nat := 100) :
-    String :=
-  let ex := if repl then Explain.examplesRepl else Explain.examples
-  let m := Display.math st
-  let readAs := (match o.readAs with | some r => s!"Read as:  {withClauses (m r) o.readNotes}\n" | none => "") ++
-    (match o.varHint with | some h => s!"Hint:     {h}\n" | none => "")
-  let rhs := match o.display with
-    | some "0" | none => "C"
-    | some d => s!"{m d} + C"
-  -- explanation lines: indented, and dim where the terminal shows it (the lead, 2026-12-16)
-  -- notes wrap at word boundaries to `width`, continuation lines keeping the indentation (the lead, 2026-12-16)
-  let w := min width 100
-  let expl (l : String) : String := String.join ((Display.wrapWords l w "  ").map fun x =>
-    if dim then s!"  \x1b[2m{(x.drop 2).toString}\x1b[22m\n" else x ++ "\n")
-  -- every answer states where it holds and its proof status (the lead, 2026-12-16): supplied here if a path
-  -- ever left them out
+/-- **UR: every content decision, in one place.** The wording the old renderers composed (the headline, "Not
+answered.", the refusal's examples, the re-checked sentence, the theorem lines, the `--details` / `:details` names)
+and the two checks they made at render time (an `integral` answer states where it holds; an answer states its proof
+status) are decided here. `front` is the front end the wording is for (`cli` or `repl`): only the command names
+differ. -/
+def Outcome.toResult (o : Outcome) (front : String := "cli") : Result :=
+  let repl := front == "repl"
+  let cmd (s : String) : String := if repl then s.replace "--details" ":details" else s
+  -- every answer states where it holds and its proof status (the lead, 2026-12-16); the builders always do (the holds
+  -- audit, §27.4: 0 of 231 answers needed it), and these keep it so
   let proofLines := [Explain.provedShort, Explain.provedCompact, Explain.proved, Explain.existsChecked]
   let o := if o.verdict == "integral" && o.holds == "" then { o with holds := s!"Holds for every real {o.var}." } else o
-  let o := if (o.verdict == "integral" || o.verdict == "notElementary") && !o.notes.any proofLines.contains then
+  -- (U5's parametric answers state their status in their own line, decision 5)
+  let o := if (o.verdict == "integral" || o.verdict == "notElementary") && o.route != "runE" &&
+      !o.notes.any proofLines.contains then
     { o with notes := o.notes ++ [if o.verdict == "integral" && !o.checked then Explain.provedCompact else Explain.provedShort] }
     else o
-  let notes := String.join (o.notes.map expl)
-  let body := match o.verdict, o.kind with
+  let integrand := o.integrand.getD o.input
+  let lhs := s!"∫ {integrand} d{o.var}"
+  let headline : Headline := match o.verdict, o.kind with
     | "integral", _ =>
-      -- a long answer breaks only between top-level terms, so no term is split (the lead, 2026-12-16)
-      String.join ((Display.breakFormula s!"∫ {m (o.integrand.getD o.input)} d{o.var} = " rhs w).map (· ++ "\n")) ++ "\n" ++
-        (if o.holds = "" then "" else String.join ((Display.wrapWords (m o.holds) w "  ").map (· ++ "\n"))) ++ notes
-    | "notElementary", _ => s!"∫ {m (o.integrand.getD o.input)} d{o.var} is not an elementary function.\n\n" ++ notes
-    | _, "timeLimit" => s!"Not answered (time limit). {o.plainReason.getD ""}\n"
-    | _, "needsInput" => s!"Not answered. {o.plainReason.getD ""}\n"
-    | _, "parseError" => s!"Not answered. {o.plainReason.getD ""}\n{ex}\n"
-    | _, "unsupported" => s!"Not answered. {o.plainReason.getD ""}\n{ex}\n"
-    | _, _ => s!"Not answered. {o.plainReason.getD ""}\n{ex}\n"
-  let out := readAs ++ "\n" ++ body
-  let out := if repl then out.replace "--details" ":details" else out
-  if st == .ascii then Display.asciiText out else out
+      { kind := "formula", lhs := lhs, rhs := match o.display with
+          | some "0" | none => "C"
+          | some d => s!"{d} + C" }
+    | "notElementary", _ => { kind := "notElementary", lhs := lhs, suffix := " is not an elementary function." }
+    | _, "timeLimit" => { kind := "sentence", sentence := "Not answered (time limit)." }
+    | _, _ => { kind := "sentence", sentence := "Not answered." }
+  let examples := if repl then Explain.examplesRepl else Explain.examples
+  let limitHint := if o.kind != "timeLimit" then "" else
+    if repl then s!" Some integrals take longer: start certirisch with --time-limit {o.limitSecs * 5}."
+    else s!" Some integrals take longer: try --time-limit {o.limitSecs * 5}."
+  let refusal : Option Refusal := if o.verdict == "integral" || o.verdict == "notElementary" then none else
+    some { message := cmd (o.plainReason.getD "") ++ limitHint,
+           examples := if ["needsInput", "timeLimit"].contains o.kind then "" else examples }
+  let anti : Option ResultAnti := match o.answer with
+    | some a =>
+      some { text := o.display.getD a
+             checked_form := some a
+             rechecked := o.checked
+             witness_point := o.sample.map toString }
+    | none => match o.verdict, o.display with
+      | "integral", some d => some { text := d, checked_form := o.provedForm, rechecked := o.checked }
+      | _, _ => none
+  let rdg (r : Reading) (main : Bool) : ResultReading :=
+    { reading := r.reading, «theorem» := r.thm, file := r.file, claim := r.claim, applies := r.applies,
+      conditions := r.cond, main := main }
+  let dl (k v : String) : DetailLine := { label := k, value := v }
+  let opt (k : String) (v : Option String) : List DetailLine := match v with | some s => [dl k s] | none => []
+  let details : List DetailLine :=
+    opt "parsed as" o.exact ++ [dl "route" o.route] ++
+    [dl "verdict" (if o.kind = "" then o.verdict else s!"{o.verdict} ({kindWords o.kind})")] ++
+    opt "reason" o.reason ++ opt "checked form" o.answer ++ opt "proved form" o.provedForm ++
+    (if o.answer.isSome then [dl "re-checked" (match o.checked, o.sample with
+      | true, some q => "yes: the printed formula (with log u) was read back, and Risch.Const.integrateC proved " ++
+          s!"that its derivative is the integrand; it also confirmed that the formula's conditions hold near {o.var} = {q} " ++
+          "(a witness that they can be met, not a numerical test)"
+      | _, _ => "no: the printed formula was not checked again (the theorem covers the form under certificate)")] else []) ++
+    (match o.main with
+      | some r => [dl "theorem" s!"{r.thm} ({r.file}): {r.claim}{if r.cond = "" then "" else s!"; {r.cond}"}"]
+      | none => []) ++
+    (if o.also.isEmpty then [] else [dl "also proved" ("; ".intercalate (o.also.map fun r => s!"{r.reading}: {r.thm}"))]) ++
+    o.also.map (fun r => dl s!"  {r.reading}" s!"{r.claim}{if r.cond = "" then "" else s!"; {r.cond}"}") ++
+    o.caveats.map (dl "caveat") ++
+    (if o.certificate.isNull then [] else [dl "certificate" o.certificate.compress])
+  { tool := s!"certirisch {BuildInfo.version}", front := front, input := o.input,
+    read_as := o.readAs.map (withClauses · o.readNotes), read_formula := o.readAs, read_clauses := o.readNotes,
+    parsed := o.exact, «variable» := o.var, variable_hint := o.varHint, integrand := o.integrand,
+    holds := if o.holds = "" then none else some (cmd o.holds),
+    assumed_positive := o.obligations.map fun a => s!"{a} > 0",
+    route := o.route, verdict := o.verdict, reason_kind := if o.kind = "" then none else some (kindWords o.kind),
+    kind := o.kind, headline := headline, antiderivative := anti, ascii_form := o.asciiForm,
+    ascii_note := if o.answer.isSome && o.display != o.answer then some Explain.logFormNote else none,
+    certificate := o.certificate, reason := o.reason, explanation := o.plainReason.map (cmd · ++ limitHint), refusal := refusal,
+    notes := o.notes.map cmd, readings := (o.main.map (rdg · true)).toList ++ o.also.map (rdg · false),
+    caveats := o.caveats, details := details }
 
-/-- **The expert text** (`--details`): the default text, then route, theorems, readings, checked form, certificate. -/
+/-- The JSON (schema 3): the structured result. -/
+def Outcome.toJson (o : Outcome) (front : String := "cli") : Json := ToJson.toJson (o.toResult front)
+
+/-- The default text: the structured result, laid out. -/
+def Outcome.toText (o : Outcome) (st : Display.Style := .unicode) (repl : Bool := false) (dim : Bool := false)
+    (width : Nat := 100) : String :=
+  (o.toResult (if repl then "repl" else "cli")).toText st dim width
+
+/-- The expert text: the structured result, laid out. -/
 def Outcome.toDetails (o : Outcome) (st : Display.Style := .unicode) (repl : Bool := false) : String :=
-  let line (k v : String) := s!"  {k}{String.ofList (List.replicate (15 - k.length) ' ')}{v}\n"
-  let opt (k : String) (v : Option String) := match v with | some s => line k s | none => ""
-  let out := o.toText st repl ++ "\nDetails\n" ++
-  opt "parsed as" o.exact ++ line "route" o.route ++
-  line "verdict" (if o.kind = "" then o.verdict else s!"{o.verdict} ({kindWords o.kind})") ++
-  opt "reason" o.reason ++
-  opt "checked form" o.answer ++
-  opt "proved form" o.provedForm ++
-  (if o.answer.isSome then line "re-checked" (match o.checked, o.sample with
-    | true, some q => "yes: the printed formula (with log u) was read back, and Risch.Const.integrateC proved " ++
-        s!"that its derivative is the integrand; it also confirmed that the formula's conditions hold near {o.var} = {q} " ++
-        "(a witness that they can be met, not a numerical test)"
-    | _, _ => "no: the printed formula was not checked again (the theorem covers the form under certificate)") else "") ++
-  (match o.main with
-    | some r => line "theorem" s!"{r.thm} ({r.file}): {r.claim}{if r.cond = "" then "" else s!"; {r.cond}"}"
-    | none => "") ++
-  (if o.also.isEmpty then "" else
-    line "also proved" ("; ".intercalate (o.also.map fun r => s!"{r.reading}: {r.thm}"))) ++
-  String.join (o.also.map fun r => line s!"  {r.reading}" s!"{r.claim}{if r.cond = "" then "" else s!"; {r.cond}"}") ++
-  String.join (o.caveats.map (line "caveat")) ++
-  (if o.certificate.isNull then "" else line "certificate" o.certificate.compress)
-  if st == .ascii then Display.asciiText out else out
+  (o.toResult (if repl then "repl" else "cli")).toDetails st
 
 end Risch.Tool

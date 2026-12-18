@@ -81,12 +81,72 @@ def absGeneric : String := "The |…| keeps each logarithm real where its argume
 def bareLogs : String := "Logs without |…| come from your integrand, and are used where it is defined."
 def provedShort : String := "Proved in Lean (--details for the theorem)."
 
+/-! ### U5: symbolic constants (ADR 0070 §8.2, decision 5) -/
+
+/-- `a`, `a and b`, `a, b and c`. -/
+def nameList (ns : List String) : String :=
+  match ns.reverse with
+  | [] => ""
+  | [a] => a
+  | l :: rest => s!"{", ".intercalate rest.reverse} and {l}"
+
+def asSymbols (ns : List String) : String := if ns.length == 1 then "a symbol" else "symbols"
+
+/-- Decision 5, an `integral` answer (the lead, 2026-12-17). -/
+def paramInt (ns : List String) (excluded : List String) : String :=
+  s!"Proved in Lean for {nameList ns} treated as {asSymbols ns}; checked numerically at sample values of " ++
+  s!"{nameList ns} (including {if ns.length == 1 then "a negative one" else "negative ones"})." ++
+  (if excluded.isEmpty then "" else s!" Excluded: {", ".intercalate excluded}.")
+
+/-- Decision 5, a `notElementary` answer. -/
+def paramNE (ns : List String) : String :=
+  s!"Proved in Lean for {nameList ns} treated as {asSymbols ns}; particular values can differ."
+
+/-- A special answer at an excluded or tried value: `At a = 0: x`. -/
+def atValue (n : String) (q : String) (what : String) : String := s!"At {n} = {q}: {what}"
+
+/-- D6: `ranGen`'s hypothesis in plain words. -/
+def paramGen (ns : List String) : String :=
+  "This answer assumes no unexpected algebraic relation between the constants it introduces (such as log 2 or " ++
+  s!"e^a) and {nameList ns}; true except for special values of {nameList ns}."
+
+/-- D4: the sum over the roots, when its explicit form depends on a sign (the lead, 2026-12-17; U5b will split it). -/
+def paramSignNote (what : String) (logsWhen arctanWhen : String) : String :=
+  s!"The explicit form depends on the sign of {what}: logarithms when {logsWhen}, an arctangent when {arctanWhen}. " ++
+  "This version writes it as a sum over the roots."
+
+/-- D4: the sum over the roots of a factor of degree 3 or more. -/
+def paramRootSum : String :=
+  "A sum over the roots α of the polynomial shown: its explicit form depends on the constants' values."
+
+/-- D5: a value where the integrand itself is undefined (not re-run). -/
+def paramUndefined (n q : String) : String := s!"At {n} = {q} the integrand is undefined."
+
+/-- A parametric answer this version cannot print yet (D4 root sums and the rarer shapes). -/
+def paramNotPrinted : String :=
+  "This integral has an elementary antiderivative for these constants treated as symbols (proved in Lean), but this " ++
+  "version cannot print it yet."
+
 /-- UR (the lead, 2026-12-17): the notice on a terminal while a run takes more than about 3 s; cleared when the
 answer prints. Never in `--json`, `--format` or non-terminal output. -/
 def stillWorking : String := "Still working… (Ctrl-C to stop)"
 
 /-- UR: the line after Ctrl-C stopped a run. -/
 def stopped : String := "Stopped."
+
+/-- UR: the one wording of the log(u) note (`--format=ascii` on standard error, `:as ascii` after "Note: "); §27.1
+found two. -/
+def logFormNote : String := "log(u) is the form the checker reads; on the real line it means log|u|."
+
+/-- UR: an answer the input syntax cannot express (`:as ascii`). -/
+def asciiUnreadableRepl : String :=
+  "(not readable back: this answer uses something the input syntax cannot express yet: arctan, ⌊…⌋, |…| or a " ++
+  "sum over the roots of a polynomial)"
+
+/-- UR: the same, for `--format=ascii` (it prints nothing on standard output; exit code 2). -/
+def asciiUnreadableCli : String :=
+  "This answer uses something the input syntax cannot express yet (arctan, ⌊…⌋, |…| or a sum over the roots of a " ++
+  "polynomial); run without --format to see it. (Not answered in this format: exit code 2.)"
 def provedCompact : String :=
   "Proved in Lean in the form shown by --details; this display rewrites it algebraically."
 /-- U4, real singularities (the lead, 2026-12-16): the existence is proved (A6d-C), the printed formula only checked

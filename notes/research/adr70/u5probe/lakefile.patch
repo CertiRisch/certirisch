@@ -1,0 +1,13 @@
+diff --git a/lakefile.toml b/lakefile.toml
+index cd35f35ab..5abf09091 100644
+--- a/lakefile.toml
++++ b/lakefile.toml
+@@ -126,3 +126,8 @@ path = "Tool/assets/banner-logo.pimg"
+ [[lean_exe]]
+ name = "certirisch"
+ root = "Tool.Main"
++
++# ADR 0070 U5 (the lead, 2026-12-17): the parametric run's probe (untrusted measurement; scripts/u5_probe.py)
++[[lean_exe]]
++name = "u5probe"
++root = "Scripts.U5Probe"

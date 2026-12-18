@@ -5814,7 +5814,7 @@ flipping either guard makes the file fail (2 errors). Lines (`n = 1`) are not cl
   partial fractions over `K̄(t)`, and a Galois trace back down. **1,500–3,000 lines** (rough). This is half of route P.
 - **(iii) Recommended for now.**
   - **The corollary.** State `integral_of_genus0` (at C6) for genus-0 inputs **with a nonzero residue, or with C4b's
-    system consistent**, and record CG-5 as an open obligation with a known-debt row.
+    system consistent**, and record CG-5 as an open obligation with a known-debt row. **[Correction, 2026-12-17, §28.8–§28.9: a nonzero residue alone does not avoid CG-5. Once the logs are subtracted, the second-kind remainder goes through C4b again, and at genus 0 that system is solvable only by CG-5. So the corollary takes CG-5 for the curve as a hypothesis (`CG5C`) until C6-9 discharges it.]**
   - **The run.** It is unchanged and sound (C6-6). On residue-free genus-0 inputs it answers `integral` whenever the
     system is solvable, and CG-5 says it always is, though unproved.
   - **The README** says exactly this.
@@ -5989,6 +5989,9 @@ rule: +30% per sub-stage, as for every stage.
   2,000–4,000 lines (rough). It also gives §10.7 (a)'s basis statement, and a step toward Riemann–Roch.
   - Nothing else in C6 consumes it. C6's soundness and its completeness for `g ≥ 1` do not need it (C4b-S3 is an iff).
   - If C6-9 is built before C6's headline is pinned, the corollary drops D-CG-3 (iii)'s narrowing.
+  - **[Correction, 2026-12-17, §28.8–§28.9:]** the narrowed form itself also needs CG-5 (its nonzero-residue case
+    reaches C4b's system on the remainder). C6c-1+2 states it with the hypothesis `CG5C`, which C6-9 discharges before
+    C6c-7's pin.
 
 ### 21.5 C6 as a whole: order and sizes (§15.9's list, redone)
 
@@ -7688,3 +7691,691 @@ Theorems 8.17–8.18), marked unverified here.
 > and C6aBody (5 statement pins, 17 body pins) and the 10 perturbations, all caught for the right reason. Run
 > pre-flight and gate it. Then the 54 wrong-reason perturbations as their own small trust-base change, then
 > C6a-3+4's design.
+
+## 27. C6a-3 and C6a-4: the support and the residue divisor over `Kᵢ` (design v1, 2026-12-17, for the lead's sign-off)
+
+**Scope.** §26.2's C6a-3 (C6-1) and C6a-4 (C6-2), under D-C6a-1 (b), base change, and D-C6a-2, degree 0 as a
+runtime gate with R-C6c-2. The survey is in `~/scratch/adr65/c6a/survey_c6a34.md`. The search agent read the stale
+shared checkout, so its "not on main" claims about `supportC2` and `accept_sound_any` were wrong; both are on main.
+
+### 27.1 What class P's route needs, and what class C must replace
+
+P8 base-changes a ℚ-support with M2's `b2_G`, `b2_H`, `b2_facs`, `sepFK` and `PlaceWK.bcAt`, whose data is the ℚ
+data mapped by `mapP`. It proves `SuppFacts` over `K` with `suppFacts_b2_P`, which has no smoothness hypothesis. That
+lemma needs:
+- `hmaxK` (basis facts over `K`);
+- `hspK` (span = integral closure over `K`);
+- each base-changed fibre's `checkFibreK` (`hsepF`).
+
+| piece | class P | smooth? | class C |
+|---|---|---|---|
+| `hmaxK` | `cb_basisFacts_transfer` (`M2/Bases.lean:108`) | no: any ℚ-basis | reused |
+| `hspK` | `span_bcP` (through `span_powP`) | **yes** | `span_eq_integralClosure` (`GC/K/Maximal.lean`) from `checkMax` over `K` (`checkMax_map`) |
+| uniqueness of each `bcAt` place | `placeIs_eq_of_check_of` | no | reused |
+| existence, index 1 | `lb_exists_place_bc` (`M2/LocalBC.lean:30`) | no | reused |
+| completeness: every place over `P` is some `bcAt w μₖ` | `place_complete_P` (`LocalP.lean:110`) | **yes** (point model) | **new, algebraic** |
+| distinctness: distinct `μₖ` give distinct places | `place_distinct_P` (`LocalP.lean:167`) | **yes** | **new, algebraic** |
+| the fibre and separator checks | `b2_fibre_ok_P`, `sepFK_fibre_ok_P` | only through the two above | generic copies |
+| residue at a base-changed place | `res_at_bc` (`ResAtBC.lean:42`) | **yes** (`OverPlσP`) | **new**: C4's `res_fin_alg`/`res_inf_alg` over `K`, plus the reading's base change |
+| the average into `Kᵢ` | `avg_step` (`ResAtBC.lean:118`) | no | reused |
+
+### 27.2 Items
+
+**C6a-3, the support over `K`** (C6-1). Sub-items, sizes and routes:
+- **(a) Bridges, 100–200 lines.**
+  - `mapC`, `mapB`, `mapMC` at `Rat.castHom K` agree with `Curve.baseChange`, `OrderBasis.bc` and `MaxCert.bc`
+    (expected `rfl`; to be checked in the draft).
+  - `hmaxK` comes from `cb_basisFacts_transfer`.
+  - `hspK` comes from `span_eq_integralClosure` and `checkMax_map`.
+- **(b) The algebraic local lemmas `place_complete_C` and `place_distinct_C`, 400–800 lines.**
+  - Their statements are class P's, with `hsm`/`hsmK` replaced by `hmaxK`/`hspK`.
+  - The route is §26.2's. `OC_K` is spanned by `B`, as `OC` is, so `OC_K / P·OC_K ≅ κ(P) ⊗_ℚ K ≅ ∏ₖ K[t]/(μₖ)`.
+  - Here `μ_w = ∏ μₖ` over `K` is separable, so `P·OC_K` is radical.
+  - So the primes over `P` are exactly the kernels of `OC_K → K[t]/(μₖ)`, which are pairwise distinct. Each is the
+    place named by `bcAt w μₖ` (by `lb_exists_place_bc`'s identification).
+- **(c) Generic `b2` lemmas, 400–600 lines.** `b2_local_gen`, `b2_local_w_gen`, `b2_fibre_ok_gen` and
+  `sepFK_fibre_ok_gen` take completeness and distinctness as hypotheses.
+  - They are class P's proofs with the two smooth calls replaced by those hypotheses (from `B2P.lean` and
+    `SepP.lean`, 518 lines).
+  - P8 itself is not touched (D-C6a34-1).
+- **(d) `bcSupp` and `suppFacts_bcSupp`, 150–300 lines.**
+  - `bcSupp F P S₀ C B mc Bi mci s : WSuppK (NF P) Unit` base-changes a checked ℚ-support. It is P8's `supportPK`
+    body over an arbitrary `s`.
+  - `suppFacts_bcSupp`: `SuppFacts S₀ C B mc Bi mci s → SuppFacts (F P).toIrrCert (mapC ι C) (mapB ι B)
+    (mapMC ι mc) (mapB ι Bi) (mapMC ι mci) (bcSupp … s)`, under `checkAccept`.
+  - The run applies it to C4's `resSuppC` (fibres over the factors of `R.d`, and infinity), which is computed from
+    `f` (rule 9c).
+- **Total 1,050–1,900** (§26: 1,000–2,000).
+
+**C6a-4, the residue divisor over `Kᵢ`** (C6-2). Sub-items, sizes and routes:
+- **(a) Definitions, 100–200 lines** (P8-D3's shape):
+  - `resPolyC C B mc R := resFinC … * resInfC …`;
+  - `resFactorsC` (`factorQ`, monic irreducible);
+  - `resFieldC i := nfParams Rᵢ` (degree ≥ 2; linear factors stay with C4's `resDivC`);
+  - `factResFieldC` (from `checkIrrZ`);
+  - `resDivCK F S₀ C B mc Bi mci R i : Option (ℕ × WSuppK (NF (resFieldC i)) Unit × List Mults)`. Its support is
+    `bcSupp` of `resSuppC`. Its values come from C4's readings (`readFinC`, `readInfC`: polynomials mod `μ_w`),
+    averaged by M3's `avgInfK`, written in coordinates by `crdK`, and scaled by the lcm `m`. There is one `Mults`
+    per coordinate `k < deg Rᵢ`.
+- **(b) The residue at a base-changed place, 300–600 lines.**
+  - `res_fin_alg` and `res_inf_alg` (C4-S3, ℚ, `ReadRes.lean`) are ported to curves over `K` with `PlaceWK K W`, on
+    K0's generic `IsExpansion` (`GC/K/Defs.lean`). They say that the reading at a checked place is the residue of
+    `ε(r)·dX` for **every** expansion `ε`, so no expansion uniqueness is needed.
+  - `readFin_bcAt` then shows that the reading at `bcAt w μₖ` is C4's reading at `w`, mapped and reduced mod `μₖ`.
+    This is computation on mapped data.
+  - Together they replace `res_at_bc`'s smooth step.
+- **(c) `resDivCK_spec`, 300–600 lines,** in P8's shape but algebraic. Its conjuncts:
+  - `1 ≤ m`;
+  - `SuppFacts` over `mapC ι C`;
+  - length `= deg Rᵢ`;
+  - for each `k`, `checkMults`;
+  - at each listed place `Q`, with any expansion `ε_Q`: `m·crdK a_Q k = e_Q·wdivFun … Q`, where
+    `a_Q = Tr(res_Q)/deg μₖ` and `res_Q` is the residue of `ε_Q(r)·dX` (with `avg_step`).
+
+  Unlisted places carry 0 (`mem_of_root_K`, generic). The semantic form (realizations, `DPlace`: P8's last
+  conjunct) is left to C6-4, the semantic link (§15.9), as C4 is algebraic only (D-C6a34-2).
+- **(d)** The executable version (`@[csimp]`) only if the run needs it. Sized in C6c.
+- **Total 700–1,400** (§26: 800–1,500).
+
+### 27.3 Decisions for sign-off
+
+- **D-C6a34-1. Generic copies of P8's `b2` lemmas (recommended).** New `_gen` lemmas take completeness and
+  distinctness as hypotheses, and P8 is left unchanged.
+  - This duplicates about 500 lines of proof with P8. They will be recorded as a known-debt entry (dated ID), with
+    the fix: re-derive P8's lemmas from the `_gen` ones.
+  - The alternative is to refactor P8 now. That touches class P's proofs (not its statements) and its pinned files'
+    imports, and needs class P's gate.
+- **D-C6a34-2. `resDivCK_spec` is algebraic** (residues through expansions, as C4). The `DPlace` form moves to C6-4.
+  - The alternative is to include `DPlace` now. That needs C6-4's semantic link for class C first.
+- **D-C6a34-3. Support by `bcSupp` of any checked ℚ-support**, used on `resSuppC`, rather than a fixed
+  `supportCK` from `supportC2`. One lemma serves the residue divisor, and also C6c's torsion supports.
+- **D-C6a34-4. Order and merges.** First C6a-3 (a)–(d), with a Lean draft and probes for sign-off; then C6a-4 the
+  same way. One merge at the end of C6a, which closes known debt 47 (D-C6a-1).
+
+### 27.4 Estimate and stop rule
+
+| item | §26 | this design |
+|---|---|---|
+| C6a-3 | 1,000–2,000 | 1,050–1,900 |
+| C6a-4 | 800–1,500 | 700–1,400 |
+| **total** | 1,800–3,500 | **1,750–3,300** |
+
+C6a as a whole: 757 lines built so far plus this design gives 2,507–4,057, against §26's 2,500–5,100 and stop rule
+6,600. That rule stands. C6a-3+4 gets its own checkpoint stop at **4,300** (1.3 × 3,300).
+
+### 27.5 Checklist notes (for the drafts)
+
+- **Degenerate probes.**
+  - `K = ℚ(i)`, with a ℚ-place whose `μ_w = t² + 1` splits into two places, and one whose `μ_w = t² + 2` stays
+    irreducible (one place, residue degree 2).
+  - A place at infinity.
+  - A **singular** curve's place: a node over `x = 0` (two ℚ-places), and a cusp (`e = 2`), so that the
+    non-smooth route is exercised.
+  - A residue factor `Rᵢ` of degree 2 whose residues sit at conjugate places.
+- **Forgeries (rule 9b).**
+  - A `bcSupp` input `s` that passes `checkSuppK` over ℚ but misses a fibre: `SuppFacts`' completeness must fail.
+  - A `bcAt` with `μₖ` not dividing `μ_w`: `checkPlaceK` rejects it.
+  - Multiplicities moved to an unlisted place.
+
+### 27.6 Sign-off (the lead, 2026-12-17)
+
+> Signed off: ADR 0065 §27 (486d32b3), D-C6a34-1 to D-C6a34-4 as written: _gen versions of P8's b2 lemmas with the
+> ~500 duplicated lines recorded as known debt (dated ID), the algebraic resDivCK_spec with the semantic form in
+> C6-4, one bcSupp over any checked ℚ-support, and drafts with probes for C6a-3 then C6a-4, merged together at the
+> end of C6a (closing known debt 47). Checkpoint stop at 4,300. Draft C6a-3's statements and probes.
+
+### 27.7 C6a-3: statement draft v1 (2026-12-17, for the lead's sign-off)
+
+**Files.** `~/scratch/adr65/c6a/d3/frozen-v1/`:
+- `Draft.lean`, sha256 `e8af16c08cf6…`;
+- `Probes.lean`, sha256 `e9f3008bbd55…` (the draft plus the probes).
+
+Both elaborate against main (`ed989f53`). The only `sorry`s are the theorem statements.
+
+**Statements** (namespace `Risch.GC.C6a`):
+- **(a) Bridges.**
+  - `mapC_rat`, `mapB_rat`, `mapMC_rat`: class C's maps at `Rat.castHom K` are P8's `baseChange`/`bc`. All three
+    hold by `rfl` (probe 1).
+  - `basisFacts_bcC`: `BasisFacts` over `K`, finite and at infinity, from `checkAccept`.
+  - `span_bcC`: the span over `K` is the integral closure, from `checkAccept`. This is P8's `span_bcP` without
+    smoothness.
+- **(b) The local facts.**
+  - **Definitions** `CompleteBC` and `DistinctBC`: the conclusions of class P's `place_complete_P` and
+    `place_distinct_P`, quantified over every witnessed ℚ-place, with the same binders.
+  - **Theorems** `place_complete_C` and `place_distinct_C`: they prove the two from `BasisFacts` and the spans over
+    ℚ and over `K`, for any curve, by the algebraic route of §27.2.
+- **(c) The `_gen` lemmas.** `b2_local_gen`, `b2_local_w_gen`, `b2_fibre_ok_gen` and `sepFK_fibre_ok_gen` are
+  generated from P8's text. The binders `hsm` and `hsmK` are removed, and `(hc : CompleteBC S₀ S C B)
+  (hd : DistinctBC S₀ S C B)` is inserted after the basis facts over `K`. The conclusions are unchanged.
+- **(d)** `bcSupp` (P8's `supportPK` body over any `s`) and `suppFacts_bcSupp`: `SuppFacts` over ℚ and
+  `checkAccept` give `SuppFacts` over `NF P`.
+
+**Rule 9c.**
+- `bcSupp`'s inputs are `C`, `mc`, `mci` (from C1) and `s`, the ℚ-support. In the run, `s` is computed from `f`
+  (C4's `resSuppC` or C2's `supportC2`).
+- `suppFacts_bcSupp` holds for any `s` with `SuppFacts`, so `s` is never trusted.
+
+**Probes.** 12 checks, all passing (9 `#guard`s and 3 `rfl` examples). The curves are over ℚ, and `K = ℚ(i)`.
+
+| # | probe | result |
+|---|---|---|
+| 1 | `mapC`, `mapB`, `mapMC` at `Rat.castHom` versus `baseChange`/`bc` | `rfl` |
+| 2 | **a node with conjugate tangents**, `y² + x²(1 + x) = 0` (tangents `y = ±ix`) | over `x = 0`: **one** ℚ-place (`[1]`), **two** ℚ(i)-places (`[1, 1]`); both supports pass `checkSuppK` |
+| 3 | a node with rational tangents, `y² = x²(1 + x)` | two places over ℚ and over ℚ(i); `checkSuppK` passes |
+| 4 | a cusp, `y² = x³` | one place with `e = 2`, over ℚ and over ℚ(i); `checkSuppK` passes |
+| 5 | `y² + x² + 2 = 0` (the discriminant's factor `x² + 2` stays irreducible over ℚ(i)) | `checkSuppK` passes, finite and at infinity |
+| 6 | **forgery**: a ℚ-support with one fibre removed | passes `checkSuppK` over ℚ, and its base change passes over ℚ(i). So `suppFacts_bcSupp` must take `SuppFacts` (which includes completeness), not `checkSuppK` |
+| 7 | **forgery**: `bcAt w (t − 1)` with `t − 1 ∤ μ_w` | `checkPlaceK` rejects it |
+
+Probes 2–4 exercise the non-smooth cases: a node whose places split under base change, and a ramified cusp.
+`#guard` can't check the completeness and distinctness theorems themselves, which are Props. The probes check the
+computed supports those theorems are about.
+
+**Harness negative control.** `ProbesNeg.lean` flips two guards: probe 2's count becomes `[1]`, and probe 7 becomes
+`true`. Both errors are reported (2 errors).
+
+### 27.8 Where `SuppFacts` over ℚ comes from (the lead's question), and draft v2 (2026-12-17)
+
+**The question.** Is there a proved theorem giving `SuppFacts` over ℚ for the support C6c will use (C4's `resSuppC`,
+D-C6a34-3), or for `supportC2`?
+
+**Answer: yes, and probe 6 was misread.** `SuppFacts` (`Risch/GC/K/G3a.lean`) is exactly `checkSuppK`'s semantic
+content. `Risch.GC.K.checkSupp_facts` turns `checkSuppK = true` into `SuppFacts`, whose fields are:
+- the basis facts;
+- the span;
+- each listed fibre's `checkFibreK`;
+- the fibre at infinity;
+- distinct `π`s.
+
+It does **not** say which fibres are listed. So the ℚ side is proved:
+- **`resSuppC`:** `checkSupp_facts` of `Risch.GC.C4.checkSupp_resSupp` (`Risch/GC/C4/ResDiv.lean:64`), under
+  `checkMax C B mc`, `2 ≤ C.n`, `C.low.length = C.n` and `R.d ≠ 0`, with `(Bi, mci) = R2.finite C.atInf`;
+- **`supportC2`:** `checkSupp_facts` of `Risch.GC.C2.supportC2_total`.
+
+**Probe 6 corrected.** A support missing a whole fibre passes `checkSuppK`, so it **has** `SuppFacts`. Its lesson is
+that coverage (which fibres are listed) is a separate fact. Over ℚ, C4 proves it for `resSuppC`
+(`Risch.GC.C4.listed_of_mem`: every place containing `R.d` is named). Draft v1 had no coverage statement over `K`.
+
+**Draft v2: three changes.** The files are in `~/scratch/adr65/c6a/d3/frozen-v2/`: `Draft.lean` `4f4df0828b43…`,
+`Probes.lean` `19216c0edd22…`.
+1. **New `listed_bcSupp` (C6a-3-S7), coverage over `K`.** If every finite place of `C` containing `g` is named in `s`
+   (over ℚ, `listed_of_mem` for `g = R.d`), then every finite place of `C_K` containing `g` is named in `bcSupp s`.
+   The proof: `Q′` lies over a ℚ-place `v ∋ g`, which is named by some `w`; `CompleteBC` makes `Q′` a `bcAt w μₖ`;
+   and `b2_G` lists every `bcAt w μₖ`. C6a-4's "unlisted places carry 0" uses it.
+2. **`basisFacts_bcC`, `span_bcC`, `suppFacts_bcSupp` and `listed_bcSupp` take `checkMax C B mc` and
+   `checkMaxAt C.atInf Bi mci`, not `checkAccept`.** `resSuppC`'s bases at infinity come from `R2.finite C.atInf`,
+   but the accepted certificate's come from `absIrrDecide` (`round2`/`decideFrom`), and they need not be equal. With
+   the ℚ checks as hypotheses, the statements apply to both supports. `checkAccept` contains both checks, so nothing
+   is lost.
+3. **Probe 6's comment** now states the corrected lesson.
+
+**No R-C6c-3 is needed for `SuppFacts`.** It is proved (`checkSupp_facts`, `checkSupp_resSupp`, `supportC2_total`),
+and coverage is proved over ℚ (`listed_of_mem`) and stated over `K` (`listed_bcSupp`).
+- **One wiring note for C6c:** when the run uses `resSuppC` with the accepted `B, mc`, it must pass `resSuppC`'s own
+  `Bi, mci` (from `R2.finite`) to `suppFacts_bcSupp`, not the accepted ones. The v2 statements allow that.
+
+**Checks.** The probes (12 checks) pass unchanged, and the harness negative control reports 2 errors for 2 flips.
+
+### 27.9 C6a-3 draft v2 signed off (the lead, 2026-12-17)
+
+> Signed off: C6a-3 draft v2 (Draft.lean 4f4df082…, Probes.lean 19216c0e…), including listed_bcSupp (coverage over
+> K) and the checkMax/checkMaxAt hypotheses in place of checkAccept, plus the C6c wiring note about resSuppC's bases
+> at infinity. Good work turning the question into two real fixes. Build C6a-3 and draft C6a-4.
+
+### 27.10 C6a-4: statement draft v1 (2026-12-17, for the lead's sign-off)
+
+**Files.** `~/scratch/adr65/c6a/d4/frozen-v1/`:
+- `Draft.lean`, sha256 `a29b966bf4e7…`;
+- `Probes.lean`, sha256 `86873115654f…`.
+
+Both elaborate against `adr65-c6a34`, which has C6a-3's signed `bcSupp`. The only `sorry`s are the theorem statements.
+
+**Definitions** (namespace `Risch.GC.C6a`), in P8-D3's shape on C4's readings:
+- `resPolyC = resFinC · resInfC` (`none` when `resInfC` is);
+- `resFactorsC` (`factorQ`, made monic);
+- `resFieldC i` (`nfParams Rᵢ`; a default field when the degree is below 2, as P8);
+- `avgFinC` and `avgInfC` (M3's `avgInfK` on C4's `readFinC`/`readInfC`);
+- `resDivCK C B mc R i`:
+  - its support is `bcSupp` of `resSuppC`, with `resSuppC`'s `mci` from `R2.finite` (§27.8);
+  - its scale is `m = denLcmL` of the `crdK` coordinates;
+  - it has one `Mults` per coordinate `k < deg Rᵢ`, with entries `(m·crdK a k).num`.
+
+**Theorems.**
+- **`readFin_bcAt` and `readInf_bcAt`** (C6a-4-S1, S2). These are C4's `readFin_eq_res` and `readInf_eq_res` at
+  `bcAt w μₖ`. For **any** expansion `ε` of `C_K` at the base-changed place, the residue of `r·dx` is C4's ℚ-reading
+  at `w`, mapped and reduced mod `μₖ`. The left sides are C4's, with `bcMap`. At infinity the statement is on
+  `C.atInf.baseChange K`, where `bcMap` lands; `atInf_baseChange` holds only propositionally, and the build transports
+  across it. These two replace P8's smooth `res_at_bc`.
+- **`resDivCK_spec`** (C6a-4-S3, algebraic, D-C6a34-2). It assumes C4's hypotheses (`checkMax`, a valid curve, `R.d`
+  squarefree and monic) and factor `i` of degree ≥ 2. Its conjuncts:
+  - `resDivCK = some (m, s, mDs)`, with `R2.finite C.atInf = some (Bi, mci)`;
+  - `1 ≤ m`;
+  - `SuppFacts` over `Kᵢ` with those bases;
+  - `mDs.length = deg Rᵢ`;
+  - `checkMults` for each coordinate;
+  - at each listed `bcAt w μₖ` place, the divisor's coordinate `k` equals `m·crdK(Tr(r_w mod μₖ)/deg μₖ)_k`, where
+    `r_w` is C4's reading;
+  - coverage: every place of `C_K` containing `R.d` is listed.
+
+  The realization (`DPlace`) form goes to C6-4. Degree 0 is not a conjunct (D-C6a-2, R-C6c-2).
+
+**Rule 9c.** `resDivCK`'s inputs are `C`, `B`, `mc` (C1), `R` (C3's Hermite remainder) and `i`, which indexes the
+computed `resFactorsC`. Nothing is supplied.
+
+**Probes.** 10 `#guard`s, all passing.
+
+| # | probe | result |
+|---|---|---|
+| 1 | `y² = x`, `dx/(x² + 1)` | factors `z` (from `∞`) and `z² + 1/4` (residues `∓i/2`) |
+| 2 | its divisor at `z² + 1/4` (`Kᵢ = ℚ(ρ)`, `ρ² = −1/4`) | `m = 1`. Coordinate 0 is all 0. Coordinate 1 is `−1`, `+1` at the two places over `x² + 1` (they split over `Kᵢ` into two fibres): the residues `∓ρ`. `∞` carries 0. **Computed by hand to the same values.** Each coordinate sums to 0 |
+| 3 | the linear factor `z` | no `Kᵢ` divisor (C4's `resDivC` covers it) |
+| 4 | **singular**: the node `y² + x²(1 + x) = 0` (C1's basis `{1, y/x}`), `r = y/x²·dx` | factors `z`, `z² + 1`. Over ℚ(i), one fibre over `x` with **two** places (the node's branches split). Coordinate 1 is `−1`, `+1`: the residues `±i` in the basis `{1, i}`. Each coordinate sums to 0 |
+| 5 | **forgery**: one extra multiplicity on an unlisted place, both examples | `checkMults` rejects it |
+| 6 | precondition `hR`: `d = x²` (not squarefree) | only `z`: the residue machinery needs the squarefree Hermite remainder, so the spec assumes `hR` |
+
+Probes 2 and 4 also check, on these examples, the degree-0 claim R-C6c-2 asks C6c to prove.
+
+**Harness negative control.** Two flipped guards (probe 2's values, probe 5) give 2 errors.
+
+### 27.11 C6a-4 draft signed off (the lead, 2026-12-17)
+
+> Signed off: C6a-4 draft (Draft.lean a29b966b…, Probes.lean 86873115…): resPolyC, resFactorsC, resFieldC, avgFinC,
+> avgInfC, resDivCK, readFin_bcAt, readInf_bcAt and the algebraic resDivCK_spec (degree 0 left to R-C6c-2, the
+> realization form to C6-4), with the 10 probes. Build C6a-4 once C6a-3 is in; merge C6a-3+4 together and close known
+> debt 47.
+
+### 27.12 C6a-3 and C6a-4 built (2026-12-17)
+
+**Branch** `adr65-c6a34`. The modules are in `Risch/GC/C6a/`. All 18 signed theorems (C6a-3's 13 and C6a-4's 3, plus
+the two assembled C6a-3 theorems) are text-identical to the signed drafts (C6a-3 v2 `4f4df082…`, C6a-4 v1
+`a29b966b…`), checked by script.
+
+| item | modules | lines |
+|---|---|---|
+| C6a-3 | `BCDefs`, `BCBridge`, `B2Gen`, `BCSupp`, `LocalC`, `BCSigned` | 1,064 |
+| C6a-4 | `ResDivDefs`, `ReadBC`, `ResDivSpec` | 864 |
+| **total** | | **1,928** |
+
+This is against the 1,750–3,300 estimate and the 4,300 checkpoint (§27.4). Six sub-agents built the parts in their
+own worktrees; I assembled them. Only single-file compiles were used until the full build.
+
+**Routes.**
+- **The local facts (`LocalC`).** Every element of `OC_K` is `g(s)` modulo each prime over `P`, for one generator `s`.
+  So two such primes both containing `μₖ(s)` are equal, which gives completeness. Distinctness follows from
+  coprimality.
+- **The residue at a base-changed place (`ReadBC`).** The expansion over `K` is pulled back along `bcMap`, and C4's
+  `res_fin_alg`/`res_inf_alg` are restated for any ring hom into a field. No uniqueness is needed.
+- **`resDivCK_spec`** follows P8's bookkeeping. No reading is `none` under its hypotheses.
+
+**Known debt.** `2026-12-17-b2gen-dup`: about 420 lines duplicated from P8 (D-C6a34-1). Debt 47 is closed.
+
+**Checks.**
+- `lake build Risch`, through `build_run.sh`: 6,466 jobs, ok.
+- `#print axioms` gives only the three standard axioms for all 16 C6a-3 and C6a-4 theorems.
+- No `sorry`; `check_imports` passes; `preflight.sh` passes.
+- `Test/Adr65Statements.lean`, `Test/Adr65C6a3.lean` and `Test/Adr65C6a4.lean`: 0 errors.
+- The full `test_adr65_statements.py` passes: 2 positive, 160 negative controls.
+
+**Trust base, for sign-off** (commit `11574bcf`).
+- **Sections `C6a3`, `C6a3Body`, `C6a4`, `C6a4Body`:**
+  - 16 statement pins;
+  - 14 body pins: `CompleteBC`, `DistinctBC`, `bcSupp`; C6a-4's six definitions; and C4's `readFinC`, `readInfC`,
+    `resFinC`, `resInfC`, `resSuppC`, which had no body pins (C4 predates §18.17).
+- **Ten new perturbations** (6 statement, 4 body).
+- **Two C4 perturbations given a context line,** because C6a-4's pins repeat their text.
+- **The right-reason run** (`run_subset.py`: the honest file first, CPU-time limits, WRONG REASON flagged), 12
+  perturbations. The honest file compiles with no errors, and 11 of 12 are caught for the right reason. The twelfth,
+  `readInf_eq_res` without `hBi`, is one of the 54 old wrong-reason perturbations, fixed on `adr65-perturb-fix`. Its
+  line numbers and errors are in `~/scratch/adr65/c6a/pins34/perturb.log`.
+- **`readFin_eq_res with dX/dt off by t`** is caught by deterministic heartbeat timeouts on its comparison lines. With
+  100× the heartbeats it ends in two clean type mismatches (`~/scratch/adr65/c6a/hb/RESULT.md`): **caught; the
+  comparison is merely slow** (accepted, §28.6–§28.7).
+
+**Trust base signed off (the lead, 2026-12-17).**
+
+> Signed off: C6a-3+4 trust-base diff 11574bcf (16 statement pins, 14 body pins including C4's five, 10 perturbations,
+> 2 context lines). The readInf_eq_res wrong-reason case is covered by adr65-perturb-fix; make sure that branch merges
+> soon after so no known wrong-reason control remains on main. Gate adr65-c6a34 and close known debt 47.
+
+## 28. C6c: the run `integrateMC` and `completeOn_MC` (design v1, 2026-12-17, for the lead's sign-off)
+
+**Scope** (§21.5's C6c row, with the requirements assigned to C6c since):
+- the run, assembling C3, C4, C4b, CG and the log part, with C6a and C6-7 over `Kᵢ`/`K′`;
+- the headline `completeOn_MC : CompleteOn2 SC integrateMC`, and the genus-0 corollary `integral_of_genus0`;
+- the semantic links C6-3, C6-4 and C6-6;
+- R-C6c-1 (tube and separator witnesses at almost all primes, over ℚ and over `K`);
+- R-C6c-2 (the residue divisor has degree 0);
+- §27.8's wiring note;
+- C6-9's place.
+
+The surveys are in `~/scratch/adr65/c6c/survey_run.md`. This is a design only: there are no Lean drafts yet (D-C6c-1).
+
+### 28.1 What the run must do, and what is missing
+
+`AlgResult2` has three answers: `integral`, `notElementary` and `refused why`. **There is no `unknown`.**
+`CompleteOn2.total` requires that the run never refuses an input in scope. So **every search the run makes on an `SC`
+input must be total**: the prime and witness search, the base-point search, and the order search. Class P maps "no
+order found" to `.refused .outOfScope`, which is sound only because its order search is proved total (`ordFuelP`).
+Class C must do the same. This is the main cost driver below.
+
+| run step | exists | missing |
+|---|---|---|
+| scope, certificates | `absIrrDecide`, `absIrrDecide_complete` | `SC` (ADR text only) |
+| integrand on the basis `B` | class P's `gP` (power basis) | a converter for class C's `B` |
+| Hermite | `hermC`, `checkHerm_hermC` | none |
+| residue routing | `resZeroC`, `resRatC`, `resFactorsC` | none |
+| residue-free path (C4b) | `sysC`, `sysC_iff` (C4b-S3), `sysC_sound` | a computable antiderivative (`algPartC` is noncomputable; build it as P5's `antiP`) |
+| genus 0 (D-CG-2) | CG-1 `principal_of_mem_LSub`, CG-2 `principal_of_genus0` | a computable vector of `L(E)` (`LSub` is noncomputable) |
+| divisors over `Kᵢ` | `resDivCK`, `resDivCK_spec` (C6a) | the degree-0 proof (R-C6c-2) |
+| prime and witnesses | `primeSearchCK` (`Nat.find` on good reduction), `checkTubeK`, `checkSepK` | existence of the full witness set at almost all primes (R-C6c-1), and a search over it |
+| base point over `K′` | `exists_basePointK`, `exists_nonWeierCK`, `flattenNF`, `taylorCKc` (existential or checks) | a computable producer: an `x_A` with `R(x_A) ≠ 0`, a factor of the fibre, `flattenNF`, then `a` and `y_A` |
+| the order over `𝔽_q` | `torsion_iff_red_C_K`, `torsion_iff_red_C_ext` (they take `hred`) | a computable order search on the reduced curve, L9 `principal_baseChange` (§19.15), and termination (`Pic⁰(𝔽_q)` finite) |
+| `N·D` principal over `Kᵢ` | `PrincipalRel` | a computable witness `φ` (the same `L(E)` machinery as genus 0) |
+| the log part as an answer | `AlgAntider2.blocks`: root sums over ℚ-factors with `AElt` coefficients, which fit `Kᵢ = ℚ(ρᵢ)` as for class P | class C's `logBlocks`, the remainder and the residue-free tail |
+| soundness of `notElementary` | GCInt's generic `DPlace`, `residueFree_of_family`, `res_fin_read`/`res_inf_read` | C6-3 (`deg` of a realization), C6-4 (every `DPlace` is a C2 place), C6-6 (Liouville with zero residues: `hcomplete` for class C) |
+
+### 28.2 The requirements, settled
+
+- **R-C6c-1, extended.** `ckPrime_K` consumes more than `ε` (`checkTubeK`) and `θ, η` (`checkSepK`): also `CheckI` on
+  `θ`, the `p`-integrality of `x_A` and `a`, and the left inverse `leftInvPK` (L8-P). So the statement becomes:
+  **at all but finitely many service primes, the whole `ckPrime_K` witness set exists at a base point with
+  `R(x_A) ≠ 0`.**
+  - The route is §25.4's: off `p ∣ D(x_A)`, the reduced fibre algebra is étale, so `A`'s idempotent and a separator
+    exist; L8-P is C6-7de's `exists_leftInv_cofinite`.
+  - The prime search becomes `Nat.find` on this existence (as D-C67a-2 amended), over ℚ and over `K′`.
+  - **Size 600–1,300** (400–900 in §25.7, plus `CheckI` and the left inverse).
+- **R-C6c-2, the route.** There is no curve-generic residue theorem in the library. The route:
+  - trace each residue reading down to `Kᵢ(x)`, using C4's value lemma `e·A(P)/V′(α)` (`GC/C4/Value.lean`);
+  - apply the residue theorem on `ℙ¹` (`residue_sum_abstract`, `Risch/JacK/ResidueAll.lean`, by partial fractions);
+  - conclude `degWK (resDivCK … i)ₖ = 0` for every `k`.
+
+  Then the run's degree gate is proved never to fire, so it is no exit. **Size 600–1,200.**
+- **§27.8's wiring note.** The run calls `resSuppC` with the accepted `B, mc`, and passes `resSuppC`'s own `Bi, mci`
+  (from `R2.finite`) to `suppFacts_bcSupp`. `resDivCK_spec` already does this (C6a-4).
+- **C6-3, C6-4, C6-6.**
+  - **C6-3** is `deg` of a realization, by §15.9's scoped route (`absIrrDecide_complete`, `checkAccept_map`,
+    `irreducible_of_checkAccept`, Gauss): 150–400.
+  - **C6-4** shows that every `DPlace` corresponds to one of C2's places, with `res` equal to the reading. It uses
+    GCInt's generic `res_fin_read`/`res_inf_read`; class P's `GReal.complete` needs smoothness, so C6-4 goes through C2's
+    fibre completeness instead: 600–1,200.
+  - **C6-6** gives `hcomplete` for class C from C6-4, then GCInt's generic `residueFree_of_family`: 300–700.
+
+### 28.3 Sub-stages
+
+| stage | content | lines |
+|---|---|---|
+| C6c-1 | `SC`; the converter to `B`; the computable C4b antiderivative; residue routing; refusal outside `SC` (fall through to `integrateM4`/`integrateM3`) | 400–900 |
+| C6c-2 | **computable Riemann–Roch spaces**: a vector of `L(E)` by linear algebra in `B`'s coordinates with order conditions at the support's places, generic over `K` (so over `Kᵢ`, `K′` and `𝔽_q`), as a checked witness (rule 9c), with completeness (`L(E) ≠ 0` ⇒ found); the genus-0 path D-CG-2 | 900–1,900 |
+| C6c-3 | the order over `𝔽_q`: reduce `D`, `N` by `L(N·D̄)` tests, L9 `principal_baseChange`; **termination** from `Pic⁰(𝔽_q)` finite (via Riemann's inequality, which CG uses: each degree-0 class contains `D′ − g·P₀` with `D′` effective of degree `g`, finitely many over `𝔽_q`) | 1,500–3,000 |
+| C6c-4 | R-C6c-1 (extended) and the prime and witness search; the base-point producer (`x_A` by `Nat.find` off `Rp`'s roots, the fibre factored by `factorNF`, `flattenNF`, `a` and `y_A` checked by `checkPtAK`/`checkYA`) | 900–1,900 |
+| C6c-5 | the log part over `Kᵢ`: the degree gate with R-C6c-2's proof; torsion through `torsion_iff_red_C_ext` (`hred′` from C6c-3); `φ` for `N·D` (C6c-2); log blocks into `AlgAntider2`, the remainder, the residue-free tail | 1,600–3,200 |
+| C6c-6 | the semantic links C6-3, C6-4, C6-6 | 1,050–2,300 |
+| C6c-7 | `integrateMC`, `completeOn_MC` (sound, total, refusals), `integral_of_genus0` | 500–1,200 |
+| **total** | | **6,850–14,400** |
+
+**Against §21.5's 4,000–8,000.** The increase comes from three things:
+- requirements assigned since: R-C6c-1, R-C6c-2 and the base-point producer, together 2,100–4,400;
+- the `L(E)` machinery, which is noncomputable today;
+- **the order search over `𝔽_q`.** §21.5 assumed it, but class P's `ordRedP` is shaped for class P, and class C has
+  neither a search nor its termination.
+
+C6-9 (debt 51, 2,000–4,000) is separate.
+
+### 28.4 Decisions for sign-off
+
+- **D-C6c-1. Split C6c into C6c-1 to C6c-7**, each with its own Lean draft and probes for sign-off and a +30% stop
+  rule, merged at milestones:
+  - C6c-1+2, which gives **a complete genus-0 run**, end to end;
+  - C6c-3+4+5, which gives `g ≥ 1`;
+  - C6c-6+7.
+- **D-C6c-2. Every search is total, and the run has no `unknown`.** Each search is `Nat.find` on a proved existence
+  (as D-C67a-2 amended): primes and witnesses (R-C6c-1), `x_A` (`Rp ≠ 0`), and the order `N` (`Pic⁰(𝔽_q)` finite).
+  - The alternative, a computable Hasse–Weil fuel bound, is rejected: it needs Weil's theorem.
+- **D-C6c-3. `L(E)` vectors are checked witnesses** (rule 9c). The run finds `φ` by linear algebra, and a checker
+  verifies the order conditions on `E`'s support, which C6a's `bcSupp` lists. The same machinery serves the genus-0
+  path, `N·D` principal over `Kᵢ`, and the order tests over `𝔽_q`.
+- **D-C6c-4. R-C6c-1 is restated** as above (the whole `ckPrime_K` witness set), and **R-C6c-2's route** is the trace
+  to `Kᵢ(x)` with the residue theorem on `ℙ¹`.
+- **D-C6c-5. Order of work, and C6-9.**
+  - C6c-1+2 first (genus 0 end to end), then C6c-6 (the semantic links, needed by `notElementary`'s soundness at every
+    genus), then C6c-3, C6c-4 and C6c-5.
+  - **C6-9 before C6c-7** (the headline pin), per D-C6-4 (agreed in principle at §21.7, re-confirmed in §22). So the
+    genus-0 corollary is pinned without D-CG-3 (iii)'s narrowing. **For re-confirmation now, with the new total:**
+    C6-9's 2,000–4,000 comes on top of 6,850–14,400.
+  - The alternative is to pin C6c-7 with the narrowed corollary, and build C6-9 after it.
+
+### 28.5 Checklist notes (for the drafts)
+
+- **Rule 9c.** The run's searches produce witnesses (`φ`, `N`, `ε θ η L`, `x_A`, `a`, `y_A`, `Flat`), each checked.
+  Problem data (`C`, `B`, `mc`, `R`, `Rᵢ`, `D`) is computed from `f`.
+- **End-to-end path tests** (checklist item 5), at each milestone:
+  - **genus 0**: `y² = x`, `dx/(x²+1)` (C6a-4's probe 1). Expected: `integral`, two logs over `ℚ(i)`.
+  - **genus 1, torsion**: an elliptic curve with a torsion residue divisor. Expected: `integral`.
+  - **genus 1, non-torsion**: expected `notElementary`, with `N` found over `𝔽_q` and descent over `K′`.
+  - **singular**: the conjugate-tangent node of C6a-3/4.
+  - **no rational base point**: the Fermat quartic (§19.30.3), through `K′`.
+- **Degenerate probes:** `R = 0`; a linear residue factor only (C4's `resDivC` path); `deg E < 0` (`L(E) = 0`); a
+  prime that divides `D(x_A)` (the witness search must skip it).
+
+### 28.6 Sign-off (the lead, 2026-12-17)
+
+> Signed off: ADR 0065 §28 (c907ea6e), D-C6c-1 to D-C6c-5, including the restated R-C6c-1 (whole witness set at
+> almost all primes) and R-C6c-2's trace route. C6-9 before C6c-7's headline pin: re-confirmed, given the new total.
+> Each sub-stage gets its own draft, probes and +30% stop rule. Start drafting C6c-1+2 (the genus-0 run end to end).
+
+### 28.7 Scope adjustment: the log-part assembly moves to C6c-2 (the lead, 2026-12-17)
+
+A complete genus-0 run needs, besides the principal certificate, the log-part assembly: the log blocks into
+`AlgAntider2`, the remainder and the residue-free tail. §28.3 had placed it in C6c-5.
+
+> Confirmed: move the log-part assembly (log blocks into AlgAntider2, the remainder, the residue-free tail) from C6c-5
+> into C6c-2, so the genus-0 run is complete end to end; C6c-5 keeps only the torsion decision. Re-estimate C6c-2's
+> size and its +30% stop rule accordingly in the draft. The heartbeat result is accepted: caught by type mismatch,
+> comparison slow; note it in the package.
+
+**Re-estimate.** The total is unchanged, 6,850–14,400.
+
+| stage | §28.3 | now | stop rule (+30%) |
+|---|---|---|---|
+| C6c-2 | 900–1,900 | **1,900–3,900** | **5,070** |
+| C6c-5 | 1,600–3,200 | **600–1,200** | 1,560 |
+
+### 28.8 C6c-1+2: statement draft v1, and three decisions (2026-12-17, for the lead's sign-off)
+
+**Files.** `~/scratch/adr65/c6c/d12/frozen-v1/`:
+- `Draft.lean`, sha256 `38506f784e7c…`, 498 lines;
+- `Probes.lean`, sha256 `15fe5ee132ae…`, with 27 `#guard`s, all passing;
+- `ProbesNeg.lean`: two flipped guards give 2 errors;
+- `NOTES.md`: the statement list, the rule 9c table and the departures.
+
+Both elaborate against `adr65-c6a34`. The only `sorry`s are the theorem statements; `prinOfC_check` and `prinOfC_sound`
+are already proved. A sub-agent drafted it, and I reviewed it and recompiled the probes.
+
+**Statements** (namespace `Risch.GC.C6c`). `prinOfC` and the lift are generic over `K` (no `CharZero` on the
+definitions), so they serve `𝔽_q` later.
+- **S1 `gC_val`:** the integrand on `B` (`yCoordsC` by Cramer, then C2's `toB`) has the right value in `FF C`.
+- **S2 `residueFreeC_deriv` and S3 `residueFreeC_complete`:** the computable C4b branch (as P5's `antiP`). Its answer
+  differentiates to the integrand, and it answers `integral` exactly when C4b-S3 holds.
+- **S4 `prinOfC_check`, S5 `prinOfC_sound`, S6 `prinOfC_complete`:** class C's principal certificate on `B`, with
+  conditions at infinity through the acceptance relation. S6 holds under the precision condition `precC`.
+- **S7 `liftSuppC_spec` and S8 `precC_liftSuppC`:** a new generic Newton lift of the place witnesses. It keeps
+  `SuppFacts` and the named places and adds precision; the run meets `precC` with it. C2's `fibreC2` has no precision
+  parameter.
+- **S9 `degWK_resDiv_eq_zero`:** R-C6c-2.
+- **S10 `integrateMC0_holds`:** an `integral` answer satisfies `Holds R` in every realization.
+- **S11 `integrateMC0_refused`:** the partial run refuses only with `outOfScope`, only off `SC ∧ genus = 0`. It is
+  temporary until C6c-7.
+- **S12 `integral_of_genus0_MC0`:** `SC`, genus 0 and **`CG5C`** give an `integral` answer.
+
+**Probes** (27 guards):
+- **`y² = x`, `dx/(x² + 1)`:** `integral`, with one block over `z² + 1/4`, giving `(i/2)·log((x+i)/(x−i))`.
+- **Residue-free `y/(2x)`:** `v = y`, through C4b.
+- **The singular node, `y/x²·dx`:** genus 0; `v = 2y/x` plus a block over `z² + 1`, checked numerically to `1e-9`.
+- **A conic with no rational point, `y² = −x² − 1`:** `integral`.
+- **Genus 1:** refused, `outOfScope`, temporarily.
+- **Degenerate inputs:**
+  - `R = 0` gives `v = 0`;
+  - `den = 1` gives `∫1 = x` and `∫y = (2/3)xy`;
+  - a linear residue only gives `2·log y`;
+  - `den = 0` and an invalid curve are refused.
+- **`prinOfC` on a genus-1 divisor `P − P′` of order 3:** `none`, `none`, then `some` at `3(P − P′)`.
+- **Precision:** `prinOfC` fails before the lift and succeeds after it.
+- **Degree ±1 divisors:** `none`.
+- **Forgeries:** a wrong `a`, a wrong divisor, a zero `u` and a wrong `δ` are all rejected by the checker.
+
+**Finding 1: D-CG-3 (iii)'s narrowed corollary cannot be proved as worded.**
+- Its "nonzero residue" disjunct still needs CG-5. Once the logs are subtracted, the remainder (of the second kind)
+  goes through C4b again, and at genus 0 that system is solvable only by CG-5 (debt 51).
+- So S12 takes CG-5 for the curve as a hypothesis (`CG5C`). C6-9 discharges it, and C6-9 comes before C6c-7's pin
+  (§28.6), so the final corollary is unnarrowed.
+- The texts of D-CG-3 (iii) (§20.5) and §21.4 overstate what residues alone give. They will be corrected when this is
+  signed off.
+
+**Decisions for sign-off.**
+- **D-C6c12-1.** S12 is stated with the `CG5C` hypothesis in C6c-1+2. C6-9 removes it before the headline. D-CG-3
+  (iii)'s text is corrected as above.
+- **D-C6c12-2. R-C6c-2 moves into C6c-1+2** (S9, 600–1,200 lines, by the trace route of D-C6c-4). Genus-0 completeness
+  needs degree 0, and §28 had it in C6c-5.
+- **D-C6c12-3. C6-3 moves into C6c-1+2** (`deg` of a realization, 150–400 lines). S10's semantic `Holds` needs it, and
+  §28 had it in C6c-6. The alternative is to prove S10 after C6c-6, and only the `FF`-level S1, S2 and S5 now.
+- **D-C6c12-4. The partial run refuses invalid inputs with their specific reasons** (`invalidCurve`,
+  `zeroDenominator`), as the final run must for `refused_of_invalid`; `outOfScope` stays only for not accepted or
+  genus `> 0`. This is a small change to S11, recommended. `precC` may be tightened when S6 is proved; that is not a
+  statement change.
+
+**Re-estimate of C6c-1+2.** C6c-1 is 400–900, C6c-2 (with the assembly, §28.7) 1,900–3,900, the lift 200–400, R-C6c-2
+600–1,200 and C6-3 150–400. That gives **3,250–6,800**, with a **stop rule of 8,840** (+30%). C6c-5 and C6c-6 shrink
+by the moved items, so C6c's total is unchanged apart from the new lift.
+
+### 28.9 C6c-1+2 draft signed off (the lead, 2026-12-17)
+
+> Signed off: C6c-1+2 draft (Draft.lean 38506f78…, Probes.lean 15fe5ee1…), D-C6c12-1 to D-C6c12-4: the genus-0
+> corollary with the CG5C hypothesis until C6-9 (correct D-CG-3 (iii)'s and §21.4's text, recording this finding),
+> R-C6c-2 and C6-3 moved into C6c-1+2, invalid inputs refused with specific reasons. Re-estimate 3,250–6,800 lines,
+> stop rule 8,840, accepted. Build it. A complete genus-0 run end to end is a great milestone.
+
+**Recorded.**
+- The finding is noted inline at D-CG-3 (iii) (§20.5) and at §21.4, as corrections; the signed texts are kept.
+- **D-C6c12-4's texts.** These are in draft v2, `~/scratch/adr65/c6c/d12/frozen-v2/Draft.lean`, sha256
+  `450d21d4cd3e…`. It differs from v1 only in these two places:
+  - `integrateMC0` checks `inp.C.Valid = false` (giving `.invalidCurve`) and `inp.den = 0` (giving
+    `.zeroDenominator`) before the scope test;
+  - S11 is `integrateMC0_refused : integrateMC0 inp = .refused why → why.Meaning (fun inp => SC inp ∧ genusMC inp = 0)
+    inp`, in A-D3's `AlgRefuse.Meaning` form.
+- **Build branch** `adr65-c6c12` (from `adr65-c6a34`). The definitions are committed (`e7a9ae12`).
+
+### 28.10 S9 (R-C6c-2): one statement is false, and the residue theorem for curves is missing (2026-12-17, for the lead's decision)
+
+The S9 builder stopped under its blocker clause. Nothing was committed. Its probes are in `~/scratch/adr65/c6c/bC/`,
+and I re-ran `ProbeS9.lean` myself: plain `#eval`, no `sorry`, no `#eval!`.
+
+**1. S9's ℚ conjunct is false as stated.**
+- The conjunct reads `resDivC … (hermC …).r = some (m, s, Δ) → degWK s Δ = 0`, with no rational-residue hypothesis.
+- `resDivC` keeps `.coeff 0` of each reading, which is the residue only when the residue is rational.
+- **Counterexample:** `y² = x`, `g = 1/(x² + x − 1)`.
+  - The curve is accepted, and `g.d ≠ 0`.
+  - The degree-4 place over `x² + x − 1` reads `1/5 + (2/5)θ²`.
+  - `resDivC = some (5, …)` has `degWK = 4`, and `resRatC = false`.
+  - A rational-residue control gives `degWK = 0`.
+- The run is unaffected: `integrateMC0` takes the ℚ branch only when `resRatC` holds.
+- **Fix:** add `C4.resRatC C B mc (C3.hermC C B g).r = true →` to the conjunct.
+
+**2. The residue theorem for general curves is missing.** The `Kᵢ` conjunct (`resDivCK`) looks true: the same example
+has degree 0 in every coordinate (evidence only; that probe uses a `sorry`'d `Fact`).
+- **What its proof needs**, at every point `β` of `ℙ¹`: `Σ_{w|β} Tr_{κ(w)/ℚ} res_w(r·dx) = res_β(Tr(r)·dx)`.
+- The library has this only for Kummer curves (M1/M2/M3), where the sums vanish fibre by fibre; that fails on general
+  curves.
+  - **Finite fibres** need `Σ_P e_P·Tr A(P) = tr M_A(α)`, from `O/(x − α) ≅ ∏ O/P^{e_P}`. Mathlib's
+    `Algebra.trace_quotient_eq_of_isDedekindDomain` covers part of this.
+  - **Infinity** has poles of any order, so C4's value lemma does not apply there. It needs full trace/residue
+    compatibility.
+- The builder estimates **2,500–5,000 lines**. §28's R-C6c-2 estimate was 600–1,200.
+
+**Soundness does not need it.** The degree gate is sound without the residue theorem. If `∫r` is elementary, `N·D` is
+principal (torsion), and a principal divisor has degree 0 (`deg_divOf`). So `degWK ≠ 0` correctly gives
+`notElementary`. **Completeness needs it:** genus-0 completeness (S12), and `total` at every genus, must exclude a
+nonzero degree.
+
+**Decisions for the lead.**
+- **D-C6c12-5.** Add `resRatC = true` to S9's ℚ conjunct (a statement fix).
+- **D-C6c12-6, the residue theorem for curves.**
+  - **(i) Recommended:** a stage of its own, **C6-RT**: `Σ res = 0` for `r·dx` on an accepted curve, by the trace to
+    `ℙ¹` and `residue_sum_abstract`, 2,500–5,000 lines. It is built before C6c-7's headline pin, as C6-9 is. Until
+    then, S9's `Kᵢ` conjunct and S12 carry an explicit hypothesis, `ResThmC C` (as `CG5C`), which C6-RT discharges.
+    This keeps the lead's §26.6 condition (completeness does not rest on an unproved check) at the headline.
+  - **(ii)** Known debt: the gate stays an unproved check (class P's `degGateP`), and the headline's completeness keeps
+    a hypothesis. This contradicts §26.6's condition.
+- **Re-estimate under (i).** C6c-1+2 loses S9's 600–1,200, which moves to C6-RT. C6-RT adds 2,500–5,000 on top of C6c
+  and C6-9.
+
+### 28.11 D-C6c12-5 and D-C6c12-6 decided (the lead, 2026-12-17); draft v3
+
+> D-C6c12-5 approved: add resRatC = true to S9's ℚ conjunct, with the y² = x, 1/(x² + x − 1) case as a permanent
+> counterexample test for the unamended statement.
+> D-C6c12-6: option (i). A separate stage C6-RT (the residue theorem for accepted curves, via the trace to ℙ¹),
+> 2,500–5,000 lines, designed and signed off like the others, built before C6c-7's headline pin alongside C6-9. Until
+> then S9's Kᵢ conjunct and the genus-0 corollary take an explicit ResThmC hypothesis, like CG5C. Record both in §28 and
+> continue the C6c-1+2 build.
+
+**Draft v3** (`~/scratch/adr65/c6c/d12/frozen-v3/`):
+- `Draft.lean`, sha256 `8d72fe19d1a0…`;
+- `Probes.lean`, sha256 `00c9619dafc3…`, with 32 `#guard`s, all passing;
+- `ProbesNeg.lean`: 2 flips give 2 errors.
+
+The changes from v2:
+- **`ResThmC C`** (a new definition, for confirmation). It is the residue theorem in C4's readings: for every accepted
+  certificate and integrand, over the run's residue support `resSuppC`, the traces `Tr_{κ(w)/ℚ}` of the residue readings
+  (M2's `trK`), at the finite places and at the places over `∞`, sum to 0.
+  - This is the ℚ-level identity S9 reduces to (by M2's trace regrouping), and the statement C6-RT proves.
+  - It is a real hypothesis, not S9's conclusion restated. Probe v3-2 shows its sum is 0 on three inputs, with the
+    finite part nonzero on its own (checked on `1/x`).
+- **S9:** the ℚ conjunct takes `resRatC = true`, and both conjuncts take `(hRT : ResThmC C Fact.out)`.
+- **S12:** takes `(hRT : ResThmC inp.C hS.1.2.1)` beside `CG5C`.
+- **The probes:**
+  - v3-1 is the **permanent counterexample** to the unamended ℚ conjunct: `ratDeg Cyx (1/(x² + x − 1)) = some (false,
+    4)`, with the rational control at degree 0;
+  - v3-2 checks `ResThmC`'s sums;
+  - two v1 guards now expect D-C6c12-4's specific refusal reasons.
+
+**Build status.**
+- `ResThmC` is added to the branch's definitions (`eec4524e`).
+- Builder A is merged: S1 `gC_val`, S2, S3 and S11, 457 lines, statements text-identical, axioms clean. S11 holds as
+  signed: on an `SC` genus-0 input, no branch refuses with `outOfScope`.
+- Builder B (S6–S8) is still running.
+- S9 restarts on v3. S10, S12 and C6-3 follow.
+- **C6-RT** gets its own design after C6c-1+2.
+
+### 28.12 C6-9 and C6-RT optional; `completeOn_MC` pinned alone (the lead, 2026-12-17)
+
+**The check (§28.10's shortcut).** `CompleteOn2` requires `sound` (the answer `Holds` in every realization), `total`
+(no refusal on `SC`) and the two refusal fields. It does not require any answer to be `integral`.
+- **The run already answers `notElementary` on a failed gate:** `ratBranchC0` (`degWK ≠ 0`) and `rbFactorC0`'s
+  `notPrin`, mapped by `rbBranchC0`.
+- **Soundness there:** an elementary integral makes some multiple `N·D` principal (C6c-6's structure argument), and a
+  principal divisor has degree 0 (`deg_divOf`). No residue theorem is needed.
+- **C4b's inconsistent system:** it answers `notElementary`, through C4b-S3 (an iff) and C6-6. No CG-5 is needed.
+
+So `completeOn_MC` needs neither C6-RT nor C6-9. Only the strong genus-0 corollary ("always `integral` at genus 0")
+does.
+
+> Approved: C6-9 and C6-RT both optional, off the headline's critical path; known debt 51 updated (C6-9 optional, only
+> the strong genus-0 corollary depends on it); C6-RT recorded as known debt 2026-12-17-curve-residue-thm. One change:
+> don't pin the hypothesised genus-0 corollary at C6c-7. Keep it as an unpinned lemma with CG5C and ResThmC, and pin
+> it only when both are discharged. C6c-7 pins completeOn_MC alone, unconditional. Record in §28 and continue C6c-1+2.
+
+**Consequences.**
+- **The degree gate's stated justification** is soundness (`deg_divOf` with C6c-6), replacing R-C6c-2 on the
+  headline's path. S9 stays, with its `ResThmC` hypothesis, as a lemma for the corollary only.
+- **S12 `integral_of_genus0_MC0` is built in C6c-1+2 as an unpinned lemma** (with `CG5C` and `ResThmC`). It is pinned
+  only when C6-9 and C6-RT have discharged both.
+- **C6c-7 pins `completeOn_MC` alone,** unconditional.
+- **C6c's critical path** loses C6-9's 2,000–4,000 and C6-RT's 2,500–5,000.
+- **Known debt:** entry 51 is updated, and `2026-12-17-curve-residue-thm` is added.
+
+**C6c-7's closing item** (the lead, 2026-12-17): "After completeOn_MC is pinned, review known debts 51 and
+2026-12-17-curve-residue-thm with Carl: whether to build C6-9 and C6-RT now to make the genus-0 corollary
+unconditional."
+
+**C6c-7, closing item** (added 2026-12-17). After `completeOn_MC` is pinned, review known debts 51 and
+2026-12-17-curve-residue-thm with the project lead: whether to build C6-9 and C6-RT now to make the genus-0 corollary
+unconditional.
