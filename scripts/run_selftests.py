@@ -60,7 +60,13 @@ ROOT = Path(__file__).resolve().parent.parent
 LIMITS = {"test_k0_wrappers.py": 1200,
           # (lead, 2026-12-03) ~4× its 295 s solo time at 2 compiles at a time; (lead, 2026-12-08)
           # 2,400 s, ~2.3× its 1,053 s solo time at 152 negative controls (gate 106a242a: 1,213 s)
-          "test_s2b_statements.py": 2400}
+          "test_s2b_statements.py": 2400,
+          # T3 (lead, 2026-12-18): ~2.5× the solo time, measured alone in the gate image (16 CPUs, warm):
+          # test_pregate_t8.sh 580 s solo (gates: median 589 s, worst 749 s, 83% of 900 s on a warm gate,
+          # where the host self-tests now overlap the lanes); test_adr55_statements.py 473 s solo (gates:
+          # median 537 s, worst 756 s, 84% of 900 s)
+          "test_pregate_t8.sh": 1500,
+          "test_adr55_statements.py": 1200}
 
 
 def limit_for(script, default):

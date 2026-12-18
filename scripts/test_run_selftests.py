@@ -35,6 +35,9 @@ check(run_selftests.limit_for("/x/y/test_k0_wrappers.py", 900) == 1200, "limit_f
 check(run_selftests.limit_for("scripts/test_k0g5_wrappers.py", 900) == 900, "limit_for: other scripts keep --limit")
 check(run_selftests.limit_for("scripts/test_s2b_statements.py", 900) == 2400, "limit_for: test_s2b_statements.py's override (2026-12-03; 2,400 s since 2026-12-08)")
 check(run_selftests.limit_for("scripts/test_s2_statements.py", 900) == 900, "limit_for: a near name keeps --limit")
+check(run_selftests.limit_for("scripts/test_pregate_t8.sh", 900) == 1500, "limit_for: test_pregate_t8.sh's override (T3, 2026-12-18)")
+check(run_selftests.limit_for("scripts/test_adr55_statements.py", 900) == 1200, "limit_for: test_adr55_statements.py's override (T3, 2026-12-18)")
+check(run_selftests.limit_for("scripts/test_adr56_statements.py", 900) == 900, "limit_for: its neighbour keeps --limit (control)")
 
 with tempfile.TemporaryDirectory() as d:
     over = Path(d) / "test_k0_wrappers.py"
