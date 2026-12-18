@@ -2319,3 +2319,55 @@ honest controls as listed; the interactive loop's time limit in UR's structured-
   Ctrl-C gives "Stopped.", exit 130, no child left running, terminal settings unchanged. **Negative control:** a
   command that prints the notice to captured output is caught. With no pseudo-terminal the terminal cases are
   reported SKIPPED, and a failure of the captured-output cases is still a failure.
+
+### 27.8 UR part 2 build log: the structured result (2026-12-17)
+
+Part 1 (§27.4–27.7: the over-claim fix, `fastRationalRoots`, the time limit) is gated on its own, as the lead asked;
+part 2 is the refactor of §27.2, on branch `adr70-urr` from part 1's head.
+
+**`Result`, schema 3** (`Tool/Result.lean`).
+- Its field names are the JSON keys. Schema 2's keys are kept, so readers of `verdict`, `antiderivative.text`,
+  `checked_form`, `rechecked` and `readings` are unaffected. An absent optional field is written as `null` (the
+  derived encoder's convention); the key-set test counts keys with a value.
+- The writer and the reader (`Result.ofJson?`) are derived from the one structure, so the JSON is the whole result.
+- New fields: `headline` (`formula`: the two sides; `notElementary`: the formula and the sentence; `sentence`),
+  `refusal` (the message and the examples block), `details` (label–value lines, worded), `read_formula` and
+  `read_clauses`, `front` (`cli` or `repl`), `ascii_note`.
+- `toText` and `toDetails` lay it out: line breaks and wrapping, indentation, dimming, Unicode or ASCII.
+
+**Every wording decision in the core** (`Outcome.toResult`, `Tool/Run.lean`): the headline, "Not answered.", the
+examples, the re-checked sentence, the theorem lines, and the two checks the old text renderer made at render time
+(an `integral` answer states where it holds; every answer states its proof status). The front end the wording is for
+is a parameter: in the REPL, `--details` reads `:details`, and the time-limit hint reads "start certirisch with
+--time-limit N" instead of "try --time-limit N". The old renderers are removed.
+
+**One child protocol, for the one-shot command and the REPL** (`Tool/Main.lean`, `childRun`). The child prints its
+result as one line of JSON; the parent reads it back and renders it. So the REPL now has the time limit, the "Still
+working…" notice and Ctrl-C as well: Ctrl-C stops the entry, prints "Stopped." and the loop goes on. **Behaviour
+change:** before, Ctrl-C during a computation ended the REPL; `scripts/check_repl_tty.py`'s case now sends Ctrl-D
+afterwards and expects "Stopped.". The child runs in its own session (`setsid`), so the terminal's SIGINT reaches only
+the parent, which stops the child: found when the child, also receiving SIGINT, died first and looked like a crash
+(the parent printed an internal-error refusal). A child that gives no readable result is reported as an internal
+error, never silently.
+
+**Command content in one table** (`Tool/Content.lean`): `:help`, `:about`, `:license`, `:version`, the toggles'
+replies, `:history`'s and `!n`'s messages, `:as`'s replies, the unknown-command reply, the LaTeX offer and the tour's
+lines, and `certirisch --content KEY [--json]` for the keyed entries.
+- **`:help`'s capability sentence is generated** from `coverage.json` (the source of the banner and `:about`), and its
+  function list from the parser's `fnNames`. Before, it said trigonometric functions were not answered. The "not
+  yet" list uses the manifest's short banner names (no unglossed jargon such as "superelliptic"), and "symbolic"
+  carries its pinned gloss (`Test/Adr70Gloss.lean` caught both in the first draft).
+- **The log(u) note has one wording** (`Explain.logFormNote`), used by `--format=ascii` and by `:as ascii` (after the
+  layout label "Note:").
+
+**Display fix found by the parity test:** a `--details` label of 15 or more characters ran into its value
+(`  real form (trig)the …`); the layout now keeps at least one space. No answer changes.
+
+**Tests.** `Test/Adr70URParity.lean`:
+1. `render r = render (read (write r))` for text (Unicode, ASCII, dimmed and narrow) and details, for both fronts;
+2. a REPL session's output for an integrand is the `repl` result laid out;
+3. every word of the rendered text is a word of the result's own fields or a layout token. **Negative control:** a
+   renderer that adds "Have a nice day." is caught;
+4. the key set per verdict, with every verdict and the `timeLimit` and `parseError` kinds present among the inputs.
+
+All `Test/Adr70*.lean` pass; `lake build` is green.
