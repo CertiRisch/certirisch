@@ -24,6 +24,7 @@ import tempfile
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import proclimit  # noqa: E402  (Lean's memory cap, CLAUDE.md rule 18)
+from statement_perturb import perturb, sorry_for  # noqa: E402  (T5: only the pins judge a perturbed statement)
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "Test" / "S2bStatements.lean"
@@ -1146,6 +1147,7 @@ def main():
         else:
             text = section_text(header, src, secs, ks, olds, news)
             units.setdefault(tuple(ks), name)
+        text = sorry_for(text, src, olds)
         todo.append(("perturb", name, text, why))
     # the per-section positive controls: each unit a perturbation compiles, unperturbed
     for ks, first in units.items():

@@ -18,6 +18,7 @@ import tempfile
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import proclimit  # noqa: E402  (Lean's memory cap, CLAUDE.md rule 18)
+from statement_perturb import perturb, sorry_for  # noqa: E402  (T5: only the pins judge a perturbed statement)
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "Test" / "Adr33Statements.lean"
@@ -289,7 +290,7 @@ def main():
         if src.count(old) != 1:
             fails.append(f"{name}: pattern occurs {src.count(old)} times (the file changed?)")
             continue
-        rc, out = compile_copy(work, name, src.replace(old, new))
+        rc, out = compile_copy(work, name, perturb(src, old, new))
         if rc == 0 and "error" not in out:
             fails.append(f"{name}: perturbed copy compiled ({why})")
     if fails:

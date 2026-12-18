@@ -43,6 +43,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import proclimit  # noqa: E402  (Lean's memory cap, CLAUDE.md rule 18)
+from statement_perturb import perturb, sorry_for  # noqa: E402  (T5: only the pins judge a perturbed statement)
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "Test" / "Adr67Statements.lean"
@@ -329,7 +330,7 @@ def main():
             continue
         for o, n in zip(olds, news):
             part = part.replace(o, n)
-        rc, out = compile_copy(work, name, src[:i] + part + src[j:])
+        rc, out = compile_copy(work, name, sorry_for(src[:i] + part + src[j:], src, olds))
         if rc == 0 and "error" not in out:
             fails.append(f"{name}: perturbed copy compiled ({why})")
     fails += path_controls({f: (ROOT / f).read_text(encoding="utf-8") for f in FILES})
