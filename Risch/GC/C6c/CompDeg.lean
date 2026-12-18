@@ -10,7 +10,7 @@ import Risch.AlgC.M3.FacsX
 * `degWK_resDivC_zero_of`, `degWK_resDivCK_zero_of`: on a certificate passing `checkAccept`, **given the residue
   theorem for that certificate and integrand** (`ResThmAt`), the ℚ divisor (under `resRatC`) and every coordinate of
   the `Kᵢ` divisor have degree `0`: regrouping the degree by ℚ-place gives `m·` (the coordinate of) the trace sum.
-* `degWK_resDiv_eq_zero_run`: S9's conclusion for `absIrrDecide`'s certificate, from `ResThmC`.
+* `degWK_resDiv_eq_zero`: S9 (with `hD`, D-C6c12-9 (a)): the conclusion for `absIrrDecide`'s certificate, from `ResThmC`.
 -/
 
 set_option autoImplicit false
@@ -414,7 +414,7 @@ end KMain
 /-- **S9 for the run's certificate** (`absIrrDecide`'s accepted certificate): S9's conclusion from `ResThmC`, which is
 stated for exactly those certificates. (S9 as signed takes any certificate passing `checkAccept`; `ResThmC` does not
 reach those, see the report.) -/
-theorem degWK_resDiv_eq_zero_run (C : Curve) [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
+theorem degWK_resDiv_eq_zero (C : Curve) [Fact (Irreducible C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
     {Bi : OrderBasis} {mci : MaxCert} {δ : List ℤ} (hD : R2.absIrrDecide C = .accept B mc Bi mci δ)
     (hA : AC.checkAccept C B mc Bi mci δ = true) (g : BElt)
     (hg : g.d ≠ 0) (hRT : ResThmC C Fact.out) :

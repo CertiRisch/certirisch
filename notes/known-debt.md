@@ -1478,3 +1478,19 @@ entry.
   characteristic-0 field), and derive the class P versions as corollaries from `ClassP`. This touches class P's proofs,
   not its statements, and needs class P's gate.
 - **Found by:** ADR 0065 C6c-1+2's S10 build (2026-12-17).
+
+## 2026-12-17-residue-calculus-C. Class C has no residue calculus in C4's readings (the genus-0 corollary's remaining cases)
+
+- **What:** for class C there is no proof that C4's readings are value-level residues of `r·dx` (at the finite places
+  and at `∞`), that the residue of `c·du/u` is `c·ord(u)`, or that residues are invariant under Hermite reduction. So
+  the run cannot be shown to leave a zero-residue remainder after subtracting its log blocks.
+- **Where:** ADR 0065 §28.16. S12 `integral_of_genus0_MC0`'s ℚ and `Kᵢ` branches. Only its zero-residue case
+  `integral_of_genus0_MC0_resZero` (`Risch/GC/C6c/CompRun.lean`) is proved. Class P proves its analogue in realization
+  terms (`logBlocks_resP`), which does not carry over.
+- **Why it is debt:** the strong genus-0 corollary ("always `integral` at genus 0") stays unproved beyond the
+  zero-residue case. `completeOn_MC` does not need it (§28.12): the run's answers are proved correct either way.
+- **Suggested fix:** a residue calculus for class C. Readings equal residues, by C4's `res_fin_alg`/`res_inf_alg` with
+  the expansions; then `res(c·du/u) = c·ord(u)`, and Hermite invariance. It also serves C6-RT (known debt
+  2026-12-17-curve-residue-thm). It belongs to the optional genus-0 corollary track with C6-9 and C6-RT. Estimated well
+  over 1,000 lines (S12 builder).
+- **Found by:** ADR 0065 C6c-1+2's S12 build (2026-12-17); recorded at the lead's decision.
