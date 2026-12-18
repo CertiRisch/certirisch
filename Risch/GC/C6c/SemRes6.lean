@@ -92,10 +92,12 @@ theorem res_inf_coreK (hC : CHyp inp.C) (hB : checkMax inp.C B mc = true) {Bi : 
     (hμk : μk ∈ b2_facs (F P) (mapP w.μ)) (hwK : PlaceWK.bcAt (F P).toIrrCert w μk πI ∈ sK.inf.places)
     (w' : Risch.GC.K.InfPlace (inp.C.baseChange (NF P)))
     (hPl : Risch.GC.K.PlaceIs (inp.C.baseChange (NF P)).atInf (PlaceWK.bcAt (F P).toIrrCert w μk πI) w'.1.asIdeal)
-    (rv : PQ) (hrv : readInfC inp.C B r (ofK w) = some rv) (τ : NF P →+* Ck) (p : DPlace Ck L) (e : ℕ)
+    (τ : NF P →+* Ck) (p : DPlace Ck L) (e : ℕ)
     (hpQ : DOverK (NF P) R τ p (.inr w') e) :
-    ∃ θ : Ck, ((tp μk).map τ).eval θ = 0 ∧ IsIntegral ℚ θ ∧
-      p.res (phiC R hC (BElt.val inp.C B r)) = (e : Ck) * (tp rv).eval₂ (algebraMap ℚ Ck) θ := by
+    μk.leadingCoeff = 1 ∧ Irreducible (tp μk) ∧ ∃ θ : Ck, ((tp μk).map τ).eval θ = 0 ∧ IsIntegral ℚ θ ∧
+      (∀ g : FF inp.C, ∃ q : (NF P)[X], p.res (phiC R hC g) = (e : Ck) * q.eval₂ τ θ) ∧
+      ∀ rv : PQ, readInfC inp.C B r (ofK w) = some rv →
+        p.res (phiC R hC (BElt.val inp.C B r)) = (e : Ck) * (tp rv).eval₂ (algebraMap ℚ Ck) θ := by
   classical
   have : Fact (Irreducible inp.C.atInf.toPolyK) := ⟨Risch.GC.R2.irreducible_atInf inp.C hC.hl (Fact.out)⟩
   have hmax : BasisFacts inp.C B mc := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
@@ -212,19 +214,25 @@ theorem res_inf_coreK (hC : CHyp inp.C) (hB : checkMax inp.C B mc = true) {Bi : 
   -- the core
   have hrel : RelV (embRK (NF P) R τ) VK p e := hpQ
   obtain ⟨θ, hθ, H⟩ := res_coreK R hC τ VK Ψ hΨ hΨc hx hG hGr hz hrel
-  have hrv' : resInfAt inp.C B r (ofK w) _ = some rv := hrv
-  have hread := Risch.GC.C6a.res_inf_bc hmax (show 0 < inp.C.n by have := hC.hn; omega) hd pc ι hεx hεy hrv'
-  have hread' : res (Ψ (bcMap (NF P) inp.C (BElt.val inp.C B r)) * ld (Ψ (xF (inp.C.baseChange (NF P))))) =
-      ι (ev (ofK w).μ rv) := by
-    have h := RingHom.congr_fun (phiInf_bcMap (NF P) inp.C) (BElt.val inp.C B r)
-    simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom] at h
-    rw [hxK, hΨdef, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, h, val_eq_vecL,
-      ← div_eq_mul_inv]
-    exact hread
-  refine ⟨θ, by rw [eval_map]; exact hθ, (root_of_factor P τ hμm hdvd' hθ).2, ?_⟩
-  rw [H _ _ hread', hι, Risch.GC.C6a.iotaB_ev]
-  erw [AdjoinRoot.lift_mk]
-  rw [M4.P8.eval₂_mapP]
+  refine ⟨b2_facs_lc (F P) hμ0 hμk, b2_facs_irr (F P) hμ0 hμk, θ, by rw [eval_map]; exact hθ,
+    (root_of_factor P τ hμm hdvd' hθ).2, fun g => ?_, ?_⟩
+  · obtain ⟨q, hq⟩ := AdjoinRoot.mk_surjective (res (Ψ (bcMap (NF P) inp.C g) * ld (Ψ (xF (inp.C.baseChange (NF P))))))
+    refine ⟨q, ?_⟩
+    rw [H g _ hq.symm]
+    erw [AdjoinRoot.lift_mk]
+  · intro rv hrv
+    have hrv' : resInfAt inp.C B r (ofK w) _ = some rv := hrv
+    have hread := Risch.GC.C6a.res_inf_bc hmax (show 0 < inp.C.n by have := hC.hn; omega) hd pc ι hεx hεy hrv'
+    have hread' : res (Ψ (bcMap (NF P) inp.C (BElt.val inp.C B r)) * ld (Ψ (xF (inp.C.baseChange (NF P))))) =
+        ι (ev (ofK w).μ rv) := by
+      have h := RingHom.congr_fun (phiInf_bcMap (NF P) inp.C) (BElt.val inp.C B r)
+      simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom] at h
+      rw [hxK, hΨdef, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, h, val_eq_vecL,
+        ← div_eq_mul_inv]
+      exact hread
+    rw [H _ _ hread', hι, Risch.GC.C6a.iotaB_ev]
+    erw [AdjoinRoot.lift_mk]
+    rw [M4.P8.eval₂_mapP]
 
 end Real
 

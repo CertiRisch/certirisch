@@ -92,10 +92,12 @@ theorem res_fin_coreK (hC : CHyp inp.C) (hB : checkMax inp.C B mc = true) {Bi' :
     (v : HeightOneSpectrum (Risch.GC.K.OC (inp.C.baseChange (NF P))))
     (hPl : Risch.GC.K.PlaceIs (inp.C.baseChange (NF P)) (PlaceWK.bcAt (F P).toIrrCert w μk (b2_piOf (F P) π w.α μk))
       v.asIdeal)
-    (rv : PQ) (hrv : readFinC inp.C B r (ofK w) = some rv) (τ : NF P →+* Ck) (p : DPlace Ck L) (e : ℕ)
+    (τ : NF P →+* Ck) (p : DPlace Ck L) (e : ℕ)
     (hpQ : DOverK (NF P) R τ p (.inl v) e) :
-    ∃ θ : Ck, ((tp μk).map τ).eval θ = 0 ∧ IsIntegral ℚ θ ∧
-      p.res (phiC R hC (BElt.val inp.C B r)) = (e : Ck) * (tp rv).eval₂ (algebraMap ℚ Ck) θ := by
+    μk.leadingCoeff = 1 ∧ Irreducible (tp μk) ∧ ∃ θ : Ck, ((tp μk).map τ).eval θ = 0 ∧ IsIntegral ℚ θ ∧
+      (∀ g : FF inp.C, ∃ q : (NF P)[X], p.res (phiC R hC g) = (e : Ck) * q.eval₂ τ θ) ∧
+      ∀ rv : PQ, readFinC inp.C B r (ofK w) = some rv →
+        p.res (phiC R hC (BElt.val inp.C B r)) = (e : Ck) * (tp rv).eval₂ (algebraMap ℚ Ck) θ := by
   classical
   have hmax : BasisFacts inp.C B mc := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
   have hd : r.d ≠ 0 := by
@@ -181,16 +183,22 @@ theorem res_fin_coreK (hC : CHyp inp.C) (hB : checkMax inp.C B mc = true) {Bi' :
   -- the core
   have hrel : RelV (embRK (NF P) R τ) (v.valuation (FF (inp.C.baseChange (NF P)))) p e := hpQ
   obtain ⟨θ, hθ, H⟩ := res_coreK R hC τ (v.valuation (FF (inp.C.baseChange (NF P)))) ε hΨ hΨc hx hG hGr hz hrel
-  obtain ⟨q', hq'⟩ := readFinC_eq inp.C B r (ofK w)
-  rw [hq'] at hrv
-  have hread := Risch.GC.C6a.res_fin_bc hmax hd pc ι hεx hεy hrv
-  have hread' : res (ε (bcMap (NF P) inp.C (BElt.val inp.C B r)) * ld (ε (xF (inp.C.baseChange (NF P))))) =
-      ι (ev (ofK w).μ rv) := by
-    rw [hxK, val_eq_vecL, ← div_eq_mul_inv]; exact hread
-  refine ⟨θ, by rw [eval_map]; exact hθ, (root_of_factor P τ hμm hdvd' hθ).2, ?_⟩
-  rw [H _ _ hread', hι, Risch.GC.C6a.iotaB_ev]
-  erw [AdjoinRoot.lift_mk]
-  rw [M4.P8.eval₂_mapP]
+  refine ⟨b2_facs_lc (F P) hμ0 hμk, b2_facs_irr (F P) hμ0 hμk, θ, by rw [eval_map]; exact hθ,
+    (root_of_factor P τ hμm hdvd' hθ).2, fun g => ?_, ?_⟩
+  · obtain ⟨q, hq⟩ := AdjoinRoot.mk_surjective (res (ε (bcMap (NF P) inp.C g) * ld (ε (xF (inp.C.baseChange (NF P))))))
+    refine ⟨q, ?_⟩
+    rw [H g _ hq.symm]
+    erw [AdjoinRoot.lift_mk]
+  · intro rv hrv
+    obtain ⟨q', hq'⟩ := readFinC_eq inp.C B r (ofK w)
+    rw [hq'] at hrv
+    have hread := Risch.GC.C6a.res_fin_bc hmax hd pc ι hεx hεy hrv
+    have hread' : res (ε (bcMap (NF P) inp.C (BElt.val inp.C B r)) * ld (ε (xF (inp.C.baseChange (NF P))))) =
+        ι (ev (ofK w).μ rv) := by
+      rw [hxK, val_eq_vecL, ← div_eq_mul_inv]; exact hread
+    rw [H _ _ hread', hι, Risch.GC.C6a.iotaB_ev]
+    erw [AdjoinRoot.lift_mk]
+    rw [M4.P8.eval₂_mapP]
 
 end Real
 
