@@ -10,6 +10,7 @@ import Risch.Analytic.TrigCross
 import Risch.Trig.Run3
 import Risch.S2b.IntegrateESound
 import Risch.Analytic.Coverage2b
+import Risch.Analytic.HypGerm6
 
 /-!
 # ADR 0070 U1: every theorem the tool names exists

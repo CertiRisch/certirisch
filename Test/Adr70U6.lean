@@ -39,8 +39,12 @@ def rowQ : List String :=
 -- a routed notElementary (corpus R-log-524)
 #guard (r "log(sqrt(x) - x + 1)/x").verdict == "notElementary" &&
   ((r "log(sqrt(x) - x + 1)/x").main.map (·.thm)) == some rRouteNE.thm
--- an elliptic radicand: no producer wired for it yet, the refusal stays
-#guard (r "1/sqrt(x^3+1)").verdict == "notAnswered"
+-- an elliptic radicand: refused until the Hyp family was wired (§14.11, rule 14: `notAnswered` → `notElementary`, not
+-- a flip), now stage 2a's inconsistency vector, cited with the routed notElementary reading
+#guard (r "1/sqrt(x^3+1)").verdict == "notElementary" &&
+  ((r "1/sqrt(x^3+1)").main.map (·.thm)) == some rRouteNE.thm
+-- a radical still refused: with an exponential (no routed producer answers it)
+#guard (r "exp(x)*sqrt(x^3+1)").verdict == "notAnswered"
 -- conservativity (checklist 11): integrateExpr's answers keep their route
 #guard ["x*exp(x)", "1/(x^2-1)", "exp(x^2)", "log(x)/x"].all fun s => (r s).route == "integrateExpr"
 

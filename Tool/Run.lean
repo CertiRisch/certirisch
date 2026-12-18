@@ -22,6 +22,7 @@ import Tool.Routed
 import Tool.RadDisplay
 import Tool.Prod.Sq
 import Tool.Prod.G0K
+import Tool.Prod.HypK
 import Risch.GCRoute.Defs
 import Lean.Data.Json
 
@@ -969,10 +970,10 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
 
 /-! ## U6: radical input through the routes (ADR 0070 §14.5–14.6) -/
 
-/-- The routed run's producers: the Lean ports `g0`, `sub`, `sq` (§14.6) and `g0k` (§14.7, §14.9); the Hyp family
-(being ported, §14.9) and G0-F/GC (U6b) give no offer yet. -/
+/-- The routed run's producers: the Lean ports `g0`, `sub`, `sq` (§14.6), `g0k` and the Hyp family `hyp`, `hypB`,
+`hypK` (§14.7, §14.9–14.10); G0-F/GC (U6b) give no offer yet. -/
 def routedProducers : Route.Producers × Route.Producers2 :=
-  (⟨Prod.g0, Prod.sub, fun _ => none⟩, ⟨Prod.g0k, fun _ => none, fun _ => none, Prod.sq⟩)
+  (⟨Prod.g0, Prod.sub, Prod.hyp⟩, ⟨Prod.g0k, Prod.hypB, Prod.hypK, Prod.sq⟩)
 
 /-- **U6: a radical input** (`integrateExpr`'s routable report): `routeExpr6`'s answer, printed back in `x`
 (`Tool/Routed.lean`), with the route's germ reading. `none` when the routes give no answer, or the answer can't be
@@ -1004,6 +1005,9 @@ def radicalOutcome (base : Outcome) (src : Src) (e : Expr) (v : String) : Option
       holds := "Holds on each interval where the integrand and the formula are defined (C may differ on each)."
       notes := (if (shown.splitOn "log|").length > 1 then [Explain.absGeneric] else []) ++ [Explain.routedChecked]
       main := some rd, also := [] }
+  -- a Hyp-family answer printed from its pieces (`y = √P`, `d` for HypK's field)
+  let hypShow (P : Lvl 0) (pc : Option RadDisplay.Pieces) (rd : Reading) (d : ℚ := 0) : Option Outcome :=
+    pc.bind fun pc => integral [RadDisplay.render { d := d, a := P } .x (Routed.rootE 2 (toExpr 0 #[] P)) pc v] rd
   match r with
   | .base (.base (.base (.base (.base (.g0 p _ _ s (.answer c _ _ res)))))) =>
     match res with
@@ -1036,6 +1040,45 @@ def radicalOutcome (base : Outcome) (src : Src) (e : Expr) (v : String) : Option
         integral [Routed.render a (Routed.coordE s.coord θ0 y) v] rRouteSub
     | .notElementary => ne rRouteSub
     | _ => none
+  -- the Hyp family (§14.10): stage 2a and HypB/HypK, on `toXY`'s problem (`…0` readings) or the normalized one
+  | .base (.base (.base (.base (.base (.hyp p _ _ _ s r))))) =>
+    let P := (p.toHyp s).P
+    match r.fullCert with
+    | some f => hypShow P (RadDisplay.piecesHyp { a := P } f.base f.odd []) rRouteHyp0
+    | none => match r with | .notElementary .. => ne rRouteNE | _ => none
+  | .base (.base (.base (.hyp p _ _ _ s r))) =>
+    let P := (p.toHyp s).P
+    match r.fullCert with
+    | some f => hypShow P (RadDisplay.piecesHyp { a := P } f.base f.odd []) rRouteHyp
+    | none => match r with | .notElementary .. => ne rRouteNE | _ => none
+  | .base (.base (.base (.base (.hypB p _ _ _ s r)))) =>
+    let P := (p.toHyp s).P
+    match r.fullCert with
+    | some f => hypShow P (RadDisplay.piecesHyp { a := P } f.base f.w f.logs) rRouteHypB0
+    | none => match r with
+      | .notElementaryLog .. | .stage2a (.notElementary ..) => ne rRouteNE
+      | _ => none
+  | .base (.base (.base (.hypB p _ _ _ s r))) =>
+    let P := (p.toHyp s).P
+    match r.fullCert with
+    | some f => hypShow P (RadDisplay.piecesHyp { a := P } f.base f.w f.logs) rRouteHypB
+    | none => match r with
+      | .notElementaryLog .. | .stage2a (.notElementary ..) => ne rRouteNE
+      | _ => none
+  | .base (.base (.base (.base (.hypK p _ _ _ s o r)))) =>
+    let P := (p.toHyp s).P
+    match r.fullCert with
+    | some f => hypShow P (RadDisplay.piecesHypK (d := o.d) { d := o.d, a := P } f.base f.w f.logs) rRouteHypK0 o.d
+    | none => match r with
+      | .base (.notElementaryLog ..) | .base (.stage2a (.notElementary ..)) => ne rRouteNE
+      | _ => none
+  | .base (.base (.base (.hypK p _ _ _ s o r))) =>
+    let P := (p.toHyp s).P
+    match r.fullCert with
+    | some f => hypShow P (RadDisplay.piecesHypK (d := o.d) { d := o.d, a := P } f.base f.w f.logs) rRouteHypK o.d
+    | none => match r with
+      | .base (.notElementaryLog ..) | .base (.stage2a (.notElementary ..)) => ne rRouteNE
+      | _ => none
   | .base (.base (.base (.base (.g0k p _ _ o res)))) =>
     match res with
     | .integral _ _ _ ic _ =>

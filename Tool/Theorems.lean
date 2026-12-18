@@ -31,6 +31,24 @@ def rRouteG0 : Reading :=
 def rRouteG0K : Reading :=
   ⟨"germ", "Risch.Analytic.AC2.g0k_germ6", "Risch/Analytic/Coverage2b.lean",
    "near each point where the integrand is defined, the answer (the certificate over Q(sqrt d) in the coordinate t, with t written in x and y) has the integrand as its derivative; the printed formula is its real part", true, ""⟩
+def rRouteHyp : Reading :=
+  ⟨"germ", "Risch.Analytic.A5b.hyp_germ6", "Risch/Analytic/HypGerm6.lean",
+   "near each point where the input's logarithms (the square root's branch included) are analytic and its conditions hold, the answer (the even part's integral, w·y and the log terms) has the integrand as its derivative", true, ""⟩
+def rRouteHyp0 : Reading :=
+  ⟨"germ", "Risch.Analytic.A5b.hyp_germ6_base", "Risch/Analytic/HypGerm6.lean",
+   "near each point where the input's logarithms (the square root's branch included) are analytic and its conditions hold, the answer (the even part's integral, w·y and the log terms) has the integrand as its derivative", true, ""⟩
+def rRouteHypB : Reading :=
+  ⟨"germ", "Risch.Analytic.A5b.hypB_germ6", "Risch/Analytic/HypGerm6.lean",
+   "near each point where the input's logarithms (the square root's branch included) are analytic and its conditions hold, the answer (the even part's integral, w·y and the log terms) has the integrand as its derivative", true, ""⟩
+def rRouteHypB0 : Reading :=
+  ⟨"germ", "Risch.Analytic.A5b.hypB_germ6_base", "Risch/Analytic/HypGerm6.lean",
+   "near each point where the input's logarithms (the square root's branch included) are analytic and its conditions hold, the answer (the even part's integral, w·y and the log terms) has the integrand as its derivative", true, ""⟩
+def rRouteHypK : Reading :=
+  ⟨"germ", "Risch.Analytic.A5b.hypK_germ6", "Risch/Analytic/HypGerm6.lean",
+   "near each point where the input's logarithms (the square root's branch included) are analytic and its conditions hold, the answer (the even part's integral, w·y and the log terms) has the integrand as its derivative; the printed formula is its real part", true, ""⟩
+def rRouteHypK0 : Reading :=
+  ⟨"germ", "Risch.Analytic.A5b.hypK_germ6_base", "Risch/Analytic/HypGerm6.lean",
+   "near each point where the input's logarithms (the square root's branch included) are analytic and its conditions hold, the answer (the even part's integral, w·y and the log terms) has the integrand as its derivative; the printed formula is its real part", true, ""⟩
 def rRouteSub : Reading :=
   ⟨"germ", "Risch.Analytic.AC2.sub_germ6", "Risch/Analytic/Coverage2b.lean",
    "near each point where the integrand is defined, the answer (through the substitution and the coordinate t) has the integrand as its derivative", true, ""⟩
@@ -100,6 +118,7 @@ def readingsExpr : String → Option (Reading × List Reading)
 def allTheoremNames : List String :=
   -- U5's parametric readings (missing here until U6) and U6's routed ones
   [rExprInt, rExprNE, rExprReport, rCross, rCrossInt, rNEOn, rNEReal, rLineQ, rTrigFloor, rTrigFloorChecked, rTrigCross, rTrigNE, rTrigInt,
-   rParamInt, rParamNE, rRouteG0, rRouteG0K, rRouteSub, rRouteSq, rRouteNE].map (·.thm) |>.eraseDups
+   rParamInt, rParamNE, rRouteG0, rRouteG0K, rRouteSub, rRouteSq, rRouteNE,
+   rRouteHyp, rRouteHyp0, rRouteHypB, rRouteHypB0, rRouteHypK, rRouteHypK0].map (·.thm) |>.eraseDups
 
 end Risch.Tool

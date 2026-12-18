@@ -2,6 +2,7 @@ import Tool.Routed
 import Tool.DispCheck
 import Tool.Prod.G0
 import Risch.Const.Quadratic
+import Risch.HypK.LogCert
 
 /-!
 # ADR 0070 U6 (§14.9, item 2): routed radical answers in textbook shape
@@ -469,8 +470,24 @@ structure Pieces where
   `(c₀ + c₁√d)·log|W₀ + √d·W₁|` as `((c₀, c₁), W₀, W₁)`. -/
   rawLogs : List ((ℚ × ℚ) × E × E) := []
 
+/-- Equal inverse-trigonometric terms combined (same argument, coefficients with the same `σ`). -/
+def mergeTrigs (ts : List TrigT) : List TrigT :=
+  (ts.foldl (fun acc t =>
+    match acc.findIdx? (fun u => u.fn == t.fn && u.argX.isNone && t.argX.isNone && u.arg.σ == t.arg.σ &&
+        u.arg.w.beq t.arg.w && u.coef.σ == t.coef.σ) with
+    | some i => acc.modify i (fun u => { u with coef := ⟨u.coef.σ, E.add u.coef.w t.coef.w⟩ })
+    | none => acc ++ [t]) []).filter (fun t => !t.coef.w.isZero)
+
+/-- Equal `√d`-logarithms combined. -/
+def mergeRaw (ls : List ((ℚ × ℚ) × E × E)) : List ((ℚ × ℚ) × E × E) :=
+  (ls.foldl (fun acc l =>
+    match acc.findIdx? (fun m => m.2.1.beq l.2.1 && m.2.2.beq l.2.2) with
+    | some i => acc.modify i (fun m => ((m.1.1 + l.1.1, m.1.2 + l.1.2), m.2))
+    | none => acc ++ [l]) []).filter (fun l => l.1 != (0, 0))
+
 /-- **The printed answer**: display (real logs `log|…|`), exact and ASCII forms. -/
 def render (C : Ctx) (u y : Expr) (pc : Pieces) (v : String) : String × String × String :=
+  let pc := { pc with trigs := mergeTrigs pc.trigs, rawLogs := mergeRaw pc.rawLogs }
   let algTs : List (Bool × Expr) := match exprCoef (eExpr C.a u y pc.alg true) with
     | some t => (match eExpr C.a u y pc.alg true with
         | .add _ _ => [(false, eExpr C.a u y pc.alg true)]
@@ -501,6 +518,12 @@ def render (C : Ctx) (u y : Expr) (pc : Pieces) (v : String) : String × String 
     match b.argX with
     | some (.neg e) => { b with coef := negSE b.coef, argX := some e }
     | _ => b
+  -- terms equal after the rewrites (same function and printed argument) combined
+  let trigs : List TrigT := (trigs.foldl (fun acc t =>
+    match acc.findIdx? (fun w => w.fn == t.fn && w.coef.σ == t.coef.σ &&
+        printExpr (trigArg C u y w) == printExpr (trigArg C u y t)) with
+    | some i => acc.modify i (fun w => { w with coef := ⟨w.coef.σ, E.add w.coef.w t.coef.w⟩ })
+    | none => acc ++ [t]) []).filter (fun t => !t.coef.w.isZero)
   let trigText (disp : Bool) (t : TrigT) : Bool × String :=
     let argT := if disp then printFamiliar (trigArg C u y t) v else printExpr (trigArg C u y t)
     match exprCoef (seExpr C.a u y t.coef) with
@@ -585,14 +608,8 @@ def coordEK (C : Ctx) (coord : List (LvlK (QF d) 0)) : Option E :=
 /-- The `ω`-free parts of `p + qω + (r + sω)y`: `(p + r·y, q + s·y)`. -/
 def splitω (x : E) : E × E := (⟨x.p, 0, x.r, 0⟩, ⟨x.q, 0, x.s, 0⟩)
 
-/-- **The pieces of a G0K certificate** (RD5). `d < 0`: the real part (`ω = i√|d|`): the algebraic part `p + r·y`, and
-`c·log w` as `(c₀/2)·log|W₀² − d·W₁²| − c₁√|d|·arctan(√|d|·W₁/W₀)` (a constant term, `W₀ = 0` or `W₁ = 0`, dropped).
-`d > 0`: the `√d` parts are printed as they are. -/
-def piecesK (C : Ctx) (tE : E) (ic : IntegralCert (QF d)) : Option Pieces := do
-  let alg ← evalRatK C ic.v tE
-  let ws ← ic.logs.mapM fun (c, P) => do
-    let w ← evalRatK C ⟨P, 1, one_ne_zero⟩ tE
-    pure (c, w)
+/-- **RD5 and RD2 over `ℚ(√d)`**: the pieces of `alg + Σ c·log w` (`alg`, `w` in `ℚ(x)[ω, y]`, `c ∈ ℚ(√d)`). -/
+def piecesOfK (C : Ctx) (alg : E) (ws : List (QF d × E)) : Option Pieces := do
   if d < 0 then
     let (m, σ) := sqrtSplit (-d)
     let C0 : Ctx := { C with d := 0 }
@@ -654,6 +671,43 @@ def piecesK (C : Ctx) (tE : E) (ic : IntegralCert (QF d)) : Option Pieces := do
     pure { alg := (splitω alg).1, algω := (splitω alg).2, logs := combine (logs ++ rs.flatMap (·.1)), trigs := [],
            rawLogs := rs.map (·.2) }
 
+
+/-- **The pieces of a G0K certificate** (RD5). `d < 0`: the real part (`ω = i√|d|`): the algebraic part `p + r·y`, and
+`c·log w` as `(c₀/2)·log|W₀² − d·W₁²| − c₁√|d|·arctan(√|d|·W₁/W₀)` (a constant term, `W₀ = 0` or `W₁ = 0`, dropped).
+`d > 0`: the `√d` parts are printed as they are. -/
+def piecesK (C : Ctx) (tE : E) (ic : IntegralCert (QF d)) : Option Pieces := do
+  let alg ← evalRatK C ic.v tE
+  let ws ← ic.logs.mapM fun (c, P) => do
+    let w ← evalRatK C ⟨P, 1, one_ne_zero⟩ tE
+    pure (c, w)
+  piecesOfK C alg ws
+
+/-- **The Hyp family over `ℚ(√d)`** (`hypK`): `∫A + w·y + Σ c·(log(a + b·y) − log(a − b·y))`, `c ∈ ℚ(√d)`,
+`w, a, b ∈ ℚ(√d)(x)`. -/
+def piecesHypK {A : Lvl 0} (C : Ctx) (base : TowerIntegralCert Tower.base A) (w : LvlK (QF d) 0)
+    (logs : List (Risch.HypK.LogTermK (QF d))) : Option Pieces := do
+  let x := E.c Prod.T0
+  let bp ← piecesQ { C with d := 0 } x Tower.base A base
+  let ew ← evalRatK C (show Frac (QF d) from w).1 x
+  let ws ← logs.flatMapM fun l => do
+    let ea ← evalRatK C (show Frac (QF d) from l.a).1 x
+    let eb ← evalRatK C (show Frac (QF d) from l.b).1 x
+    let by_ := E.mul C eb E.yE
+    pure [(l.c, E.add ea by_), (-l.c, E.add ea (E.neg by_))]
+  let pk ← piecesOfK C (E.mul C ew E.yE) ws
+  pure { pk with alg := E.add pk.alg bp.alg, logs := combine (bp.logs ++ pk.logs), trigs := bp.trigs ++ pk.trigs }
+
 end K
+
+/-- **The Hyp family over `ℚ`** (`hyp`, `hypB`): `∫A + w·y + Σ c·(log|a + b·y| − log|a − b·y|)` (`hyp`: no log terms,
+`w = h + b`). `C.a` is the curve's `P`. -/
+def piecesHyp {A : Lvl 0} (C : Ctx) (base : TowerIntegralCert Tower.base A) (w : Lvl 0)
+    (logs : List Risch.Hyp.LogTerm) : Option Pieces := do
+  let bp ← piecesQ C (E.c Prod.T0) Tower.base A base
+  let ls ← logs.flatMapM fun l => do
+    let p1 ← normLog C ⟨1, E.c (l.c : Q0)⟩ ⟨l.a, 0, l.b, 0⟩
+    let p2 ← normLog C ⟨1, E.c ((-l.c : ℚ) : Q0)⟩ ⟨l.a, 0, -l.b, 0⟩
+    pure (p1 ++ p2)
+  pure { bp with alg := E.add bp.alg ⟨0, 0, w, 0⟩, logs := combine (bp.logs ++ ls) }
 
 end Risch.Tool.RadDisplay

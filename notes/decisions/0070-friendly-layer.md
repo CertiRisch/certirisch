@@ -2008,6 +2008,50 @@ formula was ever shown; the exact form was always right.
 inputs, the `k = 11` case, conservativity on a conic with a rational point, forged `X` and a forged certificate
 `v + t` rejected; `v + 1` would not be a forgery, `v′` unchanged). All 34 `Test/Adr70*.lean` pass; `lake build` green.
 
+### 14.11 Build log: the Hyp family ported, its readings on `routeExpr6`, wired into the tool (2026-12-18)
+
+**Ported** (§14.7 approved; untrusted; every offer checked by the signed-off runs inside the route):
+`Tool/Prod/Hyp.lean` (stage 2a, 129 lines), `Tool/Prod/HypB.lean` (292), `Tool/Prod/HypK.lean` (269). With `g0k`
+(212), the port is about 900 lines against §14.7's 1,900–3,300.
+- **Replacements, as designed:** one exact row reduction over `ℚ` that tracks its row operations (a solution, or the
+  inconsistency vector `checkLin` reads) replaces `sp.solve` and `nullspace`; the Pell path's series of `√P` is the
+  library's `sqrtSeries` with `√lc(P)` rational; Hensel lifting and inverses modulo a polynomial use the library's
+  Bézout coefficients; linear algebra over `ℚ(√d)` is the same row reduction, generic over a field.
+- **Not ported:** factoring over `ℚ(√d)` (Python's `places_K`). A factor of the denominator, irreducible over `ℚ`,
+  whose places carry different residues gets no `hypK` offer.
+- **Parity** against the recorded Python answers (`~/scratch/adr70/u6/{hyp,hypb,hypk}/parity.json`): **`hyp` 483/483**
+  (410 `notElementary`, 73 `integral`), **`hypB` 76/76** (74 `integralLog`, 2 `notElementaryLog`), **`hypK` 44/45**.
+  The gap, `x²/(√(x⁴ − 1)·(x⁴ + 1))`, is the unported case (`x⁴ + 1` splits over `ℚ(√2)`).
+- **A porting detail fixed on the way:** `find_u`'s conditions at a place at infinity reach the exponents
+  `A, A − 1, …, A − K + 1`, negative when `K > A + 1` (Python's integers); a first port used a natural number, which
+  saturated at `0` and repeated the `x⁰` condition. With integers (and the series of `√P` long enough for them),
+  `hypK`'s gaps fell from 5 to 1.
+- **Timing (interpreted `#eval`, so an upper bound):** `hyp` median 19 ms, maximum 216 ms; `hypB` median 47 ms,
+  maximum 4.3 s; `hypK` median 201 ms, maximum 6.1 s. The compiled measurement against the Python producers (240–300 s
+  limits there) comes with the regression run.
+
+**Readings** (`Risch/Analytic/HypGerm6.lean`): the routes' germ readings on `routeExpr6`, which §14.5 item 5 assumed,
+did not exist for the Hyp family. They are the A7 headlines (`hyp_germ3`, `hypB_germ3`, `hypK_germ3` on the normalized
+problem, `…_germ3_base` on `toXY`'s), lifted through `GCRoute.routeExpr6_base_eq` and `routeExpr5_base_base_eq`:
+`hyp_germ6`, `hyp_germ6_base`, `hypB_germ6`, `hypB_germ6_base`, `hypK_germ6`, `hypK_germ6_base`. **No new
+mathematics**; their conclusions are the headlines' (`HypGermReads`, …) verbatim, under the headlines' own hypothesis
+`KHyps` (the input's logarithms, the square root's branch included, analytic at the point, and its conditions there).
+The tool's reading text says so. Pinned by `Test/Adr70Theorems.lean` with the rest.
+
+**Rule 14 (changed expectations):** `1/sqrt(x^3+1)`, pinned as refused in `Test/Adr70U1.lean` and `Test/Adr70U6.lean`
+since §14.8, is answered `notElementary` now (stage 2a's inconsistency vector; the reading
+`routeExpr6_notElementary_on`), as §14.5's pins planned. Refused → `notElementary`, not an `integral`↔`notElementary`
+flip. The refusal pins use `exp(x)*sqrt(x^3+1)` instead (a radical with an exponential: no routed producer answers it).
+
+**In the tool:** `routedProducers` is now all seven Lean producers (`g0`, `sub`, `hyp`; `g0k`, `hypB`, `hypK`, `sq`).
+`radicalOutcome` prints a Hyp-family `integral` answer from its complete certificate (`fullCert`: the even part's
+integral, `w·y`, and `c·(log(a + b·y) − log(a − b·y))`; over `ℚ(√d)` for `hypK`, in real form, RD5) through
+`RadDisplay`, and a `notElementary` one with `routeExpr6_notElementary_on`. Examples: `x^2/sqrt(x^3+1)` →
+`(2/3)·√(x³ + 1)`; `x*sqrt(2*x^4+3)` → `(1/4)·x²·√(2x⁴ + 3) + (√2/8)·log(16x⁶ + 18x² + √2·(8x⁴ + 3)·√(2x⁴ + 3))`;
+`1/sqrt(x^3+1)` → not elementary. **Display fix:** `c·log u − c·log σu` over `ℚ(√d)` printed one term twice once the
+`√d`-conjugate rule had applied; equal `√d`-logarithms and equal inverse-trigonometric terms (after the RD3–RD4
+rewrites, by their printed argument) are now combined.
+
 ## 15. Amendment 7: inverse trigonometric functions and `abs` as input, stage U11 (the lead, 2026-12-15)
 
 **A later stage, U11** (after the release unless the lead moves it). The parser reads `arctan`, `arcsin` and

@@ -62,14 +62,15 @@ def r (s : String) : Outcome := run s
 #guard (((r "1/(x^5+x+1)").display.getD "").splitOn "Σ_{161*α^3").length == 2   -- the cubic stays as Σ, integer coefficients
 #guard (r "1/(x^5+x+1)").notes.contains (Explain.rootSumLine 3 1 "161α³ − 23α² − 12α − 1")
 -- refusals in plain words. U6 (ADR 0070 §14.6, rule 14): `sqrt(1-x^2)/x` was refused (a radical) and is answered now
--- through the g0 route; an elliptic radicand stands in, refused until the Hyp family's producers are wired (§14.5);
--- it becomes `notElementary` then, and this pin changes again
+-- through the g0 route; the elliptic radicand that stood in, `1/sqrt(x^3+1)`, is answered too since the Hyp family
+-- was wired (§14.11, rule 14: refused → notElementary); a radical with an exponential stands in
 #guard (r "sqrt(1-x^2)/x").verdict = "integral"
-#guard (r "1/sqrt(x^3+1)").kind = "refused"
-#guard (r "1/sqrt(x^3+1)").verdict = "notAnswered"
+#guard (r "1/sqrt(x^3+1)").verdict = "notElementary"
+#guard (r "exp(x)*sqrt(x^3+1)").kind = "refused"
+#guard (r "exp(x)*sqrt(x^3+1)").verdict = "notAnswered"
 -- refusals name the part of the input behind them (UT-1, E)
-#guard (r "1/sqrt(x^3+1)").plainReason = some (Explain.radical (some "√(x³ + 1)"))
-#guard (r "1/sqrt(x^3+1)").obligations = ["x^3 + 1"]
+#guard (r "exp(x)*sqrt(x^3+1)").plainReason = some (Explain.radical (some "√(x³ + 1)"))
+#guard (r "exp(x)*sqrt(x^3+1)").obligations = ["x^3 + 1"]
 #guard (r "log(2)*x").plainReason = some (Explain.logConst (some "log(2)"))
 #guard (r "2^x").plainReason = some (Explain.logConst (some "2^x"))
 #guard (r "1/(x-x)").plainReason = some (Explain.undefined (some "1/(x − x)"))
@@ -92,8 +93,9 @@ def r (s : String) : Outcome := run s
 #guard (r "x*exp(x)").notes.contains Explain.provedShort
 #guard (r "e^(x^2)").notes.contains Explain.provedShort
 -- every refusal is the one verdict, with exit code 2 in the CLI (UT-1, E)
--- U6 (rule 14): `sqrt(x)` is answered now ((2/3)·√x³); the elliptic radicand stands in
-#guard ["x*sin(x)", "a*sin(x)", "x +* 2", "foo(x)", "1/sqrt(x^3+1)", "2^x", "1/(x-x)"].all fun s => (r s).verdict = "notAnswered"
+-- U6 (rule 14): `sqrt(x)` is answered now ((2/3)·√x³), and `1/sqrt(x^3+1)` too (§14.11); a radical with an
+-- exponential stands in
+#guard ["x*sin(x)", "a*sin(x)", "x +* 2", "foo(x)", "exp(x)*sqrt(x^3+1)", "2^x", "1/(x-x)"].all fun s => (r s).verdict = "notAnswered"
 -- the readings: main theorem and the also-proved ones
 #guard ((r "x*exp(x)").main.map (·.thm)) = some "Risch.Build.integrateExpr_sound"
 #guard ((r "e^(x^2)").also.map (·.thm)).contains "Risch.Analytic.AC1.integrateExpr_notElementary_on"
