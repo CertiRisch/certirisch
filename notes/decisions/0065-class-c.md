@@ -5814,7 +5814,7 @@ flipping either guard makes the file fail (2 errors). Lines (`n = 1`) are not cl
   partial fractions over `K̄(t)`, and a Galois trace back down. **1,500–3,000 lines** (rough). This is half of route P.
 - **(iii) Recommended for now.**
   - **The corollary.** State `integral_of_genus0` (at C6) for genus-0 inputs **with a nonzero residue, or with C4b's
-    system consistent**, and record CG-5 as an open obligation with a known-debt row.
+    system consistent**, and record CG-5 as an open obligation with a known-debt row. **[Correction, 2026-12-17, §28.8–§28.9: a nonzero residue alone does not avoid CG-5. Once the logs are subtracted, the second-kind remainder goes through C4b again, and at genus 0 that system is solvable only by CG-5. So the corollary takes CG-5 for the curve as a hypothesis (`CG5C`) until C6-9 discharges it.]**
   - **The run.** It is unchanged and sound (C6-6). On residue-free genus-0 inputs it answers `integral` whenever the
     system is solvable, and CG-5 says it always is, though unproved.
   - **The README** says exactly this.
@@ -5989,6 +5989,9 @@ rule: +30% per sub-stage, as for every stage.
   2,000–4,000 lines (rough). It also gives §10.7 (a)'s basis statement, and a step toward Riemann–Roch.
   - Nothing else in C6 consumes it. C6's soundness and its completeness for `g ≥ 1` do not need it (C4b-S3 is an iff).
   - If C6-9 is built before C6's headline is pinned, the corollary drops D-CG-3 (iii)'s narrowing.
+  - **[Correction, 2026-12-17, §28.8–§28.9:]** the narrowed form itself also needs CG-5 (its nonzero-residue case
+    reaches C4b's system on the remainder). C6c-1+2 states it with the hypothesis `CG5C`, which C6-9 discharges before
+    C6c-7's pin.
 
 ### 21.5 C6 as a whole: order and sizes (§15.9's list, redone)
 
@@ -8190,3 +8193,20 @@ definitions), so they serve `𝔽_q` later.
 **Re-estimate of C6c-1+2.** C6c-1 is 400–900, C6c-2 (with the assembly, §28.7) 1,900–3,900, the lift 200–400, R-C6c-2
 600–1,200 and C6-3 150–400. That gives **3,250–6,800**, with a **stop rule of 8,840** (+30%). C6c-5 and C6c-6 shrink
 by the moved items, so C6c's total is unchanged apart from the new lift.
+
+### 28.9 C6c-1+2 draft signed off (the lead, 2026-12-17)
+
+> Signed off: C6c-1+2 draft (Draft.lean 38506f78…, Probes.lean 15fe5ee1…), D-C6c12-1 to D-C6c12-4: the genus-0
+> corollary with the CG5C hypothesis until C6-9 (correct D-CG-3 (iii)'s and §21.4's text, recording this finding),
+> R-C6c-2 and C6-3 moved into C6c-1+2, invalid inputs refused with specific reasons. Re-estimate 3,250–6,800 lines,
+> stop rule 8,840, accepted. Build it. A complete genus-0 run end to end is a great milestone.
+
+**Recorded.**
+- The finding is noted inline at D-CG-3 (iii) (§20.5) and at §21.4, as corrections; the signed texts are kept.
+- **D-C6c12-4's texts.** These are in draft v2, `~/scratch/adr65/c6c/d12/frozen-v2/Draft.lean`, sha256
+  `450d21d4cd3e…`. It differs from v1 only in these two places:
+  - `integrateMC0` checks `inp.C.Valid = false` (giving `.invalidCurve`) and `inp.den = 0` (giving
+    `.zeroDenominator`) before the scope test;
+  - S11 is `integrateMC0_refused : integrateMC0 inp = .refused why → why.Meaning (fun inp => SC inp ∧ genusMC inp = 0)
+    inp`, in A-D3's `AlgRefuse.Meaning` form.
+- **Build branch** `adr65-c6c12` (from `adr65-c6a34`). The definitions are committed (`e7a9ae12`).
