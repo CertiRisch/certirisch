@@ -26,9 +26,10 @@
 #       public mirror (`risch-public.git`): no remote, `refs/heads/main` only (no other branch, no tag, no private ref);
 #   P2. pass 1: every `sources/*.pdf` removed from all history (`--path-glob`: `*` also matches `/`); the lead,
 #       2026-12-18: no PDF at all in the public copy, sources/SOURCES.md links to the openly licensed papers;
-#   P3. pass 2: the commit ids that scripts/test_preflight.sh executes (notes/pre-release/exec_ids.py) replaced, in
-#       every file of every commit, by their pass-1 ids (`--replace-text`, whole words). The replayed commits come
-#       before any file naming them, so pass 2 leaves them unchanged (checked, with the files the test reads);
+#   P3. passes 2…k: the commit ids that scripts/test_preflight.sh executes (notes/pre-release/exec_ids.py) replaced,
+#       in every file of every commit, by their public ids (`--replace-text`, whole words), repeated to a fixed point
+#       (a rewrite changes later replayed commits too); checked: each named commit exists, test_preflight.sh names
+#       it, and the files the test reads are the private commit's;
 #   P4. the public files present on main (checked, nothing committed; replaces the old P4 LICENSE fetch, P5 SymPy
 #       notice and P7 logo commits, which made re-runs diverge);
 #   P5. artifacts in WORK: history-rewrite-map.txt (private id -> public id for every published commit; not
@@ -70,7 +71,11 @@ echo "P1 source main $SRC_MAIN; public mirror: refs/heads/main only"
 cp filter-repo/commit-map ../map1.txt
 echo "P2 main: $SRC_MAIN -> $(git rev-parse main)"
 
-# P3. pass 2: test_preflight.sh's replayed commits under their pass-1 ids
+# P3. passes 2…k: test_preflight.sh's replayed commits under their public ids, to a fixed point. Rewriting an id in
+# the files changes every later commit, including later replayed ones (an earlier replayed id is named in files
+# that are their ancestors), so the rewrite is repeated, each pass replacing the ids as the files now spell them by
+# the current public ids, until a pass changes nothing (at most one pass per replayed commit, plus one). filter-repo
+# keeps its commit map keyed by the private ids across passes.
 cd "$WORK"
 git clone -q risch-public.git tree1
 OUTSIDE=$(cd tree1 && python3 "$HERE/exec_ids.py" --repo "$WORK/private.git" \
@@ -78,45 +83,43 @@ OUTSIDE=$(cd tree1 && python3 "$HERE/exec_ids.py" --repo "$WORK/private.git" \
 [ -z "$OUTSIDE" ] || die "other scripts execute fixed commit ids; extend P3 (and get it signed off): $OUTSIDE"
 IDS=$(cd tree1 && python3 "$HERE/exec_ids.py" --repo "$WORK/private.git" scripts/test_preflight.sh | cut -d: -f3 | sort -u)
 [ -n "$IDS" ] || die "exec_ids.py found no executed id in test_preflight.sh"
-: > ids.txt
-for old in $IDS; do
-  full=$(grep -E "^$old" map1.txt | awk '{print $2}')
-  [ "$(echo "$full" | wc -w)" = 1 ] || die "$old: not exactly one entry in pass 1's commit map"
-  new=${full:0:${#old}}
-  git -C risch-public.git rev-parse -q --verify "$new^{commit}" >/dev/null || die "$new is not a unique commit prefix"
-  echo "regex:\\b$old\\b==>$new" >> ids.txt
-done
 rm -rf tree1
-cd risch-public.git
-"$FILTER_REPO" --force --quiet --replace-text ../ids.txt
-cp filter-repo/commit-map ../map2.txt
-cd "$WORK"
-# the composed map: private id -> public id
-python3 - map1.txt map2.txt > map.txt <<'PY'
-import sys
-def load(p):
-    m = {}
-    for line in open(p).read().split("\n")[1:]:
-        if line.strip():
-            a, b = line.split()
-            m[a] = b
-    return m
-m1, m2 = load(sys.argv[1]), load(sys.argv[2])
-for a, b in m1.items():
-    print(a, m2.get(b, b))
-PY
+declare -A TEXT    # how the files spell each replayed id now
+for old in $IDS; do TEXT[$old]=$old; done
+pass=1
+while :; do
+  cp risch-public.git/filter-repo/commit-map map.txt
+  : > ids.txt
+  for old in $IDS; do
+    full=$(grep -E "^$old" map.txt | awk '{print $2}')
+    [ "$(echo "$full" | wc -w)" = 1 ] || die "$old: not exactly one entry in the commit map"
+    new=${full:0:${#old}}
+    [ "${TEXT[$old]}" = "$new" ] || echo "regex:\\b${TEXT[$old]}\\b==>$new" >> ids.txt
+  done
+  [ -s ids.txt ] || break
+  pass=$((pass + 1))
+  [ "$pass" -le $(( $(echo "$IDS" | wc -w) + 2 )) ] || die "P3: no fixed point after $pass passes"
+  ( cd risch-public.git && "$FILTER_REPO" --force --quiet --replace-text ../ids.txt )
+  while IFS= read -r line; do
+    from=$(echo "$line" | sed -E 's/^regex:\\b([0-9a-f]+)\\b==>.*/\1/'); to=${line##*==>}
+    for old in $IDS; do [ "${TEXT[$old]}" = "$from" ] && TEXT[$old]=$to; done
+  done < ids.txt
+  echo "P3 pass $pass: $(wc -l < ids.txt) id(s) rewritten"
+done
+# the map is private id -> public id (filter-repo's, across all passes)
+tail -n +2 map.txt | awk 'NF==2' > map.tmp && mv map.tmp map.txt
 git clone -q risch-public.git tree
-while IFS= read -r line; do
-  old=$(echo "$line" | sed -E 's/^regex:\\b([0-9a-f]+)\\b==>.*/\1/'); new=${line##*==>}
-  full=$(grep -E "^$old" map.txt | awk '{print $2}')
-  [ "${full:0:${#new}}" = "$new" ] || die "pass 2 changed the replayed commit $old (now $full, not $new...)"
+for old in $IDS; do
+  new=${TEXT[$old]}
+  git -C tree rev-parse -q --verify "$new^{commit}" >/dev/null || die "$old -> $new: no such public commit"
+  grep -qw "$new" tree/scripts/test_preflight.sh || die "$old -> $new: test_preflight.sh does not name $new"
   for p in Test/Adr7Statements.lean notes/lemma-map.md Test/Adr57K03Binders.lean; do
     a=$(git -C private.git rev-parse -q --verify "$old:$p" 2>/dev/null || true)
     b=$(git -C tree rev-parse -q --verify "$new:$p" 2>/dev/null || true)
     [ "$a" = "$b" ] || die "$old -> $new: $p differs"
   done
   echo "P3 $old -> $new"
-done < ids.txt
+done
 
 # P4. the public files are on main
 cd tree

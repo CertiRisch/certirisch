@@ -10,9 +10,10 @@
 **In plain words.** Given a function such as `1/(2 + cos x)` or `e^{x²}`, the integrator either finds an
 antiderivative written with the usual functions (`exp`, `log`, roots and the arithmetic operations), or
 proves that no such antiderivative exists. `1/(2 + cos x)` has one. `e^{x²}` has none: that is a
-theorem, not a failure to find one. Every answer is covered by a theorem proved in Lean (some under
-explicitly stated hypotheses). Where the problem is beyond the integrator's proved classes, it says
-so instead of guessing.
+theorem, not a failure to find one. Every answer of the library's runs is covered by a theorem proved in
+Lean (some under explicitly stated hypotheses). The `certirisch` command-line tool prints those answers; where
+it rewrites a formula for readability, the printed formula is checked numerically, and the tool says so. Where
+the problem is beyond the integrator's proved classes, it says so instead of guessing.
 
 Given an integrand in one of the classes below, CertiRisch answers in one of three ways:
 
@@ -29,6 +30,40 @@ the procedures verify every witness, and each soundness theorem holds for any wi
 Zero-testing is undecidable for rich enough classes of expressions (Richardson). So every result
 below states its class of inputs, and some answers hold only under stated hypotheses (see
 [Conditional answers](#conditional-answers)).
+
+## Status (December 2026)
+
+**Proved, with no `sorry` and only the axioms `propext`, `Classical.choice` and `Quot.sound`** (checked by
+`scripts/check_axioms.sh` in local CI on every code merge). Details, scopes and exact statements are in
+[What is proved](#what-is-proved) and [Analytic readings](#analytic-readings).
+- Rational functions, and exp/log expressions in `x` over `ℚ`: sound, total, and never `unknown`
+  (`integrateExpr_sound`, `risch_correct` on regular towers, `risch_ne_unknown`).
+- Exp/log towers over parametric constants `ℚ(c₀, …, c_k)` (S2b): complete on the stated scope
+  (`integrateE_completeOn`, `integrateE_completeOn_repCanon`); for radical constants only under the extra
+  hypothesis R2 (`integrateE_completeOn_N1_of_R2`; the signed theorem without R2 is open, [Known debt](#known-debt)).
+- Algebraic functions on superelliptic curves and smooth plane curves of genus ≥ 1 over `ℚ` (milestones 1–4,
+  `completeOn_M1` … `completeOn_M4`), on the library's `AlgInput`; no typed expression reaches these runs yet.
+- Radical integrands routed to genus-0 parametrizations and to the curves' log certificates (`routeExpr6`,
+  sound by `routeExpr6_sound`): an answer only where a checked certificate is found; otherwise the input is
+  refused, which claims nothing.
+- Readings of answers as real functions: as germs at a point, on intervals, across excluded points, and exact
+  definite integrals for the classes named in [Analytic readings](#analytic-readings); verified real root isolation
+  (`isolate_spec`).
+
+**Conditional.** Some answers over parametric constants hold under the algebraic independence of constants such
+as `log 2` and `e^{√2}` (the hypothesis `ResultE.Hyp`; [Conditional answers](#conditional-answers)). Schanuel's
+conjecture is never assumed: it is the proposition `Risch.Transcendence.SchanuelConj`, no theorem in `Risch/`
+takes it as a hypothesis, and a claimed proof (December 2026) is external, not imported, with its final
+verification pending.
+
+**Checked numerically, not proved.** The `certirisch` tool's printed formulas, where the tool rewrites a
+certified answer for readability (trigonometric back-substitution, textbook forms of roots and arcsines): the
+library proves that an antiderivative exists, and the printed formula is checked against the integrand at sample
+points. The tool states which of the two applies to each answer.
+
+**In progress.** Typed input for the algebraic milestones and singular plane curves (ADR 0065); the tool's stages
+(ADR 0070): routed radical answers and their displays are built and being gated; printing routed trigonometric
+answers, and the general-curve routes' producers, are not built.
 
 ## At a glance
 
@@ -54,7 +89,8 @@ under the algebraic independence of constants such as `log 2` and `e^{√2}`
 
 ### Not covered
 
-- Algebraic integrands on curves of genus 0, such as `√(x² + 1)`.
+- Algebraic integrands on curves of genus 0, such as `√(x² + 1)`, except through the routed run above: no
+  completeness theorem covers them, and an input the routes cannot certify is refused.
 - Singular plane curves. These are in progress (ADR 0065, class C). Stages C1–C4 are on `main`:
   integral bases with an exact decision of absolute irreducibility (C1), places (C2), Hermite
   reduction on the integral basis (C3), and residues with the residue-free path (C4). The decision
@@ -65,9 +101,9 @@ under the algebraic independence of constants such as `log 2` and `e^{√2}`
 - Radical constants beyond the proved part of N1: the signed completeness theorem for them is
   proved only under one extra hypothesis (R2; [Known debt](#known-debt)).
 - Real-interval readings beyond those listed under [Analytic readings](#analytic-readings).
-- An analytic reading of the parametric side's answers (S2b), as germs or on intervals. Only their
-  hypotheses are discharged at a real point; the transfer of the answers is ADR 0068's stage AC-3,
-  in progress.
+- An analytic reading of every parametric answer (S2b). ADR 0068's AC-3 gives germ readings of the unit-scale
+  answers (`integrateE_notElementary_germ`, `integrateE_integral_germ`); not yet: rescaled answers, `ranRel`'s
+  `integral` answers, and readings on intervals.
 
 ## What is proved
 
@@ -335,7 +371,7 @@ nonzero argument, and every `log` has an argument in its domain (at a real point
 
 ## Known debt
 
-The repository records its known debt in `notes/known-debt.md` (43 entries). Most are about cost or
+The repository records its known debt in `notes/known-debt.md` (66 entries). Most are about cost or
 duplicated code, not correctness. The items that affect what is claimed:
 
 - **N1-S4 (entry 43).** For radical constants such as `√2` and `e^{√2}·e^{x²+√2}`, the signed
