@@ -1266,20 +1266,26 @@ entry.
   by `rfl`.
 - **Found by:** the lead, at the C6b design's sign-off (2026-12-16).
 
-## 2026-12-17-lake-caps-variable-spelling. Two scripts spell `lake` through a variable to pass test_lean_caps.py's scan
+## 2026-12-17-lake-caps-variable-spelling. Scripts spell names indirectly to pass two scanners (test_lean_caps.py, test_docs_only.sh's tripwire)
 
 - **What:** `scripts/test_lean_caps.py`'s shell scan (`shell_problems`) flags any line with a literal
   `lake build|env|exe` that has no cap wrapper. Two scripts pass it by spelling the tool through a
   variable instead of being exempted: `scripts/test_gate_merge.sh` (`tool=lake`, the m3timeguard
   stub's comment) and `scripts/heavy_run.sh` / `scripts/test_heavy_run.sh` (`t=lake`, `L=lake`: the
   `--light` refusal message and its test command lines; 2026-12-17).
-- **Where:** `scripts/test_lean_caps.py` (`shell_problems`, `SHELL_EXEMPT`); the three scripts above.
-- **Why it is debt:** the same trick could hide a real uncapped call from the scanner; an exception
-  should be visible and reviewable.
-- **Suggested fix:** an explicit exemption the scanner recognizes, an inline marker on the line or an
-  allowlist entry naming file and line, with its reason; the scanner reports each exemption it
-  honours, and a test shows a marked line is exempt and an unmarked one is not. Then spell `lake`
-  literally in all three scripts.
+  A second instance, the same pattern for another scanner: `scripts/build_run.sh` matches the gate scripts it
+  refuses without their `.sh` suffix (`case ${n%.sh} in run_negctl|ci_local|daily_full`), because
+  `scripts/test_docs_only.sh`'s tripwire follows script file names in code (`refs`, `SCRIPT`), and a literal
+  `ci_local.sh` there (reached through `heavy_run.sh`'s message naming `build_run.sh`) made it read the gate
+  scripts as CI-reachable (100+ false documentation mentions; 2026-12-17, branch t1-warm).
+- **Where:** `scripts/test_lean_caps.py` (`shell_problems`, `SHELL_EXEMPT`); `scripts/test_docs_only.sh` (the
+  tripwire's `refs`); the four scripts above.
+- **Why it is debt:** the same trick could hide a real uncapped call, or a real reference to a script
+  that reads documentation, from the scanner; an exception should be visible and reviewable.
+- **Suggested fix:** one explicit exemption marker both scanners recognize, an inline marker on the line
+  or an allowlist entry naming file and line, with its reason; each scanner reports the exemptions it
+  honours, and a test per scanner shows a marked line is exempt and an unmarked one is not. Then spell
+  `lake` and the script names literally again.
 - **Found by:** the lead, reviewing the light-job guard (gate-buildslice, 2026-12-17). Not blocking.
 ## 53. ∫ log(x)/xⁿ grows about fourfold per unit of n over ℚ (P11b's limited integration)
 
