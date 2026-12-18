@@ -8822,3 +8822,17 @@ would mean no change in meaning.
 
 (A tooling note from the builder: the plain `scripts/build_run.sh 16384 -- lake build …` form was blocked by a
 user-level hook; `scripts/build_run.sh 16384 -- scripts/capped.sh 16384 -- lake build …` ran.)
+
+**Decided (the lead, 2026-12-18): (i).**
+
+> Accepted: (i). The heartbeat-timeout catch for readInfC's body pin is a conservative, deterministic rejection
+> (heartbeats aren't wall-clock), and for a body pin a definitionally equal perturbation would carry no change in
+> meaning. Record that reasoning in §28.21 and keep the "lift 0" perturbation at the default heartbeat limit. Excellent
+> fix: 11 → 0 wrong answers on the batch. Carry on with S13.
+
+**The reasoning, recorded.**
+- A `whnf` heartbeat timeout is deterministic: heartbeats count work, not wall-clock time.
+- On a body pin it is a conservative rejection: any change to `readInfC`'s body fails the pin.
+- A perturbation definitionally equal to the honest body would carry no change in meaning, so a pin that "should" pass
+  there loses nothing.
+- The "lift 0" perturbation stays, at the default heartbeat limit.
