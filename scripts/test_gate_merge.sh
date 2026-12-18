@@ -30,7 +30,8 @@
 #     fake install (RISCH_HOOK_HOME, RISCH_HOOK_REF, as test_preflight.sh), never the real
 #     ~/.claude copy, so a branch that changes the hook can be tested before the refresh;
 #   8 (positive) main does not move: the merge and its record reach origin in one push (origin's
-#     reflog gains exactly one entry); the record commit adds only the record;
+#     reflog gains exactly one entry); the record commit adds only the record; T1: the merge's own
+#     container build (a stub artifact) becomes the current seed, no pending seed left;
 #   9 (positive) ci_local.sh under RISCH_GATE_LOCK_HELD does not wait for a held lock, while a
 #     plain ci_local.sh still waits for it;
 #   10 (close-on-exec) a long-lived process started by the gate (a podman shim leaves a detached
@@ -156,7 +157,7 @@ out_has() { grep -q -- "$1" "$T/$CASE.out"; }
 ok() { echo "ok   $CASE"; }
 
 # --- 8 (positive): no move: merge + record in one push
-CASE=no-move; reset_main; branch b8 'true'
+CASE=no-move; reset_main; branch b8 'mkdir -p .lake/build/lib/lean && echo seed >.lake/build/lib/lean/SeedSelftest.olean'
 n0=$(git -C "$ORIGIN" reflog show refs/heads/main | wc -l)
 gm b8; rc=$?
 top=$(origin_main)
@@ -168,6 +169,10 @@ elif [ "$(git -C "$ORIGIN" diff --name-only "$top^" "$top")" != "notes/ci-runs/$
   bad "$CASE: the record commit changes more than its record"
 elif ! git -C "$ORIGIN" show "$top:notes/ci-runs/$(git -C "$ORIGIN" rev-parse "$top^").md" | grep -q '^## Run .*: passed$'; then
   bad "$CASE: the pushed record is not a passed run"
+elif [ "$(readlink "$CI_LOCAL_DIR/seed/current")" != "$(git -C "$ORIGIN" rev-parse "$top^")" ] \
+     || [ "$(cat "$CI_LOCAL_DIR/seed/current/build/lib/lean/SeedSelftest.olean" 2>/dev/null)" != seed ]; then
+  bad "$CASE: T1: the pushed merge's build is not the current seed ($(ls -l "$CI_LOCAL_DIR/seed" 2>&1 | tr '\n' ' '))"
+elif ls -d "$CI_LOCAL_DIR"/seed/pending-* >/dev/null 2>&1; then bad "$CASE: T1: a pending seed was left behind"
 else ok; fi
 lock_free || bad "$CASE: lock still held"
 
@@ -214,6 +219,8 @@ if [ "$rc" -ne 1 ]; then bad "$CASE: exit $rc ($T/$CASE.out)"
 elif [ "$(origin_main)" != "$MAIN" ]; then bad "$CASE: pushed"
 elif ! grep -q '^## Run .*: FAILED$' "$CI_LOCAL_DIR/records/$gated.md" 2>/dev/null; then bad "$CASE: FAILED record not kept"
 elif ! lock_free; then bad "$CASE: lock still held"
+elif ls -d "$CI_LOCAL_DIR"/seed/pending-* >/dev/null 2>&1 || [ "$(readlink "$CI_LOCAL_DIR/seed/current" 2>/dev/null)" = "$gated" ]; then
+  bad "$CASE: T1: a failed gate left a pending seed or became the seed"
 else ok; fi
 
 # --- 5 (negative): SIGTERM during the gate
@@ -381,6 +388,7 @@ else ok; fi
 git worktree prune  # the wrapper's worktrees belong to $T/work, not to this repository
 if [ "$fails" -eq 0 ]; then
   echo "test_gate_merge: all cases ok"
+  chmod -R u+w "$T/ci/seed" 2>/dev/null  # T1 seeds are read-only by design
   rm -rf "$T"
 else
   echo "test_gate_merge: $fails case(s) failed; work files in $T"

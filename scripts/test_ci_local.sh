@@ -411,6 +411,62 @@ if [ "$rc" -eq 1 ] && ! grep -q HIJACKED "$T/selfmod.out"; then echo "ok   scrip
 else echo "FAIL script-edited-mid-run: exit $rc (output $T/selfmod.out)"; fails=$((fails + 1)); fi
 rm -f "$T/records/$sha.md"
 
+# --- T1 (lead, 2026-12-17): warm builds from a seed (scripts/ci_local/seed.sh). The stub build step
+# writes .lake/build files in /work: a real module's artifacts (Risch/Rational/Derivation exists in
+# every commit) and a module that exists in no commit (Risch/GoneSelftest). A passed run under
+# CI_LOCAL_SEED_OUT keeps them as a pending seed (a failed run does not); seed_promote makes it the
+# current seed (MANIFEST, files.sha256, read-only); CI_LOCAL_SEED=use then copies it into the next
+# clone (the build step sees the real module's artifact), removes the stale one, and the record says
+# "warm from seed"; cold for each reason: off (the default), CI_LOCAL_COLD=1, a changed lean-toolchain,
+# a different image, a tampered seed file; a bad CI_LOCAL_SEED value is refused.
+export SEED_DIR="$CI_LOCAL_DIR/seed"
+SEEDMK='      - name: make build artifacts
+        run: |
+          mkdir -p .lake/build/lib/lean/Risch/Rational .lake/build/ir/Risch
+          echo real >.lake/build/lib/lean/Risch/Rational/Derivation.olean
+          echo gone >.lake/build/lib/lean/Risch/GoneSelftest.olean
+          echo gone >.lake/build/ir/Risch/GoneSelftest.c'
+workflow "$SEEDMK"
+sha=$(mkcommit)
+rm -rf "$T/pend"
+CI_LOCAL_SEED_OUT="$T/pend" scripts/ci_local.sh "$sha" >"$T/seed-produce.out" 2>&1; rc=$?
+if [ "$rc" = 0 ] && [ "$(cat "$T/pend/build/lib/lean/Risch/Rational/Derivation.olean" 2>/dev/null)" = real ] \
+   && [ -s "$T/pend/image" ] && grep -q '^lean-toolchain=' "$T/pend/inputs"; then echo "ok   seed-produce (a passed run keeps its build, image and inputs)"
+else echo "FAIL seed-produce: exit $rc ($T/seed-produce.out)"; fails=$((fails + 1)); fi
+rm -f "$T/records/$sha.md"
+workflow '      - name: fails
+        run: |
+          mkdir -p .lake/build && echo x >.lake/build/x
+          exit 1'
+sha=$(mkcommit); rm -rf "$T/pend2"
+CI_LOCAL_SEED_OUT="$T/pend2" scripts/ci_local.sh "$sha" >"$T/seed-failed.out" 2>&1; rc=$?
+[ "$rc" = 1 ] && [ ! -e "$T/pend2/build" ] && echo "ok   seed-not-from-failed-run" || { echo "FAIL seed-not-from-failed-run: exit $rc, $(ls "$T/pend2" 2>&1)"; fails=$((fails + 1)); }
+rm -f "$T/records/$sha.md"
+( . scripts/ci_local/seed.sh && seed_promote "$T/pend" "$sha" tree0 "$(cat "$T/pend/image")" "$(cat "$T/pend/inputs")" notes/ci-runs/x.md ); prc=$?
+cur=$(readlink "$SEED_DIR/current")
+if [ "$prc" = 0 ] && [ "$cur" = "$sha" ] && [ -s "$SEED_DIR/$sha/MANIFEST" ] && ! [ -w "$SEED_DIR/$sha/build/lib/lean/Risch/Rational/Derivation.olean" ] \
+   && ( . scripts/ci_local/seed.sh && seed_verify "$SEED_DIR/$sha" ); then echo "ok   seed-promote (current, MANIFEST, read-only, verifies)"
+else echo "FAIL seed-promote: rc $prc, current '$cur'"; fails=$((fails + 1)); fi
+USESTEP='      - name: sees the seed
+        run: |
+          test "$(cat .lake/build/lib/lean/Risch/Rational/Derivation.olean)" = real
+          test ! -e .lake/build/lib/lean/Risch/GoneSelftest.olean
+          test ! -e .lake/build/ir/Risch/GoneSelftest.c'
+workflow "$USESTEP"
+expect seed-warm 0 '^- Build: warm from seed [0-9a-f]{12} \(notes/ci-runs/x\.md; 3 files verified; 2 stale artifact\(s\) removed\)$' CI_LOCAL_SEED=use
+expect seed-off-default 1 '^- Build: cold \(CI_LOCAL_SEED=off: warm builds not enabled\)$'
+expect seed-cold-flag 1 '^- Build: cold \(CI_LOCAL_COLD=1\)$' CI_LOCAL_SEED=use CI_LOCAL_COLD=1
+printf 'leanprover/lean4:v0.0.0-selftest\n' >"$T/tc"
+EDITS="addf:lean-toolchain=$T/tc" expect seed-cold-inputs 1 '^- Build: cold \(lean-toolchain, a lakefile or lake-manifest.json differs' CI_LOCAL_SEED=use
+chmod u+w "$SEED_DIR/$cur/MANIFEST"; cp "$SEED_DIR/$cur/MANIFEST" "$T/manifest.bak"
+sed -i 's/^image .*/image sha256:0000selftest/' "$SEED_DIR/$cur/MANIFEST"
+expect seed-cold-image 1 '^- Build: cold \(the image differs' CI_LOCAL_SEED=use
+cp "$T/manifest.bak" "$SEED_DIR/$cur/MANIFEST"
+f="$SEED_DIR/$cur/build/lib/lean/Risch/Rational/Derivation.olean"; chmod u+w "$f"; echo tampered >"$f"
+expect seed-cold-tampered 1 '^- Build: cold \(the seed failed its check' CI_LOCAL_SEED=use
+expect seed-bad-value 2 '' CI_LOCAL_SEED=sometimes
+chmod -R u+w "$SEED_DIR"; rm -rf "$SEED_DIR" "$T/pend" "$T/pend2"; unset SEED_DIR
+
 # --- the routed check (ADR 0017 T3; lead, 2026-11-11): run, skip, and a missing or contrary row
 workflow '      - name: one
         run: echo one'
