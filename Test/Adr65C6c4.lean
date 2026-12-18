@@ -1,0 +1,255 @@
+import Risch.GC.C6c.CompPrin
+import Risch.GC.C6c.PrinPrec
+import Risch.GC.C6.C5c.Torsion
+import Risch.GC.C6.C5c5.Transfer
+import Risch.GC.C5c.RiemannIneq
+import Risch.Fac.Rabin
+import Risch.Fac.BerlekampSplit
+import Risch.NumField.Subset
+import Risch.GC.R2Accept
+import Risch.GC.C6.Search
+import Risch.K0.G5Compat
+import Risch.GC.C6c.SemLiouDeg
+import Risch.GC.C6.C5b.Defs
+import Risch.GC.C6a.Taylor
+import Risch.GC.C6a.TaylorEq
+import Risch.GC.C6a.Flatten
+import Risch.AlgC.F2.Factor
+import Risch.Linear.Solve
+import Risch.G5.K.ServiceQ
+import Risch.NumField.ServiceNF
+import Risch.GC.C6c4.Defs
+
+/-!
+# ADR 0065 C6c-4: probes (checklist items 2, 3, 5; rules 9, 9b)
+
+The probe sections of the signed draft v1's `Probes.lean` (`~/scratch/adr65/c6c/d4/frozen-v1/`, sha256 `842e43e4…`),
+unchanged, on the built definitions (`Risch.GC.C6c4.Defs`, with C6c-3's from `Risch.GC.C6c3.Defs`): 23 `#guard`s.
+
+Negative control: the draft's `ProbesNeg.lean` flips (`firstP Im 3 5 id 10 == some 5`, the `y_A + 1` base-point
+forgery accepted) on this file give exactly two errors (scratch, `~/scratch/adr65/c6c/b4/`).
+-/
+
+set_option autoImplicit false
+
+/-! # Probes (checklist items 2, 3, 5; rules 9, 9b) -/
+
+namespace C6c4Probes
+open CompPoly Risch Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M2 Risch.GC.C6c Risch.GC.C6c.Ord Risch.GC.C6c.Srch
+open Risch.GC.K (DegOnePrime degOnePrimeQ leftInvPK)
+open Risch.GC.C5b.OverK (checkTubeK checkSepK)
+open Risch.GC.C5c (genusC)
+open Risch.GC.C6a (taylorCKc)
+
+instance : Fact (Nat.Prime 3) := ⟨by norm_num⟩
+instance : Fact (Nat.Prime 5) := ⟨by norm_num⟩
+instance : Fact (Nat.Prime 7) := ⟨by norm_num⟩
+
+def X : PQ := CPolynomial.X
+/-- `y² = x³ + 1` (genus 1; `P = (0, 1)` has order 3). -/
+def Ce : Curve := ⟨2, [-(X ^ 3) - 1, 0]⟩
+/-- `y² = x³ − 2` (genus 1, rank 1; `P = (3, 5)` has infinite order). -/
+def Cm : Curve := ⟨2, [-(X ^ 3) + 2, 0]⟩
+def Ie : AlgInput := ⟨Ce, [0, 1], X⟩
+def Im : AlgInput := ⟨Cm, [0, 1], X - 3⟩
+
+/-- `(baseCheckC, [(p_b, primeTestC … b) | b ∈ bs])` over `K = K′ = ℚ`, `ι = id`, `D′ = degOnePrimeQ`, `k = 1`, on
+`inp`'s ℚ residue divisor (multiplicities transformed by `f`), at the base point `(xA, yA)` with `a = aOfY`. -/
+def srch (inp : AlgInput) (xA yA : ℚ) (f : Mults → Mults) (bs : List ℕ) : Option (Bool × List (ℕ × Bool)) :=
+  match R2.absIrrDecide inp.C with
+  | .accept B mc Bi mci δ =>
+    match C4.resDivC inp.C B mc (remC inp B mc) with
+    | some (_, s, Δ) =>
+      let m := f (divMults (scaleOf Δ) Δ)
+      let a := aOfY inp.C B xA yA
+      some (baseCheckC inp.C B mc δ xA yA a, bs.map fun b =>
+        ((degOnePrimeQ.find b 1).p, primeTestC degOnePrimeQ 1 (RingHom.id ℚ) inp.C B mc Bi mci δ s m xA yA a b))
+    | none => none
+  | _ => none
+
+/-- The probe-only bounded search (the run's `primeSearchC` is `Nat.find`, S7): the first `b < k` passing, and its
+prime. -/
+def firstP (inp : AlgInput) (xA yA : ℚ) (f : Mults → Mults) (k : ℕ) : Option ℕ :=
+  (srch inp xA yA f (List.range k)).bind fun r => (r.2.find? (·.2)).map (·.1)
+
+/-- At an explicit prime `R′` (possibly forged): `[p ≠ 2, goodRedCK, redGateC, witTestAt, primeTestAt]`. -/
+def parts (inp : AlgInput) (xA yA : ℚ) (R : DegOnePrime ℚ) [Fact R.p.Prime] : Option (List Bool) :=
+  match R2.absIrrDecide inp.C with
+  | .accept B mc Bi mci δ =>
+    match C4.resDivC inp.C B mc (remC inp B mc) with
+    | some (_, s, Δ) =>
+      let m := divMults (scaleOf Δ) Δ
+      let a := aOfY inp.C B xA yA
+      some [R.p != 2, Risch.GC.C6.goodRedCK R inp.C B mc Bi mci δ, redGateC R inp.C B mc Bi mci δ s m,
+        witTestAt R inp.C B mc δ xA yA a, primeTestAt (RingHom.id ℚ) R inp.C B mc Bi mci δ s m xA yA a]
+    | none => none
+  | _ => none
+
+/-- Witness forgeries at `R` (rule 9b): `[tube: honest ε, ε = 0, ε = w₀ (= 1), ε = [], ε over-long;
+separator: honest (θ, η), η = 0, η = 1 (also valid: (1 − ε)·1 = 1 − ε), θ = 0; left inverse: honest, L = 0,
+L = [], 2·L]`. -/
+def wits (inp : AlgInput) (xA yA : ℚ) (R : DegOnePrime ℚ) [Fact R.p.Prime] : Option (List Bool) :=
+  match R2.absIrrDecide inp.C with
+  | .accept B mc _ _ δ =>
+    let a := aOfY inp.C B xA yA
+    let n := inp.C.n
+    let ε := epsC R n mc xA a
+    let g := genusC δ
+    let M := taylorCKc inp.C B mc xA yA δ g
+    let L := leftInvC R g M
+    let tube := fun e => checkTubeK R n mc xA a e
+    let sep := fun th et => checkSepK R n mc xA a ε th et
+    let e0 : List (ZMod R.p) := (List.range n).map fun i => if i = 0 then 1 else 0
+    some [tube ε, tube (List.replicate n 0), tube e0, tube [], tube (ε ++ [0]),
+      sep (thetaC R n ε) (etaC n ε), sep (thetaC R n ε) (List.replicate n 0), sep (thetaC R n ε) e0,
+      sep (List.replicate n 0) (etaC n ε),
+      leftInvPK R L M g, leftInvPK R (L.map (·.map fun _ => 0)) M g, leftInvPK R [] M g,
+      leftInvPK R (L.map (·.map (2 * ·))) M g]
+  | _ => none
+
+/-- End to end: the search's prime (first `b < kb`), then C6c-3's order test at that same prime, `N = 1..kN`. -/
+def e2e (inp : AlgInput) (xA yA : ℚ) (kb kN : ℕ) : Option (ℕ × List Bool) :=
+  match R2.absIrrDecide inp.C with
+  | .accept B mc Bi mci δ =>
+    match C4.resDivC inp.C B mc (remC inp B mc) with
+    | some (_, s, Δ) =>
+      let m := divMults (scaleOf Δ) Δ
+      let a := aOfY inp.C B xA yA
+      match (List.range kb).find? (primeTestC degOnePrimeQ 1 (RingHom.id ℚ) inp.C B mc Bi mci δ s m xA yA a) with
+      | some b =>
+        haveI : Fact (degOnePrimeQ.find b 1).p.Prime := ⟨degOnePrimeQ.prime b 1⟩
+        some ((degOnePrimeQ.find b 1).p,
+          (List.range kN).map fun i => ordTestC (degOnePrimeQ.find b 1) inp.C B mc Bi mci δ s m (i + 1))
+      | none => none
+    | none => none
+  | _ => none
+
+/-- A forged prime: claims `p = 5`, everything integral, every residue `0`. -/
+def Rforged : DegOnePrime ℚ := ⟨5, fun _ => true, fun _ => 0⟩
+instance : Fact Rforged.p.Prime := ⟨by norm_num [Rforged]⟩
+
+/-! Results. -/
+-- (1) `y² = x³ + 1`, `y/x·dx`, base point `A = (0, 1)`: the base checks pass; p = 2 (excluded), 3 (bad
+-- reduction) fail; the search answers p = 5
+#guard srch Ie 0 1 id [0, 2, 3, 5] == some (true, [(2, false), (3, false), (5, true), (7, true)])
+#guard firstP Ie 0 1 id 10 == some 5
+-- (2) `y² = x³ − 2`, `y/(x − 3)·dx`, `A = (3, 5)`: p = 5 is skipped (good reduction, but the gate refuses and
+-- 5 ∣ D(3) = 100 so the witness rows fail too); the search answers p = 7
+#guard srch Im 3 5 id [0, 2, 3, 5] == some (true, [(2, false), (3, false), (5, false), (7, true)])
+#guard firstP Im 3 5 id 10 == some 7
+#guard parts Im 3 5 (Risch.K0.G5C.Rp 5) == some [true, true, false, false, false]
+#guard parts Im 3 5 (Risch.K0.G5C.Rp 7) == some [true, true, true, true, true]
+-- (3) end to end: the search's prime, then C6c-3's order there: N = 3 at p = 5 (torsion), N = 7 at p = 7
+#guard e2e Ie 0 1 10 6 == some (5, [false, false, true, false, false, true])
+#guard e2e Im 3 5 10 8 == some (7, [false, false, false, false, false, false, true, false])
+-- (4) forged primes: bad reduction at 3; the forged record `⟨5, true, 0⟩` (fails good reduction and everything after)
+-- (at 3 the witness rows pass: 3 ∤ D(0) = 4; only good reduction rejects it)
+#guard parts Ie 0 1 (Risch.K0.G5C.Rp 3) == some [true, false, false, true, false]
+#guard parts Ie 0 1 Rforged == some [true, false, false, false, false]
+-- (5) witness forgeries at p = 5 on `Ie` and p = 7 on `Im`
+#guard wits Ie 0 1 (Risch.K0.G5C.Rp 5) ==
+  some [true, false, false, false, false, true, false, true, false, true, false, false, false]
+#guard wits Im 3 5 (Risch.K0.G5C.Rp 7) ==
+  some [true, false, false, false, false, true, false, true, false, true, false, false, false]
+-- (6) a degenerate base point: `A = (−1, 0)` is a branch point (`D(−1) = 0`, `F_y = 0`): `baseCheckC` refuses
+#guard (srch Ie (-1) 0 id []).map (·.1) == some false
+-- a point off the curve: `(0, 2)` (`checkYA` refuses)
+#guard (srch Ie 0 2 id []).map (·.1) == some false
+-- (7) degenerate divisors: the zero divisor (search unchanged: p = 5); a forged divisor of nonzero degree
+-- (negative multiplicities dropped): the gate refuses at every prime tried
+#guard firstP Ie 0 1 (fun m => Risch.AlgC.M1.Mults.smul 0 m) 10 == some 5
+#guard firstP Ie 0 1 (fun m => ⟨m.fin.map (·.map fun a => max a 0), m.inf⟩) 30 == none
+-- (8) genus-0 shape: the 0 × 0 Taylor matrix has the empty left inverse
+#guard leftInvPK (Risch.K0.G5C.Rp 5) (leftInvC (Risch.K0.G5C.Rp 5) 0 []) [] 0
+end C6c4Probes
+
+/-! # Probes: the extension path (base point over `K′ = NF (flatField …)`, `K = ℚ`, `P = ℚ(i)`) -/
+
+namespace C6c4ProbesExt
+open CompPoly Risch Risch.GC Risch.NumField Risch.GCInt Risch.AlgC Risch.AlgC.M2 Risch.GC.C6c Risch.GC.C6c.Ord
+  Risch.GC.C6c.Srch
+open Risch.GC.K (DegOnePrime degOnePrimeNF)
+
+def mi : PQ := ofList [1, 0, 1]
+theorem mid : 2 ≤ mi.natDegree := by native_decide
+abbrev Pi : CompPoly.Extension.ExtensionParams ℚ := nfParams mi mid
+instance : Fact (Irreducible Pi.poly) := fact_irreducible_of_checkIrrZ mi mid (zcertOf mi) (by native_decide)
+
+def X : PQ := CPolynomial.X
+def Ce : Curve := ⟨2, [-(X ^ 3) - 1, 0]⟩
+def Cm : Curve := ⟨2, [-(X ^ 3) + 2, 0]⟩
+def Im : AlgInput := ⟨Cm, [0, 1], X - 3⟩
+
+/-- `[baseOKNF x | x < k]` over `P = ℚ(i)`. -/
+def baseList (C : Curve) (k : ℕ) : Option (List Bool) :=
+  match R2.absIrrDecide C with
+  | .accept B mc _ _ δ => some ((List.range k).map fun x => baseOKNF (P := Pi) C B mc δ x)
+  | _ => none
+
+/-- The extension search: the least `x` (bounded by `kx`) passing `baseOKNF`, `K′` from it, then
+`[(p_b, primeTestC (degOnePrimeNF K′) 1 ι … b) | b < kb]` with `ι = embOf ∘ algebraMap ℚ (NF Pi)`, on `inp`'s ℚ
+residue divisor. -/
+def srchExt (inp : AlgInput) (kx kb : ℕ) : Option (ℕ × ℕ × List (ℕ × Bool)) :=
+  match R2.absIrrDecide inp.C with
+  | .accept B mc Bi mci δ =>
+    match C4.resDivC inp.C B mc (remC inp B mc) with
+    | some (_, s, Δ) =>
+      let m := divMults (scaleOf Δ) Δ
+      match (List.range kx).find? (fun x => baseOKNF (P := Pi) inp.C B mc δ x) with
+      | some x =>
+        let q := fibFacNF (P := Pi) inp.C x
+        let f := Risch.GC.C6a.flattenNF q
+        if h : Risch.GC.C6a.checkFlat q f = true then
+          haveI := (Risch.GC.C6a.checkFlat_sound q f h).1
+          let ι := (embOf q f h).comp (algebraMap ℚ (NF Pi))
+          let yA : NF (Risch.GC.C6a.flatField f) := NF.ofCPoly f.α
+          let CK := CM.mapC ι inp.C
+          let BK := CM.mapB ι B
+          let a := aOfY CK BK (x : NF _) yA
+          some (x, f.M.natDegree, (List.range kb).map fun b =>
+            (((degOnePrimeNF (Risch.GC.C6a.flatField f)).find b 1).p,
+             primeTestC (degOnePrimeNF (Risch.GC.C6a.flatField f)) 1 ι inp.C B mc Bi mci δ s m
+               (x : NF _) yA a b))
+        else none
+      | none => none
+    | none => none
+  | _ => none
+
+def Ie : AlgInput := ⟨Ce, [0, 1], X⟩
+
+/-- Base-point forgeries over `K′` at the producer's `x` (rule 9b): `[honest, y_A + 1, a with a₁ + 1, a extended by
+0, x_A + 1 with the honest y_A, a]`. -/
+def baseForge (C : Curve) (x : ℕ) : Option (List Bool) :=
+  match R2.absIrrDecide C with
+  | .accept B mc _ _ δ =>
+    let q := fibFacNF (P := Pi) C x
+    let f := Risch.GC.C6a.flattenNF q
+    if h : Risch.GC.C6a.checkFlat q f = true then
+      haveI := (Risch.GC.C6a.checkFlat_sound q f h).1
+      let ι := (embOf q f h).comp (algebraMap ℚ (NF Pi))
+      let yA : NF (Risch.GC.C6a.flatField f) := NF.ofCPoly f.α
+      let CK := CM.mapC ι C
+      let BK := CM.mapB ι B
+      let mcK := CM.mapMC ι mc
+      let xA : NF (Risch.GC.C6a.flatField f) := (x : NF _)
+      let a := aOfY CK BK xA yA
+      some [baseCheckC CK BK mcK δ xA yA a, baseCheckC CK BK mcK δ xA (yA + 1) a,
+        baseCheckC CK BK mcK δ xA yA (a.set 1 (a.getD 1 0 + 1)), baseCheckC CK BK mcK δ xA yA (a ++ [0]),
+        baseCheckC CK BK mcK δ (xA + 1) yA a]
+    else none
+  | _ => none
+
+-- (9) the base-point producer over `K = ℚ(i)`: x = 0, 1, 2 all pass on both curves (the least is x = 0)
+#guard baseList Cm 3 == some [true, true, true]
+#guard baseList Ce 3 == some [true, true, true]
+-- (10) the extension path, end to end (`K = ℚ`, the residue divisor over ℚ, the base point over `K′`):
+-- `y² = x³ − 2` at x = 0: `y² + 2` is irreducible over ℚ(i), `K′ = ℚ(i, √2)` (deg M = 4), whose degree-one primes
+-- are p ≡ 1 mod 8: the search answers 17 (then 41)
+#guard srchExt Im 3 20 == some (0, 4, (List.replicate 17 (17, true)) ++ (List.replicate 3 (41, true)))
+-- `y² = x³ + 1` at x = 0: `y² − 1` splits, the linear factor flattens to `K′ ≅ ℚ(i)` (deg M = 2): p ≡ 1 mod 4, 5
+#guard srchExt Ie 3 4 == some (0, 2, List.replicate 4 (5, true))
+-- (11) base-point forgeries over `K′`: `y_A + 1`, a perturbed `a₁`, an over-long `a`, a moved `x_A` all refused
+#guard baseForge Cm 0 == some [true, false, false, false, false]
+#guard baseForge Ce 0 == some [true, false, false, false, false]
+
+end C6c4ProbesExt
