@@ -8786,3 +8786,39 @@ re-run.
 > (rule 14: old and new bodies in the record); keep every signed statement unchanged; re-check every proof that unfolds
 > readInfC, plus S10 and S11. Permanent tests: x³ + 1/x and the batch's 11 inputs, all integral, plus a high-order
 > finite-pole test. Re-run the 200-input batch and report.
+
+**Fix (a1) built and merged on `adr65-c6c6`** (`f6d6f73a`, `5deae478`).
+- **The lift amount:** `k = (e + e·S + 1 − |ys|)⁺`, where `S` is `infCoords`' pole-order quantity, the one `resInfAt`
+  reads. The read index `e + e·S` then fits by construction, and `k = 0` wherever the old reading already worked.
+- **Moved code:** `liftW1`/`liftWN` moved verbatim to `Risch/GC/C4/Lift.lean`, with the same names, to avoid an import
+  cycle. Their body pins are unchanged.
+- **Lemmas:** `placeIs_liftInfC_iff` (the lift names the same place), and `readInfC_isSome`, `readInfC_isSome_fibre`
+  and `resInfC_isSome` (readings at infinity always succeed on accepted inputs).
+- **Proofs repaired:** `readInfC_red`, `readInf_eq_res`, `readInf_bcAt`, `res_inf_core`, and SemRes6's reading. S10
+  and S11 build unchanged.
+- **Checks:** `lake build Risch` passes (6,519 jobs), the axioms are clean, and all test files and statement pins pass.
+- **Permanent tests** P8 and P9: `x³ + 1/x`, the batch's 11 inputs, and `y/x⁴`, `1/(x²+1)⁴`, all `integral`.
+- **The batch after the fix: 0 of 200 non-integral** (`batch-after-fix.txt`).
+- **The body-pin record** (rule 14): `~/scratch/adr65/c6c/fixinf/BODYPIN.md`, with old and new bodies verbatim.
+- The full statement script passes: 2 positive, 176 negative controls.
+
+**The new body perturbation is caught only by a heartbeat timeout.**
+- "readInfC body lifting 0 steps" ends in a `whnf` heartbeat timeout on the `rfl` pin. **At 100× the heartbeats
+  (20,000,000) it still times out**, after 622 s (`~/scratch/adr65/c6c/hb2/`), so it is not merely slow, unlike "dX/dt".
+- Two arithmetic-free variants (lift on `C` instead of `C.atInf`; don't take the lifted `ys`) also time out, in about
+  15 s at the default (`~/scratch/adr65/c6c/hb3/`).
+- The cause is the body's shape: `let`s around `resInfAt`, so Lean's defeq check evaluates symbolically. The honest pin
+  passes only by syntactic match.
+
+**Assessment.** For a body pin, a timeout is a conservative rejection: any change to `readInfC`'s body makes the pin
+fail. Unlike a statement pin, there is no risk that the "perturbed" side is secretly provable. A body that defeq-matched
+would mean no change in meaning.
+
+**Options, for the lead.**
+- **(i) Recommended:** accept the timeout catch for this body pin, with this rationale recorded. Keep the "lift 0"
+  perturbation, which is the bug's own shape.
+- **(ii)** Restructure the pin so comparisons fail fast, for example by pinning `readInfC` through an equation lemma
+  per `let` stage. That is a pin-design change.
+
+(A tooling note from the builder: the plain `scripts/build_run.sh 16384 -- lake build …` form was blocked by a
+user-level hook; `scripts/build_run.sh 16384 -- scripts/capped.sh 16384 -- lake build …` ran.)
