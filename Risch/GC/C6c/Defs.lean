@@ -399,6 +399,18 @@ def CG5C (C : Curve) (hC : Irreducible C.toPolyK) : Prop :=
   ∀ B mc Bi mci δ, R2.absIrrDecide C = .accept B mc Bi mci δ → ∀ g : BElt, g.d ≠ 0 →
     C4.resZeroC C B mc (C3.hermC C B g).r = true → ∃ w : FF C, w′ = BElt.val C B (C3.hermC C B g).r
 
+/-- **C6c-D-RT `ResThmC` (D-C6c12-6 (i)): the residue theorem for `C`, in C4's readings** (a hypothesis until stage
+C6-RT proves it). For every accepted certificate and integrand, over the run's residue support (`resSuppC`), the traces
+`Tr_{κ(w)/ℚ}` of the residue readings at the finite places and at the places over `∞` sum to `0`. -/
+def ResThmC (C : Curve) (hC : Irreducible C.toPolyK) : Prop :=
+  haveI : Fact (Irreducible C.toPolyK) := ⟨hC⟩
+  ∀ B mc Bi mci δ, R2.absIrrDecide C = .accept B mc Bi mci δ → ∀ g : BElt, g.d ≠ 0 →
+    ∀ s, C4.resSuppC C B mc (C3.hermC C B g).r = some s →
+    ∀ qs qi, s.fins.mapM (fun fw => fw.places.mapM fun w => C4.readFinC C B (C3.hermC C B g).r (C4.ofK w)) = some qs →
+      s.inf.places.mapM (fun w => C4.readInfC C B (C3.hermC C B g).r (C4.ofK w)) = some qi →
+      ((s.fins.zip qs).map fun fv => ((fv.1.places.zip fv.2).map fun wv => M2.trK wv.1.μ (nred wv.1.μ wv.2)).sum).sum +
+        ((s.inf.places.zip qi).map fun wv => M2.trK wv.1.μ (nred wv.1.μ wv.2)).sum = 0
+
 /-- **C6c-2-D9 `integrateMC0`: the partial genus-0 run** (temporary: C6c-7's `integrateMC` replaces it). Accepted
 (`absIrrDecide`), valid curve, `den ≠ 0`, genus `0`: zero residues ↦ C4b (`residueFreeC`), all residues rational ↦
 `ratBranchC0`, otherwise `rbBranchC0`. Anything else (not accepted, or genus `> 0`) ↦ `refused .outOfScope`. -/
