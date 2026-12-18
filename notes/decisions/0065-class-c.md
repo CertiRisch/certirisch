@@ -8210,3 +8210,47 @@ by the moved items, so C6c's total is unchanged apart from the new lift.
   - S11 is `integrateMC0_refused : integrateMC0 inp = .refused why → why.Meaning (fun inp => SC inp ∧ genusMC inp = 0)
     inp`, in A-D3's `AlgRefuse.Meaning` form.
 - **Build branch** `adr65-c6c12` (from `adr65-c6a34`). The definitions are committed (`e7a9ae12`).
+
+### 28.10 S9 (R-C6c-2): one statement is false, and the residue theorem for curves is missing (2026-12-17, for the lead's decision)
+
+The S9 builder stopped under its blocker clause. Nothing was committed. Its probes are in `~/scratch/adr65/c6c/bC/`,
+and I re-ran `ProbeS9.lean` myself: plain `#eval`, no `sorry`, no `#eval!`.
+
+**1. S9's ℚ conjunct is false as stated.**
+- The conjunct reads `resDivC … (hermC …).r = some (m, s, Δ) → degWK s Δ = 0`, with no rational-residue hypothesis.
+- `resDivC` keeps `.coeff 0` of each reading, which is the residue only when the residue is rational.
+- **Counterexample:** `y² = x`, `g = 1/(x² + x − 1)`.
+  - The curve is accepted, and `g.d ≠ 0`.
+  - The degree-4 place over `x² + x − 1` reads `1/5 + (2/5)θ²`.
+  - `resDivC = some (5, …)` has `degWK = 4`, and `resRatC = false`.
+  - A rational-residue control gives `degWK = 0`.
+- The run is unaffected: `integrateMC0` takes the ℚ branch only when `resRatC` holds.
+- **Fix:** add `C4.resRatC C B mc (C3.hermC C B g).r = true →` to the conjunct.
+
+**2. The residue theorem for general curves is missing.** The `Kᵢ` conjunct (`resDivCK`) looks true: the same example
+has degree 0 in every coordinate (evidence only; that probe uses a `sorry`'d `Fact`).
+- **What its proof needs**, at every point `β` of `ℙ¹`: `Σ_{w|β} Tr_{κ(w)/ℚ} res_w(r·dx) = res_β(Tr(r)·dx)`.
+- The library has this only for Kummer curves (M1/M2/M3), where the sums vanish fibre by fibre; that fails on general
+  curves.
+  - **Finite fibres** need `Σ_P e_P·Tr A(P) = tr M_A(α)`, from `O/(x − α) ≅ ∏ O/P^{e_P}`. Mathlib's
+    `Algebra.trace_quotient_eq_of_isDedekindDomain` covers part of this.
+  - **Infinity** has poles of any order, so C4's value lemma does not apply there. It needs full trace/residue
+    compatibility.
+- The builder estimates **2,500–5,000 lines**. §28's R-C6c-2 estimate was 600–1,200.
+
+**Soundness does not need it.** The degree gate is sound without the residue theorem. If `∫r` is elementary, `N·D` is
+principal (torsion), and a principal divisor has degree 0 (`deg_divOf`). So `degWK ≠ 0` correctly gives
+`notElementary`. **Completeness needs it:** genus-0 completeness (S12), and `total` at every genus, must exclude a
+nonzero degree.
+
+**Decisions for the lead.**
+- **D-C6c12-5.** Add `resRatC = true` to S9's ℚ conjunct (a statement fix).
+- **D-C6c12-6, the residue theorem for curves.**
+  - **(i) Recommended:** a stage of its own, **C6-RT**: `Σ res = 0` for `r·dx` on an accepted curve, by the trace to
+    `ℙ¹` and `residue_sum_abstract`, 2,500–5,000 lines. It is built before C6c-7's headline pin, as C6-9 is. Until
+    then, S9's `Kᵢ` conjunct and S12 carry an explicit hypothesis, `ResThmC C` (as `CG5C`), which C6-RT discharges.
+    This keeps the lead's §26.6 condition (completeness does not rest on an unproved check) at the headline.
+  - **(ii)** Known debt: the gate stays an unproved check (class P's `degGateP`), and the headline's completeness keeps
+    a hypothesis. This contradicts §26.6's condition.
+- **Re-estimate under (i).** C6c-1+2 loses S9's 600–1,200, which moves to C6-RT. C6-RT adds 2,500–5,000 on top of C6c
+  and C6-9.
