@@ -1998,6 +1998,9 @@ states them):
 - **RD6** denominators printed as products of powers of primitive integer polynomials (`(2x + 3)⁷`).
 - `arcsin`/`arctan` odd: a leading minus of the argument goes to the coefficient.
 
+**Later polish (the lead, 2026-12-18; not blocking U6):** an odd power of a square root prints as `√(x + 1)⁵`, which
+reads ambiguously; print `(x + 1)^(5/2)` or `(x + 1)²·√(x + 1)` instead (RD1b's output form).
+
 **A printer bug found and fixed** (`Tool/Syntax.lean`, `pr`, display only): `k·√d` printed without parentheses as a
 denominator (`(−6x)/(2√21)` as `-6*x/2*sqrt(21)`, a different value). DispCheck rejected that display, so no wrong
 formula was ever shown; the exact form was always right.

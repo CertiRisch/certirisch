@@ -115,8 +115,7 @@ that an antiderivative exists, and the printed formula is checked against the in
 states which of the two applies to each answer.
 
 **In progress.** Singular plane curves of genus ≥ 1 (ADR 0065, paused); typed input for the algebraic milestones
-and for singular curves (ADR 0065's front end C7); the tool's stages (ADR 0070): routed radical answers and their
-displays are built, not yet merged; printing routed trigonometric answers, and the general-curve routes' producers,
+and for singular curves (ADR 0065's front end C7); the tool's stages (ADR 0070): routed radical answers are in the tool; printing routed trigonometric answers, and the general-curve routes' producers,
 are not built.
 
 ## At a glance
@@ -546,7 +545,7 @@ stages, so it reaches less than the library decides:
 | exp/log expressions | decides | decides | a few inputs are not answered, with the reason stated: constants such as log 2 or e^2, and roots inside exp or log |
 | rational functions of sin, cos | answers many inputs, not yet as a decision | answers many inputs, not yet as a decision |  |
 | exp/log with symbolic constants | decides, under the conditions below | answers many inputs, not yet as a decision | for generic values of the constants; some answers assume constants such as log 2 and e algebraically independent (the Schanuel boundary) |
-| roots on superelliptic and smooth plane curves | decides | not yet from typed input | principal branches of roots (the usual real value of each root) |
+| roots on curves yⁿ = T(x) and smooth plane curves | decides | answers many inputs, not yet as a decision | principal branches of roots (the usual real value of each root) |
 | singular curves | decides | not yet from typed input | the library: genus 0 only (genus 1 and higher in progress); not reachable from a typed formula before the planned front end (C7) |
 | roots inside exp/log | not yet | not yet from typed input |  |
 <!-- coverage:end -->
