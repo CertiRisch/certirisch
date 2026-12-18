@@ -9094,3 +9094,68 @@ stop rule (3,900). The overrun is S10 (600–1,300) and S12 (500–1,000), which
 
 C6c-3 is built on branch `adr65-c6c3`, from main `06a57dd2`. The estimate is 2,000–4,450 lines (S12 moved to C6c-4),
 and the stop is at the +30% line, 5,785.
+
+### 28.24 C6c-4: design and statement draft v1, the good prime and the witnesses (2026-12-18, for the lead's sign-off)
+
+**Files.** `~/scratch/adr65/c6c/d4/frozen-v1/`:
+- `DESIGN.md`;
+- `Draft.lean`, sha256 `e75550d4…`, 600 lines, 10 statements (3 already proved);
+- `Probes.lean`, sha256 `842e43e4…`, with 23 `#guard`s, all passing;
+- `ProbesNeg.lean`: 2 flips give 2 errors.
+
+A sub-agent drafted it; it elaborates against `adr65-c6c3` (C6c-3's definitions are copied into a marked preamble).
+
+**Design decisions:**
+- **A new search that reuses `goodAt`.** `primeSearchCK`'s least good prime can fail C6c-3's gate (`y² = x³ − 2` at
+  `p = 5`). `primeTestC` checks `goodAt`'s rows, then the gate, then the witness rows, and `primeTestC_goodAt`
+  (proved) shows it extends `goodAt`.
+- **The prime is over `K′`, the gate over `K`.** The search runs over primes of `K′`, where the base point lives. The
+  gate is asked at the restricted prime `R′∘ι`, through `comapSys ι D′` (a full prime service on `K`, all fields
+  proved), so C6c-3's S12 applies with its text unchanged.
+- **Witnesses in closed form, checked by C5b's own checks:** `ε` solves `T̄ε = ā` over `𝔽_p` (completeness by a
+  trace-form argument); `θ = −ε` lifted, `η = 1 − ε`; `Lg = M̄⁻¹` over `𝔽_p`, lifted.
+- **The base point:** `x ∈ ℕ` by `Nat.find`, the first `factorNF` factor of the fibre, flattened (`checkFlat`), a
+  computable embedding, then `baseCheckC`. ℚ residues use the same producer with `P = ℚ(i)`, keeping the divisor over
+  ℚ.
+
+**Statements:**
+- S1 `primeTestAt_sound`: a passing prime gives `torsion_iff_red_C_ext`'s prime and witness hypotheses.
+- S2 `epsC_tube`, S3 `sepC_of_tube`, S4 `leftInvC_spec`: the witnesses' specs.
+- S5 `redGate_cofinite`: C6c-3's S12, moved here (§28.23), text unchanged.
+- S6 `primeTestC_cofinite`: the whole test passes at all but finitely many primes (DESIGN §4 lists which fail and
+  why).
+- S7 `primeSearchC_spec` (proved): the search's answer passes and is least.
+- S8 `comapF_realizes` (proved).
+- S9 `exists_baseOKNF`: a base point exists.
+- S10 `xASearch_spec` (proved).
+
+**Probes:**
+- **`y² = x³ + 1`, `y/x·dx`, `A = (0, 1)`:** the search answers `p = 5` (2 and 3 rejected). End to end, C6c-3's order
+  test at that prime gives `N = 3`.
+- **`y² = x³ − 2`, `y/(x−3)·dx`, `A = (3, 5)`:** `p = 5` is skipped (`5 ∣ D(3) = 100`: the gate and the witness rows
+  both fail). The search answers 7, where the order is 7.
+- **Rejected:** a forged prime record and `p = 3`; forged witnesses (`ε ∈ {0, w₀, [], too long}`, `η = 0`, `θ = 0`,
+  `L ∈ {0, [], 2L}`); base points at a branch point, off the curve, or perturbed.
+- **Accepted, correctly:** `η = 1` (`(1 − ε)·1 = 1 − ε`).
+- **Degenerate:** the zero divisor leaves the answer at 5; a divisor of nonzero degree finds no prime up to 31; genus
+  0's 0×0 left inverse passes.
+- **Over `ℚ(i)`:** `K′ = ℚ(i, √2)` for the second curve gives `p = 17`; `K′ ≅ ℚ(i)` for the first gives `p = 5`.
+
+**Departures from §28:**
+1. The prime is over `K′`, and the gate is at its restriction to `K`.
+2. L8-C is checked directly (`det taylorCKc ≠ 0`) instead of searching off `Rp`'s roots, since `Rp` is only
+   existential.
+3. "CheckI on `θ`" is dropped: neither torsion theorem takes it.
+4. The witnesses are closed forms rather than searches.
+5. ℚ residues get their base point through `ℚ(i)`.
+6. `Lg` is lifted from `𝔽_p`.
+
+**Questions for the lead:**
+1. **A bridge for C6c-5.** C6c-3's S11 gives the reduced divisor of `D` over `K`; `torsion_iff_red_C_ext` wants that
+   of `D` base-changed to `K′`. The proposed bridge is `redDivK_divBCK`, 300–700 lines, costed in C6c-5.
+2. **A rational-point-first fast path** could be added later. It is a performance change, not a semantic one.
+3. **The prime grows with `K′`:** at degree 4 the first prime is 17. Recorded only.
+4. **`[CharZero]` stays on the producers,** which is fine for number fields.
+
+**Size: 1,860–3,550,** against §28.3's 1,400–2,900 with S12 included. The high end is 22% over, inside the +30% line.
+The proposed stop is 4,615.
