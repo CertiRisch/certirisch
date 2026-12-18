@@ -1162,6 +1162,12 @@ entry.
 - **Suggested fix:** a number-field version of the place producer through M4's place producer over number fields
   (its `ℚ(α)` fibres, `fibreNFP`, lifted to a base `Kᵢ`), then `fibreC2`/`supportC2` over `Kᵢ` with the same transport.
 - **Found by:** the lead, 2026-12-14, at C2's gate ("Record the ℚ-only scope explicitly").
+- **Closed (2026-12-17, branch `adr65-c6a34`, with ADR 0065 C6a-3+4):** by base change instead of a native producer
+  (D-C6a-1 (b), §26.6; the suggested fix above was replaced). `Risch.GC.C6a.bcSupp` base-changes any checked
+  ℚ-support (C2's `supportC2` or C4's `resSuppC`) to a number field `K = NF P`. `suppFacts_bcSupp` gives its
+  `SuppFacts` over `K`, and `listed_bcSupp` its coverage. Both hold for any curve, smooth or not, through the algebraic
+  `place_complete_C` and `place_distinct_C` (`Risch/GC/C6a/LocalC.lean`). The residue divisor over each `Kᵢ`
+  (`resDivCK`, `resDivCK_spec`) is built on it.
 
 ## 48. No front end hands a rational power `exp(q·log u)` (`q ∉ ℤ`, `u` depending on `x`) to the algebraic side
 
@@ -1254,6 +1260,13 @@ entry.
   `deg div(dx) = 2g − 2`, toward Riemann–Roch), the lead's preferred route (§20.4 (i)); the parametrization route
   (§20.4 (ii)) is the alternative. To be decided at C6's design, with its cost.
 - **Found by:** ADR 0065 CG design v1's genus audit (2026-12-16); recorded at the lead's sign-off.
+- **Status (2026-12-17, ADR 0065 §28.10–§28.12, the lead):** C6-9 (route (i), the different) is **optional, off the
+  headline's critical path.** `completeOn_MC` does not need CG-5. An inconsistent C4b system answers `notElementary`,
+  which is proved through C4b-S3 (an iff) and C6-6, with no CG-5 involved. Only the strong genus-0 corollary ("always
+  `integral` at genus 0") depends on CG-5. It is kept as an **unpinned** lemma with the hypotheses `CG5C` and `ResThmC`,
+  and is pinned only when both are discharged (C6-9 and C6-RT; see known debt 2026-12-17-curve-residue-thm). The text
+  of D-CG-3 (iii) is corrected in §20.5: its nonzero-residue case needs CG-5 too.
+
 
 ## 52. ADR 0065 C6-7: C5's ℚ chains are duplicated by their `K`-copies
 
@@ -1419,3 +1432,35 @@ entry.
 
   Low priority.
 - **Found by:** the lead, reviewing checkpoint c-3 (2026-12-17; ADR 0065 §24.10).
+
+## 2026-12-17-b2gen-dup. ADR 0065 C6a-3's `_gen` lemmas duplicate P8's `b2` proofs (about 420 lines)
+
+- **What:** `Risch/GC/C6a/B2Gen.lean`'s `b2_local_gen`, `b2_local_w_gen`, `b2_fibre_ok_gen` and `sepFK_fibre_ok_gen`
+  are copies of class P's `b2_local_P`, `b2_local_w_P`, `b2_fibre_ok_P` (`Risch/AlgC/M4/P8/B2P.lean`) and
+  `sepFK_fibre_ok_P` (`Risch/AlgC/M4/P8/SepP.lean`). In the copies, the smoothness hypotheses are removed, and the calls
+  to `place_complete_P` / `place_distinct_P` are replaced by hypotheses `CompleteBC` / `DistinctBC`
+  (`Risch/GC/C6a/BCDefs.lean`). The rest of each proof is the same.
+- **Where:** the declarations above.
+- **Why it is debt:** two copies of the same argument. A fix to one does not reach the other.
+- **Suggested fix:** re-derive P8's four lemmas from the `_gen` ones. Discharge `CompleteBC`/`DistinctBC` either by
+  P8's smooth `place_complete_P`/`place_distinct_P` (wrapped into the two Props) or, more simply, by C6a-3's algebraic
+  `place_complete_C`/`place_distinct_C` (`Risch/GC/C6a/LocalC.lean`), which hold for any curve. Then delete the copies
+  in `B2P.lean` and `SepP.lean`. This touches class P's proofs, not its statements, and needs class P's gate.
+- **Found by:** ADR 0065 §27.3, D-C6a34-1 (signed off 2026-12-17: generic copies now, the duplication recorded).
+## 2026-12-17-curve-residue-thm. The residue theorem for general accepted curves is not proved (ADR 0065 C6-RT, optional)
+
+- **What:** `Σ_w Tr_{κ(w)/ℚ} res_w(r·dx) = 0` over all places of an accepted class C curve. This is the hypothesis
+  `ResThmC` (`Risch/GC/C6c/Defs.lean`), stated in C4's residue readings over the run's residue support. Nothing in the
+  library proves it for general curves; only the Kummer cases (M1/M2/M3) are proved, where the sums vanish fibre by
+  fibre.
+- **Where:** `Risch.GC.C6c.ResThmC`. It is a hypothesis of S9 `degWK_resDiv_eq_zero` (R-C6c-2) and of the unpinned
+  genus-0 corollary `integral_of_genus0_MC0` (ADR 0065 §28.10–§28.12).
+- **Why it is debt:** without it the library cannot prove that the residue divisor's degree gate never fails, so the
+  strong genus-0 corollary ("always `integral` at genus 0") stays a hypothesised, unpinned lemma. `completeOn_MC` does
+  not need it: a failed gate answers `notElementary`, proved through `deg_divOf` (a principal divisor has degree 0) and
+  C6c-6's structure argument.
+- **Suggested fix:** stage C6-RT. Trace each place's residue down to `ℙ¹`: at a finite fibre,
+  `Σ_P e_P·Tr A(P) = tr M_A(α)` from `O/(x − α) ≅ ∏ O/P^{e_P}`; at infinity, full trace/residue compatibility. Then
+  apply the residue theorem on `ℙ¹` (`residue_sum_abstract`, `Risch/JacK/ResidueAll.lean`). Estimated 2,500–5,000 lines
+  (S9 builder, §28.10). Optional (D-C6c12-6 as revised, §28.12).
+- **Found by:** ADR 0065 C6c-1+2's S9 build (2026-12-17); recorded at the lead's decision.
