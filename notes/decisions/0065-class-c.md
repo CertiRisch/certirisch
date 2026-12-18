@@ -8358,3 +8358,24 @@ So S6's hypotheses hold while its conclusion fails.
 
 A permanent test of the counterexample (the padded certificate passes `checkAccept`, and `prinOfC` answers `none`) goes
 into `Test/Adr65C6c12.lean` with the fix.
+
+**Decided (the lead, 2026-12-17).**
+
+> Approved: option (a). Add hone : mc.one.length ≤ C.n to S6, plus the run lemma that absIrrDecide's certificate
+> satisfies it (the linear solve from tables C B has length n). The padded-certificate counterexample becomes a
+> permanent test. Record the amendment and this sign-off in §28.13. Also record as low-priority known debt (dated ID):
+> checkAccept doesn't bound certificate lengths (normal form), so completeness theorems need side conditions like hone;
+> consider a normalization or length check after the headline.
+
+**Draft v4** (`~/scratch/adr65/c6c/d12/frozen-v4/`):
+- `Draft.lean`, sha256 `82afb0e41961…`;
+- `Probes.lean`, sha256 `0e37ae5248c4…`, with 33 `#guard`s, all passing;
+- `ProbesNeg.lean`: 2 flips give 2 errors.
+
+The changes from v3:
+- S6 `prinOfC_complete` takes `(hone : mc.one.length ≤ C.n)`.
+- A new statement, **S6b `absIrrDecide_one_length`:** `R2.absIrrDecide C = .accept B mc Bi mci δ →
+  mc.one.length ≤ C.n`.
+- The permanent test v4-1: the padded certificate gives `(checkAccept, precC, honest some, padded none, 2, 2)`.
+
+The debt is recorded as `2026-12-17-cert-normal-form`.
