@@ -8326,3 +8326,35 @@ unconditional."
 **C6c-7, closing item** (added 2026-12-17). After `completeOn_MC` is pinned, review known debts 51 and
 2026-12-17-curve-residue-thm with the project lead: whether to build C6-9 and C6-RT now to make the genus-0 corollary
 unconditional.
+
+### 28.13 S6 `prinOfC_complete` is false as signed: `mc.one`'s length (2026-12-17, for the lead's decision)
+
+Builder B proved S7 `liftSuppC_spec` and S8 `precC_liftSuppC` (text-identical to the draft, axioms clean), and
+S6's building blocks (`kernelC_ne`, `genC`, `ordFin_exactC`, `ordInf_exactC`, `invOfC_some`, …). It stopped on S6
+itself. These are merged on `adr65-c6c12`: C6c's modules are 3,243 lines so far, against the 3,250–6,800 estimate
+(stop rule 8,840).
+
+**The counterexample** (`~/scratch/adr65/c6c/bB/S6_counterexample.lean`; no `sorry`, re-run by me). On `y² = x`, take
+the accepted certificate and append a trailing zero to `mc.one`.
+- `checkAccept` still holds, because `checkMax`/`checkMaxAt` read `mc.one` only through `lget … j` for `j < n`.
+- `precC` holds.
+- `prinOfC` with the honest `mc` returns `some` for the zero divisor; with the padded `mc` it returns `none`. Its
+  self-check `checkPrinRest` uses `leqN`, which requires `(lscale (δ·δ′) mc.one).length ≤ n`.
+
+So S6's hypotheses hold while its conclusion fails.
+
+**Precedent.** The generic checker's own completeness theorem already carries the hypothesis:
+`checkPrin_complete … (hone : mc.one.length ≤ C.n)` (`Risch/GC/K/PrinComplete.lean`).
+
+**Options.**
+- **(a) Recommended:** add `(hone : mc.one.length ≤ C.n)` to S6. The run then needs a small lemma, that
+  `absIrrDecide`'s certificate has `mc.one.length ≤ C.n`. Its `mc` is built by `tables C B` (`R2Bridge`,
+  `R2EnlargeMain`), whose `one` is a linear solve of length `n`. That is roughly 30–80 lines, used by S12 and C6c-7's
+  totality. S6's own assembly is then about 150 lines from the proved blocks.
+- **(b)** Add a length check to `checkAccept`. That changes a signed checker (C1's trust base) and every pin built on
+  it.
+- **(c)** Relax `prinOfC`'s comparison. That changes the self-check, which is the generic G4a checker
+  (`checkPrinRest`, trust base).
+
+A permanent test of the counterexample (the padded certificate passes `checkAccept`, and `prinOfC` answers `none`) goes
+into `Test/Adr65C6c12.lean` with the fix.
