@@ -7980,3 +7980,123 @@ Probes 2 and 4 also check, on these examples, the degree-0 claim R-C6c-2 asks C6
 > avgInfC, resDivCK, readFin_bcAt, readInf_bcAt and the algebraic resDivCK_spec (degree 0 left to R-C6c-2, the
 > realization form to C6-4), with the 10 probes. Build C6a-4 once C6a-3 is in; merge C6a-3+4 together and close known
 > debt 47.
+
+## 28. C6c: the run `integrateMC` and `completeOn_MC` (design v1, 2026-12-17, for the lead's sign-off)
+
+**Scope** (§21.5's C6c row, with the requirements assigned to C6c since):
+- the run, assembling C3, C4, C4b, CG and the log part, with C6a and C6-7 over `Kᵢ`/`K′`;
+- the headline `completeOn_MC : CompleteOn2 SC integrateMC`, and the genus-0 corollary `integral_of_genus0`;
+- the semantic links C6-3, C6-4 and C6-6;
+- R-C6c-1 (tube and separator witnesses at almost all primes, over ℚ and over `K`);
+- R-C6c-2 (the residue divisor has degree 0);
+- §27.8's wiring note;
+- C6-9's place.
+
+The surveys are in `~/scratch/adr65/c6c/survey_run.md`. This is a design only: there are no Lean drafts yet (D-C6c-1).
+
+### 28.1 What the run must do, and what is missing
+
+`AlgResult2` has three answers: `integral`, `notElementary` and `refused why`. **There is no `unknown`.**
+`CompleteOn2.total` requires that the run never refuses an input in scope. So **every search the run makes on an `SC`
+input must be total**: the prime and witness search, the base-point search, and the order search. Class P maps "no
+order found" to `.refused .outOfScope`, which is sound only because its order search is proved total (`ordFuelP`).
+Class C must do the same. This is the main cost driver below.
+
+| run step | exists | missing |
+|---|---|---|
+| scope, certificates | `absIrrDecide`, `absIrrDecide_complete` | `SC` (ADR text only) |
+| integrand on the basis `B` | class P's `gP` (power basis) | a converter for class C's `B` |
+| Hermite | `hermC`, `checkHerm_hermC` | none |
+| residue routing | `resZeroC`, `resRatC`, `resFactorsC` | none |
+| residue-free path (C4b) | `sysC`, `sysC_iff` (C4b-S3), `sysC_sound` | a computable antiderivative (`algPartC` is noncomputable; build it as P5's `antiP`) |
+| genus 0 (D-CG-2) | CG-1 `principal_of_mem_LSub`, CG-2 `principal_of_genus0` | a computable vector of `L(E)` (`LSub` is noncomputable) |
+| divisors over `Kᵢ` | `resDivCK`, `resDivCK_spec` (C6a) | the degree-0 proof (R-C6c-2) |
+| prime and witnesses | `primeSearchCK` (`Nat.find` on good reduction), `checkTubeK`, `checkSepK` | existence of the full witness set at almost all primes (R-C6c-1), and a search over it |
+| base point over `K′` | `exists_basePointK`, `exists_nonWeierCK`, `flattenNF`, `taylorCKc` (existential or checks) | a computable producer: an `x_A` with `R(x_A) ≠ 0`, a factor of the fibre, `flattenNF`, then `a` and `y_A` |
+| the order over `𝔽_q` | `torsion_iff_red_C_K`, `torsion_iff_red_C_ext` (they take `hred`) | a computable order search on the reduced curve, L9 `principal_baseChange` (§19.15), and termination (`Pic⁰(𝔽_q)` finite) |
+| `N·D` principal over `Kᵢ` | `PrincipalRel` | a computable witness `φ` (the same `L(E)` machinery as genus 0) |
+| the log part as an answer | `AlgAntider2.blocks`: root sums over ℚ-factors with `AElt` coefficients, which fit `Kᵢ = ℚ(ρᵢ)` as for class P | class C's `logBlocks`, the remainder and the residue-free tail |
+| soundness of `notElementary` | GCInt's generic `DPlace`, `residueFree_of_family`, `res_fin_read`/`res_inf_read` | C6-3 (`deg` of a realization), C6-4 (every `DPlace` is a C2 place), C6-6 (Liouville with zero residues: `hcomplete` for class C) |
+
+### 28.2 The requirements, settled
+
+- **R-C6c-1, extended.** `ckPrime_K` consumes more than `ε` (`checkTubeK`) and `θ, η` (`checkSepK`): also `CheckI` on
+  `θ`, the `p`-integrality of `x_A` and `a`, and the left inverse `leftInvPK` (L8-P). So the statement becomes:
+  **at all but finitely many service primes, the whole `ckPrime_K` witness set exists at a base point with
+  `R(x_A) ≠ 0`.**
+  - The route is §25.4's: off `p ∣ D(x_A)`, the reduced fibre algebra is étale, so `A`'s idempotent and a separator
+    exist; L8-P is C6-7de's `exists_leftInv_cofinite`.
+  - The prime search becomes `Nat.find` on this existence (as D-C67a-2 amended), over ℚ and over `K′`.
+  - **Size 600–1,300** (400–900 in §25.7, plus `CheckI` and the left inverse).
+- **R-C6c-2, the route.** There is no curve-generic residue theorem in the library. The route:
+  - trace each residue reading down to `Kᵢ(x)`, using C4's value lemma `e·A(P)/V′(α)` (`GC/C4/Value.lean`);
+  - apply the residue theorem on `ℙ¹` (`residue_sum_abstract`, `Risch/JacK/ResidueAll.lean`, by partial fractions);
+  - conclude `degWK (resDivCK … i)ₖ = 0` for every `k`.
+
+  Then the run's degree gate is proved never to fire, so it is no exit. **Size 600–1,200.**
+- **§27.8's wiring note.** The run calls `resSuppC` with the accepted `B, mc`, and passes `resSuppC`'s own `Bi, mci`
+  (from `R2.finite`) to `suppFacts_bcSupp`. `resDivCK_spec` already does this (C6a-4).
+- **C6-3, C6-4, C6-6.**
+  - **C6-3** is `deg` of a realization, by §15.9's scoped route (`absIrrDecide_complete`, `checkAccept_map`,
+    `irreducible_of_checkAccept`, Gauss): 150–400.
+  - **C6-4** shows that every `DPlace` corresponds to one of C2's places, with `res` equal to the reading. It uses
+    GCInt's generic `res_fin_read`/`res_inf_read`; class P's `GReal.complete` needs smoothness, so C6-4 goes through C2's
+    fibre completeness instead: 600–1,200.
+  - **C6-6** gives `hcomplete` for class C from C6-4, then GCInt's generic `residueFree_of_family`: 300–700.
+
+### 28.3 Sub-stages
+
+| stage | content | lines |
+|---|---|---|
+| C6c-1 | `SC`; the converter to `B`; the computable C4b antiderivative; residue routing; refusal outside `SC` (fall through to `integrateM4`/`integrateM3`) | 400–900 |
+| C6c-2 | **computable Riemann–Roch spaces**: a vector of `L(E)` by linear algebra in `B`'s coordinates with order conditions at the support's places, generic over `K` (so over `Kᵢ`, `K′` and `𝔽_q`), as a checked witness (rule 9c), with completeness (`L(E) ≠ 0` ⇒ found); the genus-0 path D-CG-2 | 900–1,900 |
+| C6c-3 | the order over `𝔽_q`: reduce `D`, `N` by `L(N·D̄)` tests, L9 `principal_baseChange`; **termination** from `Pic⁰(𝔽_q)` finite (via Riemann's inequality, which CG uses: each degree-0 class contains `D′ − g·P₀` with `D′` effective of degree `g`, finitely many over `𝔽_q`) | 1,500–3,000 |
+| C6c-4 | R-C6c-1 (extended) and the prime and witness search; the base-point producer (`x_A` by `Nat.find` off `Rp`'s roots, the fibre factored by `factorNF`, `flattenNF`, `a` and `y_A` checked by `checkPtAK`/`checkYA`) | 900–1,900 |
+| C6c-5 | the log part over `Kᵢ`: the degree gate with R-C6c-2's proof; torsion through `torsion_iff_red_C_ext` (`hred′` from C6c-3); `φ` for `N·D` (C6c-2); log blocks into `AlgAntider2`, the remainder, the residue-free tail | 1,600–3,200 |
+| C6c-6 | the semantic links C6-3, C6-4, C6-6 | 1,050–2,300 |
+| C6c-7 | `integrateMC`, `completeOn_MC` (sound, total, refusals), `integral_of_genus0` | 500–1,200 |
+| **total** | | **6,850–14,400** |
+
+**Against §21.5's 4,000–8,000.** The increase comes from three things:
+- requirements assigned since: R-C6c-1, R-C6c-2 and the base-point producer, together 2,100–4,400;
+- the `L(E)` machinery, which is noncomputable today;
+- **the order search over `𝔽_q`.** §21.5 assumed it, but class P's `ordRedP` is shaped for class P, and class C has
+  neither a search nor its termination.
+
+C6-9 (debt 51, 2,000–4,000) is separate.
+
+### 28.4 Decisions for sign-off
+
+- **D-C6c-1. Split C6c into C6c-1 to C6c-7**, each with its own Lean draft and probes for sign-off and a +30% stop
+  rule, merged at milestones:
+  - C6c-1+2, which gives **a complete genus-0 run**, end to end;
+  - C6c-3+4+5, which gives `g ≥ 1`;
+  - C6c-6+7.
+- **D-C6c-2. Every search is total, and the run has no `unknown`.** Each search is `Nat.find` on a proved existence
+  (as D-C67a-2 amended): primes and witnesses (R-C6c-1), `x_A` (`Rp ≠ 0`), and the order `N` (`Pic⁰(𝔽_q)` finite).
+  - The alternative, a computable Hasse–Weil fuel bound, is rejected: it needs Weil's theorem.
+- **D-C6c-3. `L(E)` vectors are checked witnesses** (rule 9c). The run finds `φ` by linear algebra, and a checker
+  verifies the order conditions on `E`'s support, which C6a's `bcSupp` lists. The same machinery serves the genus-0
+  path, `N·D` principal over `Kᵢ`, and the order tests over `𝔽_q`.
+- **D-C6c-4. R-C6c-1 is restated** as above (the whole `ckPrime_K` witness set), and **R-C6c-2's route** is the trace
+  to `Kᵢ(x)` with the residue theorem on `ℙ¹`.
+- **D-C6c-5. Order of work, and C6-9.**
+  - C6c-1+2 first (genus 0 end to end), then C6c-6 (the semantic links, needed by `notElementary`'s soundness at every
+    genus), then C6c-3, C6c-4 and C6c-5.
+  - **C6-9 before C6c-7** (the headline pin), per D-C6-4 (agreed in principle at §21.7, re-confirmed in §22). So the
+    genus-0 corollary is pinned without D-CG-3 (iii)'s narrowing. **For re-confirmation now, with the new total:**
+    C6-9's 2,000–4,000 comes on top of 6,850–14,400.
+  - The alternative is to pin C6c-7 with the narrowed corollary, and build C6-9 after it.
+
+### 28.5 Checklist notes (for the drafts)
+
+- **Rule 9c.** The run's searches produce witnesses (`φ`, `N`, `ε θ η L`, `x_A`, `a`, `y_A`, `Flat`), each checked.
+  Problem data (`C`, `B`, `mc`, `R`, `Rᵢ`, `D`) is computed from `f`.
+- **End-to-end path tests** (checklist item 5), at each milestone:
+  - **genus 0**: `y² = x`, `dx/(x²+1)` (C6a-4's probe 1). Expected: `integral`, two logs over `ℚ(i)`.
+  - **genus 1, torsion**: an elliptic curve with a torsion residue divisor. Expected: `integral`.
+  - **genus 1, non-torsion**: expected `notElementary`, with `N` found over `𝔽_q` and descent over `K′`.
+  - **singular**: the conjugate-tangent node of C6a-3/4.
+  - **no rational base point**: the Fermat quartic (§19.30.3), through `K′`.
+- **Degenerate probes:** `R = 0`; a linear residue factor only (C4's `resDivC` path); `deg E < 0` (`L(E) = 0`); a
+  prime that divides `D(x_A)` (the witness search must skip it).
