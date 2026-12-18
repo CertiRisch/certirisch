@@ -9421,3 +9421,14 @@ already on main were signed off without them.
   the draft's definitions, each on a fresh copy with proved helpers turned into `sorry`. A mutant counts as caught only
   if a `#guard` fails. Survivors need a reason, or a test that catches them. It guards against definitions that the
   tests do not pin down (ADR 0020's re-review M-1).
+
+**Signed off (the lead, 2026-12-18).**
+
+> Signed off: C6c-3's package (9 statement pins, 3 body pins, the CharZero relaxation's 5 pin lines under rule 14, 12
+> perturbations incl. the deterministic heartbeat catch) and C6c-4's (7 statement pins, 32 body pins, 14
+> perturbations). Approved (i): run checklist items 7 and 8 on C6c-3 and C6c-4 first, add catching tests for any
+> survivors, record in §28.26, then gate adr65-c6c3 once. Use CI_LOCAL_COLD=1 for that gate (a known warm-build bug
+> with Risch.lean changes is being fixed by the optimization session).
+> C6c-4b: draft v1 signed off with the separate port of CheckBC.lean, pending items 7 and 8 on its draft (ii).
+> Approved (iii) the retroactive audit of C6a-1/2, C6a-3/4, C6c-1+2 and C6c-6, and (iv) restoring items 7 and 8 to
+> every checklist. Thanks for catching the omission yourself.
