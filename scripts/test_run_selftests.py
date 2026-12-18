@@ -66,6 +66,45 @@ with tempfile.TemporaryDirectory() as d:
         check(r.returncode == 0 and ("WARNING" in r.stdout) == want,
               f"{f.name}: passes, {'warns' if want else 'no warning'} at --limit 2 (exit {r.returncode})")
 
+# T3, the start order (lead, 2026-12-18): longest first by an earlier run's times; scripts with no passed time
+# first, in the order given; no times file (or an unreadable one) = the order given; the output keeps the order
+# given. Negative controls: the file's times reversed reverse the order (it is read, not ignored); a run without
+# the variable starts in the given order.
+with tempfile.TemporaryDirectory() as d:
+    tt = Path(d) / "times.tsv"
+    tt.write_text("script\tstatus\trc\tsecs\tlast\tlog\n"
+                  "b.py\tpassed\t0\t100\tx\ty\nc.py\tpassed\t0\t300\tx\ty\nd.py\tskipped (no relevant change)\t\t0.0\tx\ty\n"
+                  "e.py\tFAILED\t1\t500\tx\ty\n")
+    so = run_selftests.start_order
+    check(so(["a.py", "b.py", "c.py", "d.py", "e.py"], str(tt)) == ["a.py", "d.py", "e.py", "c.py", "b.py"],
+          "start_order: no passed time first (new, skipped, failed) in the given order, then longest first")
+    check(so(["scripts/b.py", "scripts/c.py"], str(tt)) == ["scripts/c.py", "scripts/b.py"], "start_order: by file name")
+    check(so(["b.py", "c.py"], None) == ["b.py", "c.py"], "start_order: no file: the order given")
+    check(so(["b.py", "c.py"], str(Path(d) / "missing.tsv")) == ["b.py", "c.py"], "start_order: unreadable file: the order given")
+    tt2 = Path(d) / "rev.tsv"
+    tt2.write_text("script\tstatus\trc\tsecs\tlast\tlog\nb.py\tpassed\t0\t300\tx\ty\nc.py\tpassed\t0\t100\tx\ty\n")
+    check(so(["b.py", "c.py"], str(tt2)) == ["b.py", "c.py"], "start_order: the times reversed reverse the order (control)")
+    # a real run, one job at a time: the stubs log their start; the output stays in the order given
+    log = Path(d) / "started"
+    names = ["test_p1_selftest.py", "test_p2_selftest.py", "test_p3_selftest.py"]
+    for n in names:
+        (Path(d) / n).write_text(f"open({str(log)!r}, 'a').write({n!r} + '\\n')\nprint('ran')\n")
+    (Path(d) / "t.tsv").write_text("script\tstatus\trc\tsecs\tlast\tlog\n"
+                                   "test_p1_selftest.py\tpassed\t0\t10\tx\ty\ntest_p3_selftest.py\tpassed\t0\t90\tx\ty\n")
+    for env_times, want in ((str(Path(d) / "t.tsv"), ["test_p2_selftest.py", "test_p3_selftest.py", "test_p1_selftest.py"]),
+                            (None, names)):
+        log.write_text("")
+        env = dict(ENV)
+        env.pop("RISCH_SELFTEST_TIMES", None)
+        if env_times:
+            env["RISCH_SELFTEST_TIMES"] = env_times
+        r = subprocess.run([sys.executable, str(HERE / "run_selftests.py"), "--jobs", "1", *[str(Path(d) / n) for n in names]],
+                           capture_output=True, text=True, env=env)
+        got = log.read_text().split()
+        headers = [l.split("/")[-1].split(":")[0] for l in r.stdout.splitlines() if l.startswith("===== ")]
+        check(r.returncode == 0 and got == want and headers == names,
+              f"run, {'with' if env_times else 'without'} a times file: started {got}, output in the order given (exit {r.returncode})")
+
 outer = os.environ.get("CI_LOCAL_OUT")
 if outer:
     dec = Path(outer) / "selftests_decisions.tsv"

@@ -19,6 +19,12 @@ takes more than WARN_FRAC (75%) of its limit gets a `WARNING` line in the step l
 limit)` before its last output line in selftests.tsv (so in the record). It still counts as passed: the warning
 is for splitting the check before the limit is reached, as test_adr69_statements.py had to be.
 
+**Start order** (T3; lead, 2026-12-18): with RISCH_SELFTEST_TIMES naming a `selftests.tsv` of an earlier run
+(scripts/ci_local.sh passes the previous passed gate's, kept with its seed), the scripts start longest first:
+first every script with no passed time there (in the order given: it may be new and long, or was skipped
+last time), then the others by that time, descending. Without the file, or if it cannot be read, the order
+given. Only the start order changes: the output below stays in the order given.
+
 Every script's full output is printed afterwards, in the order given, each under a header, so the
 step log keeps each test's output whole rather than interleaved. Under local CI ($CI_LOCAL_OUT
 set) each output is also kept as $CI_LOCAL_OUT/selftests/<script>.log, and a table
@@ -69,6 +75,28 @@ WARN_FRAC = 0.75
 def near_limit(script, secs, limit):
     """A statement script's run over WARN_FRAC of its limit (the early warning; module docstring)."""
     return bool(STATEMENT_SCRIPT.search(str(script))) and secs > WARN_FRAC * limit
+def start_order(scripts, times_path):
+    """The order to start `scripts` in (the module docstring's start order): no passed time first, in the
+    order given; then the rest longest first. The order given when times_path is unset or unreadable."""
+    if not times_path:
+        return list(scripts)
+    try:
+        rows = Path(times_path).read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return list(scripts)
+    times = {}
+    for line in rows[1:]:
+        f = line.split("\t")
+        if len(f) >= 4 and f[1] == "passed":
+            try:
+                times[f[0]] = float(f[3])
+            except ValueError:
+                pass
+    key = {s: (0, i) if Path(s).name not in times else (1, -times[Path(s).name])
+           for i, s in enumerate(scripts)}
+    return sorted(scripts, key=lambda s: key[s])
+
+
 INPUT_FILES = ("lean-toolchain", "lakefile.toml", "lakefile.lean", "lake-manifest.json",
                "scripts/run_selftests.py")
 
@@ -160,7 +188,10 @@ def main():
             res[s] = (f"skipped (no relevant change; {why})", "", 0.0, "")
     lock = threading.Lock()
     failed = threading.Event()
-    pending = [s for s in a.scripts if dec[s][0]]
+    pending = start_order([s for s in a.scripts if dec[s][0]], os.environ.get("RISCH_SELFTEST_TIMES"))
+    print("run_selftests: start order " + ("(longest first, from " + os.environ["RISCH_SELFTEST_TIMES"] + "): "
+          if os.environ.get("RISCH_SELFTEST_TIMES") else "(as given): ") + " ".join(Path(s).name for s in pending),
+          flush=True)
 
     def worker():
         while True:
