@@ -1796,6 +1796,21 @@ Pell path), and exact replacements for the numerical steps (mpmath searches, `ns
 
 
 
+**Built (2026-12-18): the three ports.** `Tool/Prod/G0.lean` (`g0`, `sub`; the parametrization for `n = 1`, `n = 2`,
+`n ≥ 3`, and the stored part by the library's `toT`/`toTS`) and `Tool/Prod/Sq.lean` (`sq`; components by `toMQ`, Bézout
+witnesses, rational and `g0` components; `deg R_S ≥ 3` left to the Hyp family), ≈ 340 lines, each with its test and a
+forged-offer control (`Test/Adr70U6G0.lean`, `Test/Adr70U6Sub.lean`, `Test/Adr70U6Sq.lean`).
+
+**Parity** against the recorded Python-produced answers (`route_results.json`'s `g0`/`sub`, `route2_sq_results.json`;
+1,191 entries, the Lean producers through `routeExpr2`; driver `~/scratch/adr70/u6/parity/drive.py`):
+- **587 match** (585 at first, and R-exp-1183/1184 once `n = 1`, the `expPair` route's trivial parametrization, was added);
+- **602 expected gaps, all needing the Hyp family** (Python for now): 587 `sq` refutations (`notElementary`) and 15 `sq`
+  answers whose one nonzero component has degree 3 or 6 (checked);
+- **2 stale records:** R-exp-1047 and R-exp-1185 are recorded `sub integral`, but the Python offer itself now gives
+  `invalidTower` (the stored step `exp(−½·log(t² − 1))` is algebraic, and the tower check, added since the record, rejects
+  it); the Lean producer agrees with today's library.
+- **No mismatch** otherwise: no Lean offer was rejected where a Python one was accepted, or the other way round.
+
 ### 14.7 Design: porting the Hyp family and `g0k` to Lean (2026-12-18; design only, for the lead's sign-off)
 
 Not to be built before sign-off (the lead). Same rule as §14.6's ports: **untrusted** producers whose offers go through

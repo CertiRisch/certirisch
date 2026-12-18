@@ -153,6 +153,15 @@ def paramN (n : ℕ) (a : Lvl 0) : Option (List (Lvl 0) × Lvl 0 × Lvl 0) := do
     if i == e then 1 / (s ^ e * uL ^ m) else 0
   pure (coord, X, Y)
 
+/-- **The parametrization, `n = 1`** (the `expPair` route, `y = a`): the trivial one, `t = y`, `X = Y = t` when `a = x`
+(ADR 0014's path test for R-exp-1183), else `t = x`, `X = t`, `Y = a(t)` (as the Python glue's `parametrize`). -/
+def param1 (a : Lvl 0) : List (Lvl 0) × Lvl 0 × Lvl 0 :=
+  if a = T0 then ([0, 1], T0, T0) else ([T0], T0, a)
+
+/-- The parametrization for any index. -/
+def paramAny (n : ℕ) (a : Lvl 0) : Option (List (Lvl 0) × Lvl 0 × Lvl 0) :=
+  if n == 1 then some (param1 a) else if n == 2 then param2 a else if n ≥ 3 then paramN n a else none
+
 /-- **The stored part**: the source's steps and integrand written in `t` (`toT`), the tower built step by step with
 each log argument's `u ≠ 0` decided. -/
 def store (c : ParamCert) (src : Source) : Option G0Stored := do
@@ -170,7 +179,7 @@ def store (c : ParamCert) (src : Source) : Option G0Stored := do
 /-- **The `g0` producer** (`Producers.g0`). -/
 def g0 (p : XYProblem) : Option (G0Stored × ParamCert) := do
   if p.kind != .g0 then none
-  let (coord, X, Y) ← if p.n == 2 then param2 p.a else if p.n ≥ 3 then paramN p.n p.a else none
+  let (coord, X, Y) ← paramAny p.n p.a
   let c : ParamCert := ⟨X, Y⟩
   let s ← store c p.src
   let s := { s with coord := coord }
@@ -204,7 +213,7 @@ def sub (p : XYProblem) : Option (G0Stored × ParamCert) := do
   let k ← match p.kind with
     | .sub k => some k
     | .g0 => none
-  let (coord, X, Y) ← if p.n == 2 then param2 p.a else if p.n ≥ 3 then paramN p.n p.a else none
+  let (coord, X, Y) ← paramAny p.n p.a
   let c : ParamCert := ⟨X, Y⟩
   let s ← storeSub k c p.src
   let s := { s with coord := coord }

@@ -33,6 +33,10 @@ def inputs : List String := ["sqrt(9-exp(2*x))*exp(6*x)", "exp(x)*sqrt(exp(x)+1)
 #guard inputs.all fun s => routedWith ⟨Prod.g0, Prod.sub, fun _ => none⟩ s == "sub integral"
 #guard inputs.all fun s => routedWith ⟨Prod.g0, fun _ => none, fun _ => none⟩ s == "direct"
 
+-- n = 1 (the expPair route, no radical): the trivial parametrization (R-exp-1183, R-exp-1184)
+#guard ["exp(3*x)/(exp(2*x) + 1)", "exp(3*x)/(exp(2*x) - 1)"].all fun s =>
+  routedWith ⟨Prod.g0, Prod.sub, fun _ => none⟩ s == "sub integral"
+
 -- negative control: a forged parametrization fails checkParamS; the honest one passes
 #guard (do
     let l ← (read "exp(x)*sqrt(exp(x)+1)").toOption
