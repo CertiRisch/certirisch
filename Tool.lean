@@ -17,6 +17,7 @@ import Tool.TrigSinCos
 import Tool.Trig
 import Tool.TrigBack
 import Tool.Run
+import Tool.Prod.G0
 import Tool.BuildInfo
 import Tool.Coverage
 import Tool.Sixel
