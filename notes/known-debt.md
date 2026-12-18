@@ -1419,3 +1419,25 @@ entry.
 
   Low priority.
 - **Found by:** the lead, reviewing checkpoint c-3 (2026-12-17; ADR 0065 §24.10).
+
+## 2026-12-17-interval-taylor-exact-sums. `Risch.Interval.taylor` sums the Taylor series exactly in ℚ and rounds only afterwards
+
+- **What:** `Risch.Interval.taylor z n` computes `Σ_{m<n} zᵐ/m!` exactly in ℚ; `expPt` rounds the result to
+  `prec + 8` bits only afterwards (`dDown (s - r) (prec + 8)`). With `z` a dyadic of about `prec` bits and
+  `n = prec/2 + 8` terms, the exact partial sums reach about 14,900 bits at `prec = 160` (a Python reconstruction:
+  638 bits at 24, 2,914 at 64, 14,861 at 160), where about 170 bits suffice; every addition normalizes with a gcd of
+  numbers that size.
+- **Where:** `Risch/Interval/Basic.lean`: `Risch.Interval.taylor`, used by `Risch.Interval.expPt` (and through it
+  `logLoPt`, `logHiPt`, `logI`, `evalIAt`, `checkRealAt`, `Risch.Const.integrateC`). Signed-off definitions of ADR 0026
+  (I3: `taylor`, `halvings`, `expPt`, `expI`); soundness facts `taylor_fst_cast`, `taylor_snd_cast`, `expPt_spec`,
+  `expI_mem`, `logI_mem`.
+- **Why it is debt:** wasted work that dominates one input: textbook entry T-l05 `1/(x*log(x))` (`prec = 160`, about
+  2 × 164 Taylor sums of 88 terms) takes 0.72 s natively (GMP) and 116 s in the browser build without GMP (Node; 103 s
+  in Chrome), 161× (the web spike, `~/scratch/adr70/uw-spike/REPORT.md` §2.4, §3).
+- **Suggested fix:** outward rounding to dyadics during the summation (term by term `tₘ = tₘ₋₁·z/m` or Horner's form,
+  rounded down for the lower sum and up for the upper sum at about `prec + 16` bits; or keep the exact form and add a
+  rounding-error bound to the remainder), with the enclosure proof replacing `taylor_fst_cast`/`taylor_snd_cast`'s role
+  in `expPt_spec`. It changes a signed-off definition: an ADR (or an ADR 0026 amendment) with the rule 9c and
+  degenerate-row checklist, for the lead's sign-off before building. Expected: intermediates ~85× smaller, no gcds.
+- **Found by:** the web spike (ADR 0070's browser build, 2026-12-17); the lead asked for the design (2026-12-17),
+  scheduled after debt 53.
