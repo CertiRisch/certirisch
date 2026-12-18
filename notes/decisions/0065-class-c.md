@@ -8030,6 +8030,13 @@ own worktrees; I assembled them. Only single-file compiles were used until the f
 - **`readFin_eq_res with dX/dt off by t`** is caught by deterministic heartbeat timeouts on its comparison lines. With
   100× the heartbeats it ends in two clean type mismatches (`~/scratch/adr65/c6a/hb/RESULT.md`): **caught; the
   comparison is merely slow** (accepted, §28.6–§28.7).
+
+**Trust base signed off (the lead, 2026-12-17).**
+
+> Signed off: C6a-3+4 trust-base diff 11574bcf (16 statement pins, 14 body pins including C4's five, 10 perturbations,
+> 2 context lines). The readInf_eq_res wrong-reason case is covered by adr65-perturb-fix; make sure that branch merges
+> soon after so no known wrong-reason control remains on main. Gate adr65-c6a34 and close known debt 47.
+
 ## 28. C6c: the run `integrateMC` and `completeOn_MC` (design v1, 2026-12-17, for the lead's sign-off)
 
 **Scope** (§21.5's C6c row, with the requirements assigned to C6c since):
