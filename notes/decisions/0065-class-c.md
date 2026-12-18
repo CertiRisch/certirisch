@@ -8905,3 +8905,20 @@ A sub-agent drafted it; it elaborates against `adr65-c6c6`.
 
 **Size: 2,500–5,450** (2,000–4,450 if S12 moves to C6c-4), against §28.3's 1,500–3,000. The high end exceeds the +30%
 stop rule (3,900). The overrun is S10 (600–1,300) and S12 (500–1,000), which §28.3 did not cost separately.
+
+**Signed off as a design (the lead, 2026-12-18): C6c-3 draft v1 (`frozen-v1`), with the build held.**
+
+> Signed off as a design: C6c-3 draft v1 (frozen-v1) with its four departures; Q1 approved (relax [CharZero K] to
+> PerfectField in place in the named C6c-2, C6c-6 and M2 lemmas, pins updated, recorded under rule 14); Q3: move S12 to
+> C6c-4, so C6c-3's estimate is 2,000–4,450 with a stop rule at the +30% line; Q2: decide in C6c-5's design, preferring
+> one basis throughout; Q4 fine.
+>
+> But hold the build: I'm pausing new genus ≥ 1 stages until I've decided the project's direction (in the next few
+> days). Finish C6c-6 (S13, its trust-base package and gate) and stop there. Design work is fine.
+
+**Recorded:**
+- **S12** (`redGate_cofinite`) moves to C6c-4.
+- **C6c-3's estimate** is 2,000–4,450, with the stop at the +30% line.
+- **Q2** (one basis at infinity) is decided in C6c-5's design.
+- **The `CharZero` relaxation (Q1)** is part of C6c-3's build, so it is held with it.
+- **No genus ≥ 1 build starts** until the lead decides the project's direction.
