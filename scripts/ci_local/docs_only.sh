@@ -8,6 +8,11 @@
 # exits 1; exits 2 on a usage error. Compares the two trees (`git diff --no-renames`, so a
 # rename lists both its old and its new path).
 #
+# notes/known-debt.md stays documentation, but when it changes its HEAD version must pass
+# scripts/check_known_debt.py (entry IDs, no duplicates; lead, 2026-12-17), which pre-flight also
+# runs: otherwise "needs CI: notes/known-debt.md (...)", so a bad heading cannot reach main through
+# a documentation-only merge and then fail the next session's pre-flight.
+#
 # A path is documentation when it is in DOC_PATTERNS and is not in READ_BY_CHECKS. That list
 # names every documentation path that a check reads: a step of .github/workflows/ci.yml, a
 # script it runs, or the kernel-examples step of scripts/ci_local.sh. It was established on
@@ -58,5 +63,17 @@ while IFS= read -r -d '' p; do
   fi
 done <"$list"
 
+if [ "$bad" -eq 0 ] && grep -qzx 'notes/known-debt.md' "$list"; then
+  kd=$(mktemp "$HOME/scratch/docs_only_kd.XXXXXX")
+  if git show "$head:notes/known-debt.md" >"$kd" 2>/dev/null; then
+    kout=$(python3 scripts/check_known_debt.py "$kd"); krc=$?
+    if [ "$krc" -ne 0 ]; then
+      printf '%s\n' "$kout" | sed "s#$kd#notes/known-debt.md#"
+      echo "needs CI: notes/known-debt.md (scripts/check_known_debt.py fails on it: fix the headings)"
+      bad=1
+    fi
+  fi
+  rm -f "$kd"
+fi
 if [ "$bad" -eq 0 ]; then echo docs-only; exit 0; fi
 exit 1

@@ -1090,4 +1090,175 @@ example : type_of% @deg_divBCK = type_of% @_root_.Risch.GC.C5c.OverK.deg_divBCK 
 
 end C6de
 
+section C6a
+open CompPoly Risch Risch.NumField Polynomial Risch.GC.C6a
+local notation "tp" => CPolynomial.toPoly
+
+variable {P : CompPoly.Extension.ExtensionParams ℚ}
+
+-- C6a-1 soundness (the signed draft's text, §26.9, `64b5cfcf…`)
+theorem checkFlat_sound [Fact (Irreducible P.poly)] (q : Poly (NF P)) (f : Flat) (h : checkFlat q f = true) :
+    Fact (Irreducible (flatField f).poly) ∧
+      ∃ ι : NF P →+* NF (flatField f), (∀ x, ι x = embNF (NF.ofCPoly f.β) x) ∧
+        ι NF.gen = NF.ofCPoly f.β ∧ ((tp q).map ι).eval (NF.ofCPoly f.α) = 0 := by
+  exact _root_.Risch.GC.C6a.checkFlat_sound q f h
+
+example : type_of% @checkFlat_sound = type_of% @_root_.Risch.GC.C6a.checkFlat_sound := rfl
+#same_binders checkFlat_sound _root_.Risch.GC.C6a.checkFlat_sound
+
+-- C6a-1 completeness (D-C6a-3) (the signed draft's text, §26.9, `64b5cfcf…`)
+theorem checkFlat_flattenNF [Fact (Irreducible P.poly)] (q : Poly (NF P)) (hm : q.leadingCoeff = 1)
+    (hirr : Irreducible (tp q)) : checkFlat q (flattenNF q) = true := by
+  exact _root_.Risch.GC.C6a.checkFlat_flattenNF q hm hirr
+
+example : type_of% @checkFlat_flattenNF = type_of% @_root_.Risch.GC.C6a.checkFlat_flattenNF := rfl
+#same_binders checkFlat_flattenNF _root_.Risch.GC.C6a.checkFlat_flattenNF
+
+end C6a
+
+section C6aT
+open CompPoly Risch Risch.NumField Polynomial Risch.GC.C6a
+open Risch.GC.C5b.OverK Risch.GC.C5c.OverK Risch.AlgC.M4.P2 Risch.G5.K Risch.GC.K
+open Risch.GC.C5b (holoIdxC)
+local notation "tp" => CPolynomial.toPoly
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+
+-- C6a-2 (the signed draft's text, §26.9, `64b5cfcf…`)
+theorem yA_eq_of_check {C : Curve K} [Fact (Irreducible C.toPolyK)] {B Bi : OrderBasis K} {mc mci : MaxCert K}
+    {δ : List ℤ} (hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true) (xA : K) (a : List K)
+    (hPA : checkPtAK C.n mc xA a = true) (yA' : K) (hy : checkYA C B xA a yA' = true)
+    (hg : genericA C B mc xA yA' = true) : yA' = yA hA xA a hPA := by
+  exact _root_.Risch.GC.C6a.yA_eq_of_check hA xA a hPA yA' hy hg
+
+example : type_of% @yA_eq_of_check = type_of% @_root_.Risch.GC.C6a.yA_eq_of_check := rfl
+#same_binders yA_eq_of_check _root_.Risch.GC.C6a.yA_eq_of_check
+
+-- C6a-2 (C6-8) (the signed draft's text, §26.9, `64b5cfcf…`)
+theorem taylorCKc_eq {C : Curve K} [Fact (Irreducible C.toPolyK)] {B Bi : OrderBasis K} {mc mci : MaxCert K}
+    {δ : List ℤ} (hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true) (xA : K) (a : List K)
+    (hPA : checkPtAK C.n mc xA a = true) (yA' : K) (hy : checkYA C B xA a yA' = true)
+    (hg : genericA C B mc xA yA' = true) (d : ℕ) :
+    taylorCKc C B mc xA yA' δ d = taylorCK C.n mc xA a δ d := by
+  exact _root_.Risch.GC.C6a.taylorCKc_eq hA xA a hPA yA' hy hg d
+
+example : type_of% @taylorCKc_eq = type_of% @_root_.Risch.GC.C6a.taylorCKc_eq := rfl
+#same_binders taylorCKc_eq _root_.Risch.GC.C6a.taylorCKc_eq
+
+-- C6a-2 (the signed draft's text, §26.9, `64b5cfcf…`)
+theorem genericA_of_nonWeier {C : Curve K} [Fact (Irreducible C.toPolyK)] {B Bi : OrderBasis K}
+    {mc mci : MaxCert K} {δ : List ℤ} (hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true) :
+    ∃ Rg : K[X], Rg ≠ 0 ∧ ∀ (xA : K) (a : List K) (hPA : checkPtAK C.n mc xA a = true), Rg.eval xA ≠ 0 →
+      genericA C B mc xA (yA hA xA a hPA) = true ∧ checkYA C B xA a (yA hA xA a hPA) = true := by
+  exact _root_.Risch.GC.C6a.genericA_of_nonWeier hA
+
+example : type_of% @genericA_of_nonWeier = type_of% @_root_.Risch.GC.C6a.genericA_of_nonWeier := rfl
+#same_binders genericA_of_nonWeier _root_.Risch.GC.C6a.genericA_of_nonWeier
+
+end C6aT
+
+/-! C6a's definitions, as body pins (`rfl` against verbatim copies; the body-pinning rule, §18.17): the ten C6a
+definitions the five pinned theorems name or unfold to (`evalQ`, `embNF`, `mapNF`, `flatField`, `checkFlat`,
+`flattenNF`, `madjK`, `checkYA`, `genericA`, `taylorCKc`), and the K-level class C definitions their statements name
+(`trMK`, `discBK`, `checkPtAK`, `atAK`, `branchCK`, `taylorCK`, `yA`). -/
+section C6aBody
+open CompPoly Risch Risch.NumField Polynomial Risch.GC.C6a
+open Risch.GC.C5b.OverK Risch.GC.C5c.OverK Risch.AlgC.M4.P2 Risch.G5.K Risch.GC.K Risch.GC
+open Risch.GC.C5b (holoIdxC TabAlg)
+local notation "tp" => CPolynomial.toPoly
+
+example : @_root_.Risch.GC.C6a.evalQ = fun  {Q : CompPoly.Extension.ExtensionParams ℚ} (p : PQ) (β : NF Q) =>
+  ((((List.range (p.natDegree + 1)).map fun i => NF.ofRat (p.coeff i) * β ^ i).sum) : NF Q) := rfl
+
+example : @_root_.Risch.GC.C6a.embNF = fun {P : CompPoly.Extension.ExtensionParams ℚ} {Q : CompPoly.Extension.ExtensionParams ℚ} (β : NF Q) (x : NF P) =>
+  ((evalQ x.toCPoly β) : NF Q) := rfl
+
+example : @_root_.Risch.GC.C6a.mapNF = fun {P : CompPoly.Extension.ExtensionParams ℚ} {Q : CompPoly.Extension.ExtensionParams ℚ} (β : NF Q) (q : Poly (NF P)) =>
+  ((((List.range (q.natDegree + 1)).map fun k => CPolynomial.C (embNF β (q.coeff k)) * (CPolynomial.X : Poly (NF Q)) ^ k).sum) : Poly (NF Q)) := rfl
+
+example : @_root_.Risch.GC.C6a.flatField = fun  (f : Flat) =>
+  ((if h : 2 ≤ f.M.natDegree then nfParams f.M h else nfParams (pX ^ 2 + 1) Risch.AlgC.M2.two_le_natDegree_sq_add_one) : CompPoly.Extension.ExtensionParams ℚ) := rfl
+
+example : @_root_.Risch.GC.C6a.checkFlat = fun {P : CompPoly.Extension.ExtensionParams ℚ} (q : Poly (NF P)) (f : Flat) =>
+  ((decide (2 ≤ f.M.natDegree) && f.M.leadingCoeff == 1 && checkIrrZ f.M (Risch.AlgC.zcertOf f.M) &&
+    evalQ (modulusC P) (NF.ofCPoly f.β : NF (flatField f)) == 0 &&
+    (mapNF (NF.ofCPoly f.β : NF (flatField f)) q).eval (NF.ofCPoly f.α) == 0) : Bool) := rfl
+
+example : @_root_.Risch.GC.C6a.flattenNF = fun {P : CompPoly.Extension.ExtensionParams ℚ} [Fact (Irreducible P.poly)] (q : Poly (NF P)) =>
+  ((let s : ℕ := Risch.AlgC.F2.findShift q (Risch.AlgC.F2.shiftBound q)
+  let M := Risch.AlgC.F2.normQ (Risch.AlgC.F2.shiftNF (s : ℚ) q)
+  if hM : 2 ≤ M.natDegree ∧ checkIrrZ M (Risch.AlgC.zcertOf M) = true then
+    haveI : Fact (Irreducible (nfParams M hM.1).poly) := fact_irreducible_of_checkIrrZ M hM.1 _ hM.2
+    let γ : NF (nfParams M hM.1) := NF.gen
+    let liftW : PQ → Poly (NF (nfParams M hM.1)) := fun p =>
+      ((List.range (p.natDegree + 1)).map fun i => CPolynomial.C (NF.ofRat (p.coeff i) : NF (nfParams M hM.1)) * (CPolynomial.X : Poly (NF (nfParams M hM.1))) ^ i).sum
+    let lin : Poly (NF (nfParams M hM.1)) := CPolynomial.C γ - CPolynomial.C (NF.ofRat (s : ℚ) : NF (nfParams M hM.1)) * (CPolynomial.X : Poly (NF (nfParams M hM.1)))
+    let qW := ((List.range (q.natDegree + 1)).map fun k => liftW (q.coeff k).toCPoly * lin ^ k).sum
+    let g := (CPolynomial.normXgcd (liftW (modulusC P)) qW).1
+    let β : NF (nfParams M hM.1) := -(g.coeff 0) / g.coeff 1
+    ⟨M, β.toCPoly, (γ - NF.ofRat (s : ℚ) * β).toCPoly⟩
+  else ⟨M, 0, 0⟩) : Flat) := rfl
+
+example : @_root_.Risch.GC.C6a.madjK = fun {K : Type} [Field K] [DecidableEq K] (A : Mat K) (n i j : ℕ) =>
+  (((if (i + j) % 2 = 0 then (1 : Poly K) else -1) * detAux (mget A) ((List.range n).erase j) ((List.range n).erase i)) : Poly K) := rfl
+
+example : @_root_.Risch.GC.C6a.checkYA = fun {K : Type} [Field K] [DecidableEq K] (C : Curve K) (B : OrderBasis K) (xA : K) (a : List K) (yA : K) =>
+  (((Risch.AlgC.M4.P2.evalK (csC C) xA yA == 0) &&
+  (List.range C.n).all fun i =>
+    (lget B.den i).eval xA * a.getD i 0 ==
+      ((List.range C.n).map fun r => (lget (B.num.getD i []) r).eval xA * yA ^ r).sum) : Bool) := rfl
+
+example : @_root_.Risch.GC.C6a.genericA = fun {K : Type} [Field K] [DecidableEq K] (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (xA yA : K) =>
+  (((List.range C.n).all (fun j => (lget B.den j).eval xA != 0) && (discBK C.n mc).eval xA != 0 &&
+    sgetK (sBivK 1 (csD (csC C)) (xsK xA) [yA]) 0 != 0) : Bool) := rfl
+
+example : @_root_.Risch.GC.C6a.taylorCKc = fun {K : Type} [Field K] [DecidableEq K] (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (xA yA : K) (δ : List ℤ) (d : ℕ) =>
+  ((let n := C.n
+  let xs := xsK xA
+  let fy := sgetK (sBivK 1 (csD (csC C)) xs [yA]) 0
+  let Y := branchK d (csC C) xA yA fy
+  let W : ℕ → List K := fun j =>
+    sMulK d ((List.range n).foldl (fun acc r =>
+        sAddK d acc (sMulK d (sPolyK d (lget (B.num.getD j []) r) xs) (sPowK d Y r))) (sConstK d 0))
+      (sInvK d (sPolyK d (lget B.den j) xs))
+  let Dinv := sInvK d (sPolyK d (discBK n mc) xs)
+  (holoIdxC n δ).map fun ia => (List.range d).map fun k =>
+    sgetK (sMulK d (sMulK d (sPowK d xs ia.2)
+      ((List.range n).foldl (fun acc j => sAddK d acc (sMulK d (sPolyK d (madjK (trMK mc n) n ia.1 j) xs) (W j)))
+        (sConstK d 0))) Dinv) k) : List (List K)) := rfl
+
+example : @_root_.Risch.GC.C5b.OverK.trMK = fun {K : Type} [Field K] [DecidableEq K] (c : MaxCert K) (n : ℕ) =>
+  ((List.map (fun i => List.map (fun j => (List.map (fun k => m3 c i j k *
+    lget (List.map (fun k => (List.map (fun j => m3 c k j j) (List.range n)).sum) (List.range n)) k)
+      (List.range n)).sum) (List.range n)) (List.range n)) : Mat K) := rfl
+
+example : @_root_.Risch.GC.C5b.OverK.discBK = fun {K : Type} [Field K] [DecidableEq K] (n : ℕ) (mc : MaxCert K) =>
+  ((mdet (trMK mc n) n) : Poly K) := rfl
+
+example : @_root_.Risch.GC.C5b.OverK.checkPtAK = fun {K : Type} [Field K] [DecidableEq K] (n : ℕ) (mc : MaxCert K) (xA : K) (a : List K) =>
+  ((a.length == n && a.getD 0 0 == 1 &&
+  (List.range n).all fun i => (List.range n).all fun j =>
+    a.getD i 0 * a.getD j 0 == ((List.range n).map fun k => (m3 mc i j k).eval xA * a.getD k 0).sum) : Bool) := rfl
+
+example : @_root_.Risch.GC.C5b.OverK.atAK = fun {K : Type} [Field K] (xA : K) (c : Polynomial K) =>
+  ((c.eval₂ PowerSeries.C (PowerSeries.C xA + PowerSeries.X)) : PowerSeries K) := rfl
+
+open Classical in
+example : @_root_.Risch.GC.C5b.OverK.branchCK = fun {K : Type} [Field K] (n : ℕ) (mc : MaxCert K) (xA : K) (a : List K) =>
+  ((if h : ∃ W : Fin n → PowerSeries K, (∀ i, PowerSeries.constantCoeff (W i) = a.getD i 0) ∧
+      (∀ h0 : 0 < n, W ⟨0, h0⟩ = 1) ∧
+      ∀ i j : Fin n, W i * W j = ∑ k : Fin n, atAK xA (tp (m3 mc i j k)) * W k then h.choose else 0) : Fin n → PowerSeries K) := rfl
+
+example : @_root_.Risch.GC.C5b.OverK.taylorCK = fun {K : Type} [Field K] [DecidableEq K] (n : ℕ) (mc : MaxCert K) (xA : K) (a : List K) (δ : List ℤ) (d : ℕ) =>
+  (((holoIdxC n δ).map fun ia => (List.range d).map fun k =>
+    PowerSeries.coeff k ((PowerSeries.C xA + PowerSeries.X) ^ ia.2 *
+      (∑ j : Fin n, if h : ia.1 < n then atAK xA ((Risch.GC.K.toMat (trMK mc n) n).adjugate ⟨ia.1, h⟩ j) *
+        branchCK n mc xA a j else 0) * (atAK xA (tp (discBK n mc)))⁻¹)) : List (List K)) := rfl
+
+example : @_root_.Risch.GC.C5c.OverK.yA = fun {K : Type} [Field K] [DecidableEq K] [CharZero K] {C : Curve K} [Fact (Irreducible C.toPolyK)] {B Bi : OrderBasis K} {mc mci : MaxCert K} {δ : List ℤ} (hA : AC.checkAccept C B mc Bi mci δ = true) (xA : K) (a : List K)
+    (hPA : checkPtAK C.n mc xA a = true) =>
+  ((chiA hA xA a hPA ⟨yF C, yF_mem_OC⟩) : K) := rfl
+
+end C6aBody
+
 end Adr65Check

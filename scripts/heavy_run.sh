@@ -36,6 +36,10 @@
 # app.slice on the CPU of a gate-like compile in user.slice (podman's default) doubled its time
 # (66.2 s -> 133.1 s); in a CPUWeight=idle slice it cost nothing (66.2 s). Not covered by weights:
 # a busy SMT sibling (130.3 s) and the all-core clock drop (30 busy cores: 76.3 s).
+# No swap in either slice (MemorySwapMax=0; lead, 2026-12-17): a light or heavy job fails at its
+# memory cap instead of crawling in swap. Only the capped-build slice (scripts/build_run.sh) swaps.
+# --light refuses `lake build` and run_negctl.sh (exit 2, nothing run; lead, 2026-12-17): builds go
+# through scripts/build_run.sh or heavy mode.
 # Self-test: scripts/test_heavy_run.sh.
 set -u
 usage() { echo "usage: scripts/heavy_run.sh [--light] COMMAND [ARG]..." >&2; exit 2; }
@@ -43,8 +47,26 @@ usage() { echo "usage: scripts/heavy_run.sh [--light] COMMAND [ARG]..." >&2; exi
 if [ "$1" = --light ]; then
   shift
   [ "$#" -eq 0 ] && usage
+  # Not light (lead, 2026-12-17: multi-module builds ran under --light, which skips the lock): any
+  # `lake build` (adjacent arguments, or inside one argument such as a `bash -c` string) and the
+  # real-Lean negative controls (scripts/ci_local/run_negctl.sh). Refused before anything runs.
+  # (the tool's name through a variable, so scripts/test_lean_caps.py's scan does not read this
+  # message as an uncapped run)
+  prev="" t=lake
+  for a in "$@"; do
+    if { [ "$prev" = lake ] && [ "$a" = build ]; } || [[ $a =~ (^|[^[:alnum:]_])lake[[:space:]]+build([^[:alnum:]_]|$) ]]; then
+      echo "heavy_run: --light refuses \`$t build\` (it builds many modules): use scripts/build_run.sh MB -- $t build ... (a capped build, frozen during a gate's timing window), or heavy mode (scripts/heavy_run.sh without --light: waits for the gate lock); a single file is \`$t env lean FILE\`" >&2
+      exit 2
+    fi
+    case ${a##*/} in
+      run_negctl.sh)
+        echo "heavy_run: --light refuses scripts/ci_local/run_negctl.sh (two gate runs): use heavy mode, or run it under the gate lock as a gate-like run" >&2
+        exit 2 ;;
+    esac
+    prev=${a##*/}
+  done
   SLICE=rischlight.slice
-  if ! systemctl --user set-property --runtime "$SLICE" CPUQuota=200% CPUWeight=idle; then
+  if ! systemctl --user set-property --runtime "$SLICE" CPUQuota=200% CPUWeight=idle MemorySwapMax=0; then
     echo "heavy_run: cannot set $SLICE's CPU limits: not running" >&2
     exit 2
   fi
@@ -74,7 +96,7 @@ elif [ "$rc" -ne 0 ]; then
 fi
 # rischbg.slice at CPUWeight=idle (lead, 2026-12-08, signed off), as for light jobs but with no quota.
 SLICE=rischbg.slice
-if ! systemctl --user set-property --runtime "$SLICE" CPUWeight=idle; then
+if ! systemctl --user set-property --runtime "$SLICE" CPUWeight=idle MemorySwapMax=0; then
   echo "heavy_run: cannot set $SLICE's CPU weight: not running" >&2
   exit 2
 fi

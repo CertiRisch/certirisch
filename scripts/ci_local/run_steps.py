@@ -12,7 +12,8 @@ steps are read from the clone's own ci.yml, so the run checks what that commit's
 - `run:` steps: run with GitHub's default Linux shell, `bash --noprofile --norc -eo pipefail`.
 
 Then one extra step, "Kernel examples": every `Test/Kernel/*.lean` through scripts/run_tests.py
-(`--jobs 1`: one file at a time), which applies each file's own TIMED and RSS_MB limits (e.g.
+(`--jobs 2 --timed-in-parallel`: two files at a time since T2, 2026-12-17; one at a time before),
+which applies each file's own TIMED and RSS_MB limits (e.g.
 `ExitExamples.lean` 600 s, 20 GB; `QLogSemantic.lean` 300 s, 20 GB). `Test/Kernel/ExitExamples.lean`
 must exist (a missing one fails the step). (Until 2026-11-09 the step ran only `ExitExamples.lean`;
 widened when ADR 0007 K3's semantic control moved to `Test/Kernel/`, signed off by the lead.)
@@ -47,7 +48,7 @@ steps one after another; here each step is assigned by name (LANES) to a stage:
 - S2, after the build, concurrent lanes; the steps of one lane run one after another:
     L1 the test files' parallel phase (`run_tests.py ... --phase parallel`);
     L2 the trust-base self-tests (statement controls, kill-guard hook);  L3 the kernel examples
-       (one file at a time, for memory);
+       (two files at a time since T2, 2026-12-17; one at a time, for memory, before);
     L4 axiom audit, lemma map, mutation harness self-test, the two mutation checks;
     L5 the routed check, started when L1 has finished (it uses every core; ROUTECHECK_AFTER).
   Every lane runs to its end even when another fails; a failure skips the rest of its own lane,
@@ -66,6 +67,10 @@ The build directory during the routed check: when it runs, the files under BUILD
 after the build (oleans, ileans) are listed with size and mtime before S2, and compared after
 S2. A changed or removed file fails the routed check's row (its log says which): the lanes read
 those files while `lake build routecheck` writes next to them.
+
+The timing window (lead, 2026-12-17): when S1 has passed, OUT_DIR/timing_window is created just
+before S2 starts. scripts/ci_local.sh, on the host, freezes rischbuild.slice (capped builds,
+scripts/build_run.sh) from then until the container ends: S2's and S3's steps all have time limits.
 
 Writes one log per step, and `steps.tsv` (n, name, status, exit code, seconds, lane, start and
 end in seconds since the first step) to OUT_DIR, in ci.yml's order. Rows are kept in memory and
@@ -92,8 +97,13 @@ import yaml
 LEAN_ACTION_OK = {"auto-config": False, "build": True, "test": False, "lint": False,
                   "use-github-cache": False}
 KERNEL_FILE = "Test/Kernel/ExitExamples.lean"
-KERNEL_NAME = ("Kernel examples (local only; every Test/Kernel/*.lean, one at a time, "
+KERNEL_NAME = ("Kernel examples (local only; every Test/Kernel/*.lean, two at a time, "
                "with run_tests.py's limits)")
+# T2 (lead, 2026-12-17): two kernel files at a time (--jobs 2 --timed-in-parallel: the TIMED kernel
+# files run in the parallel pool with their own TIMED limits and RSS_MB caps). One at a time, the
+# lane ran ~500 s alone on one core after L1 had ended (records 2026-12-14 to 2026-12-17); two at a
+# time it is ~580 s by the per-file times, under L1's ~870 s. Memory: peaks 14.7 GB at most per
+# file, against the container's 34 GB peak of its 90 GB.
 ROUTECHECK_NAME = "routecheck (compiled routed check, ADR 0017; local only)"
 ROUTECHECK_SECS = 1800
 ROUTECHECK_SCRIPT = "scripts/ci_local/routecheck.sh"
@@ -181,7 +191,7 @@ def plan(workflow):
         else:
             raise SystemExit(f"run_steps: step without uses/run: {s}")
     kernel = (f"test -f {KERNEL_FILE} || {{ echo 'error: {KERNEL_FILE} missing' >&2; exit 1; }}\n"
-              f"python3 scripts/run_tests.py --only Test/Kernel/*.lean --jobs 1 --progress "
+              f"python3 scripts/run_tests.py --only Test/Kernel/*.lean --jobs 2 --timed-in-parallel --progress "
               f"--log \"$CI_LOCAL_OUT/kernel_examples.tsv\"")
     lean = os.environ.get("CI_LOCAL_LEAN_DECISION")
     lean_why = os.environ.get("CI_LOCAL_LEAN_WHY", "")
@@ -331,6 +341,10 @@ class Runner:
         # S1: in order, a failure skips everything after it
         for n, name, script, lane in s1:
             self.run(n, name, script, lane, skip=self.failed)
+        # The timing window (lead, 2026-12-17): from here to the container's end, every step has a
+        # time limit; ci_local.sh freezes the capped-build slice when this file appears
+        if not self.failed:
+            (self.out / "timing_window").touch()
         # S2: concurrent lanes; L5 after L1; the build directory is watched while L5 runs
         routecheck_runs = any(isinstance(x[2], str) for x in s2["L5"])
         before = snapshot(BUILD_LIB) if routecheck_runs and not self.failed else None
