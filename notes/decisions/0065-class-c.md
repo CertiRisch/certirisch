@@ -8637,3 +8637,43 @@ analogous files total about 4,000 lines.
   residues, which S1, S2, S11 and S12 need. What stays is only what the strong genus-0 corollary needs beyond that: its
   other cases (S12's remaining branches).
 - **The build branch** is `adr65-c6c6`, from `adr65-c6c12`.
+
+### 28.20 C6c-6: S9, S10 and S11 proved; S12 is false as signed (2026-12-18, for the lead's decision)
+
+**Merged on `adr65-c6c6`:**
+- S1–S3 and the helper `res_isAlgebraic_C`;
+- S5–S8;
+- S9 `torsion_of_elementary_CQ` and S10 `torsion_of_elementary_CK`, in signed form, from the `_of` lemmas with S1/S2
+  and `res_isAlgebraic_C`;
+- S11 `ratTail_residueFree`. A block `(g/m)·du/u` has residue `(g/m)·ord_p(u)` (`DPlace.res_logDeriv`), and
+  `ord = e·m₁(Q)` by `prinOfC_sound`/`liftSuppC_spec`, which matches S1.
+
+All have statements text-identical to draft v2 and clean axioms. C6c-6 is at about 4,540 lines (estimate 3,170–6,330,
+stop rule 8,230).
+
+**A process slip, fixed.** Merging the parallel branches brought in two pairs of declarations with the same name
+(`embRK_xF` in `SemTorsK`/`SemRes4`, `embR_eq_phiC` in `SemLiouDesc`/`SemRes2`). `Risch.lean` could not be imported.
+My per-statement checks missed it, because none imported every module at once. The final builder renamed one copy of
+each (`embRK_xF_K`, `embR_eq_phiC_D`). A file importing all 39 C6c modules now compiles cleanly. **From now on, after
+every merge of parallel branches, I compile an import of all the stage's modules.**
+
+**S12 `rbTail_residueFree` is false as signed.**
+- Its hypotheses allow every residue factor to be linear. Then `psiOf` answers, `rbAtC0` is `.ok 1 1 [] []` for every
+  factor, and `logBlocksC0 = []`, so S12 claims every residue is 0.
+- **Counterexample:** `g = 1/x` on `y² = x`, whose residue at the place over `x = 0` is 2.
+- The builder proved this reduction (`~/scratch/adr65/c6c/b6D/S12Gap.lean`, `s12_gap`).
+- The run is unaffected: it reaches `rbBranchC0` only when `resRatC = false`.
+
+**The fix, for the lead.**
+- **(a) Recommended:** add `(hnl : ∃ Ri ∈ C6a.resFactorsC inp.C B mc (remC inp B mc), 2 ≤ Ri.natDegree)` to S12, as
+  class P does (`rbBranchP`'s soundness and `logBlocks_resP` take `hnl`). S13 derives it from the run's
+  `resRatC = false`: `resInfC` is `some` under `checkAccept`, and an irreducible factor of `resFin·resInf` divides one
+  of the two. S13's statement is unchanged.
+- **(b)** Add `(hrr : C4.resRatC … = false)` instead, which matches the run's branch condition literally.
+
+A permanent counterexample test (`1/x` on `y² = x`: all factors linear, the blocks empty, a nonzero residue) goes into
+C6c-6's test file.
+
+**Remaining after the fix:** S12, about 300–600 lines (class P's pattern, plus a class C version of `res_root_P'`: the
+residue lies in the ℚ-span of the roots of `resFactorsC`), and S13 `integrateMC0_sound`, about 600–1,000 lines. That
+gives a total of about 5,440–6,140, inside the estimate.
