@@ -54,10 +54,11 @@
       "short": "rational functions of sin, cos",
       "plain": "Fractions built from sin, cos, tan, cot, sec and csc of a rational multiple of x, such as 1/(2 + cos x).",
       "library": {
-        "status": "decides",
+        "status": "answers-some",
         "theorems": [
           "Risch.Trig.routeTrig3_sound"
-        ]
+        ],
+        "note": "every answer is proved (routeTrig3_sound); no theorem yet that every input of the class is answered"
       },
       "tool": {
         "status": "answers-some",
@@ -80,8 +81,8 @@
         ]
       },
       "tool": {
-        "status": "not-yet",
-        "until": "U5"
+        "status": "answers-some",
+        "note": "answered from typed input since U5, for generic values of the constants; a few answer shapes are not printed yet"
       },
       "conditions": [
         "for generic values of the constants",

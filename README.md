@@ -43,6 +43,10 @@ below states its class of inputs, and some answers hold only under stated hypoth
   hypothesis R2 (`integrateE_completeOn_N1_of_R2`; the signed theorem without R2 is open, [Known debt](#known-debt)).
 - Algebraic functions on superelliptic curves and smooth plane curves of genus ≥ 1 over `ℚ` (milestones 1–4,
   `completeOn_M1` … `completeOn_M4`), on the library's `AlgInput`; no typed expression reaches these runs yet.
+- Singular plane curves (class C, ADR 0065), **genus 0: complete and proved.** Every answer of the genus-0 run, an
+  antiderivative or a proof that none is elementary, holds in every realization (`integrateMC0_sound`), and the run
+  refuses only outside class C's genus-0 scope (`integrateMC0_refused`). Genus ≥ 1 is in progress (paused). Neither
+  is reachable from the tool yet: typed input needs the planned front end (C7).
 - Radical integrands routed to genus-0 parametrizations and to the curves' log certificates (`routeExpr6`,
   sound by `routeExpr6_sound`): an answer only where a checked certificate is found; otherwise the input is
   refused, which claims nothing.
@@ -61,16 +65,18 @@ certified answer for readability (trigonometric back-substitution, textbook form
 library proves that an antiderivative exists, and the printed formula is checked against the integrand at sample
 points. The tool states which of the two applies to each answer.
 
-**In progress.** Typed input for the algebraic milestones and singular plane curves (ADR 0065); the tool's stages
-(ADR 0070): routed radical answers and their displays are built and being gated; printing routed trigonometric
-answers, and the general-curve routes' producers, are not built.
+**In progress.** Singular plane curves of genus ≥ 1 (ADR 0065, paused); typed input for the algebraic milestones
+and for singular curves (ADR 0065's front end C7); the tool's stages (ADR 0070): routed radical answers and their
+displays are built and being gated; printing routed trigonometric answers, and the general-curve routes' producers,
+are not built.
 
 ## At a glance
 
 Covered (each with the exact class and theorem below):
 
 - **Algebraic functions** over `ℚ`: integrands on superelliptic curves `yⁿ = T(x)` (milestones 1–3)
-  and on smooth plane curves `F(x, y) = 0` (milestone 4), of genus at least 1.
+  and on smooth plane curves `F(x, y) = 0` (milestone 4), of genus at least 1; and singular plane curves of
+  genus 0 (class C).
 - **Exp/log towers** over the constants:
   - over `ℚ(x)` with constants `ℚ`, nested to any depth, given as towers or as expressions in `x`;
   - exp towers over parametric constants `ℚ(c₀, …, c_k)` (S2b).
@@ -91,11 +97,9 @@ under the algebraic independence of constants such as `log 2` and `e^{√2}`
 
 - Algebraic integrands on curves of genus 0, such as `√(x² + 1)`, except through the routed run above: no
   completeness theorem covers them, and an input the routes cannot certify is refused.
-- Singular plane curves. These are in progress (ADR 0065, class C). Stages C1–C4 are on `main`:
-  integral bases with an exact decision of absolute irreducibility (C1), places (C2), Hermite
-  reduction on the integral basis (C3), and residues with the residue-free path (C4). The decision
-  procedure's remaining stages and its completeness theorem (C5–C6) and the expression front end
-  (C7) are not built, so no singular-curve input is answered yet.
+- Singular plane curves of genus ≥ 1 (ADR 0065, class C, in progress and paused). Genus 0 is decided (see
+  [Status](#status-december-2026)), on the library's `AlgInput` only: no typed input reaches it before the front
+  end C7.
 - Mixed algebraic–transcendental towers, such as `√x` inside `exp` or `log`.
 - Trigonometric functions mixed with `exp`/`log` of `x`.
 - Radical constants beyond the proved part of N1: the signed completeness theorem for them is
@@ -478,8 +482,8 @@ stages, so it reaches less than the library decides:
 |---|---|---|---|
 | rational functions | decides | decides |  |
 | exp/log expressions | decides | decides | a few inputs are not answered, with the reason stated: constants such as log 2 or e^2, and roots inside exp or log |
-| rational functions of sin, cos | decides | answers many inputs, not yet as a decision |  |
-| exp/log with symbolic constants | decides, under the conditions below | not yet from typed input | for generic values of the constants; some answers assume constants such as log 2 and e algebraically independent (the Schanuel boundary) |
+| rational functions of sin, cos | answers many inputs, not yet as a decision | answers many inputs, not yet as a decision |  |
+| exp/log with symbolic constants | decides, under the conditions below | answers many inputs, not yet as a decision | for generic values of the constants; some answers assume constants such as log 2 and e algebraically independent (the Schanuel boundary) |
 | roots on superelliptic and smooth plane curves | decides | not yet from typed input | principal branches of roots (the usual real value of each root) |
 | singular curves | not yet | not yet from typed input |  |
 | roots inside exp/log | not yet | not yet from typed input |  |
