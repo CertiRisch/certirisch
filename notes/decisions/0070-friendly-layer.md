@@ -2774,3 +2774,29 @@ and special answers, D6's readings and D7's checks in their first form.**
 - First outputs: `x^n` → `x/(n + 1)·x^n` (to be written `x^(n+1)/(n+1)`), excluded `n = -1`, "At n = -1: log|x|";
   `exp(a*x)` → `exp(a·x)/a`, "At a = 0: x"; `exp(a*x)*exp(b*x)` → `exp((a + b)·x)/(a + b)`, excluded `a + b = 0`;
   `x^n*exp(x)` → not elementary, with n = 0…5 listed.
+
+**Piece 2 (2026-12-18): D4 root sums, display, D5's undefined values, tests, benchmark samples.**
+- **D4, step 1:** a root sum whose `R` splits over `FQ k` (`rootsFQ`, each root verified) is the logs `α·log|S(α)|`:
+  `1/(a*x+b)` → `log|x + b/a|/a` ("At a = 0: x/b"), `1/(x^2-a^2)`, `1/(x*(x+a))`.
+- **D4, step 2 (decision 3, restricted):** a quadratic factor with roots `p ± iβ`, `β ∈ FQ k`, and `S(p + iβ) = P + iQ`
+  with `Q` constant in x (its tower derivative is 0): `p·log(P² + Q²) + 2β·arctan(P/Q)`. `1/(x^2+a^2)` →
+  `arctan(x/a)/a` ("At a = 0: −1/x"); `1/(x^2+2ax+a^2+1)` → `arctan(x + a)` (arctan's oddness moves a leading minus to
+  the coefficient). Otherwise no arctangent form is printed (the lead's control).
+- **D4, step 3 (decision 2):** the others are written `Σ_{R(α) = 0} α·log(S(α))`, with the sign note for a quadratic
+  ("The explicit form depends on the sign of a: logarithms when a < 0, an arctangent when a > 0. This version writes
+  it as a sum over the roots."; `a·b` when the discriminant is `q·(ab)^{±1}`) and a general note from degree 3. D7 for
+  these: the explicit part's central difference plus `Σ α·Log(S(α, x+h)/S(α, x−h))/(2h)` over `R`'s numerical roots
+  (Durand–Kerner) at the sample, against the integrand; no branch choice is involved. It passes at both samples,
+  including the negative one, where the roots are real for `1/(x^2+a)`.
+- **Display:** `x·x^m` is merged to `x^(m+1)` (the marker table keeps each value, so `m + 1` is exact): `x^n` →
+  `x^(n + 1)/(n + 1)` (the pin). A coefficient `1/D` prints as a division.
+- **D5:** a one-monomial denominator in several parameters (`4ab`) gives each parameter `= 0`, re-run; integer content is
+  divided out; the integrand's own undefined values (constant factors of an inverse's or a log's argument) are
+  reported ("At a = 0 the integrand is undefined."), not re-run (the lead's control: `1/(a*x)`, `log(a*x)`).
+- **Tests:** `Test/Adr70U5.lean`, §8.2's pins and controls (all pass).
+- **Benchmark:** T-p08 and T-p14 gain the negative sample (`params2`), where the textbook's form and the tool's are
+  checked too.
+- **Deferred, recorded:** D6's plain-word hypotheses for the shapes with new constants (`ranGen`, `ranRel`, the witness
+  forms) — they say "has an elementary antiderivative … this version cannot print it yet" (every probe input was
+  `viaP`); the textbook shape `(1/a)·log|a·x + b|` for `log|x + b/a|/a` (they differ by a constant; both pass the
+  check).
