@@ -935,6 +935,8 @@ import Risch.GC.C6c.PrinKer
 import Risch.GC.C6c.PrinGen
 import Risch.GC.C6c.PrinInv
 import Risch.GC.C6c.PrinRead
+import Risch.GC.C6c.CompOne
+import Risch.GC.C6c.CompPrin
 import Risch.GC.R2Prod
 import Risch.GC.R2Decide
 import Risch.GC.R2Refuse
