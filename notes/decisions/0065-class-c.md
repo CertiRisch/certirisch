@@ -5814,7 +5814,7 @@ flipping either guard makes the file fail (2 errors). Lines (`n = 1`) are not cl
   partial fractions over `K̄(t)`, and a Galois trace back down. **1,500–3,000 lines** (rough). This is half of route P.
 - **(iii) Recommended for now.**
   - **The corollary.** State `integral_of_genus0` (at C6) for genus-0 inputs **with a nonzero residue, or with C4b's
-    system consistent**, and record CG-5 as an open obligation with a known-debt row.
+    system consistent**, and record CG-5 as an open obligation with a known-debt row. **[Correction, 2026-12-17, §28.8–§28.9: a nonzero residue alone does not avoid CG-5. Once the logs are subtracted, the second-kind remainder goes through C4b again, and at genus 0 that system is solvable only by CG-5. So the corollary takes CG-5 for the curve as a hypothesis (`CG5C`) until C6-9 discharges it.]**
   - **The run.** It is unchanged and sound (C6-6). On residue-free genus-0 inputs it answers `integral` whenever the
     system is solvable, and CG-5 says it always is, though unproved.
   - **The README** says exactly this.
@@ -5989,6 +5989,9 @@ rule: +30% per sub-stage, as for every stage.
   2,000–4,000 lines (rough). It also gives §10.7 (a)'s basis statement, and a step toward Riemann–Roch.
   - Nothing else in C6 consumes it. C6's soundness and its completeness for `g ≥ 1` do not need it (C4b-S3 is an iff).
   - If C6-9 is built before C6's headline is pinned, the corollary drops D-CG-3 (iii)'s narrowing.
+  - **[Correction, 2026-12-17, §28.8–§28.9:]** the narrowed form itself also needs CG-5 (its nonzero-residue case
+    reaches C4b's system on the remainder). C6c-1+2 states it with the hypothesis `CG5C`, which C6-9 discharges before
+    C6c-7's pin.
 
 ### 21.5 C6 as a whole: order and sizes (§15.9's list, redone)
 
@@ -8027,3 +8030,345 @@ own worktrees; I assembled them. Only single-file compiles were used until the f
 - **`readFin_eq_res with dX/dt off by t`** is caught by deterministic heartbeat timeouts on its comparison lines. With
   100× the heartbeats it ends in two clean type mismatches (`~/scratch/adr65/c6a/hb/RESULT.md`): **caught; the
   comparison is merely slow** (accepted, §28.6–§28.7).
+## 28. C6c: the run `integrateMC` and `completeOn_MC` (design v1, 2026-12-17, for the lead's sign-off)
+
+**Scope** (§21.5's C6c row, with the requirements assigned to C6c since):
+- the run, assembling C3, C4, C4b, CG and the log part, with C6a and C6-7 over `Kᵢ`/`K′`;
+- the headline `completeOn_MC : CompleteOn2 SC integrateMC`, and the genus-0 corollary `integral_of_genus0`;
+- the semantic links C6-3, C6-4 and C6-6;
+- R-C6c-1 (tube and separator witnesses at almost all primes, over ℚ and over `K`);
+- R-C6c-2 (the residue divisor has degree 0);
+- §27.8's wiring note;
+- C6-9's place.
+
+The surveys are in `~/scratch/adr65/c6c/survey_run.md`. This is a design only: there are no Lean drafts yet (D-C6c-1).
+
+### 28.1 What the run must do, and what is missing
+
+`AlgResult2` has three answers: `integral`, `notElementary` and `refused why`. **There is no `unknown`.**
+`CompleteOn2.total` requires that the run never refuses an input in scope. So **every search the run makes on an `SC`
+input must be total**: the prime and witness search, the base-point search, and the order search. Class P maps "no
+order found" to `.refused .outOfScope`, which is sound only because its order search is proved total (`ordFuelP`).
+Class C must do the same. This is the main cost driver below.
+
+| run step | exists | missing |
+|---|---|---|
+| scope, certificates | `absIrrDecide`, `absIrrDecide_complete` | `SC` (ADR text only) |
+| integrand on the basis `B` | class P's `gP` (power basis) | a converter for class C's `B` |
+| Hermite | `hermC`, `checkHerm_hermC` | none |
+| residue routing | `resZeroC`, `resRatC`, `resFactorsC` | none |
+| residue-free path (C4b) | `sysC`, `sysC_iff` (C4b-S3), `sysC_sound` | a computable antiderivative (`algPartC` is noncomputable; build it as P5's `antiP`) |
+| genus 0 (D-CG-2) | CG-1 `principal_of_mem_LSub`, CG-2 `principal_of_genus0` | a computable vector of `L(E)` (`LSub` is noncomputable) |
+| divisors over `Kᵢ` | `resDivCK`, `resDivCK_spec` (C6a) | the degree-0 proof (R-C6c-2) |
+| prime and witnesses | `primeSearchCK` (`Nat.find` on good reduction), `checkTubeK`, `checkSepK` | existence of the full witness set at almost all primes (R-C6c-1), and a search over it |
+| base point over `K′` | `exists_basePointK`, `exists_nonWeierCK`, `flattenNF`, `taylorCKc` (existential or checks) | a computable producer: an `x_A` with `R(x_A) ≠ 0`, a factor of the fibre, `flattenNF`, then `a` and `y_A` |
+| the order over `𝔽_q` | `torsion_iff_red_C_K`, `torsion_iff_red_C_ext` (they take `hred`) | a computable order search on the reduced curve, L9 `principal_baseChange` (§19.15), and termination (`Pic⁰(𝔽_q)` finite) |
+| `N·D` principal over `Kᵢ` | `PrincipalRel` | a computable witness `φ` (the same `L(E)` machinery as genus 0) |
+| the log part as an answer | `AlgAntider2.blocks`: root sums over ℚ-factors with `AElt` coefficients, which fit `Kᵢ = ℚ(ρᵢ)` as for class P | class C's `logBlocks`, the remainder and the residue-free tail |
+| soundness of `notElementary` | GCInt's generic `DPlace`, `residueFree_of_family`, `res_fin_read`/`res_inf_read` | C6-3 (`deg` of a realization), C6-4 (every `DPlace` is a C2 place), C6-6 (Liouville with zero residues: `hcomplete` for class C) |
+
+### 28.2 The requirements, settled
+
+- **R-C6c-1, extended.** `ckPrime_K` consumes more than `ε` (`checkTubeK`) and `θ, η` (`checkSepK`): also `CheckI` on
+  `θ`, the `p`-integrality of `x_A` and `a`, and the left inverse `leftInvPK` (L8-P). So the statement becomes:
+  **at all but finitely many service primes, the whole `ckPrime_K` witness set exists at a base point with
+  `R(x_A) ≠ 0`.**
+  - The route is §25.4's: off `p ∣ D(x_A)`, the reduced fibre algebra is étale, so `A`'s idempotent and a separator
+    exist; L8-P is C6-7de's `exists_leftInv_cofinite`.
+  - The prime search becomes `Nat.find` on this existence (as D-C67a-2 amended), over ℚ and over `K′`.
+  - **Size 600–1,300** (400–900 in §25.7, plus `CheckI` and the left inverse).
+- **R-C6c-2, the route.** There is no curve-generic residue theorem in the library. The route:
+  - trace each residue reading down to `Kᵢ(x)`, using C4's value lemma `e·A(P)/V′(α)` (`GC/C4/Value.lean`);
+  - apply the residue theorem on `ℙ¹` (`residue_sum_abstract`, `Risch/JacK/ResidueAll.lean`, by partial fractions);
+  - conclude `degWK (resDivCK … i)ₖ = 0` for every `k`.
+
+  Then the run's degree gate is proved never to fire, so it is no exit. **Size 600–1,200.**
+- **§27.8's wiring note.** The run calls `resSuppC` with the accepted `B, mc`, and passes `resSuppC`'s own `Bi, mci`
+  (from `R2.finite`) to `suppFacts_bcSupp`. `resDivCK_spec` already does this (C6a-4).
+- **C6-3, C6-4, C6-6.**
+  - **C6-3** is `deg` of a realization, by §15.9's scoped route (`absIrrDecide_complete`, `checkAccept_map`,
+    `irreducible_of_checkAccept`, Gauss): 150–400.
+  - **C6-4** shows that every `DPlace` corresponds to one of C2's places, with `res` equal to the reading. It uses
+    GCInt's generic `res_fin_read`/`res_inf_read`; class P's `GReal.complete` needs smoothness, so C6-4 goes through C2's
+    fibre completeness instead: 600–1,200.
+  - **C6-6** gives `hcomplete` for class C from C6-4, then GCInt's generic `residueFree_of_family`: 300–700.
+
+### 28.3 Sub-stages
+
+| stage | content | lines |
+|---|---|---|
+| C6c-1 | `SC`; the converter to `B`; the computable C4b antiderivative; residue routing; refusal outside `SC` (fall through to `integrateM4`/`integrateM3`) | 400–900 |
+| C6c-2 | **computable Riemann–Roch spaces**: a vector of `L(E)` by linear algebra in `B`'s coordinates with order conditions at the support's places, generic over `K` (so over `Kᵢ`, `K′` and `𝔽_q`), as a checked witness (rule 9c), with completeness (`L(E) ≠ 0` ⇒ found); the genus-0 path D-CG-2 | 900–1,900 |
+| C6c-3 | the order over `𝔽_q`: reduce `D`, `N` by `L(N·D̄)` tests, L9 `principal_baseChange`; **termination** from `Pic⁰(𝔽_q)` finite (via Riemann's inequality, which CG uses: each degree-0 class contains `D′ − g·P₀` with `D′` effective of degree `g`, finitely many over `𝔽_q`) | 1,500–3,000 |
+| C6c-4 | R-C6c-1 (extended) and the prime and witness search; the base-point producer (`x_A` by `Nat.find` off `Rp`'s roots, the fibre factored by `factorNF`, `flattenNF`, `a` and `y_A` checked by `checkPtAK`/`checkYA`) | 900–1,900 |
+| C6c-5 | the log part over `Kᵢ`: the degree gate with R-C6c-2's proof; torsion through `torsion_iff_red_C_ext` (`hred′` from C6c-3); `φ` for `N·D` (C6c-2); log blocks into `AlgAntider2`, the remainder, the residue-free tail | 1,600–3,200 |
+| C6c-6 | the semantic links C6-3, C6-4, C6-6 | 1,050–2,300 |
+| C6c-7 | `integrateMC`, `completeOn_MC` (sound, total, refusals), `integral_of_genus0` | 500–1,200 |
+| **total** | | **6,850–14,400** |
+
+**Against §21.5's 4,000–8,000.** The increase comes from three things:
+- requirements assigned since: R-C6c-1, R-C6c-2 and the base-point producer, together 2,100–4,400;
+- the `L(E)` machinery, which is noncomputable today;
+- **the order search over `𝔽_q`.** §21.5 assumed it, but class P's `ordRedP` is shaped for class P, and class C has
+  neither a search nor its termination.
+
+C6-9 (debt 51, 2,000–4,000) is separate.
+
+### 28.4 Decisions for sign-off
+
+- **D-C6c-1. Split C6c into C6c-1 to C6c-7**, each with its own Lean draft and probes for sign-off and a +30% stop
+  rule, merged at milestones:
+  - C6c-1+2, which gives **a complete genus-0 run**, end to end;
+  - C6c-3+4+5, which gives `g ≥ 1`;
+  - C6c-6+7.
+- **D-C6c-2. Every search is total, and the run has no `unknown`.** Each search is `Nat.find` on a proved existence
+  (as D-C67a-2 amended): primes and witnesses (R-C6c-1), `x_A` (`Rp ≠ 0`), and the order `N` (`Pic⁰(𝔽_q)` finite).
+  - The alternative, a computable Hasse–Weil fuel bound, is rejected: it needs Weil's theorem.
+- **D-C6c-3. `L(E)` vectors are checked witnesses** (rule 9c). The run finds `φ` by linear algebra, and a checker
+  verifies the order conditions on `E`'s support, which C6a's `bcSupp` lists. The same machinery serves the genus-0
+  path, `N·D` principal over `Kᵢ`, and the order tests over `𝔽_q`.
+- **D-C6c-4. R-C6c-1 is restated** as above (the whole `ckPrime_K` witness set), and **R-C6c-2's route** is the trace
+  to `Kᵢ(x)` with the residue theorem on `ℙ¹`.
+- **D-C6c-5. Order of work, and C6-9.**
+  - C6c-1+2 first (genus 0 end to end), then C6c-6 (the semantic links, needed by `notElementary`'s soundness at every
+    genus), then C6c-3, C6c-4 and C6c-5.
+  - **C6-9 before C6c-7** (the headline pin), per D-C6-4 (agreed in principle at §21.7, re-confirmed in §22). So the
+    genus-0 corollary is pinned without D-CG-3 (iii)'s narrowing. **For re-confirmation now, with the new total:**
+    C6-9's 2,000–4,000 comes on top of 6,850–14,400.
+  - The alternative is to pin C6c-7 with the narrowed corollary, and build C6-9 after it.
+
+### 28.5 Checklist notes (for the drafts)
+
+- **Rule 9c.** The run's searches produce witnesses (`φ`, `N`, `ε θ η L`, `x_A`, `a`, `y_A`, `Flat`), each checked.
+  Problem data (`C`, `B`, `mc`, `R`, `Rᵢ`, `D`) is computed from `f`.
+- **End-to-end path tests** (checklist item 5), at each milestone:
+  - **genus 0**: `y² = x`, `dx/(x²+1)` (C6a-4's probe 1). Expected: `integral`, two logs over `ℚ(i)`.
+  - **genus 1, torsion**: an elliptic curve with a torsion residue divisor. Expected: `integral`.
+  - **genus 1, non-torsion**: expected `notElementary`, with `N` found over `𝔽_q` and descent over `K′`.
+  - **singular**: the conjugate-tangent node of C6a-3/4.
+  - **no rational base point**: the Fermat quartic (§19.30.3), through `K′`.
+- **Degenerate probes:** `R = 0`; a linear residue factor only (C4's `resDivC` path); `deg E < 0` (`L(E) = 0`); a
+  prime that divides `D(x_A)` (the witness search must skip it).
+
+### 28.6 Sign-off (the lead, 2026-12-17)
+
+> Signed off: ADR 0065 §28 (c907ea6e), D-C6c-1 to D-C6c-5, including the restated R-C6c-1 (whole witness set at
+> almost all primes) and R-C6c-2's trace route. C6-9 before C6c-7's headline pin: re-confirmed, given the new total.
+> Each sub-stage gets its own draft, probes and +30% stop rule. Start drafting C6c-1+2 (the genus-0 run end to end).
+
+### 28.7 Scope adjustment: the log-part assembly moves to C6c-2 (the lead, 2026-12-17)
+
+A complete genus-0 run needs, besides the principal certificate, the log-part assembly: the log blocks into
+`AlgAntider2`, the remainder and the residue-free tail. §28.3 had placed it in C6c-5.
+
+> Confirmed: move the log-part assembly (log blocks into AlgAntider2, the remainder, the residue-free tail) from C6c-5
+> into C6c-2, so the genus-0 run is complete end to end; C6c-5 keeps only the torsion decision. Re-estimate C6c-2's
+> size and its +30% stop rule accordingly in the draft. The heartbeat result is accepted: caught by type mismatch,
+> comparison slow; note it in the package.
+
+**Re-estimate.** The total is unchanged, 6,850–14,400.
+
+| stage | §28.3 | now | stop rule (+30%) |
+|---|---|---|---|
+| C6c-2 | 900–1,900 | **1,900–3,900** | **5,070** |
+| C6c-5 | 1,600–3,200 | **600–1,200** | 1,560 |
+
+### 28.8 C6c-1+2: statement draft v1, and three decisions (2026-12-17, for the lead's sign-off)
+
+**Files.** `~/scratch/adr65/c6c/d12/frozen-v1/`:
+- `Draft.lean`, sha256 `38506f784e7c…`, 498 lines;
+- `Probes.lean`, sha256 `15fe5ee132ae…`, with 27 `#guard`s, all passing;
+- `ProbesNeg.lean`: two flipped guards give 2 errors;
+- `NOTES.md`: the statement list, the rule 9c table and the departures.
+
+Both elaborate against `adr65-c6a34`. The only `sorry`s are the theorem statements; `prinOfC_check` and `prinOfC_sound`
+are already proved. A sub-agent drafted it, and I reviewed it and recompiled the probes.
+
+**Statements** (namespace `Risch.GC.C6c`). `prinOfC` and the lift are generic over `K` (no `CharZero` on the
+definitions), so they serve `𝔽_q` later.
+- **S1 `gC_val`:** the integrand on `B` (`yCoordsC` by Cramer, then C2's `toB`) has the right value in `FF C`.
+- **S2 `residueFreeC_deriv` and S3 `residueFreeC_complete`:** the computable C4b branch (as P5's `antiP`). Its answer
+  differentiates to the integrand, and it answers `integral` exactly when C4b-S3 holds.
+- **S4 `prinOfC_check`, S5 `prinOfC_sound`, S6 `prinOfC_complete`:** class C's principal certificate on `B`, with
+  conditions at infinity through the acceptance relation. S6 holds under the precision condition `precC`.
+- **S7 `liftSuppC_spec` and S8 `precC_liftSuppC`:** a new generic Newton lift of the place witnesses. It keeps
+  `SuppFacts` and the named places and adds precision; the run meets `precC` with it. C2's `fibreC2` has no precision
+  parameter.
+- **S9 `degWK_resDiv_eq_zero`:** R-C6c-2.
+- **S10 `integrateMC0_holds`:** an `integral` answer satisfies `Holds R` in every realization.
+- **S11 `integrateMC0_refused`:** the partial run refuses only with `outOfScope`, only off `SC ∧ genus = 0`. It is
+  temporary until C6c-7.
+- **S12 `integral_of_genus0_MC0`:** `SC`, genus 0 and **`CG5C`** give an `integral` answer.
+
+**Probes** (27 guards):
+- **`y² = x`, `dx/(x² + 1)`:** `integral`, with one block over `z² + 1/4`, giving `(i/2)·log((x+i)/(x−i))`.
+- **Residue-free `y/(2x)`:** `v = y`, through C4b.
+- **The singular node, `y/x²·dx`:** genus 0; `v = 2y/x` plus a block over `z² + 1`, checked numerically to `1e-9`.
+- **A conic with no rational point, `y² = −x² − 1`:** `integral`.
+- **Genus 1:** refused, `outOfScope`, temporarily.
+- **Degenerate inputs:**
+  - `R = 0` gives `v = 0`;
+  - `den = 1` gives `∫1 = x` and `∫y = (2/3)xy`;
+  - a linear residue only gives `2·log y`;
+  - `den = 0` and an invalid curve are refused.
+- **`prinOfC` on a genus-1 divisor `P − P′` of order 3:** `none`, `none`, then `some` at `3(P − P′)`.
+- **Precision:** `prinOfC` fails before the lift and succeeds after it.
+- **Degree ±1 divisors:** `none`.
+- **Forgeries:** a wrong `a`, a wrong divisor, a zero `u` and a wrong `δ` are all rejected by the checker.
+
+**Finding 1: D-CG-3 (iii)'s narrowed corollary cannot be proved as worded.**
+- Its "nonzero residue" disjunct still needs CG-5. Once the logs are subtracted, the remainder (of the second kind)
+  goes through C4b again, and at genus 0 that system is solvable only by CG-5 (debt 51).
+- So S12 takes CG-5 for the curve as a hypothesis (`CG5C`). C6-9 discharges it, and C6-9 comes before C6c-7's pin
+  (§28.6), so the final corollary is unnarrowed.
+- The texts of D-CG-3 (iii) (§20.5) and §21.4 overstate what residues alone give. They will be corrected when this is
+  signed off.
+
+**Decisions for sign-off.**
+- **D-C6c12-1.** S12 is stated with the `CG5C` hypothesis in C6c-1+2. C6-9 removes it before the headline. D-CG-3
+  (iii)'s text is corrected as above.
+- **D-C6c12-2. R-C6c-2 moves into C6c-1+2** (S9, 600–1,200 lines, by the trace route of D-C6c-4). Genus-0 completeness
+  needs degree 0, and §28 had it in C6c-5.
+- **D-C6c12-3. C6-3 moves into C6c-1+2** (`deg` of a realization, 150–400 lines). S10's semantic `Holds` needs it, and
+  §28 had it in C6c-6. The alternative is to prove S10 after C6c-6, and only the `FF`-level S1, S2 and S5 now.
+- **D-C6c12-4. The partial run refuses invalid inputs with their specific reasons** (`invalidCurve`,
+  `zeroDenominator`), as the final run must for `refused_of_invalid`; `outOfScope` stays only for not accepted or
+  genus `> 0`. This is a small change to S11, recommended. `precC` may be tightened when S6 is proved; that is not a
+  statement change.
+
+**Re-estimate of C6c-1+2.** C6c-1 is 400–900, C6c-2 (with the assembly, §28.7) 1,900–3,900, the lift 200–400, R-C6c-2
+600–1,200 and C6-3 150–400. That gives **3,250–6,800**, with a **stop rule of 8,840** (+30%). C6c-5 and C6c-6 shrink
+by the moved items, so C6c's total is unchanged apart from the new lift.
+
+### 28.9 C6c-1+2 draft signed off (the lead, 2026-12-17)
+
+> Signed off: C6c-1+2 draft (Draft.lean 38506f78…, Probes.lean 15fe5ee1…), D-C6c12-1 to D-C6c12-4: the genus-0
+> corollary with the CG5C hypothesis until C6-9 (correct D-CG-3 (iii)'s and §21.4's text, recording this finding),
+> R-C6c-2 and C6-3 moved into C6c-1+2, invalid inputs refused with specific reasons. Re-estimate 3,250–6,800 lines,
+> stop rule 8,840, accepted. Build it. A complete genus-0 run end to end is a great milestone.
+
+**Recorded.**
+- The finding is noted inline at D-CG-3 (iii) (§20.5) and at §21.4, as corrections; the signed texts are kept.
+- **D-C6c12-4's texts.** These are in draft v2, `~/scratch/adr65/c6c/d12/frozen-v2/Draft.lean`, sha256
+  `450d21d4cd3e…`. It differs from v1 only in these two places:
+  - `integrateMC0` checks `inp.C.Valid = false` (giving `.invalidCurve`) and `inp.den = 0` (giving
+    `.zeroDenominator`) before the scope test;
+  - S11 is `integrateMC0_refused : integrateMC0 inp = .refused why → why.Meaning (fun inp => SC inp ∧ genusMC inp = 0)
+    inp`, in A-D3's `AlgRefuse.Meaning` form.
+- **Build branch** `adr65-c6c12` (from `adr65-c6a34`). The definitions are committed (`e7a9ae12`).
+
+### 28.10 S9 (R-C6c-2): one statement is false, and the residue theorem for curves is missing (2026-12-17, for the lead's decision)
+
+The S9 builder stopped under its blocker clause. Nothing was committed. Its probes are in `~/scratch/adr65/c6c/bC/`,
+and I re-ran `ProbeS9.lean` myself: plain `#eval`, no `sorry`, no `#eval!`.
+
+**1. S9's ℚ conjunct is false as stated.**
+- The conjunct reads `resDivC … (hermC …).r = some (m, s, Δ) → degWK s Δ = 0`, with no rational-residue hypothesis.
+- `resDivC` keeps `.coeff 0` of each reading, which is the residue only when the residue is rational.
+- **Counterexample:** `y² = x`, `g = 1/(x² + x − 1)`.
+  - The curve is accepted, and `g.d ≠ 0`.
+  - The degree-4 place over `x² + x − 1` reads `1/5 + (2/5)θ²`.
+  - `resDivC = some (5, …)` has `degWK = 4`, and `resRatC = false`.
+  - A rational-residue control gives `degWK = 0`.
+- The run is unaffected: `integrateMC0` takes the ℚ branch only when `resRatC` holds.
+- **Fix:** add `C4.resRatC C B mc (C3.hermC C B g).r = true →` to the conjunct.
+
+**2. The residue theorem for general curves is missing.** The `Kᵢ` conjunct (`resDivCK`) looks true: the same example
+has degree 0 in every coordinate (evidence only; that probe uses a `sorry`'d `Fact`).
+- **What its proof needs**, at every point `β` of `ℙ¹`: `Σ_{w|β} Tr_{κ(w)/ℚ} res_w(r·dx) = res_β(Tr(r)·dx)`.
+- The library has this only for Kummer curves (M1/M2/M3), where the sums vanish fibre by fibre; that fails on general
+  curves.
+  - **Finite fibres** need `Σ_P e_P·Tr A(P) = tr M_A(α)`, from `O/(x − α) ≅ ∏ O/P^{e_P}`. Mathlib's
+    `Algebra.trace_quotient_eq_of_isDedekindDomain` covers part of this.
+  - **Infinity** has poles of any order, so C4's value lemma does not apply there. It needs full trace/residue
+    compatibility.
+- The builder estimates **2,500–5,000 lines**. §28's R-C6c-2 estimate was 600–1,200.
+
+**Soundness does not need it.** The degree gate is sound without the residue theorem. If `∫r` is elementary, `N·D` is
+principal (torsion), and a principal divisor has degree 0 (`deg_divOf`). So `degWK ≠ 0` correctly gives
+`notElementary`. **Completeness needs it:** genus-0 completeness (S12), and `total` at every genus, must exclude a
+nonzero degree.
+
+**Decisions for the lead.**
+- **D-C6c12-5.** Add `resRatC = true` to S9's ℚ conjunct (a statement fix).
+- **D-C6c12-6, the residue theorem for curves.**
+  - **(i) Recommended:** a stage of its own, **C6-RT**: `Σ res = 0` for `r·dx` on an accepted curve, by the trace to
+    `ℙ¹` and `residue_sum_abstract`, 2,500–5,000 lines. It is built before C6c-7's headline pin, as C6-9 is. Until
+    then, S9's `Kᵢ` conjunct and S12 carry an explicit hypothesis, `ResThmC C` (as `CG5C`), which C6-RT discharges.
+    This keeps the lead's §26.6 condition (completeness does not rest on an unproved check) at the headline.
+  - **(ii)** Known debt: the gate stays an unproved check (class P's `degGateP`), and the headline's completeness keeps
+    a hypothesis. This contradicts §26.6's condition.
+- **Re-estimate under (i).** C6c-1+2 loses S9's 600–1,200, which moves to C6-RT. C6-RT adds 2,500–5,000 on top of C6c
+  and C6-9.
+
+### 28.11 D-C6c12-5 and D-C6c12-6 decided (the lead, 2026-12-17); draft v3
+
+> D-C6c12-5 approved: add resRatC = true to S9's ℚ conjunct, with the y² = x, 1/(x² + x − 1) case as a permanent
+> counterexample test for the unamended statement.
+> D-C6c12-6: option (i). A separate stage C6-RT (the residue theorem for accepted curves, via the trace to ℙ¹),
+> 2,500–5,000 lines, designed and signed off like the others, built before C6c-7's headline pin alongside C6-9. Until
+> then S9's Kᵢ conjunct and the genus-0 corollary take an explicit ResThmC hypothesis, like CG5C. Record both in §28 and
+> continue the C6c-1+2 build.
+
+**Draft v3** (`~/scratch/adr65/c6c/d12/frozen-v3/`):
+- `Draft.lean`, sha256 `8d72fe19d1a0…`;
+- `Probes.lean`, sha256 `00c9619dafc3…`, with 32 `#guard`s, all passing;
+- `ProbesNeg.lean`: 2 flips give 2 errors.
+
+The changes from v2:
+- **`ResThmC C`** (a new definition, for confirmation). It is the residue theorem in C4's readings: for every accepted
+  certificate and integrand, over the run's residue support `resSuppC`, the traces `Tr_{κ(w)/ℚ}` of the residue readings
+  (M2's `trK`), at the finite places and at the places over `∞`, sum to 0.
+  - This is the ℚ-level identity S9 reduces to (by M2's trace regrouping), and the statement C6-RT proves.
+  - It is a real hypothesis, not S9's conclusion restated. Probe v3-2 shows its sum is 0 on three inputs, with the
+    finite part nonzero on its own (checked on `1/x`).
+- **S9:** the ℚ conjunct takes `resRatC = true`, and both conjuncts take `(hRT : ResThmC C Fact.out)`.
+- **S12:** takes `(hRT : ResThmC inp.C hS.1.2.1)` beside `CG5C`.
+- **The probes:**
+  - v3-1 is the **permanent counterexample** to the unamended ℚ conjunct: `ratDeg Cyx (1/(x² + x − 1)) = some (false,
+    4)`, with the rational control at degree 0;
+  - v3-2 checks `ResThmC`'s sums;
+  - two v1 guards now expect D-C6c12-4's specific refusal reasons.
+
+**Build status.**
+- `ResThmC` is added to the branch's definitions (`eec4524e`).
+- Builder A is merged: S1 `gC_val`, S2, S3 and S11, 457 lines, statements text-identical, axioms clean. S11 holds as
+  signed: on an `SC` genus-0 input, no branch refuses with `outOfScope`.
+- Builder B (S6–S8) is still running.
+- S9 restarts on v3. S10, S12 and C6-3 follow.
+- **C6-RT** gets its own design after C6c-1+2.
+
+### 28.12 C6-9 and C6-RT optional; `completeOn_MC` pinned alone (the lead, 2026-12-17)
+
+**The check (§28.10's shortcut).** `CompleteOn2` requires `sound` (the answer `Holds` in every realization), `total`
+(no refusal on `SC`) and the two refusal fields. It does not require any answer to be `integral`.
+- **The run already answers `notElementary` on a failed gate:** `ratBranchC0` (`degWK ≠ 0`) and `rbFactorC0`'s
+  `notPrin`, mapped by `rbBranchC0`.
+- **Soundness there:** an elementary integral makes some multiple `N·D` principal (C6c-6's structure argument), and a
+  principal divisor has degree 0 (`deg_divOf`). No residue theorem is needed.
+- **C4b's inconsistent system:** it answers `notElementary`, through C4b-S3 (an iff) and C6-6. No CG-5 is needed.
+
+So `completeOn_MC` needs neither C6-RT nor C6-9. Only the strong genus-0 corollary ("always `integral` at genus 0")
+does.
+
+> Approved: C6-9 and C6-RT both optional, off the headline's critical path; known debt 51 updated (C6-9 optional, only
+> the strong genus-0 corollary depends on it); C6-RT recorded as known debt 2026-12-17-curve-residue-thm. One change:
+> don't pin the hypothesised genus-0 corollary at C6c-7. Keep it as an unpinned lemma with CG5C and ResThmC, and pin
+> it only when both are discharged. C6c-7 pins completeOn_MC alone, unconditional. Record in §28 and continue C6c-1+2.
+
+**Consequences.**
+- **The degree gate's stated justification** is soundness (`deg_divOf` with C6c-6), replacing R-C6c-2 on the
+  headline's path. S9 stays, with its `ResThmC` hypothesis, as a lemma for the corollary only.
+- **S12 `integral_of_genus0_MC0` is built in C6c-1+2 as an unpinned lemma** (with `CG5C` and `ResThmC`). It is pinned
+  only when C6-9 and C6-RT have discharged both.
+- **C6c-7 pins `completeOn_MC` alone,** unconditional.
+- **C6c's critical path** loses C6-9's 2,000–4,000 and C6-RT's 2,500–5,000.
+- **Known debt:** entry 51 is updated, and `2026-12-17-curve-residue-thm` is added.
+
+**C6c-7's closing item** (the lead, 2026-12-17): "After completeOn_MC is pinned, review known debts 51 and
+2026-12-17-curve-residue-thm with Carl: whether to build C6-9 and C6-RT now to make the genus-0 corollary
+unconditional."
+
+**C6c-7, closing item** (added 2026-12-17). After `completeOn_MC` is pinned, review known debts 51 and
+2026-12-17-curve-residue-thm with the project lead: whether to build C6-9 and C6-RT now to make the genus-0 corollary
+unconditional.

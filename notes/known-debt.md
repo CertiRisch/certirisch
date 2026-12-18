@@ -1260,6 +1260,13 @@ entry.
   `deg div(dx) = 2g − 2`, toward Riemann–Roch), the lead's preferred route (§20.4 (i)); the parametrization route
   (§20.4 (ii)) is the alternative. To be decided at C6's design, with its cost.
 - **Found by:** ADR 0065 CG design v1's genus audit (2026-12-16); recorded at the lead's sign-off.
+- **Status (2026-12-17, ADR 0065 §28.10–§28.12, the lead):** C6-9 (route (i), the different) is **optional, off the
+  headline's critical path.** `completeOn_MC` does not need CG-5. An inconsistent C4b system answers `notElementary`,
+  which is proved through C4b-S3 (an iff) and C6-6, with no CG-5 involved. Only the strong genus-0 corollary ("always
+  `integral` at genus 0") depends on CG-5. It is kept as an **unpinned** lemma with the hypotheses `CG5C` and `ResThmC`,
+  and is pinned only when both are discharged (C6-9 and C6-RT; see known debt 2026-12-17-curve-residue-thm). The text
+  of D-CG-3 (iii) is corrected in §20.5: its nonzero-residue case needs CG-5 too.
+
 
 ## 52. ADR 0065 C6-7: C5's ℚ chains are duplicated by their `K`-copies
 
@@ -1352,6 +1359,37 @@ entry.
   producer.
 - **Found by:** ADR 0070's CLI corpus check (U4c) and holds audit (2026-12-17).
 
+## 2026-12-17-integratec-bexc22. A degree-10 rational integrand with a factor x² − 2 takes 51.7 s in the constant-field closure's root-sum check
+
+- **What:** corpus `B-Exc2.2`, `(8x⁹ + x⁸ − 12x⁷ − 4x⁶ − 26x⁵ − 6x⁴ + 30x³ + 23x² − 2x − 7)/(x¹⁰ − 2x⁸ − 2x⁷ − 4x⁶ + 7x⁴ +
+  10x³ + 3x² − 4x − 2)`, denominator `(x² − 2)(x⁸ − 2x⁵ − 4x⁴ − 4x³ − x² + 2x + 1)`, answers `integral` in 51.7 s
+  (alone, no time limit). Under UR's first default limit (10 s) it was not answered; the lead raised the default to
+  60 s (ADR 0070 §27.7), so it keeps its answer, with a few seconds' margin only.
+- **Where:** gdb at 8 s: `Risch.Tool.closure` → `Risch.Const.integrateC` → `Risch.Build.walk` → `visitOne` →
+  `RatFn.normalizeRFast` (`gcdUWithFuel`). At 30 s: `Risch.Const.buildC` → `decideC` → `Risch.Build.decide` →
+  `Risch.spanQ` → `Risch.P11b.coeffRows` (`flatQ`, `baseParamX`) → `Risch.Tower.w` → `RatFn.mulH` →
+  `normalizeRFast` (`gcdUWithFuel`). Inside the verified run over the constant field with `√2`; the same hot spot as
+  `2026-12-17-rootsumok-gexc13` (`spanQ` → `coeffRows` → `Tower.w` → `normalizeRFast`).
+- **Why it is debt:** close to the default limit; a slower machine or a busier host turns it into "Not answered
+  (time limit)".
+- **Suggested fix:** measure it together with `2026-12-17-rootsumok-gexc13`: coefficient growth in the `Rat` gcds of
+  `normalizeRFast` over the tower, against the sizes of the spans `spanQ` builds.
+- **Found by:** ADR 0070 UR's CLI corpus check under the 10 s limit (2026-12-17).
+
+## 2026-12-17-sturm-hdeg29. The conditions line's positivity test spends most of H-deg29's 11.9 s on Sturm sequences
+
+- **What:** corpus `H-deg29` (degree 14 over degree 15, denominator `35(3x³ − 6x + 11)(2x⁴ + 2x² − 5)(3x⁴ − x + 7)²`)
+  answers `integral` in 11.9 s (alone, no time limit).
+- **Where:** gdb at 4 s and at 9 s, both after the verified run, in the tool: `Risch.Tool.integralOutcome` →
+  `Risch.Tool.whereOf` → `Where.nonzeroOf` → `alwaysPos` → `structPos` → `nonneg` → `ratAlwaysPos` →
+  `RealRoots.countReal` → `RealRoots.sturmA` (`Risch.Poly.sqfPart`, `gcdMonic`) and `RealRoots.evalQ`. Exact
+  Sturm sequences over `ℚ` on the answer's large polynomials: coefficient growth, untrusted tool code.
+- **Why it is debt:** most of the time goes to deciding the conditions line's wording, not to the answer.
+- **Suggested fix:** Sturm sequences on primitive integer parts (or subresultants) instead of the rational remainder
+  sequence; reuse the squarefree part across the condition checks of one answer; count real roots once per factor.
+  Untrusted tool code, no proof change.
+- **Found by:** ADR 0070 UR's CLI corpus check under the 10 s limit (2026-12-17).
+
 ## 54. Sq-E′/Sq-RE (and Hyp's A6e-E′/RE) assume the radicands nonzero on `J`, which `e`'s real conditions already imply
 
 - **What:** a radical node `exp(c·log a)` has the condition `logArg a`, whose real reading is `0 < realValAt t a`. So
@@ -1409,3 +1447,20 @@ entry.
   `place_complete_C`/`place_distinct_C` (`Risch/GC/C6a/LocalC.lean`), which hold for any curve. Then delete the copies
   in `B2P.lean` and `SepP.lean`. This touches class P's proofs, not its statements, and needs class P's gate.
 - **Found by:** ADR 0065 §27.3, D-C6a34-1 (signed off 2026-12-17: generic copies now, the duplication recorded).
+## 2026-12-17-curve-residue-thm. The residue theorem for general accepted curves is not proved (ADR 0065 C6-RT, optional)
+
+- **What:** `Σ_w Tr_{κ(w)/ℚ} res_w(r·dx) = 0` over all places of an accepted class C curve. This is the hypothesis
+  `ResThmC` (`Risch/GC/C6c/Defs.lean`), stated in C4's residue readings over the run's residue support. Nothing in the
+  library proves it for general curves; only the Kummer cases (M1/M2/M3) are proved, where the sums vanish fibre by
+  fibre.
+- **Where:** `Risch.GC.C6c.ResThmC`. It is a hypothesis of S9 `degWK_resDiv_eq_zero` (R-C6c-2) and of the unpinned
+  genus-0 corollary `integral_of_genus0_MC0` (ADR 0065 §28.10–§28.12).
+- **Why it is debt:** without it the library cannot prove that the residue divisor's degree gate never fails, so the
+  strong genus-0 corollary ("always `integral` at genus 0") stays a hypothesised, unpinned lemma. `completeOn_MC` does
+  not need it: a failed gate answers `notElementary`, proved through `deg_divOf` (a principal divisor has degree 0) and
+  C6c-6's structure argument.
+- **Suggested fix:** stage C6-RT. Trace each place's residue down to `ℙ¹`: at a finite fibre,
+  `Σ_P e_P·Tr A(P) = tr M_A(α)` from `O/(x − α) ≅ ∏ O/P^{e_P}`; at infinity, full trace/residue compatibility. Then
+  apply the residue theorem on `ℙ¹` (`residue_sum_abstract`, `Risch/JacK/ResidueAll.lean`). Estimated 2,500–5,000 lines
+  (S9 builder, §28.10). Optional (D-C6c12-6 as revised, §28.12).
+- **Found by:** ADR 0065 C6c-1+2's S9 build (2026-12-17); recorded at the lead's decision.
