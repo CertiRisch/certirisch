@@ -69,7 +69,7 @@ fresh() {  # fresh NAME: a copy of what tier 0 reads, in $T/NAME
   local d="$T/$1"
   mkdir -p "$d/notes"
   cp -r Risch Risch.lean Test scripts .github "$d/"
-  cp notes/lemma-map.md "$d/notes/"
+  cp notes/lemma-map.md notes/known-debt.md "$d/notes/"
   cp -r notes/decisions "$d/notes/"  # check 7 reads the ADR file names
   echo "$d"
 }
@@ -103,6 +103,14 @@ export RISCH_PREFLIGHT_AVAIL_KIB=$((10 * 1024 * 1048576))
 D=$(fresh sorry)
 printf '\ntheorem preflightSelftest : (1 : Nat) = 2 := by sorry\n' >>"$D/Risch/Examples/Positive.lean"
 expect sorry 1 'FAIL sorry/admit' $PF
+
+# known-debt entry IDs (lead, 2026-12-17): a numbered entry above 55 fails tier 0; a dated ID passes
+D=$(fresh known-debt-56)
+printf '\n## 56. The next number\n\n- **What:** x.\n' >>"$D/notes/known-debt.md"
+expect known-debt-56 1 'FAIL known-debt entry IDs' $PF
+D=$(fresh known-debt-id)
+printf '\n## 2026-12-17-preflight-selftest. A dated entry\n\n- **What:** x.\n' >>"$D/notes/known-debt.md"
+expect known-debt-id 0 'ok   known-debt entry IDs' $PF
 
 # 2. a Risch/ file not imported from Risch.lean
 D=$(fresh unimported)
