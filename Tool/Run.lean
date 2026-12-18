@@ -16,6 +16,7 @@ import Tool.Special
 import Tool.TrigSinCos
 import Tool.BuildInfo
 import Tool.Result
+import Tool.Param
 import Lean.Data.Json
 
 /-!
@@ -82,6 +83,8 @@ structure Outcome where
   caveats : List String := []
   /-- UR: the time limit, in seconds, of a `timeLimit` answer (the suggestion's wording depends on the front end). -/
   limitSecs : Nat := 0
+
+instance : Inhabited Outcome := ⟨{ input := "", verdict := "" }⟩
 
 /-- The part of the input behind a report, found in the integrand (UT-1, E: refusals phrased in terms of the
 input). -/
@@ -643,8 +646,146 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
               also := [rTrigInt] }
       | _ => notShown
 
-/-- The run, before the refusals are folded into one verdict. -/
-def runCore (s : String) : Outcome :=
+/-! ## U5: symbolic constants (ADR 0070 §8.2) -/
+
+/-- The two sample sets (D7): the benchmark's values, and a negative one (the lead: sign-dependent answers are checked
+at a negative value too). Names the design lists get their values; any other parameter gets one by position. -/
+def paramSamples (ps : List String) : List (List (String × ℚ)) :=
+  let pos : List (String × ℚ) := [("a", 7/5), ("b", 3/2), ("c", 5/2), ("n", 5/3)]
+  let neg : List (String × ℚ) := [("a", -3/4), ("b", -2/3), ("c", -5/3), ("n", -1/3)]
+  let pick (tbl : List (String × ℚ)) (fallback : ℕ → ℚ) : List (String × ℚ) :=
+    ps.zipIdx.map fun (n, i) => (n, (tbl.lookup n).getD (fallback i))
+  [pick pos (fun i => (7 + 2 * i : ℚ) / 5), pick neg (fun i => -(3 + 2 * i : ℚ) / 4)]
+
+/-- **D5: the excluded values**, from the parametric coefficients' denominators. One parameter: each rational root
+(`a = 0`), and a factor without rational roots as an equation (`a^2 - 2 = 0`); several: each denominator `= 0`. -/
+def paramExcluded (ps : List String) (dens : List Risch.FF.SP) : List String × List ℚ :=
+  let ns := ps.toArray
+  match ps with
+  | [a] =>
+    let polys := dens.map Param.spPoly1 |>.filter (·.natDegree > 0)
+    let roots := (polys.flatMap Risch.Poly.fastRationalRoots).eraseDups
+    let rest := polys.filterMap fun p =>
+      let q := Risch.Poly.deflateRoots p (Risch.Poly.fastRationalRoots p)
+      if q.natDegree = 0 then none else some (polyText ratCoef a q ++ " = 0")
+    (roots.map (fun q => s!"{a} = {ratStrPlain q}") ++ rest.eraseDups, roots)
+  | _ =>
+    ((dens.filter fun d => match d with | .c _ => false | _ => true).map
+      (fun d => Param.spText ns d ++ " = 0"), [])
+
+/-- **U5: a parametric input** (ADR 0070 §8.2: D1 lowering, D3 printing, D5 excluded values and special answers, D6
+readings, D7 numerical checks; D4 root sums later). `sub` runs a substituted input (the special answers), at
+`depth + 1`; special answers stop at depth 2. -/
+def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Src) (v : String)
+    (ps reserved : List String) (byRule : Bool := false) : Outcome :=
+  let k := ps.length - 1
+  let ns : Param.ParamNames := ps.toArray
+  let base : Outcome :=
+    { input := s, readAs := some (srcText src), readNotes := readClauses v ps reserved, route := "runE",
+      verdict := "", var := v, integrand := some (srcText src),
+      varHint := if byRule then some (Explain.varHint v ps) else none }
+  let notShown (why : String) : Outcome :=
+    { base with
+      verdict := "unsupported"
+      plainReason := some Explain.paramNotPrinted
+      reason := some why
+      main := some rParamInt }
+  -- a special answer's text: the formula, "not elementary", or "not answered"
+  let specialText (o : Outcome) : String :=
+    match o.verdict with
+    | "integral" => Display.uniMath (o.display.getD "0")
+    | "notElementary" => "not elementary"
+    | _ => "not answered"
+  match (Param.lowerP (k := k) v ps src : Except Unsupported (Param.LoweredP k)) with
+  | .error (.trig _) =>
+    -- D1: trig input with parameters stays refused, with the trig route's sentence
+    { base with
+      verdict := "unsupported"
+      reason := some "trig with parameters"
+      plainReason := some "Symbolic constants with trigonometric functions are not in this version." }
+  | .error u => { base with verdict := "unsupported", reason := some u.msg, plainReason := some (unsupportedPlain s u) }
+  | .ok l =>
+    let e := Param.normalize l.expr
+    let (oblE, oblSt) := (l.obligations.mapM (Param.exprOfK ns)).run {}
+    let (eE, eSt) := (Param.exprOfK ns e).run {}
+    let base := { base with
+      obligations := oblE.map fun o => Param.unmark oblSt.texts (printFamiliar o v)
+      exact := some (Param.unmark eSt.texts (printExpr eE)) }
+    let fromResult {n : ℕ} (T : TowerK (Risch.FF.FQ k) n) (top : LvlK (Risch.FF.FQ k) n)
+        (r : Risch.S2.RischResultK T top) : Outcome :=
+      match r with
+      | .integral c _ =>
+        if !c.roots.isEmpty then notShown "root sums over ℚ(params): D4, not printed yet" else
+        let ((G, args), st) := (do
+            let g ← Param.gensOfM ns T
+            let vE ← Param.toExprM ns n g c.v
+            let mut terms : List (Bool × Expr) := (exprCoef vE).toList
+            let mut args : List Expr := []
+            for (q, u) in c.logs do
+              let uE ← Param.toExprM ns n g u
+              args := args ++ [uE]
+              if let some (ng, a) ← Param.coefM ns q then terms := terms ++ [(ng, monoE a 1 (.log uE))]
+            return (sumE terms, args) : Param.MarkM (Expr × List Expr)).run {}
+        let absArgs := args.filter fun u => Param.hasMarker u || !alwaysPos u
+        let shown := Param.unmark st.texts (printReal absArgs G v)
+        let exact := Param.unmark st.texts (printExpr G)
+        let ascii := Param.unmark st.texts (pr (fun _ => false) G 0 false v)
+        let (exclTexts, exclVals) := paramExcluded ps st.dens
+        -- D7: the printed formula against the integrand, at both sample sets
+        let checked := (paramSamples ps).all fun vals =>
+          DispCheck.check (Param.substText vals shown) (Param.substSrc vals src) v
+        if !checked then notShown "the printed form failed the numerical check at a sample value" else
+        let specials : List String := if depth ≥ 2 then [] else
+          match ps with
+          | [a] => exclVals.map fun q =>
+              Explain.atValue a (ratStrPlain q) (specialText (sub (srcText (Param.substSrc [(a, q)] src))))
+          | _ => []
+        { base with
+          verdict := "integral"
+          display := some shown
+          answer := some exact
+          asciiForm := some ascii
+          holds := "Holds on each interval where the integrand and the formula are defined (C may differ on each)."
+          notes := (if absArgs.isEmpty then [] else [Explain.absGeneric]) ++ [Explain.paramInt ps exclTexts] ++ specials
+          main := some rParamInt }
+      | .notElementary =>
+        -- §8.1: the small values tried, listed where the answer is elementary
+        let tried : List ℚ := [-3, -2, -1, 0, 1, 2, 3, 4, 5, -1/2, 1/2]
+        let specials : List String := if depth ≥ 2 then [] else
+          match ps with
+          | [a] => tried.filterMap fun q =>
+              let o := sub (srcText (Param.substSrc [(a, q)] src))
+              if o.verdict == "integral" then some (Explain.atValue a (ratStrPlain q) (specialText o)) else none
+          | _ => []
+        { base with
+          verdict := "notElementary"
+          notes := [Explain.notElemShort, Explain.elemDef, Explain.paramNE ps] ++ specials
+          main := some rParamNE }
+      | .unknown => { base with verdict := "refused", plainReason := some Explain.internal, reason := some "runE: unknown" }
+      | .invalidTower _ =>
+        { base with
+          verdict := "refused"
+          plainReason := some Explain.internal
+          reason := some "runE: invalid tower" }
+    match Risch.S2b.runE (Risch.TB.towerBuilderFQ k) (fun x => Risch.FF.repCanon x) true e with
+    | .viaP _ o _ r => fromResult o.T o.top r
+    | .ranAbs _ _ _ T₀ top₀ _ r => fromResult T₀ top₀ r
+    | .ranGen .. | .ranAbsW .. | .ranGenW .. | .ranRel .. => notShown "runE: an answer shape with new constants (D6)"
+    | .refused w =>
+      { base with
+        verdict := "refused"
+        plainReason := some Explain.internal
+        reason := some s!"runE refused: {match w with
+          | .builder (.outOfScope m) => s!"out of scope ({m})"
+          | .builder .undefined => "undefined"
+          | .builder .rootOverLog => "rootOverLog"
+          | .builder (.internal m) => s!"internal ({m})"
+          | .unchecked m => s!"unchecked ({m})"
+          | .notFree => "notFree"
+          | .undecided => "undecided"}" }
+
+/-- The run, before the refusals are folded into one verdict (`depth`: U5's special answers nest). -/
+partial def runCoreD (depth : ℕ) (s : String) : Outcome :=
   let srcOr (e : Expr) (v : String) : String :=
     -- "Read as" shows the input as parsed (implicit products and `**` made explicit), not its internal form
     -- (UT-1, D15); the internal form is under `--details` ("parsed as")
@@ -670,6 +811,10 @@ def runCore (s : String) : Outcome :=
       { input := s
         verdict := "parseError"
         plainReason := some "I could not read that." }
+  | .error (some pa, .inl (.param _)) =>
+    match parseD s with
+    | .ok (src, _) => paramOutcome (runCoreD (depth + 1)) depth s src (pa.var.getD "x") pa.params pa.reserved pa.byRule
+    | .error m => { input := s, verdict := "parseError", reason := some m, plainReason := some s!"I could not read that: {m}." }
   | .error (pa, .inl u) =>
     let ra : Option (String × List String) := match pa, parse s with
       | some p, .ok src => some (srcText src, readClauses (p.var.getD "x") p.params p.reserved)
@@ -732,6 +877,8 @@ def runCore (s : String) : Outcome :=
 
 /-- **The run** (U1: `integrateExpr`). Every way of not answering is the one verdict `notAnswered` (UT-1, E),
 with its `kind`. -/
+def runCore (s : String) : Outcome := runCoreD 0 s
+
 def run (s : String) : Outcome :=
   let o := runCore s
   if ["refused", "unsupported", "needsInput", "parseError"].contains o.verdict then
@@ -782,7 +929,9 @@ def Outcome.toResult (o : Outcome) (front : String := "cli") : Result :=
   -- audit, §27.4: 0 of 231 answers needed it), and these keep it so
   let proofLines := [Explain.provedShort, Explain.provedCompact, Explain.proved, Explain.existsChecked]
   let o := if o.verdict == "integral" && o.holds == "" then { o with holds := s!"Holds for every real {o.var}." } else o
-  let o := if (o.verdict == "integral" || o.verdict == "notElementary") && !o.notes.any proofLines.contains then
+  -- (U5's parametric answers state their status in their own line, decision 5)
+  let o := if (o.verdict == "integral" || o.verdict == "notElementary") && o.route != "runE" &&
+      !o.notes.any proofLines.contains then
     { o with notes := o.notes ++ [if o.verdict == "integral" && !o.checked then Explain.provedCompact else Explain.provedShort] }
     else o
   let integrand := o.integrand.getD o.input

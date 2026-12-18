@@ -2747,3 +2747,30 @@ benchmark and the CLI corpus, in the default, `--details` and `--ascii` modes, o
 except on 17 trig inputs under `--details`, where the only change is the space the label fix inserts
 (`(trig)the` → `(trig) the`; identical once whitespace is removed). Negative control: a wrapper that adds a line to
 the new binary's output differs on every input tried.
+
+### 8.3 U5 build log
+
+**Piece 1 (2026-12-17): D1 lowering and normalization, D3 printing, with `v`-and-log answers; D5's excluded values
+and special answers, D6's readings and D7's checks in their first form.**
+- `Tool/Param.lean`: the lowering into `ExprK (FQ k)` (parameters by first appearance; `u^b` as `exp(b·log u)` with
+  the obligation; trig with parameters keeps its sentence); the normalization; `FQ k` as text; tower elements to U1's
+  `Expr` with **markers** for the parametric coefficients, printed by U1's printer and replaced afterwards (a
+  coefficient `1/D` prints as a division by `D`: `exp(a·x)/a`).
+- `Tool/Run.lean`, `paramOutcome`: `runE (towerBuilderFQ k) repCanon true` on the normalized input; `viaP` and
+  `ranAbs` print. Root sums (D4) and the shapes with new constants (`ranGen`, `ranRel`, the witness forms) say "has an
+  elementary antiderivative … this version cannot print it yet" for now.
+  - Status line, decision 5: "Proved in Lean for a treated as a symbol; checked numerically at sample values of a
+    (including a negative one). Excluded: a = 0." Readings `rParamInt`/`rParamNE` (`integrateE_sound`; `runE` is
+    `integrateE` with the `dyn` run parameters).
+  - D5: the excluded values are the zeros of every parametric coefficient's denominator (one parameter: rational
+    roots, a factor without one as an equation; several: each denominator `= 0`). Each rational one is re-run on the
+    substituted input (depth ≤ 2): "At a = 0: x".
+  - D7: the printed formula against the integrand, with the parameters replaced by the benchmark's values and by the
+    negative set (`DispCheck.check`); a failure hides the formula.
+  - `notElementary`: decision 5's line, then §8.1's tried values (−3…5, ±1/2) where the answer is elementary.
+- **Rule 14** (expected answers changed; no `integral`↔`notElementary` flip): `x^n` and `a*x^2` were refused
+  (symbolic constants not supported) and are `integral` now (`Test/Adr70U1.lean`, `Test/Adr70Variable.lean`); the
+  refusal pins use `a*sin(x)` (trig with a parameter, still refused) instead.
+- First outputs: `x^n` → `x/(n + 1)·x^n` (to be written `x^(n+1)/(n+1)`), excluded `n = -1`, "At n = -1: log|x|";
+  `exp(a*x)` → `exp(a·x)/a`, "At a = 0: x"; `exp(a*x)*exp(b*x)` → `exp((a + b)·x)/(a + b)`, excluded `a + b = 0`;
+  `x^n*exp(x)` → not elementary, with n = 0…5 listed.

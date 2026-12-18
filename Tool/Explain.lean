@@ -81,6 +81,40 @@ def absGeneric : String := "The |…| keeps each logarithm real where its argume
 def bareLogs : String := "Logs without |…| come from your integrand, and are used where it is defined."
 def provedShort : String := "Proved in Lean (--details for the theorem)."
 
+/-! ### U5: symbolic constants (ADR 0070 §8.2, decision 5) -/
+
+/-- `a`, `a and b`, `a, b and c`. -/
+def nameList (ns : List String) : String :=
+  match ns.reverse with
+  | [] => ""
+  | [a] => a
+  | l :: rest => s!"{", ".intercalate rest.reverse} and {l}"
+
+def asSymbols (ns : List String) : String := if ns.length == 1 then "a symbol" else "symbols"
+
+/-- Decision 5, an `integral` answer (the lead, 2026-12-17). -/
+def paramInt (ns : List String) (excluded : List String) : String :=
+  s!"Proved in Lean for {nameList ns} treated as {asSymbols ns}; checked numerically at sample values of " ++
+  s!"{nameList ns} (including {if ns.length == 1 then "a negative one" else "negative ones"})." ++
+  (if excluded.isEmpty then "" else s!" Excluded: {", ".intercalate excluded}.")
+
+/-- Decision 5, a `notElementary` answer. -/
+def paramNE (ns : List String) : String :=
+  s!"Proved in Lean for {nameList ns} treated as {asSymbols ns}; particular values can differ."
+
+/-- A special answer at an excluded or tried value: `At a = 0: x`. -/
+def atValue (n : String) (q : String) (what : String) : String := s!"At {n} = {q}: {what}"
+
+/-- D6: `ranGen`'s hypothesis in plain words. -/
+def paramGen (ns : List String) : String :=
+  "This answer assumes no unexpected algebraic relation between the constants it introduces (such as log 2 or " ++
+  s!"e^a) and {nameList ns}; true except for special values of {nameList ns}."
+
+/-- A parametric answer this version cannot print yet (D4 root sums and the rarer shapes). -/
+def paramNotPrinted : String :=
+  "This integral has an elementary antiderivative for these constants treated as symbols (proved in Lean), but this " ++
+  "version cannot print it yet."
+
 /-- UR (the lead, 2026-12-17): the notice on a terminal while a run takes more than about 3 s; cleared when the
 answer prints. Never in `--json`, `--format` or non-terminal output. -/
 def stillWorking : String := "Still working… (Ctrl-C to stop)"
