@@ -176,7 +176,7 @@ Three scripts in `notes/pre-release/`, replacing §4's procedure:
 **First full dry run (2026-12-18, source `pub-pipeline` `e7523dab`):** prepare 1 m 28 s (P3's fixed point after 4
 passes); verify 6 m 37 s, every check passed except the README's draft marker (the lead's review, P8) and the public
 repository (`git@github.com:CertiRisch/certirisch.git`: "Repository not found"). Determinism: the repeat run gave the
-same 1 public main `84e3c252`. Fast-forward: a run from the parent commit gave `45b3000e`, an ancestor of `84e3c252`.
+same public main `84e3c252`. Fast-forward: a run from the parent commit gave `45b3000e`, an ancestor of `84e3c252`.
 
 ## 4. The publication procedure, executed and rehearsed (2026-12-03)
 
