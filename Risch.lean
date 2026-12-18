@@ -943,6 +943,8 @@ import Risch.GC.C6c.CompPrin
 import Risch.GC.C6c.CompDeg
 import Risch.GC.C6c.CompRun
 import Risch.GC.C6c.SemDefs
+import Risch.GC.C6c.SemLiouEmb
+import Risch.GC.C6c.SemLiou
 import Risch.GC.R2Prod
 import Risch.GC.R2Decide
 import Risch.GC.R2Refuse
