@@ -19,6 +19,7 @@ import Tool.TrigBack
 import Tool.Run
 import Tool.Prod.G0
 import Tool.Prod.Sq
+import Tool.Prod.G0K
 import Tool.BuildInfo
 import Tool.Coverage
 import Tool.Sixel

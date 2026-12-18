@@ -71,8 +71,9 @@ def conicPoint? (r : Poly ℚ) (bound : ℕ := 12) : Option (ℚ × ℚ) := Id.r
     if let some z0 := ratSqrt? (r.eval x0) then return some (x0, z0)
   return none
 
-/-- **The parametrization, `n = 2`.** `(coord, X, Y)`, or `none`. -/
-def param2 (a : Lvl 0) : Option (List (Lvl 0) × Lvl 0 × Lvl 0) := do
+/-- `a = p/q`, `p·q = c·s₀²·r₀` (factored over `ℚ`): `(s, q, r)` with `y = s·z/q`, `z² = r`, `r` squarefree with a
+squarefree integer content (`none` for `a = 0`). Shared by `g0` (`param2`) and `g0k`. -/
+def split2 (a : Lvl 0) : Option (Lvl 0 × Lvl 0 × Poly ℚ) := do
   let p := numP a
   let q := denP a
   let P := p * q
@@ -86,7 +87,11 @@ def param2 (a : Lvl 0) : Option (List (Lvl 0) × Lvl 0 × Lvl 0) := do
   let (k, N0) := sqfInt (c.num.natAbs * c.den)
   let s : Lvl 0 := s0 * ((k : ℚ) / (c.den : ℚ) : ℚ)
   let r : Poly ℚ := r0 * CompPoly.CPolynomial.C (sign * N0)
-  let qL := ofP q
+  pure (s, ofP q, r)
+
+/-- **The parametrization, `n = 2`.** `(coord, X, Y)`, or `none`. -/
+def param2 (a : Lvl 0) : Option (List (Lvl 0) × Lvl 0 × Lvl 0) := do
+  let (s, qL, r) ← split2 a
   let t := T0
   let cst (v : ℚ) : Lvl 0 := (v : Lvl 0)
   match r.natDegree with
