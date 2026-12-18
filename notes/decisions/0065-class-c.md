@@ -8254,3 +8254,40 @@ nonzero degree.
     a hypothesis. This contradicts §26.6's condition.
 - **Re-estimate under (i).** C6c-1+2 loses S9's 600–1,200, which moves to C6-RT. C6-RT adds 2,500–5,000 on top of C6c
   and C6-9.
+
+### 28.11 D-C6c12-5 and D-C6c12-6 decided (the lead, 2026-12-17); draft v3
+
+> D-C6c12-5 approved: add resRatC = true to S9's ℚ conjunct, with the y² = x, 1/(x² + x − 1) case as a permanent
+> counterexample test for the unamended statement.
+> D-C6c12-6: option (i). A separate stage C6-RT (the residue theorem for accepted curves, via the trace to ℙ¹),
+> 2,500–5,000 lines, designed and signed off like the others, built before C6c-7's headline pin alongside C6-9. Until
+> then S9's Kᵢ conjunct and the genus-0 corollary take an explicit ResThmC hypothesis, like CG5C. Record both in §28 and
+> continue the C6c-1+2 build.
+
+**Draft v3** (`~/scratch/adr65/c6c/d12/frozen-v3/`):
+- `Draft.lean`, sha256 `8d72fe19d1a0…`;
+- `Probes.lean`, sha256 `00c9619dafc3…`, with 32 `#guard`s, all passing;
+- `ProbesNeg.lean`: 2 flips give 2 errors.
+
+The changes from v2:
+- **`ResThmC C`** (a new definition, for confirmation). It is the residue theorem in C4's readings: for every accepted
+  certificate and integrand, over the run's residue support `resSuppC`, the traces `Tr_{κ(w)/ℚ}` of the residue readings
+  (M2's `trK`), at the finite places and at the places over `∞`, sum to 0.
+  - This is the ℚ-level identity S9 reduces to (by M2's trace regrouping), and the statement C6-RT proves.
+  - It is a real hypothesis, not S9's conclusion restated. Probe v3-2 shows its sum is 0 on three inputs, with the
+    finite part nonzero on its own (checked on `1/x`).
+- **S9:** the ℚ conjunct takes `resRatC = true`, and both conjuncts take `(hRT : ResThmC C Fact.out)`.
+- **S12:** takes `(hRT : ResThmC inp.C hS.1.2.1)` beside `CG5C`.
+- **The probes:**
+  - v3-1 is the **permanent counterexample** to the unamended ℚ conjunct: `ratDeg Cyx (1/(x² + x − 1)) = some (false,
+    4)`, with the rational control at degree 0;
+  - v3-2 checks `ResThmC`'s sums;
+  - two v1 guards now expect D-C6c12-4's specific refusal reasons.
+
+**Build status.**
+- `ResThmC` is added to the branch's definitions (`eec4524e`).
+- Builder A is merged: S1 `gC_val`, S2, S3 and S11, 457 lines, statements text-identical, axioms clean. S11 holds as
+  signed: on an `SC` genus-0 input, no branch refuses with `outOfScope`.
+- Builder B (S6–S8) is still running.
+- S9 restarts on v3. S10, S12 and C6-3 follow.
+- **C6-RT** gets its own design after C6c-1+2.
