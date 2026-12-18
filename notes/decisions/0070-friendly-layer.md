@@ -1768,11 +1768,12 @@ Pell path), and exact replacements for the numerical steps (mpmath searches, `ns
   more than Python now. It also removes the Python dependency from the `pipx` package.
 - **Risk of porting now** (as §1 recorded): the Hyp family's searches take up to 240–300 s in Python, and the numerical
   steps need exact replacements whose behaviour is unknown until built; parity is unknown until the parity test runs.
-- **A middle way:** port `g0`, `sub` and `sq` now (≈ 1,450–2,250 with glue and their part of the parity test), keep
-  the Hyp family and `g0k` in Python. The textbook benchmark's radical row (T-q01–T-q14: square roots of linear and
-  quadratic polynomials, and two roots) is all `g0`, `sub` and `sq` problems, so the page would answer the textbook
-  radicals; the Hyp family (genus ≥ 1, `y² = P`, `deg P ≥ 3`) and conics over `ℚ(√d)` would stay terminal-only until
-  ported.
+- **A middle way** (close to §1's option (a′), "also port `g0`/`sub` at release"): port `g0`, `sub` and `sq` now
+  (≈ 1,450–2,250 with glue and their part of the parity test), keep the Hyp family and `g0k` in Python. The textbook
+  benchmark's radical row (T-q01–T-q14: square roots of linear and quadratic polynomials, and two roots) is **expected**
+  to be `g0`, `sub` and `sq` problems (from the integrands' shapes; not yet measured through the routes), so the page
+  would answer the textbook radicals; the Hyp family (genus ≥ 1, `y² = P`, `deg P ≥ 3`) and conics over `ℚ(√d)`
+  would stay terminal-only until ported.
 
 ## 15. Amendment 7: inverse trigonometric functions and `abs` as input, stage U11 (the lead, 2026-12-15)
 
