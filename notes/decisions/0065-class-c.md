@@ -8379,3 +8379,38 @@ The changes from v3:
 - The permanent test v4-1: the padded certificate gives `(checkAccept, precC, honest some, padded none, 2, 2)`.
 
 The debt is recorded as `2026-12-17-cert-normal-form`.
+
+### 28.14 S10: the run never checks its certificate (2026-12-17, for the lead's decision)
+
+The soundness builder stopped before writing any Lean.
+- **The gap.** `integrateMC0` takes `absIrrDecide`'s `.accept B mc Bi mci δ` without running `checkAccept`. The
+  library has only completeness lemmas (`absIrrDecide_complete` and its variants: `AbsIrr` gives an accept that
+  checks). Nothing says an `accept` gives `checkAccept = true` or `AbsIrr`. `acceptStep` answers `.accept` from two
+  `round2` runs, which do not check themselves.
+- **Why S10 needs it.** S10's hypothesis (`integrateMC0 inp = .integral a`) gives a valid curve, `den ≠ 0` and an
+  accept at genus 0, but not irreducibility. Every route to `Holds R` needs it:
+  - over `ℚ(x)`, for `FF C` to be a field;
+  - over each `Kᵢ(x)`, for the realization map to be injective;
+  - in C6-3, whose scoped route starts from `AbsIrr`.
+- **Scope of the problem.** `CompleteOn2.sound` quantifies over **all** inputs, so the final run `integrateMC` has the
+  same gap, not just S10.
+- **No counterexample was found.** `absIrrDecide` answers `constants` on all 11 curves probed that are not absolutely
+  irreducible (`y² = x², 2x², −x², 1, −1, 2, (x+1)²`, `y⁴ = ±x²`, `y³ = x³`). So S10 is probably true, but not
+  provable from what exists.
+
+**Options.**
+- **(a)** Add `SC inp` to S10. This does not fix the final run's `sound`, which covers all inputs.
+- **(b) Recommended: the run checks its certificate.** `integrateMC0`, and later `integrateMC`, refuse with
+  `.outOfScope` unless `AC.checkAccept inp.C B mc Bi mci δ = true`, as class P guards its scope with `classPB`.
+  - This is a definition change. S10's and S11's texts stay as signed.
+  - S11 stays true: on `SC` inputs, `absIrrDecide_complete` supplies the check.
+  - Soundness then has `checkAccept`, which gives irreducibility (`irreducible_of_checkAccept`, `checkAccept_map`,
+    Gauss) and C6-3 by its scoped route.
+  - Cost: one run of `checkAccept` per input, to be measured on the probes before sign-off of the build.
+  - This matches C1's certificate design (§11: `accept_sound` reads the certificate, not the producer).
+- **(c)** Prove accept-soundness of `absIrrDecide` as its own stage: Trager's facts and the `h⁰ = 1` argument without
+  `AbsIrr`. Roughly 1,000–2,500 lines, not scoped.
+
+**Unaffected meanwhile.** C6-3 and S10's core (the `integral` answers hold given `checkAccept`) can be built under any
+option, and the completeness builder (S6b, S6, S9, S12) continues. Under (b), S12's and S11's proofs gain one
+`checkAccept` case, supplied by `absIrrDecide_complete`.
