@@ -446,7 +446,9 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       a seed: the container's own `.lake/build` of the last gate that
       passed and was pushed (`gate_merge.sh` keeps it in
       `~/scratch/ci-local/seed/`, read-only, with every file's SHA-256).
-      With `CI_LOCAL_SEED=use`, `ci_local.sh` verifies the seed, copies it
+      By default (`CI_LOCAL_SEED=use`, the lead, 2026-12-18, after the
+      measurement: a gate 47 → 24 min with identical results; `off` builds
+      cold), `ci_local.sh` verifies the seed, copies it
       into the clone, removes artifacts of modules deleted since, and Lake
       rebuilds whatever its traces show changed. Cold (`CI_LOCAL_COLD=1`, or
       automatically): the daily run, every release tag, any change to
