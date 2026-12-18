@@ -8123,3 +8123,70 @@ A complete genus-0 run needs, besides the principal certificate, the log-part as
 |---|---|---|---|
 | C6c-2 | 900–1,900 | **1,900–3,900** | **5,070** |
 | C6c-5 | 1,600–3,200 | **600–1,200** | 1,560 |
+
+### 28.8 C6c-1+2: statement draft v1, and three decisions (2026-12-17, for the lead's sign-off)
+
+**Files.** `~/scratch/adr65/c6c/d12/frozen-v1/`:
+- `Draft.lean`, sha256 `38506f784e7c…`, 498 lines;
+- `Probes.lean`, sha256 `15fe5ee132ae…`, with 27 `#guard`s, all passing;
+- `ProbesNeg.lean`: two flipped guards give 2 errors;
+- `NOTES.md`: the statement list, the rule 9c table and the departures.
+
+Both elaborate against `adr65-c6a34`. The only `sorry`s are the theorem statements; `prinOfC_check` and `prinOfC_sound`
+are already proved. A sub-agent drafted it, and I reviewed it and recompiled the probes.
+
+**Statements** (namespace `Risch.GC.C6c`). `prinOfC` and the lift are generic over `K` (no `CharZero` on the
+definitions), so they serve `𝔽_q` later.
+- **S1 `gC_val`:** the integrand on `B` (`yCoordsC` by Cramer, then C2's `toB`) has the right value in `FF C`.
+- **S2 `residueFreeC_deriv` and S3 `residueFreeC_complete`:** the computable C4b branch (as P5's `antiP`). Its answer
+  differentiates to the integrand, and it answers `integral` exactly when C4b-S3 holds.
+- **S4 `prinOfC_check`, S5 `prinOfC_sound`, S6 `prinOfC_complete`:** class C's principal certificate on `B`, with
+  conditions at infinity through the acceptance relation. S6 holds under the precision condition `precC`.
+- **S7 `liftSuppC_spec` and S8 `precC_liftSuppC`:** a new generic Newton lift of the place witnesses. It keeps
+  `SuppFacts` and the named places and adds precision; the run meets `precC` with it. C2's `fibreC2` has no precision
+  parameter.
+- **S9 `degWK_resDiv_eq_zero`:** R-C6c-2.
+- **S10 `integrateMC0_holds`:** an `integral` answer satisfies `Holds R` in every realization.
+- **S11 `integrateMC0_refused`:** the partial run refuses only with `outOfScope`, only off `SC ∧ genus = 0`. It is
+  temporary until C6c-7.
+- **S12 `integral_of_genus0_MC0`:** `SC`, genus 0 and **`CG5C`** give an `integral` answer.
+
+**Probes** (27 guards):
+- **`y² = x`, `dx/(x² + 1)`:** `integral`, with one block over `z² + 1/4`, giving `(i/2)·log((x+i)/(x−i))`.
+- **Residue-free `y/(2x)`:** `v = y`, through C4b.
+- **The singular node, `y/x²·dx`:** genus 0; `v = 2y/x` plus a block over `z² + 1`, checked numerically to `1e-9`.
+- **A conic with no rational point, `y² = −x² − 1`:** `integral`.
+- **Genus 1:** refused, `outOfScope`, temporarily.
+- **Degenerate inputs:**
+  - `R = 0` gives `v = 0`;
+  - `den = 1` gives `∫1 = x` and `∫y = (2/3)xy`;
+  - a linear residue only gives `2·log y`;
+  - `den = 0` and an invalid curve are refused.
+- **`prinOfC` on a genus-1 divisor `P − P′` of order 3:** `none`, `none`, then `some` at `3(P − P′)`.
+- **Precision:** `prinOfC` fails before the lift and succeeds after it.
+- **Degree ±1 divisors:** `none`.
+- **Forgeries:** a wrong `a`, a wrong divisor, a zero `u` and a wrong `δ` are all rejected by the checker.
+
+**Finding 1: D-CG-3 (iii)'s narrowed corollary cannot be proved as worded.**
+- Its "nonzero residue" disjunct still needs CG-5. Once the logs are subtracted, the remainder (of the second kind)
+  goes through C4b again, and at genus 0 that system is solvable only by CG-5 (debt 51).
+- So S12 takes CG-5 for the curve as a hypothesis (`CG5C`). C6-9 discharges it, and C6-9 comes before C6c-7's pin
+  (§28.6), so the final corollary is unnarrowed.
+- The texts of D-CG-3 (iii) (§20.5) and §21.4 overstate what residues alone give. They will be corrected when this is
+  signed off.
+
+**Decisions for sign-off.**
+- **D-C6c12-1.** S12 is stated with the `CG5C` hypothesis in C6c-1+2. C6-9 removes it before the headline. D-CG-3
+  (iii)'s text is corrected as above.
+- **D-C6c12-2. R-C6c-2 moves into C6c-1+2** (S9, 600–1,200 lines, by the trace route of D-C6c-4). Genus-0 completeness
+  needs degree 0, and §28 had it in C6c-5.
+- **D-C6c12-3. C6-3 moves into C6c-1+2** (`deg` of a realization, 150–400 lines). S10's semantic `Holds` needs it, and
+  §28 had it in C6c-6. The alternative is to prove S10 after C6c-6, and only the `FF`-level S1, S2 and S5 now.
+- **D-C6c12-4. The partial run refuses invalid inputs with their specific reasons** (`invalidCurve`,
+  `zeroDenominator`), as the final run must for `refused_of_invalid`; `outOfScope` stays only for not accepted or
+  genus `> 0`. This is a small change to S11, recommended. `precC` may be tightened when S6 is proved; that is not a
+  statement change.
+
+**Re-estimate of C6c-1+2.** C6c-1 is 400–900, C6c-2 (with the assembly, §28.7) 1,900–3,900, the lift 200–400, R-C6c-2
+600–1,200 and C6-3 150–400. That gives **3,250–6,800**, with a **stop rule of 8,840** (+30%). C6c-5 and C6c-6 shrink
+by the moved items, so C6c's total is unchanged apart from the new lift.
