@@ -15,6 +15,7 @@ import Tool.DispCheck
 import Tool.Special
 import Tool.TrigSinCos
 import Tool.BuildInfo
+import Tool.Result
 import Lean.Data.Json
 
 /-!
@@ -32,7 +33,7 @@ certificate); `--json` has everything. The verdict is the library's run; the wor
 namespace Risch.Tool
 
 open Risch Risch.Build
-open Lean (Json)
+open Lean (Json ToJson)
 
 /-- What the tool reports for one input. -/
 structure Outcome where
@@ -79,6 +80,8 @@ structure Outcome where
   main : Option Reading := none
   also : List Reading := []
   caveats : List String := []
+  /-- UR: the time limit, in seconds, of a `timeLimit` answer (the suggestion's wording depends on the front end). -/
+  limitSecs : Nat := 0
 
 /-- The part of the input behind a report, found in the integrand (UT-1, E: refusals phrased in terms of the
 input). -/
@@ -742,7 +745,8 @@ def timeLimitOutcome (s : String) (secs : Nat) : Outcome :=
   { input := s
     verdict := "notAnswered"
     kind := "timeLimit"
-    plainReason := some s!"The run did not finish within {secs} s. Some integrals take longer: try --time-limit {secs * 5}."
+    plainReason := some s!"The run did not finish within {secs} s."
+    limitSecs := secs
     reason := some s!"time limit ({secs} s)" }
 
 /-- The kind of a refusal, in the JSON's words. -/
@@ -764,93 +768,92 @@ def readingJson (r : Reading) (main : Bool) : Json :=
 def optStr (k : String) (v : Option String) : List (String × Json) :=
   match v with | some s => [(k, Json.str s)] | none => []
 
-def Outcome.toJson (o : Outcome) : Json :=
-  let anti : List (String × Json) := match o.answer with
-    | some a => [("antiderivative", Json.mkObj [("text", Json.str (o.display.getD a)), ("checked_form", Json.str a),
-        ("rechecked", Json.bool o.checked),
-        ("witness_point", match o.sample with | some q => Json.str (toString q) | none => Json.null)])]
-    | none =>
-      -- an answer printed with no separate checked form (U4's trig answers): the printed text; `checked_form`
-      -- is null and `rechecked` says whether the printed form is the proved one
-      match o.verdict, o.display with
-      | "integral", some d => [("antiderivative", Json.mkObj [("text", Json.str d),
-          ("checked_form", match o.provedForm with | some f => Json.str f | none => Json.null),
-          ("rechecked", Json.bool o.checked), ("witness_point", Json.null)])]
-      | _, _ => []
-  let rd := (o.main.map fun r => readingJson r true).toList ++ o.also.map (readingJson · false)
-  Json.mkObj ([("schema", Json.num 2), ("tool", Json.str s!"certirisch {BuildInfo.version}"), ("input", Json.str o.input)] ++
-    optStr "read_as" (o.readAs.map (withClauses · o.readNotes)) ++ optStr "parsed" o.exact ++ [("variable", Json.str o.var)] ++ optStr "variable_hint" o.varHint ++
-    (if o.holds = "" then [] else [("holds", Json.str o.holds)]) ++
-    [("assumed_positive", Json.arr (o.obligations.map fun a => Json.str s!"{a} > 0").toArray),
-     ("route", Json.str o.route), ("verdict", Json.str o.verdict)] ++
-    (if o.kind = "" then [] else [("reason_kind", Json.str (kindWords o.kind))]) ++ anti ++
-    [("certificate", o.certificate)] ++ optStr "reason" o.reason ++ optStr "explanation" o.plainReason ++
-    [("notes", Json.arr (o.notes.map Json.str).toArray), ("readings", Json.arr rd.toArray),
-     ("caveats", Json.arr (o.caveats.map Json.str).toArray)])
+/-! ## UR: the structured result (ADR 0070 §27) -/
 
-/-- **The default text** (ADR 0070 §9): plain words, one explanation line per non-obvious feature. Mathematics in
-Unicode, or the whole text in ASCII under the fallback (`Display`, U2r). -/
-def Outcome.toText (o : Outcome) (st : Display.Style := .unicode) (repl : Bool := false) (dim : Bool := false)
-    (width : Nat := 100) :
-    String :=
-  let ex := if repl then Explain.examplesRepl else Explain.examples
-  let m := Display.math st
-  let readAs := (match o.readAs with | some r => s!"Read as:  {withClauses (m r) o.readNotes}\n" | none => "") ++
-    (match o.varHint with | some h => s!"Hint:     {h}\n" | none => "")
-  let rhs := match o.display with
-    | some "0" | none => "C"
-    | some d => s!"{m d} + C"
-  -- explanation lines: indented, and dim where the terminal shows it (the lead, 2026-12-16)
-  -- notes wrap at word boundaries to `width`, continuation lines keeping the indentation (the lead, 2026-12-16)
-  let w := min width 100
-  let expl (l : String) : String := String.join ((Display.wrapWords l w "  ").map fun x =>
-    if dim then s!"  \x1b[2m{(x.drop 2).toString}\x1b[22m\n" else x ++ "\n")
-  -- every answer states where it holds and its proof status (the lead, 2026-12-16): supplied here if a path
-  -- ever left them out
+/-- **UR: every content decision, in one place.** The wording the old renderers composed (the headline, "Not
+answered.", the refusal's examples, the re-checked sentence, the theorem lines, the `--details` / `:details` names)
+and the two checks they made at render time (an `integral` answer states where it holds; an answer states its proof
+status) are decided here. `front` is the front end the wording is for (`cli` or `repl`): only the command names
+differ. -/
+def Outcome.toResult (o : Outcome) (front : String := "cli") : Result :=
+  let repl := front == "repl"
+  let cmd (s : String) : String := if repl then s.replace "--details" ":details" else s
+  -- every answer states where it holds and its proof status (the lead, 2026-12-16); the builders always do (the holds
+  -- audit, §27.4: 0 of 231 answers needed it), and these keep it so
   let proofLines := [Explain.provedShort, Explain.provedCompact, Explain.proved, Explain.existsChecked]
   let o := if o.verdict == "integral" && o.holds == "" then { o with holds := s!"Holds for every real {o.var}." } else o
   let o := if (o.verdict == "integral" || o.verdict == "notElementary") && !o.notes.any proofLines.contains then
     { o with notes := o.notes ++ [if o.verdict == "integral" && !o.checked then Explain.provedCompact else Explain.provedShort] }
     else o
-  let notes := String.join (o.notes.map expl)
-  let body := match o.verdict, o.kind with
+  let integrand := o.integrand.getD o.input
+  let lhs := s!"∫ {integrand} d{o.var}"
+  let headline : Headline := match o.verdict, o.kind with
     | "integral", _ =>
-      -- a long answer breaks only between top-level terms, so no term is split (the lead, 2026-12-16)
-      String.join ((Display.breakFormula s!"∫ {m (o.integrand.getD o.input)} d{o.var} = " rhs w).map (· ++ "\n")) ++ "\n" ++
-        (if o.holds = "" then "" else String.join ((Display.wrapWords (m o.holds) w "  ").map (· ++ "\n"))) ++ notes
-    | "notElementary", _ => s!"∫ {m (o.integrand.getD o.input)} d{o.var} is not an elementary function.\n\n" ++ notes
-    | _, "timeLimit" => s!"Not answered (time limit). {o.plainReason.getD ""}\n"
-    | _, "needsInput" => s!"Not answered. {o.plainReason.getD ""}\n"
-    | _, "parseError" => s!"Not answered. {o.plainReason.getD ""}\n{ex}\n"
-    | _, "unsupported" => s!"Not answered. {o.plainReason.getD ""}\n{ex}\n"
-    | _, _ => s!"Not answered. {o.plainReason.getD ""}\n{ex}\n"
-  let out := readAs ++ "\n" ++ body
-  let out := if repl then out.replace "--details" ":details" else out
-  if st == .ascii then Display.asciiText out else out
+      { kind := "formula", lhs := lhs, rhs := match o.display with
+          | some "0" | none => "C"
+          | some d => s!"{d} + C" }
+    | "notElementary", _ => { kind := "notElementary", lhs := lhs, suffix := " is not an elementary function." }
+    | _, "timeLimit" => { kind := "sentence", sentence := "Not answered (time limit)." }
+    | _, _ => { kind := "sentence", sentence := "Not answered." }
+  let examples := if repl then Explain.examplesRepl else Explain.examples
+  let limitHint := if o.kind != "timeLimit" then "" else
+    if repl then s!" Some integrals take longer: start certirisch with --time-limit {o.limitSecs * 5}."
+    else s!" Some integrals take longer: try --time-limit {o.limitSecs * 5}."
+  let refusal : Option Refusal := if o.verdict == "integral" || o.verdict == "notElementary" then none else
+    some { message := cmd (o.plainReason.getD "") ++ limitHint,
+           examples := if ["needsInput", "timeLimit"].contains o.kind then "" else examples }
+  let anti : Option ResultAnti := match o.answer with
+    | some a =>
+      some { text := o.display.getD a
+             checked_form := some a
+             rechecked := o.checked
+             witness_point := o.sample.map toString }
+    | none => match o.verdict, o.display with
+      | "integral", some d => some { text := d, checked_form := o.provedForm, rechecked := o.checked }
+      | _, _ => none
+  let rdg (r : Reading) (main : Bool) : ResultReading :=
+    { reading := r.reading, «theorem» := r.thm, file := r.file, claim := r.claim, applies := r.applies,
+      conditions := r.cond, main := main }
+  let dl (k v : String) : DetailLine := { label := k, value := v }
+  let opt (k : String) (v : Option String) : List DetailLine := match v with | some s => [dl k s] | none => []
+  let details : List DetailLine :=
+    opt "parsed as" o.exact ++ [dl "route" o.route] ++
+    [dl "verdict" (if o.kind = "" then o.verdict else s!"{o.verdict} ({kindWords o.kind})")] ++
+    opt "reason" o.reason ++ opt "checked form" o.answer ++ opt "proved form" o.provedForm ++
+    (if o.answer.isSome then [dl "re-checked" (match o.checked, o.sample with
+      | true, some q => "yes: the printed formula (with log u) was read back, and Risch.Const.integrateC proved " ++
+          s!"that its derivative is the integrand; it also confirmed that the formula's conditions hold near {o.var} = {q} " ++
+          "(a witness that they can be met, not a numerical test)"
+      | _, _ => "no: the printed formula was not checked again (the theorem covers the form under certificate)")] else []) ++
+    (match o.main with
+      | some r => [dl "theorem" s!"{r.thm} ({r.file}): {r.claim}{if r.cond = "" then "" else s!"; {r.cond}"}"]
+      | none => []) ++
+    (if o.also.isEmpty then [] else [dl "also proved" ("; ".intercalate (o.also.map fun r => s!"{r.reading}: {r.thm}"))]) ++
+    o.also.map (fun r => dl s!"  {r.reading}" s!"{r.claim}{if r.cond = "" then "" else s!"; {r.cond}"}") ++
+    o.caveats.map (dl "caveat") ++
+    (if o.certificate.isNull then [] else [dl "certificate" o.certificate.compress])
+  { tool := s!"certirisch {BuildInfo.version}", front := front, input := o.input,
+    read_as := o.readAs.map (withClauses · o.readNotes), read_formula := o.readAs, read_clauses := o.readNotes,
+    parsed := o.exact, «variable» := o.var, variable_hint := o.varHint, integrand := o.integrand,
+    holds := if o.holds = "" then none else some (cmd o.holds),
+    assumed_positive := o.obligations.map fun a => s!"{a} > 0",
+    route := o.route, verdict := o.verdict, reason_kind := if o.kind = "" then none else some (kindWords o.kind),
+    kind := o.kind, headline := headline, antiderivative := anti, ascii_form := o.asciiForm,
+    ascii_note := if o.answer.isSome && o.display != o.answer then some Explain.logFormNote else none,
+    certificate := o.certificate, reason := o.reason, explanation := o.plainReason.map (cmd · ++ limitHint), refusal := refusal,
+    notes := o.notes.map cmd, readings := (o.main.map (rdg · true)).toList ++ o.also.map (rdg · false),
+    caveats := o.caveats, details := details }
 
-/-- **The expert text** (`--details`): the default text, then route, theorems, readings, checked form, certificate. -/
+/-- The JSON (schema 3): the structured result. -/
+def Outcome.toJson (o : Outcome) (front : String := "cli") : Json := ToJson.toJson (o.toResult front)
+
+/-- The default text: the structured result, laid out. -/
+def Outcome.toText (o : Outcome) (st : Display.Style := .unicode) (repl : Bool := false) (dim : Bool := false)
+    (width : Nat := 100) : String :=
+  (o.toResult (if repl then "repl" else "cli")).toText st dim width
+
+/-- The expert text: the structured result, laid out. -/
 def Outcome.toDetails (o : Outcome) (st : Display.Style := .unicode) (repl : Bool := false) : String :=
-  let line (k v : String) := s!"  {k}{String.ofList (List.replicate (15 - k.length) ' ')}{v}\n"
-  let opt (k : String) (v : Option String) := match v with | some s => line k s | none => ""
-  let out := o.toText st repl ++ "\nDetails\n" ++
-  opt "parsed as" o.exact ++ line "route" o.route ++
-  line "verdict" (if o.kind = "" then o.verdict else s!"{o.verdict} ({kindWords o.kind})") ++
-  opt "reason" o.reason ++
-  opt "checked form" o.answer ++
-  opt "proved form" o.provedForm ++
-  (if o.answer.isSome then line "re-checked" (match o.checked, o.sample with
-    | true, some q => "yes: the printed formula (with log u) was read back, and Risch.Const.integrateC proved " ++
-        s!"that its derivative is the integrand; it also confirmed that the formula's conditions hold near {o.var} = {q} " ++
-        "(a witness that they can be met, not a numerical test)"
-    | _, _ => "no: the printed formula was not checked again (the theorem covers the form under certificate)") else "") ++
-  (match o.main with
-    | some r => line "theorem" s!"{r.thm} ({r.file}): {r.claim}{if r.cond = "" then "" else s!"; {r.cond}"}"
-    | none => "") ++
-  (if o.also.isEmpty then "" else
-    line "also proved" ("; ".intercalate (o.also.map fun r => s!"{r.reading}: {r.thm}"))) ++
-  String.join (o.also.map fun r => line s!"  {r.reading}" s!"{r.claim}{if r.cond = "" then "" else s!"; {r.cond}"}") ++
-  String.join (o.caveats.map (line "caveat")) ++
-  (if o.certificate.isNull then "" else line "certificate" o.certificate.compress)
-  if st == .ascii then Display.asciiText out else out
+  (o.toResult (if repl then "repl" else "cli")).toDetails st
 
 end Risch.Tool

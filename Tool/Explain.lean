@@ -87,6 +87,20 @@ def stillWorking : String := "Still working… (Ctrl-C to stop)"
 
 /-- UR: the line after Ctrl-C stopped a run. -/
 def stopped : String := "Stopped."
+
+/-- UR: the one wording of the log(u) note (`--format=ascii` on standard error, `:as ascii` after "Note: "); §27.1
+found two. -/
+def logFormNote : String := "log(u) is the form the checker reads; on the real line it means log|u|."
+
+/-- UR: an answer the input syntax cannot express (`:as ascii`). -/
+def asciiUnreadableRepl : String :=
+  "(not readable back: this answer uses something the input syntax cannot express yet: arctan, ⌊…⌋, |…| or a " ++
+  "sum over the roots of a polynomial)"
+
+/-- UR: the same, for `--format=ascii` (it prints nothing on standard output; exit code 2). -/
+def asciiUnreadableCli : String :=
+  "This answer uses something the input syntax cannot express yet (arctan, ⌊…⌋, |…| or a sum over the roots of a " ++
+  "polynomial); run without --format to see it. (Not answered in this format: exit code 2.)"
 def provedCompact : String :=
   "Proved in Lean in the form shown by --details; this display rewrites it algebraically."
 /-- U4, real singularities (the lead, 2026-12-16): the existence is proved (A6d-C), the printed formula only checked
