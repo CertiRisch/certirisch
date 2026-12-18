@@ -59,6 +59,21 @@ read -r cg ni mm sm q i m <<<"$out"
 timeout 60 $BR 512 -- sh -c 'exit 3' 2>/dev/null; rc=$?
 [ "$rc" = 3 ] && ok "the command's status is passed through" || bad "status" "rc=$rc"
 
+# --- gate-like runs are refused (lead, 2026-12-17), by file name, nothing run; stubs, so a broken
+# guard cannot start a real gate run; control: another script name runs
+mkdir -p "$T/stub"
+for n in run_negctl.sh ci_local.sh daily_full.sh other_tool.sh; do printf '#!/bin/sh\ntouch "%s/ran-%s"\n' "$T" "$n" >"$T/stub/$n"; chmod +x "$T/stub/$n"; done
+for n in run_negctl.sh ci_local.sh daily_full.sh; do
+  for form in "$T/stub/$n" "bash $T/stub/$n"; do
+    rm -f "$T/ran-$n"
+    # shellcheck disable=SC2086
+    timeout 20 $BR 512 -- $form 2>"$T/err"; rc=$?
+    [ "$rc" = 2 ] && [ ! -e "$T/ran-$n" ] && grep -q "refuses $n" "$T/err" && ok "refuses $form" || bad "refuses $form" "rc=$rc err=$(cat "$T/err")"
+  done
+done
+rm -f "$T/ran-other_tool.sh"; timeout 60 $BR 512 -- "$T/stub/other_tool.sh" 2>/dev/null; rc=$?
+[ "$rc" = 0 ] && [ -e "$T/ran-other_tool.sh" ] && ok "runs another script (control)" || bad "other script" "rc=$rc"
+
 # --- markers: a live one holds a new build; stale ones do not ---
 sleep 600 & holder=$!; PIDS+=("$holder")
 mkdir -p "$RISCH_TIMING_DIR"
@@ -117,17 +132,25 @@ kill "$b" 2>/dev/null; wait "$b" 2>/dev/null
 RISCH_BUILD_SLICE="rischbuildnone$$.slice" bash -c '. scripts/ci_local/timing_window.sh; tw_hold' 2>"$T/err"; rc=$?
 [ "$rc" = 0 ] && ok "tw_hold on an inactive slice: no error" || bad "tw_hold inactive" "rc=$rc err=$(cat "$T/err")"
 
-# --- load_wait leaves capped builds out ---
+# --- load_wait leaves capped builds out: the subtraction equals the slice's own CPU over the same
+# interval (measured, not assumed: on a busy host an idle-weight slice gets fewer cores than its
+# loops want; 2026-12-17, a fixed "about 4 cores" check failed at 2.5 under load) ---
 $BR 512 -- sh -c 'for j in 1 2 3 4; do timeout 12 sh -c "while :; do :; done" & done; wait' 2>/dev/null & b=$!; PIDS+=("$b")
 sleep 2
+SLD="$CGB/$RISCH_BUILD_SLICE"
+u0=$(awk '$1 == "usage_usec" { print $2 }' "$SLD/cpu.stat" 2>/dev/null)
 (load_busy_cores 6 >"$T/with") &
 w1=$!
 (RISCH_BUILD_SLICE_DIR=/nonexistent load_busy_cores 6 >"$T/without") &
 w2=$!
-wait "$w1" "$w2"; wait "$b"
+wait "$w1" "$w2"
+u1=$(awk '$1 == "usage_usec" { print $2 }' "$SLD/cpu.stat" 2>/dev/null)
+wait "$b"
 d=$(awk -v a="$(cat "$T/without")" -v b="$(cat "$T/with")" 'BEGIN { printf "%.1f", a - b }')
-awk -v d="$d" 'BEGIN { exit !(d >= 3 && d <= 5) }' && ok "load wait: 4 busy loops in the slice are left out (difference $d cores)" \
-  || bad "load wait subtraction" "with $(cat "$T/with"), without $(cat "$T/without"), difference $d"
+used=$(awk -v a="${u0:-0}" -v b="${u1:-0}" 'BEGIN { printf "%.1f", (b - a) / 1e6 / 6 }')
+awk -v d="$d" -v u="$used" 'BEGIN { exit !(u >= 0.5 && d - u < 0.8 && u - d < 0.8) }' \
+  && ok "load wait: the slice's CPU is left out (difference $d cores; the slice used $used)" \
+  || bad "load wait subtraction" "with $(cat "$T/with"), without $(cat "$T/without"), difference $d, slice used $used"
 
 kill "$holder" 2>/dev/null
 if [ "$FAILS" = 0 ]; then echo "test_build_run: all $N cases ok"; rm -rf "$T"; exit 0

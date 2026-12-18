@@ -8358,6 +8358,11 @@ The changes from v2:
 So `completeOn_MC` needs neither C6-RT nor C6-9. Only the strong genus-0 corollary ("always `integral` at genus 0")
 does.
 
+**[Correction, 2026-12-18, §28.17 F1 and §28.19:]** this missed two `notElementary` exits (E4, E6): C4b inconsistent on
+the remainder after the log blocks. Their soundness needs that remainder to be residue-free at every `DPlace` (C6c-6's
+S11, S12), which is part of the residue calculus. So `completeOn_MC` needs that part (on its critical path). C6-RT and
+C6-9 remain off it.
+
 > Approved: C6-9 and C6-RT both optional, off the headline's critical path; known debt 51 updated (C6-9 optional, only
 > the strong genus-0 corollary depends on it); C6-RT recorded as known debt 2026-12-17-curve-residue-thm. One change:
 > don't pin the hypothesised genus-0 corollary at C6c-7. Keep it as an unpinned lemma with CG5C and ResThmC, and pin
@@ -8379,3 +8384,705 @@ unconditional."
 **C6c-7, closing item** (added 2026-12-17). After `completeOn_MC` is pinned, review known debts 51 and
 2026-12-17-curve-residue-thm with the project lead: whether to build C6-9 and C6-RT now to make the genus-0 corollary
 unconditional.
+
+### 28.13 S6 `prinOfC_complete` is false as signed: `mc.one`'s length (2026-12-17, for the lead's decision)
+
+Builder B proved S7 `liftSuppC_spec` and S8 `precC_liftSuppC` (text-identical to the draft, axioms clean), and
+S6's building blocks (`kernelC_ne`, `genC`, `ordFin_exactC`, `ordInf_exactC`, `invOfC_some`, …). It stopped on S6
+itself. These are merged on `adr65-c6c12`: C6c's modules are 3,243 lines so far, against the 3,250–6,800 estimate
+(stop rule 8,840).
+
+**The counterexample** (`~/scratch/adr65/c6c/bB/S6_counterexample.lean`; no `sorry`, re-run by me). On `y² = x`, take
+the accepted certificate and append a trailing zero to `mc.one`.
+- `checkAccept` still holds, because `checkMax`/`checkMaxAt` read `mc.one` only through `lget … j` for `j < n`.
+- `precC` holds.
+- `prinOfC` with the honest `mc` returns `some` for the zero divisor; with the padded `mc` it returns `none`. Its
+  self-check `checkPrinRest` uses `leqN`, which requires `(lscale (δ·δ′) mc.one).length ≤ n`.
+
+So S6's hypotheses hold while its conclusion fails.
+
+**Precedent.** The generic checker's own completeness theorem already carries the hypothesis:
+`checkPrin_complete … (hone : mc.one.length ≤ C.n)` (`Risch/GC/K/PrinComplete.lean`).
+
+**Options.**
+- **(a) Recommended:** add `(hone : mc.one.length ≤ C.n)` to S6. The run then needs a small lemma, that
+  `absIrrDecide`'s certificate has `mc.one.length ≤ C.n`. Its `mc` is built by `tables C B` (`R2Bridge`,
+  `R2EnlargeMain`), whose `one` is a linear solve of length `n`. That is roughly 30–80 lines, used by S12 and C6c-7's
+  totality. S6's own assembly is then about 150 lines from the proved blocks.
+- **(b)** Add a length check to `checkAccept`. That changes a signed checker (C1's trust base) and every pin built on
+  it.
+- **(c)** Relax `prinOfC`'s comparison. That changes the self-check, which is the generic G4a checker
+  (`checkPrinRest`, trust base).
+
+A permanent test of the counterexample (the padded certificate passes `checkAccept`, and `prinOfC` answers `none`) goes
+into `Test/Adr65C6c12.lean` with the fix.
+
+**Decided (the lead, 2026-12-17).**
+
+> Approved: option (a). Add hone : mc.one.length ≤ C.n to S6, plus the run lemma that absIrrDecide's certificate
+> satisfies it (the linear solve from tables C B has length n). The padded-certificate counterexample becomes a
+> permanent test. Record the amendment and this sign-off in §28.13. Also record as low-priority known debt (dated ID):
+> checkAccept doesn't bound certificate lengths (normal form), so completeness theorems need side conditions like hone;
+> consider a normalization or length check after the headline.
+
+**Draft v4** (`~/scratch/adr65/c6c/d12/frozen-v4/`):
+- `Draft.lean`, sha256 `82afb0e41961…`;
+- `Probes.lean`, sha256 `0e37ae5248c4…`, with 33 `#guard`s, all passing;
+- `ProbesNeg.lean`: 2 flips give 2 errors.
+
+The changes from v3:
+- S6 `prinOfC_complete` takes `(hone : mc.one.length ≤ C.n)`.
+- A new statement, **S6b `absIrrDecide_one_length`:** `R2.absIrrDecide C = .accept B mc Bi mci δ →
+  mc.one.length ≤ C.n`.
+- The permanent test v4-1: the padded certificate gives `(checkAccept, precC, honest some, padded none, 2, 2)`.
+
+The debt is recorded as `2026-12-17-cert-normal-form`.
+
+### 28.14 S10: the run never checks its certificate (2026-12-17, for the lead's decision)
+
+The soundness builder stopped before writing any Lean.
+- **The gap.** `integrateMC0` takes `absIrrDecide`'s `.accept B mc Bi mci δ` without running `checkAccept`. The
+  library has only completeness lemmas (`absIrrDecide_complete` and its variants: `AbsIrr` gives an accept that
+  checks). Nothing says an `accept` gives `checkAccept = true` or `AbsIrr`. `acceptStep` answers `.accept` from two
+  `round2` runs, which do not check themselves.
+- **Why S10 needs it.** S10's hypothesis (`integrateMC0 inp = .integral a`) gives a valid curve, `den ≠ 0` and an
+  accept at genus 0, but not irreducibility. Every route to `Holds R` needs it:
+  - over `ℚ(x)`, for `FF C` to be a field;
+  - over each `Kᵢ(x)`, for the realization map to be injective;
+  - in C6-3, whose scoped route starts from `AbsIrr`.
+- **Scope of the problem.** `CompleteOn2.sound` quantifies over **all** inputs, so the final run `integrateMC` has the
+  same gap, not just S10.
+- **No counterexample was found.** `absIrrDecide` answers `constants` on all 11 curves probed that are not absolutely
+  irreducible (`y² = x², 2x², −x², 1, −1, 2, (x+1)²`, `y⁴ = ±x²`, `y³ = x³`). So S10 is probably true, but not
+  provable from what exists.
+
+**Options.**
+- **(a)** Add `SC inp` to S10. This does not fix the final run's `sound`, which covers all inputs.
+- **(b) Recommended: the run checks its certificate.** `integrateMC0`, and later `integrateMC`, refuse with
+  `.outOfScope` unless `AC.checkAccept inp.C B mc Bi mci δ = true`, as class P guards its scope with `classPB`.
+  - This is a definition change. S10's and S11's texts stay as signed.
+  - S11 stays true: on `SC` inputs, `absIrrDecide_complete` supplies the check.
+  - Soundness then has `checkAccept`, which gives irreducibility (`irreducible_of_checkAccept`, `checkAccept_map`,
+    Gauss) and C6-3 by its scoped route.
+  - Cost: one run of `checkAccept` per input, to be measured on the probes before sign-off of the build.
+  - This matches C1's certificate design (§11: `accept_sound` reads the certificate, not the producer).
+- **(c)** Prove accept-soundness of `absIrrDecide` as its own stage: Trager's facts and the `h⁰ = 1` argument without
+  `AbsIrr`. Roughly 1,000–2,500 lines, not scoped.
+
+**Unaffected meanwhile.** C6-3 and S10's core (the `integral` answers hold given `checkAccept`) can be built under any
+option, and the completeness builder (S6b, S6, S9, S12) continues. Under (b), S12's and S11's proofs gain one
+`checkAccept` case, supplied by `absIrrDecide_complete`.
+
+**Decided (the lead, 2026-12-17): D-C6c12-8 = option (b).**
+
+> Approved: option (b). integrateMC0 (and later integrateMC) runs checkAccept on absIrrDecide's certificate and refuses
+> with outOfScope unless it passes; S10's and S11's statements unchanged; S11/S12 gain the easy case. Measure the cost
+> per run on the probes and record it. Record this in §28.14. Excellent catch: the run had been trusting an unchecked
+> certificate. Also check for the same pattern elsewhere in class C's run: any producer output used without its
+> checker.
+
+**Done** (`adr65-c6c12`, commit `bc88bd6a`).
+- `integrateMC0`'s accept branch reads `if AC.checkAccept inp.C B mc Bi mci δ && C5c.genusC δ == 0 then …`.
+- S11's proof (`RunARef.lean`) gains the case: `absIrrDecide_complete` supplies the check under `SC`.
+- The completeness builder was told, as a fact, to take the same case in S12.
+
+**Cost** (`~/scratch/adr65/c6c/cost/Cost.lean`; interpreted `#eval`, so the ratio is the meaningful figure):
+
+| curve | `absIrrDecide` | `checkAccept` | ratio |
+|---|---|---|---|
+| `y² = x` | 19.3 ms | 2.3 ms | 12% |
+| node `y² + x²(1+x) = 0` | 21.5 ms | 2.4 ms | 11% |
+| conic `y² = −x² − 1` | 16.2 ms | 2.0 ms | 13% |
+| `y² = x³ + 1` (genus 1) | 19.1 ms | 2.5 ms | 13% |
+| `y³ = x²(x − 1)` | 63.9 ms | 7.3 ms | 11% |
+
+So the check adds about 11–13% of the certificate's production time, and a smaller share of a whole run.
+
+**The audit** for the same pattern (a producer's output used without its checker) is running; its results go in
+§28.15.
+
+### 28.15 The audit: producers in `integrateMC0` used without their checker (2026-12-17)
+
+A read-only agent traced every producer in `integrateMC0`'s call graph and put each in one of three classes:
+- **(i)** re-checked by the run;
+- **(ii)** covered by a proved lemma, noting whether that lemma's hypotheses rest on a check;
+- **(iii)** neither.
+
+**Result: `absIrrDecide`'s accept was the only (iii), and D-C6c12-8 has fixed it.** Before that fix, almost every (ii)
+row's hypotheses came only from that unchecked accept: `checkMax C B mc` (`checkMax_of_accept`) and
+`Fact (Irreducible C.toPolyK)` (`accept_sound`, `irreducible_toPolyK_of_absIrr`). These rows are:
+- `hermC` (`checkHerm_hermC`, `herm_sound`), `gC` (`gC_val`), `sysC` (`sysC_sound`);
+- `R2.finite C.atInf` (`round2_total`);
+- `fibreC2` and `resSuppC` (`checkFibre_fibreC2`, `checkSupp_resSupp`);
+- `resDivC` (`resDivC_spec_hermC`), `resDivCK` and `bcSupp` (`resDivCK_spec`, `suppFacts_bcSupp`);
+- `liftSuppC` and `precNC` (`liftSuppC_spec`, `precC_liftSuppC`);
+- the genus `genusC δ`, and the accepted `Bi`, `δ`.
+
+They now rest on `checkAccept`.
+
+The rest need no further check:
+- `factorQ`, `psiOf` and `factorSystemNF` are (ii) with no hypothesis from the certificate (`factorQ_spec`,
+  `psiOf_spec`, `factorNF_spec`).
+- `checkIrrZ` and `prinOfC` (self-check `checkPrinRest`) are (i).
+
+**The audit's flags, and how each is resolved.**
+1. **Irreducibility over `Kᵢ`** (`Fact (Irreducible (C.baseChange (NF P)).toPolyK)`, needed by `resDivCK_spec`,
+   `suppFacts_bcSupp` and `prinOfC_sound` over `C_K`). The audit found no lemma. The route exists, as C6-7de's E1 uses
+   it: `checkAccept_map`, then `accept_sound_any`, then `irreducible_toPolyK_of_absIrr`, with C6a-3's `mapC_rat`
+   (`rfl`). It is about 10 lines, from the run's `checkAccept` (now available by D-C6c12-8). It goes into C6c-1+2's
+   soundness part.
+2. **Two `Bi`s.** The support's places at infinity come from `R2.finite C.atInf`'s `Bi`, while `prinOfC`'s conditions
+   and `precNC` use the accepted `Bi`.
+   - The self-check does not depend on them.
+   - S6's statement already separates them: the accepted `Bi`/`mci` under `hA`, and the support's `Bs`/`mcs` under
+     `SuppFacts`. This is §27.8's wiring note.
+3. **`notElementary` from `prinOfC = none`** (`ratBranchC0`). Its soundness rests on S6 `prinOfC_complete`, now with
+   `hone`, which the run meets by S6b. Both are being proved.
+   - The degree gate's `notElementary` rests on `deg_divOf` and C6c-6's structure argument (§28.12), not on S9.
+   - `notElementary`'s soundness is C6c-6's, not S10's: S10 covers `integral` answers only.
+4. **S10 needs a class-C version of `gVal_remBlocksP`.** The P8 version is stated under `ClassP`. This goes into S10's
+   build.
+
+**No other unchecked producer.** The soundness builder restarts with flags 1 and 4 in its brief.
+
+### 28.16 C6c-1+2 build: S6, S6b and S10 proved; S9 needs a hypothesis; S12 is blocked (2026-12-17, for the lead's decision)
+
+**Proved** (merged on `adr65-c6c12`; statements text-identical to draft v4; axioms clean):
+- **S6b `absIrrDecide_one_length`:** `tables`' `one` is `Solver.solve`, of length `n`, and `constantsStep` never
+  accepts.
+- **S6 `prinOfC_complete`:** from the S6 blocks; `hone` closes `leqN`'s length check.
+- **S10 `integrateMC0_holds`:** from the run's `checkAccept` (D-C6c12-8), with C6-3 as a helper (`deg_C`, `toGC`). It
+  copies class P's block-remainder lemmas (known debt `2026-12-17-remblocks-dup`).
+- **Earlier:** S1–S3, S7, S8 and S11.
+
+C6c's modules are 5,016 lines, against the 3,250–6,800 estimate (stop rule 8,840).
+
+**S9: `ResThmC` cannot be applied to S9's own certificate.**
+- S9 quantifies over any certificate passing `checkAccept`, but `ResThmC` quantifies only over `absIrrDecide`'s own
+  accepts.
+- S9 is not false: the residue theorem holds on any basis. But moving the trace sums between two accepted bases needs
+  readings to equal residues at the value level, which is C6-RT's development.
+- What is proved instead:
+  - `degWK_resDivC_zero_of` and `degWK_resDivCK_zero_of`: both conjuncts on any `checkAccept` certificate, given the
+    residue-theorem sum for that certificate;
+  - `degWK_resDiv_eq_zero_run`: S9's conclusion with an extra `hD : R2.absIrrDecide C = .accept B mc Bi mci δ`.
+- **Options:**
+  - **(a) Recommended:** add `hD` to S9. S9 serves only the unpinned corollary, which uses the run's own certificate.
+  - **(b)** Make `ResThmC` quantify over `checkAccept`. That is a change to a definition.
+
+**S12 (the unpinned genus-0 corollary) is blocked beyond its zero-residue case.**
+- **Proved:** `integral_of_genus0_MC0_resZero`, from S3 and `CG5C`.
+- **Missing:** the ℚ and `Kᵢ` branches end with `residueFreeC` on the remainder after the log blocks are subtracted.
+  `CG5C` applies there only if that remainder has zero residues in C4's readings. That needs a residue calculus for
+  class C that does not exist:
+  - readings equal value-level residues, at the finite places and at `∞`;
+  - the residue of `c·du/u` is `c·ord(u)`;
+  - residues are invariant under Hermite reduction.
+
+  Class P proves its analogue in realization terms (`logBlocks_resP`), which does not carry over. Smaller gaps remain
+  too (`degWK` against `Divisor.deg`, CG-2 through the base change to `Kᵢ`, the branch facts). The builder estimates
+  well over 1,000 lines for the residue calculus alone.
+- **It does not block the headline.** `completeOn_MC` needs soundness (S10, plus C6c-6 for `notElementary`) and
+  totality (S11's no-refusal, extended at C6c-7), not S12 (§28.12).
+- **Options:**
+  - **(i) Recommended:** move S12, beyond its zero-residue case, to the optional track with C6-9 and C6-RT. Record the
+    residue calculus as known debt `2026-12-17-residue-calculus-c` (it also serves C6-RT). C6c-1+2 then closes with
+    S1–S3, S6, S6b, S7, S8, S10, S11, the zero-residue S12 case, and S9 under option (a). The genus-0 run is then
+    sound and refuses only out of scope; its completeness in `CompleteOn2`'s sense comes with C6c-6.
+  - **(ii)** Build the residue calculus now, as its own stage of 1,000+ lines.
+
+**Decided (the lead, 2026-12-17): D-C6c12-9 = (a) and (i).**
+
+> Approved: (a) add hD : absIrrDecide C = .accept … to S9; (i) move S12's remaining cases to the optional genus-0
+> corollary track with C6-9 and C6-RT, recording the residue calculus as known debt 2026-12-17-residue-calculus-c.
+> Close C6c-1+2 with S1–S3, S6, S6b, S7, S8, S9 (with hD), S10, S11 and S12's zero-residue case. Record in §28.16;
+> then the trust-base package and the gate. C6c-6 next.
+
+**Draft v5** (`~/scratch/adr65/c6c/d12/frozen-v5/Draft.lean`, sha256 `8b65a3aebd23…`):
+- S9 `degWK_resDiv_eq_zero` takes `(hD : R2.absIrrDecide C = .accept B mc Bi mci δ)`. It is the proved theorem, renamed
+  from `degWK_resDiv_eq_zero_run`.
+- New: S12a `integral_of_genus0_MC0_resZero`, S12's zero-residue case.
+- S12 itself stays in the draft, marked deferred.
+
+The debt is recorded as `2026-12-17-residue-calculus-c` (commit `a91345c4` on `adr65-c6c12`).
+
+### 28.17 C6c-6: statement draft v1, and a correction to §28.12 (2026-12-17, for the lead's sign-off)
+
+**Files.** `~/scratch/adr65/c6c/d6/frozen-v1/`:
+- `Draft.lean`, sha256 `109d51c1…`, 269 lines, 13 statements;
+- `Probes.lean`, sha256 `8d551403…`, with 24 `#guard`s, all passing;
+- `ProbesNeg.lean`: 2 flips give 2 errors;
+- `NOTES.md`.
+
+A sub-agent drafted it; it elaborates against `adr65-c6c12`.
+
+**A new definition, for confirmation:** D1 `DOverC`, M1's `DOver` on the generic places `Risch.GC.K.Place` (the ℚ
+counterpart of `DOverK`).
+
+**Statements** (namespace `Risch.GC.C6c`):
+- **C6-4:**
+  - S1 `resDivC_res`, S2 `resDivCK_res`: at a `DPlace` over `Q` with index `e`, `m·res_p(g) = e·Δ(Q)`, over ℚ and over
+    `Kᵢ`;
+  - S3 `residueFree_of_resZeroC`;
+  - S4 `dplace_listedC`.
+- **C6-6:** S5 `const_of_order_zeroC` (`hcomplete` for class C), S6 `elementary_iff_of_residueFree_C`, S7
+  `antideriv_descentC`.
+- **The structure argument:** S8 `deg_wdiv_eq_degWK`, S9 `torsion_of_elementary_CQ`, S10 `torsion_of_elementary_CK`.
+- **The tails:** S11 `ratTail_residueFree`, S12 `rbTail_residueFree`.
+- **The headline piece:** S13 `integrateMC0_sound`, `(integrateMC0 inp).Holds R` for every answer.
+
+**How each `notElementary` exit is covered:**
+- **E1, C4b inconsistent on the input:** S3, S6, S7 and C6c-1's S3.
+- **E2, the ℚ degree gate:** S9, `deg_divOf` and S8.
+- **E3, ℚ `prinOfC = none`:** S9, `deg_divOf`, CG-2 and C6c-2's S6 (with S6b and S8).
+- **E5, the `Kᵢ` gate and `notPrin`:** S10 and the same chain over `Kᵢ`.
+- **E4 and E6, C4b inconsistent on the remainder after the log blocks:** S11 or S12, then S6, S7 and S3.
+
+**F1, a correction to §28.12.** §28.12 said `completeOn_MC` needs no residue calculus. It missed E4 and E6. Their
+soundness needs the remainder after the log blocks to be residue-free at every `DPlace` (S11, S12). That is the core of
+known debt `2026-12-17-residue-calculus-c`: the residues of `c·du/u` and the readings as value-level residues. Class P
+has the same step (`logBlocks_resP`, `rb_hu_coreP`). The run cannot avoid it: it has no `unknown`, and refusing would
+break `total`. So **S11 and S12 are on the headline's critical path.** The debt narrows to what remains for the strong
+genus-0 corollary.
+
+**Other departures.**
+- **F2:** C6-4 is stated in the place-relation form, as class P's patterns need it. S13 does not use S4, which can be
+  dropped (100–200 lines).
+- **F3:** S7 is new (C6c-1's S3 lives in `FF C`; C6-6 gives an antiderivative in `L`).
+- **F4:** S8 is new: `degWK` against `Divisor.deg`.
+- **F5:** S9 and S10 need class P's principal descent rebuilt on C2's fibres. §28 did not size it.
+
+There is no hidden genus restriction. Only E3 and E5 use genus 0 (through CG-2), because the run tests `N = 1` only.
+
+**Probes** (24 guards):
+- **Coverage:** on `y² = x` and the node, the listed fibres and their `(e, deg μ)` match C2's, and the fibre sums are
+  `n·deg π` and `n`.
+- **Readings against hand residues:** `1/(2α)`, `θ` with `θ² = −1`, `±2`.
+- **A C4b-inconsistent input:** `dx/y` on `y² = x³ + 1` (genus 1; none exists at genus 0, by CG-5).
+- **The degree-gate case:** D-C6c12-5's input is routed to `Kᵢ`, where both divisors have degree 0, and answers
+  `integral`.
+- **Tails:** after the blocks are subtracted, the remainder is `resZeroC` on 5 inputs.
+- **Forgeries:** `checkSuppK` rejects all 7 forged supports.
+
+**Size.** The estimate is **3,170–6,330**, against the 900–1,900 left of §28.3's C6c-6 row once C6-3 is subtracted.
+About 1,550–3,050 of the excess is F1, F3 and F5. The proposed stop rule is **8,230** (+30%). For comparison, class P's
+analogous files total about 4,000 lines.
+
+**For the lead.**
+- **(1)** Accept F1: S11 and S12 move onto the critical path, and debt `2026-12-17-residue-calculus-c` narrows to the
+  genus-0 corollary's remaining needs.
+- **(2)** Accept the place-relation form, and drop S4.
+- **(3)** Confirm `DOverC`.
+- **(4)** Accept the re-estimate (3,170–6,330, stop rule 8,230).
+
+### 28.18 C6c-1+2 built (2026-12-18): the genus-0 run
+
+**Branch** `adr65-c6c12`, modules in `Risch/GC/C6c/`, 5,016 lines (estimate 3,250–6,800, stop rule 8,840). The signed
+statements are text-identical to draft v5 (`8b65a3ae…`), checked by script.
+
+**Proved:**
+- S1 `gC_val`;
+- S2 `residueFreeC_deriv` and S3 `residueFreeC_complete`;
+- `prinOfC_check` and `prinOfC_sound`;
+- S6 `prinOfC_complete` (with `hone`) and S6b `absIrrDecide_one_length`;
+- S7 `liftSuppC_spec` and S8 `precC_liftSuppC`;
+- S9 `degWK_resDiv_eq_zero` (with `hD` and `ResThmC`);
+- S10 `integrateMC0_holds` (with C6-3 as the helper `deg_C`/`toGC`);
+- S11 `integrateMC0_refused`;
+- the unpinned S12a `integral_of_genus0_MC0_resZero`.
+
+S12's other cases are deferred (§28.16).
+
+**Decisions along the way:**
+- D-C6c12-4: specific refusal reasons;
+- D-C6c12-5: S9's ℚ conjunct takes `resRatC`;
+- D-C6c12-6 and §28.12: `ResThmC`; C6-RT and C6-9 optional;
+- D-C6c12-7: `hone` with the run lemma;
+- D-C6c12-8: **the run checks its certificate**;
+- D-C6c12-9: S9 takes `hD`, and S12 is deferred.
+
+**Known debt added:** `2026-12-17-curve-residue-thm`, `2026-12-17-cert-normal-form`, `2026-12-17-remblocks-dup`,
+`2026-12-17-residue-calculus-c`. Debt 51 is updated. The last ID is lowercased to the checker's format (`[a-z0-9-]`).
+
+**Checks.**
+- `lake build Risch` (`build_run.sh`): 6,484 jobs, ok.
+- `#print axioms` gives only the three standard axioms for all 13 theorems above.
+- No `sorry`; `check_imports` passes; `preflight.sh` passes.
+- `Test/Adr65C6c12.lean`: 33 `#guard`s, including the permanent tests v3-1 (D-C6c12-5's counterexample) and v4-1 (the
+  padded certificate). Its negative control, 2 flips, gives 2 errors.
+- The full `test_adr65_statements.py` passes: 2 positive, 175 negative controls.
+- Lemma map row RISCH-0065-71.
+
+**Trust base, for sign-off** (commit `09da7ba5`).
+- **Section `C6c12`, 12 statement pins:** S1–S3, S6, S6b, S7–S11, `prinOfC_check`, `prinOfC_sound`. S12 and S12a are
+  unpinned.
+- **Section `C6c12Body`, 35 body pins** (the C6c definitions, including `integrateMC0` with the certificate check,
+  `ResThmC` and `CG5C`). `liftWN` is pinned by its two equations, since it is structurally recursive.
+- **15 perturbations,** 10 statement and 5 body. They are run by the helper (`~/scratch/adr65/c6c/tb/subset.log`):
+  the honest file first, and **15 of 15 are caught for the right reason** (type mismatches at the `exact`, `type_of%`
+  and `rfl` lines, and `binders differ`). None is caught by an unknown identifier or a parse error.
+
+**Trust base signed off (the lead, 2026-12-18).**
+
+> Signed off: C6c-1+2 trust-base diff 09da7ba5 (12 statement pins, 35 body pins including integrateMC0's certificate
+> check, ResThmC and CG5C, liftWN by its two equations, 15 perturbations all right-reason) and the lowercase debt ID
+> 2026-12-17-residue-calculus-c. Gate adr65-c6c12.
+### The 54 wrong-reason perturbations fixed (2026-12-18, trust base, for sign-off; branch `adr65-perturb-fix`)
+
+**The change** (`scripts/test_adr65_statements.py` only, 108 lines; commits `e26e1698`, `02fd9553`, and the main merge
+`d6461e60`). In 54 perturbations that remove a binder, the removed names in the pin's proof (`exact …`) are now
+replaced by `sorry`, so the perturbed copy elaborates and fails only on its comparison with the library. These
+include the data binder `Lg` in `torsion_iff_red_C` without the left inverse. On the merge, the `readInf_eq_res`
+without `hBi` entry takes this branch's form (through the `exact` line), which supersedes main's context-line form.
+
+**Results** (`~/scratch/adr65/pfix/`; the helper `run_subset.py`: the honest file first, CPU-time limits, WRONG REASON
+flagged):
+- **Before** (the old patterns, on the C6a-1+2 worktree): the honest file compiles cleanly, and 53 of 54 are
+  **WRONG REASON** (unknown identifier: the removed name was still in the pin's `exact` line). The one exception,
+  `dvd_of_trager_C without k ≥ 1`, was already caught on the comparison.
+- **After** (this branch, on main with C6a-3+4): the honest file compiles cleanly, and **54 of 54 are caught for the
+  right reason** (`after2.log`).
+- The full `test_adr65_statements.py` (under the lock) passes: 2 positive, 160 negative controls.
+- `preflight.sh` passes.
+
+**Signed off (the lead, 2026-12-18).**
+
+> Signed off: the 54-perturbation fix on adr65-perturb-fix (scripts/test_adr65_statements.py; 53→0 wrong-reason, 54/54
+> right-reason, full script passes). Gate it, bundled with your next gate if convenient.
+
+### 28.19 C6c-6 draft v1 signed off, with F1 (the lead, 2026-12-18)
+
+> C6c-6 (§28.17): (1) yes: S11 and S12 move onto the headline's critical path; narrow known debt
+> 2026-12-17-residue-calculus-c to what only the strong genus-0 corollary needs, and correct §28.12's claim, recording
+> F1. (2) yes: C6-4 in the place-relation form, drop S4. (3) DOverC confirmed. (4) re-estimate 3,170–6,330 lines, stop
+> rule 8,230, accepted. Draft v1 (Draft.lean 109d51c1…, Probes.lean 8d551403…) signed off on that basis; build C6c-6.
+
+**Recorded.**
+- §28.12 carries an inline correction for F1.
+- **Draft v2** (`~/scratch/adr65/c6c/d6/frozen-v2/`) is v1 without S4 `dplace_listedC`. No other change.
+- Known debt `2026-12-17-residue-calculus-c` is narrowed when C6c-6's build branch picks up main (after C6c-1+2's
+  merge). What leaves it, onto the critical path, is the residues of the log blocks and the readings as value-level
+  residues, which S1, S2, S11 and S12 need. What stays is only what the strong genus-0 corollary needs beyond that: its
+  other cases (S12's remaining branches).
+- **The build branch** is `adr65-c6c6`, from `adr65-c6c12`.
+
+### 28.20 C6c-6: S9, S10 and S11 proved; S12 is false as signed (2026-12-18, for the lead's decision)
+
+**Merged on `adr65-c6c6`:**
+- S1–S3 and the helper `res_isAlgebraic_C`;
+- S5–S8;
+- S9 `torsion_of_elementary_CQ` and S10 `torsion_of_elementary_CK`, in signed form, from the `_of` lemmas with S1/S2
+  and `res_isAlgebraic_C`;
+- S11 `ratTail_residueFree`. A block `(g/m)·du/u` has residue `(g/m)·ord_p(u)` (`DPlace.res_logDeriv`), and
+  `ord = e·m₁(Q)` by `prinOfC_sound`/`liftSuppC_spec`, which matches S1.
+
+All have statements text-identical to draft v2 and clean axioms. C6c-6 is at about 4,540 lines (estimate 3,170–6,330,
+stop rule 8,230).
+
+**A process slip, fixed.** Merging the parallel branches brought in two pairs of declarations with the same name
+(`embRK_xF` in `SemTorsK`/`SemRes4`, `embR_eq_phiC` in `SemLiouDesc`/`SemRes2`). `Risch.lean` could not be imported.
+My per-statement checks missed it, because none imported every module at once. The final builder renamed one copy of
+each (`embRK_xF_K`, `embR_eq_phiC_D`). A file importing all 39 C6c modules now compiles cleanly. **From now on, after
+every merge of parallel branches, I compile an import of all the stage's modules.**
+
+**S12 `rbTail_residueFree` is false as signed.**
+- Its hypotheses allow every residue factor to be linear. Then `psiOf` answers, `rbAtC0` is `.ok 1 1 [] []` for every
+  factor, and `logBlocksC0 = []`, so S12 claims every residue is 0.
+- **Counterexample:** `g = 1/x` on `y² = x`, whose residue at the place over `x = 0` is 2.
+- The builder proved this reduction (`~/scratch/adr65/c6c/b6D/S12Gap.lean`, `s12_gap`).
+- The run is unaffected: it reaches `rbBranchC0` only when `resRatC = false`.
+
+**The fix, for the lead.**
+- **(a) Recommended:** add `(hnl : ∃ Ri ∈ C6a.resFactorsC inp.C B mc (remC inp B mc), 2 ≤ Ri.natDegree)` to S12, as
+  class P does (`rbBranchP`'s soundness and `logBlocks_resP` take `hnl`). S13 derives it from the run's
+  `resRatC = false`: `resInfC` is `some` under `checkAccept`, and an irreducible factor of `resFin·resInf` divides one
+  of the two. S13's statement is unchanged.
+- **(b)** Add `(hrr : C4.resRatC … = false)` instead, which matches the run's branch condition literally.
+
+A permanent counterexample test (`1/x` on `y² = x`: all factors linear, the blocks empty, a nonzero residue) goes into
+C6c-6's test file.
+
+**Remaining after the fix:** S12, about 300–600 lines (class P's pattern, plus a class C version of `res_root_P'`: the
+residue lies in the ℚ-span of the roots of `resFactorsC`), and S13 `integrateMC0_sound`, about 600–1,000 lines. That
+gives a total of about 5,440–6,140, inside the estimate.
+
+**Decided (the lead, 2026-12-18): S12 fix (a).**
+
+> Approved: fix (a), add hnl : ∃ Rᵢ ∈ resFactorsC …, 2 ≤ Rᵢ.natDegree to S12, derived in S13 from resRatC = false (S13's
+> statement unchanged). Add the 1/x on y² = x counterexample (residue 2) as a permanent test. Record in §28.20, then
+> finish S12 and integrateMC0_sound.
+
+**Draft v3** (`~/scratch/adr65/c6c/d6/frozen-v3/Draft.lean`): S12 `rbTail_residueFree` takes
+`(hnl : ∃ Ri ∈ C6a.resFactorsC inp.C B mc (remC inp B mc), 2 ≤ Ri.natDegree)` before `hcs`. Nothing else changes. The
+permanent test (`1/x` on `y² = x`: all factors linear, the blocks empty, residue 2 at `x = 0`) goes into
+`Test/Adr65C6c6.lean`.
+
+### 28.21 S13: the genus-0 run on main answers `notElementary` on an elementary input (2026-12-18, for the lead's decision)
+
+**Built this round** (branch `adr65-c6c6-d`; statements text-identical to v3; axioms clean):
+- S12 `rbTail_residueFree`, in the v3 text with `hnl`. It uses `logBlocks_resC` and the class C `res_root_P'` (residues lie
+  in the ℚ-span of the roots of `resFactorsC`).
+- Lemmas for every `notElementary` exit except E6, whose pieces are proved.
+- `Test/Adr65C6c6.lean`: 27 guards, including the permanent test P7 (`1/x` on `y² = x`: factors `[1, 1]`, no blocks,
+  `e = 2`, residue 2). Its negative control: 2 flips give 2 errors.
+
+C6c-6 is at about 5,500 lines (stop rule 8,230).
+
+**The bug** (`~/scratch/adr65/c6c/b6D/S13Gap.lean`, 4 guards, no `sorry`; re-run by me). On `y² = x`, the integrand
+`g = x³ + 1/x` is elementary (`x⁴/4 + log x`). `integrateMC0` answers **`notElementary`**, while the control `1/x` alone
+answers `integral`. The input is accepted at genus 0, so it is in the run's domain. Higher powers (`x^20`) do the same.
+1. **C4's readings at infinity fail on precision:** `readInfC` reads to `T := max (w.M+1) (N+1)` terms. C2's places at
+   infinity carry too few `ys` for the higher-order pole of `r·dx` there. So `resInfC = none`.
+2. **The routing:** `resZeroC = resRatC = false`, and `resFactorsC = []`. So the run takes the `Kᵢ` branch with no
+   factors, and `psiOf C4.F [] = some []` gives no blocks.
+3. **The wrong answer:** C4b runs on `g` itself, which is not residue-free. It finds no antiderivative in `FF C` and
+   answers `notElementary`.
+
+**Effect on main.** No theorem on main claims `integrateMC0`'s `notElementary` answers (S10 covers `integral`; S13 is
+unproved), so main's theorems stay true. The partial run gives a wrong answer, though. It is internal: no caller outside
+`Risch/GC/C6c` and its test. C4's own statements are unaffected: `resDivC_spec` assumes `resRatC = true`, which implies
+`resInfC = some`.
+
+**Options.**
+- **(a) Recommended: make the readings at infinity total.** Before reading, the run lifts the precision of the places at
+  infinity, as `liftSuppC` already does for `prinOfC` (S7/S8, generic over `K`). The amount is computed from the
+  integrand's pole order at `∞`. Then `resInfC = some` on every accepted input. That is a lemma, and S13 then derives
+  `hnl` from `resRatC = false`.
+  - This changes the run (`integrateMC0` reads `resZeroC`/`resRatC`/`resFactorsC` on the lifted support at infinity),
+    so it is a definition change for sign-off. S10's and S11's proofs need re-checking.
+  - It is needed for the final run's totality in any case: a refusal on an in-scope input would break `total`.
+  - Estimate: a lifted-reading definition and its `some` lemma, 300–700 lines, then S13's assembly, 300–400.
+- **(b)** Refuse when `resInfC = none`. That breaks S11 ("refuses only off `SC ∧ genus 0`") and the final run's
+  `total`, unless (a)'s lemma shows the case cannot arise. Not recommended.
+
+**Immediately:** P8, a permanent test of this case (`x³ + 1/x` on `y² = x` answers `integral` after the fix), goes into
+`Test/Adr65C6c6.lean` with the fix.
+
+**Decided (the lead, 2026-12-18): fix (a), plus two checks.**
+
+> Approved: fix (a). integrateMC0 lifts the precision of the places at infinity (liftSuppC) by an amount computed from
+> the integrand's pole order, with a lemma that resInfC then always succeeds on accepted inputs; re-check S10 and S11;
+> add the x³ + 1/x on y² = x test (answers integral). Also: (1) check whether finite places can have the same
+> too-few-terms problem for high-order poles; lift likewise if so, and add a test with a high-order finite pole; (2)
+> before proving S13, run a generated batch of genus-0 integrands with varied pole orders (finite and infinite) and flag
+> every notElementary answer, since at genus 0 they should all be integral. Report what turns up.
+
+**The genus-0 batch** (the lead's item (2); `~/scratch/adr65/c6c/batch/Batch.lean`, output `batch-2026-12-18.txt`). There
+are 5 genus-0 curves (`y² = x`, the conic `y² = x² + 1`, the node `y² = x²(x+1)`, the cusp `y² = x³`, and `y³ = x`)
+and 40 integrands each:
+- polynomial parts `xᵐ` (m ≤ 6) and `xᵐ·y` (m ≤ 4), which have poles at infinity only;
+- finite poles of order 1–4 at `x = 0`, `x = 1` and `x² + 1`, with and without `y`;
+- the mixed cases `(x⁴ + 1)/x^k` and `(x³y + 1)/(x − 1)^k`.
+
+**11 of 200 answer `notElementary`, all wrong** (each is elementary at genus 0). **Every one has a pole at infinity
+beyond `readInfC`'s precision:**
+- `(x⁴+1)/x` on `y² = x`, the node and the cusp;
+- `(x³y+1)/(x−1)^k` for `k ≤ 2` (`k ≤ 3` on the cusp), where the pole at infinity is highest;
+- `x⁴·y` on the conic.
+
+All other 189 answer `integral`.
+
+**Item (1), finite poles: no failures.** Every finite pole up to order 4 answers `integral`. This is by design:
+Hermite reduction leaves a squarefree remainder denominator, so the remainder's finite poles are simple, and
+`readFinC`'s precision `T = e·deg Qd + N + 1` covers the ramified places (`e > 1`). Infinity gets no such reduction,
+and `readInfC`'s `T = max (M+1) (N+1)` does not depend on the integrand. A high-order finite-pole test is added anyway
+(e.g. `y/x⁴` and `1/(x²+1)⁴` on `y² = x`, both `integral`).
+
+**Where the lift goes: a choice for the lead.** C4's reading functions (`resInfC`, `resSuppC`, `resDivC`, and through
+them `resZeroC`, `resRatC`, `resFactorsC`, `resDivCK`) fetch their places at infinity themselves (`fibreC2 … C.atInf`),
+so the run cannot pass in lifted places.
+- **(a1) Recommended: `readInfC` lifts its place before reading,** by an amount computed from `R` (the remainder's
+  pole order at infinity: its numerator and denominator degrees and `C.infExp`), with the Newton lift `liftW1`
+  (`liftWN`) of C6c-2's S7.
+  - This is one fix point, covering every user.
+  - C4's reading lemmas (`readInf_eq_res`, `res_inf_alg`'s use, and the readings at infinity in `resDivC_spec`) carry
+    over through S7's place preservation (`placeIs_liftW1_iff`): the lifted witness names the same place.
+  - It changes C4's signed definition `readInfC`, and its body pin (`C6a4Body`, trust base). So it needs sign-off, and
+    C4's and C6a-4's proofs that unfold `readInfC` need re-checking.
+- **(a2)** Copy C4's reading chain into C6c with lifted places. C4 is unchanged, but its readings at infinity and
+  their lemmas are duplicated, which is a new known debt.
+
+In either case: a lemma that `resInfC` (or its copy) is `some` on every accepted input; S10's and S11's proofs
+re-checked; the permanent tests `x³ + 1/x` on `y² = x` and the batch's 11 inputs (all `integral`); and the batch
+re-run.
+
+**Decided (the lead, 2026-12-18): (a1).**
+
+> Approved: (a1). readInfC lifts its own place at infinity before reading, by an amount computed from the integrand's
+> pole order there (C6c-2's Newton lift), with the lemma that the lift names the same place and that readings at
+> infinity then always succeed on accepted inputs. Update C4's body pin for readInfC as a recorded trust-base change
+> (rule 14: old and new bodies in the record); keep every signed statement unchanged; re-check every proof that unfolds
+> readInfC, plus S10 and S11. Permanent tests: x³ + 1/x and the batch's 11 inputs, all integral, plus a high-order
+> finite-pole test. Re-run the 200-input batch and report.
+
+**Fix (a1) built and merged on `adr65-c6c6`** (`f6d6f73a`, `5deae478`).
+- **The lift amount:** `k = (e + e·S + 1 − |ys|)⁺`, where `S` is `infCoords`' pole-order quantity, the one `resInfAt`
+  reads. The read index `e + e·S` then fits by construction, and `k = 0` wherever the old reading already worked.
+- **Moved code:** `liftW1`/`liftWN` moved verbatim to `Risch/GC/C4/Lift.lean`, with the same names, to avoid an import
+  cycle. Their body pins are unchanged.
+- **Lemmas:** `placeIs_liftInfC_iff` (the lift names the same place), and `readInfC_isSome`, `readInfC_isSome_fibre`
+  and `resInfC_isSome` (readings at infinity always succeed on accepted inputs).
+- **Proofs repaired:** `readInfC_red`, `readInf_eq_res`, `readInf_bcAt`, `res_inf_core`, and SemRes6's reading. S10
+  and S11 build unchanged.
+- **Checks:** `lake build Risch` passes (6,519 jobs), the axioms are clean, and all test files and statement pins pass.
+- **Permanent tests** P8 and P9: `x³ + 1/x`, the batch's 11 inputs, and `y/x⁴`, `1/(x²+1)⁴`, all `integral`.
+- **The batch after the fix: 0 of 200 non-integral** (`batch-after-fix.txt`).
+- **The body-pin record** (rule 14): `~/scratch/adr65/c6c/fixinf/BODYPIN.md`, with old and new bodies verbatim.
+- The full statement script passes: 2 positive, 176 negative controls.
+
+**The new body perturbation is caught only by a heartbeat timeout.**
+- "readInfC body lifting 0 steps" ends in a `whnf` heartbeat timeout on the `rfl` pin. **At 100× the heartbeats
+  (20,000,000) it still times out**, after 622 s (`~/scratch/adr65/c6c/hb2/`), so it is not merely slow, unlike "dX/dt".
+- Two arithmetic-free variants (lift on `C` instead of `C.atInf`; don't take the lifted `ys`) also time out, in about
+  15 s at the default (`~/scratch/adr65/c6c/hb3/`).
+- The cause is the body's shape: `let`s around `resInfAt`, so Lean's defeq check evaluates symbolically. The honest pin
+  passes only by syntactic match.
+
+**Assessment.** For a body pin, a timeout is a conservative rejection: any change to `readInfC`'s body makes the pin
+fail. Unlike a statement pin, there is no risk that the "perturbed" side is secretly provable. A body that defeq-matched
+would mean no change in meaning.
+
+**Options, for the lead.**
+- **(i) Recommended:** accept the timeout catch for this body pin, with this rationale recorded. Keep the "lift 0"
+  perturbation, which is the bug's own shape.
+- **(ii)** Restructure the pin so comparisons fail fast, for example by pinning `readInfC` through an equation lemma
+  per `let` stage. That is a pin-design change.
+
+(A tooling note from the builder: the plain `scripts/build_run.sh 16384 -- lake build …` form was blocked by a
+user-level hook; `scripts/build_run.sh 16384 -- scripts/capped.sh 16384 -- lake build …` ran.)
+
+**Decided (the lead, 2026-12-18): (i).**
+
+> Accepted: (i). The heartbeat-timeout catch for readInfC's body pin is a conservative, deterministic rejection
+> (heartbeats aren't wall-clock), and for a body pin a definitionally equal perturbation would carry no change in
+> meaning. Record that reasoning in §28.21 and keep the "lift 0" perturbation at the default heartbeat limit. Excellent
+> fix: 11 → 0 wrong answers on the batch. Carry on with S13.
+
+**The reasoning, recorded.**
+- A `whnf` heartbeat timeout is deterministic: heartbeats count work, not wall-clock time.
+- On a body pin it is a conservative rejection: any change to `readInfC`'s body fails the pin.
+- A perturbation definitionally equal to the honest body would carry no change in meaning, so a pin that "should" pass
+  there loses nothing.
+- The "lift 0" perturbation stays, at the default heartbeat limit.
+
+### 28.22 C6c-6 built (2026-12-18): the genus-0 run is proved sound
+
+**Branch** `adr65-c6c6`. The modules are `Risch/GC/C6c/Sem*.lean`, plus the fix's `Risch/GC/C4/Lift.lean`: about 6,040
+new lines (estimate 3,170–6,330, stop rule 8,230). All twelve signed statements (S1–S3, S5–S13; S4 dropped) are
+text-identical to draft v3 (`d7b1a519…`), checked by script.
+
+**Proved:**
+- S1 `resDivC_res`, S2 `resDivCK_res`, S3 `residueFree_of_resZeroC`;
+- S5 `const_of_order_zeroC`, S6 `elementary_iff_of_residueFree_C`, S7 `antideriv_descentC`, S8 `deg_wdiv_eq_degWK`;
+- S9 `torsion_of_elementary_CQ`, S10 `torsion_of_elementary_CK`;
+- S11 `ratTail_residueFree`, S12 `rbTail_residueFree` (with `hnl`, §28.20);
+- **S13 `integrateMC0_sound`:** every answer of the genus-0 run holds in every realization. Its `hnl` comes from
+  `resRatC = false` via `hnl_of_resRat` (with `resInfC_isSome` from the §28.21 fix), and each `notElementary` exit
+  E1–E6 has its own lemma.
+
+**Fix (a1)** (§28.21) is included: `readInfC` lifts its place at infinity; the batch has 0 of 200 wrong answers; the
+`readInfC` body pin was updated with a rule-14 record (`~/scratch/adr65/c6c/fixinf/BODYPIN.md`).
+
+**Checks.**
+- `lake build Risch`: 6,520 jobs, ok. `#print axioms`: only the three standard axioms. No `sorry`; `check_imports`
+  passes; the all-modules import passes; `preflight.sh` passes.
+- `Test/Adr65C6c6.lean`: 41 `#guard`s, including P7 (`1/x` on `y² = x`), P8 (`x³ + 1/x` and the batch's 11 inputs)
+  and P9 (high-order finite poles). Its negative controls give the expected errors.
+- The full `test_adr65_statements.py` under the lock: 2 positive, 190 negative controls.
+- Lemma map row RISCH-0065-72.
+
+**Trust base** (commit `0567151a`): section `C6c6`, 12 statement pins; section `C6c6Body`, the `DOverC` body pin;
+14 perturbations, all caught for the right reason by the helper (honest file first, none by a timeout).
+
+**Trust base signed off (the lead, 2026-12-18).**
+
+> Signed off: C6c-6's trust-base package (12 statement pins S1–S3 and S5–S13, the DOverC body pin, the readInfC pin
+> unchanged, 14 perturbations all right-reason). Merge the design branch's ADR text into adr65-c6c6 first, then gate it
+> to main. Then stop, per the hold; design work only until I confirm the direction. Congratulations: the genus-0 run is
+> now fully proved sound.
+
+### 28.23 C6c-3: statement draft v1, the order over `𝔽_p` (2026-12-18, for the lead's sign-off)
+
+**Files.** `~/scratch/adr65/c6c/d3/frozen-v1/`:
+- `Draft.lean`, sha256 `b1673d6c5bba…`, 390 lines, 13 statements (3 already proved);
+- `Probes.lean`, with 18 `#guard`s, all passing;
+- `ProbesNeg.lean`: 2 flips give 2 errors;
+- `NOTES.md`.
+
+A sub-agent drafted it; it elaborates against `adr65-c6c6`.
+
+**Definitions** (all computable):
+- **D1 `irrZp p`:** Rabin's test as an `IrrCertSystem (ZMod p)`. Its `sound`/`complete` fields are proved.
+- **D2 the reduced support `s̄`, `m̄`:** `bcSupp`'s analogue along reduction mod `p` (`facZp`, `redPlaceAt`, `redFibre`,
+  `intSuppC`, `redSuppC`). Its certificates are produced untrusted and checked by the gate.
+- **D3 `ordTestC`:** `prinOfC` over `ZMod p` on `s̄`, lifted to `precNC`.
+- **D3 `redGateC`**, all `Bool`: `p ≠ 2`, `p ∤ n`, `goodRedCK`, `R`-integral witnesses, `mc0.one.length ≤ n`,
+  `checkSuppK irrZp s̄`, `checkMults`, and `degWK s̄ m̄ = 0`.
+- **D4 `ordC := Nat.find (exists_ordTestC …) + 1`**, with no fuel.
+- **D5 `RelMap0`:** `RelMapK` without `CharZero`.
+
+**Statements:**
+- **S1 `redInst`:** the reduced curve is irreducible and separable over `𝔽_p` and `𝔽̄_p`.
+- **S2 `finite_effective`:** finitely many effective divisors of each degree over a finite field.
+- **S3 `torsion_of_finite`:** every degree-0 divisor has a principal multiple (`riemannC` plus a pigeonhole).
+- **S4 `ordTestC_complete`, S7 `ordTestC_sound`:** behind the gate, the test is exact on the reduced curve.
+- **S5 `exists_ordTestC`:** the termination fact.
+- **S6 `ordC_spec`** (proved).
+- **S8 `principal_baseChange`** (L9; proved).
+- **S9 `exists_ffRed`:** `𝔽_p ⊂ 𝔽̄_p` is unramified.
+- **S10 `redSuppC_pullback`:** `redDivK D` is the pullback of `wdiv s̄ m̄`.
+- **S11 `hred_of_ordTestC`**, and S11c `ordC_hred` (proved): any `N` that passes the test gives
+  `torsion_iff_red_C_K`'s `hred`.
+- **S12 `redGate_cofinite`:** the gate passes at all but finitely many primes.
+
+**Probes:**
+- **Torsion:** `y² = x³ + 1`, `y/x·dx`, with `P = (0, 1)` of order 3. At `p = 5` and `7` the order is 3, and smaller or
+  wrong `N` fail.
+- **Non-torsion:** `y² = x³ − 2`, `y/(x−3)·dx`.
+  - At `p = 5` the points `P̄`, `P̄′` collide, and the gate refuses.
+  - The orders are 7, 6, 3 and 4 at `p = 7, 11, 19, 23`, each matching an independent Python computation of `2P̄`.
+- **Degenerate:** the zero divisor has order 1, and a forged divisor of nonzero degree is refused.
+- **`checkSuppK irrZp` rejects** a dropped place, a duplicated place, a reducible `μ` and an empty witness.
+- **The lift is needed:** unlifted `prinOfC` fails, and the lifted one passes.
+- **Forgery:** `N`'s certificate fails against `(N − 1)·m̄`.
+
+**Departures from §28 and §19.15.**
+1. **The run computes over `𝔽_p = ZMod R.p`,** not over `𝔽_q` with rational places. Higher-degree places carry
+   Berlekamp factors and Rabin certificates.
+2. **Termination uses `t·A∞`** (the divisor at infinity, degree `n`, with `t·n ≥ g`) instead of `g·P₀`. A rational
+   point `P₀` over `𝔽_p` would need Weil, which D-C6c-2 rejects.
+3. **"Reduce `D`" becomes a computed support plus a gate** (S10, S12). §28.3 had no line for it.
+4. **The gate adds `p ∤ n`** (separability) and `hone` (§28.13).
+
+**Questions for the lead.**
+1. **Several lemmas carry `[CharZero K]`, although the layer under them needs only `PerfectField`:**
+   - C6c-2's `prinOfC_complete`, `prinOfC_sound`, `liftSuppC_spec`, `precC_liftSuppC`;
+   - C6c-6's `deg_wdiv_eq_degWK`;
+   - M2's `RelMapK`, `LiesOverK`, `divBCK`.
+
+   **Proposal:** relax those binders in place rather than copy them. That edits signed statements, but only by
+   weakening hypotheses: each statement becomes strictly more general, and the pins change accordingly.
+2. **Two bases at infinity.** S10 uses the accepted `Bi`, while C4's `resSuppC` uses `R2.finite`'s (§27.8). Either
+   C6c-5 uses the same `Bi`, or a lemma shows the two give the same lattice at good primes.
+3. **S12** could move to C6c-4, whose prime search must include the gate anyway.
+4. **`ordC` is least over `𝔽_p` only.** Equality with the order over `𝔽̄_p` (Hilbert 90) is neither built nor needed.
+
+**Size: 2,500–5,450** (2,000–4,450 if S12 moves to C6c-4), against §28.3's 1,500–3,000. The high end exceeds the +30%
+stop rule (3,900). The overrun is S10 (600–1,300) and S12 (500–1,000), which §28.3 did not cost separately.
+
+**Signed off as a design (the lead, 2026-12-18): C6c-3 draft v1 (`frozen-v1`), with the build held.**
+
+> Signed off as a design: C6c-3 draft v1 (frozen-v1) with its four departures; Q1 approved (relax [CharZero K] to
+> PerfectField in place in the named C6c-2, C6c-6 and M2 lemmas, pins updated, recorded under rule 14); Q3: move S12 to
+> C6c-4, so C6c-3's estimate is 2,000–4,450 with a stop rule at the +30% line; Q2: decide in C6c-5's design, preferring
+> one basis throughout; Q4 fine.
+>
+> But hold the build: I'm pausing new genus ≥ 1 stages until I've decided the project's direction (in the next few
+> days). Finish C6c-6 (S13, its trust-base package and gate) and stop there. Design work is fine.
+
+**Recorded:**
+- **S12** (`redGate_cofinite`) moves to C6c-4.
+- **C6c-3's estimate** is 2,000–4,450, with the stop at the +30% line.
+- **Q2** (one basis at infinity) is decided in C6c-5's design.
+- **The `CharZero` relaxation (Q1)** is part of C6c-3's build, so it is held with it.
+- **No genus ≥ 1 build starts** until the lead decides the project's direction.

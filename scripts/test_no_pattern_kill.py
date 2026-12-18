@@ -144,6 +144,11 @@ ALLOW_R6 = [
 
 
 BLOCK_R7 = [
+    # build_run.sh counts only in its required form, MB then -- (2026-12-18); not without them, and not
+    # in another command of the line
+    "scripts/build_run.sh -- lake build",
+    "scripts/build_run.sh lake build",
+    "scripts/build_run.sh 16384 -- true; lake build",
     "lake build",
     "lake build Risch.Rational.Derivation",
     "lake env lean Test/Foo.lean",
@@ -175,6 +180,8 @@ BLOCK_R7 = [
 
 ALLOW_R7 = [
     "scripts/capped.sh 16384 -- lake build",
+    "scripts/build_run.sh 16384 -- lake build",
+    "cd ~/scratch/wt-x && scripts/build_run.sh 24576 -- lake build Risch.Foo 2>&1 | tail -3",
     "scripts/capped.sh 16384 -- lake env lean Test/Foo.lean",
     "/home/claude/risch/scripts/capped.sh 16384 lake lean Test/Foo.lean",
     "cd ~/scratch/wt-x && scripts/capped.sh 16384 -- lake build 2>&1 | tail -5",

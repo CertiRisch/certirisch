@@ -109,6 +109,33 @@ Branch `ci-local`, 2026-11-06/07. `.github/workflows/ci.yml` is unchanged.
      window file in `scripts/ci_local/test_run_steps.py`, swap cases in `scripts/test_capped.sh`
      and `scripts/test_heavy_run.sh`. Self-tests use their own slice and marker directory
      (`RISCH_BUILD_SLICE`, `RISCH_TIMING_DIR`), never the real ones.
+   **Warm builds (T1; lead, 2026-12-17; design approved, measurement before enabling):**
+   - a seed is the container's own `.lake/build` of the last `gate_merge.sh` gate that passed and
+     was pushed: `ci_local.sh` (under `CI_LOCAL_SEED_OUT`) moves the clone's build to a pending
+     seed after a passed run; `gate_merge.sh` promotes it after its push to
+     `~/scratch/ci-local/seed/<merge sha>/` (read-only; `MANIFEST`: commit, tree, image, the
+     SHA-256 of `lean-toolchain`/lakefiles/`lake-manifest.json`, the record; `files.sha256`: every
+     file's SHA-256), repoints `seed/current` and deletes the previous seed. A failed or unpushed
+     gate leaves no seed (`scripts/ci_local/seed.sh`);
+   - with `CI_LOCAL_SEED=use` (the default since 2026-12-18, signed off after the measurement: the
+     build step on a typical merge ~1,460 s -> ~150 s; a full gate 2,812 s -> 1,438 s, every step's
+     result identical; `off` builds cold),
+     `ci_local.sh` verifies the seed, copies it into the clone, deletes the artifacts of modules
+     whose source is gone, and the build step runs as before; Lake rebuilds what its traces show
+     changed. Cold: `CI_LOCAL_COLD=1` (`daily_full.sh`, release tags), an inputs or image change,
+     no seed, a seed that fails its check. The record's "Build" line says warm (seed, files
+     verified, stale artifacts removed) or cold (why);
+   - controls: `test_ci_local.sh`'s seed cases (produce, not from a failed run, promote, warm,
+     each cold reason, a tampered seed, a bad value), `test_gate_merge.sh` (the seed after a
+     pushed gate only), and a third real-Lean control in `run_negctl.sh`, `deleted-module`
+     (`Risch/Spec/Leaf.lean` deleted while still imported: must fail at the build, warm).
+   **The trust-base lane (T3; lead, 2026-12-18):** `run_selftests.py` starts its scripts longest first,
+   by the times of the last passed, pushed gate (its `selftests.tsv`, kept with its seed and passed in as
+   `RISCH_SELFTEST_TIMES`); scripts with no passed time there start first; without the file, ci.yml's
+   order. The record's "Trust-base self-tests' start order" line says which. Per-script limits from solo
+   times in the gate image (warm): `test_pregate_t8.sh` 1,500 s (580 s solo), `test_adr55_statements.py`
+   1,200 s (473 s solo), with `test_k0_wrappers.py` 1,200 s and `test_s2b_statements.py` 2,400 s as before.
+   The job count (4) is unchanged: the 4/5/6-job measurement was deferred by the lead.
 6. **Appends a record** to `notes/ci-runs/<sha>.md`:
    - the commit and its tree hash, the date and the wall time;
    - the cap, and whether the cap killed anything (Podman's conmon leaves a file `oom`);

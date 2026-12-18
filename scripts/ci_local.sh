@@ -33,6 +33,15 @@
 #                  (measured on 5fb3ac3: the build step took 600 s cold, 584-594 s warm). The
 #                  build itself is always fresh (.lake is in the clone).
 #   CI_LOCAL_KEEP  1: keep the clone (with its .lake, several GB) after the run. Default 0.
+#   CI_LOCAL_SEED  T1 (lead, 2026-12-17; scripts/ci_local/seed.sh): `use` copies the current seed (the
+#                  container build of the last passed, pushed gate) into the clone before the build,
+#                  unless CI_LOCAL_COLD=1, the image or lean-toolchain/lakefile/lake-manifest differ
+#                  from the seed's, or the seed fails its check; `off` builds cold. Default `use` (the
+#                  lead, 2026-12-18, after the measurement: a gate 47 -> 24 min with identical results).
+#                  The record's "Build" line says which.
+#   CI_LOCAL_COLD  1: cold whatever CI_LOCAL_SEED says (daily_full.sh; before every release tag)
+#   CI_LOCAL_SEED_OUT  set by scripts/ci_local/gate_merge.sh: after a passed run, the clone's
+#                  .lake/build is moved there (a pending seed, promoted by gate_merge.sh after its push)
 #   CI_LOCAL_SAMPLE_SECS  host sampling interval (default 30)
 #   CI_LOCAL_CGROUP_PARENT  the systemd user slice the container runs in (default rischgate.slice;
 #                  empty: podman's default, user.slice). Before the run it is set (runtime) to
@@ -106,6 +115,7 @@ TW_ID=""; TWPID=""
 trap '[ -n "$TW_ID" ] && tw_leave "$TW_ID" >>"${LOG:-/dev/null}" 2>&1' EXIT
 BASE=${CI_LOCAL_DIR:-$HOME/scratch/ci-local}
 WARM=${CI_LOCAL_WARM:-0}
+case ${CI_LOCAL_SEED:-use} in use|off) ;; *) echo "ci_local: CI_LOCAL_SEED must be use or off, not '${CI_LOCAL_SEED}'" >&2; exit 2 ;; esac
 IMAGE=localhost/risch-ci-local:latest
 
 die() { echo "ci_local: $*" >&2; exit 2; }
@@ -320,6 +330,25 @@ echo $(( $(date +%s) - hp0 )) >"$RUN/host_phase_secs"
 } &
 HOSTPID=$!
 
+# T1: warm or cold (scripts/ci_local/seed.sh); any problem with the seed means cold, never an error
+# shellcheck source=ci_local/seed.sh
+. "$HERE/ci_local/seed.sh"
+case ${CI_LOCAL_SEED:-use} in
+  use) seed_use "$RUN/src" "$IMAGE_ID" ;;
+  off) SEED_LINE="cold (CI_LOCAL_SEED=off)" ;;
+  *) die "CI_LOCAL_SEED must be use or off, not '${CI_LOCAL_SEED}'" ;;
+esac
+echo "ci_local: build: $SEED_LINE" | tee -a "$LOG"
+# T3 (lead, 2026-12-18): the trust-base self-tests start longest first by the times of the last passed,
+# pushed gate, kept with its seed (seed/current/selftests.tsv); run_selftests.py reads them through
+# RISCH_SELFTEST_TIMES. Without them, the order ci.yml gives.
+order_env=()
+if [ -s "$SEED_DIR/current/selftests.tsv" ] && cp "$SEED_DIR/current/selftests.tsv" "$OUT/selftest_times.tsv"; then
+  order_env=(-e RISCH_SELFTEST_TIMES=/out/selftest_times.tsv)
+  order_line="longest first, by the times of seed $(readlink "$SEED_DIR/current" | cut -c1-12)'s gate"
+else
+  order_line="as ci.yml gives (no times from an earlier gate)"
+fi
 mounts=(-v "$RUN/src:/work:Z" -v "$OUT:/out:Z" -v "$RUN/run_steps.py:/run_steps.py:ro,Z")
 if [ "$WARM" = 1 ]; then
   mounts+=(-v "$BASE/cache/elan-toolchains:/root/.elan/toolchains:Z"
@@ -378,7 +407,7 @@ lu0=$(light_usec)
   -e CI_LOCAL_ROUTECHECK_DECISION="$rc_decision" -e CI_LOCAL_ROUTECHECK_WHY="$rc_why" \
   -e RISCH_MUTATE_SELFTEST_SCOPE="$ms_scope" -e RISCH_MUTATE_SELFTEST_WHY="$ms_why" \
   -e CI_LOCAL_LEAN_DECISION="$lean_decision" -e CI_LOCAL_LEAN_WHY="$lean_why" \
-  -e RISCH_STATEMENTS_SCOPE="$stmt_scope" -e RISCH_CHANGED_FILES=/out/changed_files.txt \
+  -e RISCH_STATEMENTS_SCOPE="$stmt_scope" -e RISCH_CHANGED_FILES=/out/changed_files.txt "${order_env[@]}" \
   "${mounts[@]}" -w /work "$IMAGE" python3 /run_steps.py /out) >>"$LOG" 2>&1
 rc=$?
 lu1=$(light_usec)
@@ -548,6 +577,8 @@ rec="${CI_LOCAL_RECORD_DIR:-$REPO/notes/ci-runs}/$SHA.md"
     echo "- Image: \`${IMAGE_ID:0:12}\` (scripts/ci_local/Containerfile; base and elan pinned there)"
     echo "- Tree: \`$TREE\` (a commit with this tree has the same sources)"
     echo "- Started $start_iso, wall time $hms ($secs s, container only)"
+    echo "- Build: ${SEED_LINE:-not reached}"
+    echo "- Trust-base self-tests' start order: ${order_line:-not reached}"
     echo "- Container: $MEM memory (no swap), $CPUS CPUs; download caches: $([ "$WARM" = 1 ] && echo "kept ($BASE/cache)" || echo "none (cold)"); out of memory: $oom"
     echo "- Busy: $busy"
     echo "- CPU priority: $cpuprio"
@@ -590,6 +621,14 @@ rec="${CI_LOCAL_RECORD_DIR:-$REPO/notes/ci-runs}/$SHA.md"
   echo "ci_local: record appended to $rec"
 }
 
+# T1: a passed run under gate_merge.sh keeps its container build as a pending seed
+if [ -n "${CI_LOCAL_SEED_OUT:-}" ] && [ "$result" = passed ]; then
+  if seed_stash "$RUN/src" "$CI_LOCAL_SEED_OUT" && echo "$IMAGE_ID" >"$CI_LOCAL_SEED_OUT/image" \
+     && seed_inputs "$RUN/src" >"$CI_LOCAL_SEED_OUT/inputs" \
+     && { [ ! -s "$OUT/selftests.tsv" ] || cp "$OUT/selftests.tsv" "$CI_LOCAL_SEED_OUT/selftests.tsv"; }; then
+    echo "ci_local: build kept as a pending seed in $CI_LOCAL_SEED_OUT"
+  else echo "ci_local: could not keep the build as a seed (no seed from this run)" >&2; fi
+fi
 if [ "${CI_LOCAL_KEEP:-0}" != 1 ]; then
   # files in the clone belong to this user (rootless: container root maps to this uid)
   podman unshare rm -rf "$RUN/src"

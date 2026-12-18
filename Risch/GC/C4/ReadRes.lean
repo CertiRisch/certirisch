@@ -197,6 +197,186 @@ local notation "tp" => CPolynomial.toPoly
 lemma toK_ofK (w : Risch.GC.K.PlaceWK ℚ (IrrCert × Option Risch.NumField.ZCert)) :
     Risch.GC.K.PlaceW.toK (ofK w) = w := rfl
 
+/-! ### `readInfC`'s lift (ADR 0065 §28.21, fix (a1)) -/
+
+/-- The number of Newton steps `readInfC` lifts `w` by. -/
+def infAmt (C : Curve) (B : OrderBasis) (R : BElt) (w : PlaceW) : ℕ :=
+  ((w.e : ℤ) + w.e * (infCoords C B (R.c.map fun c => [c]) R.d [0]).1 + 1 - w.ys.length).toNat
+
+/-- The witness `readInfC` reads at: `w` lifted by `infAmt` Newton steps (`μ, α, e, c` unchanged). -/
+def liftInfC (C : Curve) (B : OrderBasis) (R : BElt) (w : PlaceW) : PlaceW :=
+  let wl := Risch.GC.C6c.liftWN C.atInf (Risch.GC.K.PlaceW.toK w) (infAmt C B R w)
+  { w with ys := wl.ys, M := wl.M, z0 := wl.z0 }
+
+/-- `readInfC` is GCInt5's `resInfAt` at the lifted witness. -/
+lemma readInfC_eq (C : Curve) (B : OrderBasis) (R : BElt) (w : PlaceW) :
+    ∃ q, readInfC C B R w = resInfAt C B R (liftInfC C B R w) q := ⟨_, rfl⟩
+
+lemma toK_liftInfC (C : Curve) (B : OrderBasis) (R : BElt)
+    (w : Risch.GC.K.PlaceWK ℚ (IrrCert × Option Risch.NumField.ZCert)) :
+    Risch.GC.K.PlaceW.toK (liftInfC C B R (ofK w)) = Risch.GC.C6c.liftU C.atInf w (infAmt C B R (ofK w)) := rfl
+
+/-- The lifted witness passes the place check. -/
+lemma placeCheck_liftInfC {C : Curve} {B : OrderBasis} {R : BElt} {Bi : OrderBasis} {π : PQ}
+    {w : Risch.GC.K.PlaceWK ℚ (IrrCert × Option Risch.NumField.ZCert)}
+    (hc : Risch.GC.K.checkPlaceK Risch.GC.K.irrQZ C.atInf Bi π w = true) :
+    PlaceCheck C.atInf Bi π (liftInfC C B R (ofK w)) := by
+  apply placeCheck_of
+  rw [Risch.GC.K.checkPlace_toK, toK_liftInfC]
+  exact Risch.GC.C6c.checkPlaceK_liftU hc _
+
+/-- **§28.21 (i): the lifted witness names the same place.** -/
+theorem placeIs_liftInfC_iff {C : Curve} [Fact (Irreducible C.atInf.toPolyK)] {B : OrderBasis} {R : BElt}
+    {Bi : OrderBasis} {π : PQ} {w : Risch.GC.K.PlaceWK ℚ (IrrCert × Option Risch.NumField.ZCert)}
+    (hc : Risch.GC.K.checkPlaceK Risch.GC.K.irrQZ C.atInf Bi π w = true) (P : Ideal (Risch.GC.K.OC C.atInf)) :
+    Risch.GC.K.PlaceIs C.atInf (Risch.GC.K.PlaceW.toK (liftInfC C B R (ofK w))) P ↔
+      Risch.GC.K.PlaceIs C.atInf w P := by
+  rw [toK_liftInfC]; exact Risch.GC.C6c.placeIs_liftU_iff hc _ P
+
+/-- Over ℚ every ring hom is ℚ-linear, whichever `Algebra ℚ (FF D)` instance states it. -/
+lemma eps_rat_iota {D : Curve} {μ : PQ} {L : Type} [Field L] (ε : FF D →+* LaurentSeries L)
+    (ι : Risch.GC.K.Kμ μ →+* L) (a : ℚ) {i1 : Algebra ℚ (FF D)} :
+    ε (@algebraMap ℚ (FF D) _ _ i1 a) = HahnSeries.C (ι (algebraMap ℚ (Risch.GC.K.Kμ μ) a)) :=
+  RingHom.congr_fun (RingHom.ext_rat (ε.comp (@algebraMap ℚ (FF D) _ _ i1))
+    (HahnSeries.C.comp (ι.comp (algebraMap ℚ (Risch.GC.K.Kμ μ))))) a
+
+/-- A place of a checked fibre at infinity passes the generic place check. -/
+lemma checkPlaceK_of_fibre {D : Curve} {Bi : OrderBasis} {π : PQ}
+    {fw : Risch.GC.K.FibreWK ℚ (IrrCert × Option Risch.NumField.ZCert)}
+    (h : Risch.GC.K.checkFibreK Risch.GC.K.irrQZ D Bi fw = true) (hπ : fw.π = π)
+    {w : Risch.GC.K.PlaceWK ℚ (IrrCert × Option Risch.NumField.ZCert)} (hw : w ∈ fw.places) :
+    Risch.GC.K.checkPlaceK Risch.GC.K.irrQZ D Bi π w = true := by
+  simp only [Risch.GC.K.checkFibreK, Bool.and_eq_true, List.all_eq_true] at h
+  rw [← hπ]; exact (h.1.1.1 w hw).1
+
+/-- An expansion through `ι` that reads `w`'s `ys` and `z₀` reads the lifted witness's (ℚ's form of
+`C6c.eps_liftU`, in the shape of C6a's `res_inf_bc`). -/
+theorem eps_liftInfC {C : Curve} [Fact (Irreducible C.atInf.toPolyK)] {B : OrderBasis} {R : BElt}
+    {Bi : OrderBasis} {π : PQ} {w : Risch.GC.K.PlaceWK ℚ (IrrCert × Option Risch.NumField.ZCert)}
+    (hc : Risch.GC.K.checkPlaceK Risch.GC.K.irrQZ C.atInf Bi π w = true)
+    {L : Type} [Field L] (ι : Kμ w.μ →+* L) {ε : FF C.atInf →+* LaurentSeries L}
+    (hεx : ε (xF C.atInf) = HahnSeries.ofPowerSeries ℤ L (PowerSeries.map ι (xPS (ofK w))))
+    (hεy : ∀ k < w.ys.length, (ε (yF C.atInf)).coeff (k : ℤ) = ι (ev w.μ (lget w.ys k)))
+    (hεz : (ε (yF C.atInf)).coeff (w.ys.length : ℤ) = ι (ev w.μ w.z0)) :
+    (∀ k < (liftInfC C B R (ofK w)).ys.length, (ε (yF C.atInf)).coeff (k : ℤ) =
+      ι (ev w.μ (lget (liftInfC C B R (ofK w)).ys k))) ∧
+    (ε (yF C.atInf)).coeff ((liftInfC C B R (ofK w)).ys.length : ℤ) = ι (ev w.μ (liftInfC C B R (ofK w)).z0) := by
+  have hy : ∀ k < w.ys.length + 1, (ε (yF C.atInf)).coeff (k : ℤ) =
+      ι (Risch.GC.K.ev w.μ (lget (w.ys ++ [w.z0]) k)) := by
+    intro k hk
+    rw [Risch.GC.C6c.lget_append_single]
+    rcases Nat.lt_or_ge k w.ys.length with h1 | h1
+    · rw [if_pos h1]; exact hεy k h1
+    · obtain rfl : k = w.ys.length := by omega
+      rw [if_neg (lt_irrefl _), if_pos rfl]; exact hεz
+  have h : ∀ k < (Risch.GC.C6c.liftU C.atInf w (infAmt C B R (ofK w))).ys.length + 1,
+      (ε (yF C.atInf)).coeff (k : ℤ) = ι (Risch.GC.K.ev w.μ (lget ((Risch.GC.C6c.liftU C.atInf w
+        (infAmt C B R (ofK w))).ys ++ [(Risch.GC.C6c.liftU C.atInf w (infAmt C B R (ofK w))).z0]) k)) := by
+    refine Risch.GC.C6c.eps_liftU (D := C.atInf) hc ι ?_ hεx hy _
+    intro a
+    exact eps_rat_iota ε ι a
+  have hlen : (liftInfC C B R (ofK w)).ys.length =
+      (Risch.GC.C6c.liftU C.atInf w (infAmt C B R (ofK w))).ys.length := rfl
+  refine ⟨fun k hk => ?_, ?_⟩
+  · have h2 := h k (by omega)
+    rw [Risch.GC.C6c.lget_append_single, if_pos (by rw [← hlen]; exact hk)] at h2
+    exact h2
+  · have h2 := h (liftInfC C B R (ofK w)).ys.length (by omega)
+    rw [Risch.GC.C6c.lget_append_single, if_neg (by rw [← hlen]; exact lt_irrefl _),
+      if_pos (by rw [← hlen])] at h2
+    exact h2
+
+/-- **The lifted witness's expansion** (`ι = id`): an expansion of `w` is one of `readInfC`'s lifted witness. -/
+theorem isExpansion_liftInfC {C : Curve} [Fact (Irreducible C.atInf.toPolyK)] {B : OrderBasis} {R : BElt}
+    {Bi : OrderBasis} {π : PQ} {w : Risch.GC.K.PlaceWK ℚ (IrrCert × Option Risch.NumField.ZCert)}
+    (hc : Risch.GC.K.checkPlaceK Risch.GC.K.irrQZ C.atInf Bi π w = true) [Fact (Irreducible (CPolynomial.toPoly w.μ))]
+    {ε : FF C.atInf →+* LaurentSeries (Kμ w.μ)} (hε : Risch.GC.K.IsExpansion C.atInf w (RingEquiv.refl _) ε) :
+    IsExpansion C.atInf (liftInfC C B R (ofK w)) (RingEquiv.refl _) ε := by
+  have hx : ε (xF C.atInf) = HahnSeries.ofPowerSeries ℤ (Kμ w.μ) (PowerSeries.map (RingHom.id (Kμ w.μ)) (xPS (ofK w))) := by
+    rw [PowerSeries.map_id]; exact Risch.GC.K.eps_xF hε
+  have h := eps_liftInfC (B := B) (R := R) (L := Kμ w.μ) (ε := ε) hc (RingHom.id (Kμ w.μ)) hx
+    (fun k hk => by rw [RingHom.id_apply, ev_apply]; exact hε.2.1 k hk)
+    (by rw [RingHom.id_apply, ev_apply]; exact hε.2.2.1)
+  refine ⟨hε.1, fun i hi => ?_, ?_⟩
+  · exact (h.1 i hi).trans (ev_apply _ _)
+  · exact h.2.trans (ev_apply _ _)
+
+lemma length_liftInfC (C : Curve) (B : OrderBasis) (R : BElt)
+    (w : Risch.GC.K.PlaceWK ℚ (IrrCert × Option Risch.NumField.ZCert)) :
+    (liftInfC C B R (ofK w)).ys.length = w.ys.length + infAmt C B R (ofK w) :=
+  (Risch.GC.C6c.liftWN_fields C.atInf w _).2.2.2.2
+
+/-- **§28.21 (ii): the reading at a checked place at infinity always succeeds** (the lift puts `resInfAt`'s index
+`K = e + e·S` below `|ys|`, and the quotient series `num/den` passes the check: `den(0)` is `Q̃(0) ≠ 0`). -/
+theorem readInfC_isSome {C : Curve} [Fact (Irreducible C.toPolyK)] [Fact (Irreducible C.atInf.toPolyK)]
+    {B : OrderBasis} {mc : MaxCert} (hmax : BasisFacts C B mc) {Bi : OrderBasis} {R : BElt} (hd : R.d ≠ 0)
+    {w : Risch.GC.K.PlaceWK ℚ (IrrCert × Option Risch.NumField.ZCert)}
+    (hc : Risch.GC.K.checkPlaceK Risch.GC.K.irrQZ C.atInf Bi pX w = true) :
+    ∃ v, readInfC C B R (ofK w) = some v := by
+  have pc := placeCheck_liftInfC (B := B) (R := R) hc
+  set w1 := liftInfC C B R (ofK w) with hw1
+  have hμm := monic_of_checkIrrQZ pc.μIrr
+  have : Fact (Irreducible (tp w1.μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
+  have hlen := length_liftInfC C B R w
+  rw [← hw1] at hlen
+  have hδ : tp R.d ≠ 0 := fun h => hd (CPolynomial.toPoly_injective (by rw [h, CPolynomial.toPoly_zero]))
+  set Qd := R.d * denExcept B C.n C.n with hQd
+  have hQd0 : tp Qd ≠ 0 := by
+    rw [hQd, CPolynomial.toPoly_mul]; exact mul_ne_zero hδ (toPoly_denAll_ne_zero hmax)
+  have hQt0 := coeff_zero_recip Qd hQd0
+  -- `ev α = 0` (a place over `t`)
+  have hα : ev w1.μ w1.α = 0 := by
+    have h1 := (X_pow_dvd_rho_pi pc 1).2 pc.e_pos
+    rw [pow_one, PowerSeries.X_dvd_iff, show tp (pX : PQ) = Polynomial.X from CPolynomial.X_toPoly] at h1
+    have h2 : rhoW w1 Polynomial.X = xPS w1 := by simp [rhoW]
+    rw [h2, xPS, map_add, map_mul, map_pow, PowerSeries.constantCoeff_X, PowerSeries.constantCoeff_C,
+      PowerSeries.constantCoeff_C, zero_pow (by have := pc.e_pos; omega), mul_zero, add_zero] at h1
+    exact h1
+  set DenA := Polynomial.aeval (xPS w1) (tp (recip Qd Qd.natDegree)) with hDenA
+  have hDen0 : PowerSeries.constantCoeff DenA ≠ 0 := by
+    rw [hDenA, Polynomial.aeval_def, Polynomial.hom_eval₂]
+    have hx0 : PowerSeries.constantCoeff (xPS w1) = 0 := by
+      rw [xPS, map_add, map_mul, map_pow, PowerSeries.constantCoeff_X, PowerSeries.constantCoeff_C,
+        PowerSeries.constantCoeff_C, zero_pow (by have := pc.e_pos; omega), mul_zero, add_zero, hα]
+    rw [hx0, Polynomial.eval₂_at_zero, RingHom.comp_apply, PowerSeries.algebraMap_apply,
+      PowerSeries.constantCoeff_C]
+    exact (map_ne_zero (algebraMap ℚ (Kμ w1.μ))).2 hQt0
+  -- unfold the reading
+  set T := max (w1.M + 1) (w1.ys.length + 1) with hT
+  have hr : readInfC C B R (ofK w) = resInfAt C B R w1 (smul' w1.μ T
+      (w1.elemSeries C.atInf (powB C.n) T ((infCoords C B (R.c.map fun c => [c]) R.d [0]).2.getD 0 [])).1
+      (sinvT w1.μ T (sevalQ w1.μ T (recip Qd Qd.natDegree) (w1.xs T)))) := rfl
+  rw [hr]
+  have he : w1.e = w.e := rfl
+  have hN0 : (ofK w).ys.length = w.ys.length := rfl
+  have he0 : (ofK w).e = w.e := rfl
+  unfold infAmt at hlen
+  rw [hN0, he0] at hlen
+  unfold resInfAt
+  generalize hP : infCoords C B (R.c.map fun c => [c]) R.d [0] = P at hlen ⊢
+  obtain ⟨S, As⟩ := P
+  dsimp only at hlen ⊢
+  set num := (w1.elemSeries C.atInf (powB C.n) T (As.getD 0 [])).1 with hnum
+  set den := sevalQ w1.μ T (recip Qd Qd.natDegree) (w1.xs T) with hden
+  split_ifs with hK hall
+  · exact ⟨_, rfl⟩
+  · exact ⟨_, rfl⟩
+  · exfalso
+    apply hall
+    simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, List.mem_range, beq_iff_eq]
+    rw [he] at hK ⊢
+    refine ⟨by omega, fun j hj => ?_⟩
+    set NumA : PowerSeries (Kμ w1.μ) := PowerSeries.mk fun j => ev w1.μ (lget num j) with hNumA
+    have hnumA : Approx w1.μ T num NumA := fun k _ => by rw [hNumA, PowerSeries.coeff_mk]
+    have hdenA : Approx w1.μ T den DenA := approx_sevalQ hμm le_rfl _ (approx_xs w1 T)
+    have hinv : Approx w1.μ T (sinvT w1.μ T den) DenA⁻¹ := approx_sinvT hμm hdenA hDen0 (by omega)
+    have hq := approx_smul' hμm le_rfl hnumA hinv
+    have hqd := approx_smul' hμm le_rfl hq hdenA
+    rw [mul_assoc, PowerSeries.inv_mul_cancel _ hDen0, mul_one] at hqd
+    have hjT : j < T := by omega
+    refine (ev_nred_eq_zero hμm _).1 ?_
+    rw [ev_nred hμm, map_sub, hqd j hjT, hnumA j hjT, sub_self]
+
 /-- A place of a checked fibre gives ℚ's `PlaceCheck` through `ofK`. -/
 lemma placeCheck_ofK {C : Curve} {B : OrderBasis} {π : PQ}
     {fw : Risch.GC.K.FibreWK ℚ (IrrCert × Option Risch.NumField.ZCert)}
@@ -288,10 +468,13 @@ theorem readInf_eq_res (C : Curve) [Fact (Irreducible C.toPolyK)] [Fact (Irreduc
   have hspanI := Risch.GC.K.span_eq_integralClosure C.atInf Bi mci hBi
   have hfw := checkFibre_fibreC2 F S hBi hmaxI hspanI pX (by simp [pX])
     (by rw [show CPolynomial.toPoly (pX : PQ) = Polynomial.X from CPolynomial.X_toPoly]; exact Polynomial.irreducible_X)
-  have pc := placeCheck_ofK hfw (fibreC2_π F S C.atInf Bi mci pX) hw
-  have : Fact (Irreducible (CPolynomial.toPoly (ofK w).μ)) := ‹Fact (Irreducible (CPolynomial.toPoly w.μ))›
-  have hε' : IsExpansion C.atInf (ofK w) (RingEquiv.refl _) ε := ⟨hε.1, hε.2.1, hε.2.2.1⟩
-  have hv' : resInfAt C B R (ofK w) _ = some v := hv
-  exact res_inf_alg hmax hn hd pc hε' hv'
+  have hcw := checkPlaceK_of_fibre hfw (fibreC2_π F S C.atInf Bi mci pX) hw
+  have pc := placeCheck_liftInfC (B := B) (R := R) hcw
+  have : Fact (Irreducible (CPolynomial.toPoly (liftInfC C B R (ofK w)).μ)) :=
+    ‹Fact (Irreducible (CPolynomial.toPoly w.μ))›
+  have hε' := isExpansion_liftInfC (B := B) (R := R) hcw hε
+  obtain ⟨q, hq⟩ := readInfC_eq C B R (ofK w)
+  rw [hq] at hv
+  exact res_inf_alg hmax hn hd pc hε' hv
 
 end Risch.GC.C4

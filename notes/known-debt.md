@@ -1279,20 +1279,26 @@ entry.
   by `rfl`.
 - **Found by:** the lead, at the C6b design's sign-off (2026-12-16).
 
-## 2026-12-17-lake-caps-variable-spelling. Two scripts spell `lake` through a variable to pass test_lean_caps.py's scan
+## 2026-12-17-lake-caps-variable-spelling. Scripts spell names indirectly to pass two scanners (test_lean_caps.py, test_docs_only.sh's tripwire)
 
 - **What:** `scripts/test_lean_caps.py`'s shell scan (`shell_problems`) flags any line with a literal
   `lake build|env|exe` that has no cap wrapper. Two scripts pass it by spelling the tool through a
   variable instead of being exempted: `scripts/test_gate_merge.sh` (`tool=lake`, the m3timeguard
   stub's comment) and `scripts/heavy_run.sh` / `scripts/test_heavy_run.sh` (`t=lake`, `L=lake`: the
   `--light` refusal message and its test command lines; 2026-12-17).
-- **Where:** `scripts/test_lean_caps.py` (`shell_problems`, `SHELL_EXEMPT`); the three scripts above.
-- **Why it is debt:** the same trick could hide a real uncapped call from the scanner; an exception
-  should be visible and reviewable.
-- **Suggested fix:** an explicit exemption the scanner recognizes, an inline marker on the line or an
-  allowlist entry naming file and line, with its reason; the scanner reports each exemption it
-  honours, and a test shows a marked line is exempt and an unmarked one is not. Then spell `lake`
-  literally in all three scripts.
+  A second instance, the same pattern for another scanner: `scripts/build_run.sh` matches the gate scripts it
+  refuses without their `.sh` suffix (`case ${n%.sh} in run_negctl|ci_local|daily_full`), because
+  `scripts/test_docs_only.sh`'s tripwire follows script file names in code (`refs`, `SCRIPT`), and a literal
+  `ci_local.sh` there (reached through `heavy_run.sh`'s message naming `build_run.sh`) made it read the gate
+  scripts as CI-reachable (100+ false documentation mentions; 2026-12-17, branch t1-warm).
+- **Where:** `scripts/test_lean_caps.py` (`shell_problems`, `SHELL_EXEMPT`); `scripts/test_docs_only.sh` (the
+  tripwire's `refs`); the four scripts above.
+- **Why it is debt:** the same trick could hide a real uncapped call, or a real reference to a script
+  that reads documentation, from the scanner; an exception should be visible and reviewable.
+- **Suggested fix:** one explicit exemption marker both scanners recognize, an inline marker on the line
+  or an allowlist entry naming file and line, with its reason; each scanner reports the exemptions it
+  honours, and a test per scanner shows a marked line is exempt and an unmarked one is not. Then spell
+  `lake` and the script names literally again.
 - **Found by:** the lead, reviewing the light-job guard (gate-buildslice, 2026-12-17). Not blocking.
 ## 53. ∫ log(x)/xⁿ grows about fourfold per unit of n over ℚ (P11b's limited integration)
 
@@ -1435,6 +1441,27 @@ entry.
   Low priority.
 - **Found by:** the lead, reviewing checkpoint c-3 (2026-12-17; ADR 0065 §24.10).
 
+## 2026-12-17-interval-taylor-exact-sums. `Risch.Interval.taylor` sums the Taylor series exactly in ℚ and rounds only afterwards
+
+- **What:** `Risch.Interval.taylor z n` computes `Σ_{m<n} zᵐ/m!` exactly in ℚ; `expPt` rounds the result to
+  `prec + 8` bits only afterwards (`dDown (s - r) (prec + 8)`). With `z` a dyadic of about `prec` bits and
+  `n = prec/2 + 8` terms, the exact partial sums reach about 14,900 bits at `prec = 160` (a Python reconstruction:
+  638 bits at 24, 2,914 at 64, 14,861 at 160), where about 170 bits suffice; every addition normalizes with a gcd of
+  numbers that size.
+- **Where:** `Risch/Interval/Basic.lean`: `Risch.Interval.taylor`, used by `Risch.Interval.expPt` (and through it
+  `logLoPt`, `logHiPt`, `logI`, `evalIAt`, `checkRealAt`, `Risch.Const.integrateC`). Signed-off definitions of ADR 0026
+  (I3: `taylor`, `halvings`, `expPt`, `expI`); soundness facts `taylor_fst_cast`, `taylor_snd_cast`, `expPt_spec`,
+  `expI_mem`, `logI_mem`.
+- **Why it is debt:** wasted work that dominates one input: textbook entry T-l05 `1/(x*log(x))` (`prec = 160`, about
+  2 × 164 Taylor sums of 88 terms) takes 0.72 s natively (GMP) and 116 s in the browser build without GMP (Node; 103 s
+  in Chrome), 161× (the web spike, `~/scratch/adr70/uw-spike/REPORT.md` §2.4, §3).
+- **Suggested fix:** outward rounding to dyadics during the summation (term by term `tₘ = tₘ₋₁·z/m` or Horner's form,
+  rounded down for the lower sum and up for the upper sum at about `prec + 16` bits; or keep the exact form and add a
+  rounding-error bound to the remainder), with the enclosure proof replacing `taylor_fst_cast`/`taylor_snd_cast`'s role
+  in `expPt_spec`. It changes a signed-off definition: an ADR (or an ADR 0026 amendment) with the rule 9c and
+  degenerate-row checklist, for the lead's sign-off before building. Expected: intermediates ~85× smaller, no gcds.
+- **Found by:** the web spike (ADR 0070's browser build, 2026-12-17); the lead asked for the design (2026-12-17),
+  scheduled after debt 53.
 ## 2026-12-17-b2gen-dup. ADR 0065 C6a-3's `_gen` lemmas duplicate P8's `b2` proofs (about 420 lines)
 
 - **What:** `Risch/GC/C6a/B2Gen.lean`'s `b2_local_gen`, `b2_local_w_gen`, `b2_fibre_ok_gen` and `sepFK_fibre_ok_gen`
@@ -1466,3 +1493,57 @@ entry.
   apply the residue theorem on `ℙ¹` (`residue_sum_abstract`, `Risch/JacK/ResidueAll.lean`). Estimated 2,500–5,000 lines
   (S9 builder, §28.10). Optional (D-C6c12-6 as revised, §28.12).
 - **Found by:** ADR 0065 C6c-1+2's S9 build (2026-12-17); recorded at the lead's decision.
+
+## 2026-12-17-remblocks-dup. ADR 0065 C6c-1+2's block-remainder lemmas duplicate class P's (about 450 lines)
+
+- **What:** `Risch/GC/C6c/SoundRem.lean` (`gVal_remBlocksPC` and its supporting lemmas) is a script-made copy of class
+  P's `RemValP`/`RemBlocksValP` (P8), `eVal_bReduce_P`/`gVal_remIn_P`/`eVal_bsub_P` (P7) and `eVal_gP` (P4). In the copy,
+  `ClassP` is replaced by class C's `CHyp` and GI's realization by `toGC`. Class P's proofs use `ClassP` only through
+  the curve's shape and `toGP`.
+- **Where:** `Risch.GC.C6c.gVal_remBlocksPC` (and the copied lemmas in `SoundRem.lean`);
+  `Risch/AlgC/M4/P8/RemBlocksValP.lean`, `Risch/AlgC/M4/P7/`, `Risch/AlgC/M4/P4/`.
+- **Why it is debt:** two copies of the same argument. A fix to one does not reach the other.
+- **Suggested fix:** state the P8/P7/P4 lemmas over a hypothesis like `CHyp` (shape plus irreducibility in every
+  characteristic-0 field), and derive the class P versions as corollaries from `ClassP`. This touches class P's proofs,
+  not its statements, and needs class P's gate.
+- **Found by:** ADR 0065 C6c-1+2's S10 build (2026-12-17).
+
+## 2026-12-17-residue-calculus-c. Class C has no residue calculus in C4's readings (the genus-0 corollary's remaining cases)
+
+- **What:** for class C there is no proof that C4's readings are value-level residues of `r·dx` (at the finite places
+  and at `∞`), that the residue of `c·du/u` is `c·ord(u)`, or that residues are invariant under Hermite reduction. So
+  the run cannot be shown to leave a zero-residue remainder after subtracting its log blocks.
+- **Where:** ADR 0065 §28.16. S12 `integral_of_genus0_MC0`'s ℚ and `Kᵢ` branches. Only its zero-residue case
+  `integral_of_genus0_MC0_resZero` (`Risch/GC/C6c/CompRun.lean`) is proved. Class P proves its analogue in realization
+  terms (`logBlocks_resP`), which does not carry over.
+- **Why it is debt:** the strong genus-0 corollary ("always `integral` at genus 0") stays unproved beyond the
+  zero-residue case. `completeOn_MC` does not need it (§28.12): the run's answers are proved correct either way.
+- **Suggested fix:** a residue calculus for class C. Readings equal residues, by C4's `res_fin_alg`/`res_inf_alg` with
+  the expansions; then `res(c·du/u) = c·ord(u)`, and Hermite invariance. It also serves C6-RT (known debt
+  2026-12-17-curve-residue-thm). It belongs to the optional genus-0 corollary track with C6-9 and C6-RT. Estimated well
+  over 1,000 lines (S12 builder).
+- **Found by:** ADR 0065 C6c-1+2's S12 build (2026-12-17); recorded at the lead's decision.
+- **Narrowed (2026-12-18, ADR 0065 §28.17 F1 and §28.19, the lead):** the part `completeOn_MC` needs moved onto the
+  critical path and is built in C6c-6. That part is: the readings as value-level residues at a `DPlace` (S1
+  `resDivC_res`, S2 `resDivCK_res`), the residue of a log block `c·du/u` as `c·ord(u)` (`DPlace.res_logDeriv`), and the
+  tails being residue-free (S11 `ratTail_residueFree`, S12 `rbTail_residueFree`). **What remains debt** is only what
+  the strong genus-0 corollary needs beyond that: S12-of-C6c-1+2's other cases (`integral_of_genus0_MC0`), that is, the
+  run's remainder being zero-residue **in C4's readings** (`resZeroC` of the re-run Hermite remainder), so that `CG5C`
+  applies. That needs residue invariance under Hermite reduction and the readings' link in the other direction.
+
+
+## 2026-12-17-cert-normal-form. `checkAccept` does not bound certificate lengths, so completeness theorems need side conditions (low priority)
+
+- **What:** `checkMax`/`checkMaxAt`, and so `checkAccept`, read `MaxCert` lists (e.g. `mc.one`) only through `lget … j`
+  for `j < n`. Certificates with trailing entries pass, and checkers that compare lengths (G4a's `checkPrinRest`, via
+  `leqN`) then reject honest queries.
+- **Where:** `Risch.GC.AC.checkAccept`, `Risch.GC.K.checkMax`. Completeness theorems carry `hone : mc.one.length ≤ C.n`:
+  G4a's `checkPrin_complete` (`Risch/GC/K/PrinComplete.lean`) and ADR 0065 C6c-2's `prinOfC_complete` (§28.13), with the
+  run's `absIrrDecide_one_length` discharging it.
+- **Why it is debt:** every completeness statement over certificates needs such side conditions, and each needs a
+  lemma that the producer meets them. Soundness is unaffected.
+- **Suggested fix:** after the headline, either normalize certificates (truncate to the checked length) at the producer
+  and the checker, or add a length check to `checkAccept` (a signed checker change, with its pins).
+- **Found by:** ADR 0065 C6c-2's S6 build (the padded-certificate counterexample, §28.13; a permanent test in C6c-1+2's
+  test file); recorded at the lead's decision, 2026-12-17.
+
