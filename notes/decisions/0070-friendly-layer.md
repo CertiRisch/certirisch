@@ -1698,7 +1698,7 @@ certifiers). The facts below were gathered from the source at `77ebb951` (file a
 | **Total** | **≈ 2,300–4,100** (Lean ≈ 1,900–3,300, Python 400–800) |
 
 Above §3's 1,000–1,700 + 400–800: the printers and the three-pass orchestration were not in it. **Stop rule:** report
-before going past 4,100.
+before going past 4,100. **Revised (§14.6, the middle way): ≈ 3,450–5,850, stop rule 5,850.**
 
 **Signed off** (the lead, 2026-12-18): the design as written: `routeExpr6` as the entry; the producers `g0`, `sub`,
 `hyp`/`hypB`/`hypK`, `g0k` and `sq` at launch; G0-F and GC to U6b; the interval certificates and F3's Sturm sequences to
@@ -1774,6 +1774,26 @@ Pell path), and exact replacements for the numerical steps (mpmath searches, `ns
   to be `g0`, `sub` and `sq` problems (from the integrands' shapes; not yet measured through the routes), so the page
   would answer the textbook radicals; the Hyp family (genus ≥ 1, `y² = P`, `deg P ≥ 3`) and conics over `ℚ(√d)`
   would stay terminal-only until ported.
+
+**Decision (the lead, 2026-12-18): the middle way.**
+- **`g0`, `sub` and `sq` are ported to Lean now**, as untrusted producers whose offers go through the same signed-off
+  checks (`checkParam`/`checkSrc`, `checkParamS`/`checkSrcS`, `checkSrcQ`/`checkIndep`/`checkAllComps`/`checkRefute`).
+- **The Hyp family (`hyp`, `hypB`, `hypK`) and `g0k` stay in Python for now** (§14.5's three passes, for them only),
+  and are **ported later, producer by producer** (planned follow-ups: `g0k`, then `hyp`, `hypB`, `hypK`), each with
+  its parity test against the Python producer.
+- **Before building:** the textbook radical row (T-q01–T-q14) is run through the routes to confirm it is all `g0`,
+  `sub` and `sq`; any that go elsewhere are reported first. **Result (2026-12-18): confirmed.** Each input's problem
+  was computed in Lean (`toXY`, `toXYk`, through the tool's parser), the Python producers that apply were run on it, and
+  a generated Lean file evaluated `routeExpr2 pr pr2 e` with their offers (the signed-off checks): all 14 `integral`,
+  **13 through `g0`** (T-q01–T-q05, T-q07–T-q14) **and 1 through `sq`** (T-q06, `sqrt(x)/sqrt(1-x)`); no input needed
+  `sub`, `g0k` or the Hyp family; 2.6–2.8 s each. Driver, problem printer and results:
+  `notes/research/adr70/u6-rowq/`.
+- **The pip package depends on SymPy and mpmath** (for the Python producers: `sympy==1.14.0`, `mpmath==1.3.0`, as
+  `requirements.txt`), until the last Python producer is ported.
+- **U6's estimate, revised:** §14.5's 2,300–4,100, plus the port of `g0`, `sub` and `sq` with its glue and parity
+  (1,450–2,250), minus the offer readers and Python emitters those three no longer need (≈ 300–500):
+  **≈ 3,450–5,850. Stop rule: report before going past 5,850.**
+
 
 ## 15. Amendment 7: inverse trigonometric functions and `abs` as input, stage U11 (the lead, 2026-12-15)
 
@@ -2658,7 +2678,9 @@ recommendation is adopted:
 
 The browser build runs Lean only. **UW lacks the radical routes (U6's producers are Python) unless they are ported to
 Lean** (§14.6): until then the page refuses radical input with the plain sentence that the terminal and the notebook
-answer it, and the parity test of §26.4 covers what the page does answer.
+answer it, and the parity test of §26.4 covers what the page does answer. **With the middle way (§14.6, the lead, 2026-12-18), the page gets the
+`g0`, `sub` and `sq` routes** (ported to Lean in U6: the textbook radicals); the Hyp family and conics over `ℚ(√d)`
+stay terminal- and notebook-only until their producers are ported.
 
 ## 27. Architecture principle: one structured result, front ends only render (the lead, 2026-12-17)
 
