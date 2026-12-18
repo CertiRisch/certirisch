@@ -19,6 +19,7 @@ import tempfile
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import proclimit  # noqa: E402  (Lean's memory cap, CLAUDE.md rule 18)
+from statement_perturb import perturb, sorry_for  # noqa: E402  (T5: only the pins judge a perturbed statement)
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "Test" / "Adr38Statements.lean"
@@ -147,7 +148,7 @@ PERTURB = [
      "a different, false statement"),
     ("D-S3d without p-integrality",
      "    (hx : pInt p xA = true) :\n    redDiv (p := p) C f (Finsupp.single A 1) =",
-     "    redDiv (p := p) C f (Finsupp.single A 1) =",
+     "    :\n    redDiv (p := p) C f (Finsupp.single A 1) =",
      "a stronger, false statement (a non-integral x_A reduces to ∞)"),
     ("D-S3e with D and E swapped",
      "((redDiv (p := p) C f D Pb - redDiv (p := p) C f E Pb : ℤ) : WithTop ℤ)",
@@ -289,7 +290,7 @@ def main():
         if src.count(old) != 1:
             fails.append(f"{name}: pattern occurs {src.count(old)} times (the file changed?)")
             continue
-        rc, out = compile_copy(work, name, src.replace(old, new))
+        rc, out = compile_copy(work, name, perturb(src, old, new))
         if rc == 0 and "error" not in out:
             fails.append(f"{name}: perturbed copy compiled ({why})")
     if fails:

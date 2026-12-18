@@ -17,6 +17,7 @@ import tempfile
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import proclimit  # noqa: E402  (Lean's memory cap, CLAUDE.md rule 18)
+from statement_perturb import perturb, sorry_for  # noqa: E402  (T5: only the pins judge a perturbed statement)
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "Test" / "Adr60Statements.lean"
@@ -123,6 +124,7 @@ def main():
         text = src
         for o, n in zip(olds, news):
             text = text.replace(o, n)
+        text = sorry_for(text, src, olds)
         rc, out = compile_copy(work, name, text)
         if rc == 0 and "error" not in out:
             fails.append(f"{name}: perturbed copy compiled ({why})")

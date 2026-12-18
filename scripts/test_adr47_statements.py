@@ -24,6 +24,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import proclimit  # noqa: E402  (Lean's memory cap, CLAUDE.md rule 18)
+from statement_perturb import perturb, sorry_for  # noqa: E402  (T5: only the pins judge a perturbed statement)
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "Test" / "Adr47Statements.lean"
@@ -49,7 +50,7 @@ PERTURB = [
      "a different hypothesis (false)"),
     ("F-S0 setoid_iseqv as reflexivity",
      "    Equivalence (fun x y : FQpair k =>",
-     "    Reflexive (fun x y : FQpair k =>",
+     "    (fun r : FQpair k → FQpair k → Prop => ∀ x, r x x) (fun x y : FQpair k =>",
      "a weaker statement than signed off"),
     ("F-S0' relB_iff one direction",
      "theorem relB_iff (x y : FQpair k) : relB x y = true ↔ (FQpair.setoid k).r x y := by",
@@ -81,7 +82,7 @@ PERTURB = [
      "a different statement (true, but not the signed-off one)"),
     ("F-S5 evalFQ_exists without independence",
      "    (hγ : AlgebraicIndependent ℚ γ) :\n    ∃ κ : FQ k →+* C, ∀ i, κ (FQ.fvar k i) = γ i := by",
-     "    ∃ κ : FQ k →+* C, ∀ i, κ (FQ.fvar k i) = γ i := by",
+     "    :\n    ∃ κ : FQ k →+* C, ∀ i, κ (FQ.fvar k i) = γ i := by",
      "a hypothesis dropped (false: γ = 0)"),
     ("F-S2 simp_equiv with its arguments swapped",
      "theorem simp_equiv {k : ℕ} (x : FQpair k) : (FQpair.setoid k).r (FQpair.simp x) x := by",
@@ -202,7 +203,7 @@ def main():
         if src.count(old) != 1:
             fails.append((len(todo), f"{name}: pattern occurs {src.count(old)} times (the file changed?)"))
             continue
-        todo.append(("perturb", name, src.replace(old, new), why))
+        todo.append(("perturb", name, perturb(src, old, new), why))
     with ThreadPoolExecutor(max_workers=jobs) as ex:
         results = list(ex.map(lambda c: compile_copy(work, c[1], c[2]), todo))
     for i, ((kind, name, _, why), (rc, out)) in enumerate(zip(todo, results)):
