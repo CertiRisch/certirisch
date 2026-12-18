@@ -8379,3 +8379,21 @@ unconditional."
 **C6c-7, closing item** (added 2026-12-17). After `completeOn_MC` is pinned, review known debts 51 and
 2026-12-17-curve-residue-thm with the project lead: whether to build C6-9 and C6-RT now to make the genus-0 corollary
 unconditional.
+
+### The 54 wrong-reason perturbations fixed (2026-12-18, trust base, for sign-off; branch `adr65-perturb-fix`)
+
+**The change** (`scripts/test_adr65_statements.py` only, 108 lines; commits `e26e1698`, `02fd9553`, and the main merge
+`d6461e60`). In 54 perturbations that remove a binder, the removed names in the pin's proof (`exact …`) are now
+replaced by `sorry`, so the perturbed copy elaborates and fails only on its comparison with the library. These
+include the data binder `Lg` in `torsion_iff_red_C` without the left inverse. On the merge, the `readInf_eq_res`
+without `hBi` entry takes this branch's form (through the `exact` line), which supersedes main's context-line form.
+
+**Results** (`~/scratch/adr65/pfix/`; the helper `run_subset.py`: the honest file first, CPU-time limits, WRONG REASON
+flagged):
+- **Before** (the old patterns, on the C6a-1+2 worktree): the honest file compiles cleanly, and 53 of 54 are
+  **WRONG REASON** (unknown identifier: the removed name was still in the pin's `exact` line). The one exception,
+  `dvd_of_trager_C without k ≥ 1`, was already caught on the comparison.
+- **After** (this branch, on main with C6a-3+4): the honest file compiles cleanly, and **54 of 54 are caught for the
+  right reason** (`after2.log`).
+- The full `test_adr65_statements.py` (under the lock) passes: 2 positive, 160 negative controls.
+- `preflight.sh` passes.
