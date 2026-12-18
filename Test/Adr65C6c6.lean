@@ -264,4 +264,45 @@ def s12gap (inp : AlgInput) : Option (List ℕ × Bool × Bool × Bool) :=
 #guard suppShape I7 == some ([([0, 1], [(2, 1)])], [(2, 1)])
 #guard readings I7 == some ([[(some [2], [0, 1], [0, 1])]], [some [-2]])
 
+/-! ## (P8) Permanent (§28.21, fix (a1)): high-order poles at infinity answer `integral`
+
+On `y² = x`, `x³ + 1/x` (`= x⁴/4 + log x` integrated) has a pole of order 8 at the place at infinity; before the fix
+`readInfC` read too few terms there, `resInfC = none`, and the run answered `notElementary`. Now `readInfC` lifts its
+witness first, `resInfC` answers, and the run answers `integral`. Also the generated genus-0 batch's 11 former wrong
+answers (`~/scratch/adr65/c6c/batch/`, all poles at infinity), and (P9) high-order finite poles. -/
+
+/-- The conic `y² = x² + 1`, the node `y² = x²(x + 1)`, the cusp `y² = x³`. -/
+def Cq : Curve := ⟨2, [-(X ^ 2 + 1), 0]⟩
+def Cnd : Curve := ⟨2, [-(X ^ 2 + X ^ 3), 0]⟩
+def Ccu : Curve := ⟨2, [-(X ^ 3), 0]⟩
+
+def I8 : AlgInput := ⟨Cy, [X ^ 4 + 1], X⟩
+
+/-- `(resInfC answers, integrateMC0's answer code)`. -/
+def infAns (inp : AlgInput) : Option (Bool × ℕ) :=
+  match R2.absIrrDecide inp.C with
+  | .accept B mc _ _ _ => some ((C4.resInfC inp.C B (remC inp B mc)).isSome, ansCode (integrateMC0 inp))
+  | _ => none
+
+#guard infAns I8 == some (true, 0)
+-- the batch's 11 inputs: `(x⁴ + 1)/x` on `y² = x`, the node and the cusp
+#guard ansCode (integrateMC0 ⟨Cy, [X ^ 4 + 1], X⟩) == 0
+#guard ansCode (integrateMC0 ⟨Cnd, [X ^ 4 + 1], X⟩) == 0
+#guard ansCode (integrateMC0 ⟨Ccu, [X ^ 4 + 1], X⟩) == 0
+-- `(x³y + 1)/(x − 1)ᵏ`, `k ≤ 2` (`k ≤ 3` on the cusp)
+#guard ansCode (integrateMC0 ⟨Cy, [1, X ^ 3], X - 1⟩) == 0
+#guard ansCode (integrateMC0 ⟨Cy, [1, X ^ 3], (X - 1) ^ 2⟩) == 0
+#guard ansCode (integrateMC0 ⟨Cnd, [1, X ^ 3], X - 1⟩) == 0
+#guard ansCode (integrateMC0 ⟨Cnd, [1, X ^ 3], (X - 1) ^ 2⟩) == 0
+#guard ansCode (integrateMC0 ⟨Ccu, [1, X ^ 3], X - 1⟩) == 0
+#guard ansCode (integrateMC0 ⟨Ccu, [1, X ^ 3], (X - 1) ^ 2⟩) == 0
+#guard ansCode (integrateMC0 ⟨Ccu, [1, X ^ 3], (X - 1) ^ 3⟩) == 0
+-- `x⁴·y` on the conic
+#guard ansCode (integrateMC0 ⟨Cq, [0, X ^ 4], 1⟩) == 0
+
+/-! ## (P9) Permanent (§28.21, the lead's item (1)): high-order finite poles answer `integral` -/
+
+#guard ansCode (integrateMC0 ⟨Cy, [0, 1], X ^ 4⟩) == 0
+#guard ansCode (integrateMC0 ⟨Cy, [1], (X ^ 2 + 1) ^ 4⟩) == 0
+
 end C6c6Probes
