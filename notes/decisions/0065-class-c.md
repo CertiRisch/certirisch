@@ -8442,3 +8442,47 @@ So the check adds about 11–13% of the certificate's production time, and a sma
 
 **The audit** for the same pattern (a producer's output used without its checker) is running; its results go in
 §28.15.
+
+### 28.15 The audit: producers in `integrateMC0` used without their checker (2026-12-17)
+
+A read-only agent traced every producer in `integrateMC0`'s call graph and put each in one of three classes:
+- **(i)** re-checked by the run;
+- **(ii)** covered by a proved lemma, noting whether that lemma's hypotheses rest on a check;
+- **(iii)** neither.
+
+**Result: `absIrrDecide`'s accept was the only (iii), and D-C6c12-8 has fixed it.** Before that fix, almost every (ii)
+row's hypotheses came only from that unchecked accept: `checkMax C B mc` (`checkMax_of_accept`) and
+`Fact (Irreducible C.toPolyK)` (`accept_sound`, `irreducible_toPolyK_of_absIrr`). These rows are:
+- `hermC` (`checkHerm_hermC`, `herm_sound`), `gC` (`gC_val`), `sysC` (`sysC_sound`);
+- `R2.finite C.atInf` (`round2_total`);
+- `fibreC2` and `resSuppC` (`checkFibre_fibreC2`, `checkSupp_resSupp`);
+- `resDivC` (`resDivC_spec_hermC`), `resDivCK` and `bcSupp` (`resDivCK_spec`, `suppFacts_bcSupp`);
+- `liftSuppC` and `precNC` (`liftSuppC_spec`, `precC_liftSuppC`);
+- the genus `genusC δ`, and the accepted `Bi`, `δ`.
+
+They now rest on `checkAccept`.
+
+The rest need no further check:
+- `factorQ`, `psiOf` and `factorSystemNF` are (ii) with no hypothesis from the certificate (`factorQ_spec`,
+  `psiOf_spec`, `factorNF_spec`).
+- `checkIrrZ` and `prinOfC` (self-check `checkPrinRest`) are (i).
+
+**The audit's flags, and how each is resolved.**
+1. **Irreducibility over `Kᵢ`** (`Fact (Irreducible (C.baseChange (NF P)).toPolyK)`, needed by `resDivCK_spec`,
+   `suppFacts_bcSupp` and `prinOfC_sound` over `C_K`). The audit found no lemma. The route exists, as C6-7de's E1 uses
+   it: `checkAccept_map`, then `accept_sound_any`, then `irreducible_toPolyK_of_absIrr`, with C6a-3's `mapC_rat`
+   (`rfl`). It is about 10 lines, from the run's `checkAccept` (now available by D-C6c12-8). It goes into C6c-1+2's
+   soundness part.
+2. **Two `Bi`s.** The support's places at infinity come from `R2.finite C.atInf`'s `Bi`, while `prinOfC`'s conditions
+   and `precNC` use the accepted `Bi`.
+   - The self-check does not depend on them.
+   - S6's statement already separates them: the accepted `Bi`/`mci` under `hA`, and the support's `Bs`/`mcs` under
+     `SuppFacts`. This is §27.8's wiring note.
+3. **`notElementary` from `prinOfC = none`** (`ratBranchC0`). Its soundness rests on S6 `prinOfC_complete`, now with
+   `hone`, which the run meets by S6b. Both are being proved.
+   - The degree gate's `notElementary` rests on `deg_divOf` and C6c-6's structure argument (§28.12), not on S9.
+   - `notElementary`'s soundness is C6c-6's, not S10's: S10 covers `integral` answers only.
+4. **S10 needs a class-C version of `gVal_remBlocksP`.** The P8 version is stated under `ClassP`. This goes into S10's
+   build.
+
+**No other unchecked producer.** The soundness builder restarts with flags 1 and 4 in its brief.
