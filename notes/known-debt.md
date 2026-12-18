@@ -1374,7 +1374,9 @@ entry.
 - **Why it is debt:** most of the time goes to deciding the conditions line's wording, not to the answer.
 - **Suggested fix:** Sturm sequences on primitive integer parts (or subresultants) instead of the rational remainder
   sequence; reuse the squarefree part across the condition checks of one answer; count real roots once per factor.
-  Untrusted tool code, no proof change.
+  Untrusted tool code, no proof change. **Planned (the lead, 2026-12-18):** switch the conditions line to ADR 0071 F3's
+  verified Sturm sequences (`sturmSeqC`, proved equal to Mathlib's) and real root isolation (`isolate`/`isolateIcc`), in
+  a stage after U6, measuring H-deg29 before and after (ADR 0070 §27.9).
 - **Found by:** ADR 0070 UR's CLI corpus check under the 10 s limit (2026-12-17).
 
 ## 54. Sq-E′/Sq-RE (and Hyp's A6e-E′/RE) assume the radicands nonzero on `J`, which `e`'s real conditions already imply

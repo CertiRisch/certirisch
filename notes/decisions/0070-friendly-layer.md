@@ -2845,3 +2845,11 @@ Branch `adr70-rt`, from U5's head.
 - **Also in this stage (the lead, 2026-12-18; cosmetic):** the Rioboo caveat says "over ℚ" when `d = 1` (not
   "Q(sqrt 1)"), and a checked form with a zero non-log part starts at the sum (`Σ…`, not `0 + Σ…`), seen for
   `1/(1+x^2)`.
+
+
+### 27.9 Scheduled: the conditions line on F3's verified Sturm sequences (the lead, 2026-12-18)
+
+ADR 0071 F3 is on `main`: verified Sturm sequences (`sturmSeqC`, proved equal to Mathlib's) and complete real root
+isolation (`isolate`, `isolateIcc`). The tool's own Sturm code (`Tool/RealRoots.lean`: `sturmA`, `countReal`, used by
+the conditions line through `ratAlwaysPos` and `realZeros`) switches to them **in a stage after U6**. H-deg29 (11.9 s,
+known debt `2026-12-17-sturm-hdeg29`, mostly these Sturm sequences) is measured before and after.
