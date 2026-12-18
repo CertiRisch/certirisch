@@ -135,6 +135,16 @@ as a synthetic path). `scripts/ci_local/docs_only.sh` does not count a PDF delet
     **not** licensed under Apache-2.0 or CC. The README's licence section and `THIRD_PARTY_NOTICES.txt` state
     their provenance and carry the usage note: "The CertiRisch name and logo identify this project; please don't
     use them in ways that suggest endorsement."
+  - **Licence files on main (the lead, 2026-12-18):** `LICENSE` (the pinned Apache-2.0 text), `NOTICE` (the copyright
+    line, Apache convention), `THIRD_PARTY_NOTICES` (Rubi, SymPy, the CC BY papers; the binary's statically linked
+    GMP 6.3.0 with relinking steps, the Lean runtime and libraries, lean4-cli, libuv, mimalloc, LLVM's C++ runtime;
+    the logo's usage note). `prepare_public.sh`'s P4 now only checks `LICENSE`'s checksum when it is already there.
+    **Open for any binary release** (not for a source-only snapshot):
+    - **mimalloc's exact notice:** `THIRD_PARTY_NOTICES` §2.5 copies mimalloc's MIT licence from another build's copy
+      ("Copyright (c) 2018-2025 Microsoft Corporation, Daan Leijen"); check it against the mimalloc version in the Lean
+      runtime of the release's toolchain.
+    - **GMP's source offer** (LGPL-3.0 §4 and GPL-3.0 §6 for the statically linked GMP 6.3.0): bundle GMP's source
+      with the binary or give a written offer; `THIRD_PARTY_NOTICES` §2.1 only points to gmplib.org.
   - **The PyPI name** `certirisch`: checked by the lead. **2026-12-16 (the lead):** PyPI and TestPyPI accounts
     are created, with 2FA on; `certirisch` is still free on PyPI (404 on 2026-12-16). Publishing steps: P11 below.
 - **A README line for P8 (the lead, 2026-12-13; ADR 0067 §12).** The README's statement of what is proved
