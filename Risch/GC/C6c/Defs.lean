@@ -418,8 +418,8 @@ def integrateMC0 (inp : AlgInput) : AlgResult2 inp :=
   if inp.C.Valid = false then .refused .invalidCurve else
   if inp.den = 0 then .refused .zeroDenominator else
   match R2.absIrrDecide inp.C with
-  | .accept B mc Bi _ δ =>
-    if C5c.genusC δ == 0 then
+  | .accept B mc Bi mci δ =>
+    if AC.checkAccept inp.C B mc Bi mci δ && C5c.genusC δ == 0 then
       if C4.resZeroC inp.C B mc (remC inp B mc) then residueFreeC inp B mc δ
       else if C4.resRatC inp.C B mc (remC inp B mc) then ratBranchC0 inp B mc Bi δ
       else rbBranchC0 inp B mc Bi δ
