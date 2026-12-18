@@ -927,6 +927,14 @@ import Risch.GC.C6a.ReadBC
 import Risch.GC.C6c.Defs
 import Risch.GC.C6c.RunA
 import Risch.GC.C6c.RunARef
+import Risch.GC.C6c.PrinLift
+import Risch.GC.C6c.PrinPrec
+import Risch.GC.C6c.PrinLin
+import Risch.GC.C6c.PrinOrd
+import Risch.GC.C6c.PrinKer
+import Risch.GC.C6c.PrinGen
+import Risch.GC.C6c.PrinInv
+import Risch.GC.C6c.PrinRead
 import Risch.GC.R2Prod
 import Risch.GC.R2Decide
 import Risch.GC.R2Refuse
