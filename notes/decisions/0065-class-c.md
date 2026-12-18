@@ -8738,3 +8738,42 @@ unproved), so main's theorems stay true. The partial run gives a wrong answer, t
 > too-few-terms problem for high-order poles; lift likewise if so, and add a test with a high-order finite pole; (2)
 > before proving S13, run a generated batch of genus-0 integrands with varied pole orders (finite and infinite) and flag
 > every notElementary answer, since at genus 0 they should all be integral. Report what turns up.
+
+**The genus-0 batch** (the lead's item (2); `~/scratch/adr65/c6c/batch/Batch.lean`, output `batch-2026-12-18.txt`). There
+are 5 genus-0 curves (`y² = x`, the conic `y² = x² + 1`, the node `y² = x²(x+1)`, the cusp `y² = x³`, and `y³ = x`)
+and 40 integrands each:
+- polynomial parts `xᵐ` (m ≤ 6) and `xᵐ·y` (m ≤ 4), which have poles at infinity only;
+- finite poles of order 1–4 at `x = 0`, `x = 1` and `x² + 1`, with and without `y`;
+- the mixed cases `(x⁴ + 1)/x^k` and `(x³y + 1)/(x − 1)^k`.
+
+**11 of 200 answer `notElementary`, all wrong** (each is elementary at genus 0). **Every one has a pole at infinity
+beyond `readInfC`'s precision:**
+- `(x⁴+1)/x` on `y² = x`, the node and the cusp;
+- `(x³y+1)/(x−1)^k` for `k ≤ 2` (`k ≤ 3` on the cusp), where the pole at infinity is highest;
+- `x⁴·y` on the conic.
+
+All other 189 answer `integral`.
+
+**Item (1), finite poles: no failures.** Every finite pole up to order 4 answers `integral`. This is by design:
+Hermite reduction leaves a squarefree remainder denominator, so the remainder's finite poles are simple, and
+`readFinC`'s precision `T = e·deg Qd + N + 1` covers the ramified places (`e > 1`). Infinity gets no such reduction,
+and `readInfC`'s `T = max (M+1) (N+1)` does not depend on the integrand. A high-order finite-pole test is added anyway
+(e.g. `y/x⁴` and `1/(x²+1)⁴` on `y² = x`, both `integral`).
+
+**Where the lift goes: a choice for the lead.** C4's reading functions (`resInfC`, `resSuppC`, `resDivC`, and through
+them `resZeroC`, `resRatC`, `resFactorsC`, `resDivCK`) fetch their places at infinity themselves (`fibreC2 … C.atInf`),
+so the run cannot pass in lifted places.
+- **(a1) Recommended: `readInfC` lifts its place before reading,** by an amount computed from `R` (the remainder's
+  pole order at infinity: its numerator and denominator degrees and `C.infExp`), with the Newton lift `liftW1`
+  (`liftWN`) of C6c-2's S7.
+  - This is one fix point, covering every user.
+  - C4's reading lemmas (`readInf_eq_res`, `res_inf_alg`'s use, and the readings at infinity in `resDivC_spec`) carry
+    over through S7's place preservation (`placeIs_liftW1_iff`): the lifted witness names the same place.
+  - It changes C4's signed definition `readInfC`, and its body pin (`C6a4Body`, trust base). So it needs sign-off, and
+    C4's and C6a-4's proofs that unfold `readInfC` need re-checking.
+- **(a2)** Copy C4's reading chain into C6c with lifted places. C4 is unchanged, but its readings at infinity and
+  their lemmas are duplicated, which is a new known debt.
+
+In either case: a lemma that `resInfC` (or its copy) is `some` on every accepted input; S10's and S11's proofs
+re-checked; the permanent tests `x³ + 1/x` on `y² = x` and the batch's 11 inputs (all `integral`); and the batch
+re-run.
