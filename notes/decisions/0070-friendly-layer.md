@@ -1910,6 +1910,104 @@ yet. `Tool/Run.lean`, `radicalOutcome`; `Tool/Routed.lean`, the printer.
 - **Tests:** `Test/Adr70U6.lean` (the radical row with status and readings, a `sub` answer, a routed `notElementary`,
   the elliptic refusal, conservativity), and the producers' own tests (`Test/Adr70U6G0.lean`, `…Sub.lean`, `…Sq.lean`).
 
+### 14.9 The lead's decisions on §14.7 and on displays (2026-12-18)
+
+1. **§14.7 approved.** Port the Hyp family and `g0k` to Lean now, `g0k` first, estimate 1,900–3,300 lines with the
+   stop rule (report before going past 3,300). Their Python path (§14.5's three passes) is **not built**. Each Lean
+   producer's time is measured on its corpus against the Python producer's; if one is badly slower, report it, and the
+   lead decides on a Python fallback for that producer.
+2. **Displays before launch.** Routed radical answers are brought to textbook shape, as U4c did for trig. Target: all 14
+   inputs of the textbook radical row in recognizable textbook form (e.g. `∫√(1−x²) dx` as `(x·√(1−x²) + arcsin x)/2`).
+   **General display rules, not per-shape cases:** back-substitution to `√(…)` forms, recognition of `arcsin`/`arccos`
+   (and `arsinh`/`arcosh` or their log forms), combining logs. Every rewrite passes DispCheck and the round trip; the
+   rules are listed for U12 to prove later.
+3. **Then** the remaining U6 items (§13.1's refusal, the GI5b text, producers on the trig route) and U6's gate.
+4. **The R-log-575 checker flake** (§14.8) is fixed so it cannot fail a gate, or recorded as known debt if not fixed now.
+
+### 14.10 Build log: the `g0k` port, textbook displays, the checker flake (2026-12-18)
+
+**The R-log-575 flake (§14.9, item 4): fixed.** Cause confirmed: mpmath's working precision is one global per process,
+and `mp.diff` raises and restores it around each derivative, so the checker's threads raced. `scripts/cli_corpus_check.py`
+now runs its checks in processes (`ProcessPoolExecutor`). Reproducer `~/scratch/adr70/u6/flake/repro.py`: the same
+320 numerical checks in 8 threads crashed (`ValueError` from a corrupted precision) and then ran past a 30-minute limit;
+in 8 processes, **0 failures of 320**. The full CLI corpus with processes: 216/52/52, **no failures**, every verdict as
+in §14.8's run.
+
+**`g0k`, ported** (§14.7, approved §14.9): `Tool/Prod/G0K.lean`, about 210 lines; untrusted, every offer checked by
+`rischG0K` inside the route. Integration over `ℚ(√d)` uses the library's generic Hermite reduction and Rothstein–Trager
+resultant; the residues in `ℚ(√d)` come from the norm `R·R̄ ∈ ℚ[z]` factored by `Risch.AlgC.factorQ` (linear factors,
+and quadratic ones whose discriminant is `d` times a square), each kept only if `R` vanishes there exactly. `split2`
+(the radicand's split, shared with `g0`) moved into `Tool/Prod/G0.lean`.
+- **Parity:** **122 of 122** `g0k` corpus answers (`corpus/route2_g0k_results.json`) routed `g0k integral` with the
+  Lean producer (`~/scratch/adr70/u6/g0k/parity.json`). A first run had 14 gaps, all of one family
+  (`(5 − x)/((2x + 3)ᵏ·(3x² + 2)^m)`): the pole collector skipped `y`-free factors inside an inverse that also holds `y`.
+- **Timing against the Python producer** (§14.9, item 1; indicative: sequential, `nice -n 19`, not under the gate lock,
+  which was kept free for the lead's gate work): the Python producer (`produce_g0k`'s body, the source already
+  translated): median 0.18 s, maximum 3.14 s, total 47.7 s over the 122. The compiled tool (`certirisch`, the whole
+  run including start-up and the routes before `g0k`), first version: median 0.09 s, but `(5 − x)·(3x² + 2)^(5/2)/
+  (2x + 3)ᵏ` took 29 s (`k = 9`), 156 s (`k = 10`) and hit the 300 s limit (`k = 11`), against 1.9–3.1 s in Python.
+  Cause: candidate fields that fail are slow in Lean (each keeps the pole's multiplicity `k` in `t`: Hermite reduction
+  and the resultant over `ℚ(√d)`), and the working field, through the pole's own point, came last (as in Python, whose
+  failing fields are cheap). **Fix:** the integrand's rational poles are tried first (any field that passes the checks is
+  valid; the order is the producer's). After it: **median 0.09 s, maximum 0.54 s, total 11.5 s; no entry slower than the
+  Python producer** beyond start-up. So no Python fallback is proposed for `g0k`.
+
+**Textbook displays** (§14.9, item 2): `Tool/RadDisplay.lean`, about 600 lines; untrusted. Every routed answer
+(G0, G0.Sub, Sq's components, G0K) is rewritten in the function field `ℚ(u)(√d, y)` and printed from there; the whole
+formula is shown only if it passes DispCheck and the round trip, else the plain substitution of §14.8 is printed (and
+that too only if it passes). **The textbook radical row: 14 of 14 in textbook form:**
+
+| Input | Printed |
+|---|---|
+| `sqrt(1-x^2)` | `(1/2)·x·√(1 − x²) + (1/2)·arcsin(x)` |
+| `1/sqrt(x^2+1)` | `log|x + √(x² + 1)|` |
+| `x*sqrt(x+1)` | `(2/5)·√(x + 1)⁵ − (2/3)·√(x + 1)³` |
+| `1/sqrt(1-x^2)` | `arcsin(x)` |
+| `x/sqrt(x^2+1)` | `√(x² + 1)` |
+| `sqrt(x)/sqrt(1-x)` | `−√x·√(1 − x) + arcsin(√x)` |
+| `1/(x*sqrt(x^2-1))` | `arctan(√(x² − 1))` |
+| `sqrt(x^2+1)` | `(1/2)·x·√(x² + 1) + (1/2)·log|x + √(x² + 1)|` |
+| `1/sqrt(x^2-1)` | `log|x + √(x² − 1)|` |
+| `x*sqrt(1-x^2)` | `−(1/3)·√(1 − x²)³` |
+| `1/(x^2*sqrt(1+x^2))` | `−√(x² + 1)/x` |
+| `sqrt(x)/(1+x)` | `2·√x − 2·arctan(√x)` |
+| `x^2/sqrt(1-x^2)` | `−(1/2)·x·√(1 − x²) + (1/2)·arcsin(x)` |
+| `1/(1+sqrt(x))` | `2·√x − 2·log(1 + √x)` |
+
+Beyond the row: `1/sqrt(7-3*x^2)` → `(1/√3)·arcsin(3x/√21)`; `1/sqrt(3*x^2+7)` (G0K, `d = 3`) →
+`(1/√3)·log|√(3x² + 7) + √3·x|`; G0K over `ℚ(i)` in real form. An integrand that is nowhere real
+(`sqrt(-4*x^2-9)`) is answered by the route but not shown (DispCheck finds no point), as before.
+
+**The display rules, for U12 to prove** (each an identity up to a constant on each interval; the module's header
+states them):
+- **RD1** the algebraic part in the function field: `v(t)`, `t = Σ coordᵢ·yⁱ`, evaluated in `ℚ(u)[ω, y]/(ω² − d, y² − a)`
+  and printed as `A + B·y` (`+ √d·(…)` for `d > 0`). **RD1b** `B·y` as `(B·a)/y`, or, for a polynomial radicand `ℓ`
+  and `B` with constant `ℓ`-adic digits, as `Σ bₖ·√ℓ^(2k+1)`, whichever is shortest (length plus 4 per term).
+  **RD1c** a constant algebraic part dropped.
+- **RD2** logarithms: denominators split off (`log(N/D) = log N − log D`), the common polynomial factor of `A` and `B`
+  split off, constant factors and the sign dropped, a negative coefficient moved to the conjugate when the norm
+  `A² − B²·a` is constant (`−c·log|A + By| = c·log|A − By| + const`); over `ℚ(√d)`, `d > 0`, the same with the
+  `√d`-conjugate and norm `W₀² − d·W₁²`. Equal arguments combined.
+- **RD3** arctangents: reciprocal (`arctan z = −arctan(1/z) + const`), double angle (`c·arctan z = (c/2)·arctan(2z/(1 −
+  z²)) + const`), oddness; the shortest form within three steps.
+- **RD4** `arctan z = arcsin L + const` when `L² = z²/(1 + z²)` is `κ·R²` in `ℚ(u)` (`L = ±√κ·R`, the sign of `z`) or a
+  polynomial (`L = ±√(L²)`). **RD4b** (completing the square) `y² = (s/q)²·r`, `r = αx² + βx + γ`, `α < 0`, `Δ > 0`:
+  a term whose derivative is a constant times `1/√r` is `K·arcsin((−2αx − β)/√Δ)`, `K` exact; also checked
+  numerically term by term (`sameDeriv`, for the sign of `√r`).
+- **RD5** `ℚ(√d)`, `d < 0`: the real part, `c·log w ↦ (c₀/2)·log|W₀² − d·W₁²| − c₁√|d|·arctan(√|d|·W₁/W₀)`.
+- **RD6** denominators printed as products of powers of primitive integer polynomials (`(2x + 3)⁷`).
+- `arcsin`/`arctan` odd: a leading minus of the argument goes to the coefficient.
+
+**A printer bug found and fixed** (`Tool/Syntax.lean`, `pr`, display only): `k·√d` printed without parentheses as a
+denominator (`(−6x)/(2√21)` as `-6*x/2*sqrt(21)`, a different value). DispCheck rejected that display, so no wrong
+formula was ever shown; the exact form was always right.
+
+**Wiring and readings:** `routedProducers` gains `Prod.g0k`; `radicalOutcome` handles the G0K answer, with the reading
+`rRouteG0K` (`Risch.Analytic.AC2.g0k_germ6`; "the printed formula is its real part"), pinned by
+`Test/Adr70Theorems.lean` (17 names). `DispCheck.evalSrc` reads `arcsin`/`arccos`. Tests: `Test/Adr70U6G0K.lean` (corpus
+inputs, the `k = 11` case, conservativity on a conic with a rational point, forged `X` and a forged certificate
+`v + t` rejected; `v + 1` would not be a forgery, `v′` unchanged). All 34 `Test/Adr70*.lean` pass; `lake build` green.
+
 ## 15. Amendment 7: inverse trigonometric functions and `abs` as input, stage U11 (the lead, 2026-12-15)
 
 **A later stage, U11** (after the release unless the lead moves it). The parser reads `arctan`, `arcsin` and
