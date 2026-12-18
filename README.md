@@ -473,7 +473,7 @@ keeps its own licence (`THIRD_PARTY_NOTICES` has every text):
   `corpus/LICENSE-rubi-testsuite.txt`).
 - SymPy test integrands: 3-clause BSD (`sources/sympy-1.14.0-LICENSE.txt`,
   `corpus/LICENSE-sympy-test_risch.txt`).
-- Three arXiv papers: CC BY 4.0 (`sources/SOURCES.md`).
+- Three arXiv papers, CC BY 4.0: `sources/SOURCES.md` links to them (the public repository carries no PDF).
 - The `certirisch` binary statically links GMP 6.3.0 (LGPL-3.0; `THIRD_PARTY_NOTICES` says how to relink it with a
   modified GMP), the Lean 4 runtime and the Lean libraries it uses (Apache-2.0), lean4-cli, libuv and mimalloc
   (MIT), and LLVM's C++ runtime (Apache-2.0 with LLVM exceptions).
