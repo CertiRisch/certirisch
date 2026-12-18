@@ -1657,7 +1657,11 @@ example : @_root_.Risch.GC.C4.readFinC = fun  (C : Curve) (B : OrderBasis) (R : 
   resFinAt C B R w q) : Option PQ) := rfl
 
 example : @_root_.Risch.GC.C4.readInfC = fun  (C : Curve) (B : OrderBasis) (R : BElt) (w : PlaceW) =>
-  ((let (_, As) := infCoords C B (R.c.map fun c => [c]) R.d [0]
+  ((let ic := infCoords C B (R.c.map fun c => [c]) R.d [0]
+  let wl := Risch.GC.C6c.liftWN C.atInf (Risch.GC.K.PlaceW.toK w)
+    (((w.e : ℤ) + w.e * ic.1 + 1 - w.ys.length).toNat)
+  let w : PlaceW := { w with ys := wl.ys, M := wl.M, z0 := wl.z0 }
+  let As := ic.2
   let N := w.ys.length
   let T := max (w.M + 1) (N + 1)
   let num := (w.elemSeries C.atInf (powB C.n) T (As.getD 0 [])).1

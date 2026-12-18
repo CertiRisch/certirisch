@@ -221,8 +221,22 @@ theorem res_inf_coreK (hC : CHyp inp.C) (hB : checkMax inp.C B mc = true) {Bi : 
     rw [H g _ hq.symm]
     erw [AdjoinRoot.lift_mk]
   · intro rv hrv
-    have hrv' : resInfAt inp.C B r (ofK w) _ = some rv := hrv
-    have hread := Risch.GC.C6a.res_inf_bc hmax (show 0 < inp.C.n by have := hC.hn; omega) hd pc ι hεx hεy hrv'
+    have hcw := checkPlaceK_of_fibre hfw (fibreC2_π F S inp.C.atInf Bi mci pX) hw
+    have pc1 := placeCheck_liftInfC (B := B) (R := r) hcw
+    obtain ⟨q', hq'⟩ := readInfC_eq inp.C B r (ofK w)
+    rw [hq'] at hrv
+    have hεz : ((ε.comp (bcMapInf (NF P) inp.C)) (yF inp.C.atInf)).coeff ((ofK w).ys.length : ℤ) =
+        ι (ev (ofK w).μ (ofK w).z0) := by
+      rw [RingHom.comp_apply, bcMapInf_y, show ((ofK w).ys.length : ℤ) =
+        ((PlaceWK.bcAt (F P).toIrrCert w μk πI).ys.length : ℤ) by simp [PlaceWK.bcAt]; rfl]
+      refine (hε.2.2.1.trans ?_)
+      show AdjoinRoot.mk _ (tp (mapP w.z0)) = _
+      rw [hι, Risch.GC.C6a.iotaB_ev]
+      rfl
+    have hl := eps_liftInfC (B := B) (R := r) hcw ι hεx hεy hεz
+    have : Fact (Irreducible (tp (liftInfC inp.C B r (ofK w)).μ)) := ‹Fact (Irreducible (tp (ofK w).μ))›
+    have hread := Risch.GC.C6a.res_inf_bc (w := liftInfC inp.C B r (ofK w)) hmax
+      (show 0 < inp.C.n by have := hC.hn; omega) hd pc1 ι hεx hl.1 hrv
     have hread' : res (Ψ (bcMap (NF P) inp.C (BElt.val inp.C B r)) * ld (Ψ (xF (inp.C.baseChange (NF P))))) =
         ι (ev (ofK w).μ rv) := by
       have h := RingHom.congr_fun (phiInf_bcMap (NF P) inp.C) (BElt.val inp.C B r)

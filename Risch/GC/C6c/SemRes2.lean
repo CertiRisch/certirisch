@@ -199,7 +199,13 @@ theorem res_inf_core (hC : CHyp inp.C) (hB : checkMax inp.C B mc = true) {Bi : O
   have : Fact (Irreducible (tp (ofK w).μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
   have : Fact (Irreducible (tp w.μ)) := ‹Fact (Irreducible (tp (ofK w).μ))›
   obtain ⟨ε, hε, hval⟩ := hPl
-  have hε' : IsExpansion inp.C.atInf (ofK w) (RingEquiv.refl _) ε := ⟨hε.1, hε.2.1, hε.2.2.1⟩
+  have hcw := checkPlaceK_of_fibre hfw (fibreC2_π F S inp.C.atInf Bi mci pX) hw
+  have pc1 := placeCheck_liftInfC (B := B) (R := r) hcw
+  have : Fact (Irreducible (tp (liftInfC inp.C B r (ofK w)).μ)) := ‹Fact (Irreducible (tp (ofK w).μ))›
+  have hε' : IsExpansion inp.C.atInf (liftInfC inp.C B r (ofK w)) (RingEquiv.refl _) ε :=
+    isExpansion_liftInfC hcw hε
+  obtain ⟨q', hq'⟩ := readInfC_eq inp.C B r (ofK w)
+  rw [hq'] at hq
   have hμm := monic_of_checkIrrQZ pc.μIrr
   have hc1 : ev (ofK w).μ (ofK w).c ≠ 0 := by
     intro h0
@@ -208,9 +214,9 @@ theorem res_inf_core (hC : CHyp inp.C) (hB : checkMax inp.C B mc = true) {Bi : O
     exact zero_ne_one this
   obtain ⟨θ, hθ⟩ := IsAlgClosed.exists_eval₂_eq_zero (algebraMap ℚ Ck) (tp w.μ)
     (Polynomial.degree_pos_of_irreducible (Fact.out : Irreducible (tp w.μ))).ne'
-  obtain ⟨p₂, hp₂⟩ := GReal.exists_witnessedPlaceInf (toGC R hC) (w := ofK w) ε hε' hc1 pc.e_pos θ hθ
-  have hres₂ := GReal.res_inf_read (toGC R hC) (checkMaxAt_of_checkMax hB) (show 0 < inp.C.n by have := hC.hn; omega) hd pc hε'
-    (q := _) (v := pC q) hq θ hθ p₂ hp₂
+  obtain ⟨p₂, hp₂⟩ := GReal.exists_witnessedPlaceInf (toGC R hC) (w := liftInfC inp.C B r (ofK w)) ε hε' hc1 pc1.e_pos θ hθ
+  have hres₂ := GReal.res_inf_read (toGC R hC) (checkMaxAt_of_checkMax hB) (show 0 < inp.C.n by have := hC.hn; omega) hd pc1 hε'
+    (q := q') (v := pC q) hq θ hθ p₂ hp₂
   rw [← GReal.toFF_val] at hres₂
   change p₂.res (phiC R hC (BElt.val inp.C B r)) = _ at hres₂
   rw [Risch.GC.C4.tp_pC, Polynomial.eval₂_C] at hres₂
