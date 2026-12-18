@@ -8318,3 +8318,7 @@ does.
 - **C6c-7 pins `completeOn_MC` alone,** unconditional.
 - **C6c's critical path** loses C6-9's 2,000–4,000 and C6-RT's 2,500–5,000.
 - **Known debt:** entry 51 is updated, and `2026-12-17-curve-residue-thm` is added.
+
+**C6c-7's closing item** (the lead, 2026-12-17): "After completeOn_MC is pinned, review known debts 51 and
+2026-12-17-curve-residue-thm with Carl: whether to build C6-9 and C6-RT now to make the genus-0 corollary
+unconditional."
