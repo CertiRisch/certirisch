@@ -1,0 +1,37 @@
+{
+ "draft": [
+  "/home/claude/scratch/wt-f3/Risch/Sturm/Theorem.lean",
+  "/home/claude/scratch/wt-f3/Risch/Sturm/Computable.lean",
+  "/home/claude/scratch/wt-f3/Risch/Sturm/Isolate.lean"
+ ],
+ "tests": [
+  "/home/claude/scratch/wt-f3/Test/Adr71Sturm.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "P1 sturmSeqC with CompPoly's unscaled mod",
+   "old": "if p = 0 then [] else p :: sturmSeqC q (-(CPolynomial.C q.leadingCoeff * p.mod q))",
+   "new": "if p = 0 then [] else p :: sturmSeqC q (-(p.mod q))"
+  },
+  {
+   "name": "P2 sturmVarBot without (-1) ^ natDegree",
+   "old": "  (l.map fun q => (-1) ^ q.natDegree * q.leadingCoeff).signVariations",
+   "new": "  (l.map fun q => q.leadingCoeff).signVariations"
+  },
+  {
+   "name": "P3 bisection keeping only the left half",
+   "old": "        | some A, some B => some (A ++ (if r.eval m = 0 then [.pt m] else []) ++ B)",
+   "new": "        | some A, some _ => some (A ++ (if r.eval m = 0 then [.pt m] else []))"
+  },
+  {
+   "name": "P4 the root bound halved",
+   "old": "def isolate (p : QP) : List Cell := isolateIcc p (-rootBound p) (rootBound p)",
+   "new": "def isolate (p : QP) : List Cell := isolateIcc p (-(rootBound p / 2)) (rootBound p / 2)"
+  }
+ ],
+ "prop_survivors": {}
+}

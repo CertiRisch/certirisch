@@ -915,6 +915,15 @@ import Risch.GC.C6a.Taylor
 import Risch.GC.C6a.TaylorEq
 import Risch.GC.C6a.Flatten
 import Risch.GC.C6a.FlattenComplete
+import Risch.GC.C6a.BCDefs
+import Risch.GC.C6a.BCBridge
+import Risch.GC.C6a.B2Gen
+import Risch.GC.C6a.BCSupp
+import Risch.GC.C6a.LocalC
+import Risch.GC.C6a.BCSigned
+import Risch.GC.C6a.ResDivDefs
+import Risch.GC.C6a.ResDivSpec
+import Risch.GC.C6a.ReadBC
 import Risch.GC.R2Prod
 import Risch.GC.R2Decide
 import Risch.GC.R2Refuse
@@ -1472,6 +1481,9 @@ import Risch.Analytic.HypAlong
 import Risch.Analytic.Tau
 import Risch.Analytic.SqAlong
 import Risch.Analytic.G0KAlong
+import Risch.Sturm.Theorem
+import Risch.Sturm.Computable
+import Risch.Sturm.Isolate
 import Risch.Analytic.G0Pin
 import Risch.Analytic.G0Cross
 import Risch.Analytic.TrigRouted
