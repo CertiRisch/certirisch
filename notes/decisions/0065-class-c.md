@@ -8677,3 +8677,14 @@ C6c-6's test file.
 **Remaining after the fix:** S12, about 300–600 lines (class P's pattern, plus a class C version of `res_root_P'`: the
 residue lies in the ℚ-span of the roots of `resFactorsC`), and S13 `integrateMC0_sound`, about 600–1,000 lines. That
 gives a total of about 5,440–6,140, inside the estimate.
+
+**Decided (the lead, 2026-12-18): S12 fix (a).**
+
+> Approved: fix (a), add hnl : ∃ Rᵢ ∈ resFactorsC …, 2 ≤ Rᵢ.natDegree to S12, derived in S13 from resRatC = false (S13's
+> statement unchanged). Add the 1/x on y² = x counterexample (residue 2) as a permanent test. Record in §28.20, then
+> finish S12 and integrateMC0_sound.
+
+**Draft v3** (`~/scratch/adr65/c6c/d6/frozen-v3/Draft.lean`): S12 `rbTail_residueFree` takes
+`(hnl : ∃ Ri ∈ C6a.resFactorsC inp.C B mc (remC inp B mc), 2 ≤ Ri.natDegree)` before `hcs`. Nothing else changes. The
+permanent test (`1/x` on `y² = x`: all factors linear, the blocks empty, residue 2 at `x = 0`) goes into
+`Test/Adr65C6c6.lean`.
