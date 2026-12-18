@@ -1700,6 +1700,13 @@ certifiers). The facts below were gathered from the source at `77ebb951` (file a
 Above §3's 1,000–1,700 + 400–800: the printers and the three-pass orchestration were not in it. **Stop rule:** report
 before going past 4,100.
 
+**Signed off** (the lead, 2026-12-18): the design as written: `routeExpr6` as the entry; the producers `g0`, `sub`,
+`hyp`/`hypB`/`hypK`, `g0k` and `sq` at launch; G0-F and GC to U6b; the interval certificates and F3's Sturm sequences to
+U6c; the three-pass orchestration, the plain-word fallbacks, the pins, controls and parity; the estimate 2,300–4,100
+with stop-and-report. **To settle before building:** the producers can't run in UW's browser build (Python); their
+dependencies, size and a Lean port's estimate are reported (§14.6) for the lead's choice between Python now with a port
+later, and a port now.
+
 ## 15. Amendment 7: inverse trigonometric functions and `abs` as input, stage U11 (the lead, 2026-12-15)
 
 **A later stage, U11** (after the release unless the lead moves it). The parser reads `arctan`, `arcsin` and
