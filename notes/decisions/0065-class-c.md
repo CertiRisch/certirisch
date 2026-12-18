@@ -8100,3 +8100,9 @@ C6-9 (debt 51, 2,000–4,000) is separate.
   - **no rational base point**: the Fermat quartic (§19.30.3), through `K′`.
 - **Degenerate probes:** `R = 0`; a linear residue factor only (C4's `resDivC` path); `deg E < 0` (`L(E) = 0`); a
   prime that divides `D(x_A)` (the witness search must skip it).
+
+### 28.6 Sign-off (the lead, 2026-12-17)
+
+> Signed off: ADR 0065 §28 (c907ea6e), D-C6c-1 to D-C6c-5, including the restated R-C6c-1 (whole witness set at
+> almost all primes) and R-C6c-2's trace route. C6-9 before C6c-7's headline pin: re-confirmed, given the new total.
+> Each sub-stage gets its own draft, probes and +30% stop rule. Start drafting C6c-1+2 (the genus-0 run end to end).
