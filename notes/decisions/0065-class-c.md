@@ -8669,3 +8669,50 @@ analogous files total about 4,000 lines.
 - **(2)** Accept the place-relation form, and drop S4.
 - **(3)** Confirm `DOverC`.
 - **(4)** Accept the re-estimate (3,170–6,330, stop rule 8,230).
+
+### 28.18 C6c-1+2 built (2026-12-18): the genus-0 run
+
+**Branch** `adr65-c6c12`, modules in `Risch/GC/C6c/`, 5,016 lines (estimate 3,250–6,800, stop rule 8,840). The signed
+statements are text-identical to draft v5 (`8b65a3ae…`), checked by script.
+
+**Proved:**
+- S1 `gC_val`;
+- S2 `residueFreeC_deriv` and S3 `residueFreeC_complete`;
+- `prinOfC_check` and `prinOfC_sound`;
+- S6 `prinOfC_complete` (with `hone`) and S6b `absIrrDecide_one_length`;
+- S7 `liftSuppC_spec` and S8 `precC_liftSuppC`;
+- S9 `degWK_resDiv_eq_zero` (with `hD` and `ResThmC`);
+- S10 `integrateMC0_holds` (with C6-3 as the helper `deg_C`/`toGC`);
+- S11 `integrateMC0_refused`;
+- the unpinned S12a `integral_of_genus0_MC0_resZero`.
+
+S12's other cases are deferred (§28.16).
+
+**Decisions along the way:**
+- D-C6c12-4: specific refusal reasons;
+- D-C6c12-5: S9's ℚ conjunct takes `resRatC`;
+- D-C6c12-6 and §28.12: `ResThmC`; C6-RT and C6-9 optional;
+- D-C6c12-7: `hone` with the run lemma;
+- D-C6c12-8: **the run checks its certificate**;
+- D-C6c12-9: S9 takes `hD`, and S12 is deferred.
+
+**Known debt added:** `2026-12-17-curve-residue-thm`, `2026-12-17-cert-normal-form`, `2026-12-17-remblocks-dup`,
+`2026-12-17-residue-calculus-c`. Debt 51 is updated. The last ID is lowercased to the checker's format (`[a-z0-9-]`).
+
+**Checks.**
+- `lake build Risch` (`build_run.sh`): 6,484 jobs, ok.
+- `#print axioms` gives only the three standard axioms for all 13 theorems above.
+- No `sorry`; `check_imports` passes; `preflight.sh` passes.
+- `Test/Adr65C6c12.lean`: 33 `#guard`s, including the permanent tests v3-1 (D-C6c12-5's counterexample) and v4-1 (the
+  padded certificate). Its negative control, 2 flips, gives 2 errors.
+- The full `test_adr65_statements.py` passes: 2 positive, 175 negative controls.
+- Lemma map row RISCH-0065-71.
+
+**Trust base, for sign-off** (commit `09da7ba5`).
+- **Section `C6c12`, 12 statement pins:** S1–S3, S6, S6b, S7–S11, `prinOfC_check`, `prinOfC_sound`. S12 and S12a are
+  unpinned.
+- **Section `C6c12Body`, 35 body pins** (the C6c definitions, including `integrateMC0` with the certificate check,
+  `ResThmC` and `CG5C`). `liftWN` is pinned by its two equations, since it is structurally recursive.
+- **15 perturbations,** 10 statement and 5 body. They are run by the helper (`~/scratch/adr65/c6c/tb/subset.log`):
+  the honest file first, and **15 of 15 are caught for the right reason** (type mismatches at the `exact`, `type_of%`
+  and `rfl` lines, and `binders differ`). None is caught by an unknown identifier or a parse error.
