@@ -9330,3 +9330,43 @@ rule-14 record is `~/scratch/adr65/c6c/c3relax/RECORD.md`).
   synthesize CharZero (ZMod 7)".
 - **Other checks:** `lake build Risch` passes (6,524 jobs on the merged branch), the axioms are clean, and
   `preflight.sh` passes.
+
+**C6c-3 round 2 (2026-12-18; `adr65-c6c3-r2`, fast-forwarded into `adr65-c6c3`, `88f2be27`).**
+- **Proved:** S4 `ordTestC_complete`, S7 `ordTestC_sound`, S5 `exists_ordTestC`.
+- **Moved:** D4 `ordC` and S6 `ordC_spec`, from the draft.
+- **Prepared:** `hred_of_ordTestC_of`, which is S11 with S10's conclusion as a hypothesis. Once S10 exists, S11 is one
+  line.
+- **The test** `Test/Adr65C6c3.lean`: **`ordC` now evaluates**, giving 3 at `p = 5` and 7 on the torsion probe, 6 at
+  `p = 11` on the non-torsion probe, and `none` where the gate refuses. Its negative control (2 flips) gives 2 errors.
+- **Checks:** the statements are text-identical (with a negative control), the axioms are clean, and `lake build` is
+  green.
+- The library side of C6c-3 is now about 1,300 lines.
+
+**S10 `redSuppC_pullback` is over its costing: estimated 3,000–4,500 lines, against 600–1,300.** No statement is false.
+- **The argument:** behind the gate, `π̄` is squarefree and equals `Π πⱼ`. At a place `Q′` over `Q̄`, the sum of
+  `e_P · redPlaceK P (Q′)` equals `e`. Since every term is nonnegative, S10 follows from **inclusion**: the K-place a
+  reduced witness came from actually reduces into `Q′`.
+- **Route 1, through expansions:** the reduction of the K-expansion must equal the reduced expansion. The `y`-series
+  is fine (Hensel in `S[z]/μ`). A general lattice element `f/d` needs integrality of its series coefficients.
+- **Route 2, through the separators plus counting:** this needs `#{Q′ over Q̄} = deg Q̄` for `𝔽_p ⊂ 𝔽̄_p`, which is
+  `deg_divBCK` over an infinite extension in characteristic `p`. It is not reachable by relaxing `CharZero`.
+- **Both routes** must also be redone at infinity.
+- **The effect:** the stage would come to about 4,400–5,900 lines, against the 5,785 stop.
+
+**An observation:** route 1's missing piece is the series-reduction layer that C6c-4b's design (§28.25) proposes.
+- `SRp` relates a K-series computation to its reduction, carrying integrality through every operation.
+- `SRp_elemSeries` and `checkPlaceK_red` relate the K place's expansion of an element with integral coordinates to the
+  reduced one.
+- Its exactness witnesses (`BezAt`, `PlaceBez`) are the integrality that route 1 lacked.
+- So S10 may cost far less **after** C6c-4b's layer exists. This is not yet verified.
+
+**S10 and S11 are on the soundness path,** not only totality. `hred` is what lets the run call
+`torsion_iff_red_C_K`/`_ext` with the computed `N`.
+
+**Options, for the lead:**
+- **(a) Recommended: move S10, S11 and S11c to after C6c-4b's series layer,** as a stage C6c-3b. It gets a short
+  design check of route 1 through `SRp` first, then its own estimate. C6c-3 closes at S1–S9 (S12 is already in
+  C6c-4b).
+- **(b)** Authorize S10 now at 3,000–4,500, by the counting route, building the `𝔽̄_p` version of `DegBC`.
+- **(c)** Amend the design: add gate checks that make the reduced places' degrees sum per K-place, so that S10 needs
+  less theory. This changes the signed gate (`redGateC`), which C6c-4's package has just body-pinned.
