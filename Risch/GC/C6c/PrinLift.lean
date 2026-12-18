@@ -406,6 +406,388 @@ theorem checkPlaceK_liftW1 {w : Risch.GC.K.PlaceWK K W} (hc : Risch.GC.K.checkPl
     erw [map_mul, ev_hd hMT' hG' hF' (liftW1' D w).z0, hH']
     exact hder
 
+/-- The readings of a passing witness and of its lift approximate the same series. -/
+lemma approx_pair {w : Risch.GC.K.PlaceWK K W} (hc : Risch.GC.K.checkPlaceK S D B π w = true) :
+    (tp w.μ).Monic ∧ ∃ Y : PowerSeries (Risch.GC.K.Kμ w.μ), ∀ u : List (Poly K),
+      Risch.GC.K.Approx w.μ w.ys.length (w.elemSeries D B (max (w.M + 1) (w.ys.length + 1)) u).1
+        (∑ i ∈ Finset.range D.n, Polynomial.aeval (Risch.GC.K.xPS w) (tp (lget (numPolyL B D.n u) i)) * Y ^ i) ∧
+      Risch.GC.K.Approx w.μ (w.ys.length + 1) ((liftW1 D w).elemSeries D B
+          (max ((liftW1 D w).M + 1) ((liftW1 D w).ys.length + 1)) u).1
+        (∑ i ∈ Finset.range D.n, Polynomial.aeval (Risch.GC.K.xPS w) (tp (lget (numPolyL B D.n u) i)) * Y ^ i) ∧
+      Risch.GC.K.Approx w.μ (max (w.M + 1) (w.ys.length + 1))
+        (w.elemSeries D B (max (w.M + 1) (w.ys.length + 1)) u).2
+        (Polynomial.aeval (Risch.GC.K.xPS w) (tp (denExcept B D.n D.n))) ∧
+      Risch.GC.K.Approx w.μ (max ((liftW1 D w).M + 1) ((liftW1 D w).ys.length + 1))
+        ((liftW1 D w).elemSeries D B (max ((liftW1 D w).M + 1) ((liftW1 D w).ys.length + 1)) u).2
+        (Polynomial.aeval (Risch.GC.K.xPS w) (tp (denExcept B D.n D.n))) := by
+  obtain ⟨hμ, -, -⟩ := hensel_data hc
+  obtain ⟨Y, hY, hY'⟩ := exists_Y hc
+  refine ⟨hμ, Y, fun u => ⟨Risch.GC.K.approx_elem_num hμ (by omega) hY u, ?_,
+    Risch.GC.K.approx_elem_den hμ _ u, Risch.GC.K.approx_elem_den (w := liftW1 D w) hμ _ u⟩⟩
+  rw [liftW1_eq']
+  exact Risch.GC.K.approx_elem_num (w := liftW1' D w) hμ (N := w.ys.length + 1) (by simp; omega)
+    (fun k hk => hY' k hk) u
+
+/-- A separator read at its own place keeps its reading after a lift. -/
+lemma sepA_liftW1 {w : Risch.GC.K.PlaceWK K W} (hc : Risch.GC.K.checkPlaceK S D B π w = true)
+    (u : List (Poly K))
+    (h1 : sord w.μ (max (w.M + 1) (w.ys.length + 1))
+      (w.elemSeries D B (max (w.M + 1) (w.ys.length + 1)) u).2 + 1 < w.ys.length)
+    (h2 : sord w.μ (max (w.M + 1) (w.ys.length + 1)) (w.elemSeries D B (max (w.M + 1) (w.ys.length + 1)) u).2 <
+      sord w.μ (max (w.M + 1) (w.ys.length + 1)) (w.elemSeries D B (max (w.M + 1) (w.ys.length + 1)) u).1) :
+    sord (liftW1 D w).μ (max ((liftW1 D w).M + 1) ((liftW1 D w).ys.length + 1))
+      ((liftW1 D w).elemSeries D B (max ((liftW1 D w).M + 1) ((liftW1 D w).ys.length + 1)) u).2 + 1 <
+        (liftW1 D w).ys.length ∧
+    sord (liftW1 D w).μ (max ((liftW1 D w).M + 1) ((liftW1 D w).ys.length + 1))
+      ((liftW1 D w).elemSeries D B (max ((liftW1 D w).M + 1) ((liftW1 D w).ys.length + 1)) u).2 <
+    sord (liftW1 D w).μ (max ((liftW1 D w).M + 1) ((liftW1 D w).ys.length + 1))
+      ((liftW1 D w).elemSeries D B (max ((liftW1 D w).M + 1) ((liftW1 D w).ys.length + 1)) u).1 := by
+  obtain ⟨hμ, Y, hA⟩ := approx_pair hc
+  obtain ⟨hn, hn', hd, hd'⟩ := hA u
+  have hlen' : (liftW1 D w).ys.length = w.ys.length + 1 := by simp
+  have hT' : max ((liftW1 D w).M + 1) ((liftW1 D w).ys.length + 1) = max (w.M + 2) (w.ys.length + 2) := by
+    simp
+  have ho := sord_eq_transfer hμ hd hd' (T := max (w.M + 1) (w.ys.length + 1))
+    (T' := max ((liftW1 D w).M + 1) ((liftW1 D w).ys.length + 1)) (by omega) (by omega) (by omega) (by rw [hT']; omega)
+  have hl := lt_sord_transfer hμ hn hn' h2
+    (T' := max ((liftW1 D w).M + 1) ((liftW1 D w).ys.length + 1)) (by omega) (by omega) (by rw [hT']; omega)
+  refine ⟨?_, ?_⟩
+  · show sord w.μ _ _ + 1 < _
+    rw [ho, hlen']; omega
+  · show sord w.μ _ _ < sord w.μ _ _
+    rw [ho]; exact hl
+
+/-- A separator read as a unit at the other place keeps its reading after a lift. -/
+lemma sepB_liftW1 {w : Risch.GC.K.PlaceWK K W} (hc : Risch.GC.K.checkPlaceK S D B π w = true)
+    (u : List (Poly K))
+    (h1 : sord w.μ (max (w.M + 1) (w.ys.length + 1))
+      (w.elemSeries D B (max (w.M + 1) (w.ys.length + 1)) u).2 < w.ys.length)
+    (h2 : sord w.μ (max (w.M + 1) (w.ys.length + 1)) (w.elemSeries D B (max (w.M + 1) (w.ys.length + 1)) u).1 =
+      sord w.μ (max (w.M + 1) (w.ys.length + 1)) (w.elemSeries D B (max (w.M + 1) (w.ys.length + 1)) u).2) :
+    sord (liftW1 D w).μ (max ((liftW1 D w).M + 1) ((liftW1 D w).ys.length + 1))
+      ((liftW1 D w).elemSeries D B (max ((liftW1 D w).M + 1) ((liftW1 D w).ys.length + 1)) u).2 <
+        (liftW1 D w).ys.length ∧
+    sord (liftW1 D w).μ (max ((liftW1 D w).M + 1) ((liftW1 D w).ys.length + 1))
+      ((liftW1 D w).elemSeries D B (max ((liftW1 D w).M + 1) ((liftW1 D w).ys.length + 1)) u).1 =
+    sord (liftW1 D w).μ (max ((liftW1 D w).M + 1) ((liftW1 D w).ys.length + 1))
+      ((liftW1 D w).elemSeries D B (max ((liftW1 D w).M + 1) ((liftW1 D w).ys.length + 1)) u).2 := by
+  obtain ⟨hμ, Y, hA⟩ := approx_pair hc
+  obtain ⟨hn, hn', hd, hd'⟩ := hA u
+  have hlen' : (liftW1 D w).ys.length = w.ys.length + 1 := by simp
+  have hT' : max ((liftW1 D w).M + 1) ((liftW1 D w).ys.length + 1) = max (w.M + 2) (w.ys.length + 2) := by
+    simp
+  have ho := sord_eq_transfer hμ hd hd' (T := max (w.M + 1) (w.ys.length + 1))
+    (T' := max ((liftW1 D w).M + 1) ((liftW1 D w).ys.length + 1)) (by omega) (by omega) (by omega) (by rw [hT']; omega)
+  have hn2 := sord_eq_transfer hμ hn hn' (T := max (w.M + 1) (w.ys.length + 1))
+    (T' := max ((liftW1 D w).M + 1) ((liftW1 D w).ys.length + 1)) (by rw [h2]; omega) (by rw [h2]; omega) (by rw [h2]; omega)
+    (by rw [hT', h2]; omega)
+  refine ⟨?_, ?_⟩
+  · show sord w.μ _ _ < _
+    rw [ho, hlen']; omega
+  · show sord w.μ _ _ = sord w.μ _ _
+    rw [ho, hn2, h2]
+
+lemma getD_map_liftW1 (l : List (Risch.GC.K.PlaceWK K W)) {i : ℕ} (hi : i < l.length) :
+    (l.map (liftW1 D)).getD i default = liftW1 D (l.getD i default) := by
+  rw [List.getD_eq_getElem _ _ (by simpa using hi), List.getElem_map, List.getD_eq_getElem _ _ hi]
+
+/-- **One Newton step on every place of a fibre keeps `checkFibreK`.** -/
+theorem checkFibreK_liftF1 {fw : Risch.GC.K.FibreWK K W} (hf : Risch.GC.K.checkFibreK S D B fw = true) :
+    Risch.GC.K.checkFibreK S D B { fw with places := fw.places.map (liftW1 D) } = true := by
+  simp only [Risch.GC.K.checkFibreK, Bool.and_eq_true, List.all_eq_true, beq_iff_eq, decide_eq_true_eq,
+    gt_iff_lt] at hf ⊢
+  obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := hf
+  refine ⟨⟨⟨fun w hw => ?_, ?_⟩, ?_⟩, ?_⟩
+  · obtain ⟨w0, hw0, rfl⟩ := List.mem_map.1 hw
+    exact ⟨checkPlaceK_liftW1 (h1 w0 hw0).1, (h1 w0 hw0).2⟩
+  · rw [List.map_map]; exact h2
+  · simpa using h3
+  · intro x hx
+    rw [List.length_map] at hx
+    have hold := h4 x hx
+    obtain ⟨⟨i, j⟩, u⟩ := x
+    have hp := (List.of_mem_zip hx).1
+    simp only [List.mem_flatMap, List.mem_map, List.mem_filter, List.mem_range, decide_eq_true_eq,
+      Prod.mk.injEq] at hp
+    obtain ⟨i', hi', j', ⟨hj', hij'⟩, rfl, rfl⟩ := hp
+    simp only at hold ⊢
+    rw [getD_map_liftW1 (D := D) _ hi', getD_map_liftW1 (D := D) _ hj']
+    have hmi : fw.places.getD i' default ∈ fw.places := by
+      rw [List.getD_eq_getElem _ _ hi']; exact List.getElem_mem _
+    have hmj : fw.places.getD j' default ∈ fw.places := by
+      rw [List.getD_eq_getElem _ _ hj']; exact List.getElem_mem _
+    obtain ⟨⟨⟨a1, a2⟩, b1⟩, b2⟩ := hold
+    have hA := sepA_liftW1 (h1 _ hmi).1 u a1 a2
+    have hB := sepB_liftW1 (h1 _ hmj).1 u b1 b2
+    exact ⟨⟨hA, hB.1⟩, hB.2⟩
+
 end CheckLift
+
+/-! ## The lifted witness names the same places -/
+
+section Places
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W] {S : IrrCertSystem K W}
+  {D : Curve K} [Fact (Irreducible D.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF D)] {B : OrderBasis K}
+  {π : Poly K}
+
+/-- The curve equation through an expansion: `Σᵢ aᵢ(x(t))·Yⁱ = 0`. -/
+lemma sum_coefA_eq_zero {w : Risch.GC.K.PlaceWK K W} {ε : FF D →+* LaurentSeries (Risch.GC.K.Kμ w.μ)}
+    (hε : Risch.GC.K.IsExpansion D w (RingEquiv.refl _) ε) (Y : PowerSeries (Risch.GC.K.Kμ w.μ))
+    (hY : ε (yF D) = HahnSeries.ofPowerSeries ℤ _ Y) :
+    ∑ i ∈ Finset.range (D.n + 1), Polynomial.aeval (Risch.GC.K.xPS w) (tp (Risch.GC.K.coefA D i)) * Y ^ i = 0 := by
+  have h := congrArg ε (Risch.GC.K.eval₂_curve_yF D)
+  rw [map_zero, Polynomial.hom_eval₂, hY] at h
+  have hcomp : ε.comp (algebraMap (Polynomial K) (FF D)) =
+      (HahnSeries.ofPowerSeries ℤ (Risch.GC.K.Kμ w.μ)).comp (Risch.GC.K.rhoW w) :=
+    RingHom.ext fun p => Risch.GC.K.eps_algebraMap hε p
+  rw [hcomp, ← Polynomial.hom_eval₂] at h
+  have h0 : Polynomial.eval₂ (Risch.GC.K.rhoW w) Y D.toPoly = 0 :=
+    HahnSeries.ofPowerSeries_injective (h.trans (map_zero _).symm)
+  refine Eq.trans ?_ h0
+  rw [Curve.toPoly, Finset.sum_range_succ (fun i => Polynomial.aeval (Risch.GC.K.xPS w)
+    (tp (Risch.GC.K.coefA D i)) * Y ^ i) D.n]
+  simp only [Polynomial.eval₂_add, Polynomial.eval₂_X_pow, Polynomial.eval₂_finsetSum, Polynomial.eval₂_mul,
+    Polynomial.eval₂_C]
+  rw [add_comm]
+  congr 1
+  · simp only [Risch.GC.K.coefA, if_true, CPolynomial.toPoly_one, map_one, one_mul]
+  · refine Finset.sum_congr rfl fun i hi => ?_
+    simp only [Risch.GC.K.coefA, if_neg (Finset.mem_range.1 hi).ne]; rfl
+
+/-- An expansion for the lifted witness is one for the witness. -/
+lemma isExpansion_of_liftW1 {w : Risch.GC.K.PlaceWK K W} {ε : FF D →+* LaurentSeries (Risch.GC.K.Kμ w.μ)}
+    (h : Risch.GC.K.IsExpansion D (liftW1' D w) (RingEquiv.refl _) ε) :
+    Risch.GC.K.IsExpansion D w (RingEquiv.refl _) ε := by
+  obtain ⟨hx, hys, hz, hK⟩ := h
+  refine ⟨hx, fun i hi => ?_, ?_, hK⟩
+  · have := hys i (by simp; omega)
+    rwa [lget_append_single, if_pos hi] at this
+  · have := hys w.ys.length (by simp)
+    rwa [lget_append_single, if_neg (lt_irrefl _), if_pos rfl] at this
+
+set_option maxHeartbeats 1600000 in
+/-- **The Newton value is the next coefficient:** an expansion for a passing witness is one for its lift. -/
+lemma isExpansion_liftW1 {w : Risch.GC.K.PlaceWK K W} (hc : Risch.GC.K.checkPlaceK S D B π w = true)
+    {ε : FF D →+* LaurentSeries (Risch.GC.K.Kμ w.μ)} (h : Risch.GC.K.IsExpansion D w (RingEquiv.refl _) ε) :
+    Risch.GC.K.IsExpansion D (liftW1' D w) (RingEquiv.refl _) ε := by
+  have pc := Risch.GC.K.placeCheck_of hc
+  have : Fact (Irreducible (tp w.μ)) := ⟨S.sound _ _ pc.μIrr⟩
+  obtain ⟨hμ, hNM, Ft, hFt, hroot, hder, -⟩ := hensel_data hc
+  obtain ⟨hx, hys, hz, hK⟩ := h
+  obtain ⟨Y, hYe⟩ := Risch.GC.K.exists_ps_of_integral ε (Risch.GC.K.rhoW w) (Risch.GC.K.eps_algebraMap ⟨hx, hys, hz, hK⟩)
+    (Risch.GC.K.isIntegral_yF D)
+  have hYc : ∀ k, PowerSeries.coeff k Y = (ε (yF D)).coeff (k : ℤ) := fun k => by
+    rw [hYe, HahnSeries.ofPowerSeries_apply_coeff]
+  have hcurve := sum_coefA_eq_zero ⟨hx, hys, hz, hK⟩ Y hYe
+  -- `Y = Y_N + t^w.ys.length Z`, `Z = z₀ + t Z₁`
+  set Z1 : PowerSeries (Risch.GC.K.Kμ w.μ) := PowerSeries.mk fun k => PowerSeries.coeff (w.ys.length + 1 + k) Y with hZ1
+  have hYsplit : Y = Risch.GC.K.yPS w + PowerSeries.X ^ w.ys.length *
+      (PowerSeries.C (Risch.GC.K.ev w.μ w.z0) + PowerSeries.X * Z1) := by
+    ext k
+    rw [map_add, PowerSeries.coeff_X_pow_mul', Risch.GC.K.yPS, PowerSeries.coeff_mk]
+    rcases lt_trichotomy k w.ys.length with hk | hk | hk
+    · rw [if_neg (by omega), add_zero, hYc, hys k hk]; rfl
+    · subst hk
+      rw [if_pos le_rfl, Nat.sub_self, Risch.GC.K.lget_eq_zero le_rfl, map_zero, zero_add, map_add,
+        PowerSeries.coeff_zero_C, PowerSeries.coeff_zero_X_mul, add_zero, hYc, hz]; rfl
+    · rw [if_pos hk.le, Risch.GC.K.lget_eq_zero hk.le, map_zero, zero_add, map_add, PowerSeries.coeff_C,
+        if_neg (by omega), zero_add]
+      obtain ⟨j, hj⟩ : ∃ j, k - w.ys.length = j + 1 := ⟨k - w.ys.length - 1, by omega⟩
+      rw [hj, PowerSeries.coeff_succ_X_mul, hZ1, PowerSeries.coeff_mk]
+      rw [show w.ys.length + 1 + j = k by omega]
+  have hFZ : (Risch.GC.K.fPS D (preLift w)).eval Z1 = 0 := by
+    rw [fPS_preLift, Polynomial.eval_comp]
+    simp only [Polynomial.eval_add, Polynomial.eval_C, Polynomial.eval_mul, Polynomial.eval_X]
+    rw [← hcurve, Risch.GC.K.fPS, Risch.GC.list_sum_range, Polynomial.eval_finsetSum, hYsplit]
+    simp only [Risch.GC.K.yZ, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_add,
+      Polynomial.eval_X]
+  obtain ⟨Ft2, a, hcomp, hmap⟩ := newton_core Ft (Risch.GC.K.ev w.μ w.z0) hroot
+  have hF' : Risch.GC.K.fPS D (preLift w) = C (PowerSeries.X ^ (w.M + 1)) * Ft2 := by
+    rw [fPS_preLift, hFt, mul_comp, C_comp, hcomp, pow_succ, map_mul, mul_assoc]
+  have hG3 : Risch.GC.K.ZApprox w.μ (w.M + 3) ((preLift w).G D (w.M + 3)) (Risch.GC.K.fPS D (preLift w)) :=
+    Risch.GC.K.zapprox_G D (preLift w) hμ (w.M + 3)
+  have hc0 : Risch.GC.K.ev w.μ (lget (((preLift w).G D (w.M + 3)).getD 0 []) (w.M + 1)) = a := by
+    have h := hG3 0 (w.M + 1) (by omega)
+    rw [hF', Polynomial.coeff_C_mul, PowerSeries.coeff_X_pow_mul', if_pos le_rfl, Nat.sub_self,
+      PowerSeries.coeff_zero_eq_constantCoeff] at h
+    have h2 := congrArg (fun p => p.coeff 0) hmap
+    simp only [Polynomial.coeff_map, Polynomial.coeff_add, Polynomial.coeff_C_zero, Polynomial.coeff_C_mul_X,
+      if_neg (zero_ne_one), add_zero] at h2
+    exact h.trans h2
+  have hz0 : Risch.GC.K.ev w.μ (liftW1' D w).z0 = -a * Risch.GC.K.ev w.μ w.dinv := by
+    rw [Risch.GC.K.ev_nred hμ, map_mul, map_neg, hc0]
+  have hroot2 : (Ft2.map PowerSeries.constantCoeff).eval (PowerSeries.constantCoeff Z1) = 0 := by
+    have h0 : Ft2.eval Z1 = 0 := by
+      rw [hF', Polynomial.eval_mul, Polynomial.eval_C] at hFZ
+      exact (mul_eq_zero.1 hFZ).resolve_left (pow_ne_zero _ PowerSeries.X_ne_zero)
+    rw [← cc_eval, h0, map_zero]
+  rw [hmap] at hroot2
+  simp only [Polynomial.eval_add, Polynomial.eval_C, Polynomial.eval_mul, Polynomial.eval_X] at hroot2
+  have hZ10 : PowerSeries.constantCoeff Z1 = Risch.GC.K.ev w.μ (liftW1' D w).z0 := by
+    rw [hz0]
+    linear_combination (Risch.GC.K.ev w.μ w.dinv) * hroot2 - (PowerSeries.constantCoeff Z1) * hder
+  refine ⟨hx, fun i hi => ?_, ?_, hK⟩
+  · rw [lget_append_single]
+    rcases lt_or_eq_of_le (Nat.lt_succ_iff.1 (by simpa using hi : i < w.ys.length + 1)) with h1 | h1
+    · rw [if_pos h1]; exact hys i h1
+    · subst h1; rw [if_neg (lt_irrefl _), if_pos rfl]; exact hz
+  · rw [show (liftW1' D w).ys.length = w.ys.length + 1 by simp, ← hYc]
+    show _ = Risch.GC.K.ev w.μ (liftW1' D w).z0
+    rw [← hZ10, hZ1, ← PowerSeries.coeff_zero_eq_constantCoeff, PowerSeries.coeff_mk, add_zero]
+
+/-- **A lift names the same place.** -/
+lemma placeIs_liftW1_iff {w : Risch.GC.K.PlaceWK K W} (hc : Risch.GC.K.checkPlaceK S D B π w = true)
+    (P : Ideal (Risch.GC.K.OC D)) : Risch.GC.K.PlaceIs D (liftW1 D w) P ↔ Risch.GC.K.PlaceIs D w P := by
+  rw [liftW1_eq']
+  constructor
+  · rintro ⟨ε, h1, h2⟩; exact ⟨ε, isExpansion_of_liftW1 h1, h2⟩
+  · rintro ⟨ε, h1, h2⟩; exact ⟨ε, isExpansion_liftW1 hc h1, h2⟩
+
+end Places
+
+/-! ## `N` steps -/
+
+section LiftN
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W] {S : IrrCertSystem K W}
+  {B : OrderBasis K} {π : Poly K}
+
+lemma liftWN_succ (D : Curve K) (w : Risch.GC.K.PlaceWK K W) (N : ℕ) :
+    liftWN D w (N + 1) = liftWN D (liftW1 D w) N := rfl
+
+lemma liftWN_fields (D : Curve K) (w : Risch.GC.K.PlaceWK K W) (N : ℕ) :
+    (liftWN D w N).μ = w.μ ∧ (liftWN D w N).α = w.α ∧ (liftWN D w N).e = w.e ∧ (liftWN D w N).c = w.c ∧
+      (liftWN D w N).ys.length = w.ys.length + N := by
+  induction N generalizing w with
+  | zero => simp [liftWN]
+  | succ N ih =>
+    rw [liftWN_succ]
+    obtain ⟨h1, h2, h3, h4, h5⟩ := ih (liftW1 D w)
+    refine ⟨h1, h2, h3, h4, ?_⟩
+    rw [h5]; simp; omega
+
+lemma checkPlaceK_liftWN (D : Curve K) {w : Risch.GC.K.PlaceWK K W}
+    (hc : Risch.GC.K.checkPlaceK S D B π w = true) (N : ℕ) :
+    Risch.GC.K.checkPlaceK S D B π (liftWN D w N) = true := by
+  induction N generalizing w with
+  | zero => exact hc
+  | succ N ih => rw [liftWN_succ]; exact ih (checkPlaceK_liftW1 hc)
+
+lemma placeIs_liftWN_iff (D : Curve K) [Fact (Irreducible D.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF D)]
+    {w : Risch.GC.K.PlaceWK K W} (hc : Risch.GC.K.checkPlaceK S D B π w = true) (N : ℕ)
+    (P : Ideal (Risch.GC.K.OC D)) : Risch.GC.K.PlaceIs D (liftWN D w N) P ↔ Risch.GC.K.PlaceIs D w P := by
+  induction N generalizing w with
+  | zero => exact Iff.rfl
+  | succ N ih => rw [liftWN_succ, ih (checkPlaceK_liftW1 hc), placeIs_liftW1_iff hc]
+
+/-- The fibre lifted by `N` steps. -/
+abbrev liftFN (D : Curve K) (fw : Risch.GC.K.FibreWK K W) (N : ℕ) : Risch.GC.K.FibreWK K W :=
+  { fw with places := fw.places.map fun w => liftWN D w N }
+
+lemma checkFibreK_liftFN (D : Curve K) {fw : Risch.GC.K.FibreWK K W}
+    (hf : Risch.GC.K.checkFibreK S D B fw = true) (N : ℕ) : Risch.GC.K.checkFibreK S D B (liftFN D fw N) = true := by
+  induction N generalizing fw with
+  | zero => simpa [liftFN, liftWN] using hf
+  | succ N ih =>
+    have h := ih (checkFibreK_liftF1 hf)
+    have e : liftFN D fw (N + 1) = liftFN D { fw with places := fw.places.map (liftW1 D) } N := by
+      simp only [liftFN, List.map_map]; rfl
+    rw [e]; exact h
+
+lemma liftSuppC_fins (C : Curve K) (s : Risch.GC.K.WSuppK K W) (N : ℕ) :
+    (liftSuppC C s N).fins = s.fins.map fun fw => liftFN C fw N := rfl
+
+lemma liftSuppC_inf (C : Curve K) (s : Risch.GC.K.WSuppK K W) (N : ℕ) :
+    (liftSuppC C s N).inf = liftFN C.atInf s.inf N := rfl
+
+open Classical in
+lemma map_zip_lift {Q : Risch.GC.K.PlaceWK K W → Prop} (f : Risch.GC.K.PlaceWK K W → Risch.GC.K.PlaceWK K W)
+    (ps : List (Risch.GC.K.PlaceWK K W)) (l : List ℤ) (h : ∀ w ∈ ps, (Q (f w) ↔ Q w)) :
+    ((ps.map f).zip l).map (fun wk => if Q wk.1 then wk.2 else 0) =
+      (ps.zip l).map (fun wk => if Q wk.1 then wk.2 else 0) := by
+  rw [List.zip_map_left, List.map_map]
+  refine List.map_congr_left fun wk hwk => ?_
+  obtain ⟨a, b⟩ := wk
+  have ha := (List.of_mem_zip hwk).1
+  simp only [Function.comp_apply, Prod.map_fst, Prod.map_snd, id_eq]
+  by_cases hq : Q a
+  · rw [if_pos hq, if_pos ((h a ha).2 hq)]
+  · rw [if_neg hq, if_neg (fun h' => hq ((h a ha).1 h'))]
+
+open Classical in
+lemma map_flatMap_lift {Q : Risch.GC.K.PlaceWK K W → Prop} (f : Risch.GC.K.PlaceWK K W → Risch.GC.K.PlaceWK K W)
+    (fins : List (Risch.GC.K.FibreWK K W)) (ms : List (List ℤ))
+    (h : ∀ fw ∈ fins, ∀ w ∈ fw.places, (Q (f w) ↔ Q w)) :
+    (((fins.map fun fw => ({ fw with places := fw.places.map f } : Risch.GC.K.FibreWK K W)).zip ms).flatMap
+      fun fm => fm.1.places.zip fm.2).map (fun wk => if Q wk.1 then wk.2 else 0) =
+    ((fins.zip ms).flatMap fun fm => fm.1.places.zip fm.2).map (fun wk => if Q wk.1 then wk.2 else 0) := by
+  rw [List.zip_map_left, List.flatMap_map, List.map_flatMap, List.map_flatMap]
+  refine List.flatMap_congr fun x hx => ?_
+  exact map_zip_lift f _ _ (h _ (List.of_mem_zip (show (x.1, x.2) ∈ fins.zip ms from hx)).1)
+
+end LiftN
+
+/-! ## S7 -/
+
+section Spec
+
+variable {K : Type} [Field K] [DecidableEq K] {W : Type} [Inhabited W]
+
+/-- **C6c-2-S7 `liftSuppC_spec`.** Lifting keeps `SuppFacts`, the shape, the named places (so `wdivFun`) and the
+fibres' `π`, and gives every place at least `N` coefficients. -/
+theorem liftSuppC_spec (S : IrrCertSystem K W) [CharZero K] (C : Curve K) [Fact (Irreducible C.toPolyK)]
+    [Algebra.IsSeparable (RatFunc K) (FF C)] {B : OrderBasis K} {mc : MaxCert K} {Bs : OrderBasis K}
+    {mcs : MaxCert K} (s : Risch.GC.K.WSuppK K W) (hs : Risch.GC.K.SuppFacts S C B mc Bs mcs s) (N : ℕ) :
+    Risch.GC.K.SuppFacts S C B mc Bs mcs (liftSuppC C s N) ∧
+      (∀ m, Risch.GC.K.checkMults (liftSuppC C s N) m = Risch.GC.K.checkMults s m) ∧
+      (∀ m, Risch.GC.K.wdivFun C (liftSuppC C s N) m = Risch.GC.K.wdivFun C s m) ∧
+      (liftSuppC C s N).fins.map (·.π) = s.fins.map (·.π) ∧
+      (∀ fw ∈ (liftSuppC C s N).fins, ∀ w ∈ fw.places, N ≤ w.ys.length) ∧
+      ∀ w ∈ (liftSuppC C s N).inf.places, N ≤ w.ys.length := by
+  have hfinpl : ∀ fw ∈ s.fins, ∀ w ∈ fw.places, Risch.GC.K.checkPlaceK S C B fw.π w = true := fun fw hfw w hw => by
+    have h := hs.fibs fw hfw
+    simp only [Risch.GC.K.checkFibreK, Bool.and_eq_true, List.all_eq_true] at h
+    exact (h.1.1.1 w hw).1
+  have hinfpl : ∀ w ∈ s.inf.places, Risch.GC.K.checkPlaceK S C.atInf Bs s.inf.π w = true := fun w hw => by
+    have h := hs.fibInf
+    simp only [Risch.GC.K.checkFibreK, Bool.and_eq_true, List.all_eq_true] at h
+    exact (h.1.1.1 w hw).1
+  have hπ : (liftSuppC C s N).fins.map (·.π) = s.fins.map (·.π) := by
+    rw [liftSuppC_fins, List.map_map]; rfl
+  refine ⟨⟨hs.fin, hs.span, hs.inf, fun fw hfw => ?_, ?_, hs.piInf, fun i j hi hj hij => ?_⟩, fun m => ?_,
+    fun m => ?_, hπ, fun fw hfw w hw => ?_, fun w hw => ?_⟩
+  · rw [liftSuppC_fins] at hfw
+    obtain ⟨fw0, hfw0, rfl⟩ := List.mem_map.1 hfw
+    exact checkFibreK_liftFN C (hs.fibs fw0 hfw0) N
+  · exact checkFibreK_liftFN C.atInf hs.fibInf N
+  · have := hs.dist i j (by simpa [liftSuppC_fins] using hi) (by simpa [liftSuppC_fins] using hj) hij
+    simpa [liftSuppC_fins, List.getElem?_map, Function.comp_def, liftFN] using this
+  · simp [Risch.GC.K.checkMults, liftSuppC_fins, liftSuppC_inf, List.zip_map_left, Function.comp_def, liftFN]
+  · funext P
+    cases P with
+    | inl v =>
+      simp only [Risch.GC.K.wdivFun]
+      rw [liftSuppC_fins]
+      congr 1
+      exact map_flatMap_lift (Q := fun w => Risch.GC.K.PlaceIs C w v.asIdeal) (fun w => liftWN C w N) s.fins m.fin fun fw hfw w hw =>
+        placeIs_liftWN_iff C (hfinpl fw hfw w hw) N _
+    | inr w =>
+      simp only [Risch.GC.K.wdivFun]
+      rw [liftSuppC_inf]
+      congr 1
+      exact map_zip_lift (Q := fun w' => Risch.GC.K.PlaceIs C.atInf w' w.1.asIdeal) (fun w => liftWN C.atInf w N) _ _ fun w' hw' =>
+        placeIs_liftWN_iff C.atInf (hinfpl w' hw') N _
+  · rw [liftSuppC_fins] at hfw
+    obtain ⟨fw0, -, rfl⟩ := List.mem_map.1 hfw
+    obtain ⟨w0, -, rfl⟩ := List.mem_map.1 hw
+    rw [(liftWN_fields C w0 N).2.2.2.2]; omega
+  · rw [liftSuppC_inf] at hw
+    obtain ⟨w0, -, rfl⟩ := List.mem_map.1 hw
+    rw [(liftWN_fields C.atInf w0 N).2.2.2.2]; omega
+
+end Spec
+
+
 
 end Risch.GC.C6c
