@@ -1,6 +1,8 @@
 <!-- BEFORE PUBLISHING: the lead's confirmation of the licence (Apache-2.0) and review of every claim below, then delete this line (notes/pre-release-plan.md §4, step P8). -->
 <p align="center">
-  <img src="assets/certirisch-logo.png" alt="Standing on the shoulders of giants" width="320">
+  <img src="assets/certirisch-logo.png" alt="CertiRisch logo" width="320">
+  <br>
+  <em>Standing on the shoulders of giants</em>
 </p>
 
 # CertiRisch
@@ -36,8 +38,9 @@ below states its class of inputs, and some answers hold only under stated hypoth
 **Proved, with no `sorry` and only the axioms `propext`, `Classical.choice` and `Quot.sound`** (checked by
 `scripts/check_axioms.sh` in local CI on every code merge). Details, scopes and exact statements are in
 [What is proved](#what-is-proved) and [Analytic readings](#analytic-readings).
-- Rational functions, and exp/log expressions in `x` over `ℚ`: sound, total, and never `unknown`
-  (`integrateExpr_sound`, `risch_correct` on regular towers, `risch_ne_unknown`).
+- Rational functions, and exp/log expressions in `x` over `ℚ`: every answer holds (`integrateExpr_sound`), and every
+  input gets an answer or a proved reason for not answering (`integrateExpr_ne_failed`); on towers, `risch` is
+  correct on regular towers (`risch_correct`) and never answers `unknown` (`risch_ne_unknown`).
 - Exp/log towers over parametric constants `ℚ(c₀, …, c_k)` (S2b): complete on the stated scope
   (`integrateE_completeOn`, `integrateE_completeOn_repCanon`); for radical constants only under the extra
   hypothesis R2 (`integrateE_completeOn_N1_of_R2`; the signed theorem without R2 is open, [Known debt](#known-debt)).
@@ -45,8 +48,11 @@ below states its class of inputs, and some answers hold only under stated hypoth
   `completeOn_M1` … `completeOn_M4`), on the library's `AlgInput`; no typed expression reaches these runs yet.
 - Singular plane curves (class C, ADR 0065), **genus 0: complete and proved.** Every answer of the genus-0 run, an
   antiderivative or a proof that none is elementary, holds in every realization (`integrateMC0_sound`), and the run
-  refuses only outside class C's genus-0 scope (`integrateMC0_refused`). Genus ≥ 1 is in progress (paused). Neither
-  is reachable from the tool yet: typed input needs the planned front end (C7).
+  refuses only outside class C's genus-0 scope (`integrateMC0_refused`). For genus ≥ 1, the central ingredients are
+  proved: the torsion criterion by reduction modulo primes, over `ℚ` and over every number field, at a prime of
+  degree one (`torsion_iff_red_C`, `torsion_iff_red_C_K`), and the places and residue divisors over number fields
+  (`suppFacts_bcSupp`, `resDivCK_spec`). The run that assembles them (the order search and the torsion decision) is
+  in progress, paused. Neither is reachable from the tool yet: typed input needs the planned front end (C7).
 - Radical integrands routed to genus-0 parametrizations and to the curves' log certificates (`routeExpr6`,
   sound by `routeExpr6_sound`): an answer only where a checked certificate is found; otherwise the input is
   refused, which claims nothing.
@@ -56,18 +62,18 @@ below states its class of inputs, and some answers hold only under stated hypoth
 
 **Conditional.** Some answers over parametric constants hold under the algebraic independence of constants such
 as `log 2` and `e^{√2}` (the hypothesis `ResultE.Hyp`; [Conditional answers](#conditional-answers)). Schanuel's
-conjecture is never assumed: it is the proposition `Risch.Transcendence.SchanuelConj`, no theorem in `Risch/`
-takes it as a hypothesis, and a claimed proof (December 2026) is external, not imported, with its final
-verification pending.
+conjecture is never assumed: it is the proposition `Risch.Transcendence.SchanuelConj`, and no theorem in `Risch/`
+takes it as a hypothesis. A Lean proof published in December 2026 has been reported as passing independent machine
+checks; it is not imported here, and no theorem in this repository depends on it.
 
 **Checked numerically, not proved.** The `certirisch` tool's printed formulas, where the tool rewrites a
-certified answer for readability (trigonometric back-substitution, textbook forms of roots and arcsines): the
-library proves that an antiderivative exists, and the printed formula is checked against the integrand at sample
-points. The tool states which of the two applies to each answer.
+certified answer for readability (for example, the trigonometric route's back-substitution): the library proves
+that an antiderivative exists, and the printed formula is checked against the integrand at sample points. The tool
+states which of the two applies to each answer.
 
 **In progress.** Singular plane curves of genus ≥ 1 (ADR 0065, paused); typed input for the algebraic milestones
 and for singular curves (ADR 0065's front end C7); the tool's stages (ADR 0070): routed radical answers and their
-displays are built and being gated; printing routed trigonometric answers, and the general-curve routes' producers,
+displays are built, not yet merged; printing routed trigonometric answers, and the general-curve routes' producers,
 are not built.
 
 ## At a glance
@@ -485,7 +491,7 @@ stages, so it reaches less than the library decides:
 | rational functions of sin, cos | answers many inputs, not yet as a decision | answers many inputs, not yet as a decision |  |
 | exp/log with symbolic constants | decides, under the conditions below | answers many inputs, not yet as a decision | for generic values of the constants; some answers assume constants such as log 2 and e algebraically independent (the Schanuel boundary) |
 | roots on superelliptic and smooth plane curves | decides | not yet from typed input | principal branches of roots (the usual real value of each root) |
-| singular curves | not yet | not yet from typed input |  |
+| singular curves | decides | not yet from typed input | the library: genus 0 only (genus 1 and higher in progress); not reachable from a typed formula before the planned front end (C7) |
 | roots inside exp/log | not yet | not yet from typed input |  |
 <!-- coverage:end -->
 
