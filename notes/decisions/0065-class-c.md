@@ -8688,3 +8688,44 @@ gives a total of about 5,440–6,140, inside the estimate.
 `(hnl : ∃ Ri ∈ C6a.resFactorsC inp.C B mc (remC inp B mc), 2 ≤ Ri.natDegree)` before `hcs`. Nothing else changes. The
 permanent test (`1/x` on `y² = x`: all factors linear, the blocks empty, residue 2 at `x = 0`) goes into
 `Test/Adr65C6c6.lean`.
+
+### 28.21 S13: the genus-0 run on main answers `notElementary` on an elementary input (2026-12-18, for the lead's decision)
+
+**Built this round** (branch `adr65-c6c6-d`; statements text-identical to v3; axioms clean):
+- S12 `rbTail_residueFree`, in the v3 text with `hnl`. It uses `logBlocks_resC` and the class C `res_root_P'` (residues lie
+  in the ℚ-span of the roots of `resFactorsC`).
+- Lemmas for every `notElementary` exit except E6, whose pieces are proved.
+- `Test/Adr65C6c6.lean`: 27 guards, including the permanent test P7 (`1/x` on `y² = x`: factors `[1, 1]`, no blocks,
+  `e = 2`, residue 2). Its negative control: 2 flips give 2 errors.
+
+C6c-6 is at about 5,500 lines (stop rule 8,230).
+
+**The bug** (`~/scratch/adr65/c6c/b6D/S13Gap.lean`, 4 guards, no `sorry`; re-run by me). On `y² = x`, the integrand
+`g = x³ + 1/x` is elementary (`x⁴/4 + log x`). `integrateMC0` answers **`notElementary`**, while the control `1/x` alone
+answers `integral`. The input is accepted at genus 0, so it is in the run's domain. Higher powers (`x^20`) do the same.
+1. **C4's readings at infinity fail on precision:** `readInfC` reads to `T := max (w.M+1) (N+1)` terms. C2's places at
+   infinity carry too few `ys` for the higher-order pole of `r·dx` there. So `resInfC = none`.
+2. **The routing:** `resZeroC = resRatC = false`, and `resFactorsC = []`. So the run takes the `Kᵢ` branch with no
+   factors, and `psiOf C4.F [] = some []` gives no blocks.
+3. **The wrong answer:** C4b runs on `g` itself, which is not residue-free. It finds no antiderivative in `FF C` and
+   answers `notElementary`.
+
+**Effect on main.** No theorem on main claims `integrateMC0`'s `notElementary` answers (S10 covers `integral`; S13 is
+unproved), so main's theorems stay true. The partial run gives a wrong answer, though. It is internal: no caller outside
+`Risch/GC/C6c` and its test. C4's own statements are unaffected: `resDivC_spec` assumes `resRatC = true`, which implies
+`resInfC = some`.
+
+**Options.**
+- **(a) Recommended: make the readings at infinity total.** Before reading, the run lifts the precision of the places at
+  infinity, as `liftSuppC` already does for `prinOfC` (S7/S8, generic over `K`). The amount is computed from the
+  integrand's pole order at `∞`. Then `resInfC = some` on every accepted input. That is a lemma, and S13 then derives
+  `hnl` from `resRatC = false`.
+  - This changes the run (`integrateMC0` reads `resZeroC`/`resRatC`/`resFactorsC` on the lifted support at infinity),
+    so it is a definition change for sign-off. S10's and S11's proofs need re-checking.
+  - It is needed for the final run's totality in any case: a refusal on an in-scope input would break `total`.
+  - Estimate: a lifted-reading definition and its `some` lemma, 300–700 lines, then S13's assembly, 300–400.
+- **(b)** Refuse when `resInfC = none`. That breaks S11 ("refuses only off `SC ∧ genus 0`") and the final run's
+  `total`, unless (a)'s lemma shows the case cannot arise. Not recommended.
+
+**Immediately:** P8, a permanent test of this case (`x³ + 1/x` on `y² = x` answers `integral` after the fix), goes into
+`Test/Adr65C6c6.lean` with the fix.
