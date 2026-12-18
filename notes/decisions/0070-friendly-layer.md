@@ -2371,3 +2371,10 @@ lines, and `certirisch --content KEY [--json]` for the keyed entries.
 4. the key set per verdict, with every verdict and the `timeLimit` and `parseError` kinds present among the inputs.
 
 All `Test/Adr70*.lean` pass; `lake build` is green.
+
+**Same text as before.** Part 1's binary (the old renderers) against part 2's, on the 416 inputs of the textbook
+benchmark and the CLI corpus, in the default, `--details` and `--ascii` modes, output captured, `--time-limit 20`
+(`~/scratch/adr70/urr/compare.py`): exit codes and standard error identical everywhere; standard output identical
+except on 17 trig inputs under `--details`, where the only change is the space the label fix inserts
+(`(trig)the` → `(trig) the`; identical once whitespace is removed). Negative control: a wrapper that adds a line to
+the new binary's output differs on every input tried.
