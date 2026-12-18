@@ -8486,3 +8486,49 @@ The rest need no further check:
    build.
 
 **No other unchecked producer.** The soundness builder restarts with flags 1 and 4 in its brief.
+
+### 28.16 C6c-1+2 build: S6, S6b and S10 proved; S9 needs a hypothesis; S12 is blocked (2026-12-17, for the lead's decision)
+
+**Proved** (merged on `adr65-c6c12`; statements text-identical to draft v4; axioms clean):
+- **S6b `absIrrDecide_one_length`:** `tables`' `one` is `Solver.solve`, of length `n`, and `constantsStep` never
+  accepts.
+- **S6 `prinOfC_complete`:** from the S6 blocks; `hone` closes `leqN`'s length check.
+- **S10 `integrateMC0_holds`:** from the run's `checkAccept` (D-C6c12-8), with C6-3 as a helper (`deg_C`, `toGC`). It
+  copies class P's block-remainder lemmas (known debt `2026-12-17-remblocks-dup`).
+- **Earlier:** S1–S3, S7, S8 and S11.
+
+C6c's modules are 5,016 lines, against the 3,250–6,800 estimate (stop rule 8,840).
+
+**S9: `ResThmC` cannot be applied to S9's own certificate.**
+- S9 quantifies over any certificate passing `checkAccept`, but `ResThmC` quantifies only over `absIrrDecide`'s own
+  accepts.
+- S9 is not false: the residue theorem holds on any basis. But moving the trace sums between two accepted bases needs
+  readings to equal residues at the value level, which is C6-RT's development.
+- What is proved instead:
+  - `degWK_resDivC_zero_of` and `degWK_resDivCK_zero_of`: both conjuncts on any `checkAccept` certificate, given the
+    residue-theorem sum for that certificate;
+  - `degWK_resDiv_eq_zero_run`: S9's conclusion with an extra `hD : R2.absIrrDecide C = .accept B mc Bi mci δ`.
+- **Options:**
+  - **(a) Recommended:** add `hD` to S9. S9 serves only the unpinned corollary, which uses the run's own certificate.
+  - **(b)** Make `ResThmC` quantify over `checkAccept`. That is a change to a definition.
+
+**S12 (the unpinned genus-0 corollary) is blocked beyond its zero-residue case.**
+- **Proved:** `integral_of_genus0_MC0_resZero`, from S3 and `CG5C`.
+- **Missing:** the ℚ and `Kᵢ` branches end with `residueFreeC` on the remainder after the log blocks are subtracted.
+  `CG5C` applies there only if that remainder has zero residues in C4's readings. That needs a residue calculus for
+  class C that does not exist:
+  - readings equal value-level residues, at the finite places and at `∞`;
+  - the residue of `c·du/u` is `c·ord(u)`;
+  - residues are invariant under Hermite reduction.
+
+  Class P proves its analogue in realization terms (`logBlocks_resP`), which does not carry over. Smaller gaps remain
+  too (`degWK` against `Divisor.deg`, CG-2 through the base change to `Kᵢ`, the branch facts). The builder estimates
+  well over 1,000 lines for the residue calculus alone.
+- **It does not block the headline.** `completeOn_MC` needs soundness (S10, plus C6c-6 for `notElementary`) and
+  totality (S11's no-refusal, extended at C6c-7), not S12 (§28.12).
+- **Options:**
+  - **(i) Recommended:** move S12, beyond its zero-residue case, to the optional track with C6-9 and C6-RT. Record the
+    residue calculus as known debt `2026-12-17-residue-calculus-C` (it also serves C6-RT). C6c-1+2 then closes with
+    S1–S3, S6, S6b, S7, S8, S10, S11, the zero-residue S12 case, and S9 under option (a). The genus-0 run is then
+    sound and refuses only out of scope; its completeness in `CompleteOn2`'s sense comes with C6c-6.
+  - **(ii)** Build the residue calculus now, as its own stage of 1,000+ lines.
