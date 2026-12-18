@@ -657,21 +657,33 @@ def paramSamples (ps : List String) : List (List (String × ℚ)) :=
     ps.zipIdx.map fun (n, i) => (n, (tbl.lookup n).getD (fallback i))
   [pick pos (fun i => (7 + 2 * i : ℚ) / 5), pick neg (fun i => -(3 + 2 * i : ℚ) / 4)]
 
-/-- **D5: the excluded values**, from the parametric coefficients' denominators. One parameter: each rational root
-(`a = 0`), and a factor without rational roots as an equation (`a^2 - 2 = 0`); several: each denominator `= 0`. -/
-def paramExcluded (ps : List String) (dens : List Risch.FF.SP) : List String × List ℚ :=
+/-- **D5: the excluded values**, from the parametric coefficients' denominators. A denominator in one parameter: its
+rational roots (`a = 0`), re-run as special answers, and a factor without a rational root as an equation
+(`a^2 - 2 = 0`); a denominator in several parameters: the equation (`a + b = 0`), not re-run. -/
+def paramExcluded (ps : List String) (dens : List Risch.FF.SP) : List String × List (String × ℚ) := Id.run do
   let ns := ps.toArray
-  match ps with
-  | [a] =>
-    let polys := dens.map Param.spPoly1 |>.filter (·.natDegree > 0)
-    let roots := (polys.flatMap Risch.Poly.fastRationalRoots).eraseDups
-    let rest := polys.filterMap fun p =>
-      let q := Risch.Poly.deflateRoots p (Risch.Poly.fastRationalRoots p)
-      if q.natDegree = 0 then none else some (polyText ratCoef a q ++ " = 0")
-    (roots.map (fun q => s!"{a} = {ratStrPlain q}") ++ rest.eraseDups, roots)
-  | _ =>
-    ((dens.filter fun d => match d with | .c _ => false | _ => true).map
-      (fun d => Param.spText ns d ++ " = 0"), [])
+  let mut texts : List String := []
+  let mut vals : List (String × ℚ) := []
+  for d in dens do
+    let vars := ((Param.spMonos d).flatMap fun (_, m) => m.map (·.1)).eraseDups
+    match vars with
+    | [] => pure ()
+    | [i] =>
+      let name := ns[i]?.getD s!"c{i}"
+      let p := Param.spPoly1 d
+      let roots := Risch.Poly.fastRationalRoots p
+      for q in roots do
+        if !vals.contains (name, q) then
+          vals := vals ++ [(name, q)]
+          texts := texts ++ [s!"{name} = {ratStrPlain q}"]
+      let rest := Risch.Poly.deflateRoots p roots
+      if rest.natDegree > 0 then
+        let t := polyText ratCoef name rest ++ " = 0"
+        if !texts.contains t then texts := texts ++ [t]
+    | _ =>
+      let t := Param.spText ns d ++ " = 0"
+      if !texts.contains t then texts := texts ++ [t]
+  return (texts, vals)
 
 /-- **U5: a parametric input** (ADR 0070 §8.2: D1 lowering, D3 printing, D5 excluded values and special answers, D6
 readings, D7 numerical checks; D4 root sums later). `sub` runs a substituted input (the special answers), at
@@ -715,13 +727,22 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
         (r : Risch.S2.RischResultK T top) : Outcome :=
       match r with
       | .integral c _ =>
-        if !c.roots.isEmpty then notShown "root sums over ℚ(params): D4, not printed yet" else
+        -- D4, degree 1: a root sum whose `R` splits over `FQ k` (`rootsFQ`, each root verified) is the logs
+        -- `α·log S(α)`; one that doesn't split is not printed yet (degree 2 with arctan, and the sum-over-roots form
+        -- with its sign note, come next)
+        let evalAt (S : Poly (LvlK (Risch.FF.FQ k) n)) (α : Risch.FF.FQ k) : LvlK (Risch.FF.FQ k) n :=
+          (List.range (S.natDegree + 1)).foldr (fun i acc => acc * LvlK.cst n α + S.coeff i) 0
+        let split := c.roots.map fun rs => (rs, Risch.Roots.rootsFQ (fun x => Risch.FF.repCanon x) rs.R)
+        if split.any (fun (rs, rts) => rts.length != rs.R.natDegree) then
+          notShown "root sums over ℚ(params) that don't split: D4 (degree 2, compact), not printed yet" else
+        let rootLogs : List (Risch.FF.FQ k × LvlK (Risch.FF.FQ k) n) :=
+          split.flatMap fun (rs, rts) => rts.map fun α => (α, evalAt rs.S α)
         let ((G, args), st) := (do
             let g ← Param.gensOfM ns T
             let vE ← Param.toExprM ns n g c.v
             let mut terms : List (Bool × Expr) := (exprCoef vE).toList
             let mut args : List Expr := []
-            for (q, u) in c.logs do
+            for (q, u) in c.logs ++ rootLogs do
               let uE ← Param.toExprM ns n g u
               args := args ++ [uE]
               if let some (ng, a) ← Param.coefM ns q then terms := terms ++ [(ng, monoE a 1 (.log uE))]
@@ -736,10 +757,8 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
           DispCheck.check (Param.substText vals shown) (Param.substSrc vals src) v
         if !checked then notShown "the printed form failed the numerical check at a sample value" else
         let specials : List String := if depth ≥ 2 then [] else
-          match ps with
-          | [a] => exclVals.map fun q =>
-              Explain.atValue a (ratStrPlain q) (specialText (sub (srcText (Param.substSrc [(a, q)] src))))
-          | _ => []
+          exclVals.map fun (a, q) =>
+            Explain.atValue a (ratStrPlain q) (specialText (sub (srcText (Param.substSrc [(a, q)] src))))
         { base with
           verdict := "integral"
           display := some shown
