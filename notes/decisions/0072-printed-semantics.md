@@ -1,6 +1,7 @@
 # ADR 0072: F1, one real semantics for printed formulas
 
-Status: draft, for review (printer fit, by the main session via the lead) and sign-off (2026-12-18). Nothing built.
+Status: **built on `adr72-f1` (2026-12-18), provisional** (§7): the lead lifted the hold and had F1 built with the §5
+answers below as defaults, to be confirmed by the main session's review before F1's gate. Not merged.
 Owner: the analytic-model session (mathematics); branch `adr72-f1`.
 
 Context:
@@ -87,6 +88,8 @@ terms, `Param`), checked against `Tool/DispCheck.evalSrc`, today's numerical rea
 | `tan(qx/2)` | `tan (mul (rat (q/2)) x)` | G1: an ordinary `tan` of a rational multiple; no special form |
 | `sinh`, `cosh` (and the other four on input) | the hyperbolic constructors | F1 |
 | `arctan(…)` | `arctan` | C3, D1, E1 |
+| `arcsin(…)` (U6, RD4: `adr70-u6`'s `Tool/RadDisplay.lean`) | `arcsin` (added at the build, §7.2) | defined on `(−1, 1)`, where it has a derivative |
+| `a^b`, `b` not a rational literal (`.exp (.mul b (.log a))` printed by `Tool/Syntax.pr`) | `exp (mul b (log a))` | no constructor: the printer's own reading (`a > 0` through `log`) |
 | `π` | `pi` | G3, G4 |
 | `⌊θ/π + 1/2⌋`, `⌊(qx + π)/(2π)⌋` | `floor` | G3, G4. Continuity across a jump is a fact about the whole formula (`AntiderivOn`), not the domain |
 | `Σ_{R(α)=0} α·log(S(α))` | a `RootSum` in `DForm.sums` | read on an interval by continuous logarithms. **Printer fit to confirm:** a `Σ` is only ever a summand of the answer, never inside another construct |
@@ -133,3 +136,92 @@ I propose the stop rule **1,100**.
 - The reading `Re Σ_{α = ±i} α·Log(x − α)` has a numerical derivative equal to `−2/(1 + x²)` to 8 decimals at
   `x = −3, −0.5, 0, 0.7, 2.5`.
 - The principal `Log` is continuous here, since `x ∓ i` never meets the cut.
+
+## 7. Build (2026-12-18): provisional decisions, changes against the draft, results
+
+### 7.1 The lead's instruction (verbatim)
+
+> The hold is lifted; proceed with F1. The main session's review is partial (it's busy with U6), so: (a) add arcsin
+> to DExpr, plus arccos and the inverse hyperbolic functions if the U6 displays print them (check the printer code);
+> (b) answer §5 yourself where the code settles it: confirm from the printers whether Σ only ever appears as a
+> summand, and whether any output needs √ or powers at 0; take principal powers with base > 0, continuous logs per
+> interval, algRoot indexing as drafted, and Risch/Printed/Semantics.lean as defaults. Record these as provisional,
+> to be confirmed by the main session's review before F1's gate. Then merge main and build. The deprecation cleanup
+> can ride along if trivial; the localization-route design comes after F1.
+
+### 7.2 What the printer code settles (read on `main`, merged into `adr72-f1` at e6685417, and on `origin/adr70-u6`)
+
+- **(a) Inverse functions.** U6 prints `arcsin` (`Tool/RadDisplay.lean`, RD4: `arctan z = arcsin L + const`, the
+  `fn := "arcsin"` terms). Neither `main` nor `adr70-u6` prints `arccos` or any inverse hyperbolic function: `arccos`,
+  `acos` occur only in `Tool/DispCheck.lean`'s numerical reader (accepted text, never emitted) and in
+  `Tool/Syntax.lean`'s refused input names (`notYetInputNames`). So **`arcsin` is added; `arccos` and the inverse
+  hyperbolics are not.** Domain: `|a| < 1` (open, as `√0` is excluded: no derivative at `±1`). DispCheck reads
+  `|y| ≤ 1`; that is the display checker's tolerance, not a claim.
+- **(b) §5.3, `Σ` only as a summand: confirmed.** Every printed `Σ` is joined at the top level with ` + `:
+  `Tool/Run.lean`'s `join0` (the compact sums after the arctan terms), the U3 path (`answer := … printExpr baseE ++ " + "
+  ++ rs`), and U5's `joinSums` (parametric). The routed displays (`Tool/Routed.lean`, `Tool/RadDisplay.lean`) return
+  `none` when a root sum stays compact, and the trig files print no `Σ`. No printer nests `Σ` inside another construct.
+- **(b) √ and powers at 0: none needed.** Every printed `√`/`a^(p/q)`/`a^b` is `Tool/Syntax.pr`'s rendering of
+  `.exp (.mul q (.log a))` (an `Expr`, whose `logArg a` condition already requires `a > 0`, so F1-E2 gives the same
+  domain), or `√d` for a positive integer `d` (`RootSums.sqrtE`, the rational-times-`√d` display); U6's routed
+  radicals are built the same way (`Routed.lean`: "`exp((1/n)·log a)`, printed `sqrt(a)` or `a^(1/n)`"). So no output
+  needs a power read at base `0`.
+- **(b) A fit gap the code settles: `RootSum`'s coefficients.** The draft had `R, A ∈ ℚ[α]`, `S ∈ ℚ[α][x]`. The printers'
+  `S(α)` has coefficients in the run's tower (`rootArgText g rs.S`: `exp`/`log` of `x`), and U5's parametric sums have
+  parameters in `R` and `S` (`Run.lean`'s `sumText RE SE`). So `R` and `S` are now lists of `DExpr` coefficients
+  (lowest first); `R`'s must not mention `x` (`hasX`, new) and are read at `x = 0`. This is a definition change against
+  the drafted D-F1-S, recorded here for the review.
+
+### 7.3 Provisional answers to §5 (defaults, the lead, 2026-12-18; to be confirmed by the main session's review)
+
+1. Rational powers and `√`: principal, base `> 0` (as `lower`). (§7.2: no output needs base `0`.)
+2. Sums over roots read by continuous logarithms on each interval (`ReadsOn`).
+3. `Σ` only as a summand (`DForm`): confirmed from the code (§7.2).
+4. `algRoot P k`: real roots, distinct, increasing, from `0` (as drafted; `realRoots_X_mul` tests the order).
+5. Placement: `Risch/Printed/Semantics.lean`, imported from `Risch.lean`; statement check
+   `Test/Adr72Statements.lean` with `scripts/test_adr72_statements.py`, in `ci.yml`'s statement step and `fullsuite.sh`.
+
+### 7.4 Definitions and statements as built (changes against §2–§3)
+
+| id | change | why |
+|---|---|---|
+| D-F1-E | `arcsin` added (after `arctan`) | §7.2 (a) |
+| D-F1-V, D-F1-D | `arcsin a ↦ Real.arcsin a`, defined iff `|a| < 1` | §7.2 (a) |
+| D-F1-X `DExpr.hasX` (new) | does a formula mention `x` | `R`'s coefficients must be constants |
+| D-F1-S `RootSum` | `⟨R : List DExpr, A : ℚ[X], S : List DExpr⟩`; `polyR env` (R as a complex polynomial, coefficients read at `x = 0`), `roots env`, `argAt env α t`, `coefAt` | §7.2 (b), the fit gap |
+| D-F1-W `RootSum.WellFormed env s I` (new) | `R`'s coefficients constant and defined, `polyR env ≠ 0`, `S`'s coefficients defined on `I` | `R = 0` would make an empty sum read `0` (control `ctl_rootSum_zero_R`) |
+| D-F1-RO | sums indexed by `Fin d.sums.length` (`DForm.sumsVal`) | no `getD` default |
+| D-F1-A | adds `∀ s ∈ d.sums, s.WellFormed env I` | as D-F1-W |
+| F1-N | hypotheses `IsOpen I`, `Convex ℝ I`, and `ContinuousOn (s.argAt env α) I` (was: `IsPreconnected I` only) | with `DExpr` coefficients `S(α, ·)` need not be continuous (a `⌊·⌋` coefficient), and the lift through `exp` needs a contractible, locally path-connected domain; as ADR 0069's `contArg_exists` |
+
+F1-E1, F1-E2 and F1-U are as drafted. Horner equations (`polyR_cons`, `argAt_cons`, `sumsVal_cons` and their `nil`
+cases) are proved for concrete computation (the tests; U12).
+
+### 7.5 Results
+
+- `Risch/Printed/Semantics.lean` (447 lines, Risch imports only `Risch.Interval.Eval`): all four statements **proved**,
+  no `sorry`, no warnings. `#print axioms`: `propext`, `Classical.choice`, `Quot.sound` for each.
+- `Test/Adr72Printed.lean` (241 lines): sanity facts (`sec 0 = 1`, `sec(π/3) = 2`, `tan` undefined at `π/2`,
+  `log|x|`/`log x` at `−1`, `⌊1/2⌋ = 0`, `x^(1/2)` undefined at `0` and defined at `4`, `arcsin` at `0`, `1/2`, `±1`,
+  `algRoot` in range, past the end and for `P = 0`, `realRoots (X(X − 1)) = [0, 1]`, `hasX` guards);
+  **`probe_rootSum`**: `Σ_{α²+1=0} α·log(x − α)` is an antiderivative of `−2/(1 + x²)` on `ℝ` (`AntiderivOn` proved,
+  reading by principal logarithms); negative controls **`ctl_rootSum_wrong_sign`** (`A = −α`: refused, through F1-U)
+  and **`ctl_rootSum_zero_R`** (`R = 0`: reads `0`, differentiates to `0`, and is refused by `WellFormed`), `R`
+  mentioning `x`, an `S` coefficient undefined on the interval; `A = 0` (degenerate row) reads a constant.
+- `Test/Adr72Statements.lean` (237 lines) and `scripts/test_adr72_statements.py` (163 lines): `DExpr` pinned by its
+  recursor, `val`/`DefinedAt`/`hasX`/`ofExpr` constructor by constructor, every other D-F1-* by its body, the four
+  statements in `∀`-form with `#same_binders`. Run: `Adr72Statements negative control passed (2 positive, 13 negative
+  controls; path-test statement check passed (6 statements and #guards), 2 negative controls)`, 33 s.
+- Mutation (checklist item 8): `python3 scripts/mutate_common.py notes/research/analytic-model/adr72/mutants-f1.json`,
+  exit 0: **13 caught of 13**, no survivors (`mut-f1.out` beside the spec). The first run had one survivor, P9 (`sec`
+  read as `cos`: `sec 0 = 1` cannot tell them apart); the test `sec(π/3) = 2` was added and it is caught.
+- Size: 1,088 lines (module 447, tests 241, statement check 237, script 163) against the proposed stop rule 1,100.
+
+### 7.6 Checklist notes
+
+- Rule 9c: no witnesses and no producer (definitions only); U12's traces will carry them.
+- Degenerate rows, each machine-checked: `R = 0` (`ctl_rootSum_zero_R`), `A = 0` (`FI 0`), `R` mentioning `x`, `S`
+  undefined on `I`, `algRoot` past the end and with `P = 0`, `√0` (`rpow` at `0`), `arcsin` at `±1`, empty `I` (F1-U and
+  F1-N's proofs), a disconnected `I` (F1-U requires `IsPreconnected`; the script's row 1).
+- Non-vacuity (item 10): F1-N, and `probe_rootSum` exhibits a reading and an `AntiderivOn` on `ℝ`.
+- Not done here: the full gate. Per the lead, the gate waits for the main session's review of §7.2–§7.4.
