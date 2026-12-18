@@ -1464,3 +1464,17 @@ entry.
   apply the residue theorem on `ℙ¹` (`residue_sum_abstract`, `Risch/JacK/ResidueAll.lean`). Estimated 2,500–5,000 lines
   (S9 builder, §28.10). Optional (D-C6c12-6 as revised, §28.12).
 - **Found by:** ADR 0065 C6c-1+2's S9 build (2026-12-17); recorded at the lead's decision.
+
+## 2026-12-17-remblocks-dup. ADR 0065 C6c-1+2's block-remainder lemmas duplicate class P's (about 450 lines)
+
+- **What:** `Risch/GC/C6c/SoundRem.lean` (`gVal_remBlocksPC` and its supporting lemmas) is a script-made copy of class
+  P's `RemValP`/`RemBlocksValP` (P8), `eVal_bReduce_P`/`gVal_remIn_P`/`eVal_bsub_P` (P7) and `eVal_gP` (P4). In the copy,
+  `ClassP` is replaced by class C's `CHyp` and GI's realization by `toGC`. Class P's proofs use `ClassP` only through
+  the curve's shape and `toGP`.
+- **Where:** `Risch.GC.C6c.gVal_remBlocksPC` (and the copied lemmas in `SoundRem.lean`);
+  `Risch/AlgC/M4/P8/RemBlocksValP.lean`, `Risch/AlgC/M4/P7/`, `Risch/AlgC/M4/P4/`.
+- **Why it is debt:** two copies of the same argument. A fix to one does not reach the other.
+- **Suggested fix:** state the P8/P7/P4 lemmas over a hypothesis like `CHyp` (shape plus irreducibility in every
+  characteristic-0 field), and derive the class P versions as corollaries from `ClassP`. This touches class P's proofs,
+  not its statements, and needs class P's gate.
+- **Found by:** ADR 0065 C6c-1+2's S10 build (2026-12-17).
