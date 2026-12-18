@@ -8106,3 +8106,20 @@ C6-9 (debt 51, 2,000–4,000) is separate.
 > Signed off: ADR 0065 §28 (c907ea6e), D-C6c-1 to D-C6c-5, including the restated R-C6c-1 (whole witness set at
 > almost all primes) and R-C6c-2's trace route. C6-9 before C6c-7's headline pin: re-confirmed, given the new total.
 > Each sub-stage gets its own draft, probes and +30% stop rule. Start drafting C6c-1+2 (the genus-0 run end to end).
+
+### 28.7 Scope adjustment: the log-part assembly moves to C6c-2 (the lead, 2026-12-17)
+
+A complete genus-0 run needs, besides the principal certificate, the log-part assembly: the log blocks into
+`AlgAntider2`, the remainder and the residue-free tail. §28.3 had placed it in C6c-5.
+
+> Confirmed: move the log-part assembly (log blocks into AlgAntider2, the remainder, the residue-free tail) from C6c-5
+> into C6c-2, so the genus-0 run is complete end to end; C6c-5 keeps only the torsion decision. Re-estimate C6c-2's
+> size and its +30% stop rule accordingly in the draft. The heartbeat result is accepted: caught by type mismatch,
+> comparison slow; note it in the package.
+
+**Re-estimate.** The total is unchanged, 6,850–14,400.
+
+| stage | §28.3 | now | stop rule (+30%) |
+|---|---|---|---|
+| C6c-2 | 900–1,900 | **1,900–3,900** | **5,070** |
+| C6c-5 | 1,600–3,200 | **600–1,200** | 1,560 |
