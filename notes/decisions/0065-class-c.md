@@ -8836,3 +8836,72 @@ user-level hook; `scripts/build_run.sh 16384 -- scripts/capped.sh 16384 -- lake 
 - A perturbation definitionally equal to the honest body would carry no change in meaning, so a pin that "should" pass
   there loses nothing.
 - The "lift 0" perturbation stays, at the default heartbeat limit.
+
+### 28.23 C6c-3: statement draft v1, the order over `𝔽_p` (2026-12-18, for the lead's sign-off)
+
+**Files.** `~/scratch/adr65/c6c/d3/frozen-v1/`:
+- `Draft.lean`, sha256 `b1673d6c5bba…`, 390 lines, 13 statements (3 already proved);
+- `Probes.lean`, with 18 `#guard`s, all passing;
+- `ProbesNeg.lean`: 2 flips give 2 errors;
+- `NOTES.md`.
+
+A sub-agent drafted it; it elaborates against `adr65-c6c6`.
+
+**Definitions** (all computable):
+- **D1 `irrZp p`:** Rabin's test as an `IrrCertSystem (ZMod p)`. Its `sound`/`complete` fields are proved.
+- **D2 the reduced support `s̄`, `m̄`:** `bcSupp`'s analogue along reduction mod `p` (`facZp`, `redPlaceAt`, `redFibre`,
+  `intSuppC`, `redSuppC`). Its certificates are produced untrusted and checked by the gate.
+- **D3 `ordTestC`:** `prinOfC` over `ZMod p` on `s̄`, lifted to `precNC`.
+- **D3 `redGateC`**, all `Bool`: `p ≠ 2`, `p ∤ n`, `goodRedCK`, `R`-integral witnesses, `mc0.one.length ≤ n`,
+  `checkSuppK irrZp s̄`, `checkMults`, and `degWK s̄ m̄ = 0`.
+- **D4 `ordC := Nat.find (exists_ordTestC …) + 1`**, with no fuel.
+- **D5 `RelMap0`:** `RelMapK` without `CharZero`.
+
+**Statements:**
+- **S1 `redInst`:** the reduced curve is irreducible and separable over `𝔽_p` and `𝔽̄_p`.
+- **S2 `finite_effective`:** finitely many effective divisors of each degree over a finite field.
+- **S3 `torsion_of_finite`:** every degree-0 divisor has a principal multiple (`riemannC` plus a pigeonhole).
+- **S4 `ordTestC_complete`, S7 `ordTestC_sound`:** behind the gate, the test is exact on the reduced curve.
+- **S5 `exists_ordTestC`:** the termination fact.
+- **S6 `ordC_spec`** (proved).
+- **S8 `principal_baseChange`** (L9; proved).
+- **S9 `exists_ffRed`:** `𝔽_p ⊂ 𝔽̄_p` is unramified.
+- **S10 `redSuppC_pullback`:** `redDivK D` is the pullback of `wdiv s̄ m̄`.
+- **S11 `hred_of_ordTestC`**, and S11c `ordC_hred` (proved): any `N` that passes the test gives
+  `torsion_iff_red_C_K`'s `hred`.
+- **S12 `redGate_cofinite`:** the gate passes at all but finitely many primes.
+
+**Probes:**
+- **Torsion:** `y² = x³ + 1`, `y/x·dx`, with `P = (0, 1)` of order 3. At `p = 5` and `7` the order is 3, and smaller or
+  wrong `N` fail.
+- **Non-torsion:** `y² = x³ − 2`, `y/(x−3)·dx`.
+  - At `p = 5` the points `P̄`, `P̄′` collide, and the gate refuses.
+  - The orders are 7, 6, 3 and 4 at `p = 7, 11, 19, 23`, each matching an independent Python computation of `2P̄`.
+- **Degenerate:** the zero divisor has order 1, and a forged divisor of nonzero degree is refused.
+- **`checkSuppK irrZp` rejects** a dropped place, a duplicated place, a reducible `μ` and an empty witness.
+- **The lift is needed:** unlifted `prinOfC` fails, and the lifted one passes.
+- **Forgery:** `N`'s certificate fails against `(N − 1)·m̄`.
+
+**Departures from §28 and §19.15.**
+1. **The run computes over `𝔽_p = ZMod R.p`,** not over `𝔽_q` with rational places. Higher-degree places carry
+   Berlekamp factors and Rabin certificates.
+2. **Termination uses `t·A∞`** (the divisor at infinity, degree `n`, with `t·n ≥ g`) instead of `g·P₀`. A rational
+   point `P₀` over `𝔽_p` would need Weil, which D-C6c-2 rejects.
+3. **"Reduce `D`" becomes a computed support plus a gate** (S10, S12). §28.3 had no line for it.
+4. **The gate adds `p ∤ n`** (separability) and `hone` (§28.13).
+
+**Questions for the lead.**
+1. **Several lemmas carry `[CharZero K]`, although the layer under them needs only `PerfectField`:**
+   - C6c-2's `prinOfC_complete`, `prinOfC_sound`, `liftSuppC_spec`, `precC_liftSuppC`;
+   - C6c-6's `deg_wdiv_eq_degWK`;
+   - M2's `RelMapK`, `LiesOverK`, `divBCK`.
+
+   **Proposal:** relax those binders in place rather than copy them. That edits signed statements, but only by
+   weakening hypotheses: each statement becomes strictly more general, and the pins change accordingly.
+2. **Two bases at infinity.** S10 uses the accepted `Bi`, while C4's `resSuppC` uses `R2.finite`'s (§27.8). Either
+   C6c-5 uses the same `Bi`, or a lemma shows the two give the same lattice at good primes.
+3. **S12** could move to C6c-4, whose prime search must include the gate anyway.
+4. **`ordC` is least over `𝔽_p` only.** Equality with the order over `𝔽̄_p` (Hilbert 90) is neither built nor needed.
+
+**Size: 2,500–5,450** (2,000–4,450 if S12 moves to C6c-4), against §28.3's 1,500–3,000. The high end exceeds the +30%
+stop rule (3,900). The overrun is S10 (600–1,300) and S12 (500–1,000), which §28.3 did not cost separately.
