@@ -128,3 +128,8 @@ I propose the stop rule **1,100**.
 - No witnesses and no producer: these are definitions. Rule 9c applies to U12's traces, not here.
 - Degenerate rows to test: `R` with no roots (`Σ` empty), `A = 0`, `S` vanishing somewhere on `I` (F1-N's
   hypothesis), and `algRoot` past the end.
+
+**Numerical pre-check of the planned control** (the habit of checking statements before proving them):
+- The reading `Re Σ_{α = ±i} α·Log(x − α)` has a numerical derivative equal to `−2/(1 + x²)` to 8 decimals at
+  `x = −3, −0.5, 0, 0.7, 2.5`.
+- The principal `Log` is continuous here, since `x ∓ i` never meets the cut.
