@@ -1,4 +1,5 @@
 import Risch.Route.Run
+import Risch.G0.Sub.Defs
 import Risch.Fac.Defs
 
 /-!
@@ -175,6 +176,41 @@ def g0 (p : XYProblem) : Option (G0Stored × ParamCert) := do
   let s := { s with coord := coord }
   -- the producer's own check (the route checks again, `checkParam`/`checkSrc`); an offer that fails is not made
   if !checkParam (p.toG0 s) c then none
+  pure (s, c)
+
+/-! ## The `sub` producer (ADR 0010: through `θ₀ = exp(q·x)` or `log x`) -/
+
+/-- **The stored part for `sub`**: step 0 inverts the substitution (`log X(t)` for `exp(q·x)`, `exp X(t)` for `log x`),
+steps `1…` and the integrand are the source's written in `t` by the library's `Risch.G0.Sub.toTS`. -/
+def storeSub (k : Risch.G0.Sub.SubKind) (c : ParamCert) (src : Source) : Option G0Stored := do
+  let first ← src.steps.head?
+  let _ := first
+  let T1 : Σ m, Tower m ← match k with
+    | .exp _ => if h : c.X = 0 then none else some ⟨1, Tower.base.snoc (.log c.X h)⟩
+    | .log => some ⟨1, Tower.base.snoc (.exp c.X)⟩
+  let rec go : (m : ℕ) → Tower m → List SrcStep → Option (Σ m, Tower m)
+    | m, T, [] => some ⟨m, T⟩
+    | m, T, st :: rest => do
+      let u ← Risch.G0.Sub.toTS k c m st.arg
+      match st.kind with
+      | .exp => go (m + 1) (T.snoc (.exp u)) rest
+      | .log => if h : u = 0 then none else go (m + 1) (T.snoc (.log u h)) rest
+  let ⟨m, T⟩ ← go T1.1 T1.2 src.steps.tail
+  let f ← Risch.G0.Sub.toTS k c m src.f
+  pure ⟨[], m, T, f⟩
+
+/-- **The `sub` producer** (`Producers.sub`). -/
+def sub (p : XYProblem) : Option (G0Stored × ParamCert) := do
+  let k ← match p.kind with
+    | .sub k => some k
+    | .g0 => none
+  let (coord, X, Y) ← if p.n == 2 then param2 p.a else if p.n ≥ 3 then paramN p.n p.a else none
+  let c : ParamCert := ⟨X, Y⟩
+  let s ← storeSub k c p.src
+  let s := { s with coord := coord }
+  -- the producer's own checks (the route checks again)
+  let inp := p.toSub k s
+  if !(Risch.G0.Sub.checkParamS inp c && Risch.G0.Sub.checkSrcS inp c) then none
   pure (s, c)
 
 end Risch.Tool.Prod
