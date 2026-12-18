@@ -8777,3 +8777,12 @@ so the run cannot pass in lifted places.
 In either case: a lemma that `resInfC` (or its copy) is `some` on every accepted input; S10's and S11's proofs
 re-checked; the permanent tests `x³ + 1/x` on `y² = x` and the batch's 11 inputs (all `integral`); and the batch
 re-run.
+
+**Decided (the lead, 2026-12-18): (a1).**
+
+> Approved: (a1). readInfC lifts its own place at infinity before reading, by an amount computed from the integrand's
+> pole order there (C6c-2's Newton lift), with the lemma that the lift names the same place and that readings at
+> infinity then always succeed on accepted inputs. Update C4's body pin for readInfC as a recorded trust-base change
+> (rule 14: old and new bodies in the record); keep every signed statement unchanged; re-check every proof that unfolds
+> readInfC, plus S10 and S11. Permanent tests: x³ + 1/x and the batch's 11 inputs, all integral, plus a high-order
+> finite-pole test. Re-run the 200-input batch and report.
