@@ -2800,3 +2800,17 @@ and special answers, D6's readings and D7's checks in their first form.**
   forms) — they say "has an elementary antiderivative … this version cannot print it yet" (every probe input was
   `viaP`); the textbook shape `(1/a)·log|a·x + b|` for `log|x + b/a|/a` (they differ by a constant; both pass the
   check).
+
+**Correctness runs (2026-12-18; `--time-limit 300`, times logged separately, not under the lock: the lead).**
+- **Textbook benchmark (100):** the parametric row moved from 18 refused to **17 proved and 1 not elementary**, as §8.2
+  predicted. All rows: 83 `integral` (81 re-verified by the benchmark, 2 sums over the roots checked by the tool), 1
+  `notElementary`, 16 not answered (the radical and mixed classes, unchanged). The negative samples: T-p08's textbook
+  form still matches as a complex function at `a = −3/4`; T-p14's does not; the tool's sums over the roots pass its
+  own check at both samples.
+- **CLI corpus (320):** 170 `integral`, 50 `notElementary`, 100 not answered; 163 re-verified, 7 skipped; 0 failures, 0
+  lints. Against UR part 2 one verdict changed, as intended: R-exp-1063, `-x**E + exp(x)` (`E` a symbolic constant),
+  was refused and is now `exp(x) − x^(E + 1)/(E + 1)`, excluded `E = -1` ("At E = -1: exp(x) − log|x|"), re-verified.
+  No `integral`↔`notElementary` flip; every input without parameters keeps its verdict (conservativity).
+- **Times** (1,160 calls): median 0.07 s; G-Exc13 reaches 300 s (known debt `2026-12-17-rootsumok-gexc13`); B-Exc2.2
+  53–56 s (`2026-12-17-integratec-bexc22`).
+- **For later (the lead, not blocking):** `∫1/(ax+b) dx` in the textbook shape `(1/a)·log|a·x + b|`.
