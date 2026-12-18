@@ -53,8 +53,14 @@ def rowQ : List String :=
   "from a typed formula until the planned front end (C7) is built.")
 #guard (r "1/(x^5+1)^(1/3)").plainReason.map (·.startsWith
   "Not available from typed input yet. This integral involves the cube root of a quintic, which leads to a curve of genus 4 (y³ = x⁵ + 1)") == some true
--- negative control: the same shape on a genus-0 curve does not claim milestone 3
-#guard (r "x^6/((1-x)^(2/3)*(1+x))").plainReason.map (·.startsWith "The integrand contains") == some true
+-- negative control: the same shape on a genus-0 curve does not claim milestone 3 (the route proves an antiderivative
+-- there; a cube root has no textbook display yet, so it is "proved, not printed": §14.12)
+#guard (r "x^6/((1-x)^(2/3)*(1+x))").plainReason == some Explain.routedNotShown
+-- the honest outcome for a routed answer whose integrand has no real value (§14.12)
+#guard (r "x^5*sqrt(-4*x^2 - 9)").plainReason == some Explain.routedNotReal
+#guard ((r "x^5*sqrt(-4*x^2 - 9)").main.map (·.thm)) == some rRoute6.thm
+-- RD2's canonical conjugate with a rational norm, and the factored rational log (§14.12)
+#guard (r "1/(x*sqrt(x^4+1))").display == some "log|x| - (1/2)*log(1 + sqrt(x^4 + 1))"
 -- honest control: a genus ≥ 1 curve that fails the scope check (T₁·T₂², class K2) does not claim milestone 3; it
 -- would go on to the general-curve routes (G0-F/GC, no producer in this version: §14.5 item 8)
 #guard (r "1/((x^3+1)*(x^2+1)^2)^(1/3)").plainReason == some Explain.absentRoute

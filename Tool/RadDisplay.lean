@@ -140,7 +140,8 @@ partial def ofExpr (C : Ctx) (tE : E) : Expr → Option SE
 written as a product of powers of primitive integer polynomials (`(2x + 3)⁷`, not its expansion). -/
 def exprOf (u : Expr) (v : Q0) : Expr :=
   let F := (show Frac ℚ from v).1
-  if F.den.natDegree = 0 then Routed.substX u (toExpr 0 #[] v) else
+  -- only denominators of degree ≤ 12 are factored (a degree-24 one with large coefficients took minutes, §14.12)
+  if F.den.natDegree = 0 || F.den.natDegree > 12 then Routed.substX u (toExpr 0 #[] v) else
   let fs := Risch.AlgC.factorQ F.den
   -- each factor primitive with integer coefficients and a positive leading coefficient: `f = κ·f̂`
   let prim (f : Poly ℚ) : ℚ × Poly ℚ :=
@@ -257,8 +258,13 @@ def normLog (C : Ctx) (c : SE) (w : E) : Option (List LogT) := do
   let (_, Gp) := primPart G
   let A1 := A / Gp
   let B1 := B / Gp
+  -- a rational log argument factored over ℚ (degree ≤ 12: factoring is the display's costly step): `c·log|∏ fᵢ^eᵢ| = Σ c·eᵢ·log|fᵢ|` (`log|x|`, not
+  -- `(1/8)·log|x⁸|`), so that equal factors combine
   let rat (p : Poly ℚ) (k : SE) : List LogT :=
-    if p.natDegree = 0 then [] else [⟨k, E.c (ofPQ (primPart p).2)⟩]
+    if p.natDegree = 0 then [] else
+    if p.natDegree > 12 then [⟨k, E.c (ofPQ (primPart p).2)⟩] else
+    (Risch.AlgC.factorQ p).filterMap fun (f, e) =>
+      if f.natDegree = 0 then none else some ⟨⟨k.σ, E.smul ((e : ℚ) : Q0) k.w⟩, E.c (ofPQ (primPart f).2)⟩
   let negC : SE := ⟨c.σ, E.neg c.w⟩
   let main : List LogT :=
     if B1 = 0 then [] else
@@ -266,11 +272,14 @@ def normLog (C : Ctx) (c : SE) (w : E) : Option (List LogT) := do
     let (k, _) := primPart lead
     let A2 := A1 * CompPoly.CPolynomial.C (1 / k)
     let B2 := B1 * CompPoly.CPolynomial.C (1 / k)
-    -- the norm A² − B²·a, a constant ⇒ a negative coefficient moves to the conjugate
+    -- RD2 (§14.12): the canonical conjugate. With the norm N = A² − B²·a, `log|A + By| = log|N| − log|A − By|`; the
+    -- argument is written with A's and B's leading coefficients of the same sign (`x + √(x² + 1)`, not
+    -- `√(x² + 1) − x`), which also avoids the cancellation of `1 − √(1 + x⁸)` near 0 in the numerical check. The
+    -- rational log of N is split off (a constant N drops out).
     let N : Q0 := ofPQ A2 * ofPQ A2 - ofPQ B2 * ofPQ B2 * C.a
-    let cNeg := match c.const? with | some q => q < 0 | none => false
-    let nConst := (numQ N).natDegree = 0 && (denQ N).natDegree = 0 && N ≠ 0
-    if cNeg && nConst then [⟨negC, ⟨ofPQ A2, 0, -(ofPQ B2), 0⟩⟩] else [⟨c, ⟨ofPQ A2, 0, ofPQ B2, 0⟩⟩]
+    if A2 ≠ 0 && N ≠ 0 && (A2.leadingCoeff > 0) != (B2.leadingCoeff > 0) then
+      ⟨negC, ⟨ofPQ A2, 0, -(ofPQ B2), 0⟩⟩ :: (rat (numQ N) c ++ rat (denQ N) negC)
+    else [⟨c, ⟨ofPQ A2, 0, ofPQ B2, 0⟩⟩]
   let ratMain : List LogT := if B1 = 0 then rat A1 c else []
   pure (main ++ ratMain ++ rat Gp c ++ rat m negC)
 
@@ -438,13 +447,23 @@ def steps (C : Ctx) (t : TrigT) : List TrigT :=
 
 def trigArg (C : Ctx) (u y : Expr) (t : TrigT) : Expr := t.argX.getD (seExpr C.a u y t.arg)
 
-/-- RD3–RD4: the best form within two steps: an arcsine if one is reached, else the shortest arctangent. -/
+/-- The largest degree in an argument's four components (numerators and denominators): a cheap size. -/
+def wdeg (t : TrigT) : ℕ :=
+  let w := t.arg.w
+  [w.p, w.q, w.r, w.s].foldl (fun m v => max m (max (numQ v).natDegree (denQ v).natDegree)) 0
+
+/-- RD3–RD4: the best form within three steps: the shortest of the arcsines and arctangents reached. -/
 def bestTrig (C : Ctx) (u y : Expr) (t0 : TrigT) : TrigT :=
-  let l1 := steps C t0
-  let l2 := l1.flatMap (steps C)
-  let l3 := l2.flatMap (steps C)
+  -- a bounded search (U6 timing, §14.12): only candidates at most about twice the original's degree are expanded
+  -- further, and the arcsine tests (which factor over ℚ) only up to degree 16. Without the bound, repeated double
+  -- angles on a HypK answer over ℚ(i) grew past the tool's 300 s limit.
+  let small (t : TrigT) : Bool := wdeg t ≤ 2 * wdeg t0 + 2
+  let l1 := (steps C t0).filter small
+  let l2 := (l1.flatMap (steps C)).filter small
+  let l3 := (l2.flatMap (steps C)).filter small
   let all := t0 :: l1 ++ l2 ++ l3
-  let asins := all.filterMap (asArcsin C u y) ++ (asArcsinSq C u y t0).toList
+  let asins := (all.filter (wdeg · ≤ 16)).filterMap (asArcsin C u y) ++
+    (if wdeg t0 ≤ 16 then (asArcsinSq C u y t0).toList else [])
   -- the displayed length of the argument and of the coefficient's absolute value (a sign is not length)
   let sz (t : TrigT) : ℕ :=
     dsize (trigArg C u y t) + (match exprCoef (seExpr C.a u y t.coef) with | some (_, k) => dsize k | none => 0)
@@ -484,6 +503,21 @@ def mergeRaw (ls : List ((ℚ × ℚ) × E × E)) : List ((ℚ × ℚ) × E × E
     match acc.findIdx? (fun m => m.2.1.beq l.2.1 && m.2.2.beq l.2.2) with
     | some i => acc.modify i (fun m => ((m.1.1 + l.1.1, m.1.2 + l.1.2), m.2))
     | none => acc ++ [l]) []).filter (fun l => l.1 != (0, 0))
+
+/-- **The display step's size budget** (the lead, 2026-12-18; §14.12): the largest degree in any piece (the algebraic
+part, the log and inverse-trigonometric arguments, the `√d`-logs). Above `budget` the rewriting is not attempted:
+a HypK answer with arguments of degree 24–26 (`(3x² + 2)·√(x⁴ + 5x² + 3)/x⁷`) did not print within 300 s (known
+debt `2026-12-18-raddisplay-budget`). -/
+def piecesDeg (pc : Pieces) : ℕ :=
+  let d (v : Q0) : ℕ := max (numQ v).natDegree (denQ v).natDegree
+  let dE (x : E) : ℕ := max (max (d x.p) (d x.q)) (max (d x.r) (d x.s))
+  ([dE pc.alg, dE pc.algω] ++ pc.logs.map (fun l => dE l.arg) ++ pc.trigs.map (fun t => dE t.arg.w) ++
+    pc.rawLogs.map (fun l => max (dE l.2.1) (dE l.2.2))).foldl max 0
+
+def budget : ℕ := 20
+
+/-- The pieces, if within the budget. -/
+def withinBudget (pc : Pieces) : Option Pieces := if piecesDeg pc ≤ budget then some pc else none
 
 /-- **The printed answer**: display (real logs `log|…|`), exact and ASCII forms. -/
 def render (C : Ctx) (u y : Expr) (pc : Pieces) (v : String) : String × String × String :=

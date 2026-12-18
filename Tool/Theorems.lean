@@ -103,6 +103,9 @@ def rTrigCross : Reading :=
 def rTrigNE : Reading :=
   ⟨"not elementary (trig)", "Risch.Trig.routeTrig3_notElementary", "Risch/Trig/Run3.lean",
    "the integrand (sin and cos written with e^{iqx}) has no elementary antiderivative, with any constants", true, ""⟩
+def rRoute6 : Reading :=
+  ⟨"elementary (routed)", "Risch.GCRoute.routeExpr6_sound", "Risch/GCRoute/Sound.lean",
+   "the routed answer holds in every realization of the input (an elementary antiderivative exists)", true, ""⟩
 def rTrigInt : Reading :=
   ⟨"elementary (trig)", "Risch.Trig.routeTrig3_integral", "Risch/Trig/Run3.lean",
    "the trig route's answer in t = tan(qx/2) holds as an identity of differential fields", true, ""⟩
@@ -119,6 +122,6 @@ def allTheoremNames : List String :=
   -- U5's parametric readings (missing here until U6) and U6's routed ones
   [rExprInt, rExprNE, rExprReport, rCross, rCrossInt, rNEOn, rNEReal, rLineQ, rTrigFloor, rTrigFloorChecked, rTrigCross, rTrigNE, rTrigInt,
    rParamInt, rParamNE, rRouteG0, rRouteG0K, rRouteSub, rRouteSq, rRouteNE,
-   rRouteHyp, rRouteHyp0, rRouteHypB, rRouteHypB0, rRouteHypK, rRouteHypK0].map (·.thm) |>.eraseDups
+   rRoute6, rRouteHyp, rRouteHyp0, rRouteHypB, rRouteHypB0, rRouteHypK, rRouteHypK0].map (·.thm) |>.eraseDups
 
 end Risch.Tool

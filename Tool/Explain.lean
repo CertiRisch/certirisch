@@ -225,6 +225,18 @@ def milestone3 (rootName radicandKind curveKind curve : String) : String :=
   "integrals (milestone 3), but the tool can't reach that part from a typed formula until the planned front " ++
   "end (C7) is built."
 
+/-- **U6 (§14.12): a routed answer the tool cannot print.** The route proved an elementary antiderivative, but no
+printed formula passed the numerical check and the round trip. -/
+def routedNotShown : String :=
+  "This integral has an elementary antiderivative (proved in Lean), but this version cannot print it yet."
+
+/-- **U6 (§14.12):** the same, when the integrand has no real value at any of the sample points (for example the
+square root of an expression that is negative everywhere): there is no real formula to print. -/
+def routedNotReal : String :=
+  "This integral has an elementary antiderivative (proved in Lean), but the integrand takes no real value at the " ++
+  "points tried (for example, the square root of an expression that is negative everywhere), so there is no real " ++
+  "formula to print."
+
 /-- **ADR 0070 §14.5 item 8 (U6): the routes whose producers this version lacks** (G0-F, GC/GI5b). The design's
 draft said "needs"; "would go on to" is what the trigger shows (§14.12): those routes might still refuse it. -/
 def absentRoute : String :=

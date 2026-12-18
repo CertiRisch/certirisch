@@ -1547,3 +1547,21 @@ entry.
 - **Found by:** ADR 0065 C6c-2's S6 build (the padded-certificate counterexample, §28.13; a permanent test in C6c-1+2's
   test file); recorded at the lead's decision, 2026-12-17.
 
+
+## 2026-12-18-raddisplay-budget. U6's textbook display has a size budget: large routed answers are proved but not printed
+
+- **What:** the routed-answer display (`Tool/RadDisplay.lean`, rules RD1–RD6) did not finish within the tool's 300 s
+  limit on `(3*x^2 + 2)*sqrt(x^4 + 5*x^2 + 3)/x^7` (HypK over `ℚ(√3)`: one log term whose `a + b·y` has degrees 26 and
+  24; the route itself answers in about 3 s interpreted, and the pieces are built in milliseconds). Profiling within the
+  time box did not localize the hang (the step's output never appeared before the kill); the candidates are the
+  printing of the large `√3`-log arguments (`eExpr`, `alwaysPos`), RD2's normalization and the numerical checks.
+  A first hang of the same kind, on `(1 - x)/((x + 2)*sqrt(x^3 - 1))`, was RD3's arctangent search (repeated double
+  angles), now bounded (`bestTrig`, `wdeg`); that input prints in 2 s.
+- **Where:** `Risch.Tool.RadDisplay.withinBudget`, `piecesDeg`, `budget` (20); `Tool/Run.lean`'s `radicalOutcome`.
+- **Why it is debt:** above the budget the display step is skipped, so the tool says "This integral has an elementary
+  antiderivative (proved in Lean), but this version cannot print it yet" (`Explain.routedNotShown`) for an answer it
+  has; and the budget is a degree, not a time.
+- **Suggested fix:** profile the display on the input above (compiled, with per-step timing), make the slow step
+  polynomial in the degree, then raise or drop the budget; or print the plain substitution (`Routed.render`) for
+  over-budget answers (its own cost is unmeasured on these).
+- **Found by:** ADR 0070 U6's regression run (§14.12), 2026-12-18; budget and record at the lead's decision.

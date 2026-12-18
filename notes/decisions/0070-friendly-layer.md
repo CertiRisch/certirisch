@@ -2084,6 +2084,61 @@ per-route printers in `x` after U4's back-substitution are not built; the design
 **Open:** printing routed trig answers (the radical display composed with `tan(qx/2)`'s back-substitution, and the
 `trig_*_germ` readings).
 
+### 14.13 U6's regression run, and what it changed in the display (2026-12-18)
+
+**Answers the route found but the tool did not show.** On the routed corpora through the compiled tool, the routes
+answered every entry (parity, §14.10–14.11), but the display showed fewer: `g0k` 95 of 122, `hyp` 72 of 73, `hypB` 70
+of 74, `hypK` 35 of 44 at first. Causes and fixes:
+- **No real value to print** (26 of the 27 `g0k` entries: a negative-definite quadratic radicand, `x^5*sqrt(-4*x^2-9)`):
+  correct not to print; but the outcome fell through to the refusal texts ("roots need the algebraic integrator").
+- **Display checks failing on correct formulas:** `sqrt(x^8+1)/x`'s `log|1 − √(x⁸+1)|` loses all precision near `0`
+  in the numerical check; `x^11/sqrt(-x^3-1)` is real only for `x < −1`, where only two sample points stayed under the
+  check's size cap.
+- **Two displays that did not finish within 300 s** (`hypK`, `ℚ(i)` and `ℚ(√3)`).
+
+**Changes (each passing every `Test/Adr70*.lean`; displays still checked by DispCheck and the round trip):**
+- **Honest outcomes.** When `routeExpr6` answers `integral` (`verdict = some true`) and no printed form passes the
+  checks, the tool says "This integral has an elementary antiderivative (proved in Lean), but this version cannot print
+  it yet." (`Explain.routedNotShown`), or, when the integrand has no real value at any sample point, that there is no
+  real formula to print (`Explain.routedNotReal`), citing `routeExpr6_sound` (reading `rRoute6`, pinned). These come
+  before §13.1's milestone-3 text and §14.5 item 8's text, which would otherwise wrongly suggest the input is out of
+  reach.
+- **RD2, the canonical conjugate** (generalizes RD2's constant-norm flip): with the norm `N = A² − B²·a`,
+  `log|A + By| = log|N| − log|A − By|`, so every argument is written with the leading coefficients of `A` and `B` of
+  the same sign, and `log|N|` is split off. `sqrt(x^8+1)/x` now prints
+  `(1/4)·√(x⁸ + 1) − (1/4)·log(1 + √(x⁸ + 1)) + log|x|`; `1/(x*sqrt(x^4+1))` prints `log|x| − (1/2)·log(1 + √(x⁴ + 1))`.
+  **RD2b:** a rational log argument of degree ≤ 12 is factored over `ℚ` (`log|x|`, not `(1/8)·log|x⁸|`).
+- **More sample points** for routed checks in `1 < |x| < 2`.
+- **RD3's search bounded** (`bestTrig`: candidates of degree above about twice the original's are not expanded; the
+  arcsine tests only up to degree 16): `(1 - x)/((x + 2)*sqrt(x^3 - 1))` went from over 300 s to 2 s, printing
+  `−(1/3)·arcsin((x³ − 12x² − 6x − 10)/(x + 2)³)`. RD6 factors denominators only up to degree 12.
+- **A size budget for the display step** (the lead, 2026-12-18): above degree 20 in any piece the rewriting is not
+  attempted and the honest outcome is given. `(3*x^2 + 2)*sqrt(x^4 + 5*x^2 + 3)/x^7` (`hypK`, `ℚ(√3)`, arguments of
+  degree 24–26): from over 300 s to 4.8 s, "proved, not printed". The slow step was not localized within the time box:
+  known debt `2026-12-18-raddisplay-budget`.
+- **Test changes (rule 14):** `Test/Adr70U6.lean`'s genus-0 control `x^6/((1-x)^(2/3)*(1+x))` moved from the generic
+  refusal to `Explain.routedNotShown` (the route proves it; a cube root has no textbook display yet); its purpose,
+  never claiming milestone 3, holds. New pins: `Explain.routedNotReal` with `rRoute6`, and RD2's display of
+  `1/(x*sqrt(x^4+1))`.
+
+**Results on the final binary** (compiled `certirisch`, `--time-limit 300`; times are indicative, not lock-held):
+- **Textbook benchmark:** 97 `integral`, 1 `notElementary`, 2 not answered (the mixed class); 94 answers in textbook
+  shape; the radical row 14 of 14 (§14.10).
+- **CLI corpus (320):** 218 `integral`, 52 `notElementary`, 50 not answered; **0 inputs with failures**; against U6's
+  first run (§14.8) the only changes are two refusals now answered (R-exp-1096, R-exp-1223); **no
+  `integral`↔`notElementary` flip**.
+- **Routed corpora through the tool, and time against the Python producers** (§14.9 item 1):
+
+| producer | entries | shown | proved, not printed | Lean max | Python max |
+|---|---|---|---|---|---|
+| `g0k` | 122 | 95 | 27 (26 with no real value) | 0.56 s | 3.14 s |
+| `hyp` | 483 | 482 (410 `notElementary`) | 1 | 0.13 s | 0.52 s |
+| `hypB` | 76 | 75 (2 `notElementary`) | 1 | 2.62 s | 1.12 s |
+| `hypK` | 45 | 37 | 8 (incl. the budget's) | 5.05 s | 5.24 s |
+
+  No producer is badly slower than its Python version, so no Python fallback is proposed. ("Shown" counts the printed
+  answers and the `notElementary` ones; the Lean times include the whole tool run.)
+
 ## 15. Amendment 7: inverse trigonometric functions and `abs` as input, stage U11 (the lead, 2026-12-15)
 
 **A later stage, U11** (after the release unless the lead moves it). The parser reads `arctan`, `arcsin` and

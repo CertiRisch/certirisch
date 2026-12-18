@@ -998,7 +998,9 @@ def radicalOutcome (base : Outcome) (src : Src) (e : Expr) (v : String) : Option
     -- the printed form against the input, and its round trip, before it is shown
     -- radicals often live on short intervals ((0, 1), (−1, 1)): denser points than the shared list, so at least three
     -- fall inside the domain
-    let pts : List Float := SelfCheck.candidates ++ [-0.93, -0.71, -0.42, -0.17, 0.08, 0.21, 0.46, 0.58, 0.69, 0.94, 1.12, 1.73]
+    -- and a few more in 1 < |x| < 2, so radicands positive only for |x| > 1 also get three points under the size cap
+    let pts : List Float := SelfCheck.candidates ++ [-0.93, -0.71, -0.42, -0.17, 0.08, 0.21, 0.46, 0.58, 0.69, 0.94, 1.12, 1.73,
+      -1.07, -1.21, -1.36, -1.53, -1.84, 1.07, 1.21, 1.36, 1.53, 1.84]
     if !(DispCheck.check shown src v pts && RoundTrip.displayOk shown exact v pts && RoundTrip.unicodeOk shown) then
       none else
     some { base with
@@ -1009,7 +1011,8 @@ def radicalOutcome (base : Outcome) (src : Src) (e : Expr) (v : String) : Option
       main := some rd, also := [] }
   -- a Hyp-family answer printed from its pieces (`y = √P`, `d` for HypK's field)
   let hypShow (P : Lvl 0) (pc : Option RadDisplay.Pieces) (rd : Reading) (d : ℚ := 0) : Option Outcome :=
-    pc.bind fun pc => integral [RadDisplay.render { d := d, a := P } .x (Routed.rootE 2 (toExpr 0 #[] P)) pc v] rd
+    (pc.bind RadDisplay.withinBudget).bind fun pc =>
+      integral [RadDisplay.render { d := d, a := P } .x (Routed.rootE 2 (toExpr 0 #[] P)) pc v] rd
   match r with
   | .base (.base (.base (.base (.base (.g0 p _ _ s (.answer c _ _ res)))))) =>
     match res with
@@ -1019,7 +1022,7 @@ def radicalOutcome (base : Outcome) (src : Src) (e : Expr) (v : String) : Option
       -- it passes DispCheck and the round trip
       let shaped : Option Outcome := if p.n != 2 then none else
         let C : RadDisplay.Ctx := { a := p.a }
-        (RadDisplay.piecesQ C (RadDisplay.coordE C s.coord) (p.toG0 s).T _ ic).bind fun pc =>
+        ((RadDisplay.piecesQ C (RadDisplay.coordE C s.coord) (p.toG0 s).T _ ic).bind RadDisplay.withinBudget).bind fun pc =>
           integral [RadDisplay.render C .x y pc v] rRouteG0
       shaped.orElse fun _ =>
       (Routed.inT (p.toG0 s).T _ ic).bind fun a =>
@@ -1035,7 +1038,7 @@ def radicalOutcome (base : Outcome) (src : Src) (e : Expr) (v : String) : Option
       let y := Routed.rootE p.n (Routed.substX θ0 (toExpr 0 #[] p.a))
       let shaped : Option Outcome := if p.n != 2 then none else
         let C : RadDisplay.Ctx := { a := p.a }
-        (RadDisplay.piecesQ C (RadDisplay.coordE C s.coord) (p.toSub k s).T _ ic).bind fun pc =>
+        ((RadDisplay.piecesQ C (RadDisplay.coordE C s.coord) (p.toSub k s).T _ ic).bind RadDisplay.withinBudget).bind fun pc =>
           integral [RadDisplay.render C θ0 y pc v] rRouteSub
       shaped.orElse fun _ =>
       (Routed.inT (p.toSub k s).T _ ic).bind fun a =>
@@ -1088,7 +1091,7 @@ def radicalOutcome (base : Outcome) (src : Src) (e : Expr) (v : String) : Option
       let C : RadDisplay.Ctx := { d := o.d, a := p.a }
       let y := Routed.rootE 2 (toExpr 0 #[] p.a)
       (RadDisplay.coordEK C o.s.coord).bind fun tE =>
-        (RadDisplay.piecesK C tE ic).bind fun pc =>
+        ((RadDisplay.piecesK C tE ic).bind RadDisplay.withinBudget).bind fun pc =>
           integral [RadDisplay.render C .x y pc v] rRouteG0K
     | .refused _ => none
   | .base (.base (.base (.base (.sq p _ _ res)))) =>
@@ -1265,6 +1268,17 @@ partial def runCoreD (depth : ℕ) (s : String) : Outcome :=
         match parse s with
         | .ok src =>
           (radicalOutcome base src e v).getD <|
+            -- the route proved an antiderivative but nothing printable passed the checks: say so (§14.12), before
+            -- any refusal text (which would wrongly suggest the input is out of reach)
+            let (pr, pr2) := routedProducers
+            if (GCRoute.routeExpr6 pr pr2 (fun _ => none) (fun _ => none) e).verdict == some true then
+              let real := SelfCheck.candidates.any fun t => (DispCheck.evalSrc v src t).isSome
+              { base with
+                verdict := "unsupported"
+                plainReason := some (if real then Explain.routedNotShown else Explain.routedNotReal)
+                reason := some "routeExpr6: integral, not printed (no printed form passed DispCheck and the round trip)"
+                main := some rRoute6 }
+            else
             match m3Refusal? e v with
             | some m =>
               let why := "milestone 3 (ADR 0060) decides this curve's integrals; typed input reaches them with C7 (ADR 0065)"
