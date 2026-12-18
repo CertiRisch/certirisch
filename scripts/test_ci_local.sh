@@ -467,6 +467,15 @@ cp "$T/manifest.bak" "$SEED_DIR/$cur/MANIFEST"
 f="$SEED_DIR/$cur/build/lib/lean/Risch/Rational/Derivation.olean"; chmod u+w "$f"; echo tampered >"$f"
 expect seed-cold-tampered 1 '^- Build: cold \(the seed failed its check' CI_LOCAL_SEED=use
 expect seed-bad-value 2 '' CI_LOCAL_SEED=sometimes
+# T3 (lead, 2026-12-18): the seed's selftests.tsv (its gate's times) reaches the container as
+# /out/selftest_times.tsv through RISCH_SELFTEST_TIMES, and the record says so; without it, the order given
+cp "$T/manifest.bak" "$SEED_DIR/$cur/MANIFEST"
+printf 'script\tstatus\trc\tsecs\tlast\tlog\nx.py\tpassed\t0\t5\tx\ty\n' >"$SEED_DIR/$cur/selftests.tsv"
+workflow '      - name: sees the times
+        run: test "$RISCH_SELFTEST_TIMES" = /out/selftest_times.tsv && grep -q "^x.py" /out/selftest_times.tsv'
+expect order-from-seed 0 "^- Trust-base self-tests' start order: longest first, by the times of seed [0-9a-f]{12}'s gate$" CI_LOCAL_SEED=off
+rm -f "$SEED_DIR/$cur/selftests.tsv"
+expect order-none 1 "^- Trust-base self-tests' start order: as ci.yml gives \(no times from an earlier gate\)$"
 chmod -R u+w "$SEED_DIR"; rm -rf "$SEED_DIR" "$T/pend" "$T/pend2"; unset SEED_DIR
 
 # --- the routed check (ADR 0017 T3; lead, 2026-11-11): run, skip, and a missing or contrary row
@@ -672,12 +681,15 @@ MK_PARENT=$SB EDITS="addf:scripts/test_zz1_statements.py=$T/zz1f.py" \
   expect stmt-changed-fails 1 '^\| test_zz1_statements.py \| FAILED \| 1 \|'
 # forgeries of the commit's own runner: decides to run a script but does not run it and exits 0;
 # writes no decisions file. Each an ERROR, not passed.
-sed 's/^    pending = \[s for s in a.scripts if dec\[s\]\[0\]\]$/    pending = []/; s/^    sys.exit(1 if bad else 0)$/    sys.exit(0)/' \
+sed 's/^    pending = start_order(\[s for s in a.scripts if dec\[s\]\[0\]\], .*$/    pending = []/; s/^    sys.exit(1 if bad else 0)$/    sys.exit(0)/' \
   scripts/run_selftests.py >"$T/rs_norun.py"
 sed 's/selftests_decisions\.tsv/selftests_decisions.off/' scripts/run_selftests.py >"$T/rs_nodec.py"
 STMT_ERR="^## Run .*: ERROR \(the statement checks' rows do not agree with their decisions\)"
-if cmp -s scripts/run_selftests.py "$T/rs_norun.py" || cmp -s scripts/run_selftests.py "$T/rs_nodec.py"; then
-  echo "FAIL stmt forgeries: a sed changed nothing"; fails=$((fails + 1))
+# each forgery must contain its own edit (2026-12-18: T3 changed the pending line, the sed silently
+# stopped matching it, and the not-run forgery ran every script)
+if cmp -s scripts/run_selftests.py "$T/rs_norun.py" || cmp -s scripts/run_selftests.py "$T/rs_nodec.py" \
+   || ! grep -qx '    pending = \[\]' "$T/rs_norun.py"; then
+  echo "FAIL stmt forgeries: a sed changed nothing (or not the pending line)"; fails=$((fails + 1))
 else
   MK_PARENT=$SB EDITS="addf:scripts/run_selftests.py=$T/rs_norun.py" expect stmt-forged-not-run 2 "$STMT_ERR"
   MK_PARENT=$SB EDITS="addf:scripts/run_selftests.py=$T/rs_nodec.py" expect stmt-forged-no-decisions 2 "$STMT_ERR"

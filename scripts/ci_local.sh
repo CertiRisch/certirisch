@@ -339,6 +339,16 @@ case ${CI_LOCAL_SEED:-use} in
   *) die "CI_LOCAL_SEED must be use or off, not '${CI_LOCAL_SEED}'" ;;
 esac
 echo "ci_local: build: $SEED_LINE" | tee -a "$LOG"
+# T3 (lead, 2026-12-18): the trust-base self-tests start longest first by the times of the last passed,
+# pushed gate, kept with its seed (seed/current/selftests.tsv); run_selftests.py reads them through
+# RISCH_SELFTEST_TIMES. Without them, the order ci.yml gives.
+order_env=()
+if [ -s "$SEED_DIR/current/selftests.tsv" ] && cp "$SEED_DIR/current/selftests.tsv" "$OUT/selftest_times.tsv"; then
+  order_env=(-e RISCH_SELFTEST_TIMES=/out/selftest_times.tsv)
+  order_line="longest first, by the times of seed $(readlink "$SEED_DIR/current" | cut -c1-12)'s gate"
+else
+  order_line="as ci.yml gives (no times from an earlier gate)"
+fi
 mounts=(-v "$RUN/src:/work:Z" -v "$OUT:/out:Z" -v "$RUN/run_steps.py:/run_steps.py:ro,Z")
 if [ "$WARM" = 1 ]; then
   mounts+=(-v "$BASE/cache/elan-toolchains:/root/.elan/toolchains:Z"
@@ -397,7 +407,7 @@ lu0=$(light_usec)
   -e CI_LOCAL_ROUTECHECK_DECISION="$rc_decision" -e CI_LOCAL_ROUTECHECK_WHY="$rc_why" \
   -e RISCH_MUTATE_SELFTEST_SCOPE="$ms_scope" -e RISCH_MUTATE_SELFTEST_WHY="$ms_why" \
   -e CI_LOCAL_LEAN_DECISION="$lean_decision" -e CI_LOCAL_LEAN_WHY="$lean_why" \
-  -e RISCH_STATEMENTS_SCOPE="$stmt_scope" -e RISCH_CHANGED_FILES=/out/changed_files.txt \
+  -e RISCH_STATEMENTS_SCOPE="$stmt_scope" -e RISCH_CHANGED_FILES=/out/changed_files.txt "${order_env[@]}" \
   "${mounts[@]}" -w /work "$IMAGE" python3 /run_steps.py /out) >>"$LOG" 2>&1
 rc=$?
 lu1=$(light_usec)
@@ -568,6 +578,7 @@ rec="${CI_LOCAL_RECORD_DIR:-$REPO/notes/ci-runs}/$SHA.md"
     echo "- Tree: \`$TREE\` (a commit with this tree has the same sources)"
     echo "- Started $start_iso, wall time $hms ($secs s, container only)"
     echo "- Build: ${SEED_LINE:-not reached}"
+    echo "- Trust-base self-tests' start order: ${order_line:-not reached}"
     echo "- Container: $MEM memory (no swap), $CPUS CPUs; download caches: $([ "$WARM" = 1 ] && echo "kept ($BASE/cache)" || echo "none (cold)"); out of memory: $oom"
     echo "- Busy: $busy"
     echo "- CPU priority: $cpuprio"
@@ -613,7 +624,8 @@ rec="${CI_LOCAL_RECORD_DIR:-$REPO/notes/ci-runs}/$SHA.md"
 # T1: a passed run under gate_merge.sh keeps its container build as a pending seed
 if [ -n "${CI_LOCAL_SEED_OUT:-}" ] && [ "$result" = passed ]; then
   if seed_stash "$RUN/src" "$CI_LOCAL_SEED_OUT" && echo "$IMAGE_ID" >"$CI_LOCAL_SEED_OUT/image" \
-     && seed_inputs "$RUN/src" >"$CI_LOCAL_SEED_OUT/inputs"; then
+     && seed_inputs "$RUN/src" >"$CI_LOCAL_SEED_OUT/inputs" \
+     && { [ ! -s "$OUT/selftests.tsv" ] || cp "$OUT/selftests.tsv" "$CI_LOCAL_SEED_OUT/selftests.tsv"; }; then
     echo "ci_local: build kept as a pending seed in $CI_LOCAL_SEED_OUT"
   else echo "ci_local: could not keep the build as a seed (no seed from this run)" >&2; fi
 fi
