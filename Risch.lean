@@ -975,6 +975,7 @@ import Risch.GC.C6c3.Defs
 import Risch.GC.C6c3.RedInst
 import Risch.GC.C6c3.Finite
 import Risch.GC.C6c3.FFRed
+import Risch.GC.C6c3.Ord
 import Risch.GC.R2Prod
 import Risch.GC.R2Decide
 import Risch.GC.R2Refuse
