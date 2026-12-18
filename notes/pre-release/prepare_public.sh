@@ -4,16 +4,15 @@
 # The single, repeatable path to the public repository is three scripts:
 #   prepare_public.sh WORK   build the public history in WORK (this script; pushes nothing)
 #   verify_public.sh  WORK   check it, including that a re-run gives the same commits and that the push is a
-#                            fast-forward of what is already public  [NOT YET REWRITTEN for this design]
+#                            fast-forward of what is already public
 #   publish_public.sh WORK   push main to the public repository, only after an interactive confirmation
-#                            [NOT YET WRITTEN]
-#
-# STATUS (2026-12-18): written, NOT YET RUN OR TESTED. Paused by the lead until after U6's gate.
 #
 # Usage: notes/pre-release/prepare_public.sh WORK_DIR
 #   WORK_DIR  a new directory (e.g. ~/scratch/publish-YYYYMMDD); must not exist.
 # Environment:
 #   SRC_URL      the private repository (default git@github.com:mctague434/risch.git)
+#   SRC_BRANCH   the private branch published as main (default main; another branch only for a dry run of
+#                changes not yet merged; recorded in source.txt)
 #   FILTER_REPO  the git-filter-repo executable (default: git-filter-repo on PATH), version a40bce548d2c
 #                (`python3 -m venv V && V/bin/pip install git-filter-repo==2.47.0`); another version is refused,
 #                since the rewritten ids must not depend on the tool
@@ -38,6 +37,7 @@
 set -euo pipefail
 WORK=${1:?usage: prepare_public.sh WORK_DIR}
 SRC_URL=${SRC_URL:-git@github.com:mctague434/risch.git}
+SRC_BRANCH=${SRC_BRANCH:-main}
 FILTER_REPO=${FILTER_REPO:-git-filter-repo}
 FILTER_REPO_VERSION=a40bce548d2c
 APACHE_SHA256=cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
@@ -52,6 +52,10 @@ mkdir -p "$WORK"; WORK=$(cd "$WORK" && pwd); cd "$WORK"
 # P1. fresh clones; the public mirror keeps main only
 git clone -q --mirror "$SRC_URL" private.git
 git -C private.git remote remove origin
+if [ "$SRC_BRANCH" != main ]; then
+  git -C private.git update-ref refs/heads/main "refs/heads/$SRC_BRANCH" || die "no branch $SRC_BRANCH"
+  echo "P1 DRY RUN: the private branch $SRC_BRANCH stands in for main"
+fi
 SRC_MAIN=$(git -C private.git rev-parse refs/heads/main)
 git clone -q --mirror --no-local private.git risch-public.git
 cd risch-public.git
@@ -132,7 +136,7 @@ PUB_MAIN=$(git -C risch-public.git rev-parse main)
   git -C risch-public.git rev-list main > pubcommits.txt
   awk 'NR == FNR { pub[$1] = 1; next } ($2 in pub)' pubcommits.txt map.txt | sort; } > history-rewrite-map.txt
 rm -f pubcommits.txt
-{ echo "source_url $SRC_URL"; echo "source_main $SRC_MAIN"; echo "public_main $PUB_MAIN"
+{ echo "source_url $SRC_URL"; echo "source_branch $SRC_BRANCH"; echo "source_main $SRC_MAIN"; echo "public_main $PUB_MAIN"
   echo "filter_repo $FILTER_REPO_VERSION"; } > source.txt
 echo "prepare_public: done; public main $PUB_MAIN (from $SRC_MAIN) in $WORK/risch-public.git; nothing pushed"
 echo "next: notes/pre-release/verify_public.sh $WORK"
