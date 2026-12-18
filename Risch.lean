@@ -946,6 +946,7 @@ import Risch.GC.C6c.SemDefs
 import Risch.GC.C6c.SemTorsDesc
 import Risch.GC.C6c.SemTorsKit
 import Risch.GC.C6c.SemTorsCoord
+import Risch.GC.C6c.SemTors
 import Risch.GC.R2Prod
 import Risch.GC.R2Decide
 import Risch.GC.R2Refuse
