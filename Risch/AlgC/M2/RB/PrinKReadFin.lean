@@ -27,6 +27,8 @@ section Orders
 variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : OrderBasis K} {π : Poly K}
   {w : Risch.GC.K.PlaceWK K W}
 
+omit [CharZero K] in
+variable [PerfectField K] [Algebra.IsSeparable (RatFunc K) (FF C)] in
 /-- `ρ(π)` has order `e` at a checked place over `π`. -/
 lemma order_rhoW_piK [Fact (Irreducible (tp w.μ))] (pc : Risch.GC.K.PlaceCheck S C B π w) :
     (Risch.GC.K.rhoW w (tp π)).order = (w.e : ℕ∞) := by
@@ -40,6 +42,8 @@ lemma order_rhoW_piK [Fact (Irreducible (tp w.μ))] (pc : Risch.GC.K.PlaceCheck 
     exact absurd ((Risch.GC.K.X_pow_dvd_rho_pi pc (w.e + 1)).1 hdvd) (by omega)
   · exact PowerSeries.X_pow_dvd_iff.1 ((Risch.GC.K.X_pow_dvd_rho_pi pc w.e).2 le_rfl) i hi
 
+omit [CharZero K] in
+variable [PerfectField K] in
 /-- A polynomial coprime to `π` is a unit at a checked place over `π`. -/
 lemma order_rhoW_coprimeK [Fact (Irreducible (tp w.μ))] (pc : Risch.GC.K.PlaceCheck S C B π w) {p : K[X]}
     (hcop : IsCoprime p (tp π)) : (Risch.GC.K.rhoW w p).order = 0 := by
@@ -54,6 +58,8 @@ lemma order_rhoW_coprimeK [Fact (Irreducible (tp w.μ))] (pc : Risch.GC.K.PlaceC
   rw [PowerSeries.coeff_zero_eq_constantCoeff_apply, Risch.GC.K.constantCoeff_rhoW pc.e_pos]
   exact hp
 
+omit [CharZero K] in
+variable [PerfectField K] [Algebra.IsSeparable (RatFunc K) (FF C)] in
 /-- At a checked place over `πₖ`, the other `πⱼ` coprime to `πₖ`: `ρ(Π πⱼ^{aⱼ})` has order `e·aₖ`. -/
 lemma order_rhoW_piPowK [Fact (Irreducible (tp w.μ))] (fins : List (Risch.GC.K.FibreWK K W)) (ex : List ℕ)
     (hex : ex.length = fins.length) (k : ℕ) (hk : k < fins.length)
@@ -80,6 +86,8 @@ section Exact
 variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : OrderBasis K} {mc : MaxCert K}
   {Bi : OrderBasis K} {mci : MaxCert K} {s : Risch.GC.K.WSuppK K W}
 
+omit [CharZero K] in
+variable [PerfectField K] [Algebra.IsSeparable (RatFunc K) (FF C)] in
 /-- The `π`'s of a `SuppFacts` support are pairwise coprime. -/
 lemma pi_coprimeK (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s) (k : ℕ) (hk : k < s.fins.length)
     (j : Fin s.fins.length) (hjk : j.1 ≠ k) : IsCoprime (tp s.fins[j].π) (tp s.fins[k].π) := by

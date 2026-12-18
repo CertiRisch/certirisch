@@ -1740,7 +1740,7 @@ example : type_of% @prinOfC_check = type_of% @_root_.Risch.GC.C6c.prinOfC_check 
 #same_binders prinOfC_check _root_.Risch.GC.C6c.prinOfC_check
 
 -- C6c-2-S5 (the signed draft's text, as built in `Defs.lean`)
-theorem prinOfC_sound (S : IrrCertSystem K W) [CharZero K] (C : Curve K) [Fact (Irreducible C.toPolyK)]
+theorem prinOfC_sound (S : IrrCertSystem K W) [PerfectField K] (C : Curve K) [Fact (Irreducible C.toPolyK)]
     [Algebra.IsSeparable (RatFunc K) (FF C)] (B : OrderBasis K) (mc : MaxCert K) (Bi Bs : OrderBasis K)
     (mcs : MaxCert K) (δs : List ℤ) (s : Risch.GC.K.WSuppK K W)
     (hs : Risch.GC.K.SuppFacts S C B mc Bs mcs s) (m : Mults) (pc : PCert K)
@@ -1761,7 +1761,7 @@ example : type_of% @absIrrDecide_one_length = type_of% @_root_.Risch.GC.C6c.absI
 #same_binders absIrrDecide_one_length _root_.Risch.GC.C6c.absIrrDecide_one_length
 
 -- C6c-2-S6 (the signed draft's text, frozen-v5 `8b65a3ae…`)
-theorem prinOfC_complete (S : IrrCertSystem K W) [CharZero K] (C : Curve K) [Fact (Irreducible C.toPolyK)]
+theorem prinOfC_complete (S : IrrCertSystem K W) [PerfectField K] (C : Curve K) [Fact (Irreducible C.toPolyK)]
     [Algebra.IsSeparable (RatFunc K) (FF C)] {B : OrderBasis K} {mc : MaxCert K} {Bi : OrderBasis K}
     {mci : MaxCert K} {δs : List ℤ} (hA : AC.checkAccept C B mc Bi mci δs = true)
     (hone : mc.one.length ≤ C.n) {Bs : OrderBasis K}
@@ -1776,7 +1776,7 @@ example : type_of% @prinOfC_complete = type_of% @_root_.Risch.GC.C6c.prinOfC_com
 #same_binders prinOfC_complete _root_.Risch.GC.C6c.prinOfC_complete
 
 -- C6c-2-S7 (the signed draft's text, frozen-v5 `8b65a3ae…`)
-theorem liftSuppC_spec (S : IrrCertSystem K W) [CharZero K] (C : Curve K) [Fact (Irreducible C.toPolyK)]
+theorem liftSuppC_spec (S : IrrCertSystem K W) [PerfectField K] (C : Curve K) [Fact (Irreducible C.toPolyK)]
     [Algebra.IsSeparable (RatFunc K) (FF C)] {B : OrderBasis K} {mc : MaxCert K} {Bs : OrderBasis K}
     {mcs : MaxCert K} (s : Risch.GC.K.WSuppK K W) (hs : Risch.GC.K.SuppFacts S C B mc Bs mcs s) (N : ℕ) :
     Risch.GC.K.SuppFacts S C B mc Bs mcs (liftSuppC C s N) ∧
@@ -1791,7 +1791,7 @@ example : type_of% @liftSuppC_spec = type_of% @_root_.Risch.GC.C6c.liftSuppC_spe
 #same_binders liftSuppC_spec _root_.Risch.GC.C6c.liftSuppC_spec
 
 -- C6c-2-S8 (the signed draft's text, frozen-v5 `8b65a3ae…`)
-theorem precC_liftSuppC (S : IrrCertSystem K W) [CharZero K] (C : Curve K) [Fact (Irreducible C.toPolyK)]
+theorem precC_liftSuppC (S : IrrCertSystem K W) [PerfectField K] (C : Curve K) [Fact (Irreducible C.toPolyK)]
     [Algebra.IsSeparable (RatFunc K) (FF C)] {B : OrderBasis K} {mc : MaxCert K} {Bi : OrderBasis K}
     {mci : MaxCert K} {δs : List ℤ} (hA : AC.checkAccept C B mc Bi mci δs = true) {Bs : OrderBasis K}
     {mcs : MaxCert K} (s : Risch.GC.K.WSuppK K W) (hs : Risch.GC.K.SuppFacts S C B mc Bs mcs s) (m : Mults)
@@ -2184,7 +2184,7 @@ example : type_of% @antideriv_descentC = type_of% @_root_.Risch.GC.C6c.antideriv
 end Semantic
 
 section Degree
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
+variable {K : Type} [Field K] [DecidableEq K] [PerfectField K] {W : Type} [Inhabited W]
 
 -- C6c-6-S8 (the signed draft's text, frozen-v3 `d7b1a519…`)
 theorem deg_wdiv_eq_degWK (S : IrrCertSystem K W) (C : Curve K) [Fact (Irreducible C.toPolyK)]

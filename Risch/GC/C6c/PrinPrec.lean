@@ -20,9 +20,10 @@ local notation "tp" => CPolynomial.toPoly
 
 section Orders
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W] {S : IrrCertSystem K W}
+variable {K : Type} [Field K] [DecidableEq K] [PerfectField K] {W : Type} [Inhabited W] {S : IrrCertSystem K W}
   {D : Curve K} [Fact (Irreducible D.toPolyK)] {B : OrderBasis K} {π : Poly K} {w : Risch.GC.K.PlaceWK K W}
 
+variable [Algebra.IsSeparable (RatFunc K) (FF D)] in
 /-- The order of a polynomial at a checked place is `e·v_π`. -/
 lemma order_rho_vpi [Fact (Irreducible (tp w.μ))] (pc : Risch.GC.K.PlaceCheck S D B π w) {p : Poly K}
     (hp : tp p ≠ 0) : (Risch.GC.K.rhoW w (tp p)).order = ((w.e * C2.vpi π p : ℕ) : ℕ∞) := by
@@ -35,6 +36,7 @@ lemma order_rho_vpi [Fact (Irreducible (tp w.μ))] (pc : Risch.GC.K.PlaceCheck S
     Risch.AlgC.M2.order_rhoW_coprimeK pc hcop, add_zero]
   push_cast; rw [nsmul_eq_mul, mul_comm]
 
+variable [Algebra.IsSeparable (RatFunc K) (FF D)] in
 /-- The `sord` reading of a polynomial's series at a checked place, below the truncation. -/
 lemma sord_vpi (hc : Risch.GC.K.checkPlaceK S D B π w = true) {p : Poly K} (hp : tp p ≠ 0) {T : ℕ}
     (hT : w.e * C2.vpi π p < T) : sord w.μ T (sevalQ w.μ T p (w.xs T)) = w.e * C2.vpi π p := by
@@ -48,7 +50,7 @@ end Orders
 
 section Prec
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
+variable {K : Type} [Field K] [DecidableEq K] [PerfectField K] {W : Type} [Inhabited W]
 
 lemma clearExpK_liftFN (D : Curve K) (fw : Risch.GC.K.FibreWK K W) (N : ℕ) (ds : List ℤ) :
     Risch.AlgC.M2.clearExpK (liftFN D fw N) ds = Risch.AlgC.M2.clearExpK fw ds := by
@@ -72,7 +74,7 @@ variable {K : Type} [Field K] [DecidableEq K] {W : Type} [Inhabited W]
 
 /-- **C6c-2-S8 `precC_liftSuppC`** (how the run meets `precC`, as P8's `precNPK`): lifting by at least `precNC` steps
 gives `precC` (the run lifts once, by the largest `precNC` over the coordinates). -/
-theorem precC_liftSuppC (S : IrrCertSystem K W) [CharZero K] (C : Curve K) [Fact (Irreducible C.toPolyK)]
+theorem precC_liftSuppC (S : IrrCertSystem K W) [PerfectField K] (C : Curve K) [Fact (Irreducible C.toPolyK)]
     [Algebra.IsSeparable (RatFunc K) (FF C)] {B : OrderBasis K} {mc : MaxCert K} {Bi : OrderBasis K}
     {mci : MaxCert K} {δs : List ℤ} (hA : AC.checkAccept C B mc Bi mci δs = true) {Bs : OrderBasis K}
     {mcs : MaxCert K} (s : Risch.GC.K.WSuppK K W) (hs : Risch.GC.K.SuppFacts S C B mc Bs mcs s) (m : Mults)

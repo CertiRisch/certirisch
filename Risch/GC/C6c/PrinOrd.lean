@@ -19,7 +19,7 @@ open Risch.AlgC (IrrCertSystem)
 local notation "tp" => CPolynomial.toPoly
 local notation "ofPS" => HahnSeries.ofPowerSeries ℤ
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
+variable {K : Type} [Field K] [DecidableEq K] [PerfectField K] {W : Type} [Inhabited W]
 
 section Zero
 

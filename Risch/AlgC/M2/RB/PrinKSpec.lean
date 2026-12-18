@@ -27,10 +27,13 @@ variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited
 lemma negM_eqK (m : Mults) : M1.negM m = Risch.GC.K.scaleM (-1) m := by
   simp only [M1.negM, Risch.GC.K.scaleM, neg_one_mul]
 
+omit [CharZero K] in
+variable [PerfectField K] in
 lemma checkMults_negMK {s : Risch.GC.K.WSuppK K W} {m : Mults} (h : Risch.GC.K.checkMults s m = true) :
     Risch.GC.K.checkMults s (M1.negM m) = true := by
   rw [negM_eqK]; exact Risch.GC.K.checkMults_scaleM _ h
 
+omit [CharZero K] in
 lemma checkMults_zeroOnK (s : Risch.GC.K.WSuppK K W) : Risch.GC.K.checkMults s (zeroOnK s) = true := by
   simp only [Risch.GC.K.checkMults, zeroOnK, Bool.and_eq_true, beq_iff_eq, List.length_map,
     List.all_eq_true, true_and, and_true]
@@ -46,15 +49,21 @@ variable {C : Curve K} [Fact (Irreducible C.toPolyK)]
 
 local notation "ιA" => algebraMap (Polynomial K) (FF C)
 
+omit [CharZero K] in
+variable [PerfectField K] [Algebra.IsSeparable (RatFunc K) (FF C)] in
 lemma wdivFun_negMK (s : Risch.GC.K.WSuppK K W) (m : Mults) :
     Risch.GC.K.wdivFun C s (M1.negM m) = -Risch.GC.K.wdivFun C s m := by
   funext P
   rw [negM_eqK, Risch.GC.K.wdivFun_scaleM, Pi.neg_apply, neg_one_mul]
 
+omit [CharZero K] in
+variable [Algebra.IsSeparable (RatFunc K) (FF C)] in
 lemma placeVal_mulK (P : Risch.GC.K.Place C) (x y : FF C) :
     Risch.GC.K.Place.val C P (x * y) = Risch.GC.K.Place.val C P x * Risch.GC.K.Place.val C P y := by
   cases P <;> simp [Risch.GC.K.Place.val, map_mul]
 
+omit [CharZero K] in
+variable [Algebra.IsSeparable (RatFunc K) (FF C)] in
 lemma placeVal_invK (P : Risch.GC.K.Place C) (x : FF C) :
     Risch.GC.K.Place.val C P x⁻¹ = (Risch.GC.K.Place.val C P x)⁻¹ := by
   cases P <;> simp [Risch.GC.K.Place.val, map_inv₀]
