@@ -54,7 +54,7 @@ PERTURB = [
      'a stronger, false statement'),
     ("GI5b-S4 without GI5a's other result",
      '    (h : ∀ A, rischGC5 (fun i => (prod i).c5) inp ≠ .refused (.residuesIrrational A)) :\n',
-     '',
+     '    :\n',
      'a stronger, false statement'),
     ('GI5b-S5 with the remainder exit on remZero = false',
      '          readRes inp.C c cb.c5.rw = some v) ∧ ok = true ∧ run = .refused r ∧\n        remZero inp.C c₁ cb.rw2 = true) ∧',
