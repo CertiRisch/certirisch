@@ -1795,6 +1795,70 @@ Pell path), and exact replacements for the numerical steps (mpmath searches, `ns
   **≈ 3,450–5,850. Stop rule: report before going past 5,850.**
 
 
+
+### 14.7 Design: porting the Hyp family and `g0k` to Lean (2026-12-18; design only, for the lead's sign-off)
+
+Not to be built before sign-off (the lead). Same rule as §14.6's ports: **untrusted** producers whose offers go through
+the same signed-off checks (`checkCurve`, `checkSrcH`, `checkInf`, `checkLin`; `checkLog`, `checkRem`; `checkLogK`;
+`checkParamK`, `checkSrcK`, `checkIntegral` over `ℚ(√d)`), so a port can only fail to make an offer, never change a
+verdict.
+
+**What the Python producers do** (grep of `scripts/`):
+- `hyp` (`hyp_frontend.py`, stage 2a on `y² = P`, `deg P ≥ 3`): Hermite reduction to simple poles, a linear system for
+  the algebraic part (`sp.solve` on coefficient equations), and the behaviour at infinity from the series of
+  `(1 + e)^(−1/2)` (`sp.series`, then `nsimplify` on the sum).
+- `hypB` (`hyp_log_producer.py`, log terms): residues only at infinity ⇒ **the Pell path**: the series of `√P` at
+  infinity (`sp.series(sqrt(u^d·P(1/u)))`), the polynomial continued fraction of `√P` (up to 300 steps) for a unit
+  `a + b·y`; otherwise Hermite reduction to simple finite poles, `sqrt_mod` and a search for `u` (`find_u`).
+- `hypK` (`hyp_k_producer.py`, log terms over `ℚ(√d)`, `d ∈ {−1, 2, 3, 5, −2}`): the same series over `K = ℚ(√d)`,
+  `DomainMatrix` nullspaces over `K`, `radsimp`/`nsimplify` to bring values back into `a + b√d` form.
+- `g0k` (`g0k_frontend.py`, conics with no rational point but one over `ℚ(√d)`): candidate points (infinity, small
+  rational `x₀`, rational poles), `d` the squarefree part of `r(x₀)`, the parametrization over `K`, Hermite reduction
+  and a rational integration over `K` (residues in `K`); mpmath only for its own numerical cross-check.
+
+**What replaces each non-exact step, exactly:**
+- **`series` + `nsimplify` (√P at infinity):** an exact truncated power-series square root over `ℚ` or `K`, by Newton's
+  iteration (`S ← (S + Q/S)/2` on truncated polynomials in `u = 1/x`, doubling the precision each step). The series
+  of `√(u^d·P(1/u))` has coefficients in `ℚ` when `P`'s leading coefficient is a square (the case the Pell path uses),
+  else in `ℚ(√lc)`. No floating point, so `nsimplify` (which only re-recognises those exact values) disappears.
+- **`radsimp`:** rationalising denominators in `a + b√d`: the library's field `QF d` does this by construction
+  (its inverse is the conjugate over the norm). Every value stays in `QF d`.
+- **`sp.solve`, `DomainMatrix` (linear systems):** `Risch/Linear/ConstantSystem.lean`'s elimination, generic over a
+  field (over `ℚ` and over `QF d`), or a small tool-side row reduction over a `Field` with `DecidableEq` (≈ 80 lines)
+  if its `Differential` requirement gets in the way.
+- **mpmath (`g0k`'s cross-check):** dropped: the route's own checks (`checkParamK`, `checkIntegral` over `K`) replace
+  it, and the tool's printed form is checked by DispCheck and the round trip.
+- **Roots in `K`** (`g0k`'s residues, degree ≤ 2 factors): `RiobooProduceK.rootsK` for rational polynomials; a
+  quadratic over `K` by a square root in `K` (a norm equation `(a + b√d)² = Δ`, solved over `ℚ`).
+- **The Pell path's continued fraction:** polynomial arithmetic only (floor = the polynomial part of the series), so
+  it ports as is; the 300-step cap stays, and each step's coefficient size is bounded by the time limit.
+
+**Risks.**
+- **Speed:** `hypB`/`hypK` run up to 240–300 s in Python on corpus entries (the `d` search, the Pell loop, `find_u`).
+  Compiled Lean polynomial arithmetic over `ℚ` is usually faster than SymPy, but over `QF d` (CompPoly over a
+  quotient field) it is unmeasured; the time limit (§27.7) bounds it either way.
+- **Parity:** unknown until the parity test runs (route corpora: 73 + 74 + 45 Hyp answers, 30 + 11 + 37 on the trig
+  route, 122 `g0k`). A gap is an input the Lean producer fails to answer (never a wrong one: the checks).
+- **Coefficient growth** in the continued fraction and in Hermite reduction over `K`.
+
+**Estimate** (lines, Lean, untrusted):
+
+| Piece | Lines |
+|---|---|
+| exact series of `√P` at infinity over `ℚ` and `K` (Newton) | 120–200 |
+| `hyp` (stage 2a: Hermite, the linear system, infinity) | 300–500 |
+| `hypB` (the Pell path; the general path with `sqrt_mod`, `find_u`) | 400–650 |
+| `hypK` (the `d` search, linear algebra over `K`) | 300–550 |
+| `g0k` (points, `d`, the parametrization and integration over `K`, roots in `K`) | 500–800 |
+| linear algebra over a field (if `ConstantSystem` does not fit) | 0–80 |
+| glue and the parity test (against the Python producers on the route corpora) | 300–500 |
+| **Total** | **≈ 1,900–3,300** |
+
+(§14.6's figure for these, 2,150–3,550 with its share of the exact replacements, minus what this design finds already
+in the library: the row reduction, `rootsK`, `QF d`.) **Proposed order:** `g0k` first (most answers, 122; the closest
+to the `g0` port), then `hyp`, `hypB`, `hypK`, each producer merged with its parity test, the Python producer kept as
+the fallback until its Lean port reaches parity. **Stop rule:** report before going past 3,300.
+
 ## 15. Amendment 7: inverse trigonometric functions and `abs` as input, stage U11 (the lead, 2026-12-15)
 
 **A later stage, U11** (after the release unless the lead moves it). The parser reads `arctan`, `arcsin` and
