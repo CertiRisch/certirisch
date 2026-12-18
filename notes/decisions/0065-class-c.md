@@ -8729,3 +8729,12 @@ unproved), so main's theorems stay true. The partial run gives a wrong answer, t
 
 **Immediately:** P8, a permanent test of this case (`x³ + 1/x` on `y² = x` answers `integral` after the fix), goes into
 `Test/Adr65C6c6.lean` with the fix.
+
+**Decided (the lead, 2026-12-18): fix (a), plus two checks.**
+
+> Approved: fix (a). integrateMC0 lifts the precision of the places at infinity (liftSuppC) by an amount computed from
+> the integrand's pole order, with a lemma that resInfC then always succeeds on accepted inputs; re-check S10 and S11;
+> add the x³ + 1/x on y² = x test (answers integral). Also: (1) check whether finite places can have the same
+> too-few-terms problem for high-order poles; lift likewise if so, and add a test with a high-order finite pole; (2)
+> before proving S13, run a generated batch of genus-0 integrands with varied pole orders (finite and infinite) and flag
+> every notElementary answer, since at genus 0 they should all be integral. Report what turns up.
