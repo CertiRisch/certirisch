@@ -937,6 +937,7 @@ import Risch.GC.C6c.PrinInv
 import Risch.GC.C6c.PrinRead
 import Risch.GC.C6c.SoundIrr
 import Risch.GC.C6c.SoundRem
+import Risch.GC.C6c.SoundRun
 import Risch.GC.R2Prod
 import Risch.GC.R2Decide
 import Risch.GC.R2Refuse
