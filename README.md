@@ -1,4 +1,3 @@
-<!-- BEFORE PUBLISHING: the lead's confirmation of the licence (Apache-2.0) and review of every claim below, then delete this line (notes/pre-release-plan.md §4, step P8). -->
 <p align="center">
   <img src="assets/certirisch-logo.png" alt="CertiRisch logo: Standing on the shoulders of giants" width="320">
 </p>
@@ -56,10 +55,10 @@ lake build certirisch       # build the tool (and the parts of the library it ru
 .lake/build/bin/certirisch '1/(2 + cos(x))'
 .lake/build/bin/certirisch --json '1/(x^2 - 1)'   # everything, as JSON
 .lake/build/bin/certirisch --help
-.lake/build/bin/certirisch                     # the interactive prompt ∫ (:help, :tutorial, :about)
 ```
 
-The tutorial is [docs/tutorial.md](docs/tutorial.md).
+Or run it with no arguments for the interactive prompt `∫`, with `:help`, `:tutorial` and `:about`. The tutorial is
+[docs/tutorial.md](docs/tutorial.md).
 
 ## Status (December 2026)
 
