@@ -129,6 +129,13 @@ Branch `ci-local`, 2026-11-06/07. `.github/workflows/ci.yml` is unchanged.
      each cold reason, a tampered seed, a bad value), `test_gate_merge.sh` (the seed after a
      pushed gate only), and a third real-Lean control in `run_negctl.sh`, `deleted-module`
      (`Risch/Spec/Leaf.lean` deleted while still imported: must fail at the build, warm).
+   **The trust-base lane (T3; lead, 2026-12-18):** `run_selftests.py` starts its scripts longest first,
+   by the times of the last passed, pushed gate (its `selftests.tsv`, kept with its seed and passed in as
+   `RISCH_SELFTEST_TIMES`); scripts with no passed time there start first; without the file, ci.yml's
+   order. The record's "Trust-base self-tests' start order" line says which. Per-script limits from solo
+   times in the gate image (warm): `test_pregate_t8.sh` 1,500 s (580 s solo), `test_adr55_statements.py`
+   1,200 s (473 s solo), with `test_k0_wrappers.py` 1,200 s and `test_s2b_statements.py` 2,400 s as before.
+   The job count (4) is unchanged: the 4/5/6-job measurement was deferred by the lead.
 6. **Appends a record** to `notes/ci-runs/<sha>.md`:
    - the commit and its tree hash, the date and the wall time;
    - the cap, and whether the cap killed anything (Podman's conmon leaves a file `oom`);
