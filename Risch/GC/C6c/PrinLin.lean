@@ -56,7 +56,7 @@ end Defs
 
 section Lin
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
+variable {K : Type} [Field K] [DecidableEq K] [PerfectField K] {W : Type} [Inhabited W]
 
 open Risch.AlgC.M2 (combUK monoUK LinLK)
 

@@ -42,6 +42,8 @@ abbrev LPlaceK (s : WSuppK K W) : Type := (k : Fin s.fins.length) × Fin (s.fins
 /-- `E`'s multiplicity at a listed place. -/
 def multAtK (s : WSuppK K W) (E : Mults) (x : LPlaceK s) : ℤ := (E.fin.getD x.1 []).getD x.2 0
 
+omit [CharZero K] in
+variable [PerfectField K] in
 /-- **`deg E = Σ E(w)·deg μ_w`** over the listed places. -/
 lemma degE_eq_sumK (s : WSuppK K W) (E : Mults) (hE : Risch.GC.K.checkMults s E = true) :
     degEK s E = ∑ x : LPlaceK s, multAtK s E x * ((s.fins[x.1].places[x.2]).μ.natDegree : ℤ) := by

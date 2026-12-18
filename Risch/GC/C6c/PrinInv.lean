@@ -18,7 +18,7 @@ open Risch.AlgC.M2 (combUK monoUK extVK)
 
 local notation "tp" => CPolynomial.toPoly
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+variable {K : Type} [Field K] [DecidableEq K] [PerfectField K]
   {C : Curve K} [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)]
   {B : OrderBasis K} {mc : MaxCert K}
 

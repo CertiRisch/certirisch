@@ -27,6 +27,7 @@ lemma lget_monoUK (n i j i0 : ℕ) (hi0 : i0 < n) :
 
 variable [CharZero K]
 
+omit [CharZero K] in
 lemma coeff_combUK (n : ℕ) (us : List (ℕ × ℕ)) (v : ℕ → K) (i j : ℕ) (hi : i < n) :
     (tp (lget (combUK n us v) i)).coeff j =
       ∑ c ∈ Finset.range us.length, if us.getD c (0, 0) = (i, j) then v c else 0 := by
