@@ -126,6 +126,8 @@ of every parametric coefficient met (D5: their zeros are the excluded values). -
 structure Marks where
   texts : Array (String × Bool) := #[]
   dens : List SP := []
+  /-- each marker's value, as the numerator and denominator shown (a division marker: its divisor's) -/
+  nds : Array (SP × SP) := #[]
 
 abbrev MarkM := StateM Marks
 
@@ -148,7 +150,9 @@ def coefM {k : ℕ} (ns : ParamNames) (c : FQ k) : MarkM (Option (Bool × Expr))
       | none => st.texts.size
     let d := (fqND c).2
     let dens := if spText ns d ∈ st.dens.map (spText ns) then st.dens else st.dens ++ [d]
-    set ({ texts := if j == st.texts.size then st.texts.push (t, comp) else st.texts, dens := dens } : Marks)
+    let nd := if unitNum then fqND (1 / c) else fqND c
+    set ({ texts := if j == st.texts.size then st.texts.push (t, comp) else st.texts, dens := dens,
+           nds := if j == st.nds.size then st.nds.push nd else st.nds } : Marks)
     let _ := d0
     return some (neg, if unitNum then .inv (.rat (marker j)) else .rat (marker j))
 
@@ -188,6 +192,52 @@ def unmark (tbl : Array (String × Bool)) (s : String) : String := Id.run do
     out := out.replace s!"({markerText j})" (if comp then s!"({t})" else t)
     out := out.replace (markerText j) t
   return out
+
+/-- A marker for the value `n/d` (both as shown), added if new. -/
+def markND (ns : ParamNames) (n d : SP) : MarkM Expr := do
+  let neg := spNeg n != spNeg d
+  let n' := if spNeg n then SP.neg n else n
+  let d' := if spNeg d then SP.neg d else d
+  let paren (p : SP) : String := if spAtomic p then spText ns p else s!"({spText ns p})"
+  let (t, comp) : String × Bool := match d' with
+    | .c 1 => (spText ns n', !spAtomic n')
+    | _ => (s!"{paren n'}/{paren d'}", true)
+  let st ← get
+  let j := match st.texts.findIdx? (·.1 == t) with
+    | some j => j
+    | none => st.texts.size
+  if j == st.texts.size then set ({ st with texts := st.texts.push (t, comp), nds := st.nds.push (n', d') } : Marks)
+  return if neg then .neg (.rat (marker j)) else .rat (marker j)
+
+/-- The marker index of a rational, if it is one. -/
+def markerIdx? (q : ℚ) : Option ℕ :=
+  if q.den == 999983 && q.num ≥ 1000000 && q.num < 2000000 then some (q.num.toNat - 1000000) else none
+
+/-- **Display: `x·x^m = x^(m+1)`** (`x^n`'s answer `x^(n+1)/(n+1)`): a product of `x` (possibly after a coefficient)
+and `exp(m·log x)` with `m` a marker becomes one power, `m + 1` computed exactly from the marker's value. -/
+partial def mergeXPow (ns : ParamNames) : Expr → MarkM Expr
+  | .mul a b => do
+    let a ← mergeXPow ns a
+    let b ← mergeXPow ns b
+    let st ← get
+    let bump (q : ℚ) : MarkM (Option Expr) := do
+      match markerIdx? q with
+      | some j =>
+        match st.nds[j]? with
+        | some (n, d) => return some (.exp (.mul (← markND ns (SP.add n d) d) (.log .x)))
+        | none => return none
+      | none => return none
+    match a, b with
+    | .x, .exp (.mul (.rat q) (.log .x)) =>
+      return (← bump q).getD (.mul a b)
+    | .mul c .x, .exp (.mul (.rat q) (.log .x)) =>
+      match ← bump q with
+      | some p => return .mul c p
+      | none => return .mul a b
+    | _, _ => return .mul a b
+  | .add a b => return .add (← mergeXPow ns a) (← mergeXPow ns b)
+  | .neg a => return .neg (← mergeXPow ns a)
+  | e => return e
 
 /-! ## Values: evaluation, substitution (D5, D7) -/
 
@@ -314,6 +364,31 @@ def spPoly1 (p : SP) : Poly ℚ :=
   (spMonos p).foldl (fun acc (c, m) =>
     let e := (m.map (·.2)).foldl (· + ·) 0
     acc + CompPoly.CPolynomial.C (c : ℚ) * CompPoly.CPolynomial.X ^ e) 0
+
+/-- **D5: the integrand's own undefined values** (the lead's control: reported, not re-run). The constant factors
+of every inverse's, negative power's and log's argument, at their rational roots in one parameter: `1/(a·x)` and
+`log(a·x)` at `a = 0`. -/
+partial def undefVals {k : ℕ} (e : ExprK (FQ k)) : List (ℕ × ℚ) :=
+  let rec factors : ExprK (FQ k) → List (FQ k)
+    | .mul a b => factors a ++ factors b
+    | .neg a => factors a
+    | .cst c => [c]
+    | _ => []
+  let fromArg (a : ExprK (FQ k)) : List (ℕ × ℚ) :=
+    (factors a).flatMap fun c =>
+      let n := (fqND c).1
+      match ((spMonos n).flatMap fun (_, m) => m.map (·.1)).eraseDups with
+      | [i] => (Risch.Poly.fastRationalRoots (spPoly1 n)).map (i, ·)
+      | _ => []
+  let here : List (ℕ × ℚ) := match e with
+    | .inv a | .log a => fromArg a
+    | .zpow a k => if k < 0 then fromArg a else []
+    | _ => []
+  let sub : List (ℕ × ℚ) := match e with
+    | .add a b | .mul a b => undefVals a ++ undefVals b
+    | .neg a | .inv a | .exp a | .log a | .zpow a _ => undefVals a
+    | _ => []
+  (here ++ sub).eraseDups
 
 /-! ## D1: lowering into `ExprK (FQ k)` -/
 

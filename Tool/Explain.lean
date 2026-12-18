@@ -119,6 +119,9 @@ def paramSignNote (what : String) (logsWhen arctanWhen : String) : String :=
 def paramRootSum : String :=
   "A sum over the roots α of the polynomial shown: its explicit form depends on the constants' values."
 
+/-- D5: a value where the integrand itself is undefined (not re-run). -/
+def paramUndefined (n q : String) : String := s!"At {n} = {q} the integrand is undefined."
+
 /-- A parametric answer this version cannot print yet (D4 root sums and the rarer shapes). -/
 def paramNotPrinted : String :=
   "This integral has an elementary antiderivative for these constants treated as symbols (proved in Lean), but this " ++

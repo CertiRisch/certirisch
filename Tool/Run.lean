@@ -809,7 +809,8 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
               let SE ← Param.polyEM (fun c => do return exprCoef (← Param.toExprM ns n g c)) alphaAtom rs.S
               let sCo ← (List.range (rs.S.natDegree + 1)).mapM fun i => Param.toExprM ns n g (rs.S.coeff i)
               sums := sums ++ [(RE, SE, sCo)]
-            return (sumE terms, args, atanArgs, sums) : Param.MarkM (Expr × List Expr × List Expr × List (Expr × Expr × List Expr))).run {}
+            let G ← Param.mergeXPow ns (sumE terms)
+            return (G, args, atanArgs, sums) : Param.MarkM (Expr × List Expr × List Expr × List (Expr × Expr × List Expr))).run {}
         let withAtans (txt : String) (argText : Expr → String) : String := Id.run do
           let mut out := txt
           for (w, j) in atanArgs.zipIdx do
@@ -832,7 +833,12 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
         let shown := joinSums explicitShown (fun e w => printFamiliar e w)
         let exact := joinSums (Param.unmark st.texts (withAtans (printExpr G) printExpr)) (fun e _ => printExpr e)
         let ascii := Param.unmark st.texts (withAtans (pr (fun _ => false) G 0 false v) (pr (fun _ => false) · 0 false v))
-        let (exclTexts, exclVals) := paramExcluded ps st.dens
+        let (exclTexts0, exclVals0) := paramExcluded ps st.dens
+        -- the integrand's own undefined values: reported, not re-run (the lead's control)
+        let undef : List (String × ℚ) := (Param.undefVals e).map fun (i, q) => (ns[i]?.getD s!"c{i}", q)
+        let exclVals := exclVals0.filter (!undef.contains ·)
+        let exclTexts := exclTexts0 ++ ((undef.map fun (a, q) => s!"{a} = {ratStrPlain q}").filter (!exclTexts0.contains ·))
+        let undefNote : List String := undef.map fun (a, q) => Explain.paramUndefined a (ratStrPlain q)
         -- D7: the printed formula against the integrand, at both sample sets. With sums over the roots: the explicit
         -- part's central difference plus `Σ α·Log(S(α, x+h)/S(α, x−h))/(2h)` over `R`'s numerical roots at the sample
         -- (the derivative needs no branch choice), against the integrand
@@ -910,7 +916,7 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
           asciiForm := some ascii
           holds := "Holds on each interval where the integrand and the formula are defined (C may differ on each)."
           notes := (if absArgs.isEmpty then [] else [Explain.absGeneric]) ++ signNote ++ [Explain.paramInt ps exclTexts] ++
-            specials
+            undefNote ++ specials
           main := some rParamInt }
       | .notElementary =>
         -- §8.1: the small values tried, listed where the answer is elementary
