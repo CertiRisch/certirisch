@@ -344,6 +344,12 @@ class Runner:
         # The timing window (lead, 2026-12-17): from here to the container's end, every step has a
         # time limit; ci_local.sh freezes the capped-build slice when this file appears
         if not self.failed:
+            # T1's build manifest (2026-12-18): every file under .lake/build after the build stage, so a
+            # seed keeps exactly the build step's output, never files later steps built (routecheck's and
+            # m3timeguard's targets: stale in a later warm gate, they were rebuilt in place during S2 and
+            # failed the build-directory check, record ba8e164a)
+            files = sorted(os.path.relpath(p, ".lake/build") for p in snapshot(".lake/build"))
+            (self.out / "build_manifest.txt").write_text("".join(f + "\n" for f in files))
             (self.out / "timing_window").touch()
         # S2: concurrent lanes; L5 after L1; the build directory is watched while L5 runs
         routecheck_runs = any(isinstance(x[2], str) for x in s2["L5"])
