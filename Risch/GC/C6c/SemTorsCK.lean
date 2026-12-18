@@ -79,7 +79,7 @@ theorem torsion_of_elementary_CK_of [Fact (Irreducible inp.C.toPolyK)] (hC : CHy
     have h2 := hordu q
     rw [res_unseen_C R q hq0, map_zero, mul_zero] at h2
     rw [hφpow, Int.cast_eq_zero.1 h2, mul_zero]
-  obtain ⟨a, ha⟩ := principal_descent_gen (embRK (NF P) R τ) τ R.x (embRK_C (NF P) R τ) (embRK_xF (NF P) R τ)
+  obtain ⟨a, ha⟩ := principal_descent_gen (embRK (NF P) R τ) τ R.x (embRK_C (NF P) R τ) (embRK_xF_K (NF P) R τ)
     (readsK_fin (NF P) inferInstance R hC hA τ) (readsK_inf (NF P) inferInstance R hC hA τ)
     (coordK (NF P) R hC hA τ) (kconstK (NF P) hA) (m' • D) (u ^ m) (pow_ne_zero _ hu) hord' hunseen'
   exact ⟨m', hm', a, ha⟩

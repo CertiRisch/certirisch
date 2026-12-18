@@ -236,7 +236,7 @@ variable {inp : AlgInput} {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck
   [Algebra Ck L] [CharZero L] [Fact (Irreducible inp.C.toPolyK)]
 variable (K : Type) [Field K] [DecidableEq K] [CharZero K] [Fact (Irreducible (inp.C.baseChange K).toPolyK)]
 
-lemma embRK_xF (R : AlgReal inp Ck L) (τ : K →+* Ck) : embRK K R τ (xF (inp.C.baseChange K)) = R.x := by
+lemma embRK_xF_K (R : AlgReal inp Ck L) (τ : K →+* Ck) : embRK K R τ (xF (inp.C.baseChange K)) = R.x := by
   rw [Risch.GC.K.xF_eq_algebraMap, M2.embRK_poly, eval₂_X]
 
 /-- An integral element has order `≥ 0` at a `DPlace` over a finite place. -/
@@ -274,14 +274,14 @@ theorem readsK_fin (hK : Algebra.IsAlgebraic ℚ K) (R : AlgReal inp Ck L) (hC :
       rcases P with v'' | w
       · exact ⟨v'', hDG⟩
       · exfalso
-        have h1 := neg_order_inf (embRK K R τ) R.x (embRK_xF K R τ) q w hDG
+        have h1 := neg_order_inf (embRK K R τ) R.x (embRK_xF_K K R τ) q w hDG
         have h2 := (hread (algebraMap K[X] (Risch.GC.K.OC (inp.C.baseChange K)) X)).1
         have hx0 : R.x ≠ 0 := fun h => by
           have := R.x_deriv; rw [h, map_zero] at this; exact zero_ne_one this
         have e : embRK K R τ ((RingEquiv.refl (FF (inp.C.baseChange K))).symm
             ((algebraMap K[X] (Risch.GC.K.OC (inp.C.baseChange K)) X : Risch.GC.K.OC (inp.C.baseChange K)) :
               FF (inp.C.baseChange K))) = R.x := by
-          rw [← embRK_xF K R τ, Risch.GC.K.xF_eq_algebraMap]; rfl
+          rw [← embRK_xF_K K R τ, Risch.GC.K.xF_eq_algebraMap]; rfl
         rw [e] at h2
         have hφ : q.φ R.x ≠ 0 := (_root_.map_ne_zero _).2 hx0
         rw [← HahnSeries.order_eq_orderTop_of_ne_zero hφ] at h2
@@ -326,12 +326,12 @@ theorem readsK_inf (hK : Algebra.IsAlgebraic ℚ K) (R : AlgReal inp Ck L) (hC :
       · exfalso
         have hx0 : R.x ≠ 0 := fun h => by
           have := R.x_deriv; rw [h, map_zero] at this; exact zero_ne_one this
-        have hxF0 : xF (inp.C.baseChange K) ≠ 0 := fun h => hx0 (by rw [← embRK_xF K R τ, h, map_zero])
+        have hxF0 : xF (inp.C.baseChange K) ≠ 0 := fun h => hx0 (by rw [← embRK_xF_K K R τ, h, map_zero])
         have e1 : ((algebraMap K[X] (Risch.GC.K.OC (inp.C.baseChange K)) X : Risch.GC.K.OC (inp.C.baseChange K)) :
             FF (inp.C.baseChange K)) = xF (inp.C.baseChange K) := (Risch.GC.K.xF_eq_algebraMap).symm
         have h1 := order_nonneg_fin K (embRK K R τ) q v'' hDG
           (algebraMap K[X] (Risch.GC.K.OC (inp.C.baseChange K)) X) (by rw [e1]; exact hxF0)
-        rw [e1, embRK_xF] at h1
+        rw [e1, embRK_xF_K] at h1
         obtain ⟨h2, h3⟩ := hread (algebraMap K[X] (Risch.GC.K.OC (inp.C.baseChange K).atInf) X)
         rw [Ideal.Quotient.eq_zero_iff_mem.2 w'.2, map_zero] at h3
         have e2 : (Risch.GC.K.phiInf (inp.C.baseChange K)).symm
@@ -339,7 +339,7 @@ theorem readsK_inf (hK : Algebra.IsAlgebraic ℚ K) (R : AlgReal inp Ck L) (hC :
               Risch.GC.K.OC (inp.C.baseChange K).atInf) : FF (inp.C.baseChange K).atInf) =
             (xF (inp.C.baseChange K))⁻¹ := by
           rw [RingEquiv.symm_apply_eq, map_inv₀, Risch.GC.K.phiInf_xF, inv_inv, Risch.GC.K.xF_eq_algebraMap]; rfl
-        rw [e2, map_inv₀, embRK_xF, map_inv₀] at h2 h3
+        rw [e2, map_inv₀, embRK_xF_K, map_inv₀] at h2 h3
         have hφ : q.φ R.x ≠ 0 := (_root_.map_ne_zero _).2 hx0
         have hφi : (q.φ R.x)⁻¹ ≠ 0 := inv_ne_zero hφ
         have h4 := M1.order_pos_of hφi h2 h3
