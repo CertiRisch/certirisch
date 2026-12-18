@@ -211,9 +211,20 @@ def main():
             continue
         disp = j["antiderivative"]["text"]
         holds = next((l.strip() for l in c.unwrap(t).splitlines() if l.strip().startswith("Holds ")), "")
-        num = c.check_numeric(subst(e["input"], prm), subst(disp, prm),
-                              holds.replace("≠", "!=").replace("−", "-").replace("…", "..."), rng)
-        rows.append((e["id"], e["input"], e["textbook"] or "—", tb_check, v, disp_u, num, shape(disp_u, e["textbook"] or "", t)))
+        hl = holds.replace("≠", "!=").replace("−", "-").replace("…", "...")
+        # a sum over the roots is checked by the tool itself (U5 D7, at both samples); not evaluable here
+        num = "sum over roots (checked by the tool)" if "Σ" in disp else c.check_numeric(
+            subst(e["input"], prm), subst(disp, prm), hl, rng)
+        flags = shape(disp_u, e["textbook"] or "", t)
+        # U5 (the lead): sign-dependent entries have a second, negative sample; the textbook's form is checked there
+        # too (an arctangent form fails at a negative value: what the tool's sign note says), and the tool's form
+        prm2 = e.get("params2")
+        if prm2:
+            tb2 = textbook_ok(subst(e["input"], prm2), subst(e["textbook"], prm2), rng) if e.get("textbook") else "none"
+            num2 = "sum over roots (checked by the tool)" if "Σ" in disp else c.check_numeric(
+                subst(e["input"], prm2), subst(disp, prm2), hl, rng)
+            flags = flags + [f"negative sample {prm2}: textbook {tb2.split(' ')[0]}, tool {num2.split(':')[0]}"]
+        rows.append((e["id"], e["input"], e["textbook"] or "—", tb_check, v, disp_u, num, flags))
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     from collections import Counter

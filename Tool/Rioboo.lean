@@ -320,7 +320,8 @@ def wholeLine (e : Expr) {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralC
   if !whole then none else
   (checked e c).map fun cert =>
     { rootText := rootText cert v, theorem_ := "Risch.Analytic.A6r.integrateExpr_lineQ",
-      how := s!"whole-line Rioboo certificate over Q(sqrt {cert.d}) accepted by checkRiobooQL" }
+      -- the field: ℚ when d = 1 (the lead, 2026-12-18: not "Q(sqrt 1)")
+      how := s!"whole-line Rioboo certificate over {if cert.d == 1 then "ℚ" else s!"Q(sqrt {cert.d})"} accepted by checkRiobooQL" }
 
 /-- **Certify** a root-sum answer's real form: the first certifier that succeeds. -/
 def certify (e : Expr) {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralCert T f) (v : String) (whole : Bool) :

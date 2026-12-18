@@ -1,0 +1,258 @@
+[
+ {
+  "id": "U5-01",
+  "name": "x^n",
+  "params": 1,
+  "answer": "viaP integral (n = 2, logs 0, roots 0, v \u22600)",
+  "ms": 22,
+  "wall_s": 0.12
+ },
+ {
+  "id": "U5-02",
+  "name": "x^n*e^x",
+  "params": 1,
+  "answer": "viaP notElementary (n = 3)",
+  "ms": 400,
+  "wall_s": 0.53
+ },
+ {
+  "id": "U5-03",
+  "name": "x^n*log(x)",
+  "params": 1,
+  "answer": "viaP integral (n = 2, logs 0, roots 0, v \u22600)",
+  "ms": 43,
+  "wall_s": 0.12
+ },
+ {
+  "id": "U5-04",
+  "name": "x^n*(1+x)",
+  "params": 1,
+  "answer": "viaP integral (n = 2, logs 0, roots 0, v \u22600)",
+  "ms": 27,
+  "wall_s": 0.13
+ },
+ {
+  "id": "U5-05",
+  "name": "e^(a*x)",
+  "params": 1,
+  "answer": "viaP integral (n = 1, logs 0, roots 0, v \u22600)",
+  "ms": 2,
+  "wall_s": 0.13
+ },
+ {
+  "id": "U5-06",
+  "name": "x*e^(a*x)",
+  "params": 1,
+  "answer": "viaP integral (n = 1, logs 0, roots 0, v \u22600)",
+  "ms": 2,
+  "wall_s": 0.12
+ },
+ {
+  "id": "U5-07",
+  "name": "x^2*e^(a*x)",
+  "params": 1,
+  "answer": "viaP integral (n = 1, logs 0, roots 0, v \u22600)",
+  "ms": 2,
+  "wall_s": 0.12
+ },
+ {
+  "id": "U5-08",
+  "name": "x^n*e^(b*x)",
+  "params": 2,
+  "answer": "viaP notElementary (n = 3)",
+  "ms": 418,
+  "wall_s": 0.53
+ },
+ {
+  "id": "U5-09",
+  "name": "e^(a*x)*e^(b*x)",
+  "params": 2,
+  "answer": "viaP integral (n = 2, logs 0, roots 0, v \u22600)",
+  "ms": 19,
+  "wall_s": 0.13
+ },
+ {
+  "id": "U5-10",
+  "name": "e^(a*x)/(1+e^(a*x))",
+  "params": 1,
+  "answer": "viaP integral (n = 1, logs 0, roots 1, v 0)",
+  "ms": 7,
+  "wall_s": 0.13
+ },
+ {
+  "id": "U5-11",
+  "name": "e^x/(e^x+a)",
+  "params": 1,
+  "answer": "viaP integral (n = 1, logs 0, roots 1, v 0)",
+  "ms": 6,
+  "wall_s": 0.13
+ },
+ {
+  "id": "U5-12",
+  "name": "e^(a*x^2)",
+  "params": 1,
+  "answer": "viaP notElementary (n = 1)",
+  "ms": 2,
+  "wall_s": 0.13
+ },
+ {
+  "id": "U5-13",
+  "name": "x*e^(a*x^2)",
+  "params": 1,
+  "answer": "viaP integral (n = 1, logs 0, roots 0, v \u22600)",
+  "ms": 2,
+  "wall_s": 0.12
+ },
+ {
+  "id": "U5-14",
+  "name": "e^(a*x)/x",
+  "params": 1,
+  "answer": "viaP notElementary (n = 1)",
+  "ms": 2,
+  "wall_s": 0.13
+ },
+ {
+  "id": "U5-15",
+  "name": "1/(x^2+a^2)",
+  "params": 1,
+  "answer": "viaP integral (n = 0, logs 0, roots 1, v 0)",
+  "ms": 2,
+  "wall_s": 0.13
+ },
+ {
+  "id": "U5-16",
+  "name": "1/(x^2+a)",
+  "params": 1,
+  "answer": "viaP integral (n = 0, logs 0, roots 1, v 0)",
+  "ms": 2,
+  "wall_s": 0.13
+ },
+ {
+  "id": "U5-17",
+  "name": "1/(x^2-a^2)",
+  "params": 1,
+  "answer": "viaP integral (n = 0, logs 0, roots 1, v 0)",
+  "ms": 1,
+  "wall_s": 0.13
+ },
+ {
+  "id": "U5-18",
+  "name": "x/(x^2+a)",
+  "params": 1,
+  "answer": "viaP integral (n = 0, logs 0, roots 1, v 0)",
+  "ms": 2,
+  "wall_s": 0.13
+ },
+ {
+  "id": "U5-19",
+  "name": "1/(x*(x+a))",
+  "params": 1,
+  "answer": "viaP integral (n = 0, logs 0, roots 1, v 0)",
+  "ms": 1,
+  "wall_s": 0.13
+ },
+ {
+  "id": "U5-20",
+  "name": "1/(x+a)^2",
+  "params": 1,
+  "answer": "viaP integral (n = 0, logs 0, roots 0, v \u22600)",
+  "ms": 0,
+  "wall_s": 0.13
+ },
+ {
+  "id": "U5-21",
+  "name": "a/(x^2+1)",
+  "params": 1,
+  "answer": "viaP integral (n = 0, logs 0, roots 1, v 0)",
+  "ms": 2,
+  "wall_s": 0.12
+ },
+ {
+  "id": "U5-22",
+  "name": "1/(a*x+b)",
+  "params": 2,
+  "answer": "viaP integral (n = 0, logs 0, roots 1, v 0)",
+  "ms": 1,
+  "wall_s": 0.13
+ },
+ {
+  "id": "U5-23",
+  "name": "(a*x+b)/(x^2+c)",
+  "params": 3,
+  "answer": "viaP integral (n = 0, logs 0, roots 1, v 0)",
+  "ms": 3,
+  "wall_s": 0.13
+ },
+ {
+  "id": "U5-24",
+  "name": "1/(a*x^2+b*x+c)",
+  "params": 3,
+  "answer": "viaP integral (n = 0, logs 0, roots 1, v 0)",
+  "ms": 3,
+  "wall_s": 0.13
+ },
+ {
+  "id": "U5-25",
+  "name": "(a*x+b)^n",
+  "params": 3,
+  "answer": "viaP integral (n = 2, logs 0, roots 0, v \u22600)",
+  "ms": 23,
+  "wall_s": 0.13
+ },
+ {
+  "id": "U5-26",
+  "name": "log(a*x)",
+  "params": 1,
+  "answer": "viaP integral (n = 1, logs 0, roots 0, v \u22600)",
+  "ms": 3,
+  "wall_s": 0.13
+ },
+ {
+  "id": "U5-27",
+  "name": "x*log(a*x)",
+  "params": 1,
+  "answer": "viaP integral (n = 1, logs 0, roots 0, v \u22600)",
+  "ms": 5,
+  "wall_s": 0.13
+ },
+ {
+  "id": "U5-28",
+  "name": "log(x+a)",
+  "params": 1,
+  "answer": "viaP integral (n = 1, logs 0, roots 1, v \u22600)",
+  "ms": 4,
+  "wall_s": 0.13
+ },
+ {
+  "id": "U5-29",
+  "name": "x^2*log(a*x+b)",
+  "params": 2,
+  "answer": "viaP integral (n = 1, logs 0, roots 1, v \u22600)",
+  "ms": 7,
+  "wall_s": 0.13
+ },
+ {
+  "id": "U5-30",
+  "name": "1/(x*log(a*x))",
+  "params": 1,
+  "answer": "viaP integral (n = 1, logs 0, roots 1, v 0)",
+  "ms": 7,
+  "wall_s": 0.13
+ },
+ {
+  "id": "U5-31",
+  "name": "log(x)/(x+a)",
+  "params": 1,
+  "answer": "viaP notElementary (n = 1)",
+  "ms": 4,
+  "wall_s": 0.13
+ },
+ {
+  "id": "U5-32",
+  "name": "log(a*x)/x",
+  "params": 1,
+  "answer": "viaP integral (n = 1, logs 0, roots 0, v \u22600)",
+  "ms": 3,
+  "wall_s": 0.13
+ }
+]
