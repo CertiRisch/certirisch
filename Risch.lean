@@ -954,6 +954,14 @@ import Risch.GC.C6c.SemTorsCoord
 import Risch.GC.C6c.SemTors
 import Risch.GC.C6c.SemTorsK
 import Risch.GC.C6c.SemTorsCK
+import Risch.GC.C6c.SemRes1
+import Risch.GC.C6c.SemRes2
+import Risch.GC.C6c.SemRes3
+import Risch.GC.C6c.SemRes4
+import Risch.GC.C6c.SemRes5
+import Risch.GC.C6c.SemRes6
+import Risch.GC.C6c.SemRes7
+import Risch.GC.C6c.SemRes8
 import Risch.GC.R2Prod
 import Risch.GC.R2Decide
 import Risch.GC.R2Refuse
