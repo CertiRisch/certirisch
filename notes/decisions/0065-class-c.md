@@ -8397,3 +8397,8 @@ flagged):
   right reason** (`after2.log`).
 - The full `test_adr65_statements.py` (under the lock) passes: 2 positive, 160 negative controls.
 - `preflight.sh` passes.
+
+**Signed off (the lead, 2026-12-18).**
+
+> Signed off: the 54-perturbation fix on adr65-perturb-fix (scripts/test_adr65_statements.py; 53→0 wrong-reason, 54/54
+> right-reason, full script passes). Gate it, bundled with your next gate if convenient.
