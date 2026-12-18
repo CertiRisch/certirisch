@@ -1054,3 +1054,20 @@ table: the stage has no executable definitions besides the pinned `#guard classP
 
 **Next:** AC-2a-P (ADR 0068's extension of AC-2a to class P over `BranchAlong`), drafted for sign-off after this
 lands.
+
+## 22. Statement check: the perturbations judged by the pins (2026-12-18; the lead's sign-off of the wrong-reason fixes)
+
+The wrong-reason scan of the ADR statement scripts (2026-12-17/18, report-only) and T5's first piece
+(`scripts/statement_perturb.py`: a perturbed statement's proof replaced by `sorry` in the copy, so only the pins
+judge it) changed how `scripts/test_adr67_statements.py`'s perturbations are rejected:
+
+- **`germ_holds without the realization hypothesis`**: its replacement deleted the binders' closing `:`, so the copy
+  failed to parse; fixed (the `:` kept) and now rejected by the pins.
+- **`Y3_branch on every curve (hypothesis dropped)`**: recorded, as the lead asked, as **caught by another
+  declaration**. With the proof replaced by `sorry`, `Y3_branch`'s own pins reject the weaker statement (the
+  `type_of%` pin: type mismatch; `#same_binders`: binders differ), and in the same copy a later declaration that
+  still passes `hC` to `Y3_branch` fails too ("function expected"). The scan's classifier counts any error outside
+  the perturbed declaration and its pins as "another declaration", so this row is listed there although its pins do
+  catch it. Before the change, the copy failed first on the proof's use of the removed `hC` (unknown identifier).
+
+The script's 2 positive and 19 negative controls are otherwise unchanged; every perturbation is still rejected.
