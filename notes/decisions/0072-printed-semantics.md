@@ -225,3 +225,38 @@ cases) are proved for concrete computation (the tests; U12).
   F1-N's proofs), a disconnected `I` (F1-U requires `IsPreconnected`; the script's row 1).
 - Non-vacuity (item 10): F1-N, and `probe_rootSum` exhibits a reading and an `AntiderivOn` on `ℝ`.
 - Not done here: the full gate. Per the lead, the gate waits for the main session's review of §7.2–§7.4.
+
+
+### 7.7 The main session's review of §7.2–§7.4 (2026-12-18, at the lead's request)
+
+Read against `main` and `origin/adr70-u6` (U6's printers: `Tool/Routed.lean`, `Tool/RadDisplay.lean`, the U6 wiring in
+`Tool/Run.lean`).
+
+1. **`arcsin` added, domain `|a| < 1`: confirmed.** U6 prints `arcsin` only (RD4/RD4b: `arcsin(x)`, `arcsin(√x)`,
+   `arcsin(3x/√21)`, `arcsin((x³ − 12x² − 6x − 10)/(x + 2)³)`); no printer emits `arccos` or an inverse hyperbolic
+   function (U6 prints `arsinh`/`arcosh` in their log forms, `log|x + √(x² + 1)|`).
+2. **`Σ` only as a top-level summand: confirmed.** U6's routed displays never print `Σ` (they give up when a root sum
+   stays compact); the other printers join `Σ` at the top level, as §7.2 says.
+3. **No output needs `√` or a power at `0`: confirmed, with one remark.** U6's radicals are `exp((1/n)·log a)` with `a`
+   the input's own radicand, or `√d` for a positive integer `d`. The one place a display builds a new radicand is RD4's
+   `arcsin(±√(L²))` with `L²` a polynomial: if `L²` vanished at an interior point of an interval, the formula would
+   simply be undefined there (`DefinedAt` fails), and the claim is made on intervals avoiding it, so the semantics
+   still never needs `√0`. In the outputs seen (`arcsin(√x)` for `√x/√(1 − x)`), such a zero is also a point where the
+   input is undefined.
+4. **Continuous logs per interval, `algRoot` from 0 increasing, `Risch/Printed/Semantics.lean`: agreed.** No printer
+   emits `algRoot` today; the indexing is free to choose.
+5. **The three changes beyond the draft:**
+   - `RootSum`'s `R` and `S` as lists of `DExpr` coefficients: needed and right (tower generators in `S`, U5's
+     parameters in `R` and `S`); `R`'s coefficients without `x`: right.
+   - `WellFormed` requiring `R ≠ 0`: right; no printer prints a sum over the roots of `0`.
+   - F1-N's hypotheses `I` open and convex, `S(α, ·)` continuous on `I`: fine **provided** `S(α, ·)`'s
+     non-vanishing on `I` (the draft's "every `S(α, ·)` nonzero on `I`") is still assumed, in F1-N or in what
+     `ReadsOn`'s continuous logarithms require: a continuous logarithm of `x` on `(−1, 1)` does not exist. Please
+     confirm where it is stated (F1-N is proved, so it must be).
+6. **Constructs U6's displays add, beyond §4's table:** `arcsin` (item 1); none other. They also use, all within the
+   existing constructors: odd powers of a square root (`√(x + 1)⁵`, `zpow (rpow a (1/2)) 5`), `log|·|` with `abs`,
+   `k·√σ` constants, and factored denominators (`zpow` of polynomials). **One fit-table addition from U5 (not U6):**
+   powers with a symbolic exponent, printed `x^(n + 1)`, are `exp((n + 1)·log x)` in the printer (`ofExpr` keeps them
+   literally, as rational powers; the printed `a^b` is rule A1's, a U12 lemma), domain `a > 0` from the `log`.
+
+Nothing here blocks F1's gate, except confirming item 5's non-vanishing hypothesis.
