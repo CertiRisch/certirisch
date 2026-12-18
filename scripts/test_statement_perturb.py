@@ -76,6 +76,10 @@ for bad in ("example : ", "no such text"):
     except ValueError:
         check(True, f"ambiguous or missing pattern {bad!r} refused (ValueError)")
 check(sorry_proof_at(SRC, SRC.index("n + 1")) == SRC, "sorry_proof_at in a def body: unchanged")
+LET = "theorem g (h : a) :\n    letI : Differential K := inst\n    P K := by\n  exact Risch.g h\nexample : @g = @Risch.g := rfl\n"
+t = perturb(LET, "(h : a) ", "")
+check("    letI : Differential K := inst\n    P K := sorry\n" in t and "exact Risch.g" not in t,
+      "a letI in the statement: its := is not the proof's (ADR 0017's g0k_bridge)")
 # sorry_for: several pairs; a copy that holds only part of the file (a script's section mode)
 olds, news = ["(hp : p ≠ 2) ", "(h : a = b) "], ["", ""]
 t = SRC
@@ -88,6 +92,11 @@ part = SRC[SRC.index("/-- foo's doc -/"):SRC.index("/-- bar's doc -/")]
 t = sorry_for(part.replace("(hp : p ≠ 2) ", ""), SRC, ["(hp : p ≠ 2) "])
 check("P = P := sorry" in t, "sorry_for on a section of the file: found by its context")
 check(sorry_for("unrelated text", SRC, ["(hp : p ≠ 2) "]) == "unrelated text", "sorry_for, context not found: unchanged")
+DUP = "theorem a1 (x : X)\n    (h : P x) : Q x := by\n  exact r h\ntheorem a2 (x : X)\n    (h : P x) : Q x := by\n  exact r h\n"
+t = DUP.replace("theorem a2 (x : X)\n    (h : P x) :", "theorem a2 (x : X)\n    :")
+t = sorry_for(t, DUP, ["theorem a2 (x : X)\n    (h : P x) :"])
+check(t.endswith("    : Q x := sorry\n") and t.count("exact r h") == 1,
+      "sorry_for, the same context twice in the file (ADR 0038's E-S5): the exact position is used")
 check(sorry_proof_at(SRC, 0) == SRC, "sorry_proof_at before any declaration: unchanged")
 
 # --- real Lean: core only, capped

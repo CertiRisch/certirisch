@@ -21,7 +21,7 @@ Unchanged: a change inside a proof, in a `def`/`abbrev`/`structure`/`instance`/.
 is pinned), or outside any declaration; honest copies (never passed through here).
 
 The proof is the text from the top-level `:=` (found with bracket depth over () [] {} ⟨⟩, skipping
-comments and strings, so `(p := p)` is not it) to the end of the declaration: the next line that starts in
+comments and strings, so `(p := p)` is not it, and skipping the `:=` of a `let`/`letI`/`have`/`haveI` in the statement) to the end of the declaration: the next line that starts in
 column 0 (the next command, comment or attribute), so pins and doc comments after it are kept.
 Self-test: scripts/test_statement_perturb.py.
 """
@@ -36,9 +36,17 @@ OPEN, CLOSE = "([{⟨", ")]}⟩"
 def _top_level_assign(text, start, end):
     """Index of the first `:=` at bracket depth 0 in text[start:end], skipping comments and strings;
     -1 if none."""
-    depth, i = 0, start
+    depth, i, pending = 0, start, 0
     while i < end:
         c = text[i]
+        # a `let`/`letI`/`have`/`haveI` at depth 0 in the statement (e.g. `letI : Differential K := ...`) owns
+        # the next `:=`: it is not the proof's (2026-12-18: ADR 0017's g0k_bridge)
+        if depth == 0 and c.isalpha() and (i == start or not (text[i - 1].isalnum() or text[i - 1] in "_.'")):
+            mw = re.match(r"(letI|haveI|let|have)(?![\w'])", text[i:end])
+            if mw:
+                pending += 1
+                i += len(mw.group(1))
+                continue
         if text.startswith("--", i):
             j = text.find("\n", i)
             i = end if j < 0 else j
@@ -58,6 +66,10 @@ def _top_level_assign(text, start, end):
         elif c in CLOSE:
             depth = max(depth - 1, 0)
         elif depth == 0 and text.startswith(":=", i):
+            if pending:
+                pending -= 1
+                i += 2
+                continue
             return i
         i += 1
     return -1
@@ -104,11 +116,14 @@ def perturb(src, old, new):
 def sorry_for(text, src, olds):
     """For scripts that make their own replacements (several pairs, a declaration's block, or only some
     sections of the file): `text` (the perturbed copy) with `sorry_proof_at` applied at the earliest change.
-    The change is found in `src` (the first occurrence of the earliest of `olds`) and located in `text` by
-    the text just before it: the longest of 300, 150, 80, 40, 20 characters that occurs exactly once in `text`
+    The change is found in `src` (the first occurrence of the earliest of `olds`). If `text` keeps `src`
+    unchanged up to there (whole-file and block copies), that position is used. Otherwise (a copy of some
+    sections) it is located in `text` by the text just before it: the longest of 300, 150, 80, 40, 20 characters that occurs exactly once in `text`
     (a section of the file may start less than 300 characters before the change); `text` unchanged if none
     does (or the change is at the very start)."""
     p0 = min(src.index(o) for o in olds)
+    if text[:p0] == src[:p0]:
+        return sorry_proof_at(text, p0)   # the copy keeps the file up to the change: its exact position
     for k in (300, 150, 80, 40, 20):
         anchor = src[max(0, p0 - k):p0]
         if len(anchor) >= min(k, 20) and anchor and text.count(anchor) == 1:
