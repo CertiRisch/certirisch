@@ -1657,7 +1657,11 @@ example : @_root_.Risch.GC.C4.readFinC = fun  (C : Curve) (B : OrderBasis) (R : 
   resFinAt C B R w q) : Option PQ) := rfl
 
 example : @_root_.Risch.GC.C4.readInfC = fun  (C : Curve) (B : OrderBasis) (R : BElt) (w : PlaceW) =>
-  ((let (_, As) := infCoords C B (R.c.map fun c => [c]) R.d [0]
+  ((let ic := infCoords C B (R.c.map fun c => [c]) R.d [0]
+  let wl := Risch.GC.C6c.liftWN C.atInf (Risch.GC.K.PlaceW.toK w)
+    (((w.e : ℤ) + w.e * ic.1 + 1 - w.ys.length).toNat)
+  let w : PlaceW := { w with ys := wl.ys, M := wl.M, z0 := wl.z0 }
+  let As := ic.2
   let N := w.ys.length
   let T := max (w.M + 1) (N + 1)
   let num := (w.elemSeries C.atInf (powB C.n) T (As.getD 0 [])).1
@@ -2092,5 +2096,209 @@ example {K : Type} [Field K] [DecidableEq K] {W : Type} (D : Curve K) (w : Risch
     liftWN D w (k + 1) = liftWN D (liftW1 D w) k := rfl
 
 end C6c12Body
+
+/-! C6c-6's statements (S1–S3, S5–S13; S4 was dropped, §28.19), the signed draft's text (frozen-v3 `d7b1a519…`, §28.17–§28.21),
+with the draft's section variables. -/
+section C6c6
+open Polynomial CompPoly Risch Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M2 Risch.NumField Risch.GC.C6c
+open scoped Differential Risch
+local notation "tp" => CPolynomial.toPoly
+
+local instance instFactMonicC6c6 (C : Curve) : Fact C.toPolyK.Monic := ⟨Risch.GCInt.monic_toPolyK C⟩
+
+section Semantic
+variable {inp : AlgInput} {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+  [Algebra Ck L] [CharZero L]
+
+-- C6c-6-S1 (the signed draft's text, frozen-v3 `d7b1a519…`)
+theorem resDivC_res [Fact (Irreducible inp.C.toPolyK)] (hC : CHyp inp.C) {B : OrderBasis} {mc : MaxCert}
+    {Bi : OrderBasis} {mci : MaxCert} {δ : List ℤ} (hA : AC.checkAccept inp.C B mc Bi mci δ = true)
+    (hd : inp.den ≠ 0) (hrat : C4.resRatC inp.C B mc (remC inp B mc) = true) {m : ℕ}
+    {s : Risch.GC.K.WSuppK ℚ (IrrCert × Option ZCert)} {Δ : Mults}
+    (hs : C4.resDivC inp.C B mc (remC inp B mc) = some (m, s, Δ))
+    (R : AlgReal inp Ck L) (p : DPlace Ck L) (Q : Risch.GC.K.Place inp.C) (e : ℕ) (hpQ : DOverC R p Q e) :
+    (m : Ck) * p.res R.gVal = (e : Ck) * (Risch.GC.K.wdivFun inp.C s Δ Q : Ck) := by
+  exact _root_.Risch.GC.C6c.resDivC_res hC hA hd hrat hs R p Q e hpQ
+
+example : type_of% @resDivC_res = type_of% @_root_.Risch.GC.C6c.resDivC_res := rfl
+#same_binders resDivC_res _root_.Risch.GC.C6c.resDivC_res
+
+-- C6c-6-S2 (the signed draft's text, frozen-v3 `d7b1a519…`)
+theorem resDivCK_res [Fact (Irreducible inp.C.toPolyK)] (hC : CHyp inp.C) {B : OrderBasis} {mc : MaxCert}
+    {Bi : OrderBasis} {mci : MaxCert} {δ : List ℤ} (hA : AC.checkAccept inp.C B mc Bi mci δ = true)
+    (hd : inp.den ≠ 0) (i : ℕ) (hi : i < (C6a.resFactorsC inp.C B mc (remC inp B mc)).length)
+    (h2 : 2 ≤ ((C6a.resFactorsC inp.C B mc (remC inp B mc)).getD i 0).natDegree)
+    [Fact (Irreducible (C6a.resFieldC inp.C B mc (remC inp B mc) i).poly)]
+    [Fact (Irreducible (inp.C.baseChange (NF (C6a.resFieldC inp.C B mc (remC inp B mc) i))).toPolyK)] {m : ℕ}
+    {s : Risch.GC.K.WSuppK (NF (C6a.resFieldC inp.C B mc (remC inp B mc) i)) Unit} {mDs : List Mults}
+    (hs : C6a.resDivCK inp.C B mc (remC inp B mc) i = some (m, s, mDs)) (k : ℕ) (hk : k < mDs.length)
+    (R : AlgReal inp Ck L) (τ : NF (C6a.resFieldC inp.C B mc (remC inp B mc) i) →+* Ck) (p : DPlace Ck L)
+    (Q : Risch.GC.K.Place (inp.C.baseChange (NF (C6a.resFieldC inp.C B mc (remC inp B mc) i)))) (e : ℕ)
+    (hpQ : DOverK (NF (C6a.resFieldC inp.C B mc (remC inp B mc) i)) R τ p Q e) :
+    ∃ a : NF (C6a.resFieldC inp.C B mc (remC inp B mc) i), τ a = avgOver (τ NF.gen) (p.res R.gVal) ∧
+      (m : ℚ) * crdK (C6a.resFieldC inp.C B mc (remC inp B mc) i) a k =
+        (e : ℚ) * (Risch.GC.K.wdivFun (inp.C.baseChange (NF (C6a.resFieldC inp.C B mc (remC inp B mc) i))) s
+          (mDs.getD k default) Q : ℚ) := by
+  exact _root_.Risch.GC.C6c.resDivCK_res hC hA hd i hi h2 hs k hk R τ p Q e hpQ
+
+example : type_of% @resDivCK_res = type_of% @_root_.Risch.GC.C6c.resDivCK_res := rfl
+#same_binders resDivCK_res _root_.Risch.GC.C6c.resDivCK_res
+
+-- C6c-6-S3 (the signed draft's text, frozen-v3 `d7b1a519…`)
+theorem residueFree_of_resZeroC [Fact (Irreducible inp.C.toPolyK)] (hC : CHyp inp.C) {B : OrderBasis}
+    {mc : MaxCert} {Bi : OrderBasis} {mci : MaxCert} {δ : List ℤ} (hA : AC.checkAccept inp.C B mc Bi mci δ = true)
+    (hd : inp.den ≠ 0) (hz : C4.resZeroC inp.C B mc (remC inp B mc) = true)
+    (R : AlgReal inp Ck L) (p : DPlace Ck L) : p.res R.gVal = 0 := by
+  exact _root_.Risch.GC.C6c.residueFree_of_resZeroC hC hA hd hz R p
+
+example : type_of% @residueFree_of_resZeroC = type_of% @_root_.Risch.GC.C6c.residueFree_of_resZeroC := rfl
+#same_binders residueFree_of_resZeroC _root_.Risch.GC.C6c.residueFree_of_resZeroC
+
+-- C6c-6-S5 (the signed draft's text, frozen-v3 `d7b1a519…`)
+theorem const_of_order_zeroC [Fact (Irreducible inp.C.toPolyK)] (hC : CHyp inp.C) {B : OrderBasis}
+    {mc : MaxCert} {Bi : OrderBasis} {mci : MaxCert} {δ : List ℤ} (hA : AC.checkAccept inp.C B mc Bi mci δ = true)
+    (R : AlgReal inp Ck L) (w : L) (hw : w ≠ 0) (hord : ∀ p : DPlace Ck L, (p.φ w).order = 0) : w′ = 0 := by
+  exact _root_.Risch.GC.C6c.const_of_order_zeroC hC hA R w hw hord
+
+example : type_of% @const_of_order_zeroC = type_of% @_root_.Risch.GC.C6c.const_of_order_zeroC := rfl
+#same_binders const_of_order_zeroC _root_.Risch.GC.C6c.const_of_order_zeroC
+
+-- C6c-6-S6 (the signed draft's text, frozen-v3 `d7b1a519…`)
+theorem elementary_iff_of_residueFree_C [Fact (Irreducible inp.C.toPolyK)] (hC : CHyp inp.C) {B : OrderBasis}
+    {mc : MaxCert} {Bi : OrderBasis} {mci : MaxCert} {δ : List ℤ} (hA : AC.checkAccept inp.C B mc Bi mci δ = true)
+    (R : AlgReal inp Ck L) (h0 : ∀ p : DPlace Ck L, p.res R.gVal = 0) :
+    HasElementaryIntegralAnyConstants L R.gVal ↔ ∃ v : L, v′ = R.gVal := by
+  exact _root_.Risch.GC.C6c.elementary_iff_of_residueFree_C hC hA R h0
+
+example : type_of% @elementary_iff_of_residueFree_C = type_of% @_root_.Risch.GC.C6c.elementary_iff_of_residueFree_C := rfl
+#same_binders elementary_iff_of_residueFree_C _root_.Risch.GC.C6c.elementary_iff_of_residueFree_C
+
+-- C6c-6-S7 (the signed draft's text, frozen-v3 `d7b1a519…`)
+theorem antideriv_descentC [Fact (Irreducible inp.C.toPolyK)] (hC : CHyp inp.C) (R : AlgReal inp Ck L)
+    (z : FF inp.C) (h : ∃ v : L, v′ = M1.embR R z) : ∃ w : FF inp.C, w′ = z := by
+  exact _root_.Risch.GC.C6c.antideriv_descentC hC R z h
+
+example : type_of% @antideriv_descentC = type_of% @_root_.Risch.GC.C6c.antideriv_descentC := rfl
+#same_binders antideriv_descentC _root_.Risch.GC.C6c.antideriv_descentC
+
+end Semantic
+
+section Degree
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
+
+-- C6c-6-S8 (the signed draft's text, frozen-v3 `d7b1a519…`)
+theorem deg_wdiv_eq_degWK (S : IrrCertSystem K W) (C : Curve K) [Fact (Irreducible C.toPolyK)]
+    [Algebra.IsSeparable (RatFunc K) (FF C)] {B : OrderBasis K} {mc : MaxCert K} {Bs : OrderBasis K}
+    {mcs : MaxCert K} (s : Risch.GC.K.WSuppK K W) (hs : Risch.GC.K.SuppFacts S C B mc Bs mcs s) (m : Mults)
+    (hm : Risch.GC.K.checkMults s m = true) (D : Risch.GC.K.Divisor C) (hD : ⇑D = Risch.GC.K.wdivFun C s m) :
+    C5c.Divisor.deg C D = degWK s m := by
+  exact _root_.Risch.GC.C6c.deg_wdiv_eq_degWK S C s hs m hm D hD
+
+example : type_of% @deg_wdiv_eq_degWK = type_of% @_root_.Risch.GC.C6c.deg_wdiv_eq_degWK := rfl
+#same_binders deg_wdiv_eq_degWK _root_.Risch.GC.C6c.deg_wdiv_eq_degWK
+
+end Degree
+
+section Torsion
+variable {inp : AlgInput} {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L]
+  [Algebra Ck L] [CharZero L]
+
+-- C6c-6-S9 (the signed draft's text, frozen-v3 `d7b1a519…`)
+theorem torsion_of_elementary_CQ [Fact (Irreducible inp.C.toPolyK)] (hC : CHyp inp.C) {B : OrderBasis}
+    {mc : MaxCert} {Bi : OrderBasis} {mci : MaxCert} {δ : List ℤ} (hA : AC.checkAccept inp.C B mc Bi mci δ = true)
+    (hd : inp.den ≠ 0) (hrat : C4.resRatC inp.C B mc (remC inp B mc) = true) {m : ℕ}
+    {s : Risch.GC.K.WSuppK ℚ (IrrCert × Option ZCert)} {Δ : Mults}
+    (hs : C4.resDivC inp.C B mc (remC inp B mc) = some (m, s, Δ))
+    (R : AlgReal inp Ck L) (hel : HasElementaryIntegralAnyConstants L R.gVal)
+    (D : Risch.GC.K.Divisor inp.C) (hD : ⇑D = Risch.GC.K.wdivFun inp.C s Δ) :
+    ∃ N : ℕ, 1 ≤ N ∧ ∃ a, Risch.GC.K.PrincipalRel inp.C (N • D) 0 a := by
+  exact _root_.Risch.GC.C6c.torsion_of_elementary_CQ hC hA hd hrat hs R hel D hD
+
+example : type_of% @torsion_of_elementary_CQ = type_of% @_root_.Risch.GC.C6c.torsion_of_elementary_CQ := rfl
+#same_binders torsion_of_elementary_CQ _root_.Risch.GC.C6c.torsion_of_elementary_CQ
+
+-- C6c-6-S10 (the signed draft's text, frozen-v3 `d7b1a519…`)
+theorem torsion_of_elementary_CK [Fact (Irreducible inp.C.toPolyK)] (hC : CHyp inp.C) {B : OrderBasis}
+    {mc : MaxCert} {Bi : OrderBasis} {mci : MaxCert} {δ : List ℤ} (hA : AC.checkAccept inp.C B mc Bi mci δ = true)
+    (hd : inp.den ≠ 0) (i : ℕ) (hi : i < (C6a.resFactorsC inp.C B mc (remC inp B mc)).length)
+    (h2 : 2 ≤ ((C6a.resFactorsC inp.C B mc (remC inp B mc)).getD i 0).natDegree)
+    [Fact (Irreducible (C6a.resFieldC inp.C B mc (remC inp B mc) i).poly)]
+    [Fact (Irreducible (inp.C.baseChange (NF (C6a.resFieldC inp.C B mc (remC inp B mc) i))).toPolyK)] {m : ℕ}
+    {s : Risch.GC.K.WSuppK (NF (C6a.resFieldC inp.C B mc (remC inp B mc) i)) Unit} {mDs : List Mults}
+    (hs : C6a.resDivCK inp.C B mc (remC inp B mc) i = some (m, s, mDs)) (k : ℕ) (hk : k < mDs.length)
+    (R : AlgReal inp Ck L) (hel : HasElementaryIntegralAnyConstants L R.gVal)
+    (D : Risch.GC.K.Divisor (inp.C.baseChange (NF (C6a.resFieldC inp.C B mc (remC inp B mc) i))))
+    (hD : ⇑D = Risch.GC.K.wdivFun (inp.C.baseChange (NF (C6a.resFieldC inp.C B mc (remC inp B mc) i))) s
+      (mDs.getD k default)) :
+    ∃ N : ℕ, 1 ≤ N ∧ ∃ a, Risch.GC.K.PrincipalRel
+      (inp.C.baseChange (NF (C6a.resFieldC inp.C B mc (remC inp B mc) i))) (N • D) 0 a := by
+  exact _root_.Risch.GC.C6c.torsion_of_elementary_CK hC hA hd i hi h2 hs k hk R hel D hD
+
+example : type_of% @torsion_of_elementary_CK = type_of% @_root_.Risch.GC.C6c.torsion_of_elementary_CK := rfl
+#same_binders torsion_of_elementary_CK _root_.Risch.GC.C6c.torsion_of_elementary_CK
+
+-- C6c-6-S11 (the signed draft's text, frozen-v3 `d7b1a519…`)
+theorem ratTail_residueFree [Fact (Irreducible inp.C.toPolyK)] (hC : CHyp inp.C) {B : OrderBasis}
+    {mc : MaxCert} {Bi : OrderBasis} {mci : MaxCert} {δ : List ℤ} (hA : AC.checkAccept inp.C B mc Bi mci δ = true)
+    (hd : inp.den ≠ 0) (hrat : C4.resRatC inp.C B mc (remC inp B mc) = true) {m : ℕ}
+    {s : Risch.GC.K.WSuppK ℚ (IrrCert × Option ZCert)} {Δ : Mults}
+    (hs : C4.resDivC inp.C B mc (remC inp B mc) = some (m, s, Δ))
+    (hdeg : degWK s (divMults (scaleOf Δ) Δ) = 0) {pc : PCert ℚ}
+    (hpc : prinOfC inp.C B mc Bi δ (liftSuppC inp.C s (precNC inp.C B Bi δ s (divMults (scaleOf Δ) Δ)))
+      (divMults (scaleOf Δ) Δ) = some pc)
+    (R : AlgReal inp Ck L) (p : DPlace Ck L) :
+    p.res (R.gVal - (([(pX, [(pC ((scaleOf Δ : ℚ) / (m : ℚ)), aeltOfB inp.C.n B ⟨pc.u,
+      piPow ((liftSuppC inp.C s (precNC inp.C B Bi δ s (divMults (scaleOf Δ) Δ))).fins.map (·.π)) pc.aexp⟩)])] :
+        List (PQ × List (PQ × AElt))).map (blockVal R)).sum) = 0 := by
+  exact _root_.Risch.GC.C6c.ratTail_residueFree hC hA hd hrat hs hdeg hpc R p
+
+example : type_of% @ratTail_residueFree = type_of% @_root_.Risch.GC.C6c.ratTail_residueFree := rfl
+#same_binders ratTail_residueFree _root_.Risch.GC.C6c.ratTail_residueFree
+
+-- C6c-6-S12 (the signed draft's text, frozen-v3 `d7b1a519…`)
+theorem rbTail_residueFree [Fact (Irreducible inp.C.toPolyK)] (hC : CHyp inp.C) {B : OrderBasis}
+    {mc : MaxCert} {Bi : OrderBasis} {mci : MaxCert} {δ : List ℤ} (hA : AC.checkAccept inp.C B mc Bi mci δ = true)
+    (hd : inp.den ≠ 0) {cs : List (List PQ)}
+    (hnl : ∃ Ri ∈ C6a.resFactorsC inp.C B mc (remC inp B mc), 2 ≤ Ri.natDegree)
+    (hcs : psiOf C4.F (C6a.resFactorsC inp.C B mc (remC inp B mc)) = some cs)
+    (hout : ∀ i < (C6a.resFactorsC inp.C B mc (remC inp B mc)).length,
+      (rbAtC0 inp B mc Bi δ i).isNoOrder = false ∧ (rbAtC0 inp B mc Bi δ i).isNotPrin = false)
+    (R : AlgReal inp Ck L) (p : DPlace Ck L) :
+    p.res (R.gVal - ((logBlocksC0 (C6a.resFactorsC inp.C B mc (remC inp B mc)) cs
+      (((List.range (C6a.resFactorsC inp.C B mc (remC inp B mc)).length).map (rbAtC0 inp B mc Bi δ)).map RBOut.mOf)
+      (((List.range (C6a.resFactorsC inp.C B mc (remC inp B mc)).length).map (rbAtC0 inp B mc Bi δ)).map RBOut.NOf)
+      (((List.range (C6a.resFactorsC inp.C B mc (remC inp B mc)).length).map (rbAtC0 inp B mc Bi δ)).map RBOut.gsOf)
+      (((List.range (C6a.resFactorsC inp.C B mc (remC inp B mc)).length).map (rbAtC0 inp B mc Bi δ)).map
+        RBOut.usOf)).map (blockVal R)).sum) = 0 := by
+  exact _root_.Risch.GC.C6c.rbTail_residueFree hC hA hd hnl hcs hout R p
+
+example : type_of% @rbTail_residueFree = type_of% @_root_.Risch.GC.C6c.rbTail_residueFree := rfl
+#same_binders rbTail_residueFree _root_.Risch.GC.C6c.rbTail_residueFree
+
+end Torsion
+
+-- C6c-6-S13 (the signed draft's text, frozen-v3 `d7b1a519…`)
+theorem integrateMC0_sound (inp : AlgInput) (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L]
+    [Differential L] [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) : (integrateMC0 inp).Holds R := by
+  exact _root_.Risch.GC.C6c.integrateMC0_sound inp Ck L R
+
+example : type_of% @integrateMC0_sound = type_of% @_root_.Risch.GC.C6c.integrateMC0_sound := rfl
+#same_binders integrateMC0_sound _root_.Risch.GC.C6c.integrateMC0_sound
+
+end C6c6
+
+/-! C6c-6's new definition, as a body pin (the body-pinning rule, §18.17): D1 `DOverC`, the only definition the
+pinned statements name that C6c-6 adds. -/
+section C6c6Body
+open Polynomial CompPoly Risch Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M2 Risch.NumField Risch.GC.C6c
+open scoped Differential Risch
+
+example : @_root_.Risch.GC.C6c.DOverC = fun {inp : AlgInput} {Ck L : Type} [Field Ck] [Field L] [Differential L]
+    [Algebra Ck L] [CharZero L] [Fact (Irreducible inp.C.toPolyK)] (R : AlgReal inp Ck L) (p : DPlace Ck L)
+    (P : Risch.GC.K.Place inp.C) (e : ℕ) =>
+  ((1 ≤ e ∧ ∀ (a : FF inp.C) (j : ℤ), a ≠ 0 → Risch.GC.K.Place.val inp.C P a = WithZero.exp (-j) →
+    (p.φ (M1.embR R a)).order = (e : ℤ) * j) : Prop) := rfl
+
+end C6c6Body
 
 end Adr65Check

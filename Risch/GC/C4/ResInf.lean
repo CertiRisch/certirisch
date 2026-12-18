@@ -83,6 +83,38 @@ lemma inf_setting (hn : 2 ≤ C.n) (hl : C.low.length = C.n) :
   have pc := placeCheck_ofK hfw (fibreC2_π F S C.atInf Bi mci pX) hw
   exact ⟨monic_of_checkIrrQZ pc.μIrr, Risch.GC.irreducible_of_checkIrrQZ _ _ _ pc.μIrr, pc.e_pos⟩
 
+/-- **§28.21 (ii) on C2's fibre at infinity:** every reading at a place of the fibre succeeds. -/
+theorem readInfC_isSome_fibre (hn : 2 ≤ C.n) (hl : C.low.length = C.n) {B : OrderBasis} {mc : MaxCert}
+    (hB : checkMax C B mc = true) {R : BElt} (hd : R.d ≠ 0) {Bi : OrderBasis} {mci : MaxCert}
+    (hfin : Risch.GC.R2.finite C.atInf = some (Bi, mci))
+    {w : Risch.GC.K.PlaceWK ℚ (IrrCert × Option Risch.NumField.ZCert)}
+    (hw : w ∈ (fibreC2 F S C.atInf Bi mci pX).places) : ∃ v, readInfC C B R (ofK w) = some v := by
+  have hirrI : Irreducible C.atInf.toPolyK := Risch.GC.R2.irreducible_atInf C hl (Fact.out)
+  haveI : Fact (Irreducible C.atInf.toPolyK) := ⟨hirrI⟩
+  obtain ⟨Bi', mci', hf', hBi⟩ := Risch.GC.R2.round2_total (C := C.atInf) hn (Risch.GC.R2.atInf_low_length C)
+    (Risch.GC.R2.discOf_powBasis_ne_zero_of_irr C.atInf hirrI hn (Risch.GC.R2.atInf_low_length C))
+  rw [hfin] at hf'
+  obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj hf')
+  have hmax : BasisFacts C B mc := checkMaxAt_basis (checkMaxAt_of_checkMax hB)
+  have hmaxI : Risch.GC.K.BasisFacts C.atInf Bi mci :=
+    Risch.GC.K.checkMaxAt_basis (Risch.GC.K.checkMaxAt_of_checkMax hBi)
+  have hspanI := Risch.GC.K.span_eq_integralClosure C.atInf Bi mci hBi
+  have hfw := checkFibre_fibreC2 F S hBi hmaxI hspanI pX (by simp [pX])
+    (by rw [show CPolynomial.toPoly (pX : PQ) = Polynomial.X from CPolynomial.X_toPoly]; exact Polynomial.irreducible_X)
+  exact readInfC_isSome hmax hd (checkPlaceK_of_fibre hfw (fibreC2_π F S C.atInf Bi mci pX) hw)
+
+/-- **§28.21 (ii): the residue polynomial at infinity always exists** on a valid curve with a checked basis
+(`resInfC = some`), so `resZeroC`/`resRatC` never fail on a missing reading at infinity. -/
+theorem resInfC_isSome (hn : 2 ≤ C.n) (hl : C.low.length = C.n) {B : OrderBasis} {mc : MaxCert}
+    (hB : checkMax C B mc = true) {R : BElt} (hd : R.d ≠ 0) : ∃ p, resInfC C B R = some p := by
+  obtain ⟨Bi, mci, hfin, -⟩ := inf_setting hn hl
+  rw [resInfC_eq B R hfin]
+  obtain ⟨zs, hzs⟩ := mapM_some_of (infEntry C B R) ((fibreC2 F S C.atInf Bi mci pX).places.map ofK) (fun a ha => by
+    obtain ⟨w, hw, rfl⟩ := List.mem_map.1 ha
+    obtain ⟨v, hv⟩ := readInfC_isSome_fibre hn hl hB hd hfin hw
+    simp [infEntry, hv])
+  exact ⟨_, by rw [hzs]; rfl⟩
+
 /-- The entries' `μ` are monic. -/
 lemma entries_monic {Bi : OrderBasis} {mci : MaxCert} (B : OrderBasis) (R : BElt)
     (hfac : ∀ a ∈ (fibreC2 F S C.atInf Bi mci pX).places.map ofK,

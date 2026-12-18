@@ -5,6 +5,7 @@ import Risch.GC.C2.ToB
 import Risch.AlgC.M4.P8.RbBranchP
 import Risch.AlgC.M4.P6.PrinSpecP
 import Risch.GC.R2InfFacts
+import Risch.GC.C4.Lift
 
 /-!
 # ADR 0065 C6c-1+2: the genus-0 run end to end (statement draft v1, 2026-12-17, for the lead's sign-off)
@@ -263,18 +264,7 @@ def precNC (C : Curve K) (B Bi : OrderBasis K) (δs : List ℤ) (s : Risch.GC.K.
       (((wm.1.e : ℤ) * ((kMaxC C B δs M : ℤ) - Q.natDegree) + wm.2 + 1).toNat)
   (fin ++ inf).foldl max 0
 
-/-- **C6c-2-D6c. One Newton step on a place witness** (generic; class P's `liftYs` for any checked witness):
-`y_N := z₀`, `M := M + 1`, the next `z₀ = −[t^{M+1}] G′(t, 0)·dinv` (`G′` with `ys ++ [z₀]`; `[t^{M+1}] G′` is linear in
-`Z` with slope `h′(z₀)`, so `dinv` is kept). -/
-def liftW1 (D : Curve K) (w : Risch.GC.K.PlaceWK K W) : Risch.GC.K.PlaceWK K W :=
-  let w1 : Risch.GC.K.PlaceWK K W := { w with ys := w.ys ++ [w.z0], M := w.M + 1 }
-  let G := w1.G D (w1.M + 2)
-  { w1 with z0 := nred w.μ (-(lget (G.getD 0 []) w1.M) * w.dinv) }
-
-/-- `k` Newton steps. -/
-def liftWN (D : Curve K) : Risch.GC.K.PlaceWK K W → ℕ → Risch.GC.K.PlaceWK K W
-  | w, 0 => w
-  | w, k + 1 => liftWN D (liftW1 D w) k
+-- C6c-2-D6c `liftW1` and `liftWN` live in `Risch.GC.C4.Lift` (moved verbatim for C4's `readInfC`, ADR 0065 §28.21).
 
 /-- **C6c-2-D6d.** Every place of a support lifted by `N` steps (finite places on `C`, places at infinity on
 `C.atInf`); fibres' `π`, separators and the places' `μ, α, e, c, unif, resgen` unchanged. -/
