@@ -34,7 +34,9 @@ lemma readFinC_red {C : Curve} {B : OrderBasis} {R : BElt} {w : PlaceW} {v : PQ}
 /-- A reading at infinity is reduced. -/
 lemma readInfC_red {C : Curve} {B : OrderBasis} {R : BElt} {w : PlaceW} {v : PQ}
     (h : readInfC C B R w = some v) : v = 0 ∨ ∃ x, v = nred w.μ x := by
-  unfold readInfC resInfAt at h
+  obtain ⟨q, hq⟩ := readInfC_eq C B R w
+  rw [hq] at h
+  unfold resInfAt at h
   simp only at h
   split_ifs at h
   all_goals first
