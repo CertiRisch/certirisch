@@ -1479,7 +1479,7 @@ entry.
   not its statements, and needs class P's gate.
 - **Found by:** ADR 0065 C6c-1+2's S10 build (2026-12-17).
 
-## 2026-12-17-residue-calculus-C. Class C has no residue calculus in C4's readings (the genus-0 corollary's remaining cases)
+## 2026-12-17-residue-calculus-c. Class C has no residue calculus in C4's readings (the genus-0 corollary's remaining cases)
 
 - **What:** for class C there is no proof that C4's readings are value-level residues of `r·dx` (at the finite places
   and at `∞`), that the residue of `c·du/u` is `c·ord(u)`, or that residues are invariant under Hermite reduction. So
