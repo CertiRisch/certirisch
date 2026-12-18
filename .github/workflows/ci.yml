@@ -147,6 +147,9 @@ jobs:
         # to the G5 imports; split from test_k0_wrappers.py, which outgrew the 900 s limit); lead, 2026-11-29.
         # test_run_selftests.py: this step's per-script limits (run_selftests.py's LIMITS: test_k0_wrappers.py
         # 1,200 s, the global 900 s unchanged; no Lean); lead, 2026-11-29.
+        # test_statement_perturb.py: scripts/statement_perturb.py, which the statement scripts use to replace a
+        # perturbed statement's proof by sorry so that only the pins judge it (T5's first piece; lead, 2026-12-18;
+        # one small core-only Lean file, capped).
         # (test_t1_interleave.sh runs on the host, in ci_local.sh's HOST_TESTS, and in fullsuite.sh: it needs
         # flock, GNU time and the host's gate lock, which this runner and the container lack; lead, 2026-11-25.)
         # ADR 0057 amendment D's test_t1_watch.py (the gate record's test-headroom table, scripts/ci_local/headroom.py,
@@ -221,7 +224,7 @@ jobs:
             scripts/test_schanuel_statement.py \
             scripts/test_release_statements.py \
             scripts/test_k0_compat.py scripts/test_k0_iface.py scripts/test_k0_wrappers.py scripts/test_k0g5_wrappers.py \
-            scripts/test_t1_watch.py scripts/test_run_selftests.py \
+            scripts/test_t1_watch.py scripts/test_run_selftests.py scripts/test_statement_perturb.py \
             scripts/check_no_implemented_by.py \
             scripts/test_no_implemented_by_lean.py scripts/check_no_implemented_by_lean.py \
             scripts/test_adr53_statements.py \
