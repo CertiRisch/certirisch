@@ -71,11 +71,17 @@ git config user.name "Carl McTague"
 git config user.email carl.mctague@bc.edu
 [ "$(git remote get-url origin)" = "$WORK/risch-public.git" ] || die "wt-public's origin is not the local mirror"
 
-# P4. LICENSE: Apache-2.0, verbatim from apache.org (checksum pinned)
-curl -fsS https://www.apache.org/licenses/LICENSE-2.0.txt -o LICENSE
-[ "$(sha256sum LICENSE | cut -d' ' -f1)" = "$APACHE_SHA256" ] || die "LICENSE checksum differs from the rehearsal's"
-git add -- LICENSE
-git commit -q -m "LICENSE: Apache License 2.0 (as Mathlib), verbatim from apache.org/licenses/LICENSE-2.0.txt$TRAILER" -- LICENSE
+# P4. LICENSE: Apache-2.0, verbatim from apache.org (checksum pinned). Since 2026-12-18 LICENSE is on the private
+# main (with NOTICE and THIRD_PARTY_NOTICES; the lead): then only its checksum is checked, and nothing is committed.
+if git ls-files --error-unmatch LICENSE >/dev/null 2>&1; then
+  [ "$(sha256sum LICENSE | cut -d' ' -f1)" = "$APACHE_SHA256" ] || die "LICENSE on main differs from the pinned Apache-2.0 text"
+  echo "P4: LICENSE already present (checksum ok); skipped"
+else
+  curl -fsS https://www.apache.org/licenses/LICENSE-2.0.txt -o LICENSE
+  [ "$(sha256sum LICENSE | cut -d' ' -f1)" = "$APACHE_SHA256" ] || die "LICENSE checksum differs from the rehearsal's"
+  git add -- LICENSE
+  git commit -q -m "LICENSE: Apache License 2.0 (as Mathlib), verbatim from apache.org/licenses/LICENSE-2.0.txt$TRAILER" -- LICENSE
+fi
 
 # P5. the SymPy notice for the explog.json entries from test_risch.py
 NSYM=$(python3 -c '
