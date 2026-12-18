@@ -2225,3 +2225,83 @@ UR goes **before U5**, with its own gate, not inside U5:
 4. **Known-debt IDs:** date-plus-slug. The stalled input is `2026-12-17-ratroots-divisor-search` (path by gdb:
    `Tool.realZeros` → `Poly.rationalRoots` → `divisorsAux`, trial division to `√N₀`, after the verified run had
    answered), and `G-Exc13` is `2026-12-17-rootsumok-gexc13` (inside the run, in `rootSumOk`).
+
+### 27.6 UR build log (2026-12-17)
+
+**Item 1: the whole-line check** (`definedAtPoles`, `Tool/Run.lean`). The first draft tested that the x-integrand
+stays *bounded* at `x = (2k+1)π/q` (`e_t·(1+t²)` bounded as `t → ∞`, a degree test). That is weaker than
+`trig_floor`'s hypothesis, which is `KHypsK`'s `hnz`: every inverse's base **nonzero** at every real point. The
+draft would have passed `sin(x)^2/(1+cos(x))`, which equals `1 − cos x` where defined but is `0/0` at `π`. The check
+is therefore exact definedness:
+- every `nonzero` condition `a` of the lowered `e` has the normal form `[(0, c)]` (`Trig.nf`), `c ∈ ℚ(i)(u)`,
+  `u = e^{iqx}`;
+- `c`'s reduced numerator is nonzero at `u = −1` (`e^{iπ}`: every `x = (2k+1)π/q`; `t = −i(u−1)/(u+1)` is `tan(qx/2)`
+  exactly, so these are the only real points "every real t" misses);
+- with a radicand, or a missing normal form: `false` (conservative: no whole-line claim).
+
+Definedness implies the integrand is finite there, so no separate degree test is needed.
+
+**Rule 14 (expected answers changed; no verdict changes; displays unchanged):**
+
+| Input | Old (main since U4) | New (UR) |
+|---|---|---|
+| `1/(1+cos(x))` | "Holds for every real x."; "Proved in Lean"; main `trig_floor` | interval line; checked numerically; main `rTrigCross` |
+| `sin(x)/(1+cos(x))` | the same | the same as above |
+
+Why: both integrands are undefined at `x = (2k+1)π`, so "every real x" was false and `trig_floor` did not apply
+(§27.4). `Test/Adr70U4b.lean` used `sin(x)/(1+cos(x))` and `1/(1+cos(x))` for its whole-line checks (the proved form
+under `--details` and in JSON, the proof lines); those checks now use `sin(x)/(2+cos(x))` (defined everywhere, proved
+form `log(tan(x/2)^2 + 1) - log(tan(x/2)^2 + 3)`), and the two inputs are pinned as interval answers. Pins and controls: `Test/Adr70UR.lean` (a 0/0 that is a pole, `sin(2x)/(1+cos(x))`; a removable one,
+`sin(x)^2/(1+cos(x))`; honest whole-line controls).
+
+**Item 2.** `Tool/Conditions.lean`'s `ratRoots` calls `Risch.Poly.fastRationalRoots`. Pin: `H-big2`'s denominator
+(the test runs it at elaboration). Control: on six small cases, the new and old bodies give the expected zeros, and a
+wrong expectation is caught.
+
+**Item 2 (the time limit).** One integrand on the command line now runs in a child process of the tool (hidden
+`--internal-child`, the same options, standard output and error inherited). The parent waits with `tryWait`; after
+`--time-limit S` seconds (default 10; `0`: no limit, the run in-process) it kills the child and prints
+`timeLimitOutcome`: verdict `notAnswered`, kind `timeLimit`, "Not answered (time limit). The run did not finish
+within S s. Some integrals take longer: try --time-limit 60." Exit code 2. The **interactive loop** gets the same with
+UR's `Result` refactor: `Repl.step` is pure today, and with schema 3 the child returns the structured result as JSON
+for the parent to render, one path for both.
+
+**Approved** (the lead, 2026-12-17): the exact check (every denominator nonzero at `u = −1`, `trig_floor`'s own
+hypothesis) in place of the degree test, which would have passed `sin²x/(1+cos x)`; both negative controls and the
+honest controls as listed; the interactive loop's time limit in UR's structured-result refactor, as above.
+
+### 27.7 The time limit's default, the "Still working…" notice and Ctrl-C (the lead, 2026-12-17)
+
+**Finding.** UR's corpus check (320 inputs, `16a9d2fe`) under the first default limit, 10 s: no
+`integral`↔`notElementary` flip, 0 failures; four verdicts changed against U4c:
+
+| Input | U4c | UR at 10 s | Alone, no limit |
+|---|---|---|---|
+| `H-big2` | timeout (hours) | `integral` | 0.7 s |
+| `G-Exc13` | timeout | not answered (time limit) | over 60 s |
+| `B-Exc2.2` | `integral` | not answered (time limit) | 51.7 s |
+| `H-deg29` | `integral` | not answered (time limit) | 11.9 s |
+
+**Decision (the lead).**
+- The default `--time-limit` is **60 s**, in every mode, so `B-Exc2.2` and `H-deg29` keep their answers. A run that
+  reaches the limit still says "Not answered (time limit)", and suggests five times the limit.
+- **On a terminal:** a quiet "Still working… (Ctrl-C to stop)" after about 3 s, cleared when the answer prints;
+  Ctrl-C stops the child cleanly and leaves the terminal as it was.
+- The slow paths are known debt with dated IDs: `2026-12-17-integratec-bexc22` (inside the run; the same hot spot as
+  `2026-12-17-rootsumok-gexc13`) and `2026-12-17-sturm-hdeg29` (tool code: the conditions line's Sturm sequences).
+- A test that the notice never appears in `--json` or non-terminal output.
+
+**Built.**
+- `Tool/Main.lean`, `limitedOneShot`: the child's standard output is piped through the parent (read by a task, so a
+  long answer cannot block the child); the notice only when standard output is a terminal and the mode is neither
+  `--json` nor `--format`; the child then renders for the terminal (hidden `--internal-tty WIDTH`). Ctrl-C:
+  `Std.Async.Signal` (SIGINT) in the parent; the child, in the same foreground process group, stops too; the parent
+  kills it if it is still there, clears the notice and prints "Stopped."; exit code **130** (in `--help`'s exit codes).
+- The wording is content (`Explain.stillWorking`, `Explain.stopped`); the dimming and the clearing (`\r\x1b[2K`) are
+  layout.
+- **Test** `Test/Adr70URNotice.lean` runs `scripts/check_still_working.py`: captured output (plain and `--json`, a
+  slow input under `--time-limit 5`): no notice, the time-limit answer, exit 2; `--help` states the default; a
+  pseudo-terminal: the notice appears and is cleared before the answer, none with `--json`, none on a fast input,
+  Ctrl-C gives "Stopped.", exit 130, no child left running, terminal settings unchanged. **Negative control:** a
+  command that prints the notice to captured output is caught. With no pseudo-terminal the terminal cases are
+  reported SKIPPED, and a failure of the captured-output cases is still a failure.

@@ -57,6 +57,8 @@ cp scripts/hooks/no_pattern_kill.py "$RISCH_HOOK_REF"
 python3 scripts/hooks/install_user_hook.py --home "$RISCH_HOOK_HOME" --ref-file "$RISCH_HOOK_REF" >/dev/null \
   || { echo "FAIL setup: fake user-level hook install"; exit 1; }
 export CI_LOCAL_DIR="$T/ci" CI_LOCAL_CPUS=2
+# the timing window (lead, 2026-12-17): runs here never freeze the real capped-build slice
+export RISCH_BUILD_SLICE="rischbuildgmtest$$.slice" RISCH_TIMING_DIR="$T/timing.d"
 unset RISCH_GATE_LOCK_HELD CI_LOCAL_RECORD_DIR RISCH_MEMINFO RISCH_MEM_WAIT_MAX RISCH_MEM_WAIT_POLL
 # every case but 11-13 runs without the memory wait, so a busy machine cannot make it wait
 export RISCH_MEM_WAIT_GB=0

@@ -13,6 +13,12 @@ is not lost. One entry per item, each giving:
 An ADR may record debt in its own text; its entry here is then a pointer, whose **Where** cites
 the ADR section and may stand in for **Why it is debt** and **Suggested fix** ("Where and fix").
 
+**IDs** (the lead, 2026-12-17): entries 1–55 keep their numbers. Every new entry is headed
+`## YYYY-MM-DD-slug. Title` (the date it is written, a short slug of lowercase letters, digits
+and single hyphens) and cited as "known debt YYYY-MM-DD-slug"; append it at the end. IDs cannot
+collide between branches, and this file merges with git's union driver (`.gitattributes`).
+`scripts/check_known_debt.py` (pre-flight, `docs_only.sh`) checks the headings.
+
 Entries are scheduled only by the lead. When one is resolved, say so in the entry and keep the
 entry.
 
@@ -1260,6 +1266,21 @@ entry.
   by `rfl`.
 - **Found by:** the lead, at the C6b design's sign-off (2026-12-16).
 
+## 2026-12-17-lake-caps-variable-spelling. Two scripts spell `lake` through a variable to pass test_lean_caps.py's scan
+
+- **What:** `scripts/test_lean_caps.py`'s shell scan (`shell_problems`) flags any line with a literal
+  `lake build|env|exe` that has no cap wrapper. Two scripts pass it by spelling the tool through a
+  variable instead of being exempted: `scripts/test_gate_merge.sh` (`tool=lake`, the m3timeguard
+  stub's comment) and `scripts/heavy_run.sh` / `scripts/test_heavy_run.sh` (`t=lake`, `L=lake`: the
+  `--light` refusal message and its test command lines; 2026-12-17).
+- **Where:** `scripts/test_lean_caps.py` (`shell_problems`, `SHELL_EXEMPT`); the three scripts above.
+- **Why it is debt:** the same trick could hide a real uncapped call from the scanner; an exception
+  should be visible and reviewable.
+- **Suggested fix:** an explicit exemption the scanner recognizes, an inline marker on the line or an
+  allowlist entry naming file and line, with its reason; the scanner reports each exemption it
+  honours, and a test shows a marked line is exempt and an unmarked one is not. Then spell `lake`
+  literally in all three scripts.
+- **Found by:** the lead, reviewing the light-job guard (gate-buildslice, 2026-12-17). Not blocking.
 ## 53. ∫ log(x)/xⁿ grows about fourfold per unit of n over ℚ (P11b's limited integration)
 
 - **What:** on main at `29f6f106`, the CLI's time on `log(x)/x^n` grows about fourfold with each step of n. Measured
@@ -1324,6 +1345,37 @@ entry.
   tower, against the size of the root sum), then decide between a smaller tower for the check and a checked fast
   producer.
 - **Found by:** ADR 0070's CLI corpus check (U4c) and holds audit (2026-12-17).
+
+## 2026-12-17-integratec-bexc22. A degree-10 rational integrand with a factor x² − 2 takes 51.7 s in the constant-field closure's root-sum check
+
+- **What:** corpus `B-Exc2.2`, `(8x⁹ + x⁸ − 12x⁷ − 4x⁶ − 26x⁵ − 6x⁴ + 30x³ + 23x² − 2x − 7)/(x¹⁰ − 2x⁸ − 2x⁷ − 4x⁶ + 7x⁴ +
+  10x³ + 3x² − 4x − 2)`, denominator `(x² − 2)(x⁸ − 2x⁵ − 4x⁴ − 4x³ − x² + 2x + 1)`, answers `integral` in 51.7 s
+  (alone, no time limit). Under UR's first default limit (10 s) it was not answered; the lead raised the default to
+  60 s (ADR 0070 §27.7), so it keeps its answer, with a few seconds' margin only.
+- **Where:** gdb at 8 s: `Risch.Tool.closure` → `Risch.Const.integrateC` → `Risch.Build.walk` → `visitOne` →
+  `RatFn.normalizeRFast` (`gcdUWithFuel`). At 30 s: `Risch.Const.buildC` → `decideC` → `Risch.Build.decide` →
+  `Risch.spanQ` → `Risch.P11b.coeffRows` (`flatQ`, `baseParamX`) → `Risch.Tower.w` → `RatFn.mulH` →
+  `normalizeRFast` (`gcdUWithFuel`). Inside the verified run over the constant field with `√2`; the same hot spot as
+  `2026-12-17-rootsumok-gexc13` (`spanQ` → `coeffRows` → `Tower.w` → `normalizeRFast`).
+- **Why it is debt:** close to the default limit; a slower machine or a busier host turns it into "Not answered
+  (time limit)".
+- **Suggested fix:** measure it together with `2026-12-17-rootsumok-gexc13`: coefficient growth in the `Rat` gcds of
+  `normalizeRFast` over the tower, against the sizes of the spans `spanQ` builds.
+- **Found by:** ADR 0070 UR's CLI corpus check under the 10 s limit (2026-12-17).
+
+## 2026-12-17-sturm-hdeg29. The conditions line's positivity test spends most of H-deg29's 11.9 s on Sturm sequences
+
+- **What:** corpus `H-deg29` (degree 14 over degree 15, denominator `35(3x³ − 6x + 11)(2x⁴ + 2x² − 5)(3x⁴ − x + 7)²`)
+  answers `integral` in 11.9 s (alone, no time limit).
+- **Where:** gdb at 4 s and at 9 s, both after the verified run, in the tool: `Risch.Tool.integralOutcome` →
+  `Risch.Tool.whereOf` → `Where.nonzeroOf` → `alwaysPos` → `structPos` → `nonneg` → `ratAlwaysPos` →
+  `RealRoots.countReal` → `RealRoots.sturmA` (`Risch.Poly.sqfPart`, `gcdMonic`) and `RealRoots.evalQ`. Exact
+  Sturm sequences over `ℚ` on the answer's large polynomials: coefficient growth, untrusted tool code.
+- **Why it is debt:** most of the time goes to deciding the conditions line's wording, not to the answer.
+- **Suggested fix:** Sturm sequences on primitive integer parts (or subresultants) instead of the rational remainder
+  sequence; reuse the squarefree part across the condition checks of one answer; count real roots once per factor.
+  Untrusted tool code, no proof change.
+- **Found by:** ADR 0070 UR's CLI corpus check under the 10 s limit (2026-12-17).
 
 ## 54. Sq-E′/Sq-RE (and Hyp's A6e-E′/RE) assume the radicands nonzero on `J`, which `e`'s real conditions already imply
 

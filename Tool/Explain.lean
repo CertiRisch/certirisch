@@ -80,6 +80,13 @@ def absAt (v : String) (pts : List String) : String :=
 def absGeneric : String := "The |…| keeps each logarithm real where its argument is negative."
 def bareLogs : String := "Logs without |…| come from your integrand, and are used where it is defined."
 def provedShort : String := "Proved in Lean (--details for the theorem)."
+
+/-- UR (the lead, 2026-12-17): the notice on a terminal while a run takes more than about 3 s; cleared when the
+answer prints. Never in `--json`, `--format` or non-terminal output. -/
+def stillWorking : String := "Still working… (Ctrl-C to stop)"
+
+/-- UR: the line after Ctrl-C stopped a run. -/
+def stopped : String := "Stopped."
 def provedCompact : String :=
   "Proved in Lean in the form shown by --details; this display rewrites it algebraically."
 /-- U4, real singularities (the lead, 2026-12-16): the existence is proved (A6d-C), the printed formula only checked
