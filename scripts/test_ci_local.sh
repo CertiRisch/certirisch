@@ -453,8 +453,10 @@ USESTEP='      - name: sees the seed
           test ! -e .lake/build/lib/lean/Risch/GoneSelftest.olean
           test ! -e .lake/build/ir/Risch/GoneSelftest.c'
 workflow "$USESTEP"
+# warm by default since 2026-12-18 (no CI_LOCAL_SEED set); `use` explicitly; `off` builds cold
+expect seed-warm-default 0 '^- Build: warm from seed [0-9a-f]{12} \(notes/ci-runs/x\.md; 3 files verified; 2 stale artifact\(s\) removed\)$'
 expect seed-warm 0 '^- Build: warm from seed [0-9a-f]{12} \(notes/ci-runs/x\.md; 3 files verified; 2 stale artifact\(s\) removed\)$' CI_LOCAL_SEED=use
-expect seed-off-default 1 '^- Build: cold \(CI_LOCAL_SEED=off: warm builds not enabled\)$'
+expect seed-off 1 '^- Build: cold \(CI_LOCAL_SEED=off\)$' CI_LOCAL_SEED=off
 expect seed-cold-flag 1 '^- Build: cold \(CI_LOCAL_COLD=1\)$' CI_LOCAL_SEED=use CI_LOCAL_COLD=1
 printf 'leanprover/lean4:v0.0.0-selftest\n' >"$T/tc"
 EDITS="addf:lean-toolchain=$T/tc" expect seed-cold-inputs 1 '^- Build: cold \(lean-toolchain, a lakefile or lake-manifest.json differs' CI_LOCAL_SEED=use
