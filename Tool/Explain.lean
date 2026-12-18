@@ -122,6 +122,10 @@ def paramRootSum : String :=
 /-- D5: a value where the integrand itself is undefined (not re-run). -/
 def paramUndefined (n q : String) : String := s!"At {n} = {q} the integrand is undefined."
 
+/-- §24.3: the display failed the round trip, so the exact form is shown. -/
+def roundTripFailed : String :=
+  "The simplified display failed the tool's internal print check, so the exact form is shown."
+
 /-- A parametric answer this version cannot print yet (D4 root sums and the rarer shapes). -/
 def paramNotPrinted : String :=
   "This integral has an elementary antiderivative for these constants treated as symbols (proved in Lean), but this " ++

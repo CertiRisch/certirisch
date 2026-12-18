@@ -17,6 +17,7 @@ import Tool.TrigSinCos
 import Tool.BuildInfo
 import Tool.Result
 import Tool.Param
+import Tool.RoundTrip
 import Lean.Data.Json
 
 /-!
@@ -311,7 +312,9 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
       if acc = "" then (if neg then "-" ++ t else t) else acc ++ (if neg then " - " else " + ") ++ t) baseS
     { base with
       verdict := "integral", display := some (if shown = "" then "0" else shown),
-      answer := some (printExpr baseE ++ (if c.roots.isEmpty then "" else " + " ++ " + ".intercalate (c.roots.map (rootSumText g)))),
+      -- a zero non-log part is dropped (the lead, 2026-12-18: not "0 + Σ…")
+      answer := some (let rs := " + ".intercalate (c.roots.map (rootSumText g))
+        if c.roots.isEmpty then printExpr baseE else if baseE = .rat 0 then rs else printExpr baseE ++ " + " ++ rs),
       checked := true, sample := none, answerExpr := some G, asciiForm := none,
       notes := [Explain.provedShort], holds := w.line v, main := some { rLineQ with thm := cert.theorem_ },
       also := [rExprInt, { rCross with cond := s!"{condTxt}; {gapCond}" }],
@@ -906,6 +909,11 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
             else [Explain.paramRootSum]
           | [] => []
         if !checked then notShown "the printed form failed the numerical check at a sample value" else
+        -- §24.3 for parametric answers: the display against the exact form at both samples, and the Unicode display
+        -- read back; otherwise the exact form is shown
+        let rtOk := sums.isEmpty → ((paramSamples ps).all (fun vals =>
+            RoundTrip.displayOk (Param.substText vals shown) (Param.substText vals exact) v) && RoundTrip.unicodeOk shown)
+        let shown := if decide rtOk then shown else exact
         let specials : List String := if depth ≥ 2 then [] else
           exclVals.map fun (a, q) =>
             Explain.atValue a (ratStrPlain q) (specialText (sub (srcText (Param.substSrc [(a, q)] src))))
@@ -1049,8 +1057,26 @@ partial def runCoreD (depth : ℕ) (s : String) : Outcome :=
 with its `kind`. -/
 def runCore (s : String) : Outcome := runCoreD 0 s
 
+/-- **§24.3: the round trip**, on every answer and every echo. The exact form of a U1 answer must read back to the
+same tree, its display must agree with it numerically and read back from Unicode to the same tree; otherwise the exact
+form is shown, with a note (never an unchecked display). An echo that does not read back is recorded. -/
+def roundTrip (o : Outcome) : Outcome :=
+  let o := if RoundTrip.echoOk o.input then o else
+    { o with caveats := o.caveats ++ ["internal check: the echo of the input did not read back to the same input"] }
+  match o.verdict, o.answerExpr, o.display with
+  | "integral", some G, some d =>
+    -- the answers whose display is printed from an `Expr` (U1's, without arctangents or sums over roots)
+    if o.route == "integrateExpr" && o.asciiForm.isSome then
+      -- the exact form in the input's variable (the display is in it too)
+      let ex := pr (fun _ => false) G 0 false o.var
+      if RoundTrip.exactOk printExpr G && (d == "0" || (RoundTrip.displayOk d ex o.var && RoundTrip.unicodeOk d)) then o
+      else { o with display := some ex, notes := o.notes ++ [Explain.roundTripFailed],
+                    caveats := o.caveats ++ ["internal check: the display did not pass the round trip"] }
+    else o
+  | _, _, _ => o
+
 def run (s : String) : Outcome :=
-  let o := runCore s
+  let o := roundTrip (runCore s)
   if ["refused", "unsupported", "needsInput", "parseError"].contains o.verdict then
     { o with kind := o.verdict, verdict := "notAnswered" }
   else o

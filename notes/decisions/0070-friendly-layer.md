@@ -2814,3 +2814,34 @@ and special answers, D6's readings and D7's checks in their first form.**
 - **Times** (1,160 calls): median 0.07 s; G-Exc13 reaches 300 s (known debt `2026-12-17-rootsumok-gexc13`); B-Exc2.2
   53–56 s (`2026-12-17-integratec-bexc22`).
 - **For later (the lead, not blocking):** `∫1/(ax+b) dx` in the textbook shape `(1/a)·log|a·x + b|`.
+
+### 24.8 The round trip: build log (2026-12-18)
+
+Branch `adr70-rt`, from U5's head.
+- `Tool/RoundTrip.lean`: the checks of §24.3, each taking the printer as an argument (so the tests run them on broken
+  printers): `exactOk` (the exact form reads back to the same `Expr`), `displayOk` (the display agrees with the exact
+  form numerically at sample points, both with `log u` read as `log|u|`, the display's real form; the two differ by
+  imaginary constants only), `unicodeOk` (the Unicode display, through `asciiText`, parses to the same tree),
+  `echoOk` (the echo reads back).
+- `Tool/Run.lean`, `roundTrip`, in `run`: on every U1 answer printed from an `Expr` (no arctangents or sums over
+  roots) and every echo. A failure shows the exact form with a note ("The simplified display failed the tool's
+  internal print check, so the exact form is shown.") and a caveat: never an unchecked display. Parametric answers:
+  the display against the exact form at both samples, and the Unicode display read back (inside `paramOutcome`).
+- **Found by it:**
+  - `t^2 dt`: the first draft compared a display in `t` with an exact form printed in `x`; both now use the input's
+    variable.
+  - The first draft compared only where every log argument was positive, so 12 corpus answers with several
+    `log|…|` terms had fewer than three sample points and fell back (false alarms); now `log u` is read as `log|u|` on
+    both sides.
+  - **A real U5 bug:** the exact form of a division by a parameter printed `inva*exp(a*x)` (`--details`' checked form
+    and JSON's `checked_form`; the display `exp(a·x)/a` was right): the marker replacement dropped the call's
+    parentheses of `inv(…)` for an atomic coefficient. Fixed (parentheses after a function name are always kept);
+    pinned in `Test/Adr70RoundTripCheck.lean`.
+- **Tests** (`Test/Adr70RoundTripCheck.lean`): the tutorial's inputs and typical answers (none falls back; the exact
+  form reads back; the echo reads back); **negative controls:** a printer dropping a subtracted difference's
+  parentheses (`exp(x) − (x − 2)`) and one folding `-(2)` into `-2`, each shown to change the printed text and then
+  caught; a display with a dropped minus sign caught.
+- **CLI corpus (320):** 0 fallbacks, 0 echo failures, 0 failures; verdicts identical to U5's.
+- **Also in this stage (the lead, 2026-12-18; cosmetic):** the Rioboo caveat says "over ℚ" when `d = 1` (not
+  "Q(sqrt 1)"), and a checked form with a zero non-log part starts at the sum (`Σ…`, not `0 + Σ…`), seen for
+  `1/(1+x^2)`.

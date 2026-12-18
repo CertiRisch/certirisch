@@ -189,7 +189,14 @@ def unmark (tbl : Array (String × Bool)) (s : String) : String := Id.run do
   let mut out := s
   for j in (List.range tbl.size).reverse do
     let (t, comp) := tbl[j]!
-    out := out.replace s!"({markerText j})" (if comp then s!"({t})" else t)
+    -- after a function name (`inv(…)` in the exact form) the parentheses are the call's: always kept (before the round
+    -- trip caught it, `inv(a)` became `inva`)
+    let parts := out.splitOn s!"({markerText j})"
+    out := match parts with
+      | [] => out
+      | p0 :: rest => rest.foldl (fun acc p =>
+          let call := match acc.back? with | some c => c.isAlpha | none => false
+          acc ++ (if call || comp then s!"({t})" else t) ++ p) p0
     out := out.replace (markerText j) t
   return out
 
