@@ -9230,3 +9230,74 @@ Either way, C6c-5 and C6c-7 need S6 and S7 only for totality (that a good prime 
   no proof that a good prime exists, so the run's totality fails on genus ≥ 1. They are not needed for soundness.
 - **C6c-4b's design starts with** the series-reduction layer (SIZING item 7) and the missing value lemma over `K`
   (item 11).
+
+### 28.25 C6c-4b: design and statement draft v1, totality of the prime search (2026-12-18, for the lead's sign-off)
+
+**Files.** `~/scratch/adr65/c6c/d4b/frozen-v1/`:
+- `DESIGN.md`;
+- `Draft.lean`, 629 lines: S5–S7 verbatim from C6c-4's draft (S7 already proved), plus the layer's lemmas, 42 `sorry`s;
+- `Probes.lean`, with 17 `#guard`s, all passing;
+- `ProbesNeg.lean`: 2 flips give 2 errors.
+
+A sub-agent drafted it; it elaborates against `adr65-c6c4`.
+
+**The series-reduction layer (SIZING item 7).**
+- It is generic over C6's `RedData`/`PI`/`rc` and instantiated at `RedData.ofPrime`.
+- **The relation** `SRp q μk u v`: every entry of `u` is integral, and `v` is entrywise congruent mod `μk` to `u`
+  reduced. `ZRp` is the same for Z-polynomials. `ModRed` holds the modulus facts: `μ` monic and integral, `μk` monic,
+  `μk ∣ μ̄`.
+- **Integrality is cheap:** dividing by a monic integral `μ` keeps it (`nred_red`), and everything else is ring
+  operations.
+- **Order exactness is the real difference from the ℚ → K port.** `sord_le_red` says the reduced order is never smaller
+  (free). `sord_red_eq` gives equality from `BezAt`, an integral `b` with `b·u_o ≡ 1 mod μ`. Over `K` such a `b` always
+  exists (`exists_bez`); only its integrality depends on `p`.
+- **Witnesses:** the denominator series does not depend on the coordinates (`elemSeries_snd`), so a place needs two
+  exactness witnesses (`PlaceBez`), plus one per separator row.
+- **Lemmas:** `rq_nred`, `nred_red`, `SRp_rcL`/`nil`/`sadd`/`smul'`, `SRp_sevalQ` (with a degree drop),
+  `ZRp_zadd`/`zmul`, `nred_zero_red`/`one_red`, `polyAtCoords_red`, `ZRp_G`, `SRp_elemSeries`, `checkPlaceK_red` (the
+  port of `checkPlaceK_bcAt`), `sepRow_red_diff` (item 10) and `sepRow_red_same` (item 11).
+
+**The value lemma over `K` (SIZING item 11): `resgen_value_conv`.** If the element with coordinates `u` has value
+`ev μ g` at the place and `o := sord(den) < N`, then `sord(num) ≥ o` and `nred μ (num_o − g·den_o) = 0`. The reason:
+the coefficients of `σ(z)·ρ(D)` up to index `o` are just `σ₀·D_o`, because `D_k = 0` below `o`. The corollary
+`polyAt_value_series` restates it for `g(resgen)` at any checked place, and item 11 uses it at `g = liftPZ μa`.
+
+**The rest.**
+- **S5** splits into `redGate_of_at` (any prime satisfying `GateAt`; deterministic) and `gateAt_cofinite`.
+- **Fibre algebra:** `facZp_spec`, `squarefree_red`, `coprime_red`, `over_unique`, `deg_dvd_of_over`.
+- **The fibre sum `fibreSum`** (item 9) bounds each part from above with spanning coefficients (`exists_span`,
+  `span_red`), then sums to equality.
+- **S6** as in C6c-4's plan, from the proved S2–S4.
+
+**Probes** (three curves including a degree-2 place, and a genus-0 curve):
+- **At good primes:** every reduced place relates to its `K`-place, its orders are exact, it passes the reduced
+  `checkPlaceK`, and every fibre sum holds. The fibre at infinity is included.
+- **At `p = 5`, `y² = x³ − 2`** is flagged non-integral (`dinv = ∓1/10`), and the gate refuses.
+- **`z² − 2`** splits at 7 and stays irreducible at 5 and 11.
+- **The value lemma** holds for 8 values of `g` at every place, and its `g + 1` control fails everywhere.
+- **Forgeries rejected:** `α + 1`, `c + 1`, a non-factor `μk`, a residue-shifted prime, and a wrong-factor separator.
+- **Exactness:** a synthetic case fails at `p = 3`.
+- **Collision:** two `K`-fibres that collide mod 5 are refused, although everything else passes.
+
+**Departures:**
+1. Integrality is not tracked per operation.
+2. **The internal hypothesis `GateAt.lcu`:** the curve's leading coefficients are units mod `p`. `goodRedCK` does not
+   imply it, but the fibre at infinity needs it (`atInf_rc`). It holds at all but finitely many primes, so no S5–S7
+   statement changes.
+3. Two exactness witnesses per place instead of one per order.
+4. The value lemma is stated for any `g`.
+5. The layer is generic over `RedData`.
+6. The cofinite statement does not quantify over `σ`.
+
+**Questions for the lead:**
+1. **Port `CheckBC.lean` separately, or refactor ADR 0058's merged code to share it?** Sharing saves about 150–250
+   lines, but it edits another trust base's signed code. The recommendation, which the estimate assumes, is a separate
+   port.
+2. **The module layout** in `Risch/GC/C6c4/`: the layer, the place-level layer, the value lemma, the fibre algebra,
+   `GateAt`, and totality, each a separate file.
+3. **A semantic route** over the reduced curve stays unplanned until the `CharZero` relaxation lands.
+
+**Size: 2,805–4,390** (`lcu` and S6 now counted), against 3,050–4,250. The high end is 3% over, inside the 5,525 stop.
+
+`check_failure_sites.py` and the shared mutation harness have not been run yet. They come with the ADR text, as for
+C6c-4.
