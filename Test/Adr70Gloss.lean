@@ -46,7 +46,7 @@ def unglossed (ls : List String) : List (String × String) :=
 line "Decides elementary integrability, with proofs, for:" is the lead's text, 2026-12-15, and `:about` glosses
 it.) -/
 def replLines : List String :=
-  [Repl.help, Coverage.about, Coverage.tutorialLine] ++ Tutorial.tour.toList.map (·.explanation)
+  [Content.help, Coverage.about, Coverage.tutorialLine] ++ Tutorial.tour.toList.map (·.explanation)
 
 #guard unglossed replLines = []
 -- negative control: a line with a term and no gloss is caught

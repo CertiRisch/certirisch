@@ -2030,7 +2030,7 @@ U12 does not design its own semantics for the display language (§24.2's `DExpr`
 
 **Approved** (the lead, 2026-12-17): §25 as planned, including the order U4c → U5 → the round-trip check → U6 → UL + UN → UA → U7–U9 → UP. The Jupyter-in-CI change comes for sign-off with the stage.
 
-## 26. Post-launch: three entry points, one per audience (the lead, 2026-12-17; plan only)
+## 26. Three entry points, one per audience (the lead, 2026-12-17; the web page pre-launch since §26.3)
 
 The product has three entry points:
 1. **Web:** a single simple "integrate" page on the project site (§22: `certirisch.github.io`).
@@ -2108,6 +2108,20 @@ Compare two routes for compiling the `certirisch` executable to WebAssembly:
    - a recommendation, with the numbers.
 
 The page (§26.1) is planned only after the spike, on the chosen route.
+
+### 26.3 Plan change: the web page is a pre-launch stage, UW (the lead, 2026-12-17)
+
+- **UW, the web page (§26.1), moves before launch.** It comes after UL + UN, because it needs schema 3 (UR) and the
+  LaTeX printer (UL), and runs alongside UA.
+- **Launch does not depend on UW.** If the spike shows the browser route isn't workable, the page follows after
+  launch, as first planned.
+- **The spike (§26.2) runs now,** in parallel, by a separate session, so it doesn't slow the main path. Its brief:
+  `~/scratch/adr70/uw-spike/BRIEF.md` (toolchain check first; then size, memory and time on the 100-entry benchmark
+  in Node.js and headless Chromium; recursion depth). Its report comes back to the lead; this section records the
+  outcome.
+
+**Stage order** (replacing the order recorded in §27.3 and §25):
+U4c → UR → U5 → the round-trip check → U6 → UL + UN → **UA and UW** → U7–U9 → UP. Launch needs UA and U7–U9, not UW.
 
 ## 27. Architecture principle: one structured result, front ends only render (the lead, 2026-12-17)
 
@@ -2225,3 +2239,142 @@ UR goes **before U5**, with its own gate, not inside U5:
 4. **Known-debt IDs:** date-plus-slug. The stalled input is `2026-12-17-ratroots-divisor-search` (path by gdb:
    `Tool.realZeros` → `Poly.rationalRoots` → `divisorsAux`, trial division to `√N₀`, after the verified run had
    answered), and `G-Exc13` is `2026-12-17-rootsumok-gexc13` (inside the run, in `rootSumOk`).
+
+### 27.6 UR build log (2026-12-17)
+
+**Item 1: the whole-line check** (`definedAtPoles`, `Tool/Run.lean`). The first draft tested that the x-integrand
+stays *bounded* at `x = (2k+1)π/q` (`e_t·(1+t²)` bounded as `t → ∞`, a degree test). That is weaker than
+`trig_floor`'s hypothesis, which is `KHypsK`'s `hnz`: every inverse's base **nonzero** at every real point. The
+draft would have passed `sin(x)^2/(1+cos(x))`, which equals `1 − cos x` where defined but is `0/0` at `π`. The check
+is therefore exact definedness:
+- every `nonzero` condition `a` of the lowered `e` has the normal form `[(0, c)]` (`Trig.nf`), `c ∈ ℚ(i)(u)`,
+  `u = e^{iqx}`;
+- `c`'s reduced numerator is nonzero at `u = −1` (`e^{iπ}`: every `x = (2k+1)π/q`; `t = −i(u−1)/(u+1)` is `tan(qx/2)`
+  exactly, so these are the only real points "every real t" misses);
+- with a radicand, or a missing normal form: `false` (conservative: no whole-line claim).
+
+Definedness implies the integrand is finite there, so no separate degree test is needed.
+
+**Rule 14 (expected answers changed; no verdict changes; displays unchanged):**
+
+| Input | Old (main since U4) | New (UR) |
+|---|---|---|
+| `1/(1+cos(x))` | "Holds for every real x."; "Proved in Lean"; main `trig_floor` | interval line; checked numerically; main `rTrigCross` |
+| `sin(x)/(1+cos(x))` | the same | the same as above |
+
+Why: both integrands are undefined at `x = (2k+1)π`, so "every real x" was false and `trig_floor` did not apply
+(§27.4). `Test/Adr70U4b.lean` used `sin(x)/(1+cos(x))` and `1/(1+cos(x))` for its whole-line checks (the proved form
+under `--details` and in JSON, the proof lines); those checks now use `sin(x)/(2+cos(x))` (defined everywhere, proved
+form `log(tan(x/2)^2 + 1) - log(tan(x/2)^2 + 3)`), and the two inputs are pinned as interval answers. Pins and controls: `Test/Adr70UR.lean` (a 0/0 that is a pole, `sin(2x)/(1+cos(x))`; a removable one,
+`sin(x)^2/(1+cos(x))`; honest whole-line controls).
+
+**Item 2.** `Tool/Conditions.lean`'s `ratRoots` calls `Risch.Poly.fastRationalRoots`. Pin: `H-big2`'s denominator
+(the test runs it at elaboration). Control: on six small cases, the new and old bodies give the expected zeros, and a
+wrong expectation is caught.
+
+**Item 2 (the time limit).** One integrand on the command line now runs in a child process of the tool (hidden
+`--internal-child`, the same options, standard output and error inherited). The parent waits with `tryWait`; after
+`--time-limit S` seconds (default 10; `0`: no limit, the run in-process) it kills the child and prints
+`timeLimitOutcome`: verdict `notAnswered`, kind `timeLimit`, "Not answered (time limit). The run did not finish
+within S s. Some integrals take longer: try --time-limit 60." Exit code 2. The **interactive loop** gets the same with
+UR's `Result` refactor: `Repl.step` is pure today, and with schema 3 the child returns the structured result as JSON
+for the parent to render, one path for both.
+
+**Approved** (the lead, 2026-12-17): the exact check (every denominator nonzero at `u = −1`, `trig_floor`'s own
+hypothesis) in place of the degree test, which would have passed `sin²x/(1+cos x)`; both negative controls and the
+honest controls as listed; the interactive loop's time limit in UR's structured-result refactor, as above.
+
+### 27.7 The time limit's default, the "Still working…" notice and Ctrl-C (the lead, 2026-12-17)
+
+**Finding.** UR's corpus check (320 inputs, `16a9d2fe`) under the first default limit, 10 s: no
+`integral`↔`notElementary` flip, 0 failures; four verdicts changed against U4c:
+
+| Input | U4c | UR at 10 s | Alone, no limit |
+|---|---|---|---|
+| `H-big2` | timeout (hours) | `integral` | 0.7 s |
+| `G-Exc13` | timeout | not answered (time limit) | over 60 s |
+| `B-Exc2.2` | `integral` | not answered (time limit) | 51.7 s |
+| `H-deg29` | `integral` | not answered (time limit) | 11.9 s |
+
+**Decision (the lead).**
+- The default `--time-limit` is **60 s**, in every mode, so `B-Exc2.2` and `H-deg29` keep their answers. A run that
+  reaches the limit still says "Not answered (time limit)", and suggests five times the limit.
+- **On a terminal:** a quiet "Still working… (Ctrl-C to stop)" after about 3 s, cleared when the answer prints;
+  Ctrl-C stops the child cleanly and leaves the terminal as it was.
+- The slow paths are known debt with dated IDs: `2026-12-17-integratec-bexc22` (inside the run; the same hot spot as
+  `2026-12-17-rootsumok-gexc13`) and `2026-12-17-sturm-hdeg29` (tool code: the conditions line's Sturm sequences).
+- A test that the notice never appears in `--json` or non-terminal output.
+
+**Built.**
+- `Tool/Main.lean`, `limitedOneShot`: the child's standard output is piped through the parent (read by a task, so a
+  long answer cannot block the child); the notice only when standard output is a terminal and the mode is neither
+  `--json` nor `--format`; the child then renders for the terminal (hidden `--internal-tty WIDTH`). Ctrl-C:
+  `Std.Async.Signal` (SIGINT) in the parent; the child, in the same foreground process group, stops too; the parent
+  kills it if it is still there, clears the notice and prints "Stopped."; exit code **130** (in `--help`'s exit codes).
+- The wording is content (`Explain.stillWorking`, `Explain.stopped`); the dimming and the clearing (`\r\x1b[2K`) are
+  layout.
+- **Test** `Test/Adr70URNotice.lean` runs `scripts/check_still_working.py`: captured output (plain and `--json`, a
+  slow input under `--time-limit 5`): no notice, the time-limit answer, exit 2; `--help` states the default; a
+  pseudo-terminal: the notice appears and is cleared before the answer, none with `--json`, none on a fast input,
+  Ctrl-C gives "Stopped.", exit 130, no child left running, terminal settings unchanged. **Negative control:** a
+  command that prints the notice to captured output is caught. With no pseudo-terminal the terminal cases are
+  reported SKIPPED, and a failure of the captured-output cases is still a failure.
+
+### 27.8 UR part 2 build log: the structured result (2026-12-17)
+
+Part 1 (§27.4–27.7: the over-claim fix, `fastRationalRoots`, the time limit) is gated on its own, as the lead asked;
+part 2 is the refactor of §27.2, on branch `adr70-urr` from part 1's head.
+
+**`Result`, schema 3** (`Tool/Result.lean`).
+- Its field names are the JSON keys. Schema 2's keys are kept, so readers of `verdict`, `antiderivative.text`,
+  `checked_form`, `rechecked` and `readings` are unaffected. An absent optional field is written as `null` (the
+  derived encoder's convention); the key-set test counts keys with a value.
+- The writer and the reader (`Result.ofJson?`) are derived from the one structure, so the JSON is the whole result.
+- New fields: `headline` (`formula`: the two sides; `notElementary`: the formula and the sentence; `sentence`),
+  `refusal` (the message and the examples block), `details` (label–value lines, worded), `read_formula` and
+  `read_clauses`, `front` (`cli` or `repl`), `ascii_note`.
+- `toText` and `toDetails` lay it out: line breaks and wrapping, indentation, dimming, Unicode or ASCII.
+
+**Every wording decision in the core** (`Outcome.toResult`, `Tool/Run.lean`): the headline, "Not answered.", the
+examples, the re-checked sentence, the theorem lines, and the two checks the old text renderer made at render time
+(an `integral` answer states where it holds; every answer states its proof status). The front end the wording is for
+is a parameter: in the REPL, `--details` reads `:details`, and the time-limit hint reads "start certirisch with
+--time-limit N" instead of "try --time-limit N". The old renderers are removed.
+
+**One child protocol, for the one-shot command and the REPL** (`Tool/Main.lean`, `childRun`). The child prints its
+result as one line of JSON; the parent reads it back and renders it. So the REPL now has the time limit, the "Still
+working…" notice and Ctrl-C as well: Ctrl-C stops the entry, prints "Stopped." and the loop goes on. **Behaviour
+change:** before, Ctrl-C during a computation ended the REPL; `scripts/check_repl_tty.py`'s case now sends Ctrl-D
+afterwards and expects "Stopped.". The child runs in its own session (`setsid`), so the terminal's SIGINT reaches only
+the parent, which stops the child: found when the child, also receiving SIGINT, died first and looked like a crash
+(the parent printed an internal-error refusal). A child that gives no readable result is reported as an internal
+error, never silently.
+
+**Command content in one table** (`Tool/Content.lean`): `:help`, `:about`, `:license`, `:version`, the toggles'
+replies, `:history`'s and `!n`'s messages, `:as`'s replies, the unknown-command reply, the LaTeX offer and the tour's
+lines, and `certirisch --content KEY [--json]` for the keyed entries.
+- **`:help`'s capability sentence is generated** from `coverage.json` (the source of the banner and `:about`), and its
+  function list from the parser's `fnNames`. Before, it said trigonometric functions were not answered. The "not
+  yet" list uses the manifest's short banner names (no unglossed jargon such as "superelliptic"), and "symbolic"
+  carries its pinned gloss (`Test/Adr70Gloss.lean` caught both in the first draft).
+- **The log(u) note has one wording** (`Explain.logFormNote`), used by `--format=ascii` and by `:as ascii` (after the
+  layout label "Note:").
+
+**Display fix found by the parity test:** a `--details` label of 15 or more characters ran into its value
+(`  real form (trig)the …`); the layout now keeps at least one space. No answer changes.
+
+**Tests.** `Test/Adr70URParity.lean`:
+1. `render r = render (read (write r))` for text (Unicode, ASCII, dimmed and narrow) and details, for both fronts;
+2. a REPL session's output for an integrand is the `repl` result laid out;
+3. every word of the rendered text is a word of the result's own fields or a layout token. **Negative control:** a
+   renderer that adds "Have a nice day." is caught;
+4. the key set per verdict, with every verdict and the `timeLimit` and `parseError` kinds present among the inputs.
+
+All `Test/Adr70*.lean` pass; `lake build` is green.
+
+**Same text as before.** Part 1's binary (the old renderers) against part 2's, on the 416 inputs of the textbook
+benchmark and the CLI corpus, in the default, `--details` and `--ascii` modes, output captured, `--time-limit 20`
+(`~/scratch/adr70/urr/compare.py`): exit codes and standard error identical everywhere; standard output identical
+except on 17 trig inputs under `--details`, where the only change is the space the label fix inserts
+(`(trig)the` → `(trig) the`; identical once whitespace is removed). Negative control: a wrapper that adds a line to
+the new binary's output differs on every input tried.
