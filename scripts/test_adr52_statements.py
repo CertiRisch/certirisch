@@ -104,7 +104,7 @@ PERTURB = [
      "a changed body"),
     ("F-D8 irrCertSystemQ: another producer (P13)",
      "  produce := zcertOf\n",
-     "  produce := fun _ => default\n",
+     "  produce := fun _ => zcertOf 0\n",
      "a changed body"),
     ("F-D4 findNat: no step",
      "    findNat P (fuel + 1) n = if P n then some n else findNat P fuel (n + 1) := rfl",
