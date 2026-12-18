@@ -9388,3 +9388,36 @@ rule-14 record is `~/scratch/adr65/c6c/c3relax/RECORD.md`).
 - **C6c-3b comes after C6c-4b's series layer.** It starts with a short design check of route 1 through `SRp`, then its
   own estimate and stop rule. `hred_of_ordTestC_of` (S11 from S10) is already proved.
 - **C6c-3 and C6c-4 are gated together.**
+
+### 28.26 C6c-3 and C6c-4: the combined trust-base package; checklist items 7 and 8 (2026-12-18, for the lead's sign-off)
+
+The branch is `adr65-c6c3` (`2c46f43e`): C6c-3 S1–S9, the `CharZero` relaxation, and C6c-4 with its package.
+`lake build Risch` passes, as does the all-modules import of `Risch.GC.C6c3.*` and `Risch.GC.C6c4.*`.
+
+**C6c-3** (commits `56993ac9`, `2c46f43e`):
+- **Pins:** 9 statement pins (S1–S9), and 3 body pins (`ordTestC`, `ordC`, `RelMap0`). C6c-3's other 12 definitions
+  were pinned with C6c-4.
+- **12 perturbations, 12 of 12 caught for the right reason.** One is a body pin caught by a deterministic heartbeat
+  timeout: `ordTestC` without the precision lift (allowed by §28.21 (i)).
+- **The full script:** 2 positive, 216 negative controls.
+- **Lemma map:** RISCH-0065-74.
+- **The `CharZero` relaxation's 5 pin lines** are part of this package (record:
+  `~/scratch/adr65/c6c/c3relax/RECORD.md`).
+
+**C6c-4** (commits `69ea7202`, `bc53737f`):
+- **Pins:** 7 statement pins (S1–S4, S8–S10), and 32 body pins: C6c-4's 20 definitions, plus 12 C6c-3 definitions
+  reached through `redGateC`.
+- **14 perturbations, 14 of 14 caught for the right reason,** with no timeouts.
+- **Lemma map:** RISCH-0065-73.
+
+**Checklist items 7 and 8 were not run from §26 on.** They were run, with their outputs, for C3–C5b (§14.5–§18.6) and
+for C6–C6-7de (§19.26, §22.4, §24.4, §25.8). They were not run for C6a-1/2, C6a-3/4, C6c-1+2, C6c-6, C6c-3, C6c-4 or
+C6c-4b: §26.5, §27.5 and §28.5 cover only items 1, 2 and 5. That is an omission, not a decision. The four stages
+already on main were signed off without them.
+- **Item 7, the failure-site table** (`scripts/check_failure_sites.py`): every row of a failure-site table names, in
+  its "excluded by" cell, at least one lemma declared in the draft, and every Lean name it cites exists. It guards
+  against rows signed off on prose (P10c review H-1).
+- **Item 8, the mutation table** (`scripts/mutate_common.py`, from a spec `mutants.json` beside the draft): mutants of
+  the draft's definitions, each on a fresh copy with proved helpers turned into `sorry`. A mutant counts as caught only
+  if a `#guard` fails. Survivors need a reason, or a test that catches them. It guards against definitions that the
+  tests do not pin down (ADR 0020's re-review M-1).
