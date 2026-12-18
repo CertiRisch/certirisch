@@ -447,7 +447,10 @@ theorem readInf_bcAt (C : Curve) [Fact (Irreducible C.toPolyK)] [Fact (Irreducib
     (by rw [show CPolynomial.toPoly (pX : PQ) = Polynomial.X from CPolynomial.X_toPoly]; exact Polynomial.irreducible_X)
   have pc := placeCheck_ofK hfw (fibreC2_π F S C.atInf Bi mci pX) hw
   have : Fact (Irreducible (tp (ofK w).μ)) := ⟨irreducible_of_checkIrrQZ _ _ _ pc.μIrr⟩
-  have hv' : resInfAt C B R (ofK w) _ = some v := hv
+  have hcw := checkPlaceK_of_fibre hfw (fibreC2_π F S C.atInf Bi mci pX) hw
+  have pc1 := placeCheck_liftInfC (B := B) (R := R) hcw
+  obtain ⟨q, hq⟩ := readInfC_eq C B R (ofK w)
+  rw [hq] at hv
   have hμm := monic_of_checkIrrQZ pc.μIrr
   have hμ0 : mapP (K := NF P) w.μ ≠ 0 := by
     rw [Ne, mapRingHom_eq_zero_iff]
@@ -470,7 +473,17 @@ theorem readInf_bcAt (C : Curve) [Fact (Irreducible C.toPolyK)] [Fact (Irreducib
     show AdjoinRoot.mk _ (tp (lget (w.ys.map mapP) k)) = _
     rw [cbc_lget_map, hι, iotaB_ev]
     rfl
-  have core := res_inf_bc hmax hn hd pc ι hεx hεy hv'
+  have hεz : ((ε.comp (bcMap (NF P) C.atInf)) (yF C.atInf)).coeff ((ofK w).ys.length : ℤ) =
+      ι (ev (ofK w).μ (ofK w).z0) := by
+    rw [RingHom.comp_apply, bcMap_y, show ((ofK w).ys.length : ℤ) =
+      ((PlaceWK.bcAt (F P).toIrrCert w μk (b2_piOf (F P) pX w.α μk)).ys.length : ℤ) by simp [PlaceWK.bcAt]; rfl]
+    refine (hε.2.2.1.trans ?_)
+    show AdjoinRoot.mk _ (tp (mapP w.z0)) = _
+    rw [hι, iotaB_ev]
+    rfl
+  have hl := eps_liftInfC (B := B) (R := R) hcw ι hεx hεy hεz
+  have : Fact (Irreducible (tp (liftInfC C B R (ofK w)).μ)) := ‹Fact (Irreducible (tp (ofK w).μ))›
+  have core := res_inf_bc (w := liftInfC C B R (ofK w)) hmax hn hd pc1 ι hεx hl.1 hv
   rw [← iotaB_ev hdvd' v, ← hι, show Risch.GC.K.ev μk (mapP w.c) = ι (ev (ofK w).μ (ofK w).c) from
     (iotaB_ev hdvd' _).symm]
   exact core
