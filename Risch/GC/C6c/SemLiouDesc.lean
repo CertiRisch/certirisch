@@ -122,12 +122,12 @@ lemma ψ_deriv_C (R : AlgReal inp Ck L) (g : RatFunc Ck) : (R.ψ g)′ = R.ψ (r
     (fun a b => by rw [Derivation.leibniz, smul_eq_mul, smul_eq_mul])
     (fun c => by rw [R.ψ_C, R.const]), R.ψ_X, R.x_deriv, mul_one]
 
-lemma embR_eq_phiC (hC : CHyp inp.C) (R : AlgReal inp Ck L) : M1.embR R = phiC R hC :=
+lemma embR_eq_phiC_D (hC : CHyp inp.C) (R : AlgReal inp Ck L) : M1.embR R = phiC R hC :=
   ffHom_ext (by rw [M1.embR_x]; exact ((toGC R hC).toFF_xF).symm) (by rw [M1.embR_y, phiC_yF])
 
 lemma embR_deriv (hC : CHyp inp.C) (R : AlgReal inp Ck L) (z : FF inp.C) :
     M1.embR R (z′) = (M1.embR R z)′ := by
-  rw [embR_eq_phiC hC R, phiC_deriv]
+  rw [embR_eq_phiC_D hC R, phiC_deriv]
 
 lemma embR_ιA_eq (R : AlgReal inp Ck L) (q : ℚ[X]) :
     M1.embR R (ιA q) = R.ψ (ιC (q.map (algebraMap ℚ Ck))) := by
