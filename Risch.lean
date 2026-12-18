@@ -944,6 +944,7 @@ import Risch.GC.C6c.CompDeg
 import Risch.GC.C6c.CompRun
 import Risch.GC.C6c.SemDefs
 import Risch.GC.C6c.SemRes1
+import Risch.GC.C6c.SemRes2
 import Risch.GC.R2Prod
 import Risch.GC.R2Decide
 import Risch.GC.R2Refuse
