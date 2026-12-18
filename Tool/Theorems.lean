@@ -28,6 +28,9 @@ reading on an interval. -/
 def rRouteG0 : Reading :=
   ⟨"germ", "Risch.Analytic.AC2.g0_germ6", "Risch/Analytic/Coverage2b.lean",
    "near each point where the integrand is defined, the answer (the certificate's form in the coordinate t, with t written in x and y) has the integrand as its derivative, for the principal branch of the root", true, ""⟩
+def rRouteG0K : Reading :=
+  ⟨"germ", "Risch.Analytic.AC2.g0k_germ6", "Risch/Analytic/Coverage2b.lean",
+   "near each point where the integrand is defined, the answer (the certificate over Q(sqrt d) in the coordinate t, with t written in x and y) has the integrand as its derivative; the printed formula is its real part", true, ""⟩
 def rRouteSub : Reading :=
   ⟨"germ", "Risch.Analytic.AC2.sub_germ6", "Risch/Analytic/Coverage2b.lean",
    "near each point where the integrand is defined, the answer (through the substitution and the coordinate t) has the integrand as its derivative", true, ""⟩
@@ -97,6 +100,6 @@ def readingsExpr : String → Option (Reading × List Reading)
 def allTheoremNames : List String :=
   -- U5's parametric readings (missing here until U6) and U6's routed ones
   [rExprInt, rExprNE, rExprReport, rCross, rCrossInt, rNEOn, rNEReal, rLineQ, rTrigFloor, rTrigFloorChecked, rTrigCross, rTrigNE, rTrigInt,
-   rParamInt, rParamNE, rRouteG0, rRouteSub, rRouteSq, rRouteNE].map (·.thm) |>.eraseDups
+   rParamInt, rParamNE, rRouteG0, rRouteG0K, rRouteSub, rRouteSq, rRouteNE].map (·.thm) |>.eraseDups
 
 end Risch.Tool

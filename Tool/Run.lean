@@ -19,7 +19,9 @@ import Tool.Result
 import Tool.Param
 import Tool.RoundTrip
 import Tool.Routed
+import Tool.RadDisplay
 import Tool.Prod.Sq
+import Tool.Prod.G0K
 import Risch.GCRoute.Defs
 import Lean.Data.Json
 
@@ -967,10 +969,10 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
 
 /-! ## U6: radical input through the routes (ADR 0070 §14.5–14.6) -/
 
-/-- The routed run's producers: the Lean ports `g0`, `sub`, `sq` (§14.6); the Hyp family and `g0k` (Python, through
-the subprocess of §14.5) and G0-F/GC (U6b) give no offer yet. -/
+/-- The routed run's producers: the Lean ports `g0`, `sub`, `sq` (§14.6) and `g0k` (§14.7, §14.9); the Hyp family
+(being ported, §14.9) and G0-F/GC (U6b) give no offer yet. -/
 def routedProducers : Route.Producers × Route.Producers2 :=
-  (⟨Prod.g0, Prod.sub, fun _ => none⟩, ⟨fun _ => none, fun _ => none, fun _ => none, Prod.sq⟩)
+  (⟨Prod.g0, Prod.sub, fun _ => none⟩, ⟨Prod.g0k, fun _ => none, fun _ => none, Prod.sq⟩)
 
 /-- **U6: a radical input** (`integrateExpr`'s routable report): `routeExpr6`'s answer, printed back in `x`
 (`Tool/Routed.lean`), with the route's germ reading. `none` when the routes give no answer, or the answer can't be
@@ -1006,8 +1008,15 @@ def radicalOutcome (base : Outcome) (src : Src) (e : Expr) (v : String) : Option
   | .base (.base (.base (.base (.base (.g0 p _ _ s (.answer c _ _ res)))))) =>
     match res with
     | .integral ic _ =>
+      let y := Routed.rootE p.n (toExpr 0 #[] p.a)
+      -- §14.9: the textbook shape (RadDisplay, square roots), else the plain substitution; either is shown only if
+      -- it passes DispCheck and the round trip
+      let shaped : Option Outcome := if p.n != 2 then none else
+        let C : RadDisplay.Ctx := { a := p.a }
+        (RadDisplay.piecesQ C (RadDisplay.coordE C s.coord) (p.toG0 s).T _ ic).bind fun pc =>
+          integral [RadDisplay.render C .x y pc v] rRouteG0
+      shaped.orElse fun _ =>
       (Routed.inT (p.toG0 s).T _ ic).bind fun a =>
-        let y := Routed.rootE p.n (toExpr 0 #[] p.a)
         integral [Routed.render a (Routed.coordE s.coord .x y) v] rRouteG0
     | .notElementary => ne rRouteG0
     | _ => none
@@ -1017,11 +1026,26 @@ def radicalOutcome (base : Outcome) (src : Src) (e : Expr) (v : String) : Option
       | .log => .log .x
     match res with
     | .integral ic _ =>
+      let y := Routed.rootE p.n (Routed.substX θ0 (toExpr 0 #[] p.a))
+      let shaped : Option Outcome := if p.n != 2 then none else
+        let C : RadDisplay.Ctx := { a := p.a }
+        (RadDisplay.piecesQ C (RadDisplay.coordE C s.coord) (p.toSub k s).T _ ic).bind fun pc =>
+          integral [RadDisplay.render C θ0 y pc v] rRouteSub
+      shaped.orElse fun _ =>
       (Routed.inT (p.toSub k s).T _ ic).bind fun a =>
-        let y := Routed.rootE p.n (Routed.substX θ0 (toExpr 0 #[] p.a))
         integral [Routed.render a (Routed.coordE s.coord θ0 y) v] rRouteSub
     | .notElementary => ne rRouteSub
     | _ => none
+  | .base (.base (.base (.base (.g0k p _ _ o res)))) =>
+    match res with
+    | .integral _ _ _ ic _ =>
+      -- G0K (§14.7, §14.9): over ℚ(√d), printed in real form (RadDisplay, RD5)
+      let C : RadDisplay.Ctx := { d := o.d, a := p.a }
+      let y := Routed.rootE 2 (toExpr 0 #[] p.a)
+      (RadDisplay.coordEK C o.s.coord).bind fun tE =>
+        (RadDisplay.piecesK C tE ic).bind fun pc =>
+          integral [RadDisplay.render C .x y pc v] rRouteG0K
+    | .refused _ => none
   | .base (.base (.base (.base (.sq p _ _ res)))) =>
     match res with
     | .integral cert _ =>
@@ -1030,6 +1054,22 @@ def radicalOutcome (base : Outcome) (src : Src) (e : Expr) (v : String) : Option
         (List.range p.P.length).foldl (fun acc i =>
           if n.testBit i then (if acc = .rat 1 then Routed.rootE 2 (toExpr 0 #[] (p.P.getD i 1))
             else .mul acc (Routed.rootE 2 (toExpr 0 #[] (p.P.getD i 1)))) else acc) (.rat 1)
+      let aS (n : ℕ) : Lvl 0 :=
+        (List.range p.P.length).foldl (fun acc i => if n.testBit i then acc * p.P.getD i 1 else acc) 1
+      -- §14.9: the textbook shape per component, else the plain substitution
+      let shaped : Option (List (String × String × String)) := cert.comps.zipIdx.mapM fun (cc, n) =>
+        match cc with
+        | .zero => some ("0", "0", "0")
+        | .rat v0 logs roots =>
+          let C : RadDisplay.Ctx := { a := 1 }
+          (RadDisplay.piecesQ C (RadDisplay.E.c Prod.T0) Tower.base 0
+            (⟨v0, logs, roots⟩ : TowerIntegralCert Tower.base 0)).map fun pc => RadDisplay.render C .x .x pc v
+        | .g0 _ _ coord v0 logs roots =>
+          let C : RadDisplay.Ctx := { a := aS n }
+          (RadDisplay.piecesQ C (RadDisplay.coordE C coord) Tower.base 0
+            (⟨v0, logs, roots⟩ : TowerIntegralCert Tower.base 0)).map fun pc => RadDisplay.render C .x (yS n) pc v
+        | .log .. => none
+      (shaped.bind fun ps => integral ps rRouteSq).orElse fun _ =>
       let parts : Option (List (String × String × String)) := cert.comps.zipIdx.mapM fun (cc, n) =>
         match cc with
         | .zero => some ("0", "0", "0")
