@@ -78,7 +78,10 @@ def r (s : String) : Outcome := run s
 #guard (r "x*sin(x)").kind = "unsupported"
 #guard ((r "x*sin(x)").plainReason.map (·.startsWith "Trigonometric input in this version")) = some true
 #guard (r "cos(x)").verdict = "integral"
-#guard (r "x^n").kind = "unsupported"
+-- U5 (ADR 0070 §8.2, rule 14): `x^n` was refused (symbolic constants); it is answered now, so trig with a parameter
+-- (which stays refused, D1) stands in
+#guard (r "x^n").verdict = "integral"
+#guard (r "a*sin(x)").kind = "unsupported"
 #guard (r "x +* 2").kind = "parseError"
 #guard (r "foo(x)").kind = "needsInput"   -- name(…): refused with a suggestion (amendment 5)
 #guard ((r "x +* 2").toText.splitOn Explain.examples).length == 2
@@ -86,7 +89,7 @@ def r (s : String) : Outcome := run s
 #guard (r "x*exp(x)").notes.contains Explain.provedShort
 #guard (r "e^(x^2)").notes.contains Explain.provedShort
 -- every refusal is the one verdict, with exit code 2 in the CLI (UT-1, E)
-#guard ["x*sin(x)", "x^n", "x +* 2", "foo(x)", "sqrt(x)", "2^x", "1/(x-x)"].all fun s => (r s).verdict = "notAnswered"
+#guard ["x*sin(x)", "a*sin(x)", "x +* 2", "foo(x)", "sqrt(x)", "2^x", "1/(x-x)"].all fun s => (r s).verdict = "notAnswered"
 -- the readings: main theorem and the also-proved ones
 #guard ((r "x*exp(x)").main.map (·.thm)) = some "Risch.Build.integrateExpr_sound"
 #guard ((r "e^(x^2)").also.map (·.thm)).contains "Risch.Analytic.AC1.integrateExpr_notElementary_on"

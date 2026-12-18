@@ -1,0 +1,10 @@
+proofs sorried (rule 12): 61; kept: []
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (4.5 s, peak 3670 MB)
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+BASE (proofs on): 0 #guard failures, 0 other errors (5.5 s, peak 3775 MB)
+P1 sturmSeqC with CompPoly's unscaled mod: 1 #guard failures, 4 other errors -> caught (proofs on)
+P2 sturmVarBot without (-1) ^ natDegree: 0 #guard failures, 1 other errors -> caught (proofs on)
+P3 bisection keeping only the left half: 7 #guard failures, 2 other errors -> caught (proofs on)
+P4 the root bound halved: 4 #guard failures, 4 other errors -> caught (proofs on)
+proofs-on summary: 4 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []

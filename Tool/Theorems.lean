@@ -23,6 +23,13 @@ structure Reading where
 def rExprInt : Reading :=
   ⟨"realization", "Risch.Build.integrateExpr_sound", "Risch/Build/EndToEnd.lean",
    "the derivative of the answer, in the form with log u, is the integrand: an identity of expressions in x, exp and log, valid in every setting where the derivative, exp and log obey their usual rules (an exp/log structure), at every point where the integrand is defined", true, ""⟩
+/-- U5: the parametric run's answers (ADR 0070 §8.2, D6; `runE` is `integrateE` with the `dyn` run parameters). -/
+def rParamInt : Reading :=
+  ⟨"symbolic", "Risch.S2b.integrateE_sound", "Risch/S2b/IntegrateESound.lean",
+   "the derivative of the answer is the integrand, with the symbolic constants treated as symbols: in every setting where they take values with no polynomial relation over ℚ (such as a = π), as an identity of expressions in x, exp and log", true, ""⟩
+def rParamNE : Reading :=
+  ⟨"symbolic", "Risch.S2b.integrateE_sound", "Risch/S2b/IntegrateESound.lean",
+   "no elementary antiderivative exists with the symbolic constants treated as symbols (values with no polynomial relation over ℚ, such as a = π); particular values can differ", true, ""⟩
 def rExprNE : Reading :=
   ⟨"realization", "Risch.Build.integrateExpr_sound", "Risch/Build/EndToEnd.lean",
    "no antiderivative built from x, constants (any complex numbers, not only fractions: also e.g. √2, log 3 or i), + − × ÷, algebraic functions (roots and any other root of a polynomial equation), exp and log (so also sin, cos, tan and their inverses) exists, in any setting where the derivative, exp and log obey their usual rules (an exp/log structure)", true, ""⟩

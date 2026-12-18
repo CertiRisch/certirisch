@@ -1387,7 +1387,9 @@ entry.
 - **Why it is debt:** most of the time goes to deciding the conditions line's wording, not to the answer.
 - **Suggested fix:** Sturm sequences on primitive integer parts (or subresultants) instead of the rational remainder
   sequence; reuse the squarefree part across the condition checks of one answer; count real roots once per factor.
-  Untrusted tool code, no proof change.
+  Untrusted tool code, no proof change. **Planned (the lead, 2026-12-18):** switch the conditions line to ADR 0071 F3's
+  verified Sturm sequences (`sturmSeqC`, proved equal to Mathlib's) and real root isolation (`isolate`/`isolateIcc`), in
+  a stage after U6, measuring H-deg29 before and after (ADR 0070 §27.9).
 - **Found by:** ADR 0070 UR's CLI corpus check under the 10 s limit (2026-12-17).
 
 ## 54. Sq-E′/Sq-RE (and Hyp's A6e-E′/RE) assume the radicands nonzero on `J`, which `e`'s real conditions already imply
@@ -1464,3 +1466,48 @@ entry.
   apply the residue theorem on `ℙ¹` (`residue_sum_abstract`, `Risch/JacK/ResidueAll.lean`). Estimated 2,500–5,000 lines
   (S9 builder, §28.10). Optional (D-C6c12-6 as revised, §28.12).
 - **Found by:** ADR 0065 C6c-1+2's S9 build (2026-12-17); recorded at the lead's decision.
+
+## 2026-12-17-remblocks-dup. ADR 0065 C6c-1+2's block-remainder lemmas duplicate class P's (about 450 lines)
+
+- **What:** `Risch/GC/C6c/SoundRem.lean` (`gVal_remBlocksPC` and its supporting lemmas) is a script-made copy of class
+  P's `RemValP`/`RemBlocksValP` (P8), `eVal_bReduce_P`/`gVal_remIn_P`/`eVal_bsub_P` (P7) and `eVal_gP` (P4). In the copy,
+  `ClassP` is replaced by class C's `CHyp` and GI's realization by `toGC`. Class P's proofs use `ClassP` only through
+  the curve's shape and `toGP`.
+- **Where:** `Risch.GC.C6c.gVal_remBlocksPC` (and the copied lemmas in `SoundRem.lean`);
+  `Risch/AlgC/M4/P8/RemBlocksValP.lean`, `Risch/AlgC/M4/P7/`, `Risch/AlgC/M4/P4/`.
+- **Why it is debt:** two copies of the same argument. A fix to one does not reach the other.
+- **Suggested fix:** state the P8/P7/P4 lemmas over a hypothesis like `CHyp` (shape plus irreducibility in every
+  characteristic-0 field), and derive the class P versions as corollaries from `ClassP`. This touches class P's proofs,
+  not its statements, and needs class P's gate.
+- **Found by:** ADR 0065 C6c-1+2's S10 build (2026-12-17).
+
+## 2026-12-17-residue-calculus-c. Class C has no residue calculus in C4's readings (the genus-0 corollary's remaining cases)
+
+- **What:** for class C there is no proof that C4's readings are value-level residues of `r·dx` (at the finite places
+  and at `∞`), that the residue of `c·du/u` is `c·ord(u)`, or that residues are invariant under Hermite reduction. So
+  the run cannot be shown to leave a zero-residue remainder after subtracting its log blocks.
+- **Where:** ADR 0065 §28.16. S12 `integral_of_genus0_MC0`'s ℚ and `Kᵢ` branches. Only its zero-residue case
+  `integral_of_genus0_MC0_resZero` (`Risch/GC/C6c/CompRun.lean`) is proved. Class P proves its analogue in realization
+  terms (`logBlocks_resP`), which does not carry over.
+- **Why it is debt:** the strong genus-0 corollary ("always `integral` at genus 0") stays unproved beyond the
+  zero-residue case. `completeOn_MC` does not need it (§28.12): the run's answers are proved correct either way.
+- **Suggested fix:** a residue calculus for class C. Readings equal residues, by C4's `res_fin_alg`/`res_inf_alg` with
+  the expansions; then `res(c·du/u) = c·ord(u)`, and Hermite invariance. It also serves C6-RT (known debt
+  2026-12-17-curve-residue-thm). It belongs to the optional genus-0 corollary track with C6-9 and C6-RT. Estimated well
+  over 1,000 lines (S12 builder).
+- **Found by:** ADR 0065 C6c-1+2's S12 build (2026-12-17); recorded at the lead's decision.
+## 2026-12-17-cert-normal-form. `checkAccept` does not bound certificate lengths, so completeness theorems need side conditions (low priority)
+
+- **What:** `checkMax`/`checkMaxAt`, and so `checkAccept`, read `MaxCert` lists (e.g. `mc.one`) only through `lget … j`
+  for `j < n`. Certificates with trailing entries pass, and checkers that compare lengths (G4a's `checkPrinRest`, via
+  `leqN`) then reject honest queries.
+- **Where:** `Risch.GC.AC.checkAccept`, `Risch.GC.K.checkMax`. Completeness theorems carry `hone : mc.one.length ≤ C.n`:
+  G4a's `checkPrin_complete` (`Risch/GC/K/PrinComplete.lean`) and ADR 0065 C6c-2's `prinOfC_complete` (§28.13), with the
+  run's `absIrrDecide_one_length` discharging it.
+- **Why it is debt:** every completeness statement over certificates needs such side conditions, and each needs a
+  lemma that the producer meets them. Soundness is unaffected.
+- **Suggested fix:** after the headline, either normalize certificates (truncate to the checked length) at the producer
+  and the checker, or add a length check to `checkAccept` (a signed checker change, with its pins).
+- **Found by:** ADR 0065 C6c-2's S6 build (the padded-certificate counterexample, §28.13; a permanent test in C6c-1+2's
+  test file); recorded at the lead's decision, 2026-12-17.
+
