@@ -160,6 +160,24 @@ as a synthetic path). `scripts/ci_local/docs_only.sh` does not count a PDF delet
   wording above is the lead's (2026-12-14). Milestone 4's class-P inputs (plane curves, not superelliptic) have no
   realization proved yet: A8-B′, deferred until class C's C2.
 
+## 3b. The single path to the public repository (the lead, 2026-12-18)
+
+Three scripts in `notes/pre-release/`, replacing §4's procedure:
+- `prepare_public.sh WORK`: a fresh mirror clone of the private repository, `main` only (no other branch, no tag);
+  filter-repo removes every `sources/*.pdf` from all history; further passes rewrite the commit ids
+  `scripts/test_preflight.sh` replays, to a fixed point; **no commit is added**, so the public history is a
+  deterministic function of the private main (everything the public copy needs is on the private main itself).
+- `verify_public.sh WORK`: refs, no PDF (path and content), gitleaks with a planted-token control, the licence files,
+  README checks, the public tree's `test_docs_only.sh` and `test_preflight.sh`, the rewrite map, **determinism** (a
+  second independent run from the same source commit) and **fast-forward** against the public `main`.
+- `publish_public.sh WORK`: refuses without a terminal or under CI, re-verifies, and pushes `main` only after the
+  person types `publish <sha12>`; never forced.
+
+**First full dry run (2026-12-18, source `pub-pipeline` `e7523dab`):** prepare 1 m 28 s (P3's fixed point after 4
+passes); verify 6 m 37 s, every check passed except the README's draft marker (the lead's review, P8) and the public
+repository (`git@github.com:CertiRisch/certirisch.git`: "Repository not found"). Determinism: the repeat run gave the
+same 1 public main `84e3c252`. Fast-forward: a run from the parent commit gave `45b3000e`, an ancestor of `84e3c252`.
+
 ## 4. The publication procedure, executed and rehearsed (2026-12-03)
 
 The lead's instructions (2026-12-03): §2 as updated by the pre-publication audit; filter a fresh
