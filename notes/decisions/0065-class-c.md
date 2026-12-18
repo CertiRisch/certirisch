@@ -7980,3 +7980,50 @@ Probes 2 and 4 also check, on these examples, the degree-0 claim R-C6c-2 asks C6
 > avgInfC, resDivCK, readFin_bcAt, readInf_bcAt and the algebraic resDivCK_spec (degree 0 left to R-C6c-2, the
 > realization form to C6-4), with the 10 probes. Build C6a-4 once C6a-3 is in; merge C6a-3+4 together and close known
 > debt 47.
+
+### 27.12 C6a-3 and C6a-4 built (2026-12-17)
+
+**Branch** `adr65-c6a34`. The modules are in `Risch/GC/C6a/`. All 18 signed theorems (C6a-3's 13 and C6a-4's 3, plus
+the two assembled C6a-3 theorems) are text-identical to the signed drafts (C6a-3 v2 `4f4df082…`, C6a-4 v1
+`a29b966b…`), checked by script.
+
+| item | modules | lines |
+|---|---|---|
+| C6a-3 | `BCDefs`, `BCBridge`, `B2Gen`, `BCSupp`, `LocalC`, `BCSigned` | 1,064 |
+| C6a-4 | `ResDivDefs`, `ReadBC`, `ResDivSpec` | 864 |
+| **total** | | **1,928** |
+
+This is against the 1,750–3,300 estimate and the 4,300 checkpoint (§27.4). Six sub-agents built the parts in their
+own worktrees; I assembled them. Only single-file compiles were used until the full build.
+
+**Routes.**
+- **The local facts (`LocalC`).** Every element of `OC_K` is `g(s)` modulo each prime over `P`, for one generator `s`.
+  So two such primes both containing `μₖ(s)` are equal, which gives completeness. Distinctness follows from
+  coprimality.
+- **The residue at a base-changed place (`ReadBC`).** The expansion over `K` is pulled back along `bcMap`, and C4's
+  `res_fin_alg`/`res_inf_alg` are restated for any ring hom into a field. No uniqueness is needed.
+- **`resDivCK_spec`** follows P8's bookkeeping. No reading is `none` under its hypotheses.
+
+**Known debt.** `2026-12-17-b2gen-dup`: about 420 lines duplicated from P8 (D-C6a34-1). Debt 47 is closed.
+
+**Checks.**
+- `lake build Risch`, through `build_run.sh`: 6,466 jobs, ok.
+- `#print axioms` gives only the three standard axioms for all 16 C6a-3 and C6a-4 theorems.
+- No `sorry`; `check_imports` passes; `preflight.sh` passes.
+- `Test/Adr65Statements.lean`, `Test/Adr65C6a3.lean` and `Test/Adr65C6a4.lean`: 0 errors.
+- The full `test_adr65_statements.py` passes: 2 positive, 160 negative controls.
+
+**Trust base, for sign-off** (commit `11574bcf`).
+- **Sections `C6a3`, `C6a3Body`, `C6a4`, `C6a4Body`:**
+  - 16 statement pins;
+  - 14 body pins: `CompleteBC`, `DistinctBC`, `bcSupp`; C6a-4's six definitions; and C4's `readFinC`, `readInfC`,
+    `resFinC`, `resInfC`, `resSuppC`, which had no body pins (C4 predates §18.17).
+- **Ten new perturbations** (6 statement, 4 body).
+- **Two C4 perturbations given a context line,** because C6a-4's pins repeat their text.
+- **The right-reason run** (`run_subset.py`: the honest file first, CPU-time limits, WRONG REASON flagged), 12
+  perturbations. The honest file compiles with no errors, and 11 of 12 are caught for the right reason. The twelfth,
+  `readInf_eq_res` without `hBi`, is one of the 54 old wrong-reason perturbations, fixed on `adr65-perturb-fix`. Its
+  line numbers and errors are in `~/scratch/adr65/c6a/pins34/perturb.log`.
+- **`readFin_eq_res with dX/dt off by t`** is caught by deterministic heartbeat timeouts on its comparison lines. With
+  100× the heartbeats it ends in two clean type mismatches (`~/scratch/adr65/c6a/hb/RESULT.md`): **caught; the
+  comparison is merely slow** (accepted, §28.6–§28.7).
