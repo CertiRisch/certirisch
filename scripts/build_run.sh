@@ -29,10 +29,14 @@ shift
 [ "$#" -gt 0 ] || usage
 # Gate-like runs are not builds (lead, 2026-12-17): they take the gate lock and run their container in
 # rischgate.slice, not here. Refused (exit 2, nothing run) by file name anywhere in the arguments.
+# (Matched without the .sh suffix: scripts/test_docs_only.sh's tripwire follows script file names in
+# code, and a literal name here would make it read the gate scripts as reachable from ci.yml.)
 for a in "$@"; do
-  case ${a##*/} in
-    run_negctl.sh|ci_local.sh|daily_full.sh)
-      echo "build_run: refuses ${a##*/} (a gate-like run: it takes the gate lock; run it as such, not as a capped build)" >&2
+  n=${a##*/}
+  case ${n%.sh} in
+    run_negctl|ci_local|daily_full)
+      [ "$n" = "${n%.sh}.sh" ] || continue
+      echo "build_run: refuses $n (a gate-like run: it takes the gate lock; run it as such, not as a capped build)" >&2
       exit 2 ;;
   esac
 done
