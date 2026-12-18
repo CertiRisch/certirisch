@@ -8716,3 +8716,9 @@ S12's other cases are deferred (§28.16).
 - **15 perturbations,** 10 statement and 5 body. They are run by the helper (`~/scratch/adr65/c6c/tb/subset.log`):
   the honest file first, and **15 of 15 are caught for the right reason** (type mismatches at the `exact`, `type_of%`
   and `rfl` lines, and `binders differ`). None is caught by an unknown identifier or a parse error.
+
+**Trust base signed off (the lead, 2026-12-18).**
+
+> Signed off: C6c-1+2 trust-base diff 09da7ba5 (12 statement pins, 35 body pins including integrateMC0's certificate
+> check, ResThmC and CG5C, liftWN by its two equations, 15 perturbations all right-reason) and the lowercase debt ID
+> 2026-12-17-residue-calculus-c. Gate adr65-c6c12.
