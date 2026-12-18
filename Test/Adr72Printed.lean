@@ -23,6 +23,7 @@ namespace DExpr
 open Risch.Printed.DExpr
 
 example (env : ℕ → ℝ) : (sec .x).val env 0 = 1 := by simp [val]
+example (env : ℕ → ℝ) : (sec .x).val env (Real.pi / 3) = 2 := by norm_num [val, Real.cos_pi_div_three]
 example (env : ℕ → ℝ) : ¬ (tan .x).DefinedAt env (Real.pi / 2) := by simp [DefinedAt, val]
 example (env : ℕ → ℝ) : (log (abs .x)).DefinedAt env (-1) := by simp [DefinedAt, val]
 example (env : ℕ → ℝ) : ¬ (log .x).DefinedAt env (-1) := by simp [DefinedAt, val]
@@ -48,6 +49,19 @@ example (env : ℕ → ℝ) (t : ℝ) : (algRoot X 0).val env t = 0 := by simp [
 example (env : ℕ → ℝ) (t : ℝ) : (algRoot X 0).DefinedAt env t := by simp [DefinedAt, realRoots_X]
 example (env : ℕ → ℝ) (t : ℝ) : ¬ (algRoot X 1).DefinedAt env t := by simp [DefinedAt, realRoots_X]
 example (env : ℕ → ℝ) (t : ℝ) : ¬ (algRoot 0 0).DefinedAt env t := by simp [DefinedAt]
+
+/-- Two real roots, in increasing order (`algRoot` indexing from `0`). -/
+theorem realRoots_X_mul : realRoots (X * (X - 1)) = [0, 1] := by
+  classical
+  have hr : ((X * (X - 1) : ℚ[X]).map (algebraMap ℚ ℝ)).roots.toFinset = ([0, 1] : List ℝ).toFinset := by
+    rw [Polynomial.map_mul, Polynomial.map_X, Polynomial.map_sub, Polynomial.map_X, Polynomial.map_one,
+      ← C_1, roots_mul (mul_ne_zero X_ne_zero (X_sub_C_ne_zero _)), roots_X, roots_X_sub_C]
+    ext z; simp
+  rw [realRoots, hr]
+  convert (List.toFinset_sort (α := ℝ) (· ≤ ·) (l := [0, 1]) (by norm_num)).2 (by norm_num)
+
+example (env : ℕ → ℝ) (t : ℝ) : (algRoot (X * (X - 1)) 0).val env t = 0 := by simp [val, realRoots_X_mul]
+example (env : ℕ → ℝ) (t : ℝ) : (algRoot (X * (X - 1)) 1).val env t = 1 := by simp [val, realRoots_X_mul]
 
 end DExpr
 

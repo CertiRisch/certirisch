@@ -1,0 +1,20 @@
+proofs sorried (rule 12): 13; kept: []
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (3.4 s, peak 4203 MB)
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+BASE (proofs on): 0 #guard failures, 0 other errors (4.9 s, peak 4243 MB)
+P1 arcsin on the closed [-1, 1]: 0 #guard failures, 2 other errors -> caught (proofs on)
+P2 rational powers and log with base >= 0: 0 #guard failures, 3 other errors -> caught (proofs on)
+P3 WellFormed without R != 0: 0 #guard failures, 2 other errors -> caught (proofs on)
+P4 sums read by their imaginary part: 0 #guard failures, 2 other errors -> caught (proofs on)
+P5 A evaluated at -alpha: 0 #guard failures, 1 other errors -> caught (proofs on)
+P6 S's coefficients shifted one power: 0 #guard failures, 1 other errors -> caught (proofs on)
+P7 x counted as constant by hasX: 1 #guard failures, 1 other errors -> caught (proofs on)
+P8 real roots in decreasing order: 0 #guard failures, 1 other errors -> caught (proofs on)
+P9 sec read as cos: 0 #guard failures, 1 other errors -> caught (proofs on)
+P10 floor read as ceiling: 0 #guard failures, 1 other errors -> caught (proofs on)
+P11 tan defined everywhere: 0 #guard failures, 1 other errors -> caught (proofs on)
+P12 AntiderivOn without WellFormed: 0 #guard failures, 4 other errors -> caught (proofs on)
+P13 algRoot defined past the end: 0 #guard failures, 1 other errors -> caught (proofs on)
+proofs-on summary: 13 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+exit 0
