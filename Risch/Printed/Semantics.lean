@@ -157,6 +157,35 @@ noncomputable def argAt (env : ℕ → ℝ) (s : RootSum) (α : ℂ) (t : ℝ) :
 /-- `A(α)`. -/
 noncomputable def coefAt (s : RootSum) (α : ℂ) : ℂ := (s.A.map (algebraMap ℚ ℂ)).eval α
 
+/-- `polyR` of the empty list. -/
+@[simp] theorem polyR_nil (env : ℕ → ℝ) (A : ℚ[X]) (S : List DExpr) : (⟨[], A, S⟩ : RootSum).polyR env = 0 := by
+  simp [polyR]
+
+/-- `polyR` by its lowest coefficient (Horner). -/
+theorem polyR_cons (env : ℕ → ℝ) (c : DExpr) (R : List DExpr) (A : ℚ[X]) (S : List DExpr) :
+    (⟨c :: R, A, S⟩ : RootSum).polyR env =
+      Polynomial.C ((c.val env 0 : ℝ) : ℂ) + Polynomial.X * (⟨R, A, S⟩ : RootSum).polyR env := by
+  simp only [polyR, List.length_cons, Fin.sum_univ_succ, Fin.val_zero, pow_zero, mul_one, Fin.val_succ,
+    List.get_eq_getElem, List.getElem_cons_zero, List.getElem_cons_succ, Finset.mul_sum]
+  congr 1
+  refine Finset.sum_congr rfl fun i _ => ?_
+  ring
+
+/-- `argAt` of the empty list. -/
+@[simp] theorem argAt_nil (env : ℕ → ℝ) (R : List DExpr) (A : ℚ[X]) (α : ℂ) (t : ℝ) :
+    (⟨R, A, []⟩ : RootSum).argAt env α t = 0 := by
+  simp [argAt]
+
+/-- `argAt` by its lowest coefficient (Horner). -/
+theorem argAt_cons (env : ℕ → ℝ) (R : List DExpr) (A : ℚ[X]) (c : DExpr) (S : List DExpr) (α : ℂ) (t : ℝ) :
+    (⟨R, A, c :: S⟩ : RootSum).argAt env α t =
+      ((c.val env t : ℝ) : ℂ) + α * (⟨R, A, S⟩ : RootSum).argAt env α t := by
+  simp only [argAt, List.length_cons, Fin.sum_univ_succ, Fin.val_zero, pow_zero, mul_one, Fin.val_succ,
+    List.get_eq_getElem, List.getElem_cons_zero, List.getElem_cons_succ, Finset.mul_sum]
+  congr 1
+  refine Finset.sum_congr rfl fun i _ => ?_
+  ring
+
 /-- **D-F1-W.** The sum is well formed at `env` on `I`: `R`'s coefficients are constants, defined, and `R ≠ 0`
 (else the sum would be empty and read `0`), and `S`'s coefficients are defined on `I`. -/
 def WellFormed (env : ℕ → ℝ) (s : RootSum) (I : Set ℝ) : Prop :=
@@ -181,6 +210,18 @@ namespace DForm
 noncomputable def sumsVal (env : ℕ → ℝ) (d : DForm) (ℓ : ℕ → ℂ → ℝ → ℂ) (t : ℝ) : ℝ :=
   ∑ j : Fin d.sums.length,
     (∑ α ∈ (d.sums.get j).roots env, (d.sums.get j).coefAt α * ℓ j α t).re
+
+/-- `sumsVal` with no sums. -/
+@[simp] theorem sumsVal_nil (env : ℕ → ℝ) (m : DExpr) (ℓ : ℕ → ℂ → ℝ → ℂ) (t : ℝ) :
+    (⟨m, []⟩ : DForm).sumsVal env ℓ t = 0 := by
+  simp [sumsVal]
+
+/-- `sumsVal` by its first sum. -/
+theorem sumsVal_cons (env : ℕ → ℝ) (m : DExpr) (s : RootSum) (ss : List RootSum) (ℓ : ℕ → ℂ → ℝ → ℂ) (t : ℝ) :
+    (⟨m, s :: ss⟩ : DForm).sumsVal env ℓ t =
+      (∑ α ∈ s.roots env, s.coefAt α * ℓ 0 α t).re + (⟨m, ss⟩ : DForm).sumsVal env (fun j => ℓ (j + 1)) t := by
+  simp only [sumsVal, List.length_cons, Fin.sum_univ_succ, Fin.val_zero, Fin.val_succ, List.get_eq_getElem,
+    List.getElem_cons_zero, List.getElem_cons_succ]
 
 /-- **D-F1-RO.** `F` is a reading of the printed answer on `I`: the single-valued part's value plus, for each sum
 over roots, `Re Σ_α A(α)·ℓ_α` for some continuous logarithms `ℓ_α` of `S(α, ·)` on `I`. -/
