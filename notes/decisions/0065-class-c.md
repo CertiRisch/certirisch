@@ -8322,3 +8322,7 @@ does.
 **C6c-7's closing item** (the lead, 2026-12-17): "After completeOn_MC is pinned, review known debts 51 and
 2026-12-17-curve-residue-thm with Carl: whether to build C6-9 and C6-RT now to make the genus-0 corollary
 unconditional."
+
+**C6c-7, closing item** (added 2026-12-17). After `completeOn_MC` is pinned, review known debts 51 and
+2026-12-17-curve-residue-thm with the project lead: whether to build C6-9 and C6-RT now to make the genus-0 corollary
+unconditional.
