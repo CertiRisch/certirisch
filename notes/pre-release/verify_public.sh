@@ -4,7 +4,8 @@
 # Usage: notes/pre-release/verify_public.sh WORK_DIR [--no-repeat]
 #   --no-repeat  skip the determinism check (a second, independent prepare run from the same source commit)
 # Environment:
-#   PUBLIC_URL   the public repository (default git@github.com:CertiRisch/certirisch.git); read only (ls-remote, fetch)
+#   PUBLIC_URL   the public repository (default git@github-certirisch:CertiRisch/certirisch.git: the
+#                ~/.ssh/config alias for CertiRisch/certirisch's own deploy key, ~/.ssh/id_ed25519_certirisch); read only (ls-remote, fetch)
 #   GITLEAKS     the gitleaks executable (default: gitleaks on PATH; e.g. ~/scratch/gl-install/gitleaks, 8.30.1)
 #   FILTER_REPO  passed to the repeat run (prepare_public.sh pins its version)
 #
@@ -26,7 +27,7 @@
 set -uo pipefail
 WORK=$(cd "${1:?usage: verify_public.sh WORK_DIR [--no-repeat]}" && pwd)
 REPEAT=1; [ "${2:-}" = --no-repeat ] && REPEAT=0
-PUBLIC_URL=${PUBLIC_URL:-git@github.com:CertiRisch/certirisch.git}
+PUBLIC_URL=${PUBLIC_URL:-git@github-certirisch:CertiRisch/certirisch.git}
 GITLEAKS=${GITLEAKS:-gitleaks}
 APACHE_SHA256=cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30
 HERE=$(cd "$(dirname "$0")" && pwd)

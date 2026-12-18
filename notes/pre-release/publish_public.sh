@@ -2,7 +2,8 @@
 # Push a verified public copy to the public repository (notes/pre-release-plan.md §4; the lead, 2026-12-18).
 #
 # Usage: notes/pre-release/publish_public.sh WORK_DIR
-# Environment: PUBLIC_URL (default git@github.com:CertiRisch/certirisch.git), and verify_public.sh's.
+# Environment: PUBLIC_URL (default git@github-certirisch:CertiRisch/certirisch.git: the
+#                ~/.ssh/config alias for CertiRisch/certirisch's own deploy key, ~/.ssh/id_ed25519_certirisch), and verify_public.sh's.
 #
 # **Never automatic.** It refuses to run without an interactive terminal (stdin and stdout), or under CI (`CI` set).
 # It runs verify_public.sh in full first (with the determinism check), shows what would be pushed, and pushes only
@@ -10,7 +11,7 @@
 # other ref, never forced, so git itself refuses anything that is not a fast-forward of the public main.
 set -euo pipefail
 WORK=$(cd "${1:?usage: publish_public.sh WORK_DIR}" && pwd)
-PUBLIC_URL=${PUBLIC_URL:-git@github.com:CertiRisch/certirisch.git}
+PUBLIC_URL=${PUBLIC_URL:-git@github-certirisch:CertiRisch/certirisch.git}
 export PUBLIC_URL
 HERE=$(cd "$(dirname "$0")" && pwd)
 die() { echo "publish_public: $*" >&2; exit 1; }
