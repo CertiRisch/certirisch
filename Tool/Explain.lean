@@ -80,6 +80,27 @@ def absAt (v : String) (pts : List String) : String :=
 def absGeneric : String := "The |…| keeps each logarithm real where its argument is negative."
 def bareLogs : String := "Logs without |…| come from your integrand, and are used where it is defined."
 def provedShort : String := "Proved in Lean (--details for the theorem)."
+
+/-- UR (the lead, 2026-12-17): the notice on a terminal while a run takes more than about 3 s; cleared when the
+answer prints. Never in `--json`, `--format` or non-terminal output. -/
+def stillWorking : String := "Still working… (Ctrl-C to stop)"
+
+/-- UR: the line after Ctrl-C stopped a run. -/
+def stopped : String := "Stopped."
+
+/-- UR: the one wording of the log(u) note (`--format=ascii` on standard error, `:as ascii` after "Note: "); §27.1
+found two. -/
+def logFormNote : String := "log(u) is the form the checker reads; on the real line it means log|u|."
+
+/-- UR: an answer the input syntax cannot express (`:as ascii`). -/
+def asciiUnreadableRepl : String :=
+  "(not readable back: this answer uses something the input syntax cannot express yet: arctan, ⌊…⌋, |…| or a " ++
+  "sum over the roots of a polynomial)"
+
+/-- UR: the same, for `--format=ascii` (it prints nothing on standard output; exit code 2). -/
+def asciiUnreadableCli : String :=
+  "This answer uses something the input syntax cannot express yet (arctan, ⌊…⌋, |…| or a sum over the roots of a " ++
+  "polynomial); run without --format to see it. (Not answered in this format: exit code 2.)"
 def provedCompact : String :=
   "Proved in Lean in the form shown by --details; this display rewrites it algebraically."
 /-- U4, real singularities (the lead, 2026-12-16): the existence is proved (A6d-C), the printed formula only checked

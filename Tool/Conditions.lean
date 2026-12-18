@@ -1,5 +1,6 @@
 import Tool.Syntax
 import Tool.RealRoots
+import Risch.Rational.FastRoots
 
 /-!
 # ADR 0070 U2: where an answer holds, in words (untrusted; revised after UT-1, item C)
@@ -8,7 +9,7 @@ From the integrand's conditions (`Expr.conditions`, the library's: every inverse
 argument, every `log` a positive argument at a real point), the tool says where the answer holds, over the reals:
 
 * **excluded points**: the real zeros of a nonzero condition's argument when it is a rational function of the
-  variable: the rational ones exactly (the library's `rationalRoots`, with `0` apart), the others located by Sturm
+  variable: the rational ones exactly (the library's `fastRationalRoots`, with `0` apart), the others located by Sturm
   sequences and printed to four decimals (`x ≠ −0.7549…`);
 * a product splits into its factors, and `log u ≠ 0` means `u ≠ 1`;
 * **conditions that always hold over the reals are left out**: `exp(…) ≠ 0`, `exp(…) > 0`, sums and products of
@@ -41,10 +42,13 @@ partial def ratFn : Expr → Option (Poly ℚ × Poly ℚ)
 def divX (p : Poly ℚ) : Poly ℚ :=
   ((List.range p.natDegree).map fun i => CompPoly.CPolynomial.C (p.coeff (i + 1)) * CompPoly.CPolynomial.X ^ i).sum
 
-/-- All rational roots of `p ≠ 0` (`0` included when it is one). -/
+/-- All rational roots of `p ≠ 0` (`0` included when it is one). UR (ADR 0070 §27.5 item 2,
+`2026-12-17-ratroots-divisor-search`): the library's fast finder (roots mod a prime, Newton lifting, each candidate
+checked exactly), proved sound (`mem_fastRationalRoots`) and complete (`mem_fastRationalRoots_of_eval_eq_zero`), in
+place of the divisor search, which is `O(√|p(0)|)` and never finished on a 27-digit constant term. -/
 partial def ratRoots (p : Poly ℚ) : List ℚ :=
   if p = 0 then [] else
-  if p.coeff 0 = 0 then (0 :: ratRoots (divX p)).dedup else Risch.Poly.rationalRoots p
+  if p.coeff 0 = 0 then (0 :: ratRoots (divX p)).dedup else Risch.Poly.fastRationalRoots p
 
 /-- The number of roots of `p` counted once each (its squarefree part's degree), against the rational ones found:
 `true` when `p` has other roots. -/
