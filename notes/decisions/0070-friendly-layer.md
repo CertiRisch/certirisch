@@ -2463,13 +2463,34 @@ The page (§26.1) is planned only after the spike, on the chosen route.
   LaTeX printer (UL), and runs alongside UA.
 - **Launch does not depend on UW.** If the spike shows the browser route isn't workable, the page follows after
   launch, as first planned.
-- **The spike (§26.2) runs now,** in parallel, by a separate session, so it doesn't slow the main path. Its brief:
+- **The spike (§26.2) runs now,** in parallel, by a separate session, so it doesn't slow the main path (outcome: §26.4). Its brief:
   `~/scratch/adr70/uw-spike/BRIEF.md` (toolchain check first; then size, memory and time on the 100-entry benchmark
   in Node.js and headless Chromium; recursion depth). Its report comes back to the lead; this section records the
   outcome.
 
 **Stage order** (replacing the order recorded in §27.3 and §25):
 U4c → UR → U5 → the round-trip check → U6 → UL + UN → **UA and UW** → U7–U9 → UP. Launch needs UA and U7–U9, not UW.
+
+### 26.4 The spike's outcome: Lasm, a Web Worker, a separate Lake project (the lead, 2026-12-17)
+
+The spike's report is `notes/research/adr70/uw-spike-report.md` (branch `uw-spike`, spike only, not merged). Its
+recommendation is adopted:
+- **Route: Lasm** (`--target browser`). It builds this toolchain and the dependencies unchanged, and every answer on the
+  benchmark and the tutorial equals the native one. The Emscripten route is dropped (upstream Lean patches, an 84 MB
+  unpruned build).
+- **The tool runs in a Web Worker**, so the page stays responsive, and §26.1's time limit is terminating the worker.
+  Running Lasm's loader inside a worker was not tried in the spike: it is UW's first check.
+- **The page is a separate small Lake project** that requires CertiRisch by path and Lasm (for its JS ↔ Lean ports).
+  `main`'s `lakefile.toml` is not changed.
+- **A permanent native-vs-wasm parity test:** over the textbook benchmark (100 entries) and the tutorial's examples,
+  every answer's whole JSON equals the native build's, with the spike's negative controls (a changed antiderivative, a
+  flipped verdict, a dropped note, a removed answer, each flagged), in Node.js and in headless Chrome. It runs **for
+  every release, before UW merges, and on every Lasm or toolchain bump**. Why: Lasm keeps 40 of 17,037 module
+  initializers and skips the rest; a future change could come to depend on one it skips, and that would show only in
+  the browser. Making it a CI check comes to the lead for sign-off with UW (it is trust-base work).
+- **T-l05** (the spike's one real slowdown, `Risch.Interval.taylor`'s Taylor sums growing to ~15,000 bits) is fixed by
+  rounding outward as it sums; queued with the optimization session (a definition signed off in ADR 0026, so its own
+  sign-off).
 
 ## 27. Architecture principle: one structured result, front ends only render (the lead, 2026-12-17)
 
