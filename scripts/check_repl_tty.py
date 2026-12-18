@@ -176,15 +176,19 @@ def main():
         ("Ctrl-C at the prompt, then Ctrl-D", base, [(0.3, b"x*ex"), (0.3, b"\x03"), (0.5, b"\x04")], {}),
         ("an answer, then :q", base, [(1.0, b"x*exp(x)\r"), (0.5, b":q\r")], {}),
         # an integral that takes several seconds; Ctrl-C arrives while it runs (the terminal is in its normal mode
-        # then, so the terminal sends SIGINT and the process ends)
-        ("Ctrl-C during a computation", base, [(1.0, b"1/(x^20+x+1)\r"), (0.3, b"\x03")], {"timeout": 20.0}),
+        # then, so the terminal sends SIGINT). Since UR the entry runs in a child process: Ctrl-C stops the entry,
+        # "Stopped." is printed and the loop goes on, so Ctrl-D then leaves (the lead, 2026-12-17)
+        ("Ctrl-C during a computation", base, [(1.0, b"1/(x^20+x+1)\r"), (0.3, b"\x03"), (1.0, b"\x04")],
+         {"timeout": 20.0, "expect": b"Stopped."}),
         ("Ctrl-D after a computation", base, [(1.0, b"1/(x^2-1)\r"), (0.5, b"\x04")], {}),
     ]
     bad = 0
     for name, argv, keys, kw in cases:
+        expect = kw.pop("expect", None)
         before, after, out, status = run_case(argv, keys, **kw)
-        ok = before == after
-        print(f"{'ok  ' if ok else 'FAIL'} {name} (exit status {status})")
+        ok = before == after and (expect is None or expect in out)
+        print(f"{'ok  ' if ok else 'FAIL'} {name} (exit status {status})" +
+              ("" if expect is None or expect in out else f": {expect!r} not printed"))
         if not ok:
             bad += 1
             for i, (x, y) in enumerate(zip(before, after)):
