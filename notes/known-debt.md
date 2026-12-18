@@ -1496,6 +1496,15 @@ entry.
   2026-12-17-curve-residue-thm). It belongs to the optional genus-0 corollary track with C6-9 and C6-RT. Estimated well
   over 1,000 lines (S12 builder).
 - **Found by:** ADR 0065 C6c-1+2's S12 build (2026-12-17); recorded at the lead's decision.
+- **Narrowed (2026-12-18, ADR 0065 §28.17 F1 and §28.19, the lead):** the part `completeOn_MC` needs moved onto the
+  critical path and is built in C6c-6. That part is: the readings as value-level residues at a `DPlace` (S1
+  `resDivC_res`, S2 `resDivCK_res`), the residue of a log block `c·du/u` as `c·ord(u)` (`DPlace.res_logDeriv`), and the
+  tails being residue-free (S11 `ratTail_residueFree`, S12 `rbTail_residueFree`). **What remains debt** is only what
+  the strong genus-0 corollary needs beyond that: S12-of-C6c-1+2's other cases (`integral_of_genus0_MC0`), that is, the
+  run's remainder being zero-residue **in C4's readings** (`resZeroC` of the re-run Hermite remainder), so that `CG5C`
+  applies. That needs residue invariance under Hermite reduction and the readings' link in the other direction.
+
+
 ## 2026-12-17-cert-normal-form. `checkAccept` does not bound certificate lengths, so completeness theorems need side conditions (low priority)
 
 - **What:** `checkMax`/`checkMaxAt`, and so `checkAccept`, read `MaxCert` lists (e.g. `mc.one`) only through `lget … j`
