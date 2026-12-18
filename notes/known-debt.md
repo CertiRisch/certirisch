@@ -1494,3 +1494,18 @@ entry.
   2026-12-17-curve-residue-thm). It belongs to the optional genus-0 corollary track with C6-9 and C6-RT. Estimated well
   over 1,000 lines (S12 builder).
 - **Found by:** ADR 0065 C6c-1+2's S12 build (2026-12-17); recorded at the lead's decision.
+## 2026-12-17-cert-normal-form. `checkAccept` does not bound certificate lengths, so completeness theorems need side conditions (low priority)
+
+- **What:** `checkMax`/`checkMaxAt`, and so `checkAccept`, read `MaxCert` lists (e.g. `mc.one`) only through `lget … j`
+  for `j < n`. Certificates with trailing entries pass, and checkers that compare lengths (G4a's `checkPrinRest`, via
+  `leqN`) then reject honest queries.
+- **Where:** `Risch.GC.AC.checkAccept`, `Risch.GC.K.checkMax`. Completeness theorems carry `hone : mc.one.length ≤ C.n`:
+  G4a's `checkPrin_complete` (`Risch/GC/K/PrinComplete.lean`) and ADR 0065 C6c-2's `prinOfC_complete` (§28.13), with the
+  run's `absIrrDecide_one_length` discharging it.
+- **Why it is debt:** every completeness statement over certificates needs such side conditions, and each needs a
+  lemma that the producer meets them. Soundness is unaffected.
+- **Suggested fix:** after the headline, either normalize certificates (truncate to the checked length) at the producer
+  and the checker, or add a length check to `checkAccept` (a signed checker change, with its pins).
+- **Found by:** ADR 0065 C6c-2's S6 build (the padded-certificate counterexample, §28.13; a permanent test in C6c-1+2's
+  test file); recorded at the lead's decision, 2026-12-17.
+
