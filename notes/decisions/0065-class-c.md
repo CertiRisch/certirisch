@@ -9301,3 +9301,32 @@ the coefficients of `σ(z)·ρ(D)` up to index `o` are just `σ₀·D_o`, becaus
 
 `check_failure_sites.py` and the shared mutation harness have not been run yet. They come with the ADR text, as for
 C6c-4.
+
+**The `CharZero` relaxation (Q1) is built** (`adr65-c6c3-relax`, `cd1a32a0`; merged into `adr65-c6c3`, `1d374d39`; the
+rule-14 record is `~/scratch/adr65/c6c/c3relax/RECORD.md`).
+- **The named lemmas,** binder only, `[CharZero K]` → `[PerfectField K]`: `prinOfC_sound`, `prinOfC_complete`,
+  `liftSuppC_spec`, `precC_liftSuppC`, and `deg_wdiv_eq_degWK` through its section's variable line. Dropping the
+  binder entirely does not compile for any of them.
+- **`RelMapK`** already had no `CharZero`, so the draft's NOTES were wrong there. C6c-3's D5 `RelMap0` stays as signed;
+  it duplicates `RelMapK`.
+- **`LiesOverK` and `divBCK` were not relaxed.** Their statements use `Place.val`, which needs
+  `[Algebra.IsSeparable (RatFunc K) (FF C)]`, and today that comes from `CharZero` (`sep_of_charZero`). Relaxing them
+  would add a separability binder to signed statements, which is not a pure binder swap. C6c-3's draft does not use
+  them.
+- **Dependencies:** 111 signatures changed across 26 modules, each checked to differ only in instance binders.
+  - 23 drop `CharZero`.
+  - 73 go from `CharZero` to `PerfectField`.
+  - **15 unpinned helpers also gain `[Algebra.IsSeparable (RatFunc K) (FF C)]`**, which they used to get from
+    `CharZero`. This goes beyond a pure binder swap, but they are helpers: none is pinned, and callers in
+    characteristic 0 still get the instance from `sep_of_charZero`.
+  - Every added binder was minimized (kept only where removing it breaks the compile).
+  - One of the 15, `exists_resEquiv`, is listed in `Test/Adr57K03Binders.lean`, which still compiles, and its
+    `pregate_t8.sh` passes.
+- **Pins:** 5 lines changed in `Test/Adr65Statements.lean`; no perturbation pattern changed, and all 190 still occur
+  once. The 4 perturbations on changed pins are caught for the right reason.
+  - **Negative control:** the old pin file against the relaxed tree fails at exactly the five changed pins.
+  - **Full script under the lock:** 2 positive, 190 negative controls.
+- **Probe:** the five lemmas and `RelMapK` instantiate at `ZMod 7`. On the old tree they fail with "failed to
+  synthesize CharZero (ZMod 7)".
+- **Other checks:** `lake build Risch` passes (6,524 jobs on the merged branch), the axioms are clean, and
+  `preflight.sh` passes.
