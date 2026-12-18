@@ -8547,3 +8547,72 @@ C6c's modules are 5,016 lines, against the 3,250–6,800 estimate (stop rule 8,8
 - S12 itself stays in the draft, marked deferred.
 
 The debt is recorded as `2026-12-17-residue-calculus-C` (commit `a91345c4` on `adr65-c6c12`).
+
+### 28.17 C6c-6: statement draft v1, and a correction to §28.12 (2026-12-17, for the lead's sign-off)
+
+**Files.** `~/scratch/adr65/c6c/d6/frozen-v1/`:
+- `Draft.lean`, sha256 `109d51c1…`, 269 lines, 13 statements;
+- `Probes.lean`, sha256 `8d551403…`, with 24 `#guard`s, all passing;
+- `ProbesNeg.lean`: 2 flips give 2 errors;
+- `NOTES.md`.
+
+A sub-agent drafted it; it elaborates against `adr65-c6c12`.
+
+**A new definition, for confirmation:** D1 `DOverC`, M1's `DOver` on the generic places `Risch.GC.K.Place` (the ℚ
+counterpart of `DOverK`).
+
+**Statements** (namespace `Risch.GC.C6c`):
+- **C6-4:**
+  - S1 `resDivC_res`, S2 `resDivCK_res`: at a `DPlace` over `Q` with index `e`, `m·res_p(g) = e·Δ(Q)`, over ℚ and over
+    `Kᵢ`;
+  - S3 `residueFree_of_resZeroC`;
+  - S4 `dplace_listedC`.
+- **C6-6:** S5 `const_of_order_zeroC` (`hcomplete` for class C), S6 `elementary_iff_of_residueFree_C`, S7
+  `antideriv_descentC`.
+- **The structure argument:** S8 `deg_wdiv_eq_degWK`, S9 `torsion_of_elementary_CQ`, S10 `torsion_of_elementary_CK`.
+- **The tails:** S11 `ratTail_residueFree`, S12 `rbTail_residueFree`.
+- **The headline piece:** S13 `integrateMC0_sound`, `(integrateMC0 inp).Holds R` for every answer.
+
+**How each `notElementary` exit is covered:**
+- **E1, C4b inconsistent on the input:** S3, S6, S7 and C6c-1's S3.
+- **E2, the ℚ degree gate:** S9, `deg_divOf` and S8.
+- **E3, ℚ `prinOfC = none`:** S9, `deg_divOf`, CG-2 and C6c-2's S6 (with S6b and S8).
+- **E5, the `Kᵢ` gate and `notPrin`:** S10 and the same chain over `Kᵢ`.
+- **E4 and E6, C4b inconsistent on the remainder after the log blocks:** S11 or S12, then S6, S7 and S3.
+
+**F1, a correction to §28.12.** §28.12 said `completeOn_MC` needs no residue calculus. It missed E4 and E6. Their
+soundness needs the remainder after the log blocks to be residue-free at every `DPlace` (S11, S12). That is the core of
+known debt `2026-12-17-residue-calculus-C`: the residues of `c·du/u` and the readings as value-level residues. Class P
+has the same step (`logBlocks_resP`, `rb_hu_coreP`). The run cannot avoid it: it has no `unknown`, and refusing would
+break `total`. So **S11 and S12 are on the headline's critical path.** The debt narrows to what remains for the strong
+genus-0 corollary.
+
+**Other departures.**
+- **F2:** C6-4 is stated in the place-relation form, as class P's patterns need it. S13 does not use S4, which can be
+  dropped (100–200 lines).
+- **F3:** S7 is new (C6c-1's S3 lives in `FF C`; C6-6 gives an antiderivative in `L`).
+- **F4:** S8 is new: `degWK` against `Divisor.deg`.
+- **F5:** S9 and S10 need class P's principal descent rebuilt on C2's fibres. §28 did not size it.
+
+There is no hidden genus restriction. Only E3 and E5 use genus 0 (through CG-2), because the run tests `N = 1` only.
+
+**Probes** (24 guards):
+- **Coverage:** on `y² = x` and the node, the listed fibres and their `(e, deg μ)` match C2's, and the fibre sums are
+  `n·deg π` and `n`.
+- **Readings against hand residues:** `1/(2α)`, `θ` with `θ² = −1`, `±2`.
+- **A C4b-inconsistent input:** `dx/y` on `y² = x³ + 1` (genus 1; none exists at genus 0, by CG-5).
+- **The degree-gate case:** D-C6c12-5's input is routed to `Kᵢ`, where both divisors have degree 0, and answers
+  `integral`.
+- **Tails:** after the blocks are subtracted, the remainder is `resZeroC` on 5 inputs.
+- **Forgeries:** `checkSuppK` rejects all 7 forged supports.
+
+**Size.** The estimate is **3,170–6,330**, against the 900–1,900 left of §28.3's C6c-6 row once C6-3 is subtracted.
+About 1,550–3,050 of the excess is F1, F3 and F5. The proposed stop rule is **8,230** (+30%). For comparison, class P's
+analogous files total about 4,000 lines.
+
+**For the lead.**
+- **(1)** Accept F1: S11 and S12 move onto the critical path, and debt `2026-12-17-residue-calculus-C` narrows to the
+  genus-0 corollary's remaining needs.
+- **(2)** Accept the place-relation form, and drop S4.
+- **(3)** Confirm `DOverC`.
+- **(4)** Accept the re-estimate (3,170–6,330, stop rule 8,230).
