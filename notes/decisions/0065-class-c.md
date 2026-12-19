@@ -9858,7 +9858,7 @@ first 251 lines are the frozen (A) draft verbatim), exit 0, no errors, 11 `sorry
 - **G1, `C₀.infExp = C.infExp`:** needed at infinity; `redGateC` does not check it (`GateAt.lcu` does). Sketched as
   derivable from `hA` and `goodRedCK` for `n ≥ 2` (S6 suffices for `n = 1`), unverified. Evaluation check
   (`d3b/g1/G1.lean`, exit 0): on 9 curves whose leading coefficient vanishes mod `p` (`n` = 2, 3, 4; `p` = 3, 5, 7),
-  `goodRedCK` refuses every one (7 with `infExp` dropping, 2 without); controls `y² = x³ + 1` at 5 and `y⁴ = x² + 1` at
+  `goodRedCK` refuses every one (6 with `infExp` dropping, 3 without); controls `y² = x³ + 1` at 5 and `y⁴ = x² + 1` at
   7 pass with `infExp` unchanged. No counterexample to S10 found.
 - **Estimate: 2,900–5,400 lines** (finite half 1,700–3,200; infinity 1,200–2,200 incl. Hensel), against the earlier
   3,000–4,500 without the layer: not cheaper. With `Bi = Bs` it would be 2,300–4,400. Risks: the bridge between C5c's
@@ -9872,3 +9872,25 @@ first 251 lines are the frozen (A) draft verbatim), exit 0, no errors, 11 `sorry
 > hypothesis S10 would need, whether the run discharges it (so S10/S11 stay non-vacuous and totality is unaffected),
 > and the exact signed text it would change. Before writing hensel_integral, check Mathlib for an existing
 > integral-data Hensel statement you can use directly. Keep the 9-curve probe and its two controls as permanent tests.
+
+**[Correction, 2026-12-19:]** the 9-curve check's split above was misread: `infExp` drops in 6 of the 9 and stays in 3
+(`d3b/g1/G1.out`); `goodRedCK` refuses all 9 either way.
+
+#### 28.29 G1 proved; the Mathlib check for `hensel_integral` (2026-12-19)
+
+- **G1 holds with no extra hypothesis** (stop rule not triggered; S10's signed text unchanged; the design's `hE` not
+  needed). `Risch.GC.C6c3b.infExp_red_eq` (`Risch/GC/C6c3b/InfExp.lean`, commit `a422d74e` on `adr65-c6c3b`):
+  `hA : checkAccept C B mc Bi mci δ`, `hg : goodRedCK R C B mc Bi mci δ`, `redCK R C = some C0` ⊢
+  `C0.infExp = C.infExp`. No `2 ≤ C.n` (`checkMaxAt`'s `Curve.Valid` forces it), no `CharZero`. Variants
+  `infExp_redAll_eq`, `infExp_red_eq_of_gate`, `infExp_rcC_eq` (any `RedData`). Proof: `deltaRelJ_rc` puts the `K`
+  identity on the reduced data beside the `𝔽_p` one; `det ≠ 0` gives a `j` with a nonzero `y¹` coefficient;
+  `checkMaxAt` on `C0.atInf` gives `Bi0`'s denominators nonzero; so `δ_j − E = δ_j − E₀`. Axioms: the three;
+  `check_axioms.sh` passed; `lake build` passed (12,643 jobs). 198 lines.
+- **Permanent tests** (`Test/Adr65C6c3b.lean`, commit `14345948`): the 9-curve probe and its two controls, 11
+  `#guard`s; 4.6 s, 5.0 GiB peak RSS; negative control (2 flips) gives exactly 2 errors.
+- **Mathlib has Hensel with integral data:** `HenselianRing R I` (monic `f`, root mod `I` with unit derivative lifts),
+  `IsAdicComplete.henselianRing` (so `HenselianRing (PowerSeries O) (span {X})` by `inferInstance`), local uniqueness
+  `IsLocalRing.eq_of_eval_eq_zero_of_not_isUnit_sub`; the project's `exists_isRoot_of_isAdicComplete` drops
+  monicity. Checked by `d3b/hensel/Check.lean` (exit 0). So `hensel_integral` is a citation plus its instantiation
+  (the subring `O`, the reduction `O → 𝔽_p[z]/μk`, uniqueness on both sides); the 700–1,300 estimate stands until that
+  is drafted (`d3b/hensel/MATHLIB_HENSEL.md`).
