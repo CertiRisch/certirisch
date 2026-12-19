@@ -623,7 +623,7 @@ rec="${CI_LOCAL_RECORD_DIR:-$REPO/notes/ci-runs}/$SHA.md"
 
 # T1: a passed run under gate_merge.sh keeps its container build as a pending seed
 if [ -n "${CI_LOCAL_SEED_OUT:-}" ] && [ "$result" = passed ]; then
-  if seed_stash "$RUN/src" "$CI_LOCAL_SEED_OUT" && echo "$IMAGE_ID" >"$CI_LOCAL_SEED_OUT/image" \
+  if seed_stash "$RUN/src" "$CI_LOCAL_SEED_OUT" "$OUT/build_manifest.txt" && echo "$IMAGE_ID" >"$CI_LOCAL_SEED_OUT/image" \
      && seed_inputs "$RUN/src" >"$CI_LOCAL_SEED_OUT/inputs" \
      && { [ ! -s "$OUT/selftests.tsv" ] || cp "$OUT/selftests.tsv" "$CI_LOCAL_SEED_OUT/selftests.tsv"; }; then
     echo "ci_local: build kept as a pending seed in $CI_LOCAL_SEED_OUT"

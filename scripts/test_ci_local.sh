@@ -420,7 +420,7 @@ rm -f "$T/records/$sha.md"
 # "warm from seed"; cold for each reason: off (the default), CI_LOCAL_COLD=1, a changed lean-toolchain,
 # a different image, a tampered seed file; a bad CI_LOCAL_SEED value is refused.
 export SEED_DIR="$CI_LOCAL_DIR/seed"
-SEEDMK='      - name: make build artifacts
+SEEDMK='      - name: Every Risch/*.lean imported from Risch.lean
         run: |
           mkdir -p .lake/build/lib/lean/Risch/Rational .lake/build/ir/Risch
           echo real >.lake/build/lib/lean/Risch/Rational/Derivation.olean
@@ -476,6 +476,35 @@ workflow '      - name: sees the times
 expect order-from-seed 0 "^- Trust-base self-tests' start order: longest first, by the times of seed [0-9a-f]{12}'s gate$" CI_LOCAL_SEED=off
 rm -f "$SEED_DIR/$cur/selftests.tsv"
 expect order-none 1 "^- Trust-base self-tests' start order: as ci.yml gives \(no times from an earlier gate\)$"
+# --- T1's build manifest (2026-12-18; record ba8e164a): a seed holds only the build stage's files. The
+# reproduction: a seed that holds routecheck's chunk file (listed in its manifest, as every seed before the
+# fix effectively held later steps' files) and a routecheck that rebuilds the chunk in place during S2: the
+# build-directory check fails. The fix: a gate-like run whose routecheck creates the chunk keeps it out of its
+# pending seed, and the next warm run with the same routecheck passes. A seed without a manifest: cold.
+RCMK='      - name: Every Risch/*.lean imported from Risch.lean
+        run: mkdir -p .lake/build/lib/lean/Risch/Rational && echo main >.lake/build/lib/lean/Risch/Rational/Derivation.olean'
+# (real module paths: the seed's stale-artifact removal deletes artifacts whose .lean source is not in the clone)
+CHUNK='mkdir -p .lake/build/lib/lean/Scripts/RouteCheck && date +%s%N >.lake/build/lib/lean/Scripts/RouteCheck/Chunk01.olean && : >"$CI_LOCAL_OUT/rc_chunk_built"'
+chmod -R u+w "$SEED_DIR"; rm -rf "$SEED_DIR" "$T/pend"
+workflow "$RCMK"
+# (the routecheck stub goes into the commit: mkcommit writes it, so it is set there)
+sha=$(ROUTECHECK_STUB="$CHUNK" mkcommit); rm -rf "$T/pend"
+ROUTECHECK_STUB="$CHUNK" CI_LOCAL_SEED=off CI_LOCAL_ROUTECHECK=always CI_LOCAL_SEED_OUT="$T/pend" scripts/ci_local.sh "$sha" >"$T/seed-rc-produce.out" 2>&1; rc=$?
+rcdir=$(ls -dt "$CI_LOCAL_DIR"/runs/*/ | head -1)  # the stub leaves a marker there: the chunk was built (not vacuous)
+if [ "$rc" = 0 ] && [ -e "$rcdir/out/rc_chunk_built" ] && [ -f "$T/pend/build/lib/lean/Risch/Rational/Derivation.olean" ] && [ ! -e "$T/pend/build/lib/lean/Scripts/RouteCheck/Chunk01.olean" ] \
+   && grep -qx 'lib/lean/Risch/Rational/Derivation.olean' "$T/pend/build_manifest.txt"; then echo "ok   seed-manifest-excludes-routecheck (the chunk routecheck built is not in the seed)"
+else echo "FAIL seed-manifest-excludes-routecheck: exit $rc, pending: $(cd "$T/pend/build" 2>/dev/null && find . -type f | tr '\n' ' ')"; fails=$((fails + 1)); fi
+rm -f "$T/records/$sha.md"
+( . scripts/ci_local/seed.sh && seed_promote "$T/pend" "$sha" tree0 "$(cat "$T/pend/image")" "$(cat "$T/pend/inputs")" notes/ci-runs/rc.md )
+ROUTECHECK_STUB="$CHUNK" expect seed-manifest-warm-routecheck 0 '^- Build: warm from seed' CI_LOCAL_ROUTECHECK=always
+# the reproduction: put the chunk into the seed (and its manifest), as a pre-fix seed held it
+cur=$(readlink "$SEED_DIR/current"); chmod -R u+w "$SEED_DIR/$cur"
+mkdir -p "$SEED_DIR/$cur/build/lib/lean/Scripts/RouteCheck" && echo stale >"$SEED_DIR/$cur/build/lib/lean/Scripts/RouteCheck/Chunk01.olean"
+echo lib/lean/Scripts/RouteCheck/Chunk01.olean >>"$SEED_DIR/$cur/build_manifest.txt"
+( . scripts/ci_local/seed.sh && seed_files "$SEED_DIR/$cur" >"$SEED_DIR/$cur/files.sha256" )
+ROUTECHECK_STUB="$CHUNK" expect seed-stale-chunk-reproduction 1 'routecheck .*\| FAILED \|' CI_LOCAL_ROUTECHECK=always
+rm -f "$SEED_DIR/$cur/build_manifest.txt"
+expect seed-no-build-manifest 0 '^- Build: cold \(the seed has no build manifest' CI_LOCAL_SEED=use
 chmod -R u+w "$SEED_DIR"; rm -rf "$SEED_DIR" "$T/pend" "$T/pend2"; unset SEED_DIR
 
 # --- the routed check (ADR 0017 T3; lead, 2026-11-11): run, skip, and a missing or contrary row

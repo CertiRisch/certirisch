@@ -3387,3 +3387,96 @@ ADR 0071 F3 is on `main`: verified Sturm sequences (`sturmSeqC`, proved equal to
 isolation (`isolate`, `isolateIcc`). The tool's own Sturm code (`Tool/RealRoots.lean`: `sturmA`, `countReal`, used by
 the conditions line through `ratAlwaysPos` and `realZeros`) switches to them **in a stage after U6**. H-deg29 (11.9 s,
 known debt `2026-12-17-sturm-hdeg29`, mostly these Sturm sequences) is measured before and after.
+
+## 28. Stage UW-preview: the tool in the browser, ahead of UL/UN (the lead, 2026-12-19)
+
+### 28.1 The decision (the lead, 2026-12-19)
+
+A preview web page, ahead of UL and UN, so the tool can be used without a one-hour build: the Lasm browser bundle
+from current `main` (the spike's recipe, §26.4), run in a Web Worker; a simple page (input box, the answer in the
+tool's Unicode text, its status line, a few clickable examples, a Stop button, a link to the repository), clearly
+labelled "preview"; hosted on GitHub Pages under the CertiRisch organization; with the native-vs-wasm parity check on
+the benchmark. The full UW design (§26.1: transcript, sharing, KaTeX) stays for later. Plan approved as proposed:
+- **Hosting:** a separate repository, `CertiRisch/certirisch.github.io` (the organization's site,
+  <https://certirisch.github.io/>), holding only the built site, so the wasm never enters the source repository's
+  history or its publish pipeline. Its own deploy key, `~/.ssh/id_ed25519_certirisch_web`, alias
+  `github-certirisch-web`, write access to that repository only.
+- **The banner:** "Preview: an early web build of CertiRisch. Answers are the same as the command-line tool's; the
+  formal guarantees are described in the repository."
+- **A 60 s limit** per run (the worker is terminated), and Stop.
+- **The parity check is the pre-publish gate**, run by `web/publish_web.sh`, which pushes only after a typed
+  `publish <sha12>`. Making it a CI check stays trust-base work for full UW (§26.4).
+- **The tool's current JSON schema on `main`** (schema 3, §27).
+
+### 28.2 What was built (branch `uw-preview`)
+
+- `web/`: the page's own Lake project. It requires CertiRisch by path and shares its packages (`packagesDir`); its
+  manifest inherits the root's pins unchanged. `main`'s `lakefile.toml`, `lake-manifest.json` and `lean-toolchain`
+  are unchanged, and `build_web.sh` checks that they are byte-identical in the build copy. Lasm's library is added
+  only in the copy (`lasm editor`).
+- `web/Preview.lean`: reads the input through Lasm's `flags` and prints one JSON line: `result`, the structured result
+  exactly as `certirisch --json` prints it (`Outcome.toResult "cli"`), and the core's own layouts of it, `text`
+  (`Result.toText .unicode`) and `details` (`Result.toDetails`). The page renders these and composes no
+  mathematical wording (§27); its own words are about running (Loading, Running, Done in, Stopped, the limit).
+- `web/site/`: `index.html`, `page.js`, `style.css`, the logo (128 px, from `assets/certirisch-logo.png`), and
+  `worker.js` (one fresh Lean instance per query, as in the spike). Examples: the tutorial's eight inputs and
+  `sqrt(1 - x^2)`. The input goes in the address bar (`?q=`), so a link opens with that integral. Links: the
+  repository, LICENSE, NOTICE, THIRD_PARTY_NOTICES, and Lasm's notices (`THIRD_PARTY_NOTICES-lasm.txt`, shipped
+  with the build; no LGPL code, no GMP).
+- `web/build_web.sh COMMIT`: an isolated copy of the commit (packages copied, never linked), the native
+  `certirisch` built from the same commit (the parity reference), the Lasm browser build, and the site assembled
+  with `build.json` (the commit and its date) and every file's SHA-256.
+- `web/parity/`: `compare.py` (inputs: `corpus/textbook.json`'s 100 and `docs/tutorial.md`'s 8; the native answers,
+  each in its own process with `--time-limit 0`; the comparison and the negative controls) and `parity.mjs`
+  (headless Chrome: the built site's own `worker.js` and wasm over the 108 inputs, 300 s per query; then the page:
+  an example button, Stop, the worker restarting).
+- `web/publish_web.sh SITE NATIVE WASM`: needs a TTY, refuses under CI, re-runs the parity comparison and checks it
+  is of this site's commit, clones the site repository fresh, shows the change, and pushes one fast-forward commit
+  after the typed `publish <sha12>`.
+
+### 28.3 First results (2026-12-19, built from `main` 68fa3bbf plus `web/`)
+
+- **Lasm build:** 16 min 33 s (C generated for every module afresh: the new project). Output: `app.<hash>.js` (64 KB)
+  and `app.<hash>.wasm`, 7.7 MB (1.6 MB gzip, 0.96 MB brotli; the spike's was 3.9 MB, before U4–U6).
+- **Parity (headless Chrome 155): 108 of 108 answers equal** to the native build's: the whole schema-3 JSON, the
+  text and the details. The page: the first example button gave the native text, Stop stopped a run, and the worker
+  restarted. **Negative controls: 5 of 5 flagged** (a changed antiderivative, a flipped verdict, a dropped note, a
+  changed rendered text, a removed answer).
+- **`build_web.sh` end to end** from the branch head `f2ccec75`, in a fresh copy: 15 min 55 s; **byte-identical**
+  wasm and JS to the first build (`app.41a7092f3d15.wasm`, `app.80e2ba33d4c0.js`: Lasm's release profile is
+  reproducible). Parity on that site, against the native `certirisch` built from the same commit: 108 of 108 equal,
+  the page checks ok, 5 of 5 controls flagged.
+- **Times in the browser** (including each query's fresh instance): median 81 ms; the slowest T-l05
+  `1/(x*log(x))` 102 s, then T-t12 and T-t14 0.8 s. Only T-l05 passes the page's 60 s limit (known debt
+  `2026-12-17-interval-taylor-exact-sums`; the fix is queued with the optimization session).
+
+### 28.4 Known limits of the preview
+
+- The wording is the command line's: the notes say "--details for the theorem" and the refusal's examples are
+  `certirisch '…'` commands, since the page renders the `cli` front end's result. A `web` front end's wording is a
+  core change (§27) for full UW.
+- No transcript, sharing, LaTeX or history (§26.1, later).
+
+### 28.5 The REPL page, at `/repl/` (the lead, 2026-12-19)
+
+The lead asked for a second page that resembles the CLI REPL (a floating header, a floating `∫` prompt at the bottom,
+the output on a scrolling page, the GitHub avatar, the project's banner on load); then, after first placing it at
+the root, for the simple page to stay at the root and the REPL to be at `/repl/`, linked from the simple page's
+footer, and for the simple page's header to show the avatar too (no header links: the lead). Built on branch
+`web-repl`:
+- `web/ReplPage.lean`: every line goes through `Repl.step`, the terminal REPL's own logic, so commands, history,
+  `!n`, `:details`, `:json`, `:as`, `:about` (with the full logo, as on a terminal), `:license`, `:help` and the
+  answers are the CLI REPL's, word for word. The REPL's state (toggles, history, the last result, which has its own
+  JSON) travels with each request, since every query is a fresh Lean instance; nothing is re-evaluated. The banner
+  is `Coverage.bannerText` beside the avatar (the CLI's default), `:tutorial` is `Repl.tourText` with Enter between
+  examples, and the stop message is `Content` `stopped`. The page composes no wording (§27).
+- The page: ↑/↓ history, Esc stops (the 60 s limit too), and the last integrand (not commands) in the address bar's
+  `?q=` (`replaceState`), so the URL shares it; opening a `?q=` link runs it. `:quit` starts a fresh session (a page has
+  nothing to quit). The LaTeX offer is shown, not yet asked.
+- Each page has its own Lasm bundle (the REPL's wasm is 8.0 MB, 1.6 MB gzip); `build_web.sh` builds both.
+- **Parity, extended:** every input as a one-line REPL session, and a scripted 21-line session, against the native REPL
+  (`certirisch --time-limit 0`, standard input not a terminal); the REPL page's banner, a typed answer, the `?q=` URL
+  and Esc. Result on the test site, in the final layout (the REPL bundle from `ReplPage.lean` at `main` 8c28329884ad's sources): **108 of
+  108** simple-page answers and **108 of 108** REPL replies equal, the **session equal**, both pages' UI checks ok,
+  **7 of 7** negative controls flagged (the five before, a changed REPL reply, a changed session output).
+  `publish_web.sh` now requires the REPL reference as well.
