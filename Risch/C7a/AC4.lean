@@ -1,6 +1,7 @@
 import Risch.C7a.Monic
 import Risch.C7a.Defs
 import Risch.C7a.SrcDef
+import Risch.C7a.Bridge
 import Risch.S2b.RadDyn
 
 /-!
@@ -49,6 +50,208 @@ theorem pow_Qy_eq_T {L : Type} [Field L] [CharZero L] (p : XYProblem) (hn : 1 �
     Nat.add_sub_cancel]
   field_simp
   ring
+
+/-! ### (a)'s proof: `fracGC` keeps `ℚ[x]` coefficients; the `wZero` check descends from `ℚ(x)[w]` to `ℚ[x][w]` -/
+
+section ProofA
+
+local notation "ρ" => Risch.G0.toR0
+local notation "ι" => algebraMap ℚ[X] (RatFunc ℚ)
+
+lemma ρ_injective : Function.Injective ρ := Frac.toRFHom_injective
+
+lemma ρ_ofP (p : PQ) : ρ (Frac.ofP p : Lvl 0) = ι (τ p) := by
+  show Frac.toRF (Frac.ofP p) = _
+  rw [Frac.toRF_ofP, RatFn.toRatFunc_ofPoly]
+
+/-- `u`'s coefficients lie in `ℚ[x]` (after `ρ : ℚ(x) ≅ RatFunc ℚ`). -/
+def Lifts (u : WP) : Prop := wP ρ u ∈ Polynomial.liftsRing ι
+
+lemma lifts_wAdd {a b : WP} (ha : Lifts a) (hb : Lifts b) : Lifts (wAdd a b) := by
+  unfold Lifts at *; rw [wP_wAdd]; exact add_mem ha hb
+lemma lifts_wMul {a b : WP} (ha : Lifts a) (hb : Lifts b) : Lifts (wMul a b) := by
+  unfold Lifts at *; rw [wP_wMul]; exact mul_mem ha hb
+lemma lifts_wNeg {a : WP} (ha : Lifts a) : Lifts (wNeg a) := by
+  unfold Lifts at *; rw [wP_wNeg]; exact neg_mem ha
+lemma lifts_wPow {a : WP} (ha : Lifts a) (k : ℕ) : Lifts (wPow a k) := by
+  unfold Lifts at *; rw [wP_wPow]; exact pow_mem ha k
+lemma wP_single_ofP {A : Type*} [CommRing A] (φ : Lvl 0 →+* A) (p : PQ) :
+    wP φ [Frac.ofP p] = Polynomial.C (φ (Frac.ofP p)) := wP_single φ _
+
+lemma lifts_single_ofP (p : PQ) : Lifts [Frac.ofP p] := by
+  unfold Lifts; rw [wP_single_ofP, ρ_ofP, ← lifts_iff_liftsRing]; exact C_mem_lifts _ _
+lemma lifts_one : Lifts [(1 : Lvl 0)] := by
+  unfold Lifts; rw [wP_single, map_one, ← lifts_iff_liftsRing, ← map_one ι]; exact C_mem_lifts _ _
+lemma lifts_w : Lifts [0, 1] := by
+  unfold Lifts
+  have : wP ρ [0, 1] = X := by
+    ext k; rw [wP_coeff, coeff_X]
+    rcases k with _ | _ | k <;> simp [wGet]
+  rw [this, ← lifts_iff_liftsRing]; exact X_mem_lifts _
+
+/-- **`fracGC` keeps coefficients in `ℚ[x]`** (with `T`, `Q` polynomials). -/
+lemma fracGC_lifts {n : ℕ} (T Q : PQ) : ∀ (f : XYExpr) (N M : WP),
+    fracGC n (Frac.ofP T) (Frac.ofP Q) f = some (N, M) → Lifts N ∧ Lifts M := by
+  intro f
+  induction f with
+  | x =>
+    intro N M h; simp only [fracGC, Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨rfl, rfl⟩ := h
+    exact ⟨lifts_single_ofP CPolynomial.X, lifts_one⟩
+  | y =>
+    intro N M h; simp only [fracGC, Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨rfl, rfl⟩ := h
+    exact ⟨lifts_w, lifts_single_ofP Q⟩
+  | gen i => intro N M h; simp [fracGC] at h
+  | rat q =>
+    intro N M h; simp only [fracGC, Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨rfl, rfl⟩ := h
+    refine ⟨?_, lifts_one⟩
+    have : ((q : ℚ) : Lvl 0) = Frac.ofP (CPolynomial.C q) := by
+      apply ρ_injective
+      rw [map_ratCast, ρ_ofP]
+      simp [CPolynomial.C_toPoly]
+    rw [this]; exact lifts_single_ofP _
+  | add a b iha ihb =>
+    intro N M h
+    simp only [fracGC, bind, Option.bind_eq_some_iff, pure, Option.some.injEq] at h
+    obtain ⟨⟨na, ma⟩, ha, ⟨nb, mb⟩, hb, h⟩ := h
+    simp only [Prod.mk.injEq] at h; obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨h1, h2⟩ := iha na ma ha; obtain ⟨h3, h4⟩ := ihb nb mb hb
+    exact ⟨lifts_wAdd (lifts_wMul h1 h4) (lifts_wMul h3 h2), lifts_wMul h2 h4⟩
+  | neg a iha =>
+    intro N M h
+    simp only [fracGC, bind, Option.bind_eq_some_iff, pure, Option.some.injEq] at h
+    obtain ⟨⟨na, ma⟩, ha, h⟩ := h
+    simp only [Prod.mk.injEq] at h; obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨h1, h2⟩ := iha na ma ha
+    exact ⟨lifts_wNeg h1, h2⟩
+  | mul a b iha ihb =>
+    intro N M h
+    simp only [fracGC, bind, Option.bind_eq_some_iff, pure, Option.some.injEq] at h
+    obtain ⟨⟨na, ma⟩, ha, ⟨nb, mb⟩, hb, h⟩ := h
+    simp only [Prod.mk.injEq] at h; obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨h1, h2⟩ := iha na ma ha; obtain ⟨h3, h4⟩ := ihb nb mb hb
+    exact ⟨lifts_wMul h1 h3, lifts_wMul h2 h4⟩
+  | inv a iha =>
+    intro N M h
+    simp only [fracGC, bind, Option.bind_eq_some_iff, pure] at h
+    obtain ⟨⟨na, ma⟩, ha, h⟩ := h
+    split_ifs at h
+    simp only [Option.some.injEq, Prod.mk.injEq] at h; obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨h1, h2⟩ := iha na ma ha
+    exact ⟨h2, h1⟩
+  | pow a k iha =>
+    intro N M h
+    simp only [fracGC, bind, Option.bind_eq_some_iff, pure, Option.some.injEq] at h
+    obtain ⟨⟨na, ma⟩, ha, h⟩ := h
+    simp only [Prod.mk.injEq] at h; obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨h1, h2⟩ := iha na ma ha
+    exact ⟨lifts_wPow h1 k, lifts_wPow h2 k⟩
+
+lemma list_eq_map_ofP (u : List (Frac ℚ)) (g : ℕ → PQ) (h : ∀ k (hk : k < u.length), u[k] = Frac.ofP (g k)) :
+    u = ((List.range u.length).map g).map Frac.ofP := by
+  apply List.ext_getElem (by simp)
+  intro k h1 h2
+  simp [h k h1]
+
+/-- A list with `ℚ[x]` coefficients is the image of a list of polynomials. -/
+lemma list_of_lifts (u : WP) (h : Lifts u) : ∃ v : List PQ, u = v.map Frac.ofP := by
+  unfold Lifts at h
+  rw [← lifts_iff_liftsRing, mem_lifts] at h
+  obtain ⟨P, hP⟩ := h
+  let e := (CPolynomial.toPolyLinearEquiv (R := ℚ))
+  refine ⟨(List.range u.length).map fun k => e.symm (P.coeff k), ?_⟩
+  have hc : ∀ k, ρ (wGet u k) = ι (P.coeff k) := fun k => by
+    have := congrArg (fun P => P.coeff k) hP
+    simp only [coeff_map, wP_coeff] at this
+    exact this.symm
+  have hu : ∀ k (hk : k < u.length), (u : List (Frac ℚ))[k] =
+      Frac.ofP (e.symm (P.coeff k)) := fun k hk => by
+    apply ρ_injective
+    rw [ρ_ofP]
+    have : τ (e.symm (P.coeff k)) = P.coeff k := by
+      rw [← CPolynomial.toPolyLinearEquiv_apply]; exact e.apply_symm_apply _
+    rw [this, ← hc k]
+    unfold wGet
+    show _ = ρ (List.getD (u : List (Frac ℚ)) k 0)
+    rw [List.getD_eq_getElem _ _ hk]
+  exact list_eq_map_ofP u (fun k => e.symm (P.coeff k)) hu
+
+lemma wGet_map_ofP (v : List PQ) (k : ℕ) : wGet (v.map Frac.ofP) k = Frac.ofP (lget v k) := by
+  unfold wGet lget
+  show List.getD ((v.map Frac.ofP : List (Frac ℚ))) k 0 = Frac.ofP (v.getD k 0)
+  by_cases hk : k < v.length
+  · rw [List.getD_eq_getElem _ _ (by simpa using hk), List.getD_eq_getElem _ _ hk, List.getElem_map]
+  · rw [List.getD_eq_default _ _ (by simp; omega), List.getD_eq_default _ _ (by omega)]
+    apply ρ_injective
+    rw [ρ_ofP, CPolynomial.toPoly_zero, map_zero]
+    exact map_zero ρ
+
+lemma wP_ρ_map (v : List PQ) : wP ρ (v.map Frac.ofP) = (K.toPolyY v).map ι := by
+  ext k
+  rw [wP_coeff, coeff_map, K.coeff_toPolyY, wGet_map_ofP, ρ_ofP]
+
+/-- `wP` for the identity, mapped by `φ`, is `wP φ`. -/
+lemma wP_map_id {A : Type*} [CommRing A] (φ : Lvl 0 →+* A) (u : WP) :
+    (wP (RingHom.id (Lvl 0)) u).map φ = wP φ u := by
+  ext k; rw [coeff_map, wP_coeff, wP_coeff]; rfl
+
+/-- **The `wZero` check is divisibility by `wⁿ − T` over `ℚ(x)`** (through `AdjoinRoot`). -/
+lemma dvd_of_wZero {n : ℕ} {T : Lvl 0} (hn : 1 ≤ n) {u : WP} (h : wZero n T u = true) :
+    (X ^ n - Polynomial.C T) ∣ wP (RingHom.id (Lvl 0)) u := by
+  set g : (Lvl 0)[X] := X ^ n - Polynomial.C T
+  have ht : AdjoinRoot.root g ^ n = AdjoinRoot.of g T := by
+    have := AdjoinRoot.eval₂_root g
+    simp only [g, eval₂_sub, eval₂_X_pow, eval₂_C] at this
+    exact sub_eq_zero.mp this
+  have h0 := eval_wP_of_wZero (AdjoinRoot.of g) hn ht h
+  rw [← wP_map_id, Polynomial.eval_map, ← AdjoinRoot.algebraMap_eq, ← aeval_def, AdjoinRoot.aeval_eq] at h0
+  exact AdjoinRoot.mk_eq_zero.mp h0
+
+/-- The check's polynomial, mapped into `ℚ(x)[w]`, is `num·Mp − den·Np` over `ℚ[x]`. -/
+lemma wP_ρ_check (num Np Mp : List PQ) (den : PQ) :
+    (wP (RingHom.id (Lvl 0)) (wAdd (wMul (num.map Frac.ofP) (Mp.map Frac.ofP))
+      (wNeg (wMul [Frac.ofP den] (Np.map Frac.ofP))))).map ρ =
+      (K.toPolyY num * K.toPolyY Mp - Polynomial.C (τ den) * K.toPolyY Np).map ι := by
+  rw [wP_map_id, wP_wAdd, wP_wNeg, wP_wMul, wP_wMul, wP_single_ofP, wP_ρ_map, wP_ρ_map, wP_ρ_map, ρ_ofP]
+  simp [Polynomial.map_mul, sub_eq_add_neg]
+
+lemma map_curve (T : PQ) (n : ℕ) :
+    ((X : (Lvl 0)[X]) ^ n - Polynomial.C (R := Lvl 0) (Frac.ofP T)).map ρ = (X ^ n - Polynomial.C (τ T)).map ι := by
+  rw [Polynomial.map_sub, Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_pow, Polynomial.map_X,
+    Polynomial.map_X, Polynomial.map_C]
+  congr 1
+  exact (Polynomial.map_C ρ).trans (congrArg Polynomial.C (ρ_ofP T))
+
+end ProofA
+
+/-! ## (a) form 3: the source check as a polynomial identity in `(x, w)` over `ℚ[x]` -/
+
+/-- **AC4-a.** If `checkSrc3` passes, `toXY`'s source `N/M` (reading `y` as `w/Q`) has polynomial coefficients
+`N = Np`, `M = Mp`, and `num(w)·Mp(w) − den·Np(w) = q·(wⁿ − T)` in `ℚ[x][w]` for some `q`. So at any point (real or
+not) with `wⁿ = T(x)`, `num(w)·Mp(w) = den(x)·Np(w)`. -/
+theorem checkSrc3_quot {p : XYProblem} {inp : AlgInput} (hs : checkSrc3 p inp = true) :
+    ∃ (Np Mp : List PQ) (q : (Polynomial ℚ)[X]),
+      fracGC p.n (Frac.ofP (curveT p)) (Frac.ofP p.a.1.den) p.src.f = some (Np.map Frac.ofP, Mp.map Frac.ofP) ∧
+      K.toPolyY inp.num * K.toPolyY Mp - Polynomial.C (τ inp.den) * K.toPolyY Np = q * (curveOf p).toPoly := by
+  obtain ⟨-, hg⟩ := checkSrc3_parts hs
+  unfold checkSrcGC at hg
+  simp only [Bool.and_eq_true, decide_eq_true_eq, bne_iff_ne, ne_eq, beq_iff_eq] at hg
+  obtain ⟨⟨⟨⟨-, hn2⟩, -⟩, -⟩, hfr⟩ := hg
+  split at hfr
+  · rename_i N M hNM
+    obtain ⟨hLN, hLM⟩ := fracGC_lifts (curveT p) p.a.1.den p.src.f N M hNM
+    obtain ⟨Np, rfl⟩ := list_of_lifts N hLN
+    obtain ⟨Mp, rfl⟩ := list_of_lifts M hLM
+    have hd1 : Polynomial.map Risch.G0.toR0 ((X : (Lvl 0)[X]) ^ p.n - Polynomial.C (R := Lvl 0) (Frac.ofP (curveT p))) ∣
+        Polynomial.map Risch.G0.toR0 (wP (RingHom.id (Lvl 0)) (wAdd (wMul (inp.num.map Frac.ofP) (Mp.map Frac.ofP))
+          (wNeg (wMul [Frac.ofP inp.den] (Np.map Frac.ofP))))) :=
+      Polynomial.map_dvd Risch.G0.toR0 (dvd_of_wZero (by omega) hfr)
+    rw [wP_ρ_check] at hd1
+    rw [map_curve, ← curveOf_toPoly p (by omega)] at hd1
+    have hmon : ((curveOf p).toPoly).Monic := by
+      rw [curveOf_toPoly p (by omega)]; exact monic_X_pow_sub_C _ (by omega)
+    obtain ⟨q, hq⟩ := (map_dvd_map (algebraMap ℚ[X] (RatFunc ℚ)) (RatFunc.algebraMap_injective ℚ) hmon).mp hd1
+    exact ⟨Np, Mp, q, hNM, by rw [hq, mul_comm]⟩
+  · exact absurd hfr (by simp)
 
 /-! ## (c) forms 1–2: `monicModel`'s `a(x)`, its curve, and the round trip as a polynomial congruence -/
 
