@@ -9532,3 +9532,12 @@ already on main were signed off without them.
 - **A suggestion:** the same thing can happen to any signed statement whose hypothesis is a section variable the
   statement never mentions. A scan of the C6c-3 and C6c-4 pins for that pattern costs little. Their `#same_binders`
   checks compare pin with library, both elaborated the same way, so they cannot catch it.
+
+**The scan for omitted section hypotheses** (`~/scratch/adr65/c6c/scan_omit.py`, a heuristic: for each signed theorem,
+the `h…` binders of the enclosing sections' `variable` lines that its statement never mentions). Run on the signed
+drafts of C6c-1+2 (v5), C6c-6 (v3), C6c-3, C6c-4 and C6c-4b:
+- **It flags `checkPlaceK_red` (C6c-4b),** the known case, which serves as its positive control.
+- **It flags two false positives in C6c-4** (`exists_baseOKNF`, `xASearch_spec`). The `h` is a binder of the `def`
+  `embOf`, which the heuristic read as part of the section's `variable` block. Neither statement has a hypothesis
+  section variable.
+- **Nothing else is flagged.** No other signed C6c statement drops a section hypothesis.
