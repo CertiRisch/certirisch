@@ -1,6 +1,6 @@
 """Negative control for Test/Adr65Statements.lean (run: python3 scripts/test_adr65_statements.py).
 
-`Test/Adr65Statements.lean` restates ADR 0065 C1's, C2's, C3's, C4a's, C4b's, C5a's and C5b's statements (C2's to C5a's pinned 2026-12-14, C5b's T1 and D1–D7 bodies 2026-12-15, C6-7b's T1, its K-definitions' bodies and P1–P2 2026-12-17, C6c-1+2's S1–S11 and D1–D9 bodies 2026-12-17, C6c-6's S1–S3, S5–S13 and D1's body 2026-12-18, C6c-4's S1–S4, S8–S10 and the bodies they reach 2026-12-18) verbatim, each proved by the
+`Test/Adr65Statements.lean` restates ADR 0065 C1's, C2's, C3's, C4a's, C4b's, C5a's and C5b's statements (C2's to C5a's pinned 2026-12-14, C5b's T1 and D1–D7 bodies 2026-12-15, C6-7b's T1, its K-definitions' bodies and P1–P2 2026-12-17, C6c-1+2's S1–S11 and D1–D9 bodies 2026-12-17, C6c-6's S1–S3, S5–S13 and D1's body 2026-12-18, C6c-4's S1–S4, S8–S10 and the bodies they reach 2026-12-18; re-targeted to §28.27 (A)'s two-pair texts, with `goodInfCK`'s body and `hBs_of_run`, 2026-12-19) verbatim, each proved by the
 repository lemma of the same name, with `type_of%` `rfl` and `#same_binders` comparisons. This script shows the
 check has teeth (CLAUDE.md rules 9, 9b): each perturbed copy below must **fail** to compile, and the unmodified copy
 (and a whitespace-only change) must pass. A copy of `scripts/test_adr25_statements.py`'s driver. Copies are compiled
@@ -822,7 +822,7 @@ PERTURB += [
      'a different definition (every place unramified)'),
     # C6c-4 (S1–S4, S8–S10 and the D1–D7 / C6c-3 bodies they reach, frozen-v1; §28.24)
     ('primeTestAt_sound without the gate conjunct',
-     "      redGateC (comapF ι R') C B mc Bi mci δ s m = true ∧ (comapF ι R').Realizes (σ'.comp ι) ∧\n",
+     "      redGateC (comapF ι R') C B mc Bi mci Bs mcs δ s m = true ∧ (comapF ι R').Realizes (σ'.comp ι) ∧\n",
      "      (comapF ι R').Realizes (σ'.comp ι) ∧\n",
      "a weaker statement than signed off (C6c-3's S11 needs the gate at R′ ∘ ι)"),
     ("primeTestAt_sound with the base point's checks weakened to True",
@@ -862,7 +862,7 @@ PERTURB += [
      '      ∀ x < xASearch (P := P) C hn hl hA + 1, baseOKNF (P := P) C B mc δ x = false := by',
      'a false statement (the found x itself passes)'),
     ('primeTestAt body without the gate',
-     "    redGateC (comapF ι R') C B mc Bi mci δ s m &&\n    witTestAt R'",
+     "    redGateC (comapF ι R') C B mc Bi mci Bs mcs δ s m &&\n    witTestAt R'",
      "    witTestAt R'",
      'a different definition (primeTestC would accept primes where the reduced residue divisor is unchecked)'),
     ('redGateC body without deg D̄ = 0',
@@ -891,16 +891,16 @@ PERTURB += [
      '    :\n    ∃ N : ℕ, 1 ≤ N ∧ ∃ φ : FF C, Risch.GC.K.PrincipalRel C (N • D) 0 φ := by\n  exact _root_.Risch.GC.C6c.Ord.torsion_of_finite C hA D sorry',
      'a stronger, false statement (deg N·D = N·deg D ≠ 0, never principal)'),
     ('ordTestC_complete without the gate',
-     'theorem ordTestC_complete (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K)\n    (δ : List ℤ) (s : Risch.GC.K.WSuppK K W) (m : Mults) (h : redGateC R C B mc Bi mci δ s m = true)\n    {C0 : Curve (ZMod R.p)} {B0 Bi0 : OrderBasis (ZMod R.p)} {mc0 mci0 : MaxCert (ZMod R.p)}\n    (hred : redAll R C B mc Bi mci = some (C0, B0, mc0, Bi0, mci0))\n    [Fact (Irreducible C0.toPolyK)] [Algebra.IsSeparable (RatFunc (ZMod R.p)) (FF C0)]\n    (D0 : Risch.GC.K.Divisor C0)\n    (hD0 : ⇑D0 = Risch.GC.K.wdivFun C0 (redSuppC R C0.n mc0 mci0 s m).1 (redSuppC R C0.n mc0 mci0 s m).2)\n    (N : ℕ) (hN : 1 ≤ N) (hpr : ∃ φ : FF C0, Risch.GC.K.PrincipalRel C0 (N • D0) 0 φ) :\n    ordTestC R C B mc Bi mci δ s m N = true := by\n  exact _root_.Risch.GC.C6c.Ord.ordTestC_complete R C B mc Bi mci δ s m h hred D0 hD0 N hN hpr',
-     'theorem ordTestC_complete (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K)\n    (δ : List ℤ) (s : Risch.GC.K.WSuppK K W) (m : Mults)\n    {C0 : Curve (ZMod R.p)} {B0 Bi0 : OrderBasis (ZMod R.p)} {mc0 mci0 : MaxCert (ZMod R.p)}\n    (hred : redAll R C B mc Bi mci = some (C0, B0, mc0, Bi0, mci0))\n    [Fact (Irreducible C0.toPolyK)] [Algebra.IsSeparable (RatFunc (ZMod R.p)) (FF C0)]\n    (D0 : Risch.GC.K.Divisor C0)\n    (hD0 : ⇑D0 = Risch.GC.K.wdivFun C0 (redSuppC R C0.n mc0 mci0 s m).1 (redSuppC R C0.n mc0 mci0 s m).2)\n    (N : ℕ) (hN : 1 ≤ N) (hpr : ∃ φ : FF C0, Risch.GC.K.PrincipalRel C0 (N • D0) 0 φ) :\n    ordTestC R C B mc Bi mci δ s m N = true := by\n  exact _root_.Risch.GC.C6c.Ord.ordTestC_complete R C B mc Bi mci δ s m sorry hred D0 hD0 N hN hpr',
+     'theorem ordTestC_complete (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K)\n    (Bs : OrderBasis K) (mcs : MaxCert K) (δ : List ℤ) (s : Risch.GC.K.WSuppK K W) (m : Mults)\n    (h : redGateC R C B mc Bi mci Bs mcs δ s m = true)\n    {C0 : Curve (ZMod R.p)} {B0 Bi0 Bs0 : OrderBasis (ZMod R.p)} {mc0 mci0 mcs0 : MaxCert (ZMod R.p)}\n    (hred : redAll R C B mc Bi mci Bs mcs = some (C0, B0, mc0, Bi0, mci0, Bs0, mcs0))\n    [Fact (Irreducible C0.toPolyK)] [Algebra.IsSeparable (RatFunc (ZMod R.p)) (FF C0)]\n    (D0 : Risch.GC.K.Divisor C0)\n    (hD0 : ⇑D0 = Risch.GC.K.wdivFun C0 (redSuppC R C0.n mc0 mcs0 s m).1 (redSuppC R C0.n mc0 mcs0 s m).2)\n    (N : ℕ) (hN : 1 ≤ N) (hpr : ∃ φ : FF C0, Risch.GC.K.PrincipalRel C0 (N • D0) 0 φ) :\n    ordTestC R C B mc Bi mci Bs mcs δ s m N = true := by\n  exact _root_.Risch.GC.C6c.Ord.ordTestC_complete R C B mc Bi mci Bs mcs δ s m h hred D0 hD0 N hN hpr',
+     'theorem ordTestC_complete (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K)\n    (Bs : OrderBasis K) (mcs : MaxCert K) (δ : List ℤ) (s : Risch.GC.K.WSuppK K W) (m : Mults)\n    {C0 : Curve (ZMod R.p)} {B0 Bi0 Bs0 : OrderBasis (ZMod R.p)} {mc0 mci0 mcs0 : MaxCert (ZMod R.p)}\n    (hred : redAll R C B mc Bi mci Bs mcs = some (C0, B0, mc0, Bi0, mci0, Bs0, mcs0))\n    [Fact (Irreducible C0.toPolyK)] [Algebra.IsSeparable (RatFunc (ZMod R.p)) (FF C0)]\n    (D0 : Risch.GC.K.Divisor C0)\n    (hD0 : ⇑D0 = Risch.GC.K.wdivFun C0 (redSuppC R C0.n mc0 mcs0 s m).1 (redSuppC R C0.n mc0 mcs0 s m).2)\n    (N : ℕ) (hN : 1 ≤ N) (hpr : ∃ φ : FF C0, Risch.GC.K.PrincipalRel C0 (N • D0) 0 φ) :\n    ordTestC R C B mc Bi mci Bs mcs δ s m N = true := by\n  exact _root_.Risch.GC.C6c.Ord.ordTestC_complete R C B mc Bi mci Bs mcs δ s m sorry hred D0 hD0 N hN hpr',
      'a stronger statement than signed off (without the gate, the reduced support is unchecked)'),
     ('exists_ordTestC with N = 1',
-     '    ∃ k, ordTestC R C B mc Bi mci δ s m (k + 1) = true := by',
-     '    ordTestC R C B mc Bi mci δ s m 1 = true := by',
+     '    ∃ k, ordTestC R C B mc Bi mci Bs mcs δ s m (k + 1) = true := by',
+     '    ordTestC R C B mc Bi mci Bs mcs δ s m 1 = true := by',
      'a stronger, false statement (D̄ itself need not be principal)'),
     ('ordC_spec without leastness',
-     '(ordC R C B mc Bi mci δ s m h) = true ∧\n      ∀ N, 1 ≤ N → N < ordC R C B mc Bi mci δ s m h → ordTestC R C B mc Bi mci δ s m N = false := by',
-     '(ordC R C B mc Bi mci δ s m h) = true := by',
+     '(ordC R C B mc Bi mci Bs mcs δ s m h) = true ∧\n      ∀ N, 1 ≤ N → N < ordC R C B mc Bi mci Bs mcs δ s m h → ordTestC R C B mc Bi mci Bs mcs δ s m N = false := by',
+     '(ordC R C B mc Bi mci Bs mcs δ s m h) = true := by',
      'a weaker statement than signed off (ordC is the least order)'),
     ('ordTestC_sound concluding D̄ principal',
      '    ∃ φ : FF C0, Risch.GC.K.PrincipalRel C0 (N • D0) 0 φ := by',
@@ -919,9 +919,22 @@ PERTURB += [
      '    (prinOfC C0 B0 mc0 Bi0 δ sm.1 mN).isSome\n  | none => false) : Bool) := rfl',
      "a different definition (the unlifted support fails the test where the lifted one passes; the draft's probes)"),
     ('ordC body without + 1',
-     '  ((Nat.find (_root_.Risch.GC.C6c.Ord.exists_ordTestC R C B mc Bi mci δ s m h) + 1) : ℕ) := rfl',
-     '  ((Nat.find (_root_.Risch.GC.C6c.Ord.exists_ordTestC R C B mc Bi mci δ s m h)) : ℕ) := rfl',
+     '  ((Nat.find (_root_.Risch.GC.C6c.Ord.exists_ordTestC R C B mc Bi mci Bs mcs δ s m h) + 1) : ℕ) := rfl',
+     '  ((Nat.find (_root_.Risch.GC.C6c.Ord.exists_ordTestC R C B mc Bi mci Bs mcs δ s m h)) : ℕ) := rfl',
      'a different definition (off by one: ordC would be N − 1)'),
+    # §28.27 (A), the two-pair amendment (lead, 2026-12-19)
+    ('redGateC body with checkSuppK on Bi0 mci0 (the one-pair gate)',
+     '    decide (mc0.one.length ≤ C0.n) && Risch.GC.K.checkSuppK (irrZp R.p) C0 B0 mc0 Bs0 mcs0 sm.1 &&\n',
+     '    decide (mc0.one.length ≤ C0.n) && Risch.GC.K.checkSuppK (irrZp R.p) C0 B0 mc0 Bi0 mci0 sm.1 &&\n',
+     'the old one-pair gate (it refuses honest supports whose pair at infinity is not the accepted one: y⁴ = x² + 1)'),
+    ('hBs_of_run without the checkMaxAt conjunct',
+     '    ∃ Bs mcs, Risch.GC.R2.finite C.atInf = some (Bs, mcs) ∧ checkMaxAt C.atInf Bs mcs = true := by\n  exact _root_.Risch.GC.C4.hBs_of_run',
+     '    ∃ Bs mcs, Risch.GC.R2.finite C.atInf = some (Bs, mcs) := by\n  exact _root_.Risch.GC.C4.hBs_of_run',
+     'a weaker statement than signed off (hBs is the checkMaxAt conjunct)'),
+    ('goodInfCK body checking the finite curve',
+     '  | some C0, some Bs0, some mcs0 => Risch.GC.checkMaxAt C0.atInf Bs0 mcs0\n',
+     '  | some C0, some Bs0, some mcs0 => Risch.GC.checkMaxAt C0 Bs0 mcs0\n',
+     'a different definition (the support pair is a basis at infinity, on C₀.atInf)'),
     ('RelMap0 body without the constants clause',
      " ∧\n    ∀ c : F, ιF (algebraMap F (FF C) c) = algebraMap F' (FF C') (ι c)) : Prop) := rfl",
      ') : Prop) := rfl',

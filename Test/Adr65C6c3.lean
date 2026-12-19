@@ -34,16 +34,16 @@ multiplicities replaced by `f m`), at `p`. -/
 def ordProbeF (inp : AlgInput) (p : ℕ) [hp : Fact p.Prime] (f : Mults → Mults) (k : ℕ) :
     Option (Bool × Bool × List Bool) :=
   letI : Fact (Risch.K0.G5C.Rp p).p.Prime := hp
-  match R2.absIrrDecide inp.C with
-  | .accept B mc Bi mci δ =>
+  match R2.absIrrDecide inp.C, R2.finite inp.C.atInf with
+  | .accept B mc Bi mci δ, some (Bs, mcs) =>
     match C4.resDivC inp.C B mc (remC inp B mc) with
     | some (_, s, Δ) =>
       let m := f (divMults (scaleOf Δ) Δ)
       let R := Risch.K0.G5C.Rp p
-      some (Risch.GC.C6.goodRedCK R inp.C B mc Bi mci δ, redGateC R inp.C B mc Bi mci δ s m,
-        (List.range k).map fun i => ordTestC R inp.C B mc Bi mci δ s m (i + 1))
+      some (Risch.GC.C6.goodRedCK R inp.C B mc Bi mci δ, redGateC R inp.C B mc Bi mci Bs mcs δ s m,
+        (List.range k).map fun i => ordTestC R inp.C B mc Bi mci Bs mcs δ s m (i + 1))
     | none => none
-  | _ => none
+  | _, _ => none
 
 def ordProbe (inp : AlgInput) (p : ℕ) [Fact p.Prime] (k : ℕ) : Option (Bool × Bool × List Bool) :=
   ordProbeF inp p id k
@@ -79,18 +79,18 @@ an empty irreducibility witness, prinOfC unlifted at N, lifted at N, the lifted 
 against N·m̄]`. -/
 def gateParts (inp : AlgInput) (p : ℕ) [hp : Fact p.Prime] (N : ℕ) : Option (List Bool) :=
   letI : Fact (Risch.K0.G5C.Rp p).p.Prime := hp
-  match R2.absIrrDecide inp.C with
-  | .accept B mc Bi mci δ =>
+  match R2.absIrrDecide inp.C, R2.finite inp.C.atInf with
+  | .accept B mc Bi mci δ, some (Bs, mcs) =>
     match C4.resDivC inp.C B mc (remC inp B mc) with
     | some (_, s, Δ) =>
       let m := divMults (scaleOf Δ) Δ
       let R := Risch.K0.G5C.Rp p
-      match redAll R inp.C B mc Bi mci with
-      | some (C0, B0, mc0, Bi0, mci0) =>
-        let sm := redSuppC R C0.n mc0 mci0 s m
+      match redAll R inp.C B mc Bi mci Bs mcs with
+      | some (C0, B0, mc0, Bi0, mci0, Bs0, mcs0) =>
+        let sm := redSuppC R C0.n mc0 mcs0 s m
         let s0 := sm.1
         let chk := fun (t : Risch.GC.K.WSuppK (ZMod p) RabW) =>
-          Risch.GC.K.checkSuppK (irrZp p) C0 B0 mc0 Bi0 mci0 t
+          Risch.GC.K.checkSuppK (irrZp p) C0 B0 mc0 Bs0 mcs0 t
         let mapF := fun (g : Risch.GC.K.FibreWK (ZMod p) RabW → Risch.GC.K.FibreWK (ZMod p) RabW) =>
           (⟨s0.fins.map g, s0.inf⟩ : Risch.GC.K.WSuppK (ZMod p) RabW)
         let dropF := mapF fun fw => if 2 ≤ fw.places.length then ⟨fw.π, fw.places.dropLast, []⟩ else fw
@@ -107,7 +107,7 @@ def gateParts (inp : AlgInput) (p : ℕ) [hp : Fact p.Prime] (N : ℕ) : Option 
           rest (Risch.AlgC.M1.Mults.smul ((N : ℤ) - 1) sm.2), rest mN]
       | none => none
     | none => none
-  | _ => none
+  | _, _ => none
 
 -- (6) forged reduced supports (rule 9b): a dropped place, a duplicated place, a reducible `μ`, an empty Rabin witness
 -- are rejected by `checkSuppK irrZp`; precision: unlifted `prinOfC` fails at N = 3, lifted passes; the found certificate
@@ -122,15 +122,15 @@ def gateParts (inp : AlgInput) (p : ℕ) [hp : Fact p.Prime] (N : ℕ) : Option 
 /-- The run's `ordC` (D4, `Nat.find` on S5) on `inp`'s residue divisor at `p`, behind the gate. -/
 def ordCProbe (inp : AlgInput) (p : ℕ) [hp : Fact p.Prime] : Option ℕ :=
   letI : Fact (Risch.K0.G5C.Rp p).p.Prime := hp
-  match R2.absIrrDecide inp.C with
-  | .accept B mc Bi mci δ =>
+  match R2.absIrrDecide inp.C, R2.finite inp.C.atInf with
+  | .accept B mc Bi mci δ, some (Bs, mcs) =>
     match C4.resDivC inp.C B mc (remC inp B mc) with
     | some (_, s, Δ) =>
       let m := divMults (scaleOf Δ) Δ
       let R := Risch.K0.G5C.Rp p
-      if h : redGateC R inp.C B mc Bi mci δ s m = true then some (ordC R inp.C B mc Bi mci δ s m h) else none
+      if h : redGateC R inp.C B mc Bi mci Bs mcs δ s m = true then some (ordC R inp.C B mc Bi mci Bs mcs δ s m h) else none
     | none => none
-  | _ => none
+  | _, _ => none
 
 -- (8) the run's `ordC` itself (S5 is proved, so `Nat.find` evaluates): the torsion probe has order 3 at p = 5 and 7,
 -- the non-torsion probe has order 6 at p = 11; the gate refuses at the degenerate prime p = 5
@@ -199,17 +199,17 @@ def If : AlgInput := ⟨Cf, [0, 1], X⟩
 /-- `(goodRedCK, redGateC, ordTestC 3)` with the certificate's `mc.one` padded by `k` zero coordinates. -/
 def padProbe (inp : AlgInput) (p : ℕ) [hp : Fact p.Prime] (k : ℕ) : Option (Bool × Bool × Bool) :=
   letI : Fact (Risch.K0.G5C.Rp p).p.Prime := hp
-  match R2.absIrrDecide inp.C with
-  | .accept B mc Bi mci δ =>
+  match R2.absIrrDecide inp.C, R2.finite inp.C.atInf with
+  | .accept B mc Bi mci δ, some (Bs, mcs) =>
     match C4.resDivC inp.C B mc (remC inp B mc) with
     | some (_, s, Δ) =>
       let m := divMults (scaleOf Δ) Δ
       let R := Risch.K0.G5C.Rp p
       let mc' := { mc with one := mc.one ++ List.replicate k 0 }
-      some (Risch.GC.C6.goodRedCK R inp.C B mc' Bi mci δ, redGateC R inp.C B mc' Bi mci δ s m,
-        ordTestC R inp.C B mc' Bi mci δ s m 3)
+      some (Risch.GC.C6.goodRedCK R inp.C B mc' Bi mci δ, redGateC R inp.C B mc' Bi mci Bs mcs δ s m,
+        ordTestC R inp.C B mc' Bi mci Bs mcs δ s m 3)
     | none => none
-  | _ => none
+  | _, _ => none
 
 -- (13) `mc.one` padded by a zero coordinate (§28.13's S6 `hone`, M18): `goodRedCK` still accepts but the order test
 -- fails at N = 3 (the true order), so the gate must refuse, and does; unpadded, all pass (honest control)
@@ -243,20 +243,20 @@ def Ie3 : AlgInput := ⟨Ce, [2 * X, 0], X ^ 2 - 3⟩
 def gateF (inp : AlgInput) (p : ℕ) [hp : Fact p.Prime]
     (g : ∀ {W : Type}, Risch.GC.K.WSuppK ℚ W → Risch.GC.K.WSuppK ℚ W) : Option (Bool × Bool × Bool) :=
   letI : Fact (Risch.K0.G5C.Rp p).p.Prime := hp
-  match R2.absIrrDecide inp.C with
-  | .accept B mc Bi mci δ =>
+  match R2.absIrrDecide inp.C, R2.finite inp.C.atInf with
+  | .accept B mc Bi mci δ, some (Bs, mcs) =>
     match C4.resDivC inp.C B mc (remC inp B mc) with
     | some (_, s0, Δ) =>
       let s := g s0
       let m := divMults (scaleOf Δ) Δ
       let R := Risch.K0.G5C.Rp p
-      match redAll R inp.C B mc Bi mci with
-      | some (C0, B0, mc0, Bi0, mci0) =>
-        some (intSuppC R s, redGateC R inp.C B mc Bi mci δ s m,
-          Risch.GC.K.checkSuppK (irrZp p) C0 B0 mc0 Bi0 mci0 (redSuppC R C0.n mc0 mci0 s m).1)
+      match redAll R inp.C B mc Bi mci Bs mcs with
+      | some (C0, B0, mc0, Bi0, mci0, Bs0, mcs0) =>
+        some (intSuppC R s, redGateC R inp.C B mc Bi mci Bs mcs δ s m,
+          Risch.GC.K.checkSuppK (irrZp p) C0 B0 mc0 Bs0 mcs0 (redSuppC R C0.n mc0 mcs0 s m).1)
       | none => none
     | none => none
-  | _ => none
+  | _, _ => none
 
 /-- A non-5-integral separator appended to the first finite fibre, past every pair `redFibre` reads. -/
 def junkSep {W : Type} (s : Risch.GC.K.WSuppK ℚ W) : Risch.GC.K.WSuppK ℚ W :=
@@ -278,15 +278,15 @@ def I25 : AlgInput := ⟨⟨2, [-(X ^ 3) - CPolynomial.C (1 / 25), 0]⟩, [0, 1]
 /-- `(redAll succeeds, [ordTestC N | N = 1..k])` at `p`, with no gate in front. -/
 def ordT (inp : AlgInput) (p : ℕ) [hp : Fact p.Prime] (k : ℕ) : Option (Bool × List Bool) :=
   letI : Fact (Risch.K0.G5C.Rp p).p.Prime := hp
-  match R2.absIrrDecide inp.C with
-  | .accept B mc Bi mci δ =>
+  match R2.absIrrDecide inp.C, R2.finite inp.C.atInf with
+  | .accept B mc Bi mci δ, some (Bs, mcs) =>
     match C4.resDivC inp.C B mc (remC inp B mc) with
     | some (_, s, Δ) =>
       let R := Risch.K0.G5C.Rp p
-      some ((redAll R inp.C B mc Bi mci).isSome,
-        (List.range k).map fun i => ordTestC R inp.C B mc Bi mci δ s (divMults (scaleOf Δ) Δ) (i + 1))
+      some ((redAll R inp.C B mc Bi mci Bs mcs).isSome,
+        (List.range k).map fun i => ordTestC R inp.C B mc Bi mci Bs mcs δ s (divMults (scaleOf Δ) Δ) (i + 1))
     | none => none
-  | _ => none
+  | _, _ => none
 
 -- (17) `ordTestC` behind a refused reduction answers `false` at every N (M27); honest control: at p = 7 the
 -- reduction exists and N = 3 passes

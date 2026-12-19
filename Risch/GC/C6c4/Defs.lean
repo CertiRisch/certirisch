@@ -136,27 +136,28 @@ def witTestAt (R : DegOnePrime K) [Fact R.p.Prime] (C : Curve K) (B : OrderBasis
 
 variable {K' : Type} [Field K'] [DecidableEq K'] [CharZero K'] {W : Type} [Inhabited W]
 
-/-- **C6c-4-D5c `primeTestAt`. The search predicate at one prime `R′` of `K′`**: `goodAt`'s rows (`p ≠ 2`, good
-reduction of the mapped certificate), C6c-3's gate over `K` at `R′ ∘ ι`, and the witness rows over `K′`. -/
+/-- **C6c-4-D5c `primeTestAt` (amended, §28.27 (A)).** `goodAt`'s rows on the accepted pair (unchanged), C6c-3's
+amended gate over `K` at `R′ ∘ ι` (with the support's pair), and the witness rows over `K′`. -/
 def primeTestAt (ι : K →+* K') (R' : DegOnePrime K') [Fact R'.p.Prime] (C : Curve K) (B : OrderBasis K)
-    (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K) (δ : List ℤ) (s : Risch.GC.K.WSuppK K W) (m : Mults)
-    (xA yA : K') (a : List K') : Bool :=
+    (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K) (Bs : OrderBasis K) (mcs : MaxCert K) (δ : List ℤ)
+    (s : Risch.GC.K.WSuppK K W) (m : Mults) (xA yA : K') (a : List K') : Bool :=
   R'.p != 2 &&
     Risch.GC.C6.goodRedCK R' (CM.mapC ι C) (CM.mapB ι B) (CM.mapMC ι mc) (CM.mapB ι Bi) (CM.mapMC ι mci) δ &&
-    redGateC (comapF ι R') C B mc Bi mci δ s m &&
+    redGateC (comapF ι R') C B mc Bi mci Bs mcs δ s m &&
     witTestAt R' (CM.mapC ι C) (CM.mapB ι B) (CM.mapMC ι mc) δ xA yA a
 
-/-- **C6c-4-D5d `primeTestC`.** `primeTestAt` at the service's `b`-th prime `D′.find b k`. -/
+/-- **C6c-4-D5d `primeTestC` (amended: the extra pair is passed through).** -/
 def primeTestC (D' : DegOnePrimeSystem K') (k : ℕ) (ι : K →+* K') (C : Curve K) (B : OrderBasis K)
-    (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K) (δ : List ℤ) (s : Risch.GC.K.WSuppK K W) (m : Mults)
-    (xA yA : K') (a : List K') (b : ℕ) : Bool :=
+    (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K) (Bs : OrderBasis K) (mcs : MaxCert K) (δ : List ℤ)
+    (s : Risch.GC.K.WSuppK K W) (m : Mults) (xA yA : K') (a : List K') (b : ℕ) : Bool :=
   haveI : Fact (D'.find b k).p.Prime := ⟨D'.prime b k⟩
-  primeTestAt ι (D'.find b k) C B mc Bi mci δ s m xA yA a
+  primeTestAt ι (D'.find b k) C B mc Bi mci Bs mcs δ s m xA yA a
 
-/-- `primeTestC` extends C6-7a's `goodAt` (proved; the reuse). -/
+/-- `primeTestC` extends C6-7a's `goodAt` (amended signature; proved). -/
 theorem primeTestC_goodAt (D' : DegOnePrimeSystem K') (k : ℕ) (ι : K →+* K') (C : Curve K) (B : OrderBasis K)
-    (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K) (δ : List ℤ) (s : Risch.GC.K.WSuppK K W) (m : Mults)
-    (xA yA : K') (a : List K') (b : ℕ) (h : primeTestC D' k ι C B mc Bi mci δ s m xA yA a b = true) :
+    (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K) (Bs : OrderBasis K) (mcs : MaxCert K) (δ : List ℤ)
+    (s : Risch.GC.K.WSuppK K W) (m : Mults) (xA yA : K') (a : List K') (b : ℕ)
+    (h : primeTestC D' k ι C B mc Bi mci Bs mcs δ s m xA yA a b = true) :
     Risch.GC.C6.goodAt D' k (CM.mapC ι C) (CM.mapB ι B) (CM.mapMC ι mc) (CM.mapB ι Bi) (CM.mapMC ι mci) δ b
       = true := by
   simp only [primeTestC, primeTestAt, Bool.and_eq_true] at h
