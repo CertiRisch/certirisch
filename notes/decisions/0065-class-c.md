@@ -9987,3 +9987,34 @@ Estimate as drafted: C6c-5 proper 640–1,350; S8 600–1,500; S1–S3 750–1,3
 > 2,470 no longer fits; (3) hbase_runK/hbase_runQ must appear as signed statements in this stage or C6c-7, since
 > totality depends on them; (4) native_decide replaced by kernel proofs at the build; (5) find a non-torsion
 > residue-field input reaching rbBranchC1's notElementary exit, before sign-off if possible.
+
+#### 28.31 C6c-5 draft v2 (2026-12-19, for the lead's sign-off)
+
+Frozen in `~/scratch/adr65/c6c/d5/v2/` (`SHA256SUMS`). Definition bodies byte-identical to v1 (script).
+- **(1) S8, the design check** (`d5/s8/S8CHECK.md`; probe exit 0, 14 planned `sorry`s; S8′ and S6 proved from them):
+  neither fix works as worded. (c1): the gate separates reductions of distinct `K`-places, but a collision is two
+  `K′`-places over one `K`-place. (c2): S10's route over `K′` needs a `K′` support the run does not compute. **(c1′)**
+  works: S8 restricted to the gate's supports, in S10's pullback form (`redSuppC_pullback_divBCK`), proved from S10 at
+  `K` (black box), an inclusion (a) for places over `K′` (ideal theory), and the π-identity and the identity at
+  infinity over `K′`; disjointness is a consequence. Collision instance (`Collision.lean`): `y² = x³ + x − 25`, `dx/x`,
+  the degree-2 place over `x = 0` splits over ℚ(i) into `(0, ±5i)`, both reducing to `(0, 0)` at the prime over 5 with
+  `i ↦ 2`; the gate refuses there (`intSuppC`), passes at 13. Avoiding S8 (order search over `K′`) costs more. S8′
+  takes the support data and the gate, which the run holds; S7 and the draft's `hgood`s drop out. Estimate
+  1,200–2,600.
+- **Signed statements (v2):** S1–S3 `integrateMC1_holds/_sound/_refused`, S4 `ordAtC_spec`, S5 `ordAtC_isSome`, S6
+  `hred_ext'` (restated), S8′ `redSuppC_pullback_divBCK` (new, replaces S8), S9 `torsion_step`, S10a/b the basis-pair
+  pins, S11 `principal_dvd`, S12 `exists_algReal_C`, **S13 `hbase_runK`, S14 `hbase_runQ`** (condition (3): totality
+  depends on them); S7 retired (internal). Elaborates: exit 0, 25 planned `sorry`s (11 signed, 14 internal P-lemmas).
+- **(5) Non-torsion residue-field probe:** `y/(x − 1)·dx` on `y² = x³ − 2`; residues `±i` at `(1, ±i)`; the run takes
+  `rbBranchC1`'s `notPrin` exit and answers `notElementary` (coordinates of degree 0, orders 1 and 3, `N = 3`,
+  `prinOfC` none on one coordinate). Independent check: `P = (1, i)` has order 6 in `E(𝔽₅)` and 19 in `E(𝔽₁₃)`, both
+  good and split in ℚ(i), so `E(ℚ(i))_tors` is trivial. 25 s.
+- **Probes:** 34 `#guard`s pass (v1's 23, the non-torsion probe's 6, the collision's 5); negative control 2 errors.
+- **Item 7:** 28 rows, exit 0; control (2 rows broken) exit 1. **Item 8** (on v1; bodies unchanged; spec's 8 patterns
+  occur once in v2): `mutate_common.py --strict-listings`, 8 caught, 0 survivors, exit 0 (base 343 s). **Item 17:**
+  clean. **Item 18:** no `Prop` structure introduced.
+- **(4) `native_decide`:** two uses (`piQi_deg`, `Qi_irr`, ℚ(i)'s modulus), draft only; kernel proofs at the build.
+- **(2) Revised envelope:** C6c-5 proper 640–1,350; S8′ 1,200–2,600; S1–S3 750–1,350; tests 100–200; **total
+  2,690–5,500** (2,570–5,240 de-duplicated); **stop 7,150**. If S1–S3 go to C6c-7: 1,940–4,150, stop 5,395.
+- **Open:** Q1 S1–S3 here (recommended) or in C6c-7; Q3 one prime per coordinate (recommended); Q4 the run-time
+  base-point guard (its totality is S13/S14); Q5 a new `hBs_runK` (40–80 lines, the `Kᵢ` analogue of `hBs_of_run`).
