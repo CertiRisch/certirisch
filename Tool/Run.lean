@@ -12,6 +12,7 @@ import Tool.QuarticSplit
 import Tool.Trig
 import Tool.TrigBack
 import Tool.DispCheck
+import Tool.LocWit
 import Tool.Special
 import Tool.TrigSinCos
 import Tool.BuildInfo
@@ -730,6 +731,15 @@ def isSumSq : Expr → Bool
   | .add (.zpow _ 2) (.zpow _ 2) => true
   | _ => false
 
+/-- **ADR 0073's status line** for a parametric `integral` answer: the claim with the exclusion factors (re-checked
+by `conditionFactors`, in the user's letters) if `checkDAll` accepts the witness `w`, else `none` (the former wording
+stays). The witness is untrusted; only the check decides. -/
+def locNoteOf {k n : ℕ} (w : Risch.Loc.DWit k) (T : TowerK (Risch.FF.FQ k) n) (top : LvlK (Risch.FF.FQ k) n)
+    (c : Risch.S2.TowerIntegralCertK T top) (ns : Param.ParamNames) (ps : List String) : Option String :=
+  if Risch.Loc.checkDAll w T top c then
+    some (Explain.locClaim ps ((Risch.Loc.Print.conditionFactors w.D).map (Param.spText ns)))
+  else none
+
 /-- **U5: a parametric input** (ADR 0070 §8.2: D1 lowering, D3 printing, D5 excluded values and special answers, D6
 readings, D7 numerical checks; D4 root sums later). `sub` runs a substituted input (the special answers), at
 `depth + 1`; special answers stop at depth 2. -/
@@ -769,9 +779,12 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
       obligations := oblE.map fun o => Param.unmark oblSt.texts (printFamiliar o v)
       exact := some (Param.unmark eSt.texts (printExpr eE)) }
     let fromResult {n : ℕ} (T : TowerK (Risch.FF.FQ k) n) (top : LvlK (Risch.FF.FQ k) n)
-        (r : Risch.S2.RischResultK T top) : Outcome :=
+        (r : Risch.S2.RischResultK T top) (loc : Bool := false) : Outcome :=
       match r with
       | .integral c _ =>
+        -- ADR 0073 (the wiring): the exclusion witness from the untrusted producer, used only if `checkDAll` accepts
+        -- it (`checkDAll_sound`); otherwise the former wording stays word for word
+        let locNote : Option String := if loc then locNoteOf (Risch.Loc.Prod.produce T top c) T top c ns ps else none
         -- D4, degree 1: a root sum whose `R` splits over `FQ k` (`rootsFQ`, each root verified) is the logs
         -- `α·log S(α)`; one that doesn't split is not printed yet (degree 2 with arctan, and the sum-over-roots form
         -- with its sign note, come next)
@@ -948,9 +961,10 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
           answer := some exact
           asciiForm := some ascii
           holds := "Holds on each interval where the integrand and the formula are defined (C may differ on each)."
-          notes := (if absArgs.isEmpty then [] else [Explain.absGeneric]) ++ signNote ++ [Explain.paramInt ps exclTexts] ++
-            undefNote ++ specials
-          main := some rParamInt }
+          notes := (if absArgs.isEmpty then [] else [Explain.absGeneric]) ++ signNote ++
+            [locNote.getD (Explain.paramInt ps exclTexts)] ++ undefNote ++ specials
+          main := some (if locNote.isSome then rLocReal else rParamInt)
+          also := if locNote.isSome then [rParamInt] else [] }
       | .notElementary =>
         -- §8.1: the small values tried, listed where the answer is elementary
         let tried : List ℚ := [-3, -2, -1, 0, 1, 2, 3, 4, 5, -1/2, 1/2]
@@ -971,7 +985,7 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
           plainReason := some Explain.internal
           reason := some "runE: invalid tower" }
     match Risch.S2b.runE (Risch.TB.towerBuilderFQ k) (fun x => Risch.FF.repCanon x) true e with
-    | .viaP _ o _ r => fromResult o.T o.top r
+    | .viaP _ o _ r => fromResult o.T o.top r (loc := true)
     | .ranAbs _ _ _ T₀ top₀ _ r => fromResult T₀ top₀ r
     | .ranGen .. | .ranAbsW .. | .ranGenW .. | .ranRel .. => notShown "runE: an answer shape with new constants (D6)"
     | .refused w =>

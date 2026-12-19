@@ -98,6 +98,15 @@ def paramInt (ns : List String) (excluded : List String) : String :=
   s!"{nameList ns} (including {if ns.length == 1 then "a negative one" else "negative ones"})." ++
   (if excluded.isEmpty then "" else s!" Excluded: {", ".intercalate excluded}.")
 
+/-- ADR 0073's claim for a parametric `integral` answer (`Risch.Loc.Print.claimText`'s sentence, with the factors in
+the tool's notation: the user's letters, Unicode), and the numerical check of the printed form (decision 5). -/
+def locClaim (ns : List String) (factors : List String) : String :=
+  (match factors with
+   | [] => "Proved for all parameter values."
+   | fs => s!"Proved for all parameter values with {" and ".intercalate (fs.map (· ++ " ≠ 0"))}; values with " ++
+       s!"{" or ".intercalate (fs.map (· ++ " = 0"))} are not covered by this proof.") ++
+  s!" Checked numerically at sample values of {nameList ns}."
+
 /-- Decision 5, a `notElementary` answer. -/
 def paramNE (ns : List String) : String :=
   s!"Proved in Lean for {nameList ns} treated as {asSymbols ns}; particular values can differ."
