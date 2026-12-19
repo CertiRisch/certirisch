@@ -1015,6 +1015,7 @@ import Risch.GC.C6c5.BridgeOnes
 import Risch.GC.C6c5.BridgeCore
 import Risch.GC.C6c5.BridgeS8
 import Risch.GC.C6c5.Defs
+import Risch.GC.C6c5.Torsion
 import Risch.GC.R2Prod
 import Risch.GC.R2Decide
 import Risch.GC.R2Refuse
