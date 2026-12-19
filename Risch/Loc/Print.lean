@@ -84,6 +84,19 @@ def checkFactored (D : List (PolyK k)) (F : Array (PolyK k)) (fs : List (Fact k)
   D.length == fs.length && F.all (fun f => !f.val.isZero) &&
     (D.zip fs).all fun (d, fa) => decide (fa.content ≠ 0) && decide (polyFQ d = factProd F fa)
 
+/-- **The re-check's meaning**: each `d ∈ D` is a nonzero rational times its factors, and no factor is
+zero; so "every factor used is nonzero" is the same condition as "every `d ∈ D` is nonzero". -/
+theorem checkFactored_sound {D : List (PolyK k)} {F : Array (PolyK k)} {fs : List (Fact k)}
+    (h : checkFactored D F fs = true) :
+    D.length = fs.length ∧ (∀ f ∈ F, f.val.isZero = false) ∧
+      ∀ p ∈ D.zip fs, p.2.content ≠ 0 ∧ polyFQ p.1 = factProd F p.2 := by
+  simp only [checkFactored, Bool.and_eq_true, beq_iff_eq, Array.all_eq_true, List.all_eq_true,
+    decide_eq_true_eq, Bool.not_eq_true'] at h
+  obtain ⟨⟨hl, hF⟩, hz⟩ := h
+  refine ⟨hl, fun f hf => ?_, fun p hp => hz p hp⟩
+  obtain ⟨i, hi, rfl⟩ := Array.mem_iff_getElem.1 hf
+  exact hF i hi
+
 /-- **The factoring pass** (untrusted): parameters first, then `D` by size, twice (so factors found
 later divide earlier entries too). -/
 def factorD (D : List (PolyK k)) : Array (PolyK k) × List (Fact k) := Id.run do
