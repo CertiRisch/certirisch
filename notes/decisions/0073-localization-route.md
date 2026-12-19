@@ -338,7 +338,41 @@ failure-site check passed (17 rows, draft /home/claude/scratch/adr73/draft_all.l
 Spec `~/scratch/adr73/mutants.json` (draft: `Risch/Loc/{Eval,Spec,Excl,Real,Print}.lean`; tests: `Test/LocReal.lean`).
 `python3 scripts/mutate_common.py ~/scratch/adr73/mutants.json --root ~/scratch/wt-loc --strict-listings`:
 
-MUTATION_OUTPUT
+```
+proofs sorried (rule 12): 154; kept: ['psListK_specP (equations)', 'downZ_spec (equations)']
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (13.2 s, peak 6074 MB)
+M1 checkDAll without the zero-factor test: 1 #guard failures, 0 other errors -> caught
+M2 chkRegQ without zd ≠ 0: 1 #guard failures, 0 other errors -> caught
+M3 chkRegQ without the product identity: 4 #guard failures, 0 other errors -> caught
+M4 chkNZQ without zn ≠ 0: 1 #guard failures, 0 other errors -> caught
+M5 prodD reads an out-of-range index as 0: 1 #guard failures, 0 other errors -> caught
+M6 chkT class 3 exp without P0.1 b₀ (the b₀ clause): 1 #guard failures, 0 other errors -> caught
+M7 chkTower accepts every exp step: 1 #guard failures, 0 other errors -> caught
+M8 checkDAll without f: 1 #guard failures, 0 other errors -> caught
+M9 checkDAll without R's coefficients: 1 #guard failures, 0 other errors -> caught
+M10 chkMono without the zero lower coefficients: 1 #guard failures, 0 other errors -> caught
+M11 find matches any entry: 8 #guard failures, 0 other errors -> caught
+M12 checkFactored without content ≠ 0: 1 #guard failures, 0 other errors -> caught
+M13 checkFactored without the nonzero factors: 1 #guard failures, 0 other errors -> caught
+M14 checkFactored without the product identity: 2 #guard failures, 0 other errors -> caught
+summary: 14 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+BASE (proofs on): 0 #guard failures, 0 other errors (19.7 s, peak 6246 MB)
+P1 DRegT class 3 exp without P0.1 b₀: 0 #guard failures, 5 other errors -> caught (proofs on)
+P2 AllReg without R's leading coefficient nonzero: 0 #guard failures, 12 other errors -> caught (proofs on)
+P3 GensOK exp without the generator nonzero: 0 #guard failures, 6 other errors -> caught (proofs on)
+P4 DMon without the integer constants: 0 #guard failures, 7 other errors -> caught (proofs on)
+P5 realFormG reads Im of the coefficients: 0 #guard failures, 1 other errors -> caught (proofs on)
+P6 DTower without the exp argument: 0 #guard failures, 3 other errors -> caught (proofs on)
+proofs-on summary: 6 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+EXIT 0
+```
+
+The first run (same spec) left 8 survivors (M2, M4, M5, M6, M8, M9, M10, M12): the run-level forgeries did not reach
+those clauses. Each now has a checker-level forgery in `Test/LocReal.lean` ("Checker-level forgeries"), every one
+paired with a near-honest input that is accepted: `zd = 0` with `p = 0`; `0` certified nonzero by `zn = 0`; an
+out-of-range index; `1/(t + 1)` through `chkT` over `e^{a x}` (accepted) and over `e^{b₀}` (refused: M6, M10); a
+certificate whose only uncertified datum is `f` (M8) or `R`'s coefficients (M9); a zero `d` with content `0` (M12).
 
 ## 13. Negative controls are non-vacuous (item 12)
 
