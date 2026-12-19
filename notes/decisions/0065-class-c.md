@@ -9915,3 +9915,18 @@ All without `sorry`; axioms the three (`check_axioms.sh` passed, 50,666 declarat
 - **Stage so far:** about 3,200 lines in `Risch/` (2,950 since the C6c-4b base, plus tests), against 2,900–5,400, stop
   7,000. **Left:** A2 (discharge those hypotheses from the amended `redGateC`/`redAll`, after `adr65-2pair` merges),
   then S10, S11, S11c in their signed texts, and the trust-base package.
+
+#### 28.29 C6c-3b complete; C6c-4b amended (2026-12-19)
+
+- **C6c-4b, §28.27 (A)'s half** (`adr65-c6c4b`, `bb540894`, after merging main with the amendment, `54acabb2`):
+  `GateAt` (field `goodS`, `inf` on `Bs`), `goodInf_eq`, `redGate_of_at`, `goodInfAt_cofinite`, `gateAt_cofinite`,
+  S5–S7, `exists_primeTestC`, `primeSearchC`, replaced verbatim (script: 10/10 equal to the frozen draft; 10/10 negative
+  controls). Test call sites take the run's pair; no expected value changed. +226/−134.
+- **C6c-3b A2/A3** (`Risch/GC/C6c3b/Gate.lean`, `a3130fc3`): the gate's facts for `redSuppC_pullback_of'`
+  (`int_of_intSuppC`, `redSuppC_pis`, `redSuppC_irr`, `redSuppC_cop`; `fibre_pi'` without `CharZero`).
+- **S10 `redSuppC_pullback`, S11 `hred_of_ordTestC`, S11c `ordC_hred` proved in their signed (amended) texts**
+  (`Risch/GC/C6c3b/S10.lean`, `6376ec0e`; script: 3/3 equal). No hypothesis beyond the signed texts.
+- Checks: no `sorry`; axioms the three (`check_axioms.sh` passed on both branches); `lake build` green; preflight
+  passed; `scan_omit.py` clean on the new files.
+- **C6c-3b's size: about 3,450 lines** (estimate 2,900–5,400, stop 7,000). Next: the combined trust-base package for
+  C6c-4b and C6c-3b, for the lead's sign-off, then one gate.
