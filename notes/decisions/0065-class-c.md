@@ -9957,3 +9957,14 @@ Branch `adr65-c6c3b` (contains C6c-4b), commits `5ce0602f` (pins), `3e53d2e4` (p
   green; preflight passed on the tip. Commits 1 and 2 alone fail the lemma-map check (their rows come in commit 3).
 - **Follow-up (not done):** `Test/Adr65C6c4b.lean`'s `allRows` builds its rows at infinity on `Bi`; `Bs` would be more
   faithful to the amended gate. Changing it may change probe values, so it waits for its own rule-14 check.
+
+**Signed off (the lead, 2026-12-19):**
+
+> Signed off: the C6c-4b + C6c-3b trust-base package (ADR §28.30, 96186a37): 49 statement pins, 13 body pins, 62
+> perturbations. The constructor-type pin for Prop structures (ModRed, GateAt) is approved as the precedent; record the
+> rule in the checklist. The σ := sorry extension is fine. Gate adr65-c6c3b. Track the Bs-vs-Bi probe follow-up
+> separately, with its rule-14 check.
+
+**Recorded:** the constructor-type pin rule goes into CLAUDE.md's checklist (docs-only commit on main). The
+`allRows` probe follow-up (`Test/Adr65C6c4b.lean`, rows at infinity on `Bi`, to move to `Bs`) is tracked as its own
+item, with a rule-14 record if any expected value changes.
