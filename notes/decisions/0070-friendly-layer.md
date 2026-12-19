@@ -3525,3 +3525,24 @@ merge message.
 **Open, for the lead (trust base):** the Lean lanes' path rule omits `Tool/` (and `web/`'s Lean files), so a merge that
 changes only the front end runs no `Test/` file. The proposed change, for sign-off: add `Tool/`, plus the `.lean`
 files the tests run, to the rule's path list in `scripts/ci_local.sh`.
+
+### 28.8 Web page: width, share links, Chebyshev's integral (the lead, 2026-12-19)
+
+- **Width.** The simple page measures its output box in monospace characters (a hidden 100-character probe in the
+  box's font, less the box's padding and border) and passes it as the line width: `web/Preview.lean` reads
+  `{"input": …, "width": w}` (a plain input string still means width 100), clamped to 20–100 as the new
+  `certirisch --width N`. On a resize or rotation it re-runs the last query at the new width when that run took under
+  2 s. `pre` is `white-space: pre; overflow-x: auto`, so the browser never re-wraps the core's lines. The REPL page
+  is unchanged (the lead: "the repl is fine as is").
+- **Share links.** Both pages write `?q=` with `encodeURIComponent` (`%20`), not `URLSearchParams`' form encoding
+  (`+`). Reading uses `URLSearchParams`, which takes both. The reported misreading of `+` links did not reproduce on
+  the live site in headless Chrome (both encodings of Chebyshev's link read exactly and answer).
+- **Chebyshev's integral** and the variant `(x + 1)/√(x⁴ + 10x² − 96x − 71)` (proved not elementary, 205 ms native;
+  the one-constant changes to the radicand, −70, −72, −73, 9x², 11x², −95x, −97x, ±71 and −10x², all reached 120–240 s
+  limits) are named on the page, in the tutorial (non-tour examples, so parity covers them) and in the README.
+- **Parity** adds: every input laid out at width 40 through the worker against `certirisch --width 40`; the page at
+  1280×800 and 360×740 opened by Chebyshev's link in both encodings (input read exactly, every line within the measured
+  width, no overflow, a `%20` share link), with three controls (a line wider than the width, a `+` share link, a
+  misread input) and a width-40 text control.
+- **Docs:** `sqrt(u)`, `u^(1/3)`, √u and ∛u mean the principal root, defined only where u > 0 (F1-E2: `DExpr.log` and
+  `rpow` need a positive argument); a real odd-root input is a later item (after the display ADR).

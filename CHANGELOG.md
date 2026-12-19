@@ -4,6 +4,17 @@ Public previews of CertiRisch, newest first. Each preview is one push to the pub
 version (`certirisch --version`, the REPL banner, `--json`'s `tool` field and the web page's footer). Versions follow
 [SemVer](https://semver.org/): `3.0.0-preview.N` comes before the `3.0.0` release.
 
+## Unreleased
+
+- **Chebyshev's integral** as a named example on the web page, in the tutorial and in the README:
+  ∫ x/√(x⁴ + 10x² − 96x − 71) dx is elementary (a single logarithm), and (x + 1)/√(…), one constant changed, is
+  proved not elementary.
+- **Web page layout:** the answer is laid out once, by the tool, at the width of the output box (re-measured on
+  resize or rotation), so the browser no longer wraps it a second time; any longer line scrolls.
+- **Share links** are written with `%20` for spaces; links with `+` still open correctly.
+- `certirisch --width N`: wrap the text answer at N columns (20 to 100).
+- The docs say that `sqrt(u)` and `u^(1/3)` mean the principal root, real only where u > 0.
+
 ## 3.0.0-preview.1 (2026-12-19)
 
 The first numbered preview; the first public commit (2026-12-18) showed `3.0.0-dev`.

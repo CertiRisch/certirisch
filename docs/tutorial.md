@@ -11,6 +11,9 @@ integrand: `certirisch 'x*exp(x)'`.
 Each example below shows what you type and what the tool prints. In the interactive prompt, `:tutorial` walks
 through them.
 
+A note on roots: `sqrt(u)`, `u^(1/3)` and the printed `√u`, `∛u` mean the principal root, a real number only where
+u > 0. For negative u they are undefined here, not the real cube root (a real odd-root input is planned).
+
 <!-- example tour -->
 A product of x and exp(x). The answer ends in "+ C": any constant can be added.
 
@@ -141,6 +144,49 @@ Read as:  exp(x²)
   Proved in Lean (--details for the theorem).
   Its antiderivative is usually written with the imaginary error function erfi, a named special
   function.
+```
+<!-- /example -->
+
+<!-- example -->
+Chebyshev's integral. The square root of a quartic usually leads to an elliptic integral, which has no elementary
+antiderivative. This one, studied by P. L. Chebyshev, does: a single logarithm of degree 8. It is a classic test of
+integration algorithms, because deciding it means deciding whether a point on an elliptic curve has finite order.
+Lean proves that an antiderivative exists; the printed formula is checked numerically.
+
+```input
+x/sqrt(x^4 + 10*x^2 - 96*x - 71)
+```
+
+```output
+Read as:  x/√(x⁴ + 10x² − 96x − 71)
+
+∫ x/√(x⁴ + 10x² − 96x − 71) dx = (1/8)·log|x⁸ + 20x⁶ − 128x⁵ + 54x⁴ − 1408x³ + 3124x² + 10001
+                                     + (x⁶ + 15x⁴ − 80x³ + 27x² − 528x + 781)·√(x⁴ + 10x² − 96x − 71)|
+                                 + C
+
+  Holds on each interval where the integrand and the formula are defined (C may differ on each).
+  The |…| keeps each logarithm real where its argument is negative.
+  An antiderivative is proved in Lean to exist near each point where the integrand is defined
+  (--details for the theorem); this formula is checked numerically.
+```
+<!-- /example -->
+
+<!-- example -->
+Change one constant, the numerator x to x + 1, and there is no elementary antiderivative any more. The tool proves it.
+
+```input
+(x + 1)/sqrt(x^4 + 10*x^2 - 96*x - 71)
+```
+
+```output
+Read as:  (x + 1)/√(x⁴ + 10x² − 96x − 71)
+
+∫ (x + 1)/√(x⁴ + 10x² − 96x − 71) dx is not an elementary function.
+
+  No elementary formula has this derivative: proved, not a failed search.
+  (Elementary: built from x, constants (complex too), + − × ÷, powers, roots and other algebraic
+  functions, exp, log, sin, cos, tan and their inverses.)
+  Proved in Lean (--details for the theorem).
 ```
 <!-- /example -->
 
