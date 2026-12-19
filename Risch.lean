@@ -988,6 +988,7 @@ import Risch.GC.C6c3b.FinPull
 import Risch.GC.C6c3b.InfHensel
 import Risch.GC.C6c3b.InfIncl
 import Risch.GC.C6c3b.InfPull
+import Risch.GC.C6c3b.InfMain
 import Risch.GC.C6c4.Defs
 import Risch.GC.C6c4.Sound
 import Risch.GC.C6c4.BaseNF
