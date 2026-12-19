@@ -6,6 +6,10 @@ version (`certirisch --version`, the REPL banner, `--json`'s `tool` field and th
 
 ## Unreleased
 
+- **Answers with symbolic constants** now say for which values they are proved: for example, `∫ 1/(x² + a²) dx` is
+  "Proved for all parameter values with a ≠ 0; values with a = 0 are not covered by this proof." (ADR 0073's
+  localization route, `Risch.Loc.loc_real`), instead of "for a treated as a symbol". The old wording stays where the
+  check of the exclusions does not pass; answers that are not elementary keep their wording.
 - **Chebyshev's integral** as a named example on the web page, in the tutorial and in the README:
   ∫ x/√(x⁴ + 10x² − 96x − 71) dx is elementary (a single logarithm), and (x + 1)/√(…), which adds an elliptic
   integral of the first kind, is proved not elementary.
