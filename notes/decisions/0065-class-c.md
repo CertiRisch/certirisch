@@ -9663,6 +9663,312 @@ finitely many primes **under its hypotheses** (`SuppFacts`, `checkMults`, `degWK
 inputs violate a hypothesis or the bound is large. Under investigation before C6c-4b is packaged. The run reaches the
 gate only on genus ≥ 1, so this does not affect the C6c-3 + C6c-4 gate.
 
+### 28.27 The two bases at infinity: §28.23 Q2 is real (2026-12-19, for the lead's decision)
+
+**The investigation** (`~/scratch/adr65/c6c/g0gate/`: `G0.lean`, `G0b.lean`, outputs `out1.txt`, `out2.txt`).
+**Conclusion (a): S5's hypotheses fail for these supports.** Neither S5 nor the gate is wrong on its own terms;
+their interface uses one basis pair for two jobs.
+- **The run's support** (`C4.resDivC` → `resSuppC`) builds its fibre at infinity on `R2.finite C.atInf`'s pair; call
+  it `(Bs, mcs)`.
+- **The gate `redGateC` and S5** use the accepted pair `(Bi, mci)` from `absIrrDecide`, which Trager's
+  `decideFrom` has normalized, both for `checkAccept`/`goodRedCK` and for the support's fibre at infinity.
+- **When `Bi ≠ Bs`,** the uniformizer's coordinates (relative to `Bs`) are read against `Bi`. `checkPlaceK`'s
+  `sord nu == o + 1` then fails, over ℚ and at every prime alike. Everything else passes: the finite fibres, the
+  separators, the fibre sums, `goodRedCK`, `intSuppC`, `checkMults`, `degWK`.
+
+| input | genus | `checkAccept`, `checkSuppK … Bi mci s`, `checkMults`, `degWK = 0`, `hone` | `Bi = Bs`? | with `Bs` |
+|---|---|---|---|---|
+| `y⁴ = x + 2`, `dx/x` | 0 | T, **F**, T, T, T | no | the gate passes at 17, 101, 1009 |
+| `y⁴ = x + 2`, `y·dx/x` | 0 | T, **F**, T, T, T | no | passes |
+| `y⁴ = x`, `dx/(x − 1)` | 0 | T, **F**, T, T, T | no | passes at 13 |
+| `y⁴ = x³ + 2`, `dx/x` | 3 | all T | yes | – |
+| `y⁴ = x³ + x`, `dx/x` | 3 | all T | yes | the gate passes at 5, 13, 101 |
+| **`y⁴ = x² + 1`, `dx/x` and `dx/(x² + 1)`** | **1** | `checkSuppK … Bi` **F** | no | **the gate fails at 13, 101; with `Bs` it passes** |
+
+`y⁴ = x⁶ + 1` (genus 7) also has `Bi ≠ Bs`; `y³ = x² + 1` and `y² = x⁵ + x` do not.
+
+**The consequence.**
+- **Soundness is unaffected.** A refusing gate is never unsound, and the C6c-3/C6c-4 theorems are soundness
+  statements. `integrateMC0` (genus 0) never calls the gate.
+- **The genus ≥ 1 run is affected.** Calling `redGateC … Bi mci … s m` on `resDivC`'s support would refuse at every
+  prime on curves like `y⁴ = x² + 1`, so `completeOn_MC`'s totality would fail there.
+- **This is §28.23's Q2** ("S10 uses the accepted `Bi`, but C4's `resSuppC` builds its support on `R2.finite`'s basis
+  at infinity"), which the lead deferred to C6c-5's design, preferring one basis throughout. It reaches C6c-3's gate
+  and C6c-4b's S5 already.
+- **The rest of C6c already keeps the pairs apart:** `SoundRun`/`SemSound3` give `SuppFacts C4.S C B mc Bi' mci' s`
+  with the finite pair, and `PrinOrd`/`PrinLin`/`PrinRead` take `Bi mci` for `hA` and `Bs mcs` for `hs`.
+
+**Options:**
+- **(A) Recommended: two pairs in the gate,** as the rest of C6c does it.
+  - `redGateC` takes `(Bs, mcs)` beside `(Bi, mci)`. `checkAccept` and `goodRedCK` stay on `Bi mci`; `redAll` reduces
+    `Bs mcs` as well, and `checkSuppK irrZp` at infinity uses the reduced `Bs mcs`.
+  - S5 takes `hs : SuppFacts … Bs mcs s` and a good-reduction conjunct for `Bs mcs` (cofinite, as for `goodRedCK`).
+  - **Signed text that changes:** C6c-3's D3 (`redAll`, `redGateC`, and `redSuppC` if it reads the pair), the
+    statements naming them (C6c-3 S4–S7 and S10/S11's drafts, C6c-4 S1, C6c-4b S5/S6 and `GateAt`), and their pins.
+  - C4 is untouched.
+- **(B) One basis: build the run's fibre at infinity on the accepted `Bi`.** This changes C4's `resSuppC` (C4's
+  signed trust base) and everything downstream that reads C4's support at infinity: C4, C6a-4, C6c-1+2, C6c-6. It is
+  larger, and it touches four merged stages.
+
+**The gate running now** (C6c-3 + C6c-4, `adr65-c6c3`) carries the one-pair `redGateC`. It is sound as it stands.
+Under (A), `redGateC` and the pins that name it change afterwards through the usual rule-14 record.
+
+**Decided (the lead, 2026-12-19): (A).**
+
+> Approved (A): redGateC and S5 take the run's basis pair for the support's fibre at infinity beside the accepted
+> pair; checkAccept and goodRedCK stay on the accepted pair. Amend C6c-3 S4–S7, C6c-4 S1, C6c-4b S5/S6 and their pins
+> under a rule-14 record; C4 untouched. Let the running gate finish.
+> Also: (1) add y⁴ = x² + 1 (genus 1) and a genus-0 refusal case as regression tests that the gate passes, plus a
+> control that the one-pair version refuses them; (2) count how many corpus curves have mismatched bases, so we know
+> the reach; (3) send the amended statements as a frozen draft, with items 7/8, before building past them.
+
+#### 28.27 (A): the amended statements, frozen draft v1 (2026-12-19, for the lead's sign-off)
+
+Frozen in `~/scratch/adr65/c6c/d2p/frozen-v1/` (`SHA256SUMS`; `Draft.lean` 878 lines, sha256 `64cda8a5…`), namespace
+`Risch.GC.C6c.D2P` (each text replaces its old one in place at the build). It elaborates against `adr65-c6c4b`
+(exit 0). The one `sorry` is S10 `redSuppC_pullback` (C6c-3b; unproved in the signed draft too). `#print axioms`:
+only `propext, Classical.choice, Quot.sound`, except S11 (through S10).
+
+- **Changed texts (old and new verbatim in `DIFF.md`):** `redAll` (also reduces `Bs mcs`); `redGateC` (reduced
+  support through `mcs0`, `checkSuppK irrZp … Bs0 mcs0`; `goodRedCK` on `Bi mci`); `ordTestC` (s̄ through `mcs0`;
+  `prinOfC`, `precNC` on `Bi0`); new `goodInfCK`; C6c-3 S4–S7, D4 `ordC`, `hred_of_ordTestC_of` and the C6c-3b
+  drafts S10/S11/S11c (`hs` on `Bs mcs`; `redDivK` on `Bi`); C6c-4 S1, `primeTestAt`, `primeTestC`; C6c-4b `GateAt`
+  (field `goodS`, `inf` on `Bs`), `redGate_of_at`, `gateAt_cofinite`, S5, S6, S7, D6 (`hs` on `Bs mcs` and a new
+  hypothesis `hBs : checkMaxAt C.atInf Bs mcs = true`, the good-reduction conjunct, supplied by the run through
+  `resDivC_spec_hermC`; `SuppFacts` does not carry it). New lemma `goodInfAt_cofinite` (about 90 lines, proved).
+- **Pins:** 5 statement pins (`primeTestAt_sound`, `exists_ordTestC`, `ordC_spec`, `ordTestC_complete`,
+  `ordTestC_sound`), 6 body pins (`redAll`, `redGateC`, `primeTestAt`, `primeTestC`, `ordTestC`, `ordC`), 2 new
+  (`goodInfCK`, `goodInfAt_cofinite`); 9 perturbations re-targeted. No test expectation changes (the gate's existing
+  tests use curves with equal bases).
+- **Regression tests and control (request 1):** `Probes.lean`, 36 `#guard`s pass: the two-pair gate passes
+  `y⁴ = x² + 1` (genus 1; `dx/x`, `dx/(x²+1)`) and `y⁴ = x + 2` (genus 0) at 13 and 101, `y⁴ = 2x² + 1` at 7 and 17;
+  on `y² = x³ + 1` (equal bases) both gates pass and the orders agree; forged pairs (accepted pair twice, mixed pairs,
+  `1/p` in `mcs`, `mcs.p` perturbed, doubled denominators, empty basis) are refused. `ProbesNeg.lean`: the one-pair
+  gate refuses the regression cases (2 flips, 2 errors).
+- **Reach (request 2, `REACH.md`):** 12 of 283 accepted `yⁿ = T` curves have `Bi ≠ Bs`: Hyp 0/158, Sq 0/104, Sup
+  11/27 (117 of 213 entries), G0-Q 1/9 (2 entries); genus 0 to 4. On all 12 the one-pair gate refuses `dx/x` at 13 and
+  101 and the two-pair gate passes; on 48 equal-basis curves the gates agree. No class C corpus exists yet.
+- **Item 7:** `check_failure_sites.py`, 15 rows, exit 0; control (2 rows broken) exit 1.
+- **Item 8:** `mutate_common.py --strict-listings`, exit 0: 20 mutants, 18 caught; M11 (`ordTestC`'s s̄ through
+  `mci0`) argued equivalent (separators are never read by `prinOfC`, `precNC`, `liftSuppC`); M12 (`prinOfC` reading
+  `Bs0`) listed required by `ordTestC_complete`/`ordTestC_sound` (proofs on: both break); its text is unchanged by the
+  amendment; no value-level probe reaches it (candidate inputs took over 15 min per test).
+- **Item 17:** `scan_omit.py`: no omissions.
+- **Rule 9c:** `(Bs, mcs)` is a witness computed by the run (`R2.finite C.atInf`). Soundness (S1, S4–S7) holds for
+  any pair, so a forged pair can only refuse; totality needs the run's pair (`hs`, `hBs`). Which pair the run passes is
+  fixed by C6c-5's run body: recommended, pin that call when C6c-5 is drafted.
+
+#### 28.27 (A): the lead's three questions before sign-off (2026-12-19)
+
+1. **`hBs` is discharged by the run.** `~/scratch/adr65/c6c/d2p/qa/HBs.lean` proves (exit 0; axioms `propext,
+   Classical.choice, Quot.sound`) `checkMaxAt_of_checkSuppK` (`checkSuppK`'s second conjunct) and
+   `hBs_of_run`: under `resDivC_spec_hermC`'s hypotheses (the run's residue-divisor step), `∃ Bs mcs,
+   R2.finite C.atInf = some (Bs, mcs) ∧ checkMaxAt C.atInf Bs mcs = true`. Proposed: add it to the build as a library lemma
+   beside the amendment. Concretely (`qa/QA.lean`, Draft + Probes + 5 guards, 0 errors): `checkMaxAt` holds on the
+   run's pair of `y⁴ = x² + 1` (both integrands), `y⁴ = x + 2`, `y⁴ = 2x² + 1`; a forged `mcs` fails it. The
+   `#eval` (samePair, hBs, two-pair at 13, 101, one-pair at 13, 101) gives `(false, true, true, true, false, false)` on
+   `y⁴ = x² + 1` `dx/x` and `dx/(x²+1)` and on `y⁴ = x + 2` (genus 0). `ProbesNeg.lean` re-run: 2 errors (both
+   flips). Corpus recount from `reach/curves_results.json`: 283 of 283 accepted, 12 with `Bi ≠ Bs` (Sup 11, G0-Q 1).
+2. **M12** (in `ordTestC`, `prinOfC C0 B0 mc0 Bi0` → `Bs0`) is not shown equivalent: `δ` and `precNC` are
+   computed on `Bi0`, so `prinOfC` reading `Bs0` mixes coordinates; whether the answer can differ is open. No probe
+   distinguishes it (inputs needing a non-principal reduced divisor on a `Bi ≠ Bs` curve ran over 15 min). Caught at
+   the statement level by `ordTestC`'s body pin (`Test/Adr65Statements.lean` l. 2820, `rfl`), and at the proof level
+   (S4, S7 break). Its text is the signed one, unchanged by the amendment.
+3. **Scope.** Beyond C6c-3 S4–S7, C6c-4 S1, C6c-4b S5–S7 and their pins, the amendment also changes: definitions
+   D3 `redAll`, D3a `ordTestC`, D3b `redGateC`, D4 `ordC` (C6c-3), D5c `primeTestAt`, D5d `primeTestC` (C6c-4), all
+   body-pinned; C6c-4b draft texts `GateAt`, L4-1 `redGate_of_at`, L4-3 `gateAt_cofinite`, `exists_primeTestC`, D6
+   `primeSearchC` (not yet pinned); the C6c-3b drafts S10, S11, S11c; unpinned helpers `hred_of_ordTestC_of`,
+   `primeTestC_goodAt`, `redAll_eq_some`, `gate_parts`, `redAll_isSome_of_gate`. New: `goodInfCK`,
+   `goodInfAt_cofinite`, `goodInf_eq`. The 30 declarations of `Draft.lean` are exactly these. Unchanged: C4,
+   `checkAccept`, `goodRedCK`, `prinOfC`, `precNC`, `redDivK`, `redSuppC`, C6c-3 S1–S3, S8, S9, `RelMap0`.
+
+**Signed off (the lead, 2026-12-19):**
+
+> Signed off: the two-pair amendment with the full scope in §28.27 (f4ed377c, ec53704f): the C6c-3/C6c-4 definitions
+> (redAll, ordTestC, redGateC, ordC, primeTestAt, primeTestC), C6c-3 S4–S7, C6c-4 S1, the C6c-4b draft texts and S5–S7
+> with hBs, the C6c-3b drafts S10/S11/S11c, the new goodInfCK/goodInfAt_cofinite/goodInf_eq, and hBs_of_run added to
+> the library. Amend the library and pins under a rule-14 record, keep the three regression cases with the one-pair
+> control as permanent tests, and gate it.
+> Also add a known-debt entry for M12 (ordTestC's prinOfC basis argument: not shown equivalent, unreachable by current
+> tests; caught only by the body pin), to revisit if a faster distinguishing input turns up.
+
+**Plan.** Branch `adr65-2pair` (from main 6d311e7b): the C6c-3/C6c-4 texts on main, `hBs_of_run`, their pins and
+perturbations, the permanent regression tests with the one-pair control (the old `redGateC` text kept in the test
+file), gated. Then `adr65-c6c4b` merges it and takes C6c-4b's amended texts (`GateAt`, L4-1, L4-3,
+`goodInfAt_cofinite`, `goodInf_eq`, S5–S7, D6), pinned in C6c-4b's package. The C6c-3b drafts S10/S11/S11c are the
+texts in `d2p/frozen-v1/Draft.lean`. Known debt `2026-12-19-ordtestc-prinofc-basis` (M12), commit 5e79445c on
+`adr65-2pair`.
+
+#### 28.27 note: the gate of C6c-3 + C6c-4 (2026-12-19)
+
+Gate 717b43d7 (warm, `Busy: yes`) FAILED at one step: `Test/Adr70Tty.lean`, "72 columns: the image shrinks to 8 rows".
+Not this branch: on a clean detached main (8dcc49af) the test failed 3 of 3. Cause (main's own fix ee617092, gate
+3cf023c8): `3.0.0-preview.1` made the banner's longest line 58 columns (was 52), so at 72 columns the banner
+correctly stacks; preview-version's gate skipped the Lean lanes. Re-gated unchanged on the lead's instruction; both
+records kept.
+
+### 28.28 Checklist items 7 and 8, retroactive: C6c-6, C6c-1+2, C6a-3/4, C6a-1/2 (2026-12-19)
+
+Approved by the lead (§28.26 (iii)). Worktree `wt-adr65audit` from main `eeaa0f3ca`; branch `adr65-audit78`, commits
+`b757b1fb` (C6a-1/2), `ddd34e8b` (C6a-3/4), `9a613b7c` (C6c-1+2): test files only (5 files, 138 lines), the library
+unchanged. Outputs in `~/scratch/adr65/audit78/{c6c6,c6c12,c6a34,c6a12}/` (`table7.md`, `check7.out`, `mutants.json`,
+`mutants_prop.json`, `final.out`, `final_prop.out`, `neg/`, `probe/`). Executable and proofs-on mutants have separate
+specs (one proofs-on draft of the whole chain would not be practical); executable drafts reach the tests' imports
+(41 modules for C6c-6, 42 for C6c-1+2). Runs: plain `heavy_run.sh`, `--timeout 600 --strict-listings`, retried on 75.
+
+| stage | item 7 rows (exit) | executable mutants | proofs-on mutants |
+|---|---|---|---|
+| C6c-6 | 21 (0) | 8: 6 caught, 2 equivalent (exit 0) | 15, all caught (exit 0) |
+| C6c-1+2 | 22 (0) | 34: 28 caught, 4 equivalent, 2 required (exit 0) | 10, all caught (exit 0) |
+| C6a-3/4 | 17 (0) | 19: 18 caught, 1 equivalent (exit 0) | 5, all caught (exit 0) |
+| C6a-1/2 | 14 (0) | 25: 22 caught, 3 equivalent (exit 0) | none (no Prop definitions) |
+
+- **Equivalent:** C6c-6 M5 (the lifted record's `z0` is never read), M7 (a stale `M` only lowers `T`, which stays
+  above `K`; `lget_sinvAux_lt`); C6c-1+2 M13 (kernel vectors nonzero by construction), M16 (`o < T` follows when
+  `e ≥ 1`), M21, M28 (`prinOfC` answers `none` when `degWK ≠ 0`: `prinOfC_sound`, `deg_eq_zero_of_principal`);
+  C6a-3/4 A8 (factors already monic); C6a-1/2 F5 (`checkIrrZ` tests monic), T2, T12 (`table_comm`).
+- **Required:** C6c-1+2 M17 (`precC_liftSuppC`), M31 (`integrateMC0_holds`); proofs-on P9, P10 break those proofs.
+- **New guards (each with a negative control: flipping 1 or 2 gives that many `#guard` errors):** C6c-1+2 M26, M29
+  (`Test/Adr65C6c12.lean`); C6a-3/4 A4 (`y⁴ + x⁴ + x² = 0`), A9, A12, A14, A15, A17 (`y² = x² + 1`,
+  `(1 + y/2)/(x² + 1)·dx`, `R.d = 0`); C6a-1/2 F4, F6 (near-honest `checkFlat` forgeries), T1, T3, T5–T9, T11
+  (single-conjunct `checkYA`/`genericA` forgeries; `y² = x²(x³+1)`, `taylorCKc = [[1/6, −1/9]]`;
+  `y² + xy = x⁵ + 1`, rows `[[1/2, 0], [0, 1/2]]`, values computed by hand).
+- **No mutant showed a definition bug.** Combination artifact only: `Risch.GCInt.order_lmap` and
+  `Risch.GC.C6c.order_lmap` share a name; the concatenated draft resolved the wrong one until SemTors* came first.
+- **The harness summary line** of `final_prop.out` reads 0 caught: it counts executable mutants only; each proofs-on
+  row reads "caught (proofs on)".
+- `adr65-audit78` is gated on its own after the C6c-3 + C6c-4 re-gate.
+
+### 28.29 C6c-3b: design check of S10 by route 1 through C6c-4b's series layer (2026-12-19, for the lead's decision)
+
+Read-only check, memo `~/scratch/adr65/c6c/d3b/DESIGN.md`; probe `Probe.lean` (461 lines, sha256 `784d482e…`; its
+first 251 lines are the frozen (A) draft verbatim), exit 0, no errors, 11 `sorry` warnings (the planned lemmas);
+`redSuppC_pullback_of` (S10's conclusion with an extra `hE`) proved from them. Every cited name `#check`ed.
+
+- **Finite places: route 1 works, no new hypothesis.** No exactness witness and no squarefree `μ̄` needed. A power
+  trick (`t^N ∣ σ(z^N)`, a generalized `sepI_of_mem`, the layer's `SRp_elemSeries`/`sord_le_red`, then `C₀`'s own
+  `den_visible` and `sep_mem`, `Q` prime) gives inclusion; the proved C5c π-identity (`redDiv_divOf_poly`,
+  `fibre_complete`, `X_pow_dvd_rho_pi`) with `redPlace_nonneg` gives `r_{P₀} = 1`, the rest 0. New mathematics:
+  `facZp_prod` (Berlekamp's product without squarefreeness).
+- **Infinity, gap G2 (the two pairs):** counting is free (S6 `redDiv_xInf`), but inclusion fails through the layer
+  when `Bi ≠ Bs`: `redIdealInfK` reads `Bi`, the witness was checked on `Bs`, and `Bi0`'s denominator need not be
+  visible at the producer's `N`. Recommended fix, no statement change: Hensel with integral data (`hensel_integral`,
+  via `exists_isRoot_of_isAdicComplete` and `root_unique`), 700–1,300 lines. Rejected: comparing the `Bi`/`Bs`
+  lattices (harder), a gate conjunct (signed text, not cofinite).
+- **G1, `C₀.infExp = C.infExp`:** needed at infinity; `redGateC` does not check it (`GateAt.lcu` does). Sketched as
+  derivable from `hA` and `goodRedCK` for `n ≥ 2` (S6 suffices for `n = 1`), unverified. Evaluation check
+  (`d3b/g1/G1.lean`, exit 0): on 9 curves whose leading coefficient vanishes mod `p` (`n` = 2, 3, 4; `p` = 3, 5, 7),
+  `goodRedCK` refuses every one (6 with `infExp` dropping, 3 without); controls `y² = x³ + 1` at 5 and `y⁴ = x² + 1` at
+  7 pass with `infExp` unchanged. No counterexample to S10 found.
+- **Estimate: 2,900–5,400 lines** (finite half 1,700–3,200; infinity 1,200–2,200 incl. Hensel), against the earlier
+  3,000–4,500 without the layer: not cheaper. With `Bi = Bs` it would be 2,300–4,400. Risks: the bridge between C5c's
+  `Fin`/`LamF` coordinates and the witness checks' list/`zOC` coordinates; the Hensel instantiation; G1's derivation;
+  `phiInf` transport; list bookkeeping.
+
+**Decided (the lead, 2026-12-19):**
+
+> Approved: open C6c-3b at 2,900–5,400 lines, stop at 7,000. Order: G1 first, then the finite half, then
+> hensel_integral at infinity. If G1's derivation fails in Lean, stop and report before building further: the extra
+> hypothesis S10 would need, whether the run discharges it (so S10/S11 stay non-vacuous and totality is unaffected),
+> and the exact signed text it would change. Before writing hensel_integral, check Mathlib for an existing
+> integral-data Hensel statement you can use directly. Keep the 9-curve probe and its two controls as permanent tests.
+
+**[Correction, 2026-12-19:]** the 9-curve check's split above was misread: `infExp` drops in 6 of the 9 and stays in 3
+(`d3b/g1/G1.out`); `goodRedCK` refuses all 9 either way.
+
+#### 28.29 G1 proved; the Mathlib check for `hensel_integral` (2026-12-19)
+
+- **G1 holds with no extra hypothesis** (stop rule not triggered; S10's signed text unchanged; the design's `hE` not
+  needed). `Risch.GC.C6c3b.infExp_red_eq` (`Risch/GC/C6c3b/InfExp.lean`, commit `a422d74e` on `adr65-c6c3b`):
+  `hA : checkAccept C B mc Bi mci δ`, `hg : goodRedCK R C B mc Bi mci δ`, `redCK R C = some C0` ⊢
+  `C0.infExp = C.infExp`. No `2 ≤ C.n` (`checkMaxAt`'s `Curve.Valid` forces it), no `CharZero`. Variants
+  `infExp_redAll_eq`, `infExp_red_eq_of_gate`, `infExp_rcC_eq` (any `RedData`). Proof: `deltaRelJ_rc` puts the `K`
+  identity on the reduced data beside the `𝔽_p` one; `det ≠ 0` gives a `j` with a nonzero `y¹` coefficient;
+  `checkMaxAt` on `C0.atInf` gives `Bi0`'s denominators nonzero; so `δ_j − E = δ_j − E₀`. Axioms: the three;
+  `check_axioms.sh` passed; `lake build` passed (12,643 jobs). 198 lines.
+- **Permanent tests** (`Test/Adr65C6c3b.lean`, commit `14345948`): the 9-curve probe and its two controls, 11
+  `#guard`s; 4.6 s, 5.0 GiB peak RSS; negative control (2 flips) gives exactly 2 errors.
+- **Mathlib has Hensel with integral data:** `HenselianRing R I` (monic `f`, root mod `I` with unit derivative lifts),
+  `IsAdicComplete.henselianRing` (so `HenselianRing (PowerSeries O) (span {X})` by `inferInstance`), local uniqueness
+  `IsLocalRing.eq_of_eval_eq_zero_of_not_isUnit_sub`; the project's `exists_isRoot_of_isAdicComplete` drops
+  monicity. Checked by `d3b/hensel/Check.lean` (exit 0). So `hensel_integral` is a citation plus its instantiation
+  (the subring `O`, the reduction `O → 𝔽_p[z]/μk`, uniqueness on both sides); the 700–1,300 estimate stands until that
+  is drafted (`d3b/hensel/MATHLIB_HENSEL.md`).
+
+#### 28.29 C6c-3b build, finite and infinite halves (2026-12-19, `adr65-c6c3b`)
+
+All without `sorry`; axioms the three (`check_axioms.sh` passed, 50,666 declarations); each commit built green.
+- **Finite half** (`d7acf636`..`c21a1af3`, 1,473 lines): `facZp_prod` (Berlekamp's product without squarefreeness),
+  the power trick `incl_fin` (no exactness witness), transport `redIdealK_le_of_val`, the π-identity and counting
+  (`sum_redPlace_le`, `redPlace_eq_one_of`, `ord_eq_fin`), the bookkeeping (`wdivFun_inl_of_mem`, `redSuppC`'s
+  structure), and `redSuppC_pullback_fin'` (S10's finite case, the gate's facts as hypotheses). Cross-fibre uniqueness
+  came from the reduced `SuppFacts`, not `pi_mem_of_placeIs`. 7 `facZp` `#guard`s (non-squarefree inputs over 𝔽₅, 𝔽₃).
+- **Infinite half** (`19c9b886`..`4f06a351`, 1,331 lines): G2 closed by Hensel with integral data, instantiated in
+  `exists_intY` (the whole `y`-series at a checked witness lies in `O⟦t⟧`, `O = (psiS q μ).range`, and reduces), via
+  the project's `exists_isRoot_of_isAdicComplete` and `root_unique`: 688 lines against 700–1,300. No cheaper route:
+  nothing on the branch relates the `Bi` and `Bs` lattices. `incl_two` (inclusion with the witness on any basis),
+  `redIdealInfK_le_of_val`, characteristic-free `val_poly_inr`/`eInf_eq_e` (the existing ones need `CharZero`),
+  `redSuppC_pullback_inf'`; G1 used inside.
+- **Assembly** `redSuppC_pullback_of'`: S10's exact conclusion, with the gate-derived facts as hypotheses (`hg`,
+  `hint`, `hintI`, the `redCK`/`redBK`/`redMCK` results, `hs0`, `hm0`, A3 `hirr`/`hcop`); the certificate at infinity
+  generic (`mcs0` in S10).
+- **Stage so far:** about 3,200 lines in `Risch/` (2,950 since the C6c-4b base, plus tests), against 2,900–5,400, stop
+  7,000. **Left:** A2 (discharge those hypotheses from the amended `redGateC`/`redAll`, after `adr65-2pair` merges),
+  then S10, S11, S11c in their signed texts, and the trust-base package.
+
+#### 28.29 C6c-3b complete; C6c-4b amended (2026-12-19)
+
+- **C6c-4b, §28.27 (A)'s half** (`adr65-c6c4b`, `bb540894`, after merging main with the amendment, `54acabb2`):
+  `GateAt` (field `goodS`, `inf` on `Bs`), `goodInf_eq`, `redGate_of_at`, `goodInfAt_cofinite`, `gateAt_cofinite`,
+  S5–S7, `exists_primeTestC`, `primeSearchC`, replaced verbatim (script: 10/10 equal to the frozen draft; 10/10 negative
+  controls). Test call sites take the run's pair; no expected value changed. +226/−134.
+- **C6c-3b A2/A3** (`Risch/GC/C6c3b/Gate.lean`, `a3130fc3`): the gate's facts for `redSuppC_pullback_of'`
+  (`int_of_intSuppC`, `redSuppC_pis`, `redSuppC_irr`, `redSuppC_cop`; `fibre_pi'` without `CharZero`).
+- **S10 `redSuppC_pullback`, S11 `hred_of_ordTestC`, S11c `ordC_hred` proved in their signed (amended) texts**
+  (`Risch/GC/C6c3b/S10.lean`, `6376ec0e`; script: 3/3 equal). No hypothesis beyond the signed texts.
+- Checks: no `sorry`; axioms the three (`check_axioms.sh` passed on both branches); `lake build` green; preflight
+  passed; `scan_omit.py` clean on the new files.
+- **C6c-3b's size: about 3,450 lines** (estimate 2,900–5,400, stop 7,000). Next: the combined trust-base package for
+  C6c-4b and C6c-3b, for the lead's sign-off, then one gate.
+
+### 28.30 C6c-4b and C6c-3b: the combined trust-base package (2026-12-19, for the lead's sign-off)
+
+Branch `adr65-c6c3b` (contains C6c-4b), commits `5ce0602f` (pins), `3e53d2e4` (perturbations), `867b2eb4` (lemma-map rows
+`RISCH-0065-76` for C6c-4b's 46 names and `-77` for C6c-3b's 3, reserved under the ID lock). No library file changed.
+- **49 statement pins**, the signed texts from `d4b/frozen-v1` and, as amended by (A), `d2p/frozen-v1` (each: `exact`
+  to the library, `type_of%` `rfl`, `#same_binders`): C6c-4b's L0 (3), L1 (21, including `checkPlaceK_red` with
+  `include hR in`), L2 (2), L3 (11), L4 (5), S5–S7 (4: `redGate_cofinite`, `primeTestC_cofinite`, `exists_primeTestC`,
+  `primeSearchC_spec`); C6c-3b's S10 `redSuppC_pullback`, S11 `hred_of_ordTestC`, S11c `ordC_hred`. C6c-4b's pins sit in
+  `namespace Adr65Check.C6c4b` (C5's `primeSearchC_spec` pin already uses that name).
+- **13 body pins** (`rfl`): `liftPZ`, `rq`, `SRp`, `ZRp`, `BezAt`, `BezR`, `PlaceBez`, `sepRowK`, `IsFac`, `FibreAt`,
+  `primeSearchC`; and the two `Prop` structures `ModRed`, `GateAt` by their constructor's type (every field's type in
+  order; field names not compared): **a new pin form**, no precedent in the file.
+- **Not pinned:** the draft's two `rfl` helpers; `infExp_red_eq` (untrusted helper; S10 does not name it); untrusted
+  definitions no pinned statement names (`plOf`, `IA`, `SqAt`, `CopAt`, `FibAt`, `suppPolys`); definitions pinned by
+  other trust bases (C6c-3, C6c-4, C6/K).
+- **62 perturbations**, one per new pin, each compiled alone: all fail only at the library comparison (`Type mismatch`
+  at `exact`/`type_of%`/`rfl`, or `binders differ`); none on an unknown identifier or a parse error; no timeouts (I
+  re-checked `results.json`: 62 of 62). Notes: `checkPlaceK_red`'s perturbation is the unamended (false) statement;
+  dropping `include hR in` removes `σ` too, so its proof reads `checkPlaceK_red R (σ := sorry) sorry …`. Three first
+  attempts that failed for the wrong reason were replaced (`polyAt_value_series`, `GateAt` on `Bi` (a timeout), and
+  `deg_dvd_of_over` without `hk`, which is still true).
+- **Checks:** statement script `Adr65Statements negative control passed (2 positive, 281 negative controls)`;
+  `check_lemma_map.py --text-only` passed (515 proved rows), and fails without the new rows (control); `lake build`
+  green; preflight passed on the tip. Commits 1 and 2 alone fail the lemma-map check (their rows come in commit 3).
+- **Follow-up (not done):** `Test/Adr65C6c4b.lean`'s `allRows` builds its rows at infinity on `Bi`; `Bs` would be more
+  faithful to the amended gate. Changing it may change probe values, so it waits for its own rule-14 check.
+
+**Signed off (the lead, 2026-12-19):**
+
+> Signed off: the C6c-4b + C6c-3b trust-base package (ADR §28.30, 96186a37): 49 statement pins, 13 body pins, 62
+> perturbations. The constructor-type pin for Prop structures (ModRed, GateAt) is approved as the precedent; record the
+> rule in the checklist. The σ := sorry extension is fine. Gate adr65-c6c3b. Track the Bs-vs-Bi probe follow-up
+> separately, with its rule-14 check.
+
+**Recorded:** the constructor-type pin rule goes into CLAUDE.md's checklist (docs-only commit on main). The
+`allRows` probe follow-up (`Test/Adr65C6c4b.lean`, rows at infinity on `Bi`, to move to `Bs`) is tracked as its own
+item, with a rule-14 record if any expected value changes.
+
 ## 29. Amendment C7a/C7b: C7 split; C7a's transfer theorem (frozen draft v1, 2026-12-19, for the lead's sign-off)
 
 **Decision (the lead, 2026-12-19, approved in principle; the general-curves session agreed the same day).** Stage C7
