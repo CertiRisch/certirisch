@@ -1565,3 +1565,19 @@ entry.
   polynomial in the degree, then raise or drop the budget; or print the plain substitution (`Routed.render`) for
   over-budget answers (its own cost is unmeasured on these).
 - **Found by:** ADR 0070 U6's regression run (§14.12), 2026-12-18; budget and record at the lead's decision.
+
+
+## 2026-12-19-ordtestc-prinofc-basis. `ordTestC`'s `prinOfC` basis argument: mutant M12 is not shown equivalent and no test reaches it
+
+- **What:** in ADR 0065 C6c-3's `ordTestC`, `prinOfC C0 B0 mc0 Bi0 δ …` reads the accepted basis at infinity `Bi0`.
+  The mutant M12 (`Bi0` → `Bs0`, the support's basis) survives every value-level test. It is not shown equivalent:
+  `δ` and `precNC` are computed on `Bi0`, so reading `Bs0` mixes coordinates, and whether the answer can differ is open.
+- **Where:** `Risch.GC.C6c.Ord.ordTestC` (`Risch/GC/C6c3/Defs.lean`); the mutation spec
+  `~/scratch/adr65/c6c/d2p/mutants.json` (M12, listed `required`).
+- **Why it is debt:** the only guards are `ordTestC`'s body pin (`Test/Adr65Statements.lean`, `rfl`) and the proofs of
+  S4 `ordTestC_complete` and S7 `ordTestC_sound`, which break under it. No `#guard` distinguishes it: a distinguishing
+  input needs a non-principal reduced divisor on a curve with `Bi ≠ Bs`, and the candidates took over 15 minutes per
+  test (`~/scratch/adr65/c6c/d2p/try/M12b.lean`, stopped).
+- **Suggested fix:** revisit if a faster distinguishing input turns up (a smaller curve with `Bi ≠ Bs` and a
+  non-principal reduced divisor, or a faster `prinOfC`); add it as a `#guard` and drop the `required` listing.
+- **Found by:** ADR 0065 §28.27 (A)'s item 8 (2026-12-19); recorded at the lead's decision, 2026-12-19.
