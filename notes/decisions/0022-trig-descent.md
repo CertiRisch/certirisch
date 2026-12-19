@@ -1264,3 +1264,42 @@ P7 realQ: denominator not checked (read as num): 4 #guard failures, 0 other erro
 summary: 24 caught, 3 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings []
 exit 0
 ```
+
+## Amendment T2-gcd: the generator's q is the gcd of the multiples (signed off 2026-12-19)
+
+**The bug** (the lead, 2026-12-19): `∫ sin(2x)·cos(3x) dx` was refused, though its answer is cos(x)/2 − cos(5x)/10 + C.
+T2's `chooseQ` took, as `q`, the first input multiple of least `|r|` that divides every multiple. For {2, 3} none does,
+so `toTrig` returned `none`. Same cause: `cos(x/2)·cos(x/3)`, `sin(4x)·cos(6x)`, and ADR 0028's NLM (X5 uses this
+`chooseQ` on `thetaRs`).
+
+**The change (T2-gcd).** `chooseQ rs = some (s·g)`: `g` the gcd of the `|r|` (`ratGcd`: the gcd of the cross numerators
+over the product of the denominators), `s` the sign of the first `r` of least `|r|` (`leastAbs`, the old tie rule);
+`none` when `rs = []` or `g = 0`. The sign rule makes the new `chooseQ` agree with the old one wherever the old one
+answered on lists without `0` (S-T2c), so every input answered today keeps its `q`, its `u = e^{iqx}`, its problem in
+`t` and its printed form; only inputs refused today change.
+
+**Signed-off statements** (the lead, 2026-12-19: draft v0 as drafted, then S-T2c with `h0`):
+- **S-T2a `chooseQ_spec`** (replaces the signed spec's `q ∈ rs`): `chooseQ rs = some q → q ≠ 0 ∧ q ∈
+  AddSubgroup.closure {r | r ∈ rs} ∧ ∀ r ∈ rs, (r / q).den = 1`.
+- **S-T2b `sigma_mul_mem_of_closure`**: if `σ(ι·r)·X ∈ S.A` for every `r ∈ rs`, then `σ(ι·q)·X ∈ S.A` for every `q`
+  in the closure (`S.A` is an `AddSubgroup`, ADR 0008's `ExpLog`); **NLM's twin `ratCast_mul_mem_of_closure`** with
+  `r ↦ r·X`. So `e^{iqx}` is reached as an integer combination of the nodes' exponents.
+- **S-T2c `chooseQ_eq_old`** (conservativity), with **`h0 : ∀ r ∈ rs, r ≠ 0`**: `chooseQOld rs = some q → chooseQ rs =
+  some q`. `chooseQOld` (the old body) lives in a test file only.
+- No other statement changes: `toTrig`, `nf`, the Möbius map, ADR 0022's S1–S6 and ADR 0028's statements keep their
+  text; only proofs that read `q ∈ rs` change.
+
+**Why `h0`** (the numerical check before freezing, the zero-multipliers row): in Lean `r / 0 = 0`, so the old body counts
+`0` as dividing everything and returns `some 0` on any list containing `0` (`chooseQOld [0, 2] = some 0`), where the new
+body returns `2` (S-T2a needs `q ≠ 0`). Over 3,258 lists of one to three elements, S-T2c without `h0` failed on 351, all
+containing `0`, and on none without `0`; S-T2a held on all 3,258. `trigRs` (`trigNode?_spec`) and `thetaRs` (ADR 0028
+N-2) never contain `0`. A negative control in the tests shows the statement without `h0` is false (`[0, 2]`).
+
+**Frozen Lean text:** `~/scratch/trig-gcd/frozen-v1/DraftT2gcd.lean`, sha256
+`a8a4bfc9e376ffd24e517723cf8250b159b72c02ca85bae679e43959edf9e25b` (type-checked against `main` with only `sorry`
+warnings; its 13 `#guard`s pass, among them the zero case and the two mutant controls).
+
+**Build** (the lead): re-proofs where `q ∈ rs` is read (`Risch/Trig/Transfer.lean`, `Risch/Analytic/TrigRouted.lean`,
+`Risch/NLM/{Side,SoundNE,Realize}.lean`); the neighbour tests; the rule-14 scan of the trig and NLM corpora through the
+Lean entry points; checklist items 2, 8 (mutants M4, M5, M7 re-targeted, plus "least |r|" and "no sign",
+`--strict-listings`) and 11; stop at 700 lines; gate after Preview.2.
