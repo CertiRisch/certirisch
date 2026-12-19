@@ -9930,3 +9930,30 @@ All without `sorry`; axioms the three (`check_axioms.sh` passed, 50,666 declarat
   passed; `scan_omit.py` clean on the new files.
 - **C6c-3b's size: about 3,450 lines** (estimate 2,900–5,400, stop 7,000). Next: the combined trust-base package for
   C6c-4b and C6c-3b, for the lead's sign-off, then one gate.
+
+### 28.30 C6c-4b and C6c-3b: the combined trust-base package (2026-12-19, for the lead's sign-off)
+
+Branch `adr65-c6c3b` (contains C6c-4b), commits `5ce0602f` (pins), `3e53d2e4` (perturbations), `867b2eb4` (lemma-map rows
+`RISCH-0065-76` for C6c-4b's 46 names and `-77` for C6c-3b's 3, reserved under the ID lock). No library file changed.
+- **49 statement pins**, the signed texts from `d4b/frozen-v1` and, as amended by (A), `d2p/frozen-v1` (each: `exact`
+  to the library, `type_of%` `rfl`, `#same_binders`): C6c-4b's L0 (3), L1 (21, including `checkPlaceK_red` with
+  `include hR in`), L2 (2), L3 (11), L4 (5), S5–S7 (4: `redGate_cofinite`, `primeTestC_cofinite`, `exists_primeTestC`,
+  `primeSearchC_spec`); C6c-3b's S10 `redSuppC_pullback`, S11 `hred_of_ordTestC`, S11c `ordC_hred`. C6c-4b's pins sit in
+  `namespace Adr65Check.C6c4b` (C5's `primeSearchC_spec` pin already uses that name).
+- **13 body pins** (`rfl`): `liftPZ`, `rq`, `SRp`, `ZRp`, `BezAt`, `BezR`, `PlaceBez`, `sepRowK`, `IsFac`, `FibreAt`,
+  `primeSearchC`; and the two `Prop` structures `ModRed`, `GateAt` by their constructor's type (every field's type in
+  order; field names not compared): **a new pin form**, no precedent in the file.
+- **Not pinned:** the draft's two `rfl` helpers; `infExp_red_eq` (untrusted helper; S10 does not name it); untrusted
+  definitions no pinned statement names (`plOf`, `IA`, `SqAt`, `CopAt`, `FibAt`, `suppPolys`); definitions pinned by
+  other trust bases (C6c-3, C6c-4, C6/K).
+- **62 perturbations**, one per new pin, each compiled alone: all fail only at the library comparison (`Type mismatch`
+  at `exact`/`type_of%`/`rfl`, or `binders differ`); none on an unknown identifier or a parse error; no timeouts (I
+  re-checked `results.json`: 62 of 62). Notes: `checkPlaceK_red`'s perturbation is the unamended (false) statement;
+  dropping `include hR in` removes `σ` too, so its proof reads `checkPlaceK_red R (σ := sorry) sorry …`. Three first
+  attempts that failed for the wrong reason were replaced (`polyAt_value_series`, `GateAt` on `Bi` (a timeout), and
+  `deg_dvd_of_over` without `hk`, which is still true).
+- **Checks:** statement script `Adr65Statements negative control passed (2 positive, 281 negative controls)`;
+  `check_lemma_map.py --text-only` passed (515 proved rows), and fails without the new rows (control); `lake build`
+  green; preflight passed on the tip. Commits 1 and 2 alone fail the lemma-map check (their rows come in commit 3).
+- **Follow-up (not done):** `Test/Adr65C6c4b.lean`'s `allRows` builds its rows at infinity on `Bi`; `Bs` would be more
+  faithful to the amended gate. Changing it may change probe values, so it waits for its own rule-14 check.
