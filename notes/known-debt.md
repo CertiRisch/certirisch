@@ -1633,7 +1633,7 @@ entry.
   non-principal reduced divisor, or a faster `prinOfC`); add it as a `#guard` and drop the `required` listing.
 - **Found by:** ADR 0065 §28.27 (A)'s item 8 (2026-12-19); recorded at the lead's decision, 2026-12-19.
 
-## 56. The `hypK` producer's give-up bound: 56 rows (`findUKMaxRows`), and the multiplicities it leaves too large
+## 2026-12-19-hypk-row-bound. The `hypK` producer's give-up bound: 56 rows (`findUKMaxRows`), and the multiplicities it leaves too large
 
 - **What:** `Tool/Prod/HypK.lean`'s `findUK` and `componentU` now give no offer when the divisor's linear system
   would have more than `findUKMaxRows = 56` rows (`Σ deg q·m·k + m·Kinf`). Before the bound there was no limit:

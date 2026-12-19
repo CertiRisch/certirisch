@@ -2,7 +2,7 @@ import Tool.Run
 import Tool.Prod.HypK
 
 /-!
-# ADR 0065 C7a, step 1: the `hypK` producer's give-up bound (`findUKMaxRows`; known debt 56)
+# ADR 0065 C7a, step 1: the `hypK` producer's give-up bound (`findUKMaxRows`; known debt 2026-12-19-hypk-row-bound)
 
 `findUK` set up `Σ deg q·m·k + m·Kinf` rows without a limit: on the inputs below it never finished (the first asks
 for `2402·m` rows over `ℚ(√210)`; the second grows as about `m³` up to `m = 12`, about 35 s compiled). With the bound

@@ -106,9 +106,9 @@ def findUK (P : Lvl 0) (comps : List (Poly (QF d) × Poly (QF d) × ℕ)) (Kinf 
   let dP := pdeg P
   let Dm := (comps.map fun (q, _, k) => q.natDegree * m * k).sum
   let Kz := Kinf * m
-  -- the give-up bound (C7a step 1; known debt 56): the system has `Dm + Kz` rows; over the 45 entries of
-  -- `corpus/route2_hypK_results.json` the answers use at most 52, and a residue such as `1201/4939200` asks for
-  -- `2402·m` rows, which never finish
+  -- the give-up bound (C7a step 1; known debt 2026-12-19-hypk-row-bound): the system has `Dm + Kz` rows; over the
+  -- 45 entries of `corpus/route2_hypK_results.json` the answers use at most 52, and a residue such as `1201/4939200`
+  -- asks for `2402·m` rows, which never finish
   if Dm + Kz > findUKMaxRows then return []
   let some (A, Bd) := (if dP % 2 == 0 then
       if (Dm + Kz) % 2 == 1 then none else
@@ -162,7 +162,8 @@ def componentU (P : Lvl 0) (places : List (Poly (QF d) × Poly (QF d))) (coefs :
     let m := m0 + 1
     let comps := nz.map fun ((q, v0), r) => (q, (if r > 0 then v0 else -v0), (|r| * M).num.natAbs)
     let Kinf := if rinf ≠ 0 then (|rinf| * M).num.natAbs else 0
-    -- the give-up bound before `target` (a power of degree `Σ deg q·m·k`): as `findUK`'s (known debt 56)
+    -- the give-up bound before `target` (a power of degree `Σ deg q·m·k`): as `findUK`'s (known debt
+    -- 2026-12-19-hypk-row-bound)
     if (comps.map fun (q, _, k) => q.natDegree * m * k).sum + Kinf * m > findUKMaxRows then none
     let target : Poly (QF d) := comps.foldl (fun acc (q, _, k) => acc * q ^ (m * k)) 1
     (List.range 3).firstM fun extra =>
