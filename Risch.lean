@@ -2280,6 +2280,7 @@ import Risch.Loc.Print
 import Risch.C7a.Defs
 import Risch.C7a.SrcDef
 import Risch.C7a.Run
+import Risch.C7a.Bridge
 
 /-!
 # Risch: a verified integration procedure
