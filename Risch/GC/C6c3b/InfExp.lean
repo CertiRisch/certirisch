@@ -172,21 +172,23 @@ theorem infExp_red_eq {σ : K →+* ℚ_[R.p]} (hR : R.Realizes σ) {C : Curve K
   exact infExp_rcC_eq _ hIB hIBi hA hg
 
 /-- G1 phrased with C6c-3's `redAll`. -/
-theorem infExp_redAll_eq {σ : K →+* ℚ_[R.p]} (hR : R.Realizes σ) {C : Curve K} {B Bi : OrderBasis K}
-    {mc mci : MaxCert K} {δ : List ℤ} (hA : AC.checkAccept C B mc Bi mci δ = true)
-    (hg : goodRedCK R C B mc Bi mci δ = true) {C0 : Curve (ZMod R.p)} {B0 Bi0 : OrderBasis (ZMod R.p)}
-    {mc0 mci0 : MaxCert (ZMod R.p)}
-    (hred : Risch.GC.C6c.Ord.redAll R C B mc Bi mci = some (C0, B0, mc0, Bi0, mci0)) :
+theorem infExp_redAll_eq {σ : K →+* ℚ_[R.p]} (hR : R.Realizes σ) {C : Curve K} {B Bi Bs : OrderBasis K}
+    {mc mci mcs : MaxCert K} {δ : List ℤ} (hA : AC.checkAccept C B mc Bi mci δ = true)
+    (hg : goodRedCK R C B mc Bi mci δ = true) {C0 : Curve (ZMod R.p)} {B0 Bi0 Bs0 : OrderBasis (ZMod R.p)}
+    {mc0 mci0 mcs0 : MaxCert (ZMod R.p)}
+    (hred : Risch.GC.C6c.Ord.redAll R C B mc Bi mci Bs mcs = some (C0, B0, mc0, Bi0, mci0, Bs0, mcs0)) :
     C0.infExp = C.infExp := by
   refine infExp_red_eq R hR hA hg ?_
   unfold Risch.GC.C6c.Ord.redAll at hred
   cases h1 : redCK R C <;> cases h2 : redBK R B <;> cases h3 : redMCK R mc <;>
-    cases h4 : redBK R Bi <;> cases h5 : redMCK R mci <;> simp_all [Option.bind_eq_bind]
+    cases h4 : redBK R Bi <;> cases h5 : redMCK R mci <;> cases h6 : redBK R Bs <;> cases h7 : redMCK R mcs <;>
+    simp_all [Option.bind_eq_bind]
 
 /-- G1 behind C6c-3's gate `redGateC`. -/
 theorem infExp_red_eq_of_gate {W : Type} [Inhabited W] {σ : K →+* ℚ_[R.p]} (hR : R.Realizes σ) {C : Curve K}
-    {B Bi : OrderBasis K} {mc mci : MaxCert K} {δ : List ℤ} {s : Risch.GC.K.WSuppK K W} {m : Mults}
-    (hA : AC.checkAccept C B mc Bi mci δ = true) (hgate : Risch.GC.C6c.Ord.redGateC R C B mc Bi mci δ s m = true)
+    {B Bi Bs : OrderBasis K} {mc mci mcs : MaxCert K} {δ : List ℤ} {s : Risch.GC.K.WSuppK K W} {m : Mults}
+    (hA : AC.checkAccept C B mc Bi mci δ = true)
+    (hgate : Risch.GC.C6c.Ord.redGateC R C B mc Bi mci Bs mcs δ s m = true)
     {C0 : Curve (ZMod R.p)} (hC0 : redCK R C = some C0) : C0.infExp = C.infExp := by
   refine infExp_red_eq R hR hA ?_ hC0
   unfold Risch.GC.C6c.Ord.redGateC at hgate
