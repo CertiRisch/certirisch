@@ -9894,3 +9894,24 @@ first 251 lines are the frozen (A) draft verbatim), exit 0, no errors, 11 `sorry
   monicity. Checked by `d3b/hensel/Check.lean` (exit 0). So `hensel_integral` is a citation plus its instantiation
   (the subring `O`, the reduction `O → 𝔽_p[z]/μk`, uniqueness on both sides); the 700–1,300 estimate stands until that
   is drafted (`d3b/hensel/MATHLIB_HENSEL.md`).
+
+#### 28.29 C6c-3b build, finite and infinite halves (2026-12-19, `adr65-c6c3b`)
+
+All without `sorry`; axioms the three (`check_axioms.sh` passed, 50,666 declarations); each commit built green.
+- **Finite half** (`d7acf636`..`c21a1af3`, 1,473 lines): `facZp_prod` (Berlekamp's product without squarefreeness),
+  the power trick `incl_fin` (no exactness witness), transport `redIdealK_le_of_val`, the π-identity and counting
+  (`sum_redPlace_le`, `redPlace_eq_one_of`, `ord_eq_fin`), the bookkeeping (`wdivFun_inl_of_mem`, `redSuppC`'s
+  structure), and `redSuppC_pullback_fin'` (S10's finite case, the gate's facts as hypotheses). Cross-fibre uniqueness
+  came from the reduced `SuppFacts`, not `pi_mem_of_placeIs`. 7 `facZp` `#guard`s (non-squarefree inputs over 𝔽₅, 𝔽₃).
+- **Infinite half** (`19c9b886`..`4f06a351`, 1,331 lines): G2 closed by Hensel with integral data, instantiated in
+  `exists_intY` (the whole `y`-series at a checked witness lies in `O⟦t⟧`, `O = (psiS q μ).range`, and reduces), via
+  the project's `exists_isRoot_of_isAdicComplete` and `root_unique`: 688 lines against 700–1,300. No cheaper route:
+  nothing on the branch relates the `Bi` and `Bs` lattices. `incl_two` (inclusion with the witness on any basis),
+  `redIdealInfK_le_of_val`, characteristic-free `val_poly_inr`/`eInf_eq_e` (the existing ones need `CharZero`),
+  `redSuppC_pullback_inf'`; G1 used inside.
+- **Assembly** `redSuppC_pullback_of'`: S10's exact conclusion, with the gate-derived facts as hypotheses (`hg`,
+  `hint`, `hintI`, the `redCK`/`redBK`/`redMCK` results, `hs0`, `hm0`, A3 `hirr`/`hcop`); the certificate at infinity
+  generic (`mcs0` in S10).
+- **Stage so far:** about 3,200 lines in `Risch/` (2,950 since the C6c-4b base, plus tests), against 2,900–5,400, stop
+  7,000. **Left:** A2 (discharge those hypotheses from the amended `redGateC`/`redAll`, after `adr65-2pair` merges),
+  then S10, S11, S11c in their signed texts, and the trust-base package.
