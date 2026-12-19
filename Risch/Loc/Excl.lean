@@ -98,13 +98,44 @@ def DAll (D : List (R k)) {n : ℕ} (T : TowerK (FQ k) n) (f : LvlK (FQ k) n)
 
 variable {a₀ : Fin (k + 1) → ℂ} {z₀ : ℂ} {n : ℕ}
 
+theorem dMon_ev {D : List (R k)} (hD : ∀ d ∈ D, evPoly a₀ d ≠ 0) {d : R k} (hd : d ∈ DMon D) :
+    evPoly a₀ d ≠ 0 := by
+  induction hd using Submonoid.closure_induction with
+  | mem x hx =>
+    rcases hx with hx | ⟨z, hz, rfl⟩
+    · exact hD x hx
+    · simpa [evPoly] using hz
+  | one => simp
+  | mul x y _ _ hx hy => rw [map_mul]; exact mul_ne_zero hx hy
+
+/-- A fraction `p/d` with `d(a₀) ≠ 0` is regular at `a₀`, with value `p(a₀)/d(a₀)`. -/
+theorem regAt_of_frac {x : FQ k} {p d : R k} (hd : evPoly a₀ d ≠ 0)
+    (hx : FQ.toFrac x = algebraMap (R k) (FQpair.Fk k) p / algebraMap (R k) (FQpair.Fk k) d) :
+    RegAt a₀ x ∧ evalAt a₀ x = evPoly a₀ p / evPoly a₀ d := by
+  have hm : d ∈ (P a₀).primeCompl := fun h => hd (by simpa [P] using h)
+  set y := IsLocalization.mk' (LocRing a₀) p (⟨d, hm⟩ : (P a₀).primeCompl)
+  have hs := IsLocalization.mk'_spec (LocRing a₀) p (⟨d, hm⟩ : (P a₀).primeCompl)
+  have hd0 : d ≠ 0 := fun h => hd (by rw [h, map_zero])
+  have hdF : algebraMap (R k) (FQpair.Fk k) d ≠ 0 :=
+    (_root_.map_ne_zero_iff _ (IsFractionRing.injective (R k) (FQpair.Fk k))).2 hd0
+  have h1 := congrArg (ι a₀) hs
+  rw [map_mul, ι_algebraMap, ι_algebraMap] at h1
+  have h2 := congrArg (evLoc a₀) hs
+  rw [map_mul, evLoc_algebraMap, evLoc_algebraMap] at h2
+  have hy : ι a₀ y = FQ.toFrac x := by rw [hx, eq_div_iff hdF]; exact h1
+  refine ⟨⟨y, hy⟩, ?_⟩
+  rw [evalAt_of a₀ y hy, eq_div_iff hd]; exact h2
+
 /-- **LOC-T1.** Certified coefficients are regular at every `a₀` where `D` is nonzero. -/
 theorem dRegQ_sound {D : List (R k)} (hD : ∀ d ∈ D, evPoly a₀ d ≠ 0) {x : FQ k} (hx : DRegQ D x) :
     RegAt a₀ x := by
-  sorry
+  obtain ⟨p, d, hd, he⟩ := hx
+  exact (regAt_of_frac (dMon_ev hD hd) he).1
 theorem dNZQ_sound {D : List (R k)} (hD : ∀ d ∈ D, evPoly a₀ d ≠ 0) {x : FQ k} (hx : DNZQ D x) :
     RegAt a₀ x ∧ evalAt a₀ x ≠ 0 := by
-  sorry
+  obtain ⟨p, d, hp, hd, he⟩ := hx
+  obtain ⟨h1, h2⟩ := regAt_of_frac (dMon_ev hD hd) he
+  exact ⟨h1, by rw [h2]; exact div_ne_zero (dMon_ev hD hp) (dMon_ev hD hd)⟩
 
 /-- **LOC-T2. Certified elements are regular, and certified-nonzero ones have nonzero germs**, at every
 `a₀` where `D` is nonzero and for every realization of the generators (classes 1–3; class 3 by
