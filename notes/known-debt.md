@@ -1484,6 +1484,18 @@ entry.
   degenerate-row checklist, for the lead's sign-off before building. Expected: intermediates ~85× smaller, no gcds.
 - **Found by:** the web spike (ADR 0070's browser build, 2026-12-17); the lead asked for the design (2026-12-17),
   scheduled after debt 53.
+- **Closed (2026-12-19, branch `taylor-csimp`; the lead chose option E, 2026-12-19):** no definition changed.
+  `Risch.Interval.expPtE` computes `expPt`'s Taylor pair as one unnormalized integer fraction (`tLoop`) and rounds each
+  bound with one integer floor division (`dDownZ`, `dUpZ`), so no gcd is computed per term; `@[csimp]
+  expPt_eq_expPtE` proves `expPt = expPtE`, so compiled code runs it while `taylor`, `expPt` and every statement stay as
+  signed off (ADR 0026 I3), and answers cannot change. It sits right after `expPt` in `Risch/Interval/Basic.lean`, so
+  `expI`, `logLoPt` and `logHiPt` compile against it (checked in the generated C). Guard `Test/ExpPtE.lean`: the
+  compiled `expPt` equals the signed-off body (`expPtRef`, through `taylor`) on 15 points × 6 precisions, and a wrong
+  fast path (upper bound rounded down) is caught. Measured under the gate lock: T-l05 natively 0.61 s → 0.12 s (CLI,
+  3 runs each); in the browser build (headless Chrome, the site's own worker, 2 runs each) 97.4 s → 0.26 s. The 108
+  parity inputs give byte-identical native answers (JSON, text, details) before and after, and T-l05's browser answer
+  equals the native one. The integers are still large (~15,000 bits at `prec = 160`); option R (outward rounding, an
+  ADR 0026 amendment) was not needed.
 ## 2026-12-17-b2gen-dup. ADR 0065 C6a-3's `_gen` lemmas duplicate P8's `b2` proofs (about 420 lines)
 
 - **What:** `Risch/GC/C6a/B2Gen.lean`'s `b2_local_gen`, `b2_local_w_gen`, `b2_fibre_ok_gen` and `sepFK_fibre_ok_gen`

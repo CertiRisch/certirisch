@@ -52,5 +52,5 @@ downloads), about 3 GB in `~/.cache/lasm`, Google Chrome for the parity run. The
 `~/.ssh/id_ed25519_certirisch_web` (alias `github-certirisch-web`, write access to the site repository only).
 
 **Known limits of the preview:** the wording is the command line's (`--details`, `certirisch '…'` examples), since
-the page renders the `cli` front end's result; `1/(x*log(x))` takes about 100 s in the browser and stops at the 60 s
-limit (known debt `2026-12-17-interval-taylor-exact-sums`).
+the page renders the `cli` front end's result. (`1/(x*log(x))` took about 100 s in the browser until known debt
+`2026-12-17-interval-taylor-exact-sums` was closed, 2026-12-19: now about 0.3 s.)
