@@ -3456,3 +3456,25 @@ the benchmark. The full UW design (§26.1: transcript, sharing, KaTeX) stays for
   `certirisch '…'` commands, since the page renders the `cli` front end's result. A `web` front end's wording is a
   core change (§27) for full UW.
 - No transcript, sharing, LaTeX or history (§26.1, later).
+
+### 28.5 The REPL page at the site's root (the lead, 2026-12-19)
+
+The lead asked for a second page that resembles the CLI REPL (a floating header, a floating `∫` prompt at the bottom,
+the output on a scrolling page, the GitHub avatar, the project's banner on load), then for it to be the site's root,
+with the simple page at `/simple/`. Built on branch `web-repl`:
+- `web/ReplPage.lean`: every line goes through `Repl.step`, the terminal REPL's own logic, so commands, history,
+  `!n`, `:details`, `:json`, `:as`, `:about` (with the full logo, as on a terminal), `:license`, `:help` and the
+  answers are the CLI REPL's, word for word. The REPL's state (toggles, history, the last result, which has its own
+  JSON) travels with each request, since every query is a fresh Lean instance; nothing is re-evaluated. The banner
+  is `Coverage.bannerText` beside the avatar (the CLI's default), `:tutorial` is `Repl.tourText` with Enter between
+  examples, and the stop message is `Content` `stopped`. The page composes no wording (§27).
+- The page: ↑/↓ history, Esc stops (the 60 s limit too), and the last integrand (not commands) in the address bar's
+  `?q=` (`replaceState`), so the URL shares it; opening a `?q=` link runs it. `:quit` starts a fresh session (a page has
+  nothing to quit). The LaTeX offer is shown, not yet asked.
+- Each page has its own Lasm bundle (the REPL's wasm is 8.0 MB, 1.6 MB gzip); `build_web.sh` builds both.
+- **Parity, extended:** every input as a one-line REPL session, and a scripted 21-line session, against the native REPL
+  (`certirisch --time-limit 0`, standard input not a terminal); the REPL page's banner, a typed answer, the `?q=` URL
+  and Esc. Result on the test site (the REPL bundle from `ReplPage.lean` at `main` 8c28329884ad's sources): **108 of
+  108** simple-page answers and **108 of 108** REPL replies equal, the **session equal**, both pages' UI checks ok,
+  **7 of 7** negative controls flagged (the five before, a changed REPL reply, a changed session output).
+  `publish_web.sh` now requires the REPL reference as well.

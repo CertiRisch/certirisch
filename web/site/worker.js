@@ -1,6 +1,6 @@
-// UW-preview: the Web Worker (ADR 0070 §28). One fresh Lean instance per query: mount Lasm's app with
-// flags = the input, collect the one JSON line `main` prints, unmount. The page stops a run (Stop, the 60 s
-// limit) by terminating this worker and starting a new one.
+// The web REPL's Web Worker (the same as the simple page's): one fresh Lean instance per request.
+// flags = the request (JSON), collect the one JSON line `main` prints, unmount. The page stops a run (Esc, the
+// 60 s limit) by terminating this worker and starting a new one.
 import { mount } from './app.js';
 
 // Lasm's mount checks only nodeType; a worker has no DOM, so a stand-in element is enough.

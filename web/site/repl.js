@@ -102,7 +102,14 @@ async function submit(s) {
   try {
     const r = await ask({ mode: 'line', state, line: s });
     if (!r) { entry.append(block(stoppedText, 'note')); return; }
+    // the address bar shows the last integrand (not commands), so the URL shares it; replaceState keeps Back clean
+    const grew = r.state.history.length > state.history.length;
     state = r.state;
+    if (grew) {
+      const url = new URL(location);
+      url.searchParams.set('q', state.history[state.history.length - 1]);
+      history.replaceState(null, '', url);
+    }
     if (r.logo) {
       const img = document.createElement('img');
       img.src = 'logo-480.png'; img.alt = 'CertiRisch logo: Standing on the shoulders of giants'; img.className = 'logo';
