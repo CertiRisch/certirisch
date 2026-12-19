@@ -2,7 +2,7 @@ import Risch.Loc.Eval
 import Risch.Analytic.Coverage3b
 
 /-!
-# Localization route, layers L and C: specialization of a tower at a parameter value (draft)
+# Localization route, layers L and C: specialization of a tower at a parameter value (ADR 0073)
 -/
 
 set_option autoImplicit false
@@ -10,7 +10,7 @@ set_option linter.unusedSectionVars false
 
 
 
-/-! # Layer L: the specialization through the tower's levels (statements for sign-off; proofs `sorry`) -/
+/-! # Layer L: the specialization through the tower's levels (ADR 0073) -/
 
 namespace Risch.Loc
 open Risch Risch.FF Risch.Analytic Risch.S2 Polynomial

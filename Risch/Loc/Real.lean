@@ -2,7 +2,7 @@ import Risch.Loc.Excl
 import Risch.Analytic.Coverage3c
 
 /-!
-# Localization route, layer R: the real reading on an interval (draft)
+# Localization route, layer R: the real reading on an interval (ADR 0073)
 
 * R2: coherence of the specialized values along an interval, from coherent generators (`LC`,
   `lc_frac`, `lc_specT`, `cohF_specT`).

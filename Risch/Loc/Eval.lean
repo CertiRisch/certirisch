@@ -4,7 +4,7 @@ import Mathlib.RingTheory.Localization.AtPrime.Basic
 import Mathlib.Analysis.Complex.Basic
 
 /-!
-# Localization route, layer E: evaluation at a parameter value (ADR pending; draft)
+# Localization route, layer E: evaluation at a parameter value (ADR 0073)
 
 `FQ k`'s elements regular at `a₀ ∈ ℂ^{k+1}` (the localization at the kernel of evaluation) and their values.
 -/

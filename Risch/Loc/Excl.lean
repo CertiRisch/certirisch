@@ -2,13 +2,13 @@ import Risch.Loc.Spec
 import Risch.Analytic.Tau
 
 /-!
-# Localization route, layer T: the exclusion polynomials and the checker (draft)
+# Localization route, layer T: the exclusion polynomials and the checker (ADR 0073)
 -/
 
 set_option autoImplicit false
 
 
-/-! # Layer T: the exclusion polynomial `D` and its soundness (statements for sign-off; proofs `sorry`)
+/-! # Layer T: the exclusion polynomial `D` and its soundness (ADR 0073)
 
 `D : List (R k)` is the tool's output (a witness, rule 9c: any `D` passing the checks is sound). The
 claim printed is "for every `a` with `d(a) ≠ 0` for each `d ∈ D`". `DRegT D T` is the certified
@@ -459,7 +459,7 @@ theorem loc_germ_of_D {D : List (R k)} (T : TowerK (FQ k) n) {f : LvlK (FQ k) n}
 end Risch.Loc
 
 
-/-! # Layer T, computable: the checker deciding `DAll` from witnesses (statements; proofs `sorry`) -/
+/-! # Layer T, computable: the checker deciding `DAll` from witnesses (ADR 0073) -/
 
 namespace Risch.Loc
 open Risch Risch.FF Risch.S2
