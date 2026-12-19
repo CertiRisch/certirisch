@@ -900,19 +900,21 @@
   "tower": "t1 = log(x); t2 = exp(x); t3 = log(-t1**2 - 2*t1*x + t2 - x**2 - x + 2)",
   "f": "((4*x**6 - 42*x**5 + 144*x**4 - 108*x**3 - 324*x**2 + 486*x + (-2*x**5 + 24*x**4 - 108*x**3 + 216*x**2 - 162*x)*exp(x) + (4*x**5 - 44*x**4 + 168*x**3 - 216*x**2 - 108*x + 324)*log(x))*log(-x**2 - 2*x*log(x) - x + exp(x) - log(x)**2 + 2) + (-2*x**7 + 26*x**6 - 112*x**5 + 124*x**4 + 342*x**3 - 918*x**2 + 540*x + (-2*x**5 + 28*x**4 - 144*x**3 + 324*x**2 - 270*x)*log(x)**2 + (2*x**5 - 28*x**4 + 144*x**3 - 324*x**2 + 270*x)*exp(x) + (-4*x**6 + 56*x**5 - 288*x**4 + 648*x**3 - 540*x**2)*log(x))*log(-x**2 - 2*x*log(x) - x + exp(x) - log(x)**2 + 2)**2)/(2*x**2*exp(2*x)*log(x) - x*exp(3*x) + x*exp(2*x)*log(x)**2 + (x**3 + x**2 - 2*x)*exp(2*x))",
   "ours": {
-   "outcome": "timeout",
-   "secs": 600.09,
-   "rss_mb": 80,
-   "first_limit": "timeout at 120.11 s"
+   "id": "S-issue23948",
+   "logs": [],
+   "outcome": "integral",
+   "roots": 0,
+   "v": "(((((1)*x^4 + (-12)*x^3 + (54)*x^2 + (-108)*x + (81))))/((((1)))*t2^2))*t3^2",
+   "secs": 10.56,
+   "rss_mb": 112,
+   "check": true
   },
   "sympy": {
    "class": "integral",
    "answer": "(x**4 - 12*x**3 + 54*x**2 - 108*x + 81)*exp(-2*x)*log(-x**2 - 2*x*log(x) - x + exp(x) - log(x)**2 + 2)**2",
    "checked": true
   },
-  "issues": [
-   "ours timeout"
-  ],
+  "issues": [],
   "triage": "Performance limit, not a wrong answer: no answer within 600 s (first limit 120 s, then the slow-case pass). Three-level tower log x, e^x, log(u) (a log step over an exp step, P11b) with a degree-12 integrand. Expected integral (SymPy's answer, re-checked numerically with log 5 replaced by 2). SymPy answers integral. Recorded for P14 in notes/p14-slow-inputs.md."
  },
  {
