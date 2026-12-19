@@ -3591,6 +3591,12 @@ files the tests run, to the rule's path list in `scripts/ci_local.sh`.
 - **The guarantee** (ADR 0073: zeros of the exclusions are "not covered by this proof", never failures): no `integral`
   answer's text, details or JSON contains "fail" or "except". The `notElementary` answers' standard sentence "proved,
   not a failed search" predates this change and is not ADR 0073's claim, so the guard covers the `integral` answers.
+- **Changed test expectations** (rule 14; wording only): `Test/Adr70U5.lean`'s pins "Excluded: n = -1." (`x^n`),
+  "Excluded: a = 0." (`exp(a*x)`, `1/(x^2-a^2)`, `1/(a*x+b)`) and "Excluded: a + b = 0." (`exp(a*x)*exp(b*x)`) now read
+  "values with n + 1 = 0 are not covered", "values with a = 0 are not covered", "values with a + b = 0 are not
+  covered"; the status-line pin ("treated as … checked numerically at sample values", main reading
+  `Risch.S2b.integrateE_sound`) now reads "Proved for all parameter values … Checked numerically at sample values", main
+  reading `Risch.Loc.loc_real`. The special answers ("At n = -1: log|x|", "At a = 0: x/b", …) are unchanged.
 - **Tests:** `Test/Adr70U5Loc.lean` (all 27 `integral` answers of U5's 32 get the claim, the 5 `notElementary` keep
   their text; pins `1/(x² + a²)`, `x/(x² + a)`, `1/(a·x² + b·x + c)`; the readings; a forged witness, `D[0] := 1`, gives
   no claim while the honest one does). `coverage.json`'s parametric entry names `Risch.Loc.loc_real`
