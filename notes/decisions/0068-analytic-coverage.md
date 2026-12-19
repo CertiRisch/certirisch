@@ -1449,3 +1449,170 @@ Mutants (statement mutations of `Coverage2P.lean`, proofs on): P1 `BranchAlong` 
 
 325 lines added, 18 deleted (`Risch`, `Test`, `scripts`, lemma map), against the estimate 290–550 and the stop
 rule 630.
+
+## 17. AC-4: interval readings for class C's runs (C7a's `integrateM3`, `integrateM4`, `integrateMC0`)
+
+### 17.1 The decision (the lead, 2026-12-19), verbatim
+
+```
+Interval readings plan: approved as AC-4 in ADR 0068, stop 3,100.
+(1) Form 3: cover only p > 0, matching the tool's input reading of
+p(x)^(k/n) (defined where p > 0); drop the p < 0 cases (they belong to
+a future real-odd-root input). (2) Build in two parts, each gated: part
+1 = P1, P2, P4, P6 (computed intervals with Sturm endpoints) and the
+tests; part 2 = P5, the real form. P3 after C7a merges. (3) Send the
+frozen statements for sign-off before building each part, with items
+7/8. Coordinate with main on the lemmas C7a should expose.
+```
+
+The plan approved (2026-12-19), in short. A8-B′ (ADR 0067) already names the plane-curve branches, so this stage is AC-4.
+- **P1:** the interval readings of the three runs, from `algAnti_along` (AC-2a-P-S), `not_elementaryOn_of_germ`
+  (AC-1-I) and each run's soundness.
+- **P2:** existence of the branch (`branch_along`).
+- **P3:** reading back to the user's `y` through C7a's forms, after C7a merges.
+- **P4:** real branches, and the positive root on `T > 0`.
+- **P5:** the real form (part 2).
+- **P6:** computed intervals, with Sturm endpoints.
+- **Estimate:** 1,400–2,700 lines; stop at 3,100.
+
+**Coordination with C7a (2026-12-19):** the facts sent to the main session were:
+- the polynomial congruences of `checkSrc3` (form 3) and of `monicModel`'s round trip (forms 1–2), as lemmas;
+- `Q`, `T` and `a(x)` as functions of the input;
+- `runC7a_sound` as signed.
+
+### 17.2 Part 1: frozen draft v1 (2026-12-19), for sign-off
+
+Draft: `notes/research/analytic-model/adr68/ac4/DraftAC4.lean` (statements, proofs `sorry`) and `TestsAC4.lean`
+(`#guard`s; appended to the draft by the mutation harness).
+
+**Definitions (for sign-off).**
+- **D-B:** executable arithmetic on polynomials in `y` over `ℚ[x]` (lists, lowest degree first): `bAdd`, `bScale`,
+  `bMul`, `bDer`, `curveList C` (`yⁿ + Σ lowᵢ yⁱ`). Untrusted in the sense that only `checkSep_sound` is relied on, but
+  `checkSep` uses them, so they are pinned.
+- **D-SW `SepWit`, `sepRes`, `checkSep`:** a separability witness is a pair `A, B ∈ ℚ[x][y]`. Only the pair is
+  supplied (rule 9c). `sepRes C w = A·f + B·f_y` is computed from the curve. `checkSep` accepts when that is a
+  nonzero `D ∈ ℚ[x]`, and returns `D`.
+- **D-GAP `Gap`, `gapsOf`, `Gap.sample`, `Gap.set`, `cellRoot`:** the open intervals between consecutive real roots
+  of `E`, built from `isolate E`'s Sturm cells (ADR 0071). Each gap has:
+  - a computable rational sample (the base point, and printed);
+  - a set: strictly between the roots of its two neighbouring cells (unbounded on a missing side).
+- **D-IV `ac4Gaps inp w`:** `E = D·den`; the gaps of `E`'s cells; `none` if the witness is refused or `E = 0`.
+
+**Statements (for sign-off).**
+- **AC4-W `checkSep_sound`:** a checked witness gives separable fibres wherever `D ≠ 0`.
+- **AC4-G `gaps_spec`:** for `E ≠ 0`, every gap is open and preconnected, contains its sample and has no real zero of
+  `E`; every real non-zero of `E` lies in some gap.
+- **AC4-S `interval_gap` (P1, P2, P6):** on every computed gap, through every root `c` of the fibre at the sample, a
+  branch continued along the gap. For an `integral` answer holding in every realization, AC-2a-P-S's conclusion holds
+  on the whole gap.
+- **AC4-E `logs_exist_gap`:** continuous logarithms exist along every such branch.
+- **AC4-N `notElementary_gap`:** for a `notElementary` answer, no function elementary on a gap is an antiderivative
+  along any branch continued along it.
+- **AC4-M:** the instances for C7a's three runs: `interval_gap_M3`, `interval_gap_M4`, `interval_gap_MC0`,
+  `notElementary_gap_runs`.
+- **AC4-R `branchAlong_real` and AC4-RX `real_branch_exists` (P4):** a continued branch that is real at one point is
+  real on the whole set, and a real branch exists through every real root.
+- **AC4-P `positive_root_along` (P4, form 3 at the input's level):** on `wⁿ = T`, where `T > 0` the positive root
+  `T(t)^(1/n)` is a continued branch. C7a's read-back `y = w/Q` is P3.
+
+**Rule 9c.**
+- The witness `(A, B)` is the only supplied datum, and the gaps are computed from it and from `inp`.
+- The statements hold for every accepted witness. A different witness gives different gaps (another `D`), and each
+  gap's reading holds. No completeness claim is made about which points are excluded.
+
+**Failure sites (item 7).**
+
+| # | failure site | excluded by |
+|---|---|---|
+| F1 | a ramification point (non-separable fibre) inside a gap | `checkSep_sound`, `gaps_spec` |
+| F2 | a pole of the integrand (`den = 0`) inside a gap | `gaps_spec`, `interval_gap` |
+| F3 | a forged witness: zero, a padded zero, or a `y`-dependent remainder | `checkSep_sound` |
+| F4 | a real root of `E` missed between cells (a gap not free of zeros) | `gaps_spec` |
+| F5 | the sample point outside its gap, or at a root | `gaps_spec` |
+| F6 | no branch through the chosen root along the gap | `interval_gap` |
+| F7 | the excluded set accumulates inside a gap | `interval_gap` |
+| F8 | no continuous logarithm (the reading vacuous) | `logs_exist_gap` |
+| F9 | a real root chosen but the continued branch not real | `branchAlong_real`, `real_branch_exists` |
+| F10 | no real branch where `T > 0` (form 3) | `positive_root_along` |
+| F11 | `notElementary` read on an interval where no branch is defined | `notElementary_gap` |
+| F12 | no realization exists (checklist item 10) | `interval_gap`, `real_branch_exists` |
+
+`python3 scripts/check_failure_sites.py notes/decisions/0068-analytic-coverage.md --section "17.2 Part 1" --draft
+notes/research/analytic-model/adr68/ac4/DraftAC4.lean`: "failure-site check passed (12 rows)", each row `ok`.
+
+**Checklist (pre-sign-off).**
+1. **Rule 9c:** above. `(A, B)` are witnesses; `E`, the cells, gaps and samples are computed.
+2. **Degenerate settings**, each a `#guard` in `TestsAC4.lean`:
+   - zero witness: refused;
+   - padded zero witness `A = [0]`: refused, because `D ≠ 0` is required;
+   - `y`-dependent remainder (`A = 1, B = 0` gives `f`): refused;
+   - `den = 0`: `ac4Gaps` refuses;
+   - `E` with no real root: one gap, `ℝ`;
+   - a non-separable curve (`y² = x`): its `D = x` is accepted, and the gaps exclude `0`;
+   - the empty gap list cannot occur (`gapsOf` always returns at least one gap).
+   - The statements' own hypotheses were checked against these rows: `interval_gap` assumes only `ac4Gaps … = some`,
+     so every row above either refuses or yields gaps where `checkSep_sound` and `gaps_spec` hold.
+3. **Honest inputs:**
+   - `C5`'s witness from ADR 0068 §15.5 is accepted with `D = 27x⁶ − 50x³ + 27`;
+   - the gaps of `x(x − 1)(x + 1)` and of `x(x² − 2)` have the expected samples, in and between the roots;
+   - an input on `C5` with `den = x − 3` gives two gaps.
+4. **No unstated signatures:** every part-1 piece has a statement above. The producer of `SepWit` (extended Euclid over
+   `ℚ(x)`, then clearing denominators) is untrusted and is not signed off; any accepted witness is sound.
+5. **Path coverage:** the three runs' `integral` exits (`interval_gap_M3`, `_M4`, `_MC0`) and their `notElementary`
+   exits (`notElementary_gap_runs`). `refused` has no reading. Path tests at the build:
+   - `path_C5_gap`: the C5 input of §15.5 on its single gap `ℝ`, through `y = 1`;
+   - a genus-0 `RootOf` answered by `integrateMC0`;
+   - `y/x` on `y² = x³ − x` (`notElementary` on the gap `(0, 1)`).
+6. **Stand-ins:** the path tests' run answers enter as hypotheses pinned by `#guard`s, as in AC-2a-P (recorded at the
+   build).
+7. **Failure sites:** above.
+8. **Mutation table:** below.
+9. **Corpus reach:** not claimed in part 1. The interval reading applies to every `integral` or `notElementary` answer
+   of the three runs whose curve has an accepted witness. The share of C7a's 562 decided entries with a witness
+   produced is measured at the build, through `ac4Gaps`.
+10. **Non-vacuity:**
+    - gaps exist (`gaps_spec`: every non-zero of `E` lies in one);
+    - branches exist (`interval_gap`);
+    - logarithms exist (`logs_exist_gap`);
+    - real branches exist through real roots (`real_branch_exists`).
+11. **Routing:** none changed.
+12. **Negative controls are non-vacuous:** each forgery is near an honest witness (the padded zero has the honest
+    shape; `A = 1` passes every check but the `y`-free test). The statement-check perturbations at the build will
+    each be genuinely false, e.g. `gaps_spec` with the sample at a cell's root.
+13. Not applicable: no level questions.
+
+**Rule 14:** the build adds an `Adr68CheckAC4` block to `Test/Adr68Statements.lean` and rows to
+`scripts/test_adr68_statements.py` (rows only, reported). The script is already in ci.yml's statement step and in
+`fullsuite.sh`.
+
+**Size of part 1** (within AC-4's 1,400–2,700 and the stop at 3,100):
+- `Risch/Analytic/Coverage4.lean`: 500–1,000 (`gaps_spec` and `checkSep_sound` are the largest proofs);
+- tests: 150–300;
+- statement check and rows: 120–200;
+- the untrusted witness producer: 100–250.
+
+**Mutation table (item 8).** `scripts/heavy_run.sh --light python3 scripts/mutate_common.py
+notes/research/analytic-model/adr68/ac4/mutants.json --root .` (output `mut1.out`), **exit 0**. BASE: 0 `#guard`
+failures, 0 other errors (2.7 s).
+
+| mutant | `#guard` failures | result |
+|---|---|---|
+| M1 `checkSep` without `D ≠ 0` | 1 | caught |
+| M2 `checkSep` without the `y`-free test | 1 | caught |
+| M3 `bDer` with exponent `i` (off by one) | 3 | caught |
+| M4 `bMul` without the shift | 3 | caught |
+| M5 `curveList` without the leading 1 | 2 | caught |
+| M6 `sepRes` without the `B·f_y` term | 3 | caught |
+| M7 `gapsOf` without the last gap | 4 | caught |
+| M8 `gapsOf` without the first gap | 4 | caught |
+| M9 sample at the lower cell's upper end | 2 | caught |
+| M10 sample of the first gap at the cell's lower end | 2 | caught |
+| M11 `ac4Gaps` with `E := D` (`den` dropped) | 2 | caught |
+| M12 `ac4Gaps` without the `E = 0` refusal | 1 | caught |
+| M13 `cellUpper` of an open cell is its lower end | 1 | caught |
+
+Summary line: "13 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors". Statement mutations
+(proofs-on) come at the build, when the proofs exist.
+
+**Frozen:** `DraftAC4.lean` sha256 `62c9d0437dba565d8a34938c321d7df7237fcc8eea9d18dd3fb8d9e308df4c93`. Type-checked against main's tree (`lake env lean -DautoImplicit=false`
+on the draft and tests concatenated: no errors; only `sorry` warnings).
