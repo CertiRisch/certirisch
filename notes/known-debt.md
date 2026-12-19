@@ -1607,4 +1607,11 @@ entry.
   (b) Interim, untrusted and small: cap `pell` by Mazur's bound when `deg P = 4` and `lc(P)` is a square (the class of
   `∞₊ − ∞₋` is ℚ-rational, so a torsion order is at most 12 and a unit has degree at most 12): stop when the
   convergent's degree passes 12. The timeouts become fast "not answered", not proofs.
+- **(b) is applied** (the lead, 2026-12-19; `pell`'s `cap`, `Test/Adr70PellCap.lean`: units of degree 7, 9, 10, 12
+  from Kubert's Tate normal forms are still found, Chebyshev's degree-8 unit too, the −72 and −70 radicands give no
+  offer at once; a cap of 11 misses the degree-12 unit, the control). **It is not only a stopgap:** under C7a, form 3
+  (one radical) tries the routed path first and falls through to `integrateM3`/`integrateM4` only when the routed path
+  does not answer, so without the cap a perturbed quartic would spend the whole time limit in this producer before the
+  fallback ran. **C7a's design must make every routed producer give up fast when it cannot answer**, so the fallback
+  order never costs the time limit (the lead, 2026-12-19); the amendment lists each producer's bound.
 - **Found by:** the lead's request (2026-12-19), profiling the c = −72 case; ADR 0070 §28.8.
