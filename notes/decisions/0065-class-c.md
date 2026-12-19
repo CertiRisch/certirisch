@@ -9500,3 +9500,35 @@ already on main were signed off without them.
 > C6c-4b: draft v1 signed off with the separate port of CheckBC.lean, pending items 7 and 8 on its draft (ii).
 > Approved (iii) the retroactive audit of C6a-1/2, C6a-3/4, C6c-1+2 and C6c-6, and (iv) restoring items 7 and 8 to
 > every checklist. Thanks for catching the omission yourself.
+
+**C6c-4b built, except one statement (2026-12-18; `adr65-c6c4b`, `e62bbeba`).**
+- **Size:** 3,050 library lines in `Risch/GC/C6c4/`, plus the test: 3,625 against the 5,525 stop.
+- **Proved, text-identical to the draft** (59 declarations checked with a negative control; axioms clean; all-modules
+  import passes):
+  - L0;
+  - the series layer L1, except L1-18;
+  - the value lemma L2;
+  - the fibre algebra L3 (11 lemmas, including `fibreSum`);
+  - L4 `redGate_of_at`, `cofinite_intP`, `gateAt_cofinite`;
+  - **S5 `redGate_cofinite`, S6 `primeTestC_cofinite`**, with S7, `exists_primeTestC` and `primeSearchC` moved in.
+- **The test** `Test/Adr65C6c4b.lean` holds the draft's 17 guards, `ProbesExtra.lean`, and **the M5 probe**: on
+  `y³ − x⁴y² − x¹³` over `x = 0`, one place is unramified and shortened to `N = 15`, the other is ramified (`e = 2`), so
+  `oⱼ ≥ Tᵢ ≥ oᵢ + 3`. `sepRowK wi wj x` is false, and the mutated definition makes it true. A negative control with 2
+  flips gives 2 errors.
+
+**L1-18 `checkPlaceK_red` is false as elaborated.**
+- Its statement mentions neither `σ` nor `hR`, so Lean leaves out the section variable `hR : R.Realizes σ`, and `R`
+  can be any `DegOnePrime K`.
+- **The counterexample:** `R₀ = ⟨3, fun _ => true, fun _ => 0⟩` with `μk = πj = X`, at any checked place.
+  - `redP0 R₀ = 0`, so `hdvd` is `X ∣ 0`. `PlaceBez` needs only `intP`, which always holds here, and a Bézout inverse
+    over `K`.
+  - The conclusion fails: `c̄ = c̄inv = 0`, so `nred X 0 ≠ 1`.
+  - `~/scratch/adr65/c6c/b4b/A/CexCheckPlace.lean` checks `redP0 R₀ = 0`, `hdvd` and the failing conjunct; the rest is
+    argued.
+- **The proposed fix:** `include hR in` before the theorem. The source text stays the same, but the elaborated
+  statement gains `hR`.
+- **Already proved:** this version, as the helper `PlaceA.checkPlaceK_red_of`, which `redGate_of_at` uses. No other
+  C6c-4b statement has the problem; each mentions `hR` or takes it explicitly.
+- **A suggestion:** the same thing can happen to any signed statement whose hypothesis is a section variable the
+  statement never mentions. A scan of the C6c-3 and C6c-4 pins for that pattern costs little. Their `#same_binders`
+  checks compare pin with library, both elaborated the same way, so they cannot catch it.
