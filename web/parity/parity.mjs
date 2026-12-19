@@ -48,7 +48,18 @@ try {
     }), r.input, Number(perQuery) * 1000);
     let msg = null;
     if (a.ok) { try { msg = JSON.parse(a.line); } catch { a.ok = false; a.error = 'unreadable JSON line'; } }
-    answers.push({ id: r.id, input: r.input, ok: a.ok, error: a.error ?? null, ms: a.ms ?? null, msg });
+    // the same input laid out at width 40 (the page's flags form), for the narrow-layout parity
+    const a40 = await tab.evaluate((input, ms) => new Promise(resolve => {
+      const w = new Worker('worker.js', { type: 'module' });
+      const t = setTimeout(() => { w.terminate(); resolve({ ok: false }); }, ms);
+      w.onmessage = ({ data }) => {
+        if (data.ready) { w.postMessage({ id: 1, input: JSON.stringify({ input, width: 40 }) }); return; }
+        clearTimeout(t); w.terminate(); resolve(data);
+      };
+    }), r.input, Number(perQuery) * 1000);
+    let text40 = null;
+    if (a40.ok) { try { text40 = JSON.parse(a40.line).text; } catch { text40 = null; } }
+    answers.push({ id: r.id, input: r.input, ok: a.ok, error: a.error ?? null, ms: a.ms ?? null, msg, text40 });
     process.stderr.write(`${r.id} ${a.ok ? 'ok' : a.error} ${a.ms ? (a.ms / 1000).toFixed(2) + ' s' : ''}\n`);
   }
 
@@ -65,6 +76,48 @@ try {
   ui.afterStop = await tab.$eval('#status', e => e.textContent);
   await tab.waitForFunction(() => document.getElementById('status').textContent === 'Ready.', { timeout: 60000 });
   ui.readyAgain = true;
+
+  // 2b. the layout: the page at a desktop and a phone width, opened by Chebyshev's link in both encodings
+  const CHEB = 'x/√(x⁴ + 10x² − 96x − 71)';
+  const forms = { plus: '?q=' + new URLSearchParams({ q: CHEB }).toString().slice(2),
+                  pct20: '?q=' + encodeURIComponent(CHEB) };
+  const layout = [];
+  for (const [vw, vh] of [[1280, 800], [360, 740]]) {
+    for (const [form, search] of Object.entries(forms)) {
+      const lt = await browser.newPage();
+      lt.on('pageerror', e => errors.push(`layout pageerror: ${e.message}`));
+      await lt.setViewport({ width: vw, height: vh });
+      await lt.goto(base + search);
+      const done = await lt.waitForFunction(() => /^Done in/.test(document.getElementById('status').textContent),
+        { timeout: 60000 }).then(() => true, () => false);
+      const r = await lt.evaluate(() => {
+        const out = document.getElementById('out'), box = out.parentElement;
+        const probe = document.createElement('pre');
+        probe.textContent = 'M'.repeat(100);
+        probe.style.cssText = 'position:absolute;visibility:hidden;left:-9999px;width:auto;padding:0;border:0;margin:0';
+        box.append(probe);
+        const cw = probe.getBoundingClientRect().width / 100;
+        probe.remove();
+        const cs = getComputedStyle(out), bs = getComputedStyle(box);
+        const chrome = ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth']
+          .reduce((n, k) => n + (parseFloat(cs[k]) || 0), 0);
+        const cols = Math.max(20, Math.min(100, Math.floor((box.clientWidth - parseFloat(bs.paddingLeft)
+          - parseFloat(bs.paddingRight) - chrome) / cw)));
+        return { input: document.getElementById('input').value, cols, whiteSpace: cs.whiteSpace,
+                 overflowX: cs.overflowX, share: location.search, text: out.textContent };
+      });
+      // the core's own layout of the same input at the width the page measured (what the page must show)
+      const ref = await lt.evaluate((input, width) => new Promise(resolve => {
+        const w = new Worker('worker.js', { type: 'module' });
+        w.onmessage = ({ data }) => {
+          if (data.ready) { w.postMessage({ id: 1, input: JSON.stringify({ input, width }) }); return; }
+          w.terminate(); resolve(data.ok ? JSON.parse(data.line).text : null);
+        };
+      }), r.input, r.cols);
+      layout.push({ viewport: `${vw}x${vh}`, form, done, ...r, textAtCols: ref });
+      await lt.close();
+    }
+  }
 
   // 3. the REPL (repl/): every input as a one-line session, then the scripted session, through the root's
   // own worker, the state carried as JSON as the page does
@@ -110,7 +163,7 @@ try {
   replUi.stopped = (await rtab.$$eval('.entry', es => es[es.length - 1].textContent)).includes('1/(x*log(x))');
   var repl = { lines: replLines, session: { lines: session, out: sessOut } };
   const site_commit = JSON.parse(fs.readFileSync(path.join(dir, 'build.json'), 'utf8')).commit;
-  fs.writeFileSync(outFile, JSON.stringify({ site_commit, base, answers, ui, repl, replUi, errors }, null, 1));
+  fs.writeFileSync(outFile, JSON.stringify({ site_commit, base, answers, ui, layout, repl, replUi, errors }, null, 1));
   console.log(JSON.stringify({ answered: answers.filter(a => a.ok).length, of: rows.length, ui,
     replAnswered: repl.lines.filter(a => a.ok).length, replUi: { ...replUi, transcript: undefined }, errors }));
 } finally {

@@ -87,10 +87,20 @@ def sqrtPolyPart (P : Lvl 0) : Option (Poly ℚ) := do
   pure ((List.range (d / 2 + 1)).foldl (fun acc k => acc + C (σ.getD k 0) * X ^ (d / 2 - k)) 0)
 
 /-- **The Pell path's unit** (as the Python producer's `pell`): `a² − P·b² = const` from the continued fraction of
-`√P` over `ℚ((1/x))`, at most `steps` steps. -/
-def pell (P : Lvl 0) (steps : ℕ := 300) : Option (Poly ℚ × Poly ℚ) := do
+`√P` over `ℚ((1/x))`, at most `steps` steps.
+
+**Mazur's cap** (known debt 2026-12-19-chebyshev-pell; the lead, 2026-12-19): for a quartic `P` (this path needs `lc(P)` a square, so the two
+places at infinity are rational and `∞₊ − ∞₋` is a ℚ-rational divisor class on the elliptic curve), a unit
+`a + b·y` has divisor `N·(∞₊ − ∞₋)` with `deg a = N`, the class's order, and Mazur's theorem bounds the order of a
+rational torsion point by 12. So the search stops, with no offer, once the convergent's degree passes `cap` (12).
+Without it a non-torsion class (Chebyshev's radicand with one constant changed) runs all 300 steps with coefficients
+growing about fivefold in cost per 10 steps, past any time limit, and a fallback route (ADR 0065 C7a) would never be
+reached. The producer is untrusted: a missed unit costs an answer, never soundness. `Test/Adr70PellCap.lean` checks
+units of degree 7, 9, 10 and 12 are still found, and that a cap of 11 would miss the degree-12 one. -/
+def pell (P : Lvl 0) (steps : ℕ := 300) (cap : ℕ := 12) : Option (Poly ℚ × Poly ℚ) := do
   let fl ← sqrtPolyPart P
   let Pp := numP P
+  let quartic := Pp.natDegree == 4
   let mut r : Poly ℚ := 0
   let mut s : Poly ℚ := 1
   let mut p0 : Poly ℚ := 1
@@ -105,6 +115,7 @@ def pell (P : Lvl 0) (steps : ℕ := 300) : Option (Poly ℚ × Poly ℚ) := do
     if s.natDegree = 0 then return (p1, q1)
     a := (r + fl) / s
     let np := a * p1 + p0
+    if quartic && np.natDegree > cap then failure
     p0 := p1
     p1 := np
     let nq := a * q1 + q0

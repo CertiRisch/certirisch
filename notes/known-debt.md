@@ -1587,3 +1587,33 @@ entry.
   polynomial in the degree, then raise or drop the budget; or print the plain substitution (`Routed.render`) for
   over-budget answers (its own cost is unmeasured on these).
 - **Found by:** ADR 0070 U6's regression run (§14.12), 2026-12-18; budget and record at the lead's decision.
+
+## 2026-12-19-chebyshev-pell. Perturbed Chebyshev radicands time out in the tool: the `hypB` producer's Pell search grows without bound
+
+- **What:** `x/√(x⁴ + 10x² − 96x + c)` and its one-constant neighbours time out in `certirisch` (120–240 s limits tried;
+  the web page stops at 60 s) whenever the integral is not elementary: c = −70, −72, −73, +71; 9x², 11x², −10x²;
+  −95x, −97x (2026-12-19, native binary of `f41956996f19`). Chebyshev's own c = −71 answers in 0.3 s.
+- **Where:** `Tool/Prod/HypB.lean`, `pell` (called by `certifyPell`, then `hypB`): the polynomial continued fraction
+  of √P over ℚ((1/x)), at most 300 steps. `perf` on the −72 case: about 95 % of the time in GMP bignum arithmetic.
+  Timed by step budget (interpreted `#eval`, `~/scratch/chebprof/Pell.lean`): c = −71 finds the unit (degree 8) in
+  1 ms; c = −72 takes 2 ms for 10 steps, 39 ms for 20, 208 ms for 30, 1,226 ms for 40, 5,179 ms for 50, about ×5 per
+  10 steps, so 300 steps never finish. Not the prime search, order search, Hermite or principal test: the route
+  never gets past this producer.
+- **Why it is debt:** these are the inputs readers try next to Chebyshev's, and the library decides them.
+  `integrateM3` (milestone 3; `y² = quartic` is class K1), run on the same curves through the C7a measurement's
+  harness (`~/scratch/c7a/harness2`), answers all of them: c = −71 `integral` 165 ms; −72 `notElementary` 416 ms,
+  −70 1,747 ms, −73 59 ms, 11x² 415 ms, −95x 79 ms; `(x + 1)/√(…)` 173 ms; `1/√(…)` 30 ms. The tool cannot reach
+  it: no typed input reaches the milestone runs (ADR 0065 C7; known debts 46, 48).
+- **Suggested fix:** (a) the real one, ADR 0065's C7a one-radical case (an input with one radical `p(x)^(1/n)` goes to
+  `integrateM3`/`integrateM4`, with the transfer theorem); then these inputs are proved not elementary in under 2 s.
+  (b) Interim, untrusted and small: cap `pell` by Mazur's bound when `deg P = 4` and `lc(P)` is a square (the class of
+  `∞₊ − ∞₋` is ℚ-rational, so a torsion order is at most 12 and a unit has degree at most 12): stop when the
+  convergent's degree passes 12. The timeouts become fast "not answered", not proofs.
+- **(b) is applied** (the lead, 2026-12-19; `pell`'s `cap`, `Test/Adr70PellCap.lean`: units of degree 7, 9, 10, 12
+  from Kubert's Tate normal forms are still found, Chebyshev's degree-8 unit too, the −72 and −70 radicands give no
+  offer at once; a cap of 11 misses the degree-12 unit, the control). **It is not only a stopgap:** under C7a, form 3
+  (one radical) tries the routed path first and falls through to `integrateM3`/`integrateM4` only when the routed path
+  does not answer, so without the cap a perturbed quartic would spend the whole time limit in this producer before the
+  fallback ran. **C7a's design must make every routed producer give up fast when it cannot answer**, so the fallback
+  order never costs the time limit (the lead, 2026-12-19); the amendment lists each producer's bound.
+- **Found by:** the lead's request (2026-12-19), profiling the c = −72 case; ADR 0070 §28.8.
