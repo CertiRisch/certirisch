@@ -1055,6 +1055,7 @@ import Risch.GC.C4.ResFin
 import Risch.GC.C4.NormPoly
 import Risch.GC.C4.ResInf
 import Risch.GC.C4.ResDiv
+import Risch.GC.C4.HBs
 import Risch.GC.C4b.Chain
 import Risch.GC.C4b.InfBound
 import Risch.GC.C4b.InfVal
