@@ -22,6 +22,8 @@ WORK=${UWP_WORK:-$HOME/scratch/uwp}
 
 SHA=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["commit"])' "$SITE/build.json")
 [ "${#SHA}" -eq 40 ] || die "build.json names no commit"
+VERSION=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get("version", ""))' "$SITE/build.json")
+[ -n "$VERSION" ] || die "build.json names no version"
 python3 -I "$HERE/parity/compare.py" check "$NAT" "$WASM" "$NREPL" || die "the parity check failed: nothing pushed"
 python3 -I - "$SITE" "$WASM" <<'EOF' || die "the parity run is not of this site: nothing pushed"
 import json, sys
@@ -37,7 +39,7 @@ cp -a "$SITE"/. "$C"/
 git -C "$C" add -A
 if git -C "$C" diff --cached --quiet; then echo "publish_web: the site is already this build; nothing to push"; exit 0; fi
 git -C "$C" -c user.name="CertiRisch site build" -c user.email="carl.mctague@bc.edu" commit -q \
-  -m "Site from CertiRisch ${SHA:0:12}" -m "Built by web/build_web.sh from CertiRisch commit $SHA; parity check passed (web/parity)."
+  -m "Site for CertiRisch $VERSION" -m "Built by web/build_web.sh from CertiRisch $VERSION (private commit $SHA); parity check passed (web/parity)."
 NEW=$(git -C "$C" rev-parse HEAD)
 [ -z "$OLD" ] || git -C "$C" merge-base --is-ancestor "$OLD" "$NEW" || die "not a fast-forward: nothing pushed"
 echo
@@ -50,4 +52,4 @@ read -r -p "Type exactly '$expected' to push, anything else to stop: " answer
 git -C "$C" push "$SITE_URL" "HEAD:refs/heads/main"
 now=$(git ls-remote "$SITE_URL" refs/heads/main | cut -f1)
 [ "$now" = "$NEW" ] || die "after the push the site's main is $now, not $NEW"
-echo "publish_web: pushed; the site's main is $NEW (CertiRisch ${SHA:0:12}); GitHub Pages serves it within minutes"
+echo "publish_web: pushed; the site's main is $NEW (CertiRisch $VERSION); GitHub Pages serves it within minutes"

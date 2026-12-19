@@ -3480,3 +3480,20 @@ footer, and for the simple page's header to show the avatar too (no header links
   108** simple-page answers and **108 of 108** REPL replies equal, the **session equal**, both pages' UI checks ok,
   **7 of 7** negative controls flagged (the five before, a changed REPL reply, a changed session output).
   `publish_web.sh` now requires the REPL reference as well.
+
+### 28.6 Versions for public previews (the lead, 2026-12-19)
+
+**Why:** every build said `3.0.0-dev`, so users could not tell public updates apart, and the private commit hashes
+the web page showed differ from the public ones. **The scheme** (proposed by the main session at the lead's request,
+implemented for the second public push):
+- `Tool/BuildInfo.lean`'s `version` is `3.0.0-preview.N`, N counting the public pushes, set in a small commit on
+  `main` before each push (the first: `3.0.0-preview.1`). SemVer orders `3.0.0-dev` < `3.0.0-preview.1` < … <
+  `3.0.0`. A preview's stamp says "preview" (`BuildInfo.isPreview`), not "development build".
+- Shown in `:version` and `--version` (`CertiRisch 3.0.0-preview.1 (preview) · Lean … · Mathlib …`), the REPL banner,
+  `--json`'s `tool`, the web REPL's banner, the simple page's footer (`build.json`'s `version`, from
+  `Tool/BuildInfo.lean`, replacing the private commit), and the site repository's commit message.
+- `CHANGELOG.md` at the root: one entry per preview.
+- Between pushes, `main` keeps the last preview's version; the next push's bump makes the published commit's version
+  new. **Proposed, for sign-off:** a `verify_public.sh` check that `CHANGELOG.md` has an entry for the version in
+  `Tool/BuildInfo.lean` and that the version differs from the current public `main`'s, so a push cannot go out
+  without the bump.
