@@ -67,6 +67,11 @@ def checkAfter (F : List PQ) (r : XYExpr) (f : List PQ × PQ × List PQ → List
   let rhs := lmul [] Fq
   leqN (max lhs.length rhs.length) lhs rhs) == some true
 
+-- a negated integrand converts to the negated numerator (`−y` against `y`, cross-multiplied)
+#guard (match rOfXY Fcub (.neg .y), rOfXY Fcub .y with
+  | some (rN2, rD2), some (rN1, rD1) => rN2.map (· * rD1) == rN1.map (fun c => -(c * rD2))
+  | _, _ => false)
+
 -- `fracXY`: a generator gives `none`
 #guard (fracXY (.mul .x (.gen 0))).isNone
 

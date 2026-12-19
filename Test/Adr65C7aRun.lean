@@ -81,6 +81,7 @@ def check3 (e : Expr) (f : AlgInput → AlgInput) : Option Bool :=
 #guard check3 e13 (fun inp => { inp with num := 0 :: inp.num.dropLast }) == some false -- moved up one power
 #guard check3 e13 (fun inp => { inp with num := inp.num ++ [0] }) == some false        -- a trailing zero (shape)
 #guard check3 e13 (fun inp => { inp with den := 2 * inp.den }) == some false           -- forged denominator
+#guard check3 e13 (fun inp => { inp with C := ⟨inp.C.n + 1, inp.C.low⟩ }) == some false  -- forged degree, same low
 
 /-! ## Forms 1–2 -/
 
@@ -99,6 +100,13 @@ def run12 (F rNum : List PQ) (rDen : PQ) : String := match monicModel F rNum rDe
 #guard run12 Fnm [0, 1] 1 == "integral"
 #guard run12 Fred [0, 1] (pq [0, 1]) == "refused"
 
+/-- `y⁴ + x³·y + 1 = 0`: not a Kummer curve, so milestone 3 refuses and milestone 4 answers (the run's middle step). -/
+def Fq2 : List PQ := [pq [1], pq [0, 0, 0, 1], 0, 0, 1]
+#guard run12 Fq2 [1] 1 == "integral"
+
+-- the model's exact numerator and denominator: `y` on `x·y² = 1` is `Y/x` (`num = [0, 1]`, `den = x`)
+#guard (monicModel Fnm [0, 1] 1).map (fun (inp, _) => (inp.num, inp.den)) == some ([0, 1], pq [0, 1])
+
 -- the model's curve: `x·y² = 1` becomes `Y² − x = 0` with `a = x`
 #guard (monicModel Fnm [0, 1] 1).map (fun (inp, a) => (inp.C.n, inp.C.low, a)) == some (2, [pq [0, -1], 0], pq [0, 1])
 
@@ -112,6 +120,10 @@ def run12 (F rNum : List PQ) (rDen : PQ) : String := match monicModel F rNum rDe
 -- negative controls: a zero leading coefficient, a zero denominator
 #guard (monicModel [pq [-1], 0, 0] [0, 1] 1).isNone
 #guard (monicModel Fnm [0, 1] 0).isNone
+-- a zero leading coefficient with `m = 0` (so `den = rDen ≠ 0`): only `a ≠ 0` rejects it
+#guard (monicModel [pq [-1], 0, 0] [1] 1).isNone
+-- a curve linear in `y` (`y − x = 0`, `n = 1`): only `3 ≤ F.length` rejects it
+#guard (monicModel [pq [0, -1], 1] [1] 1).isNone
 -- `roundTrip` rejects a forged numerator and a forged denominator, near the honest model; honest passes
 #guard (monicModel Fnm [0, 1] 1).map (fun (inp, a) => roundTrip Fnm [0, 1] 1 inp a) == some true
 #guard (monicModel Fnm [0, 1] 1).map (fun (inp, a) =>
