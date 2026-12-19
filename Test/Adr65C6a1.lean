@@ -72,4 +72,21 @@ def q3 : Poly (NF P2) := z2 ^ 2 - CPolynomial.C 3
 -- is shown by recombination, not by a mod-p test.
 #guard 2 ≤ (Risch.AlgC.zcertOf (CPolynomial.X ^ 4 - CPolynomial.C 10 * CPolynomial.X ^ 2 + 1 : PQ)).lifts.length
 
+-- (A78, ADR 0065 §28.27 item 8, retroactive) near-honest forgeries, each failing exactly one of `checkFlat`'s
+-- conjuncts (rule 9b), so that dropping that conjunct is caught:
+-- `deg M = 1`: `M = X − 1` is monic and passes `checkIrrZ` (degree 1), and in the dummy field `ℚ(i)` that
+-- `flatField` then uses, `β = α = X` is a root of `P` and of `z − i`; only the degree test rejects it. Control: the
+-- same `β`, `α` with `M = X² + 1` pass.
+#guard !checkFlat (z - cK i) ⟨CPolynomial.X - 1, CPolynomial.X, CPolynomial.X⟩
+#guard checkIrrZ (CPolynomial.X - 1 : PQ) (Risch.AlgC.zcertOf (CPolynomial.X - 1))
+#guard checkFlat (z - cK i) ⟨CPolynomial.X ^ 2 + 1, CPolynomial.X, CPolynomial.X⟩
+-- `M` reducible: `M = (X² + 1)(X² + 4)`, `β = α = (X³ + 7X)/6` (`β ≡ X mod X² + 1`, `β ≡ X/2 mod X² + 4`, so
+-- `β² = −1` in `ℚ[X]/(M)`): monic, degree 4, `P(β) = 0` and `q(α) = 0` hold; only `checkIrrZ` rejects it.
+def bF : PQ := CPolynomial.C (1/6) * CPolynomial.X ^ 3 + CPolynomial.C (7/6) * CPolynomial.X
+def fRed : Flat := ⟨CPolynomial.X ^ 4 + CPolynomial.C 5 * CPolynomial.X ^ 2 + 4, bF, bF⟩
+#guard !checkFlat (z - cK i) fRed
+#guard evalQ (modulusC Pi) (NF.ofCPoly fRed.β : NF (flatField fRed)) == 0
+#guard (mapNF (NF.ofCPoly fRed.β : NF (flatField fRed)) (z - cK i)).eval (NF.ofCPoly fRed.α) == 0
+#guard !checkIrrZ fRed.M (Risch.AlgC.zcertOf fRed.M)
+
 end C6a1Probes
