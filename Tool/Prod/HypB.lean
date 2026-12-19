@@ -89,7 +89,7 @@ def sqrtPolyPart (P : Lvl 0) : Option (Poly ℚ) := do
 /-- **The Pell path's unit** (as the Python producer's `pell`): `a² − P·b² = const` from the continued fraction of
 `√P` over `ℚ((1/x))`, at most `steps` steps.
 
-**Mazur's cap** (known debt 56; the lead, 2026-12-19): for a quartic `P` (this path needs `lc(P)` a square, so the two
+**Mazur's cap** (known debt 2026-12-19-chebyshev-pell; the lead, 2026-12-19): for a quartic `P` (this path needs `lc(P)` a square, so the two
 places at infinity are rational and `∞₊ − ∞₋` is a ℚ-rational divisor class on the elliptic curve), a unit
 `a + b·y` has divisor `N·(∞₊ − ∞₋)` with `deg a = N`, the class's order, and Mazur's theorem bounds the order of a
 rational torsion point by 12. So the search stops, with no offer, once the convergent's degree passes `cap` (12).

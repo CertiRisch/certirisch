@@ -110,9 +110,10 @@ CHEB = 'x/√(x⁴ + 10x² − 96x − 71)'
 
 
 def layout_ok(rows):
-    """The simple page at each viewport, opened by a Chebyshev link in both encodings: the input read exactly, every
-    output line within the width the page measured (so the core's own wrap is the only one), no horizontal overflow,
-    and the share link written with %20, never '+'."""
+    """The simple page at each viewport, opened by a Chebyshev link in both encodings: the input read exactly, the text
+    shown equal to the core's own layout at the width the page measured (so the page passed its width), the box set to
+    `white-space: pre` and `overflow-x: auto` (the browser never re-wraps; a line the core cannot break scrolls), and
+    the share link written with %20, never '+'."""
     if not rows:
         return False, ['no layout records']
     msgs = []
@@ -123,10 +124,10 @@ def layout_ok(rows):
         tag = f"{r['viewport']} {r['form']}"
         if r.get('input') != CHEB:
             msgs.append(f'{tag}: ?q= read as {r.get("input")!r}')
-        if not (20 <= r.get('cols', 0) <= 100) or r.get('maxLine', 999) > r.get('cols', 0):
-            msgs.append(f"{tag}: widest line {r.get('maxLine')} > measured width {r.get('cols')}")
-        if not r.get('fits'):
-            msgs.append(f'{tag}: the output box overflows')
+        if not (20 <= r.get('cols', 0) <= 100) or r.get('text') != r.get('textAtCols'):
+            msgs.append(f"{tag}: the text shown is not the core's layout at the measured width {r.get('cols')}")
+        if r.get('whiteSpace') != 'pre' or r.get('overflowX') != 'auto':
+            msgs.append(f"{tag}: white-space {r.get('whiteSpace')!r}, overflow-x {r.get('overflowX')!r}")
         share = r.get('share', '')
         if '+' in share.split('?q=', 1)[-1].replace('%2B', '') or '%20' not in share:
             msgs.append(f'{tag}: share link {share!r}')
@@ -176,7 +177,8 @@ def check(natf, wasmf, nreplf=None):
         print('  ', m)
     ui_ok = ui_ok and lay_ok
     # the layout check's own controls: a line wider than the measured width, a '+' share link, a misread ?q=
-    for label, edit_ in [('a line wider than the measured width', lambda r: r.__setitem__('maxLine', r['cols'] + 1)),
+    for label, edit_ in [('text not laid out at the measured width', lambda r: r.__setitem__('text', r['text'] + ' ')),
+                         ('the browser allowed to re-wrap', lambda r: r.__setitem__('whiteSpace', 'pre-wrap')),
                          ("a share link with '+' for spaces", lambda r: r.__setitem__('share', r['share'].replace('%20', '+'))),
                          ('a misread ?q= input', lambda r: r.__setitem__('input', r['input'].replace(' ', '+')))]:
         c = copy.deepcopy(wasm.get('layout') or [])

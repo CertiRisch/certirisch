@@ -103,12 +103,18 @@ try {
           .reduce((n, k) => n + (parseFloat(cs[k]) || 0), 0);
         const cols = Math.max(20, Math.min(100, Math.floor((box.clientWidth - parseFloat(bs.paddingLeft)
           - parseFloat(bs.paddingRight) - chrome) / cw)));
-        const lines = out.textContent.split('\n');
-        return { input: document.getElementById('input').value, cols,
-                 maxLine: Math.max(...lines.map(l => [...l].length)), fits: out.scrollWidth <= out.clientWidth + 1,
-                 share: location.search, text: out.textContent };
+        return { input: document.getElementById('input').value, cols, whiteSpace: cs.whiteSpace,
+                 overflowX: cs.overflowX, share: location.search, text: out.textContent };
       });
-      layout.push({ viewport: `${vw}x${vh}`, form, done, ...r });
+      // the core's own layout of the same input at the width the page measured (what the page must show)
+      const ref = await lt.evaluate((input, width) => new Promise(resolve => {
+        const w = new Worker('worker.js', { type: 'module' });
+        w.onmessage = ({ data }) => {
+          if (data.ready) { w.postMessage({ id: 1, input: JSON.stringify({ input, width }) }); return; }
+          w.terminate(); resolve(data.ok ? JSON.parse(data.line).text : null);
+        };
+      }), r.input, r.cols);
+      layout.push({ viewport: `${vw}x${vh}`, form, done, ...r, textAtCols: ref });
       await lt.close();
     }
   }

@@ -1,7 +1,7 @@
 import Tool.Prod.HypB
 
 /-!
-# Known debt 56: Mazur's cap on the `hypB` producer's Pell search
+# Known debt 2026-12-19-chebyshev-pell: Mazur's cap on the `hypB` producer's Pell search
 
 On a quartic `P` with rational points at infinity, a Pell unit's degree is the order of `∞₊ − ∞₋`, at most 12 by
 Mazur's theorem, so `pell` stops once a convergent's degree passes 12. Checks:

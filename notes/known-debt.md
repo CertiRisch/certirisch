@@ -1588,7 +1588,7 @@ entry.
   over-budget answers (its own cost is unmeasured on these).
 - **Found by:** ADR 0070 U6's regression run (§14.12), 2026-12-18; budget and record at the lead's decision.
 
-## 56. Perturbed Chebyshev radicands time out in the tool: the `hypB` producer's Pell search grows without bound
+## 2026-12-19-chebyshev-pell. Perturbed Chebyshev radicands time out in the tool: the `hypB` producer's Pell search grows without bound
 
 - **What:** `x/√(x⁴ + 10x² − 96x + c)` and its one-constant neighbours time out in `certirisch` (120–240 s limits tried;
   the web page stops at 60 s) whenever the integral is not elementary: c = −70, −72, −73, +71; 9x², 11x², −10x²;
