@@ -1,6 +1,7 @@
 import Risch.Exp.Driver
 import Risch.Run.LimIntX
 import Risch.S2b.OpsCore
+import Risch.Run.Memo
 
 /-!
 # P11b, executable bodies: the checkpoint (ADR 0005 "P11b draft v2", lead's decisions 2026-11-05)
@@ -320,6 +321,47 @@ def stepsWitB {K : Type} [Field K] [DecidableEq K] [Differential K] (η : Poly K
           if n - a.natDegree < 0 then [] else
           stepsWitB η fuel (n - a.natDegree) a (b + Poly.polyDM η a)
             (fun i => z i - Poly.polyDM η (r i))
+
+/-- `stepsWitB` with each level's coefficient functions stored in arrays (`Risch.Run.arrFn`), so that compiled code
+evaluates each level once per index (known debt 53). Equal to `stepsWitB` (`stepsWitBM_eq`), which
+the compiler uses in its place (`@[csimp]`). -/
+def stepsWitBM {K : Type} [Field K] [DecidableEq K] [Differential K] (η : Poly K) {m : ℕ} :
+    ℕ → ℤ → Poly K → Poly K → (Fin m → Poly K) → List (ChainStepX K m)
+  | 0, _, _, _, _ => []
+  | fuel + 1, n, a, b, q0 =>
+    let qa := Array.ofFn q0
+    let q : Fin m → Poly K := arrFn qa (by simp [qa])
+    if a = 1 then [] else
+      let G := gcdWit a b
+      if 0 < G.g.natDegree then
+        let sqa := Array.ofFn fun i : Fin m => CPolynomial.divR (q i) G.g
+        let sq : Fin m → Poly K := arrFn sqa (by simp [sqa])
+        let tqa := Array.ofFn fun i : Fin m => q i - G.g * sq i
+        let tq : Fin m → Poly K := arrFn tqa (by simp [tqa])
+        .div G sq tq :: stepsWitBM η fuel n G.qa G.qb sq
+      else
+        let ra := Array.ofFn fun i : Fin m => G.t * q i - a * CPolynomial.divR (G.t * q i) a
+        let r : Fin m → Poly K := arrFn ra (by simp [ra])
+        let za := Array.ofFn fun i : Fin m => CPolynomial.divR (q i - b * r i) a
+        let z : Fin m → Poly K := arrFn za (by simp [za])
+        .spde G.s G.t r z ::
+          if n - a.natDegree < 0 then [] else
+          stepsWitBM η fuel (n - a.natDegree) a (b + Poly.polyDM η a)
+            (fun i => z i - Poly.polyDM η (r i))
+
+theorem stepsWitBM_eq {K : Type} [Field K] [DecidableEq K] [Differential K] (η : Poly K) {m : ℕ}
+    (fuel : ℕ) (n : ℤ) (a b : Poly K) (q : Fin m → Poly K) :
+    stepsWitBM η fuel n a b q = stepsWitB η fuel n a b q := by
+  induction fuel generalizing n a b q with
+  | zero => rfl
+  | succ fuel ih =>
+    simp only [stepsWitBM, stepsWitB, arrFn_ofFn]
+    split_ifs <;> simp [ih]
+
+/-- The compiler runs `stepsWitBM` for `stepsWitB` (known debt 53). -/
+@[csimp] theorem stepsWitB_eq_stepsWitBM : @stepsWitB = @stepsWitBM := by
+  funext K _ _ _ η m fuel n a b q
+  exact (stepsWitBM_eq η fuel n a b q).symm
 
 /-- The state with no unknowns: the solution is `0`, subject to `Σ cᵢ·qᵢ = 0` (constant rows,
 Lemma 7.1.2). -/

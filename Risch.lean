@@ -1065,6 +1065,7 @@ import Risch.GC.C4.ResFin
 import Risch.GC.C4.NormPoly
 import Risch.GC.C4.ResInf
 import Risch.GC.C4.ResDiv
+import Risch.GC.C4.HBs
 import Risch.GC.C4b.Chain
 import Risch.GC.C4b.InfBound
 import Risch.GC.C4b.InfVal
@@ -2281,6 +2282,11 @@ import Risch.Roots.FQ.Lift
 import Risch.Roots.FQ.OfMQ
 import Risch.Roots.FQ.Complete
 import Risch.Transcendence.Schanuel
+import Risch.Loc.Eval
+import Risch.Loc.Spec
+import Risch.Loc.Excl
+import Risch.Loc.Real
+import Risch.Loc.Print
 
 /-!
 # Risch: a verified integration procedure

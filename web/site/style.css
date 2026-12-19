@@ -19,12 +19,14 @@ button { font: inherit; padding: .45rem .9rem; border-radius: .4rem; border: 1px
 button.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
 button:disabled { opacity: .5; cursor: default; }
 #status { min-height: 1.5rem; margin: .6rem 0; color: var(--muted); font-size: .92rem; }
-pre { white-space: pre-wrap; word-break: break-word; font: .98rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+pre { white-space: pre; overflow-x: auto; font: .98rem/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   background: var(--panel); border: 1px solid var(--line); border-radius: .4rem; padding: .8rem; margin: 0; }
 #out:empty, #details:empty { display: none; }
 #detailsToggle { margin: .6rem 0; }
 .examples { margin-top: 1.5rem; }
 .examples h2 { font-size: 1rem; margin: 0 0 .4rem; }
 .examples button { font: .92rem ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; margin: 0 .3rem .4rem 0; }
+.famous { font-size: .95rem; margin: .8rem 0 0; }
+.famous button { font: .9rem ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding: .15rem .45rem; }
 footer { margin-top: 2rem; color: var(--muted); font-size: .88rem; }
 footer a { color: var(--accent); }

@@ -19,7 +19,8 @@ D4 `ordC` (with S6) waits for S5 `exists_ordTestC`, which needs S4.
 
 * D1 `irrZp` (Rabin's witnesses as an `IrrCertSystem (ZMod p)`; sound and complete);
 * D2 `facZp`, `redP0`, `redPlaceAt`, `redFibre`, `intSuppC`, `redSuppC` (the reduced support, a witness);
-* D3 `redAll`, `ordTestC`, `redGateC`;
+* D3 `redAll`, `ordTestC`, `redGateC` (amended, §28.27 (A): the support's pair `Bs, mcs` beside the accepted
+  pair), and `goodInfCK` (new, §28.27 (A));
 * D5 `RelMap0`; S8 `principal_baseChange`.
 -/
 
@@ -129,37 +130,49 @@ def redSuppC (n : ℕ) (mc0 mci0 : MaxCert (ZMod R.p)) (s : Risch.GC.K.WSuppK K 
 
 /-! ## D3 the order test and the gate -/
 
-/-- The reduced curve, bases and certificates (C6-7a's `redCK`, `redBK`, `redMCK`). -/
-def redAll (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K) :
+/-- **C6c-3-D3 `redAll` (amended, §28.27 (A)).** The reduced curve, the accepted bases and certificates, and the
+support's pair at infinity `(Bs, mcs)` (C6-7a's `redCK`, `redBK`, `redMCK`). -/
+def redAll (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K)
+    (Bs : OrderBasis K) (mcs : MaxCert K) :
     Option (Curve (ZMod R.p) × OrderBasis (ZMod R.p) × MaxCert (ZMod R.p) × OrderBasis (ZMod R.p) ×
-      MaxCert (ZMod R.p)) := do
+      MaxCert (ZMod R.p) × OrderBasis (ZMod R.p) × MaxCert (ZMod R.p)) := do
   pure (← Risch.GC.C6.redCK R C, ← Risch.GC.C6.redBK R B, ← Risch.GC.C6.redMCK R mc, ← Risch.GC.C6.redBK R Bi,
-    ← Risch.GC.C6.redMCK R mci)
+    ← Risch.GC.C6.redMCK R mci, ← Risch.GC.C6.redBK R Bs, ← Risch.GC.C6.redMCK R mcs)
 
-/-- **C6c-3-D3a `ordTestC`. `N·D̄` is principal on `C₀`**: `prinOfC` over `ZMod R.p` (D-C6c-3) on `s̄` lifted to the
-precision `precNC` asks for at `N·m̄` (C6c-2's D6). -/
-def ordTestC (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K) (δ : List ℤ)
-    (s : Risch.GC.K.WSuppK K W) (m : Mults) (N : ℕ) : Bool :=
-  match redAll R C B mc Bi mci with
-  | some (C0, B0, mc0, Bi0, mci0) =>
-    let sm := redSuppC R C0.n mc0 mci0 s m
+/-- **C6c-3-D3a `ordTestC` (amended, §28.27 (A)). `N·D̄` is principal on `C₀`**: `prinOfC` over `ZMod R.p` on `s̄`
+(built with the support's reduced `mcs0` at infinity) lifted to the precision `precNC` asks for at `N·m̄`; the
+conditions at infinity and the precision on the accepted `Bi0` (C6c-2's D5, D6, unchanged). -/
+def ordTestC (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K)
+    (Bs : OrderBasis K) (mcs : MaxCert K) (δ : List ℤ) (s : Risch.GC.K.WSuppK K W) (m : Mults) (N : ℕ) : Bool :=
+  match redAll R C B mc Bi mci Bs mcs with
+  | some (C0, B0, mc0, Bi0, mci0, Bs0, mcs0) =>
+    let sm := redSuppC R C0.n mc0 mcs0 s m
     let mN := Risch.AlgC.M1.Mults.smul (N : ℤ) sm.2
     (prinOfC C0 B0 mc0 Bi0 δ (liftSuppC C0 sm.1 (precNC C0 B0 Bi0 δ sm.1 mN)) mN).isSome
   | none => false
 
-/-- **C6c-3-D3b `redGateC`. The gate** (all Bool, all computed from `f` and the prime): `p ≠ 2`, `p ∤ n`
-(separability mod `p`), good reduction of the curve (`goodRedCK`), `R`-integral support witnesses, `mc0.one` of
-length `≤ n` (S6's `hone`, §28.13), the reduced support checked by `checkSuppK irrZp`, its multiplicities shaped,
-and `deg D̄ = 0`. -/
-def redGateC (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K) (δ : List ℤ)
-    (s : Risch.GC.K.WSuppK K W) (m : Mults) : Bool :=
+/-- **C6c-3-D3b `redGateC` (amended, §28.27 (A)). The gate** (all Bool, all computed from `f` and the prime):
+`p ≠ 2`, `p ∤ n`, good reduction of the curve and the accepted pair (`goodRedCK`, unchanged), `R`-integral support
+witnesses, `mc0.one` of length `≤ n`, the reduced support (separators at infinity through `mcs0`) checked by
+`checkSuppK irrZp` against the support's reduced pair `Bs0, mcs0` (its `checkMaxAt C₀.atInf Bs0 mcs0` is the
+support pair's good reduction), its multiplicities shaped, and `deg D̄ = 0`. -/
+def redGateC (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K)
+    (Bs : OrderBasis K) (mcs : MaxCert K) (δ : List ℤ) (s : Risch.GC.K.WSuppK K W) (m : Mults) : Bool :=
   R.p != 2 && C.n % R.p != 0 && Risch.GC.C6.goodRedCK R C B mc Bi mci δ && intSuppC R s &&
-  match redAll R C B mc Bi mci with
-  | some (C0, B0, mc0, Bi0, mci0) =>
-    let sm := redSuppC R C0.n mc0 mci0 s m
-    decide (mc0.one.length ≤ C0.n) && Risch.GC.K.checkSuppK (irrZp R.p) C0 B0 mc0 Bi0 mci0 sm.1 &&
+  match redAll R C B mc Bi mci Bs mcs with
+  | some (C0, B0, mc0, Bi0, mci0, Bs0, mcs0) =>
+    let sm := redSuppC R C0.n mc0 mcs0 s m
+    decide (mc0.one.length ≤ C0.n) && Risch.GC.K.checkSuppK (irrZp R.p) C0 B0 mc0 Bs0 mcs0 sm.1 &&
       Risch.GC.K.checkMults sm.1 sm.2 && degWK sm.1 sm.2 == 0
   | none => false
+
+/-- **New (§28.27 (A)): `goodInfCK`, the support pair's good reduction** (read by C6c-4b's `GateAt` only; the gate
+checks the same through `redAll` and `checkSuppK`'s `checkMaxAt C₀.atInf Bs0 mcs0`): `C`, `Bs`, `mcs` reduce, and
+the reduced pair is a local integral basis at infinity of the reduced curve. -/
+def goodInfCK (C : Curve K) (Bs : OrderBasis K) (mcs : MaxCert K) : Bool :=
+  match Risch.GC.C6.redCK R C, Risch.GC.C6.redBK R Bs, Risch.GC.C6.redMCK R mcs with
+  | some C0, some Bs0, some mcs0 => Risch.GC.checkMaxAt C0.atInf Bs0 mcs0
+  | _, _, _ => false
 
 end Red
 
