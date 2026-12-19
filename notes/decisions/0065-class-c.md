@@ -9572,3 +9572,20 @@ drafts of C6c-1+2 (v5), C6c-6 (v3), C6c-3, C6c-4 and C6c-4b:
 - **Result:** only `checkPlaceK_red` (C6c-4b, not yet on main). Nothing on main is affected.
 
 **(1) The checklist rule** is added to CLAUDE.md's pre-sign-off checklist (item 9), merged as documentation.
+
+**The L1-18 fix is built** (`adr65-c6c4b`: `006a10e9`, `b104ea56`).
+- **The signed `checkPlaceK_red`** is in `Place.lean` with the draft's text, preceded by `include hR in`, and proved.
+  The helper `checkPlaceK_red_of` is gone, and `redGate_of_at` calls the signed name.
+- **The permanent test `checkPlaceK_red_unamended_false`** (`Test/Adr65C6c4b.lean`) proves the negation of the
+  statement as elaborated without `hR`. It uses the fake prime `R0 = ⟨3, fun _ => true, fun _ => 0⟩`, `μk = πj = X`,
+  and the place over `x = 0` on `y = 0`.
+  - Every hypothesis is proved, with nothing argued: `checkPlaceK` by `decide +kernel`; `hdvd` from `redP0 R0 = 0`;
+    `hroot`; and `PlaceBez`.
+  - The conclusion fails because `c̄·c̄inv = 0`.
+  - Its axioms are clean.
+- **Checks:**
+  - 59 declarations are text-identical. The text check starts at `theorem`, so it does not see `include hR in`; the new
+    test catches its removal.
+  - The axioms of all 45 names are clean.
+  - The 22 `C6c3`/`C6c4` modules import together.
+  - The test file passes.
