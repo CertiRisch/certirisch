@@ -4,11 +4,13 @@ Public previews of CertiRisch, newest first. Each preview is one push to the pub
 version (`certirisch --version`, the REPL banner, `--json`'s `tool` field and the web page's footer). Versions follow
 [SemVer](https://semver.org/): `3.0.0-preview.N` comes before the `3.0.0` release.
 
-## Unreleased
+## 3.0.0-preview.2 (2026-12-19)
 
 - **Not-elementary answers with symbolic constants** say so in the headline: "For symbolic n, ∫ x^n·exp(x) dx is not
   an elementary function.", and the note says what "symbolic" means (no polynomial relation over ℚ, such as n = π;
   particular values can differ). `--json` has `headline.qualifier = "symbolic"` and `headline.qualifier_text`.
+- **Credit line** near the top of the README and on both web pages: the work CertiRisch is built on, and
+  Bronstein's *Symbolic Integration I* (Springer, 2nd ed. 2005), which the transcendental algorithms follow.
 - **Answers with symbolic constants** now say for which values they are proved: for example, `∫ 1/(x² + a²) dx` is
   "Proved for all parameter values with a ≠ 0; values with a = 0 are not covered by this proof." (ADR 0073's
   localization route, `Risch.Loc.loc_real`), instead of "for a treated as a symbol". The old wording stays where the
