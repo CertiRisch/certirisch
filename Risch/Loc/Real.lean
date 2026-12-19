@@ -614,4 +614,193 @@ theorem loc_real {D : List (R k)} (T : TowerK (FQ k) n) {f : LvlK (FQ k) n}
 
 end R3
 
+/-! ## R4: non-vacuity — realizations exist (ADR checklist item 10) -/
+
+section R4
+variable {a₀ : Fin (k + 1) → ℂ}
+
+/-- Germs of one function along `J` are coherent. -/
+theorem cohF_mk {J : Set ℝ} (G : ℂ → ℂ) (hG : ∀ s ∈ J, MeromorphicAt G (s : ℂ)) :
+    CohF J fun s hs => mk (s : ℂ) G (hG s hs) :=
+  fun _ _ => ⟨G, Eventually.of_forall fun s hs => ⟨hG s hs, rfl⟩⟩
+
+/-- A real point near `r` where `A` is analytic (and nonzero if `A`'s germ at `r` is nonzero), and
+near which a property eventually true near `r` holds. -/
+theorem good_point {r : ℝ} {A : ℂ → ℂ} (hA : MeromorphicAt A (r : ℂ)) {P : ℝ → Prop}
+    (hP : ∀ᶠ s in 𝓝 r, P s) :
+    ∃ y : ℝ, AnalyticAt ℂ A y ∧ (mk (r : ℂ) A hA ≠ 0 → A y ≠ 0) ∧ ∀ᶠ s in 𝓝 y, P s := by
+  have hnz : ∀ᶠ z in 𝓝[≠] (r : ℂ), mk (r : ℂ) A hA ≠ 0 → A z ≠ 0 := by
+    by_cases hne : mk (r : ℂ) A hA ≠ 0
+    · rcases hA.eventually_eq_zero_or_eventually_ne_zero with hz | hnz
+      · exfalso; apply hne
+        have : mk (r : ℂ) A hA = mk (r : ℂ) (fun _ => 0) (MeromorphicAt.const 0 _) :=
+          (mk_eq_mk (r : ℂ) _ _).2 hz
+        rw [this]; rfl
+      · exact hnz.mono fun z hz _ => hz
+    · exact Eventually.of_forall fun z h => absurd h hne
+  have h1 : ∀ᶠ y : ℝ in 𝓝[≠] r, AnalyticAt ℂ A y ∧ (mk (r : ℂ) A hA ≠ 0 → A y ≠ 0) :=
+    (tendsto_ofReal_punct r).eventually (hA.eventually_analyticAt.and hnz)
+  have h2 : ∀ᶠ y : ℝ in 𝓝[≠] r, ∀ᶠ s in 𝓝 y, P s := nhdsWithin_le_nhds (eventually_eventually_nhds.2 hP)
+  obtain ⟨y, hy1, hy2⟩ := (h1.and h2).exists
+  exact ⟨y, hy1.1, hy1.2, hy2⟩
+
+/-- An open interval inside `Ioo l u` on which a property eventually true near `y ∈ Ioo l u` holds. -/
+theorem sub_interval {l u y : ℝ} (hy : y ∈ Set.Ioo l u) {P : ℝ → Prop} (hP : ∀ᶠ s in 𝓝 y, P s) :
+    ∃ l' u', Set.Ioo l' u' ⊆ Set.Ioo l u ∧ l' < u' ∧ ∀ s ∈ Set.Ioo l' u', P s := by
+  obtain ⟨l', u', hy', hsub⟩ := (hP.and (isOpen_Ioo.mem_nhds hy)).exists_Ioo_subset
+  exact ⟨l', u', fun s hs => (hsub hs).2, hy'.1.trans hy'.2, fun s hs => (hsub hs).1⟩
+
+/-- Real points near a real `y` where `A` is analytic. -/
+theorem ev_analytic_real {A : ℂ → ℂ} {y : ℝ} (hA : AnalyticAt ℂ A y) :
+    ∀ᶠ s : ℝ in 𝓝 y, AnalyticAt ℂ A s :=
+  (Complex.continuous_ofReal.tendsto y).eventually hA.eventually_analyticAt
+
+/-- **R4 (non-vacuity, option (b)).** For a tower certified by `D` (`DTower`), at any `a₀` outside
+`D`'s zeros, every nonempty open interval contains a nonempty open interval carrying generators that
+realize the tower at `a₀` at each point: germs of fixed functions `G i`, analytic there (so coherent).
+Exp generators are `exp ∘ B` for a function `B` of the specialized argument; log generators a branch
+`log (U / U(y)) + log U(y)` near a point `y` where the specialized argument `U` is analytic and nonzero. -/
+theorem realization_dense {D : List (R k)} (hD : ∀ d ∈ D, evPoly a₀ d ≠ 0) (T : TowerK (FQ k) n)
+    (hT : DTower D T) (a b : ℝ) (hab : a < b) :
+    ∃ l u, Set.Ioo l u ⊆ Set.Ioo a b ∧ l < u ∧ ∃ G : Fin (n + 1) → ℂ → ℂ,
+      ∃ hG : ∀ s ∈ Set.Ioo l u, ∀ i, AnalyticAt ℂ (G i) (s : ℂ),
+        ∀ (s : ℝ) (hs : s ∈ Set.Ioo l u), GensOK a₀ (s : ℂ) T fun i => mk (s : ℂ) (G i) (hG s hs i).meromorphicAt := by
+  induction T with
+  | base =>
+    exact ⟨a, b, subset_rfl, hab, fun _ => id, fun _ _ _ => analyticAt_id, fun _ _ => rfl⟩
+  | @snoc n T st ih =>
+    have hT' : DTower D T := by cases st <;> exact hT.1
+    obtain ⟨l, u, hsub, hlu, G, hG, hgo⟩ := ih hT'
+    set J := Set.Ioo l u
+    let g : ∀ s : ℝ, s ∈ J → Fin (n + 1) → M (s : ℂ) := fun s hs i => mk (s : ℂ) (G i) (hG s hs i).meromorphicAt
+    have hcoh : ∀ i, CohF J fun s hs => g s hs i := fun i => cohF_mk (G i) fun s hs => (hG s hs i).meromorphicAt
+    set r := (l + u) / 2
+    have hr : r ∈ J := ⟨by simp only [r]; linarith, by simp only [r]; linarith⟩
+    have H := fun s (hs : s ∈ J) => dRegT_sound hD T (g s hs) (hgo s hs)
+    -- the new generator's argument, as one function near `r`
+    have key : ∀ x : LvlK (FQ k) n, (∀ (s : ℝ) (hs : s ∈ J), (specT a₀ (s : ℂ) T (g s hs)).1 x) →
+        ∃ A : ℂ → ℂ, ∃ y : ℝ, y ∈ J ∧ AnalyticAt ℂ A y ∧
+          ((specT a₀ (r : ℂ) T (g r hr)).2 x ≠ 0 → A y ≠ 0) ∧ ∀ᶠ s in 𝓝 y, s ∈ J ∧
+          ∀ hs : s ∈ J, ∃ h : MeromorphicAt A (s : ℂ), (specT a₀ (s : ℂ) T (g s hs)).2 x = mk (s : ℂ) A h := by
+      intro x hx
+      obtain ⟨A, hA⟩ := lc_specT a₀ T g hcoh x r hr (hx r hr)
+      obtain ⟨-, hAr, eAr⟩ := hA.self_of_nhds hr
+      obtain ⟨y, hy1, hy2, hy3⟩ := good_point hAr ((isOpen_Ioo.eventually_mem hr).and
+        (hA.mono fun s h hs => (h hs).2))
+      exact ⟨A, y, hy3.self_of_nhds.1, hy1, fun h0 => hy2 (by rw [← eAr]; exact h0), hy3⟩
+    cases st with
+    | exp bb =>
+      have hb := hT.2
+      obtain ⟨A, y, hyJ, hyA, -, hev⟩ := key bb (fun s hs => (H s hs).1 bb hb)
+      obtain ⟨l', u', hsub', hlu', hP⟩ := sub_interval hyJ (hev.and (ev_analytic_real hyA))
+      have hG' : ∀ s ∈ Set.Ioo l' u', ∀ i, AnalyticAt ℂ (Fin.snoc (α := fun _ => ℂ → ℂ) G (Complex.exp ∘ A) i) (s : ℂ) := by
+        intro s hs i
+        refine Fin.lastCases ?_ (fun j => ?_) i
+        · rw [Fin.snoc_last]; exact (hP s hs).2.cexp
+        · rw [Fin.snoc_castSucc]; exact hG s ((hP s hs).1.1) j
+      refine ⟨l', u', hsub'.trans hsub, hlu', Fin.snoc (α := fun _ => ℂ → ℂ) G (Complex.exp ∘ A), hG', fun s hs => ?_⟩
+      obtain ⟨⟨hsJ, hsp⟩, hsA⟩ := hP s hs
+      obtain ⟨hAm, eA⟩ := hsp hsJ
+      have hinit : Fin.init (fun i => mk (s : ℂ) (Fin.snoc (α := fun _ => ℂ → ℂ) G (Complex.exp ∘ A) i)
+          (hG' s hs i).meromorphicAt) = g s hsJ := by
+        funext j; simp only [Fin.init, g, Fin.snoc_castSucc]
+      have hlast : mk (s : ℂ) (Fin.snoc (α := fun _ => ℂ → ℂ) G (Complex.exp ∘ A) (Fin.last (n + 1)))
+          (hG' s hs (Fin.last (n + 1))).meromorphicAt = expAn (s : ℂ) (mk (s : ℂ) A hsA.meromorphicAt) := by
+        rw [expAn_mk hsA]; simp only [Fin.snoc_last]
+      have hAn : mk (s : ℂ) A hsA.meromorphicAt ∈ AnG (s : ℂ) := ⟨A, hsA, rfl⟩
+      have eA' : (specT a₀ (s : ℂ) T (g s hsJ)).2 bb = mk (s : ℂ) A hsA.meromorphicAt := eA
+      set g' : Fin (n + 2) → M (s : ℂ) := fun i => mk (s : ℂ) (Fin.snoc (α := fun _ => ℂ → ℂ) G (Complex.exp ∘ A) i)
+          (hG' s hs i).meromorphicAt
+      show GensOK a₀ (s : ℂ) T (Fin.init g') ∧ (specT a₀ (s : ℂ) T (Fin.init g')).1 bb ∧ g' (Fin.last _) ≠ 0 ∧
+        (g' (Fin.last _))′ = ((specT a₀ (s : ℂ) T (Fin.init g')).2 bb)′ * g' (Fin.last _)
+      rw [hinit]
+      simp only [g']
+      rw [hlast, eA']
+      refine ⟨hgo s hsJ, (H s hsJ).1 bb hb, expAn_ne_zero hAn, ?_⟩
+      have hl := logDeriv_expAn (s : ℂ) hAn
+      rw [Differential.logDeriv, div_eq_iff (expAn_ne_zero hAn)] at hl
+      exact hl
+    | log uu hu =>
+      have hu2 := hT.2
+      obtain ⟨A, y, hyJ, hyA, hy0, hev⟩ := key uu (fun s hs => ((H s hs).2 uu hu2).1)
+      have hAy : A y ≠ 0 := hy0 ((H r hr).2 uu hu2).2
+      let L : ℂ → ℂ := fun z => Complex.log (A z / A y) + Complex.log (A y)
+      have hev2 : ∀ᶠ s : ℝ in 𝓝 y, AnalyticAt ℂ A s ∧ A s / A y ∈ Complex.slitPlane ∧ A s ≠ 0 := by
+        have hc : ∀ᶠ z in 𝓝 (y : ℂ), AnalyticAt ℂ A z ∧ A z / A y ∈ Complex.slitPlane ∧ A z ≠ 0 :=
+          hyA.eventually_analyticAt.and (((hyA.continuousAt.div_const (A y)).eventually_mem
+            (Complex.isOpen_slitPlane.mem_nhds (by rw [div_self hAy]; exact Complex.one_mem_slitPlane))).and
+            (hyA.continuousAt.eventually_ne hAy))
+        exact (Complex.continuous_ofReal.tendsto y).eventually hc
+      obtain ⟨l', u', hsub', hlu', hP⟩ := sub_interval hyJ (hev.and hev2)
+      have hLa : ∀ s ∈ Set.Ioo l' u', AnalyticAt ℂ L (s : ℂ) := fun s hs =>
+        (((hP s hs).2.1.div_const (c := A y)).clog (hP s hs).2.2.1).add analyticAt_const
+      have hG' : ∀ s ∈ Set.Ioo l' u', ∀ i, AnalyticAt ℂ (Fin.snoc (α := fun _ => ℂ → ℂ) G L i) (s : ℂ) := by
+        intro s hs i
+        refine Fin.lastCases ?_ (fun j => ?_) i
+        · rw [Fin.snoc_last]; exact hLa s hs
+        · rw [Fin.snoc_castSucc]; exact hG s ((hP s hs).1.1) j
+      refine ⟨l', u', hsub'.trans hsub, hlu', Fin.snoc (α := fun _ => ℂ → ℂ) G L, hG', fun s hs => ?_⟩
+      obtain ⟨⟨hsJ, hsp⟩, hsA, -, hs0⟩ := hP s hs
+      obtain ⟨hAm, eA⟩ := hsp hsJ
+      have hinit : Fin.init (fun i => mk (s : ℂ) (Fin.snoc (α := fun _ => ℂ → ℂ) G L i)
+          (hG' s hs i).meromorphicAt) = g s hsJ := by
+        funext j; simp only [Fin.init, g, Fin.snoc_castSucc]
+      have hlast : mk (s : ℂ) (Fin.snoc (α := fun _ => ℂ → ℂ) G L (Fin.last (n + 1)))
+          (hG' s hs (Fin.last (n + 1))).meromorphicAt = mk (s : ℂ) L (hLa s hs).meromorphicAt := by
+        simp only [Fin.snoc_last]
+      have hexp : expAn (s : ℂ) (mk (s : ℂ) L (hLa s hs).meromorphicAt) = mk (s : ℂ) A hsA.meromorphicAt := by
+        rw [expAn_mk (hLa s hs), mk_eq_mk]
+        have hne : ∀ᶠ z in 𝓝 (s : ℂ), A z ≠ 0 := hsA.continuousAt.eventually_ne hs0
+        filter_upwards [nhdsWithin_le_nhds hne] with z hz
+        simp only [Function.comp_apply, L, Complex.exp_add, Complex.exp_log (div_ne_zero hz hAy),
+          Complex.exp_log hAy]
+        field_simp
+      have eA' : (specT a₀ (s : ℂ) T (g s hsJ)).2 uu = mk (s : ℂ) A hsA.meromorphicAt := eA
+      set g' : Fin (n + 2) → M (s : ℂ) := fun i => mk (s : ℂ) (Fin.snoc (α := fun _ => ℂ → ℂ) G L i)
+          (hG' s hs i).meromorphicAt
+      show GensOK a₀ (s : ℂ) T (Fin.init g') ∧ (specT a₀ (s : ℂ) T (Fin.init g')).1 uu ∧
+        (specT a₀ (s : ℂ) T (Fin.init g')).2 uu ≠ 0 ∧
+        (g' (Fin.last _))′ = ((specT a₀ (s : ℂ) T (Fin.init g')).2 uu)′ / (specT a₀ (s : ℂ) T (Fin.init g')).2 uu
+      rw [hinit]
+      refine ⟨hgo s hsJ, ((H s hsJ).2 uu hu2).1, ((H s hsJ).2 uu hu2).2, ?_⟩
+      simp only [g']
+      rw [hlast, eA']
+      have hl := logDeriv_expAn (s : ℂ) (⟨L, hLa s hs, rfl⟩ : mk (s : ℂ) L (hLa s hs).meromorphicAt ∈ AnG (s : ℂ))
+      rw [hexp, Differential.logDeriv] at hl
+      exact hl.symm
+
+/-- **R4, non-vacuity of LOC-R.** For a checked certificate with a checked `D` and any `a₀` outside
+`D`'s zeros, every nonempty open interval contains a nonempty open interval `J` with generators
+realizing the tower at `a₀` at each point of `J` (coherently) and a function `Fc`, analytic on `J`,
+whose germs are the specialized integrand: every hypothesis of `loc_real` beyond `a₀` real holds. -/
+theorem loc_real_nonvacuous {D : List (R k)} (hD : ∀ d ∈ D, evPoly a₀ d ≠ 0) (T : TowerK (FQ k) n)
+    {f : LvlK (FQ k) n} (c : TowerIntegralCertK T f) (hDc : DAll D T f c) (a b : ℝ) (hab : a < b) :
+    ∃ l u, Set.Ioo l u ⊆ Set.Ioo a b ∧ l < u ∧
+      ∃ (g : ∀ s : ℝ, s ∈ Set.Ioo l u → Fin (n + 1) → M (s : ℂ))
+        (_ : ∀ (s : ℝ) (hs : s ∈ Set.Ioo l u), GensOK a₀ (s : ℂ) T (g s hs))
+        (_ : ∀ i, CohF (Set.Ioo l u) fun s hs => g s hs i)
+        (Fc : ℂ → ℂ) (hF : ∀ s ∈ Set.Ioo l u, AnalyticAt ℂ Fc s),
+        ∀ (s : ℝ) (hs : s ∈ Set.Ioo l u),
+          (specT a₀ (s : ℂ) T (g s hs)).2 f = mk (s : ℂ) Fc (hF s hs).meromorphicAt := by
+  obtain ⟨l, u, hsub, hlu, G, hG, hgo⟩ := realization_dense hD T hDc.1 a b hab
+  set J := Set.Ioo l u
+  let g : ∀ s : ℝ, s ∈ J → Fin (n + 1) → M (s : ℂ) := fun s hs i => mk (s : ℂ) (G i) (hG s hs i).meromorphicAt
+  have hcoh : ∀ i, CohF J fun s hs => g s hs i := fun i => cohF_mk (G i) fun s hs => (hG s hs i).meromorphicAt
+  set r := (l + u) / 2
+  have hr : r ∈ J := ⟨by simp only [r]; linarith, by simp only [r]; linarith⟩
+  have hf : ∀ (s : ℝ) (hs : s ∈ J), (specT a₀ (s : ℂ) T (g s hs)).1 f := fun s hs =>
+    (dAll_sound hD T (g s hs) (hgo s hs) c hDc).1
+  obtain ⟨A, hA⟩ := lc_specT a₀ T g hcoh f r hr (hf r hr)
+  obtain ⟨-, hAr, -⟩ := hA.self_of_nhds hr
+  obtain ⟨y, hyA, -, hy⟩ := good_point hAr ((isOpen_Ioo.eventually_mem hr).and (hA.mono fun s h hs => (h hs).2))
+  obtain ⟨l', u', hsub', hlu', hP⟩ := sub_interval hy.self_of_nhds.1 (hy.and (ev_analytic_real hyA))
+  refine ⟨l', u', hsub'.trans hsub, hlu', fun s hs => g s (hsub' hs), fun s hs => hgo s (hsub' hs),
+    fun i r' hr' => ?_, A, fun s hs => (hP s hs).2, fun s hs => ?_⟩
+  · obtain ⟨B, hB⟩ := hcoh i r' (hsub' hr')
+    exact ⟨B, hB.mono fun s h hs => h (hsub' hs)⟩
+  · obtain ⟨hm, e⟩ := (hP s hs).1.2 (hsub' hs)
+    exact e
+
+end R4
+
 end Risch.Loc
