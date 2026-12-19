@@ -1,5 +1,6 @@
 import Risch.Analytic.Coverage2b
 import Risch.Analytic.Coverage2P
+import Risch.Analytic.SepWitProd
 import Risch.Analytic.Coverage3c
 import Risch.TB.NL.NonVac
 import Risch.FF.Canon
@@ -648,3 +649,129 @@ end Risch.Analytic.AC2.TestsP
 #print axioms Risch.Analytic.AC2.TestsP.den_ne
 #print axioms Risch.Analytic.AC2.TestsP.path_M4_C5
 #print axioms Risch.Analytic.AC2.TestsP.path_logs_C5
+
+/-! ## Stage AC-4 part 1 (ADR 0068 §17): interval readings for class C's runs on computed gaps -/
+
+namespace Risch.Analytic.AC4.Tests
+
+open CompPoly Risch.GC Risch.AlgC Risch.Analytic Risch.Analytic.A8 Risch.Analytic.AC1 Risch.Analytic.AC2
+  Risch.Analytic.AC4 Risch.AlgC.M2 Risch.Sturm
+open Risch.Analytic.AC2.TestsP (C5 inpY5 root0)
+open Filter Topology
+
+private def pX : PQ := CPolynomial.X
+private def c (q : ℚ) : PQ := CPolynomial.C q
+
+/-! ### The frozen draft's `#guard`s (ADR 0068 §17.2; `TestsAC4.lean`) -/
+
+/-- `C5`'s Bézout pair (ADR 0068 §15.5): `A·f + B·f_y = 27x⁶ − 50x³ + 27`. -/
+def w5 : SepWit := ⟨[c 27 * pX ^ 3 - c 27, c (-18) * pX], [c 4 * pX ^ 2, -(c 9 * pX ^ 3 - c 9), c 6 * pX]⟩
+def D5 : PQ := c 27 * pX ^ 6 - c 50 * pX ^ 3 + c 27
+
+-- the honest witness is accepted and gives exactly D5
+#guard checkSep C5 w5 = some D5
+-- the zero witness is refused (`A·f + B·f_y = 0`)
+#guard checkSep C5 ⟨[], []⟩ = none
+-- forgery (non-canonical zero): `A = [0]` gives a list of zero coefficients: refused (`D ≠ 0` required)
+#guard checkSep C5 ⟨[0], []⟩ = none
+-- forgery: `A = 1, B = 0` gives `f`, not a polynomial in `x` alone: refused
+#guard checkSep C5 ⟨[1], []⟩ = none
+-- `y² = x` (not separable at `x = 0`) with `A = −1, B = y/2`: `D = x`, accepted, and the gaps exclude `0`
+def Csq : Curve := ⟨2, [-pX, 0]⟩
+#guard checkSep Csq ⟨[-1], [0, c (1/2)]⟩ = some pX
+-- the gaps of `x(x² − 2)`: four (−∞, −√2), (−√2, 0), (0, √2), (√2, ∞)
+#guard (gapsOf (isolate (pX * (pX ^ 2 - c 2)))).length = 4
+-- samples strictly between the neighbouring roots of `x(x − 1)(x + 1)` (rational roots: point cells)
+#guard (gapsOf (isolate (pX * (pX - 1) * (pX + 1)))).map Gap.sample = [-2, -1/2, 1/2, 2]
+-- with irrational roots (open cells around `±√2`): `−5/2 < −√2 < −3/8 < 0 < 3/8 < √2 < 5/2`
+#guard (gapsOf (isolate (pX * (pX ^ 2 - c 2)))).map Gap.sample = [-5/2, -3/8, 3/8, 5/2]
+-- an input on `C5` with `den = x − 3`: two gaps (`D5 > 0` has no real root; `den` adds `3`)
+def inpT : AlgInput := ⟨C5, [1], pX - c 3⟩
+#guard ((ac4Gaps inpT w5).map (·.2.length)) = some 2
+-- `den = 0`: refused
+def inp0 : AlgInput := ⟨C5, [1], 0⟩
+#guard (ac4Gaps inp0 w5).isNone
+-- a polynomial with no real root has one gap, `ℝ`
+#guard gapsOf (isolate (pX ^ 2 + 1)) = [⟨none, none⟩]
+
+/-! ### The producer (untrusted; ADR 0068 §17.4) -/
+
+-- it finds an accepted witness for `C5`, `y² = x` and the path inputs below
+#guard (sepWitOf C5 >>= checkSep C5).isSome
+#guard (sepWitOf Csq >>= checkSep Csq).isSome
+-- it refuses `y² = x²` (`f`, `f_y` share the factor `y`... over `ℚ(x)` it is `(y − x)(y + x)`, separable: accepted)
+def Cxx : Curve := ⟨2, [-(pX ^ 2), 0]⟩
+#guard (sepWitOf Cxx >>= checkSep Cxx).isSome
+-- a curve with a repeated factor over `ℚ(x)`, `(y − x)²`: no witness exists, and the producer says so
+def Crep : Curve := ⟨2, [pX ^ 2, -(c 2 * pX)]⟩
+#guard sepWitOf Crep = none
+
+/-! ### Path tests (checklist item 5); the runs' answers are hypotheses pinned by `#guard`s (stand-ins) -/
+
+/-- `y² = x³ − x`, `∫ y/x dx` (ADR 0065 §29.1's `y/x`: `notElementary` by milestones 2–4). -/
+def Cell2 : Curve := ⟨2, [pX - pX ^ 3, 0]⟩
+def inpEll : AlgInput := ⟨Cell2, [0, 1], pX⟩
+/-- Its witness: `−4·f + 2y·f_y = 4x³ − 4x`. -/
+def wEll : SepWit := ⟨[c (-4)], [0, c 2]⟩
+#guard checkSep Cell2 wEll = some (c 4 * pX ^ 3 - c 4 * pX)
+#guard match Risch.AlgC.M3.integrateM3 inpEll with | .notElementary => true | _ => false
+-- gaps of `(4x³ − 4x)·x`: `(−∞, −1), (−1, 0), (0, 1), (1, ∞)`
+#guard (ac4Gaps inpEll wEll).map (·.2.map Gap.sample) = some [-2, -1/2, 1/2, 2]
+
+/-- `y³ = x + 1`, `∫ x·y dx` (genus 0; `integrateMC0` answers `integral`). -/
+def Ccub : Curve := ⟨3, [-pX - 1, 0, 0]⟩
+def inpCub : AlgInput := ⟨Ccub, [0, pX], 1⟩
+/-- Its witness: `−3·f + y·f_y = 3x + 3`. -/
+def wCub : SepWit := ⟨[c (-3)], [0, 1]⟩
+#guard checkSep Ccub wCub = some (c 3 * pX + c 3)
+#guard match Risch.GC.C6c.integrateMC0 inpCub with | .integral _ => true | _ => false
+-- `3x + 3` has its root `−1` in the open cell `(−2, 2)`: samples `−3 < −1 < 3`
+#guard (ac4Gaps inpCub wCub).map (·.2.map Gap.sample) = some [-3, 3]
+
+-- `C5` with its own `den`: one gap, `ℝ` (`D5 > 0` and `den = D5`)
+#guard (ac4Gaps inpY5 w5).map (·.2) = some [⟨none, none⟩]
+
+/-- **Path (AC4-M, milestone 4):** `C5` on its single gap `ℝ`, through `y = 1` at the sample `0`. -/
+theorem path_C5_gap (a : AlgAntider2) (h4 : Risch.AlgC.M4.P8.integrateM4 inpY5 = .integral a) {E : PQ}
+    {gs : List Gap} (hw : ac4Gaps inpY5 w5 = some (E, gs)) (hg : (⟨none, none⟩ : Gap) ∈ gs) :
+    ∃ Y : ℂ → ℂ, BranchAlong inpY5.C Set.univ Y ∧ Y (0 : ℝ) = 1 ∧
+      ∃ F : ℝ → ℂ, ∀ t : ℝ, HasDerivAt F (gFn inpY5 Y t) t := by
+  have hs : (((⟨none, none⟩ : Gap).sample : ℚ) : ℝ) = 0 := by simp [Gap.sample]
+  have hc : (fibreC inpY5.C ((((⟨none, none⟩ : Gap).sample : ℚ) : ℝ) : ℂ)).IsRoot 1 := by rw [hs]; exact root0
+  obtain ⟨Y, hY, hY0, F, hF, -⟩ := interval_gap_M4 (inp := inpY5) rfl a h4 hw hg hc
+  rw [set_nn] at hY hF
+  exact ⟨Y, hY, by rw [← hs]; exact hY0, F, fun t => hF t (Set.mem_univ t)⟩
+
+/-- **Path (AC4-N):** `y/x` on `y² = x³ − x` is not elementary on any computed gap, along any branch there. -/
+theorem path_ell_gap (h3 : Risch.AlgC.M3.integrateM3 inpEll = .notElementary) {E : PQ} {gs : List Gap}
+    (hw : ac4Gaps inpEll wEll = some (E, gs)) {g : Gap} (hg : g ∈ gs) {Y : ℂ → ℂ}
+    (hY : BranchAlong inpEll.C (g.set E) Y) :
+    ¬ ∃ F : ℂ → ℂ, ElementaryOn (g.set E) F ∧ ∀ t ∈ g.set E, ∀ᶠ z in 𝓝 (t : ℂ), deriv F z = gFn inpEll Y z :=
+  notElementary_gap_runs (Or.inl h3) hw hg hY
+
+/-- **Path (AC4-M, `integrateMC0`):** `x·y` on `y³ = x + 1`, on each gap through each root at its sample. -/
+theorem path_cub_gap (a : AlgAntider2) (h0 : Risch.GC.C6c.integrateMC0 inpCub = .integral a) {E : PQ}
+    {gs : List Gap} (hw : ac4Gaps inpCub wCub = some (E, gs)) {g : Gap} (hg : g ∈ gs) {r : ℂ}
+    (hr : (fibreC inpCub.C (((g.sample : ℚ) : ℝ) : ℂ)).IsRoot r) :
+    ∃ Y : ℂ → ℂ, BranchAlong inpCub.C (g.set E) Y ∧ Y ((g.sample : ℚ) : ℝ) = r ∧
+      ∃ F : ℝ → ℂ, ∀ t ∈ g.set E, HasDerivAt F (gFn inpCub Y t) t := by
+  obtain ⟨Y, hY, hYs, F, hF, -⟩ := interval_gap_MC0 (inp := inpCub) rfl a h0 hw hg hr
+  exact ⟨Y, hY, hYs, F, hF⟩
+
+end Risch.Analytic.AC4.Tests
+
+#print axioms Risch.Analytic.AC4.checkSep_sound
+#print axioms Risch.Analytic.AC4.gaps_spec
+#print axioms Risch.Analytic.AC4.interval_gap
+#print axioms Risch.Analytic.AC4.logs_exist_gap
+#print axioms Risch.Analytic.AC4.notElementary_gap
+#print axioms Risch.Analytic.AC4.interval_gap_M3
+#print axioms Risch.Analytic.AC4.interval_gap_M4
+#print axioms Risch.Analytic.AC4.interval_gap_MC0
+#print axioms Risch.Analytic.AC4.notElementary_gap_runs
+#print axioms Risch.Analytic.AC4.branchAlong_real
+#print axioms Risch.Analytic.AC4.real_branch_exists
+#print axioms Risch.Analytic.AC4.positive_root_along
+#print axioms Risch.Analytic.AC4.Tests.path_C5_gap
+#print axioms Risch.Analytic.AC4.Tests.path_ell_gap
+#print axioms Risch.Analytic.AC4.Tests.path_cub_gap
