@@ -9712,3 +9712,12 @@ their interface uses one basis pair for two jobs.
 
 **The gate running now** (C6c-3 + C6c-4, `adr65-c6c3`) carries the one-pair `redGateC`. It is sound as it stands.
 Under (A), `redGateC` and the pins that name it change afterwards through the usual rule-14 record.
+
+**Decided (the lead, 2026-12-19): (A).**
+
+> Approved (A): redGateC and S5 take the run's basis pair for the support's fibre at infinity beside the accepted
+> pair; checkAccept and goodRedCK stay on the accepted pair. Amend C6c-3 S4–S7, C6c-4 S1, C6c-4b S5/S6 and their pins
+> under a rule-14 record; C4 untouched. Let the running gate finish.
+> Also: (1) add y⁴ = x² + 1 (genus 1) and a genus-0 refusal case as regression tests that the gate passes, plus a
+> control that the one-pair version refuses them; (2) count how many corpus curves have mismatched bases, so we know
+> the reach; (3) send the amended statements as a frozen draft, with items 7/8, before building past them.
