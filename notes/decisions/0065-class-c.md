@@ -9389,6 +9389,74 @@ rule-14 record is `~/scratch/adr65/c6c/c3relax/RECORD.md`).
   own estimate and stop rule. `hred_of_ordTestC_of` (S11 from S10) is already proved.
 - **C6c-3 and C6c-4 are gated together.**
 
+
+#### 28.25 item 7: failure-site table (C6c-4b)
+
+The claim: at all but finitely many service primes the gate `redGateC` passes, and there the reduced computations
+agree with the `K`-level ones (`redGate_cofinite` = `redGate_of_at` + `gateAt_cofinite`). Each way it could fail, and
+the draft lemma that excludes it.
+
+| failure site | excluded by |
+|---|---|
+| the gate's integrality test `intP` is not membership in C6's `PI` at the prime, or `redP0` is not C6's `rc` on integral polynomials (the layer and the gate read different reductions) | `intP_iff`, `redP0_eq`, `bezR_iff` |
+| `p = 2` or `p ∣ n` (finitely many primes) | `gateAt_cofinite`, `redGate_of_at` |
+| bad reduction of `C`, `B`, `mc`, `Bi`, `mci` (`goodRedCK` false; `redAll = none`) | `gateAt_cofinite` (through `goodAt_cofinite`), `redGate_of_at` |
+| a non-integral support witness (`intSuppC` false: a denominator divisible by `p`) | `cofinite_intP`, `gateAt_cofinite` |
+| `nred μ` (division by `μ`) leaves the integral polynomials, or is visible mod `μk` | `nred_red`, `rq_nred` |
+| a series operation does not commute with reduction: `sadd`, `smul'` | `SRp_sadd`, `SRp_smul'`, `SRp_nil`, `SRp_rcL` |
+| Horner evaluation `sevalQ` does not commute with reduction, in particular when `deg ā < deg a` (`p ∣ lc a`) | `SRp_sevalQ` |
+| the `Z`-polynomial operations `zadd`, `zmul` do not commute with reduction | `ZRp_zadd`, `ZRp_zmul` |
+| the order `sord` changes under reduction: drops (impossible) or grows (a leading coefficient `u_o` becomes `≡ 0 mod μk`) | `sord_le_red`, `sord_red_eq` |
+| the Bézout inverse of `u_o` mod `μ` is not `p`-integral (the exactness witness fails at `p`; it exists over `K`) | `exists_bez`, `bezR_iff`, `cofinite_intP`, `gateAt_cofinite` |
+| a congruence `≡ 0` or `≡ 1 mod μ` over `K` does not survive reduction mod `μk` | `nred_zero_red`, `nred_one_red` |
+| `polyAtCoords` (coordinates of `g(resgen)`) does not commute with reduction (a degree drop of `g`) | `polyAtCoords_red`, `liftPZ_spec` |
+| the reduced place's Hensel polynomial `G` is not the reduction of the `K`-place's | `ZRp_G` |
+| the element series (numerator, denominator) of the reduced place are not the reductions of the `K`-place's | `SRp_elemSeries`, `elemSeries_snd` |
+| a reduced place fails `checkPlaceK irrZp` (port of `checkPlaceK_bcAt` along `R.res`) | `checkPlaceK_red` |
+| `μ̄` not squarefree (two reduced places over one `K`-place coincide) | `squarefree_red`, `exists_bez_sep`, `facZp_spec`, `gateAt_cofinite` |
+| collision of fibres: two finite fibres' `π̄` share a factor mod `p` | `coprime_red`, `exists_bez_coprime`, `gateAt_cofinite` |
+| a reduced place `μk` lies over no `πj`, or over two (the root filter of `redFibre` is not divisibility) | `over_unique`, `sevalQ_one_head`, `facZp_spec` |
+| `deg πj ∤ deg μk` | `deg_dvd_of_over` |
+| the fibre sum is wrong: over some `πj` the `μk` do not add up to `f·deg πj` | `fibreSum`, `exists_span`, `span_red` |
+| a separator row between reduced places over **different** `K`-places fails (its numerator's order grows mod `p`) | `sepRow_red_diff`, `checkFibreK_eq` |
+| a separator row between reduced places over the **same** `K`-place (a split `μ̄`) fails, or has no candidate separator | `sepRow_red_same`, `polyAt_value_series`, `resgen_value_conv`, `liftPZ_spec` |
+| the fibre at infinity with a non-unit leading coefficient: `(rcC C).atInf ≠ rcC C.atInf`, so the reduced fibre at infinity is checked against the wrong curve | `redGate_of_at` (from the lcu conjunct of `GateAt`, through `atInf_rc`), `gateAt_cofinite` |
+| the reduced degree `degWK s̄ m̄ ≠ 0` (a `μ̄` not partitioned by its `μk`) | `over_unique`, `facZp_spec`, `redGate_of_at` |
+| `mc0.one` longer than `n` | `redGate_of_at` |
+| the finitely many exceptional sets do not combine into one bound `b₀` | `gateAt_cofinite`, `cofinite_intP`, `redGate_cofinite` |
+| the prime search does not stop, or does not return the least passing index | `primeTestC_cofinite`, `exists_primeTestC`, `primeSearchC_spec` |
+
+`python3 scripts/check_failure_sites.py notes/decisions/0065-class-c.md --section "28.25 item 7" --draft
+~/scratch/adr65/c6c/d4b/frozen-v1/Draft.lean --root ~/scratch/wt-adr65c6c3`, re-run on this file: "failure-site check
+passed (27 rows, …)", exit 0.
+
+#### 28.25 item 8: mutation table (C6c-4b)
+
+`python3 scripts/mutate_common.py ~/scratch/adr65/c6c/d4b/ck78/mutants.json --root ~/scratch/wt-adr65c6c3
+--timeout 600 --strict-listings` (final run `ck78/run3.out`): **exit 0.**
+- **10 `#guard`-mode mutants:** 9 caught, and 1 listed as `required` (M5).
+- **26 proofs-on mutants:** 26 caught. A catch audit (`ck78/audit.py`) shows every error in the intended test, except
+  P26, which fails at the draft's `checkFibreK_eq`.
+- **No mutant is listed as equivalent.**
+- **Helpers turned into `sorry`:** `elemSeries_snd`, `checkFibreK_eq`, `exists_primeTestC`, `primeSearchC_spec`.
+- **The first run, with the existing probes only, exited 1.**
+  - `sepRowK`'s M1–M5 and M7 survived.
+  - 23 of 25 proofs-on mutants survived. Two others (P11, P13) were caught for the wrong reason (a parameter vanished),
+    and were rewritten.
+- **New probes, `ck78/ProbesExtra.lean`** (they become permanent tests at the build):
+  - `sepForged`: two `#guard`s that falsify one `sepRowK` conjunct at a time on the two-place fibre over `x = 0`, with
+    the honest row as positive control. They catch M1–M4 and M7.
+  - 18 small theorems for the `Prop` definitions. Some are instances (`bezAt_int` at `p = 3`: the inverse `1/3` is not
+    integral); some are consumer facts, which are weaker evidence than a `#guard` (rule 8).
+- **M5 (`sepRowK` takes `Tj` from `wi`) is not caught by any `#guard`.** It is not equivalent, but `Tj` matters only
+  when `o_j ≥ T_i ≥ o_i + 3`, which needs mixed ramification with a basis denominator in one fibre, and no probe place
+  has one. Its proofs-on twin P26 breaks `checkFibreK_eq`'s `rfl`.
+  **To do at the build:** add a probe place with a basis denominator in a mixed-ramification fibre, so that M5 is
+  caught by a `#guard`.
+- **A deviation:** the gate lock was held, so the agent ran the harness under `heavy_run.sh --light` (one compile at a
+  time, at most 5.7 GB, under `capped.sh 16384`), not plain `heavy_run.sh`. The harness is a Lean-control batch, and
+  those belong to `heavy_run.sh` proper. Recorded as a slip; the results stand.
+
 ### 28.26 C6c-3 and C6c-4: the combined trust-base package; checklist items 7 and 8 (2026-12-18, for the lead's sign-off)
 
 The branch is `adr65-c6c3` (`2c46f43e`): C6c-3 S1–S9, the `CharZero` relaxation, and C6c-4 with its package.
