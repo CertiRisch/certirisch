@@ -1012,6 +1012,7 @@ import Risch.GC.C6c5.BridgeRed
 import Risch.GC.C6c5.BridgeOver
 import Risch.GC.C6c5.BridgeIncl
 import Risch.GC.C6c5.BridgeOnes
+import Risch.GC.C6c5.BridgeCore
 import Risch.GC.R2Prod
 import Risch.GC.R2Decide
 import Risch.GC.R2Refuse
