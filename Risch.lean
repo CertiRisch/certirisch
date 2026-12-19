@@ -979,6 +979,7 @@ import Risch.GC.C6c3.Ord
 import Risch.GC.C6c3.Hred
 import Risch.GC.C6c3b.InfExp
 import Risch.GC.C6c3b.FacProd
+import Risch.GC.C6c3b.PowTrick
 import Risch.GC.C6c4.Defs
 import Risch.GC.C6c4.Sound
 import Risch.GC.C6c4.BaseNF
