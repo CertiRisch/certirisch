@@ -839,6 +839,69 @@ The review of draft v1 (`notes/reviews/2026-11-21-adr47.md`) had no High finding
 - **The 15 tower-bound two-log entries:** the tower's own cost in `rischK₀` (the nested `Frac`
   levels of `LvlK`). This is not a constant-field question.
 
+## Corpus record refresh after known debt 53 (2026-12-19)
+
+Known debt 53 (closed by merge `3910303`; `notes/known-debt.md` §53) made P9's divide/SPDE loop
+(`Risch.Run.stepsWit`, `Risch.P11b.stepsWitB`) store each level's coefficients in arrays in compiled code
+(proved `@[csimp]` lemmas; no definition, statement or proof changed). The record was re-run on `main` after that
+merge (`scripts/run_paramcorpus.py --run --par 8`, `--field ff`, 120 s, no lock, nice 19; the lead asked for the
+refresh, 2026-12-19). It printed "469 of 484 answered (176 integral, 293 notElementary); 15 timeouts; problems 0",
+exit 0 (was 438 of 484: 165, 273; 46 timeouts).
+
+**Rule 14.** 453 entries are unchanged. The 31 that change were all timeouts and now answer; **no entry changes
+between `integral` and `notElementary`**, and every new answer agrees with Rubi's kind (31 of 31):
+
+| entry | parameters | before | after | Rubi's kind |
+|---|---|---|---|---|
+| `P-3.3-817` | 2 | timeout | notElementary (n = 2) | not elementary |
+| `P-3.2.3-183` | 3 | timeout | notElementary (n = 2) | not elementary |
+| `P-3.2.3-126` | 4 | timeout | notElementary (n = 2) | not elementary |
+| `P-3.2.3-127` | 4 | timeout | notElementary (n = 2) | not elementary |
+| `P-3.2.3-129` | 4 | timeout | notElementary (n = 2) | not elementary |
+| `P-3.2.3-147` | 4 | timeout | notElementary (n = 2) | not elementary |
+| `P-3.2.3-148` | 4 | timeout | notElementary (n = 2) | not elementary |
+| `P-3.2.3-151` | 4 | timeout | integral (n = 2) | elementary |
+| `P-3.2.3-152` | 4 | timeout | integral (n = 2) | elementary |
+| `P-3.3-839` | 4 | timeout | notElementary (n = 2) | not elementary |
+| `P-3.2.3-206` | 5 | timeout | notElementary (n = 2) | not elementary |
+| `P-3.2.3-186` | 6 | timeout | notElementary (n = 2) | not elementary |
+| `P-3.2.3-212` | 6 | timeout | notElementary (n = 2) | not elementary |
+| `P-3.2.3-221` | 6 | timeout | notElementary (n = 2) | not elementary |
+| `P-3.2.1-456` | 9 | timeout | integral (n = 1) | elementary |
+| `P-3.2.1-467` | 9 | timeout | notElementary (n = 1) | not elementary |
+| `P-3.2.1-468` | 9 | timeout | notElementary (n = 1) | not elementary |
+| `P-3.2.1-469` | 9 | timeout | notElementary (n = 1) | not elementary |
+| `P-3.2.1-470` | 9 | timeout | notElementary (n = 1) | not elementary |
+| `P-3.2.1-510` | 9 | timeout | integral (n = 1) | elementary |
+| `P-3.2.1-521` | 9 | timeout | notElementary (n = 1) | not elementary |
+| `P-3.2.1-522` | 9 | timeout | notElementary (n = 1) | not elementary |
+| `P-3.2.1-523` | 9 | timeout | notElementary (n = 1) | not elementary |
+| `P-3.2.1-524` | 9 | timeout | notElementary (n = 1) | not elementary |
+| `P-3.2.2-117` | 9 | timeout | integral (n = 1) | elementary |
+| `P-3.2.2-128` | 9 | timeout | integral (n = 1) | elementary |
+| `P-3.2.2-129` | 9 | timeout | integral (n = 1) | elementary |
+| `P-3.2.2-163` | 9 | timeout | integral (n = 1) | elementary |
+| `P-3.2.2-39` | 9 | timeout | integral (n = 1) | elementary |
+| `P-3.2.2-51` | 9 | timeout | integral (n = 1) | elementary |
+| `P-3.2.2-52` | 9 | timeout | integral (n = 1) | elementary |
+
+Per number of parameters (replaces the table above for the current record):
+
+| parameters | entries | `integral` | `notElementary` | timeout | answers agreeing with Rubi's kind |
+|---|---|---|---|---|---|
+| 1 | 56 | 25 | 31 | 0 | 56 of 56 |
+| 2 | 19 | 7 | 12 | 0 | 19 of 19 |
+| 3 | 47 | 12 | 35 | 0 | 47 of 47 |
+| 4 | 40 | 2 | 37 | 1 | 39 of 39 |
+| 5 | 14 | 1 | 13 | 0 | 14 of 14 |
+| 6 | 9 | 3 | 6 | 0 | 9 of 9 |
+| 7 | 9 | 3 | 6 | 0 | 9 of 9 |
+| 8 | 141 | 60 | 81 | 0 | 141 of 141 |
+| 9 | 149 | 63 | 72 | 14 | 135 of 135 |
+
+Records: `corpus/param_ff_results.json`, `corpus/PARAM_FF_RESULTS.md`. The `QT k` record
+(`corpus/param_results.json`) was not re-run.
+
 ## Appendix A: the Lean draft v2 (`~/scratch/adr47/Draft.lean`, verbatim)
 
 ```lean
