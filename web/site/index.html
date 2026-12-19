@@ -36,9 +36,10 @@ the formal guarantees are described in the <a href="https://github.com/CertiRisc
   <button type="button" data-ex="x/sqrt(x^4 + 10*x^2 - 96*x - 71)">x/√(x⁴ + 10x² − 96x − 71)</button>:
   the square root of a quartic usually gives an elliptic integral, with no elementary antiderivative, yet this one
   has one, a single logarithm. Deciding it means deciding whether a point on an elliptic curve has finite order.
-  Change one constant,
-  <button type="button" data-ex="(x + 1)/sqrt(x^4 + 10*x^2 - 96*x - 71)">(x + 1)/√(x⁴ + 10x² − 96x − 71)</button>,
-  and the tool proves there is none.</p>
+  Add a term of the first kind,
+  <button type="button" data-ex="(x + 1)/sqrt(x^4 + 10*x^2 - 96*x - 71)">(x + 1)/√(x⁴ + 10x² − 96x − 71)</button>:
+  the extra 1/√(x⁴ + 10x² − 96x − 71) is an elliptic integral of the first kind, which nothing elementary can
+  cancel, and the tool proves the sum is not elementary.</p>
 </section>
 
 <footer>

@@ -43,8 +43,9 @@ tutorial (`web/parity/`). A run in the browser stops after 60 seconds.
 
 Try **Chebyshev's integral** there, ∫ x/√(x⁴ + 10x² − 96x − 71) dx. The square root of a quartic usually gives an
 elliptic integral with no elementary antiderivative; this one has one, a single logarithm, and deciding that means
-deciding whether a point on an elliptic curve has finite order. Change one constant, (x + 1)/√(x⁴ + 10x² − 96x − 71),
-and the tool proves there is no elementary antiderivative.
+deciding whether a point on an elliptic curve has finite order. Add a term of the first kind,
+(x + 1)/√(x⁴ + 10x² − 96x − 71): the extra 1/√(…) is an elliptic integral of the first kind, which nothing elementary
+can cancel, and the tool proves the sum is not elementary.
 
 Roots: `sqrt(u)` and `u^(1/3)` (printed √u, ∛u) mean the principal root, real only where u > 0; for negative u they
 are undefined here, not the real cube root.

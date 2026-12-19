@@ -3537,9 +3537,11 @@ files the tests run, to the rule's path list in `scripts/ci_local.sh`.
 - **Share links.** Both pages write `?q=` with `encodeURIComponent` (`%20`), not `URLSearchParams`' form encoding
   (`+`). Reading uses `URLSearchParams`, which takes both. The reported misreading of `+` links did not reproduce on
   the live site in headless Chrome (both encodings of Chebyshev's link read exactly and answer).
-- **Chebyshev's integral** and the variant `(x + 1)/√(x⁴ + 10x² − 96x − 71)` (proved not elementary, 205 ms native;
-  the one-constant changes to the radicand, −70, −72, −73, 9x², 11x², −95x, −97x, ±71 and −10x², all reached 120–240 s
-  limits) are named on the page, in the tutorial (non-tour examples, so parity covers them) and in the README.
+- **Chebyshev's integral** and the variant `(x + 1)/√(x⁴ + 10x² − 96x − 71)` (proved not elementary, 205 ms native)
+  are named on the page, in the tutorial (non-tour examples, so parity covers them) and in the README. The variant is
+  described as what it is (the lead, 2026-12-19): Chebyshev's integrand plus `1/√(…)`, a first-kind term, which is
+  why it is not elementary (the residue-free part), not a torsion failure. The one-constant changes to the radicand
+  (−70, −72, −73, 9x², 11x², −95x, −97x, +71, −10x²) all reach the 120–240 s limits: known debt 56.
 - **Parity** adds: every input laid out at width 40 through the worker against `certirisch --width 40`; the page at
   1280×800 and 360×740 opened by Chebyshev's link in both encodings (input read exactly, every line within the measured
   width, no overflow, a `%20` share link), with three controls (a line wider than the width, a `+` share link, a

@@ -7,8 +7,8 @@ version (`certirisch --version`, the REPL banner, `--json`'s `tool` field and th
 ## Unreleased
 
 - **Chebyshev's integral** as a named example on the web page, in the tutorial and in the README:
-  ∫ x/√(x⁴ + 10x² − 96x − 71) dx is elementary (a single logarithm), and (x + 1)/√(…), one constant changed, is
-  proved not elementary.
+  ∫ x/√(x⁴ + 10x² − 96x − 71) dx is elementary (a single logarithm), and (x + 1)/√(…), which adds an elliptic
+  integral of the first kind, is proved not elementary.
 - **Web page layout:** the answer is laid out once, by the tool, at the width of the output box (re-measured on
   resize or rotation), so the browser no longer wraps it a second time; any longer line scrolls.
 - **Share links** are written with `%20` for spaces; links with `+` still open correctly.

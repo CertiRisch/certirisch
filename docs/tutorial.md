@@ -172,7 +172,8 @@ Read as:  x/√(x⁴ + 10x² − 96x − 71)
 <!-- /example -->
 
 <!-- example -->
-Change one constant, the numerator x to x + 1, and there is no elementary antiderivative any more. The tool proves it.
+Add a term of the first kind: (x + 1)/√(…) is Chebyshev's integrand plus 1/√(x⁴ + 10x² − 96x − 71), an elliptic
+integral of the first kind, which nothing elementary can cancel. The tool proves the sum is not elementary.
 
 ```input
 (x + 1)/sqrt(x^4 + 10*x^2 - 96*x - 71)
