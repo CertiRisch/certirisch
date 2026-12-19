@@ -1,0 +1,182 @@
+[
+ {
+  "id": "T-q01",
+  "kind": [
+   "g0"
+  ],
+  "offers": [
+   "g0"
+  ],
+  "routed": "base g0 integral",
+  "secs": 2.7,
+  "why": [],
+  "err": null
+ },
+ {
+  "id": "T-q02",
+  "kind": [
+   "g0"
+  ],
+  "offers": [
+   "g0"
+  ],
+  "routed": "base g0 integral",
+  "secs": 2.7,
+  "why": [],
+  "err": null
+ },
+ {
+  "id": "T-q03",
+  "kind": [
+   "g0"
+  ],
+  "offers": [
+   "g0"
+  ],
+  "routed": "base g0 integral",
+  "secs": 2.7,
+  "why": [],
+  "err": null
+ },
+ {
+  "id": "T-q04",
+  "kind": [
+   "g0"
+  ],
+  "offers": [
+   "g0"
+  ],
+  "routed": "base g0 integral",
+  "secs": 2.7,
+  "why": [],
+  "err": null
+ },
+ {
+  "id": "T-q05",
+  "kind": [
+   "g0"
+  ],
+  "offers": [
+   "g0"
+  ],
+  "routed": "base g0 integral",
+  "secs": 2.7,
+  "why": [],
+  "err": null
+ },
+ {
+  "id": "T-q06",
+  "kind": "xyk",
+  "offers": [
+   "sq"
+  ],
+  "routed": "sq integral",
+  "secs": 2.8,
+  "why": [],
+  "err": null
+ },
+ {
+  "id": "T-q07",
+  "kind": [
+   "g0"
+  ],
+  "offers": [
+   "g0"
+  ],
+  "routed": "base g0 integral",
+  "secs": 2.6,
+  "why": [],
+  "err": null
+ },
+ {
+  "id": "T-q08",
+  "kind": [
+   "g0"
+  ],
+  "offers": [
+   "g0"
+  ],
+  "routed": "base g0 integral",
+  "secs": 2.7,
+  "why": [],
+  "err": null
+ },
+ {
+  "id": "T-q09",
+  "kind": [
+   "g0"
+  ],
+  "offers": [
+   "g0"
+  ],
+  "routed": "base g0 integral",
+  "secs": 2.7,
+  "why": [],
+  "err": null
+ },
+ {
+  "id": "T-q10",
+  "kind": [
+   "g0"
+  ],
+  "offers": [
+   "g0"
+  ],
+  "routed": "base g0 integral",
+  "secs": 2.7,
+  "why": [],
+  "err": null
+ },
+ {
+  "id": "T-q11",
+  "kind": [
+   "g0"
+  ],
+  "offers": [
+   "g0"
+  ],
+  "routed": "base g0 integral",
+  "secs": 2.7,
+  "why": [],
+  "err": null
+ },
+ {
+  "id": "T-q12",
+  "kind": [
+   "g0"
+  ],
+  "offers": [
+   "g0"
+  ],
+  "routed": "base g0 integral",
+  "secs": 2.6,
+  "why": [],
+  "err": null
+ },
+ {
+  "id": "T-q13",
+  "kind": [
+   "g0"
+  ],
+  "offers": [
+   "g0"
+  ],
+  "routed": "base g0 integral",
+  "secs": 2.7,
+  "why": [],
+  "err": null
+ },
+ {
+  "id": "T-q14",
+  "kind": [
+   "g0"
+  ],
+  "offers": [
+   "g0"
+  ],
+  "routed": "base g0 integral",
+  "secs": 2.6,
+  "why": [],
+  "err": null
+ }
+]

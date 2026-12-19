@@ -155,6 +155,7 @@ case "${FULLSUITE_STEPS:-real}" in
     step "adr69b statements negative control" 1 python3 scripts/test_adr69b_statements.py
     step "adr69c statements negative control" 1 python3 scripts/test_adr69c_statements.py
     step "adr71 statements negative control" 1 python3 scripts/test_adr71_statements.py
+    step "adr72 statements negative control" 1 python3 scripts/test_adr72_statements.py
     step "schanuel statement negative control" 1 python3 scripts/test_schanuel_statement.py
     step "release statements negative control" 1 python3 scripts/test_release_statements.py
     step "adr57 K0-3 scans negative controls" 1 python3 scripts/test_adr57k03_scans.py
@@ -165,6 +166,7 @@ case "${FULLSUITE_STEPS:-real}" in
     step "k0 G5 wrappers negative controls" 1 python3 scripts/test_k0g5_wrappers.py
     step "t1 watch list and headroom table selftest" 1 python3 scripts/test_t1_watch.py
     step "run_selftests per-script limits selftest" 1 python3 scripts/test_run_selftests.py
+    step "statement_perturb (T5: perturbed proofs replaced by sorry) selftest" 1 python3 scripts/test_statement_perturb.py
     step "kill-guard hook selftest" 1 python3 scripts/test_no_pattern_kill.py
     step "user-level hook install selftest" 1 python3 scripts/test_install_user_hook.py
     step "lemma map merge selftest" 1 ./scripts/test_lemma_map_merge.sh

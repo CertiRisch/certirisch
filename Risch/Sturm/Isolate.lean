@@ -138,11 +138,11 @@ theorem cntC_sqfr {p : QP} (hp : p ≠ 0) {l u : ℚ} (hlu : l < u) :
   rw [split, nroots]
   by_cases hu0 : (toR p).eval (u : ℝ) = 0
   · have hu1 := hu.2 hu0
-    rw [if_pos hu0, if_pos hu1, Finset.card_union_of_disjoint (Finset.disjoint_singleton_right.2 (by simp)),
+    rw [ite_eq_left hu0, ite_eq_left hu1, Finset.card_union_of_disjoint (Finset.disjoint_singleton_right.2 (by simp)),
       Finset.card_singleton]
     push_cast
     ring
-  · rw [if_neg hu0, if_neg (fun h => hu0 (hu.1 h)), Finset.union_empty]
+  · rw [ite_eq_right hu0, ite_eq_right (fun h => hu0 (hu.1 h)), Finset.union_empty]
     ring
 
 /-! ## Bisection -/
@@ -412,10 +412,10 @@ theorem isolateIcc_closedSpec {p : QP} (hp : p ≠ 0) (a b : ℚ) : ClosedSpec (
   set P := toR p
   unfold isolateIcc
   by_cases hba : b < a
-  · rw [dif_pos (Or.inr hba)]
+  · rw [dite_eq_left (Or.inr hba)]
     refine ⟨by simp, by simp, fun x hx => absurd (hx.1.trans hx.2) ?_, by simp, by simp⟩
     exact not_le.2 (by exact_mod_cast hba)
-  rw [dif_neg (not_or.2 ⟨hp, hba⟩)]
+  rw [dite_eq_right (not_or.2 ⟨hp, hba⟩)]
   have hab : a ≤ b := not_lt.1 hba
   -- the middle part
   set mid := if hab' : a = b then []
@@ -423,11 +423,11 @@ theorem isolateIcc_closedSpec {p : QP} (hp : p ≠ 0) (a b : ℚ) : ClosedSpec (
           (lt_of_le_of_ne (not_lt.1 (not_or.1 (not_or.2 ⟨hp, hba⟩)).2) hab'))) a b).getD []) with hmid
   have hmidS : a = b ∧ mid = [] ∨ a < b ∧ OpenSpec P a b mid := by
     by_cases hab' : a = b
-    · exact Or.inl ⟨hab', by rw [hmid, dif_pos hab']⟩
+    · exact Or.inl ⟨hab', by rw [hmid, dite_eq_left hab']⟩
     · have hlt : a < b := lt_of_le_of_ne hab hab'
       right
       refine ⟨hlt, ?_⟩
-      rw [hmid, dif_neg hab']
+      rw [hmid, dite_eq_right hab']
       have hs := Nat.find_spec (exists_fuel hp hlt)
       obtain ⟨cs, hcs⟩ := Option.isSome_iff_exists.1 hs
       rw [hcs, Option.getD_some]

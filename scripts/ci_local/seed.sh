@@ -8,8 +8,11 @@
 #
 #   seed_inputs CLONE           the SHA-256 of lean-toolchain, lakefile.toml, lakefile.lean and
 #                               lake-manifest.json ("-" for a missing one), one line
-#   seed_stash CLONE PENDING    move CLONE/.lake/build to PENDING (ci_local.sh, after a passed run
-#                               under CI_LOCAL_SEED_OUT); 0 when moved
+#   seed_stash CLONE PENDING MANIFEST
+#                               move CLONE/.lake/build to PENDING (ci_local.sh, after a passed run under
+#                               CI_LOCAL_SEED_OUT), first deleting every file MANIFEST (the build
+#                               stage's output, run_steps.py's build_manifest.txt) does not list, and
+#                               keep MANIFEST with it; 0 when moved; 1 without a manifest (no seed)
 #   seed_promote PENDING SHA TREE IMAGE INPUTS RECORD
 #                               PENDING -> $SEED_DIR/SHA: files.sha256 (every file's SHA-256, sorted
 #                               by path), MANIFEST, read-only; `current` repointed (atomic rename);
@@ -44,10 +47,22 @@ seed_files() {  # DIR: "sha256  ./path" lines for every file under DIR/build, so
   (cd "$1/build" && find . -type f -print0 | sort -z | xargs -0 -r -n 200 -P 8 sha256sum | sort -k2)
 }
 
-seed_stash() {
-  [ -d "$1/.lake/build" ] || return 1
+seed_stash() {  # CLONE PENDING MANIFEST
+  # Only the build step's output becomes a seed (2026-12-18): MANIFEST (run_steps.py's build_manifest.txt,
+  # written after the build stage) lists it; every other file under .lake/build (built by a later step:
+  # routecheck, m3timeguard) is deleted first. Without a manifest, no seed.
+  [ -d "$1/.lake/build" ] && [ -s "${3:-}" ] || return 1
+  local extra
+  extra=$(mktemp "${TMPDIR:-$HOME/scratch}/seed_extra.XXXXXX") || return 1
+  ( cd "$1/.lake/build" && find . -type f | sed 's#^\./##' | LC_ALL=C sort ) | LC_ALL=C comm -23 - <(LC_ALL=C sort "$3") >"$extra"
+  if [ -s "$extra" ]; then
+    ( cd "$1/.lake/build" && xargs -r -d '\n' -a "$extra" rm -f -- 2>/dev/null \
+      || podman unshare xargs -r -d '\n' -a "$extra" rm -f -- )
+  fi
+  rm -f "$extra"
   mkdir -p "$(dirname "$2")" && rm -rf "$2" && mkdir -p "$2" || return 1
   podman unshare mv "$1/.lake/build" "$2/build" 2>/dev/null || mv "$1/.lake/build" "$2/build"
+  cp "$3" "$2/build_manifest.txt"
 }
 
 seed_promote() {  # PENDING SHA TREE IMAGE INPUTS RECORD
@@ -97,7 +112,8 @@ seed_use() {  # CLONE IMAGE_ID
   if [ "${CI_LOCAL_COLD:-0}" = 1 ]; then SEED_LINE="cold (CI_LOCAL_COLD=1)"; return 0; fi
   if [ ! -L "$SEED_DIR/current" ] || [ ! -d "$SEED_DIR/current/" ]; then SEED_LINE="cold (no seed)"; return 0; fi
   sha=$(readlink "$SEED_DIR/current"); d="$SEED_DIR/$sha"
-  if [ "$(sed -n 's/^image //p' "$d/MANIFEST")" != "$img" ]; then why="the image differs from the seed's"
+  if [ ! -s "$d/build_manifest.txt" ]; then why="the seed has no build manifest (made before 2026-12-18's fix: it may hold later steps' files)"
+  elif [ "$(sed -n 's/^image //p' "$d/MANIFEST")" != "$img" ]; then why="the image differs from the seed's"
   elif [ "$(sed -n 's/^inputs //p' "$d/MANIFEST")" != "$(seed_inputs "$clone")" ]; then
     why="lean-toolchain, a lakefile or lake-manifest.json differs from the seed's commit"
   elif ! seed_verify "$d"; then why="the seed failed its check (a file differs from files.sha256)"

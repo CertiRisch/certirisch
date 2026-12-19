@@ -26,6 +26,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import proclimit  # noqa: E402  (Lean's memory cap, CLAUDE.md rule 18)
+from statement_perturb import perturb, sorry_for  # noqa: E402  (T5: only the pins judge a perturbed statement)
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "Test" / "Adr52Statements.lean"
@@ -102,8 +103,8 @@ PERTURB = [
      "  ((Risch.Poly.yun g).mapIdx fun i a => (a, i)).flatMap fun ae =>",
      "a changed body"),
     ("F-D8 irrCertSystemQ: another producer (P13)",
-     "  produce := zcertOf\n",
-     "  produce := fun _ => default\n",
+     "  produce := zcertOf\n  sound := irreducible_of_checkIrrZ\n  complete := zcertOf_complete\n",
+     "  produce := fun g => zcertOf (g * g)\n  sound := irreducible_of_checkIrrZ\n  complete := sorry\n",
      "a changed body"),
     ("F-D4 findNat: no step",
      "    findNat P (fuel + 1) n = if P n then some n else findNat P fuel (n + 1) := rfl",
@@ -167,7 +168,7 @@ def main():
         if src.count(old) != 1:
             fails.append((len(todo), f"{name}: pattern occurs {src.count(old)} times (the file changed?)"))
             continue
-        todo.append(("perturb", name, src.replace(old, new), why))
+        todo.append(("perturb", name, perturb(src, old, new), why))
     with ThreadPoolExecutor(max_workers=jobs) as ex:
         results = list(ex.map(lambda c: compile_copy(work, c[1], c[2]), todo))
     for i, ((kind, name, _, why), (rc, out)) in enumerate(zip(todo, results)):

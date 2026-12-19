@@ -117,6 +117,13 @@ Branch `ci-local`, 2026-11-06/07. `.github/workflows/ci.yml` is unchanged.
      SHA-256 of `lean-toolchain`/lakefiles/`lake-manifest.json`, the record; `files.sha256`: every
      file's SHA-256), repoints `seed/current` and deletes the previous seed. A failed or unpushed
      gate leaves no seed (`scripts/ci_local/seed.sh`);
+   - **a seed holds only the build stage's output** (2026-12-18, after record ba8e164a): `run_steps.py`
+     writes `build_manifest.txt` (every file under `.lake/build`) right after the build stage, and the
+     stash deletes every other file first: routecheck's `Scripts/RouteCheck/Chunk*` and m3timeguard's
+     targets, built later in the run. Before the fix a seed kept them; in a later warm gate that changed
+     `Risch.lean` they were stale, routecheck rebuilt them in place during S2, and the build-directory check
+     failed the run. A seed without a manifest (made before the fix) is not used: cold, and the record says
+     why;
    - with `CI_LOCAL_SEED=use` (the default since 2026-12-18, signed off after the measurement: the
      build step on a typical merge ~1,460 s -> ~150 s; a full gate 2,812 s -> 1,438 s, every step's
      result identical; `off` builds cold),

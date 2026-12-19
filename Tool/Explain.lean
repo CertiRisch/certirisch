@@ -126,6 +126,11 @@ def paramUndefined (n q : String) : String := s!"At {n} = {q} the integrand is u
 def roundTripFailed : String :=
   "The simplified display failed the tool's internal print check, so the exact form is shown."
 
+/-- U6 (§14.5, item 5): a routed `integral` answer's status line. -/
+def routedChecked : String :=
+  "An antiderivative is proved in Lean to exist near each point where the integrand is defined (--details for the " ++
+  "theorem); this formula is checked numerically."
+
 /-- A parametric answer this version cannot print yet (D4 root sums and the rarer shapes). -/
 def paramNotPrinted : String :=
   "This integral has an elementary antiderivative for these constants treated as symbols (proved in Lean), but this " ++
@@ -212,6 +217,32 @@ def radical (part : Option String) : String :=
       "expressions are not answered by this version yet."
   | none => "The integrand has a square root or a fractional power. Integrals with those are not answered by " ++
       "this version yet."
+/-- **ADR 0070 §13.1 (U6): a radical integral the library decides (milestone 3)** that typed input does not reach yet
+(the lead's text, 2026-12-15, with the root, the radicand, the curve and its kind filled in from the scope check). -/
+def milestone3 (rootName radicandKind curveKind curve : String) : String :=
+  s!"Not available from typed input yet. This integral involves the {rootName} of {radicandKind}, which leads " ++
+  s!"to {curveKind} ({curve}), where integrals usually aren't elementary. CertiRisch's library decides such " ++
+  "integrals (milestone 3), but the tool can't reach that part from a typed formula until the planned front " ++
+  "end (C7) is built."
+
+/-- **U6 (§14.12): a routed answer the tool cannot print.** The route proved an elementary antiderivative, but no
+printed formula passed the numerical check and the round trip. -/
+def routedNotShown : String :=
+  "This integral has an elementary antiderivative (proved in Lean), but this version cannot print it yet."
+
+/-- **U6 (§14.12):** the same, when the integrand has no real value at any of the sample points (for example the
+square root of an expression that is negative everywhere): there is no real formula to print. -/
+def routedNotReal : String :=
+  "This integral has an elementary antiderivative (proved in Lean), but the integrand takes no real value at the " ++
+  "points tried (for example, the square root of an expression that is negative everywhere), so there is no real " ++
+  "formula to print."
+
+/-- **ADR 0070 §14.5 item 8 (U6): the routes whose producers this version lacks** (G0-F, GC/GI5b). The design's
+draft said "needs"; "would go on to" is what the trigger shows (§14.12): those routes might still refuse it. -/
+def absentRoute : String :=
+  "This integral would go on to a part of CertiRisch's library (the routes for general algebraic curves) that " ++
+  "this version of the tool doesn't run yet; it is not a statement about the integral."
+
 def expRelation (part : Option String) : String :=
   match part with
   | some p => s!"{p} is a fractional power of an exponential. This version cannot handle it yet."
