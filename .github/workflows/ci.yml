@@ -141,6 +141,9 @@ jobs:
         # amended); signed off by the lead, 2026-12-17 (ADR 0071 §12, §13.1).
         # ADR 0072's test_adr72_statements.py (Test/Adr72Statements.lean: F1, one real semantics for printed formulas;
         # D-F1-* pinned, four statements in forall-form); provisional (ADR 0072 §7), the lead, 2026-12-18.
+        # ADR 0073's test_adr73_statements.py (Test/Adr73Statements.lean: the localization route, layers E, L, C, T, R;
+        # definitions pinned by their equations, 19 statements in forall-form; path check on Test/LocReal.lean); frozen
+        # draft, for the lead's sign-off (ADR 0073).
         # test_schanuel_statement.py (Test/SchanuelStatement.lean: SchanuelConj's body pinned, OpenAI's statement
         # restated verbatim as equivalent, sanity tests); signed off by the lead, 2026-12-13.
         # Debt 21 S5-S8's test_k0g5_wrappers.py (Test/K0WrapperDeps.lean's G5 scope, G1-G4, on a copy narrowed
@@ -221,6 +224,7 @@ jobs:
             scripts/test_adr69c_statements.py \
             scripts/test_adr71_statements.py \
             scripts/test_adr72_statements.py \
+            scripts/test_adr73_statements.py \
             scripts/test_schanuel_statement.py \
             scripts/test_release_statements.py \
             scripts/test_k0_compat.py scripts/test_k0_iface.py scripts/test_k0_wrappers.py scripts/test_k0g5_wrappers.py \
