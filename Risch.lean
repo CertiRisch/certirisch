@@ -2259,6 +2259,10 @@ import Risch.Roots.FQ.Lift
 import Risch.Roots.FQ.OfMQ
 import Risch.Roots.FQ.Complete
 import Risch.Transcendence.Schanuel
+import Risch.Loc.Eval
+import Risch.Loc.Spec
+import Risch.Loc.Excl
+import Risch.Loc.Real
 
 /-!
 # Risch: a verified integration procedure
