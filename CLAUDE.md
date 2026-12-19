@@ -249,6 +249,11 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       Why: gate `a7f011e9` (adr69-f3) failed at the lemma-map step on a row
       that `--text-only` accepted (2026-12-17; lead). The wrapper stops code moves only if every session that
       merges code uses it.
+    - **Gates and the daily run have no network** (lead, 2026-12-19): `gate_merge.sh` and
+      `daily_full.sh` run `ci_local.sh` with `CI_LOCAL_NETWORK=none` (the Lake packages come from the
+      local mirror, the toolchain and Mathlib cache from the kept caches), so a step that fetches fails
+      visibly. A gate whose merge changes `lake-manifest.json` runs with the network, and its record
+      says why; release-tag runs (`CI_LOCAL_FRESH_DOWNLOADS=1`) keep the network.
     - Documentation-only changes need no record and do not use the
       wrapper:
       `scripts/ci_local/docs_only.sh origin/main HEAD` must print

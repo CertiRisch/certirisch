@@ -95,9 +95,11 @@ cd "$WT" || die "cannot enter $WT"
 log "full run: $CI $OLD (every scope always)"
 # CI_LOCAL_COLD=1 (T1, lead 2026-12-17): the daily run always builds from scratch, never from a seed,
 # so a warm-build problem shows up here (the lead's safeguard: a daily failure where warm gates passed
-# is reported, and warm builds stop until it is understood)
+# is reported, and warm builds stop until it is understood). No network in the container (the lead,
+# 2026-12-19; a CI_LOCAL_NETWORK set by the caller is used as given)
 env CI_LOCAL_RECORD_DIR="$WT/notes/ci-runs" CI_LOCAL_ROUTECHECK=always CI_LOCAL_MUTATE_SELFTEST=always \
-  CI_LOCAL_LEAN=always CI_LOCAL_STATEMENTS=always CI_LOCAL_COLD=1 "$CI" "$OLD" 9>&-
+  CI_LOCAL_LEAN=always CI_LOCAL_STATEMENTS=always CI_LOCAL_COLD=1 CI_LOCAL_NETWORK="${CI_LOCAL_NETWORK:-none}" \
+  "$CI" "$OLD" 9>&-
 grc=$?
 REC="notes/ci-runs/$OLD.md"
 [ -s "$REC" ] || fail "the run (exit $grc) wrote no record $REC; nothing pushed"

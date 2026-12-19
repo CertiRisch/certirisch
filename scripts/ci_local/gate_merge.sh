@@ -146,8 +146,19 @@ PENDING="$SEED_DIR/pending-$GATED"
 # the lock first, then the clean-up with fd 9 closed: podman can leave a detached process (its pause
 # process; the self-test's shim does the same), which must not inherit the lock (test_gate_merge case 10)
 trap 'flock -u 9 2>/dev/null; exec 9>&-; podman unshare rm -rf "$PENDING" 2>/dev/null; rm -rf "$PENDING" 2>/dev/null' EXIT
+# no network in the container (the lead, 2026-12-19): the mirror and the kept caches provide everything,
+# so a step that fetches fails visibly. Exceptions, with the network and the reason on the record: a
+# merge that changes lake-manifest.json (a new Mathlib's cache is not in the kept caches) and
+# CI_LOCAL_FRESH_DOWNLOADS=1. A CI_LOCAL_NETWORK set by the caller is used as given.
+if [ -n "${CI_LOCAL_NETWORK+set}" ]; then GATE_NET=(CI_LOCAL_NETWORK="$CI_LOCAL_NETWORK")
+elif [ "${CI_LOCAL_FRESH_DOWNLOADS:-0}" = 1 ]; then
+  GATE_NET=(CI_LOCAL_NETWORK=default CI_LOCAL_NETWORK_REASON="CI_LOCAL_FRESH_DOWNLOADS=1 needs it")
+elif ! git diff --quiet "$GATED^1" "$GATED" -- lake-manifest.json; then
+  GATE_NET=(CI_LOCAL_NETWORK=default CI_LOCAL_NETWORK_REASON="lake-manifest.json changed: a new Mathlib cache may be needed")
+else GATE_NET=(CI_LOCAL_NETWORK=none); fi
+log "gate network: ${GATE_NET[*]}"
 log "gate: scripts/ci_local.sh $GATED"
-run env CI_LOCAL_RECORD_DIR="$WT/notes/ci-runs" CI_LOCAL_SEED_OUT="$PENDING" scripts/ci_local.sh "$GATED"
+run env "${GATE_NET[@]}" CI_LOCAL_RECORD_DIR="$WT/notes/ci-runs" CI_LOCAL_SEED_OUT="$PENDING" scripts/ci_local.sh "$GATED"
 grc=$?
 REC="notes/ci-runs/$GATED.md"
 mkdir -p "$BASE/records" && cp "$REC" "$BASE/records/" 2>/dev/null

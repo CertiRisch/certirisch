@@ -32,6 +32,8 @@
 #   8 (positive) main does not move: the merge and its record reach origin in one push (origin's
 #     reflog gains exactly one entry); the record commit adds only the record; T1: the merge's own
 #     container build (a stub artifact) becomes the current seed, no pending seed left;
+#   8b (positive) the gate runs without network (log and record say CI_LOCAL_NETWORK=none); 8c a merge
+#     that changes lake-manifest.json runs with the network, its record giving the reason (lead, 2026-12-19);
 #   9 (positive) ci_local.sh under RISCH_GATE_LOCK_HELD does not wait for a held lock, while a
 #     plain ci_local.sh still waits for it;
 #   10 (close-on-exec) a long-lived process started by the gate (a podman shim leaves a detached
@@ -178,6 +180,26 @@ elif [ "$(readlink "$CI_LOCAL_DIR/seed/current")" != "$(git -C "$ORIGIN" rev-par
 elif ls -d "$CI_LOCAL_DIR"/seed/pending-* >/dev/null 2>&1; then bad "$CASE: T1: a pending seed was left behind"
 else ok; fi
 lock_free || bad "$CASE: lock still held"
+
+# --- 8b, 8c (the lead, 2026-12-19): gates run without network; a merge that changes lake-manifest.json
+# gets the network and the reason on its record (8c: the same bytes plus a blank line, so the mirror and
+# the revisions are unchanged)
+rec_net() { git -C "$ORIGIN" show "$(origin_main):notes/ci-runs/$(git -C "$ORIGIN" rev-parse "$(origin_main)^").md" | grep -m1 '^- Container:'; }
+CASE=net-none; reset_main; branch b8b 'true'
+gm b8b; rc=$?
+if [ "$rc" -ne 0 ]; then bad "$CASE: exit $rc ($T/$CASE.out)"
+elif ! out_has "gate network: CI_LOCAL_NETWORK=none"; then bad "$CASE: the log does not say CI_LOCAL_NETWORK=none"
+elif ! rec_net | grep -q '; no network (CI_LOCAL_NETWORK=none); '; then bad "$CASE: record: $(rec_net)"
+else ok; fi
+CASE=net-manifest; reset_main
+branch b8c 'true' "lake-manifest.json=$(git show "$MAIN:lake-manifest.json")
+"
+gm b8c; rc=$?
+if [ "$rc" -ne 0 ]; then bad "$CASE: exit $rc ($T/$CASE.out)"
+elif ! rec_net | grep -q "; podman's default network (lake-manifest.json changed: a new Mathlib cache may be needed); "; then
+  bad "$CASE: record: $(rec_net)"
+else ok; fi
+reset_main
 
 # --- 1 (negative): a second run waits; fetches only after the first finished
 CASE=waits; reset_main; branch b1a 'sleep 8'; branch b1b 'true'
