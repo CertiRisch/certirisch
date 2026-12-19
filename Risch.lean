@@ -2263,6 +2263,7 @@ import Risch.Loc.Eval
 import Risch.Loc.Spec
 import Risch.Loc.Excl
 import Risch.Loc.Real
+import Risch.Loc.Print
 
 /-!
 # Risch: a verified integration procedure
