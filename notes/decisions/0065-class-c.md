@@ -9782,6 +9782,23 @@ only `propext, Classical.choice, Quot.sound`, except S11 (through S10).
    `goodInfAt_cofinite`, `goodInf_eq`. The 30 declarations of `Draft.lean` are exactly these. Unchanged: C4,
    `checkAccept`, `goodRedCK`, `prinOfC`, `precNC`, `redDivK`, `redSuppC`, C6c-3 S1–S3, S8, S9, `RelMap0`.
 
+**Signed off (the lead, 2026-12-19):**
+
+> Signed off: the two-pair amendment with the full scope in §28.27 (f4ed377c, ec53704f): the C6c-3/C6c-4 definitions
+> (redAll, ordTestC, redGateC, ordC, primeTestAt, primeTestC), C6c-3 S4–S7, C6c-4 S1, the C6c-4b draft texts and S5–S7
+> with hBs, the C6c-3b drafts S10/S11/S11c, the new goodInfCK/goodInfAt_cofinite/goodInf_eq, and hBs_of_run added to
+> the library. Amend the library and pins under a rule-14 record, keep the three regression cases with the one-pair
+> control as permanent tests, and gate it.
+> Also add a known-debt entry for M12 (ordTestC's prinOfC basis argument: not shown equivalent, unreachable by current
+> tests; caught only by the body pin), to revisit if a faster distinguishing input turns up.
+
+**Plan.** Branch `adr65-2pair` (from main 6d311e7b): the C6c-3/C6c-4 texts on main, `hBs_of_run`, their pins and
+perturbations, the permanent regression tests with the one-pair control (the old `redGateC` text kept in the test
+file), gated. Then `adr65-c6c4b` merges it and takes C6c-4b's amended texts (`GateAt`, L4-1, L4-3,
+`goodInfAt_cofinite`, `goodInf_eq`, S5–S7, D6), pinned in C6c-4b's package. The C6c-3b drafts S10/S11/S11c are the
+texts in `d2p/frozen-v1/Draft.lean`. Known debt `2026-12-19-ordtestc-prinofc-basis` (M12), commit 5e79445c on
+`adr65-2pair`.
+
 #### 28.27 note: the gate of C6c-3 + C6c-4 (2026-12-19)
 
 Gate 717b43d7 (warm, `Busy: yes`) FAILED at one step: `Test/Adr70Tty.lean`, "72 columns: the image shrinks to 8 rows".
