@@ -573,3 +573,144 @@ def m5Row (inp : AlgInput) (k : ℕ) : Option (List ℕ × List ℕ × List Bool
   some ([1, 23, 15, 24, 12], (2, 24), [true, true, false])
 
 end C6c4bProbes
+
+/-! ## L1-18 without `include hR in` is false (lead, 2026-12-19; ADR 0065 §28.25)
+
+The signed text of `checkPlaceK_red` mentions neither `σ` nor `hR`, so without `include hR in` Lean elaborates it over
+every `DegOnePrime` (realized or not). The amended library theorem takes `hR`; this permanent test proves the
+unamended statement's negation, at the fake prime `R0 = ⟨3, fun _ => true, fun _ => 0⟩`, `μk = πj = X`, at a
+concrete checked place (`y = 0`, the place over `x = 0`, checked by `decide +kernel`). -/
+
+namespace C6c4bCex
+open CompPoly Risch Risch.GC Risch.AlgC Risch.GC.C6c.Gate Risch.GC.C6c.Ord
+open Risch.GC.K (DegOnePrime PlaceWK checkPlaceK)
+
+local notation "tp" => CPolynomial.toPoly
+abbrev W := Risch.K0.G5C.WQ
+
+/-- The curve `y = 0` (`n = 1`), its basis `1`, and the place over `x = 0` (`x = t`, `ys = [0, 0]`). -/
+def C1 : Curve := ⟨1, [0]⟩
+def B1 : OrderBasis := ⟨[[1]], [1]⟩
+def w1 : PlaceWK ℚ W where
+  πIrr := Risch.GC.K.irrQZ.produce CPolynomial.X
+  μ := CPolynomial.X
+  μIrr := Risch.GC.K.irrQZ.produce CPolynomial.X
+  α := 0
+  e := 1
+  c := 1
+  cinv := 1
+  ys := [0, 0]
+  M := 2
+  z0 := 0
+  dinv := 1
+  unif := [CPolynomial.X]
+  resgen := [0]
+
+theorem w1_checked : checkPlaceK Risch.GC.K.irrQZ C1 B1 CPolynomial.X w1 = true := by
+  decide +kernel
+
+
+/-- A ring-map-free "prime": `p = 3`, everything integral, every residue `0` (realized by no `σ`). -/
+def R0 : DegOnePrime ℚ := ⟨3, fun _ => true, fun _ => 0⟩
+instance : Fact (Nat.Prime R0.p) := ⟨Nat.prime_three⟩
+
+theorem mapM_R0 (l : List ℚ) : l.mapM (Risch.GC.C6.redRatK R0) = some (l.map fun _ => 0) := by
+  induction l with
+  | nil => rfl
+  | cons x l ih =>
+    rw [List.mapM_cons, ih]
+    simp [Risch.GC.C6.redRatK, R0]
+    rfl
+
+theorem redPK_R0 (a : Poly ℚ) : (Risch.GC.C6.redPK R0 a).isSome := by
+  simp only [Risch.GC.C6.redPK, mapM_R0, Option.bind_eq_bind, Option.bind_some, Option.pure_def]
+  rfl
+
+theorem redP0_R0 (a : Poly ℚ) : redP0 R0 a = 0 := by
+  simp only [redP0, Risch.GC.C6.redPK, mapM_R0, Option.bind_eq_bind, Option.bind_some, Option.pure_def,
+    Option.getD_some]
+  apply List.sum_eq_zero
+  intro x hx
+  obtain ⟨i, -, rfl⟩ := List.mem_map.1 hx
+  have h0 : ∀ (L : List ℕ) (i : ℕ), (L.map fun _ => (0 : ZMod R0.p)).getD i 0 = 0 := by
+    intro L i
+    rw [List.getD_eq_getElem?_getD, List.getElem?_map]
+    cases L[i]? <;> rfl
+  simp only [List.map_map]
+  rw [show ((List.range (a.natDegree + 1)).map ((fun _ => (0 : ZMod R0.p)) ∘ a.coeff)) =
+    (List.range (a.natDegree + 1)).map fun _ => (0 : ZMod R0.p) from rfl, h0]
+  simp
+
+theorem redLK_R0 (l : List (Poly ℚ)) : (Risch.GC.C6.redLK R0 l).isSome := by
+  induction l with
+  | nil => rfl
+  | cons x l ih =>
+    obtain ⟨a, ha⟩ := Option.isSome_iff_exists.1 (redPK_R0 x)
+    obtain ⟨b, hb⟩ := Option.isSome_iff_exists.1 ih
+    simp only [Risch.GC.C6.redLK] at hb ⊢
+    rw [List.mapM_cons, ha, hb]
+    rfl
+
+theorem redMK_R0 (m : List (List (Poly ℚ))) : (Risch.GC.C6.redMK R0 m).isSome := by
+  induction m with
+  | nil => rfl
+  | cons x m ih =>
+    obtain ⟨a, ha⟩ := Option.isSome_iff_exists.1 (redLK_R0 x)
+    obtain ⟨b, hb⟩ := Option.isSome_iff_exists.1 ih
+    simp only [Risch.GC.C6.redMK] at hb ⊢
+    rw [List.mapM_cons, ha, hb]
+    rfl
+
+theorem tpX_monic {F : Type} [Field F] [DecidableEq F] : (tp (CPolynomial.X : Poly F)).Monic := by
+  rw [CPolynomial.X_toPoly]; exact Polynomial.monic_X
+
+/-- `PlaceBez` holds at `R0` for any place with `μ` monic irreducible: `intP R0` is always true, and the
+inverse exists over `ℚ` (`exists_bez`). -/
+theorem bezR_R0 (μ : Poly ℚ) (hμ : Irreducible (tp μ)) (hm : (tp μ).Monic) (T : ℕ) (u : List (Poly ℚ)) :
+    BezR R0 μ T u := by
+  intro hT
+  obtain ⟨b, hb⟩ := exists_bez hμ hm ((Risch.GC.K.sord_spec μ T u).2 hT)
+  exact ⟨b, redPK_R0 b, hb⟩
+
+/-- **L1-18 as signed, without `include hR in`, is false.** Elaborated without `hR`, `checkPlaceK_red`'s
+statement quantifies over every `DegOnePrime` (not only realized ones); at `R0`, with `μk = πj = X`, at the
+checked place `w1`, every hypothesis holds but the reduced place has `c̄ = c̄inv = 0`, so `nred X (c̄·c̄inv) ≠ 1`. -/
+theorem checkPlaceK_red_unamended_false :
+    ¬ ∀ (R : DegOnePrime ℚ) [Fact R.p.Prime] (S : IrrCertSystem ℚ W) (C : Curve ℚ) (B : OrderBasis ℚ)
+      (π : Poly ℚ) (w : PlaceWK ℚ W), checkPlaceK S C B π w = true →
+      ∀ {C0 : Curve (ZMod R.p)} {B0 : OrderBasis (ZMod R.p)}, Risch.GC.C6.redCK R C = some C0 →
+      Risch.GC.C6.redBK R B = some B0 → intPlace R w = true →
+      ∀ (μk πj : Poly (ZMod R.p)), μk.leadingCoeff = 1 → Irreducible (tp μk) → tp μk ∣ tp (redP0 R w.μ) →
+      πj.leadingCoeff = 1 → Irreducible (tp πj) → nred μk (sevalQ μk 1 πj [redP0 R w.α]).head! = 0 →
+      PlaceBez R C B w → checkPlaceK (irrZp R.p) C0 B0 πj (redPlaceAt R w μk πj) = true := by
+  intro H
+  obtain ⟨C0, hC0⟩ : ∃ C0, Risch.GC.C6.redCK R0 C1 = some C0 := by
+    obtain ⟨l, hl⟩ := Option.isSome_iff_exists.1 (redLK_R0 C1.low)
+    exact ⟨⟨C1.n, l⟩, by simp [Risch.GC.C6.redCK, hl]⟩
+  obtain ⟨B0, hB0⟩ : ∃ B0, Risch.GC.C6.redBK R0 B1 = some B0 := by
+    obtain ⟨m, hm⟩ := Option.isSome_iff_exists.1 (redMK_R0 B1.num)
+    obtain ⟨l, hl⟩ := Option.isSome_iff_exists.1 (redLK_R0 B1.den)
+    exact ⟨⟨m, l⟩, by simp [Risch.GC.C6.redBK, hm, hl]⟩
+  have hX : Irreducible (tp (CPolynomial.X : Poly ℚ)) := by
+    rw [CPolynomial.X_toPoly]; exact Polynomial.irreducible_X
+  have hXk : Irreducible (tp (CPolynomial.X : Poly (ZMod R0.p))) := by
+    rw [CPolynomial.X_toPoly]; exact Polynomial.irreducible_X
+  have hlc : (CPolynomial.X : Poly (ZMod R0.p)).leadingCoeff = 1 := by
+    rw [CPolynomial.leadingCoeff_toPoly, CPolynomial.X_toPoly, Polynomial.leadingCoeff_X]
+  have hw : intPlace R0 w1 = true := by
+    simp only [intPlace, intP, List.all_eq_true]; exact fun a _ => redPK_R0 a
+  have hdvd : tp (CPolynomial.X : Poly (ZMod R0.p)) ∣ tp (redP0 R0 w1.μ) := by
+    rw [redP0_R0, CPolynomial.toPoly_zero]; exact dvd_zero _
+  have hroot : nred CPolynomial.X (sevalQ CPolynomial.X 1 CPolynomial.X [redP0 R0 w1.α]).head! = 0 := by
+    rw [sevalQ_one_head _ _ _ tpX_monic, redP0_R0, CPolynomial.toPoly_zero, Polynomial.comp_zero,
+      CPolynomial.X_toPoly]
+    simp
+  have hbez : PlaceBez R0 C1 B1 w1 := ⟨bezR_R0 _ hX tpX_monic _ _, bezR_R0 _ hX tpX_monic _ _⟩
+  have h := H R0 Risch.GC.K.irrQZ C1 B1 CPolynomial.X w1 w1_checked hC0 hB0 hw CPolynomial.X CPolynomial.X hlc hXk
+    hdvd hlc hXk hroot hbez
+  have h0 : nred (CPolynomial.X : Poly (ZMod R0.p)) (redP0 R0 w1.c * redP0 R0 w1.cinv) = 0 := by
+    rw [redP0_R0, redP0_R0, mul_zero]
+    exact LayerA.nred_eq_zero_of_dvd tpX_monic (by rw [CPolynomial.toPoly_zero]; exact dvd_zero _)
+  simp [checkPlaceK, redPlaceAt, h0] at h
+
+end C6c4bCex
