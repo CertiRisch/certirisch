@@ -3497,3 +3497,31 @@ implemented for the second public push):
   new. **Proposed, for sign-off:** a `verify_public.sh` check that `CHANGELOG.md` has an entry for the version in
   `Tool/BuildInfo.lean` and that the version differs from the current public `main`'s, so a push cannot go out
   without the bump.
+
+### 28.7 The terminal test's 72-column case (2026-12-19)
+
+**Failure.** `Test/Adr70Tty.lean`'s case "72 columns: the image shrinks to 8 rows to fit beside the text" failed in
+two gates on 2026-12-19 (general curves `717b43d7`, analytic `3f77fee0`; both attempts of each run).
+**Cause: not timing.** The case assumed the banner's longest line is 52 columns, the first line
+`CertiRisch 3.0.0-dev · Lean 4.35.0 · Mathlib v4.35.0`. §28.6 made it `CertiRisch 3.0.0-preview.1 · …`, 58
+columns. Banner lines are never wrapped, and the picture goes beside them only if 2 + image + 2 + longest fits
+(`Tool/Banner.lean`, `startText`). At 72 columns that leaves 10 image columns, less than the smallest image, 6 rows
+of 20 px = 12 columns, so the banner correctly stacks. The failure reproduces outside any gate, on every run, with
+the binary built from `main` f41956996f19 (`scripts/check_repl_tty.py ~/scratch/uwp/certirisch-f41956996f19`).
+**Why preview-version's own gate passed.** Its record (`4037239a`) skipped the Lean lanes, including every `Test/`
+file: the lanes' path rule lists `Risch/ Test/ Scripts/ Examples/ …` but not `Tool/`, and that merge changed only
+`Tool/` among Lean files. The next merges that changed `Risch/` ran the test and met the failure. (A run outside the
+gate passes when `.lake/build/bin/certirisch` was linked before the version change: `lake build Test.Adr70Tty` does
+not relink the executable. That fits the report "passes outside the gate", but this session cannot confirm it.)
+**Fix (test only; the program's behaviour is unchanged).** `scripts/check_repl_tty.py` measures the longest line
+from the program's own stacked banner (`banner_longest`, counting columns as `colWidth` does) and runs the case at
+2 + 16 + 2 + longest columns. **Expectation unchanged:** an image of 8 rows of 20 px (sixel header `"1;1;160;160`),
+text at column 20 (`ESC[20C`), terminal settings unchanged. Only the terminal width changes, from a fixed 72 to
+the measured width + 20 (78 today). **Added:** a boundary case one column narrower, which must shrink to 7 rows
+(`"1;1;140;140`, `ESC[18C`, and no 160 px image); a check of `banner_longest` on a made-up output (5 columns; 0
+without an image), so the measured width cannot silently be 0. Rule 14: no `integral`/`notElementary` answer is
+involved. **Repeat run:** 20 runs of the fixed check on that binary (`~/scratch/tty/repeat-20.log`), recorded in the
+merge message.
+**Open, for the lead (trust base):** the Lean lanes' path rule omits `Tool/` (and `web/`'s Lean files), so a merge that
+changes only the front end runs no `Test/` file. The proposed change, for sign-off: add `Tool/`, plus the `.lean`
+files the tests run, to the rule's path list in `scripts/ci_local.sh`.

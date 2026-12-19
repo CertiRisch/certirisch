@@ -22,6 +22,7 @@ local notation "ofPS" => HahnSeries.ofPowerSeries ℤ
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
   {S : IrrCertSystem K W}
 
+omit [CharZero K] in
 lemma flatMap_zero_iffK {ι : Type*} (L : List ι) (f : ι → List K) :
     (∀ r, (L.flatMap f).getD r 0 = 0) ↔ ∀ i ∈ L, ∀ r, (f i).getD r 0 = 0 := by
   induction L with

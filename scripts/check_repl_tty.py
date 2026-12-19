@@ -157,6 +157,22 @@ def banner_case(binary, answer, delay=0.0, full=False, cell=(20, 10), chunks=Fal
     return out, before == after
 
 
+def banner_longest(out):
+    """The longest banner line's width in columns, from a stacked banner's output: the text lines between the image
+    (sixel, ending in ESC \\) and the first empty line, measured as Tool/Banner.lean's `colWidth` does (code points
+    from U+1F000 count 2 columns). 0 if there is no stacked image."""
+    i = out.find(b"\x1bP")
+    j = out.find(b"\x1b\\", i)
+    if i < 0 or j < 0:
+        return 0
+    lines = []
+    for line in out[j + 2:].decode("utf-8", "replace").split("\r\n")[1:]:
+        if line == "":
+            break
+        lines.append(line)
+    return max((sum(2 if ord(ch) >= 0x1F000 else 1 for ch in l) for l in lines), default=0)
+
+
 def main():
     if len(sys.argv) != 2:
         print(__doc__)
@@ -253,10 +269,19 @@ def main():
     ok = whole and b"\x1b[31C" in o and b'"1;1;432;432' in o and same
     print(f"{'ok  ' if ok else 'FAIL'} 102 columns, 36x16 cells: 12 rows beside the text, lines unbroken")
     bad += 0 if ok else 1
-    o, same = banner_case(b, True, cell=(20, 10), cols=72)
-    # the longest line is 52 columns: 2 + image + 2 + 52 <= 72 allows 16 image columns = 8 rows of 20 px (160 px)
-    ok = b'"1;1;160;160' in o and b"\x1b[20C" in o and same
-    print(f"{'ok  ' if ok else 'FAIL'} 72 columns: the image shrinks to 8 rows to fit beside the text")
+    # The widths below come from the banner's own longest line, measured from the stacked banner (60 columns), not
+    # assumed: that line carries the version (`3.0.0-dev` gave 52 columns, `3.0.0-preview.1` gives 58), so a fixed
+    # width of 72 failed every run once the version grew (2026-12-19; ADR 0070 §28.7).
+    longest = banner_longest(banner_case(b, True, cell=(20, 10), cols=60)[0])
+    # 2 + 16 + 2 + longest columns: exactly 16 image columns = 8 rows of 20 px (160 px), text at column 2 + 16 + 2
+    o, same = banner_case(b, True, cell=(20, 10), cols=longest + 20)
+    ok = longest > 0 and b'"1;1;160;160' in o and b"\x1b[20C" in o and same
+    print(f"{'ok  ' if ok else 'FAIL'} {longest + 20} columns (longest line {longest}): the image shrinks to 8 rows to fit beside the text")
+    bad += 0 if ok else 1
+    # one column fewer: 16 image columns no longer fit, so 7 rows (140 px, 14 columns, text at column 18)
+    o, same = banner_case(b, True, cell=(20, 10), cols=longest + 19)
+    ok = longest > 0 and b'"1;1;140;140' in o and b"\x1b[18C" in o and b'"1;1;160;160' not in o and same
+    print(f"{'ok  ' if ok else 'FAIL'} {longest + 19} columns: one column fewer, the image shrinks to 7 rows")
     bad += 0 if ok else 1
     o, same = banner_case(b, True, cell=(20, 10), cols=60)
     ok = b"\x1b7" not in o and b"\x1bP" in o and same
@@ -266,6 +291,12 @@ def main():
     stacked = b"\x1bP" in out and b"\x1b[28C" not in out
     print(f"{'ok  ' if stacked and same else 'FAIL'} sixel banner stacked without a reply (settings unchanged: {same})")
     bad += 0 if stacked and same else 1
+    # the width measurement itself, on a made-up output: "ab", "a·c" + an emoji (3 + 2 = 5), then the blank line ends
+    # the banner and a longer line after it is not counted; no image gives 0
+    fake = b"\x1bPq#0~\x1b\\\r\nab\r\na\xc2\xb7c\xf0\x9f\x98\x80\r\n\r\nthis line is after the banner\r\n"
+    ok = banner_longest(fake) == 5 and banner_longest(b"no image\r\nab\r\n") == 0
+    print(f"{'ok  ' if ok else 'FAIL'} banner width measurement (made-up output: 5 columns; no image: 0)")
+    bad += 0 if ok else 1
     # negative control: a program that leaves echo off must be caught
     before, after, _, _ = run_case(["/bin/sh", "-c", "stty -echo"], [])
     if before == after:

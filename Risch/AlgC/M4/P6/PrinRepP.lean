@@ -127,6 +127,7 @@ lemma tp_prodCoords_combUKP (hmax : Risch.GC.K.BasisFacts C (powBK C.n) (mcPowP 
   refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun c _ => ?_
   rw [map_mul]; ring
 
+omit [CharZero K] in
 lemma natDegree_lget_le_maxDegKP (P : List (Poly K)) (i : ℕ) : (lget P i).natDegree ≤ M2.maxDegK P := by
   unfold M2.maxDegK
   rw [List.foldl_map]

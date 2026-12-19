@@ -34,6 +34,8 @@ lemma orderTop_npowP {Kc : Type} [Field Kc] (x : LaurentSeries Kc) (m : ℕ) :
   | zero => simp [HahnSeries.orderTop_one]
   | succ m ih => rw [pow_succ, HahnSeries.orderTop_mul, ih, succ_nsmul]
 
+omit [CharZero K] in
+variable [PerfectField K] [Algebra.IsSeparable (RatFunc K) (FF C)] in
 /-- **Every place at infinity is listed.** -/
 lemma inf_listed (hs : SuppFacts S C B mc Bi mci s) (w : InfPlace C) :
     ∃ i : Fin s.inf.places.length, PlaceIs C.atInf (s.inf.places.get i) w.1.asIdeal := by
@@ -63,6 +65,8 @@ lemma val_eq_of_orderTop {x : WithZero (Multiplicative ℤ)} {o : WithTop ℤ} (
     rw [WithZero.exp_le_exp] at h1 h2
     congr 1; omega
 
+omit [CharZero K] in
+variable [PerfectField K] [Algebra.IsSeparable (RatFunc K) (FF C)] in
 /-- **A nonzero polynomial at a place at infinity**: `v(p(x)) = exp(e·deg p)`. -/
 lemma val_poly_inf (hs : SuppFacts S C B mc Bi mci s) (i : Fin s.inf.places.length) (w : InfPlace C)
     (hw : PlaceIs C.atInf (s.inf.places.get i) w.1.asIdeal) (p : Poly K) (hp : tp p ≠ 0) :
