@@ -7,7 +7,7 @@
 **A verified Risch integration algorithm in Lean 4 and Mathlib.**
 
 Built on the work of Liouville, Risch, Rothstein, Trager, Bronstein, Davenport and many others; the
-algorithms follow M. Bronstein, *Symbolic Integration I* (Springer, 2nd ed. 2005).
+transcendental algorithms follow M. Bronstein, *Symbolic Integration I* (Springer, 2nd ed. 2005).
 
 **Try it in your browser** (preview, runs locally via WebAssembly, nothing to install):
 <https://certirisch.github.io/>, or the REPL-style page <https://certirisch.github.io/repl/>.
