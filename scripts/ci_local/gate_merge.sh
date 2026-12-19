@@ -146,8 +146,13 @@ PENDING="$SEED_DIR/pending-$GATED"
 # the lock first, then the clean-up with fd 9 closed: podman can leave a detached process (its pause
 # process; the self-test's shim does the same), which must not inherit the lock (test_gate_merge case 10)
 trap 'flock -u 9 2>/dev/null; exec 9>&-; podman unshare rm -rf "$PENDING" 2>/dev/null; rm -rf "$PENDING" 2>/dev/null' EXIT
+# no network in the container unless the merge needs it (the lead, 2026-12-19; scripts/ci_local/gate_network.sh)
+# shellcheck source=scripts/ci_local/gate_network.sh
+. "$HERE/gate_network.sh" || die "cannot read $HERE/gate_network.sh"
+gate_network "$GATED^1" "$GATED"
+log "gate network: ${GATE_NET[*]}"
 log "gate: scripts/ci_local.sh $GATED"
-run env CI_LOCAL_RECORD_DIR="$WT/notes/ci-runs" CI_LOCAL_SEED_OUT="$PENDING" scripts/ci_local.sh "$GATED"
+run env "${GATE_NET[@]}" CI_LOCAL_RECORD_DIR="$WT/notes/ci-runs" CI_LOCAL_SEED_OUT="$PENDING" scripts/ci_local.sh "$GATED"
 grc=$?
 REC="notes/ci-runs/$GATED.md"
 mkdir -p "$BASE/records" && cp "$REC" "$BASE/records/" 2>/dev/null
