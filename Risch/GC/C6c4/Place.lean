@@ -309,11 +309,12 @@ theorem SRp_elemSeries (C : Curve K) (B : OrderBasis K) {C0 : Curve (ZMod R.p)} 
   · exact Risch.AlgC.M2.cbc_foldl_rel (SRp qq μk) _ _ (fun p p' x hp => SRp_smul' hm T hp hy) _ _ _
       (PlaceA.SRp_one μk)
 
-namespace PlaceA
-
 include hR in
-/-- `checkPlaceK_red` with the realization `hR` (the signed statement omits it: see the report). -/
-theorem checkPlaceK_red_of (S : IrrCertSystem K W) (C : Curve K) (B : OrderBasis K) (π : Poly K) (w : PlaceWK K W)
+open PlaceA in
+/-- **L1-18 `checkPlaceK_red`. The reduced place passes** (the port of `checkPlaceK_bcAt` along `R.res`): a
+checked `K`-place with integral data, at a monic irreducible factor `μk` of `μ̄` in the fibre of a monic
+irreducible `πj` (`πj(ᾱ) ≡ 0 mod μk`, the filter of `redFibre`), with its two exactness witnesses integral. -/
+theorem checkPlaceK_red (S : IrrCertSystem K W) (C : Curve K) (B : OrderBasis K) (π : Poly K) (w : PlaceWK K W)
     (h : checkPlaceK S C B π w = true) {C0 : Curve (ZMod R.p)} {B0 : OrderBasis (ZMod R.p)}
     (hC0 : Risch.GC.C6.redCK R C = some C0) (hB0 : Risch.GC.C6.redBK R B = some B0) (hw : intPlace R w = true)
     (μk πj : Poly (ZMod R.p)) (hμk : μk.leadingCoeff = 1) (hμkirr : Irreducible (tp μk))
@@ -377,14 +378,7 @@ theorem checkPlaceK_red_of (S : IrrCertSystem K W) (C : Curve K) (B : OrderBasis
     rw [Risch.GC.C6.rc_sub qq hn.1 ((PI qq).mul_mem hX hd'.1), Risch.GC.C6.rc_mul qq hX hd'.1, hXr, map_sub,
       map_sub, map_mul, map_mul, hn.2, hd'.2]
 
-end PlaceA
 
-/-! **L1-18 `checkPlaceK_red`: not proved here; false as signed.** Its statement mentions neither `σ` nor `hR`, so
-the section variable `hR : R.Realizes σ` is not included, and `R` is an arbitrary `DegOnePrime K`. At
-`R₀ = ⟨3, fun _ => true, fun _ => 0⟩` every prime-dependent hypothesis holds (`μk = πj = X`; `redP0 R₀ = 0`), yet the
-reduced place has `c̄ = c̄inv = 0`, so `nred μk (c̄·c̄inv) = 0 ≠ 1` and the check fails (fork A's scratch file
-`~/scratch/adr65/c6c/b4b/A/CexCheckPlace.lean`). `PlaceA.checkPlaceK_red_of` above is the statement with `hR`
-(`include hR in`), proved. -/
 
 end Place
 

@@ -303,7 +303,7 @@ theorem checkFibre_red (S : IrrCertSystem K W) (Cc : Curve K) [Fact (Irreducible
     obtain ⟨a, ha, rfl⟩ := hx
     obtain ⟨w, hw, hwm, hmr, hk1, hkirr, hkd, hroot⟩ := plOf_place R hR hc hpl hsq ha
     rw [getD_of_getElem? hw]
-    refine ⟨PlaceA.checkPlaceK_red_of R hR S Cc Bc fw.π w (hc w hwm) hC0 hB0 (hpl w hwm) a.2.1 πj hk1 hkirr hkd hj1 hjirr
+    refine ⟨checkPlaceK_red R hR S Cc Bc fw.π w (hc w hwm) hC0 hB0 (hpl w hwm) a.2.1 πj hk1 hkirr hkd hj1 hjirr
       hroot (hFA.1 w hwm).2.1, Nat.mod_eq_zero_of_dvd ?_⟩
     exact deg_dvd_of_over _ πj _ hkirr hjirr hj1 ((sevalQ_one_head _ _ _ (monic_of_lc hk1)).1 hroot)
   · -- the sum conjunct
