@@ -741,6 +741,36 @@ theorem specT_D (T : TowerK (FQ k) n) (g : Fin (n + 1) → M z₀) (hg : GensOK 
 noncomputable def specPoly (a₀ : Fin (k + 1) → ℂ) (p : (FQ k)[X]) : ℂ[X] :=
   p.sum fun i c => Polynomial.C (evalAt a₀ c) * Polynomial.X ^ i
 
+theorem specPoly_coeff (a₀ : Fin (k + 1) → ℂ) (p : (FQ k)[X]) (i : ℕ) :
+    (specPoly a₀ p).coeff i = evalAt a₀ (p.coeff i) := by
+  have e0 : evalAt a₀ (0 : FQ k) = 0 := by simpa using evalAt_intCast a₀ (k := k) 0
+  rw [specPoly, Polynomial.sum, finset_sum_coeff]
+  simp only [coeff_C_mul_X_pow]
+  rw [Finset.sum_ite_eq]
+  split_ifs with hi
+  · rfl
+  · rw [notMem_support_iff.1 hi, e0]
+
+/-- Level `0`'s constants into `ℂ`. -/
+theorem base_isPHomC (a₀ : Fin (k + 1) → ℂ) : IsPHom (RegAt a₀) (evalAt a₀) := by
+  have e0 : evalAt a₀ (0 : FQ k) = 0 := by simpa using evalAt_intCast a₀ (k := k) 0
+  have e1 : evalAt a₀ (1 : FQ k) = 1 := by simpa using evalAt_intCast a₀ (k := k) 1
+  refine ⟨⟨by simpa using regAt_intCast a₀ (k := k) 0, e0⟩,
+    ⟨by simpa using regAt_intCast a₀ (k := k) 1, e1⟩, ?_, ?_, ?_, ?_⟩
+  · intro x y hx hy; exact ⟨hx.add hy, evalAt_add hx hy⟩
+  · intro x y hx hy; exact ⟨hx.mul hy, evalAt_mul hx hy⟩
+  · intro x hx; exact ⟨hx.neg, evalAt_neg hx⟩
+  · intro x hx h0; exact ⟨hx.inv h0, evalAt_inv hx h0⟩
+
+theorem RV.listSum {K : Type} [Field K] {L : Type*} [Field L] {Reg : K → Prop} {sp : K → L}
+    (h : IsPHom Reg sp) {ι : Type*} (l : List ι) {f : ι → K} {g : ι → L}
+    (hf : ∀ i ∈ l, RV Reg sp (f i) (g i)) : RV Reg sp (l.map f).sum (l.map g).sum := by
+  induction l with
+  | nil => simpa using RV.zero h
+  | cons a l ih =>
+    simp only [List.map_cons, List.sum_cons]
+    exact RV.add h (hf a (List.mem_cons_self ..)) (ih fun i hi => hf i (List.mem_cons_of_mem _ hi))
+
 /-- The roots of a root sum's `R` at `a₀`. -/
 noncomputable def rootsAt (a₀ : Fin (k + 1) → ℂ) (rs : RootSumC (FQ k) (LvlK (FQ k) n)) : Finset ℂ :=
   open Classical in (specPoly a₀ (CompPoly.CPolynomial.toPoly rs.R)).roots.toFinset
@@ -776,7 +806,31 @@ theorem loc_sound (T : TowerK (FQ k) n) (g : Fin (n + 1) → M z₀) {f : LvlK (
         Differential.logDeriv ((specT a₀ z₀ T g).2 cu.2)).sum +
       (c.roots.map fun rs => ∑ α ∈ rootsAt a₀ rs,
         algebraMap ℂ (M z₀) α * Differential.logDeriv (rootArgAt (a₀ := a₀) T g rs α)).sum := by
-  sorry
+  classical
+  letI : Differential (LvlK (FQ k) n) := ⟨T.D⟩
+  have h := specT_isPHom (a₀ := a₀) T g
+  obtain ⟨hf, hv, hlogs, hroots⟩ := hr
+  simp only [checkTowerIntegralK, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at hc
+  obtain ⟨⟨-, hok⟩, hfe⟩ := hc
+  have hD : ∀ z, (specT a₀ z₀ T g).1 z → RV (specT a₀ z₀ T g).1 (specT a₀ z₀ T g).2 (T.D z)
+      ((specT a₀ z₀ T g).2 z)′ := fun z hz => specT_D T g hg hz
+  have hcst : ∀ c, RegAt a₀ c → RV (specT a₀ z₀ T g).1 (specT a₀ z₀ T g).2 (LvlK.cst n c)
+      (algebraMap ℂ (M z₀) (evalAt a₀ c)) := fun c hc => specT_cst T g hc
+  have hL := RV.listSum h c.logs (f := fun cu => LvlK.cst n cu.1 * (T.D cu.2 / cu.2))
+    (g := fun cu => algebraMap ℂ (M z₀) (evalAt a₀ cu.1) *
+        Differential.logDeriv ((specT a₀ z₀ T g).2 cu.2)) fun cu hcu => by
+      obtain ⟨h1, h2, h3⟩ := hlogs cu hcu
+      exact RV.mul h (hcst _ h1) (RV.div h (hD _ h2) ⟨h2, rfl⟩ h3)
+  have hRt := RV.listSum h c.roots (f := contribK (LvlK.cst n))
+    (g := fun rs => ∑ α ∈ rootsAt a₀ rs,
+        algebraMap ℂ (M z₀) α * Differential.logDeriv (rootArgAt (a₀ := a₀) T g rs α)) fun rs hrs => by
+      obtain ⟨hR, hu, hv', hlc, he, he0, hB, hB0, hS, hA, hQ, hg', hH⟩ := hroots rs hrs
+      exact contribK_soundP (base_isPHomC a₀) h (LvlK.cst n) hcst hD
+        (fun c => Risch.Analytic.const_deriv z₀ c) rs (hok rs hrs) hR hu hv' hlc he he0 hB hB0
+        hS hA hQ hg' hH _ (specPoly_coeff a₀ _)
+  have hall := RV.add h (RV.add h (hD _ hv) hL) hRt
+  rw [← hfe] at hall
+  exact hall.2
 
 /-- **LOC-D13.** The antiderivative germ at `a₀` with chosen local logarithms (AC-3b's `antiGermK`
 with `φ ↦ specT`, `κ' ↦ evalAt a₀`). -/
