@@ -3591,6 +3591,9 @@ files the tests run, to the rule's path list in `scripts/ci_local.sh`.
 - **The guarantee** (ADR 0073: zeros of the exclusions are "not covered by this proof", never failures): no `integral`
   answer's text, details or JSON contains "fail" or "except". The `notElementary` answers' standard sentence "proved,
   not a failed search" predates this change and is not ADR 0073's claim, so the guard covers the `integral` answers.
+- **Regression** (2026-12-19, `~/scratch/paramne/regress.json`): the 502 parametric inputs (the benchmark's `T-p*` and
+  the parametric corpus) through `main`'s binary and this branch's: **0 verdict changes**; all **53** `integral` answers
+  carry ADR 0073's claim; the added time per answer median 0.000 s, maximum 0.209 s (the plan's stop: 0.5 s).
 - **Changed test expectations** (rule 14; wording only): `Test/Adr70U5.lean`'s pins "Excluded: n = -1." (`x^n`),
   "Excluded: a = 0." (`exp(a*x)`, `1/(x^2-a^2)`, `1/(a*x+b)`) and "Excluded: a + b = 0." (`exp(a*x)*exp(b*x)`) now read
   "values with n + 1 = 0 are not covered", "values with a = 0 are not covered", "values with a + b = 0 are not
