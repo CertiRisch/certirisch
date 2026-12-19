@@ -1,9 +1,11 @@
 # ADR 0073: the localization route for parametric answers
 
-Status: **signed off** (the lead, 2026-12-19, on `41a3b634`: §4's definitions including `realFormAt` and the amended
-`DRegT`, §5's statements, the checklist results, stop rule 3,600 lines in `Risch/Loc`). Gate next (warm). The
-`Tool/Param.lean` wiring of `claimText` is routed by the lead to the main session. Built on branch `loc-route` (`~/scratch/wt-loc`): every
-statement below is proved, no `sorry`, axioms `propext`, `Classical.choice`, `Quot.sound`. Not merged; no gate yet.
+Status: **merged** (`da69428`, record `da694281`, 2026-12-19; gate 3, after main's `Adr70Tty` fix `ee617092c`;
+gates 1 and 2 failed only on `Test/Adr70Tty.lean`, records `3f77fee0` and `ff884eec`). Signed off by the lead,
+2026-12-19, on `41a3b634`: §4's definitions including `realFormAt` and the amended `DRegT`, §5's statements, the
+checklist results, stop rule 3,600 lines in `Risch/Loc`. The `Tool/Param.lean` wiring of `claimText` is routed by the
+lead to the main session. Every statement below is proved, no `sorry`, axioms `propext`, `Classical.choice`,
+`Quot.sound`.
 Owner: the analytic-model session. Number reserved on main (`2b00f49e`).
 
 Context: ADR 0070 §8.2, "Assessment: specializing through the localized ring" and "Planned follow-up" (the lead,
