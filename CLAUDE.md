@@ -411,7 +411,14 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       record 4f45792f: a busy gate timed out on `Test/Adr35Checks.lean`
       and `scripts/test_adr39_statements.py`; widened 2026-11-28 to any
       timeout on a busy record, not only in steps the merge does not
-      affect.)
+      affect.) A second exception (lead, 2026-12-18, after two gates failed
+      within minutes on GitHub SSL timeouts): a failure **before
+      compilation** caused by a network fetch (a Lake dependency clone or
+      fetch, the Mathlib cache download, the toolchain download: the build
+      step's log shows the fetch error and no Lean file was compiled) may be
+      re-run once, like a time-limit failure; both records are kept. A
+      fetch failure after compilation started, or any other build failure,
+      is not re-run.
     - GitHub CI (`ci.yml`, `workflow_dispatch` only) runs before every
       release tag, and weekly once the Education minutes are active. The
       lead dispatches it: sessions' tokens are read-only. Check a run with

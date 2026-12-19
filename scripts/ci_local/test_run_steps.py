@@ -133,8 +133,12 @@ def main():
     try:
         # 2. the scheduler: all pass
         # the timing window (lead, 2026-12-17): absent during the build, present when S2 starts
-        steps = [("s1", "true", "S1"), ("build", f'sleep 0.2; test ! -e "{work}/pass/timing_window"', "S1-build"),
-                 ("l1", f'test -e "{work}/pass/timing_window" && sleep 1.5', "L1"), ("l2", "sleep 1.5", "L2"), ("l3", "true", "L3"),
+        # T1's build manifest (2026-12-18): written after the build stage, it lists the build's files and not
+        # files a later step builds (here l3 adds one under .lake/build during S2)
+        steps = [("s1", "true", "S1"), ("build", f'sleep 0.2; test ! -e "{work}/pass/timing_window"; '
+                                                 'mkdir -p .lake/build/lib && echo b >.lake/build/lib/BuildStep.olean', "S1-build"),
+                 ("l1", f'test -e "{work}/pass/timing_window" && sleep 1.5', "L1"), ("l2", "sleep 1.5", "L2"),
+                 ("l3", "echo late >.lake/build/lib/LaterStep.olean", "L3"),
                  ("l4a", "true", "L4"), ("l4b", "true", "L4"), ("l5", "true", "L5"),
                  ("s3a", "true", "S3"), ("s3b", "true", "S3")]
         failed, rows, out = go(work, "pass", steps)
@@ -142,6 +146,10 @@ def main():
         en = {k: float(v[7]) for k, v in rows.items()}
         check(not failed and all(v[2] == "passed" for v in rows.values()),
               f"all-pass run: {[(k, v[2]) for k, v in rows.items()]}")
+        mf = (Path(out) / "build_manifest.txt").read_text().split() if (Path(out) / "build_manifest.txt").exists() else None
+        check(mf is not None and "lib/BuildStep.olean" in mf and "lib/LaterStep.olean" not in mf,
+              f"build manifest: the build stage's file listed, a later step's not ({mf})")
+        shutil.rmtree(".lake", ignore_errors=True)  # later cases build their own .lake/build
         check(all(len(v) == 8 for v in rows.values()), "rows without 8 columns")
         check([r[1] for r in rows_of(out)] == [s[0] for s in steps], "rows not in plan order")
         check(st["l1"] >= en["build"] - 0.05 and st["l2"] >= en["build"] - 0.05, "S2 started before the build ended")

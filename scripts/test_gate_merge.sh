@@ -97,6 +97,9 @@ print(s['run'])")
   printf 'name: CI\non: [workflow_dispatch]\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n'
   printf '      - uses: actions/checkout@v4\n      - name: Reject sorry and admit\n        run: |\n'
   printf '%s\n' "$sorry_step" | sed 's/^/          /'
+  # a build-stage step (its name puts it in S1): a branch's ci-build.sh, if any, makes build artifacts there
+  # (T1: a seed keeps only the build stage's files)
+  printf '      - name: Every Risch/*.lean imported from Risch.lean\n        run: if [ -f ci-build.sh ]; then sh ci-build.sh; fi\n'
   printf '      - name: stub\n        run: sh ci-stub.sh\n'
 } >"$T/ci.yml"
 printf '#!/usr/bin/env python3\nprint("run_tests stub")\n' >"$T/run_tests.py"
@@ -157,7 +160,7 @@ out_has() { grep -q -- "$1" "$T/$CASE.out"; }
 ok() { echo "ok   $CASE"; }
 
 # --- 8 (positive): no move: merge + record in one push
-CASE=no-move; reset_main; branch b8 'mkdir -p .lake/build/lib/lean && echo seed >.lake/build/lib/lean/SeedSelftest.olean'
+CASE=no-move; reset_main; branch b8 'true' "ci-build.sh=mkdir -p .lake/build/lib/lean && echo seed >.lake/build/lib/lean/SeedSelftest.olean"
 n0=$(git -C "$ORIGIN" reflog show refs/heads/main | wc -l)
 gm b8; rc=$?
 top=$(origin_main)
