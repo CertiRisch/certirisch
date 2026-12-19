@@ -137,6 +137,88 @@ theorem dNZQ_sound {D : List (R k)} (hD : ∀ d ∈ D, evPoly a₀ d ≠ 0) {x :
   obtain ⟨h1, h2⟩ := regAt_of_frac (dMon_ev hD hd) he
   exact ⟨h1, by rw [h2]; exact div_ne_zero (dMon_ev hD hp) (dMon_ev hD hd)⟩
 
+/-! ### Class 3's core: a one-step tower over `ℂ(x)` with a nonconstant argument is regular, so its
+generator germ is transcendental over `ℂ(x)` (Liouville's base case `Risch.CC.cc_base`, then
+`stepLawK_transcendental`) -/
+
+section Gen
+open Risch.M2I
+
+/-- `ℂ(x)` as `RatFunc ℂ`. -/
+noncomputable abbrev eC : LvlK ℂ 0 ≃+* RatFunc ℂ := Frac.toRFEquiv
+
+/-- The base derivation of `ℂ(x)`, read in `RatFunc ℂ`. -/
+theorem eC_baseD (a : LvlK ℂ 0) :
+    letI : Differential ℂ := ⟨0⟩
+    eC ((TowerK.base (K := ℂ)).D a) =
+      monomialDerivation (algebraMap ℂ[X] (RatFunc ℂ) (Polynomial.C 1)) (eC a) := by
+  letI : Differential ℂ := ⟨0⟩
+  show Frac.toRF (Frac.derivation (CompPoly.CPolynomial.C 1) (show Frac ℂ from a)) = _
+  rw [Frac.toRF_derivation, monomialDerivation_apply, Frac.tpRF, CompPoly.CPolynomial.C_toPoly]
+  rfl
+
+/-- A level-`0` element over `ℂ` read as a constant has derivative `0`. -/
+theorem baseD_of_const {a : LvlK ℂ 0} {c : ℂ} (h : eC a = algebraMap ℂ (RatFunc ℂ) c) :
+    (TowerK.base (K := ℂ)).D a = 0 := by
+  let _ : Differential ℂ := ⟨0⟩
+  apply eC.injective
+  rw [eC_baseD, h, map_zero, RatFunc.algebraMap_eq_C, monomialDerivation_apply,
+    Frac.monomialDeriv_C']
+  show RatFunc.C (0 : ℂ) = 0
+  rw [map_zero]
+
+/-- **A one-step tower over `ℂ(x)` whose argument is nonconstant is regular.** -/
+theorem regular_one_step (s : StepK ℂ 0)
+    (hs : match s with
+      | .exp b => (TowerK.base (K := ℂ)).D b ≠ 0
+      | .log u _ => (TowerK.base (K := ℂ)).D u ≠ 0) :
+    IsRegularTowerK ((TowerK.base (K := ℂ)).snoc s) := by
+  let _ : Differential ℂ := ⟨0⟩
+  have hγ1 : LinearIndependent ℚ ![(1 : ℂ)] := linearIndependent_unique_iff.2 (by simp)
+  cases s with
+  | log u hu =>
+    refine (IsRegularTowerK.snoc_log_iffK IsRegularTowerK.base hu).2 fun v hv => hs ?_
+    have hU : eC u ≠ 0 := (map_ne_zero eC).2 hu
+    have h := congrArg eC hv
+    rw [map_div₀, eC_baseD, eC_baseD] at h
+    obtain ⟨hc, -⟩ := Risch.CC.cc_base ![(1 : ℂ)] hγ1 ![eC u] (fun k => by
+      fin_cases k; exact hU) (eC v) (by simpa using h)
+    obtain ⟨c, -, hc⟩ := hc 0
+    exact baseD_of_const (by simpa using hc)
+  | exp b =>
+    refine IsRegularTowerK.snoc_expK IsRegularTowerK.base ?_
+    letI : Differential (LvlK ℂ 0) := ⟨(TowerK.base (K := ℂ)).D⟩
+    rintro ⟨m, v, hm, hv, hmv⟩
+    apply hs
+    have hV : eC v ≠ 0 := (map_ne_zero eC).2 hv
+    have hγ : LinearIndependent ℚ ![((m : ℂ))⁻¹] :=
+      linearIndependent_unique_iff.2 (by simpa using hm)
+    have h := congrArg eC hmv
+    rw [Differential.logDeriv, map_div₀, map_mul, map_intCast] at h
+    change (m : RatFunc ℂ) * eC ((TowerK.base (K := ℂ)).D b) =
+      eC ((TowerK.base (K := ℂ)).D v) / eC v at h
+    rw [eC_baseD, eC_baseD] at h
+    have hm' : (m : RatFunc ℂ) ≠ 0 := by exact_mod_cast hm
+    obtain ⟨-, c, hc⟩ := Risch.CC.cc_base ![((m : ℂ))⁻¹] hγ ![eC v] (fun k => by
+      fin_cases k; exact hV) (eC b) (by
+        simp only [Fin.sum_univ_one, Matrix.cons_val_zero, map_inv₀, map_intCast]
+        rw [← h, ← mul_assoc, inv_mul_cancel₀ hm', one_mul])
+    exact baseD_of_const hc
+
+/-- **The generator germ is transcendental over `ℂ(x)`**: no nonzero polynomial over `ℂ(x)`,
+read by a differential embedding `φ`, vanishes at a lawful value. -/
+theorem gen_eval₂_ne_zero {L : Type} [Field L] [Differential L] (φ : LvlK ℂ 0 →+* L)
+    (hφ : ∀ a, φ ((TowerK.base (K := ℂ)).D a) = (φ a)′) (s : StepK ℂ 0)
+    (hs : match s with
+      | .exp b => (TowerK.base (K := ℂ)).D b ≠ 0
+      | .log u _ => (TowerK.base (K := ℂ)).D u ≠ 0) (y : L) (hy : StepLawK TowerK.base φ s y)
+    {W : (LvlK ℂ 0)[X]} (hW : W ≠ 0) : W.eval₂ φ y ≠ 0 := by
+  have htr := stepLawK_transcendental TowerK.base φ hφ s (regular_one_step s hs) y hy
+  letI : Algebra (LvlK ℂ 0) L := φ.toAlgebra
+  exact fun h0 => htr ⟨W, hW, by rw [aeval_def]; exact h0⟩
+
+end Gen
+
 /-- **LOC-T2. Certified elements are regular, and certified-nonzero ones have nonzero germs**, at every
 `a₀` where `D` is nonzero and for every realization of the generators (classes 1–3; class 3 by
 `stepLawK_transcendental` on the one-step tower over `ℂ`). -/
