@@ -1,6 +1,7 @@
 import Risch.Analytic.Coverage2b
 import Risch.Analytic.Coverage2P
 import Risch.Analytic.SepWitProd
+import Risch.Analytic.Coverage4b
 import Risch.Analytic.Coverage3c
 import Risch.TB.NL.NonVac
 import Risch.FF.Canon
@@ -758,6 +759,38 @@ theorem path_cub_gap (a : AlgAntider2) (h0 : Risch.GC.C6c.integrateMC0 inpCub = 
   obtain ⟨Y, hY, hYs, F, hF, -⟩ := interval_gap_MC0 (inp := inpCub) rfl a h0 hw hg hr
   exact ⟨Y, hY, hYs, F, hF⟩
 
+
+/-! ### Part 2 (ADR 0068 §17.6): the real form -/
+
+-- the draft's sanity checks (`TestsAC4b.lean`), from the pins
+example (v : AElt) (Y : ℂ → ℂ) (θ : PQ × List (PQ × AElt) → ℂ → PQ × AElt → ℝ → ℝ) (t : ℝ) :
+    realAlgFn ⟨v, []⟩ Y θ t = (evalFn 0 v Y t).re := realAlgFn_nil v Y θ t
+example (v : AElt) : realJumpLattice ⟨v, []⟩ = ⊥ := realJumpLattice_nil v
+
+/-- **Path (AC4-RM, milestone 4):** `C5` on its gap `ℝ`, through the real root `y = 1` at the sample `0`: a real
+branch on `ℝ`, the integrand real there, and a real antiderivative on all of `ℝ` agreeing with the real form up to
+real jumps. -/
+theorem path_C5_real (a : AlgAntider2) (h4 : Risch.AlgC.M4.P8.integrateM4 inpY5 = .integral a) {E : PQ}
+    {gs : List Gap} (hw : ac4Gaps inpY5 w5 = some (E, gs)) (hg : (⟨none, none⟩ : Gap) ∈ gs) :
+    ∃ Y : ℂ → ℂ, BranchAlong inpY5.C Set.univ Y ∧ Y (0 : ℝ) = 1 ∧ (∀ t : ℝ, (Y t).im = 0) ∧
+      ∃ F : ℝ → ℝ, ∀ t : ℝ, HasDerivAt F (gFn inpY5 Y t).re t ∧ (gFn inpY5 Y t).im = 0 := by
+  have hs : (((⟨none, none⟩ : Gap).sample : ℚ) : ℝ) = 0 := by simp [Gap.sample]
+  have hc : (fibreC inpY5.C ((((⟨none, none⟩ : Gap).sample : ℚ) : ℝ) : ℂ)).IsRoot ((1 : ℝ) : ℂ) := by
+    rw [hs]; simpa using root0
+  obtain ⟨Y, hY, hYs, hre, F, hF, -⟩ := real_interval_gap_runs (inp := inpY5) rfl a (Or.inr (Or.inl h4)) hw hg hc
+  rw [set_nn] at hY hre hF
+  exact ⟨Y, hY, by rw [← hs]; simpa using hYs, fun t => hre t (Set.mem_univ t), F, fun t => hF t (Set.mem_univ t)⟩
+
+/-- **Path (AC4-RM, `integrateMC0`):** `x·y` on `y³ = x + 1`: on each gap, through each real root at its sample, a
+real branch with the real reading. -/
+theorem path_cub_real (a : AlgAntider2) (h0 : Risch.GC.C6c.integrateMC0 inpCub = .integral a) {E : PQ}
+    {gs : List Gap} (hw : ac4Gaps inpCub wCub = some (E, gs)) {g : Gap} (hg : g ∈ gs) {r : ℝ}
+    (hr : (fibreC inpCub.C (((g.sample : ℚ) : ℝ) : ℂ)).IsRoot (r : ℂ)) :
+    ∃ Y : ℂ → ℂ, BranchAlong inpCub.C (g.set E) Y ∧ (∀ t ∈ g.set E, (Y t).im = 0) ∧
+      ∃ F : ℝ → ℝ, ∀ t ∈ g.set E, HasDerivAt F (gFn inpCub Y t).re t ∧ (gFn inpCub Y t).im = 0 := by
+  obtain ⟨Y, hY, -, hre, F, hF, -⟩ := real_interval_gap_runs (inp := inpCub) rfl a (Or.inr (Or.inr h0)) hw hg hr
+  exact ⟨Y, hY, hre, F, hF⟩
+
 end Risch.Analytic.AC4.Tests
 
 #print axioms Risch.Analytic.AC4.checkSep_sound
@@ -775,3 +808,11 @@ end Risch.Analytic.AC4.Tests
 #print axioms Risch.Analytic.AC4.Tests.path_C5_gap
 #print axioms Risch.Analytic.AC4.Tests.path_ell_gap
 #print axioms Risch.Analytic.AC4.Tests.path_cub_gap
+#print axioms Risch.Analytic.AC4.realAlgFn_eq_re
+#print axioms Risch.Analytic.AC4.re_mem_realJumpLattice
+#print axioms Risch.Analytic.AC4.contArg_of_contLog
+#print axioms Risch.Analytic.AC4.real_interval_gap
+#print axioms Risch.Analytic.AC4.args_exist_gap
+#print axioms Risch.Analytic.AC4.real_interval_gap_runs
+#print axioms Risch.Analytic.AC4.Tests.path_C5_real
+#print axioms Risch.Analytic.AC4.Tests.path_cub_real

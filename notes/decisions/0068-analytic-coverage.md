@@ -1814,3 +1814,62 @@ when their proofs exist.
 
 **Frozen:** `DraftAC4b.lean` sha256 `13c5735753daf22d3b88975fde370c4a1cf24d713347b086d6592f371bdc8c7f`. It type-checks against `main` (merge of `3d273b3d0`): no errors; the only
 `sorry`s are in AC4-RF and AC4-RM. The pins, `contArg_of_contLog` and AC4-RA are proved.
+
+### 17.6 Part 2 signed off (the lead, 2026-12-19), verbatim
+
+```
+Signed off: AC-4 part 2 as frozen (sha256 13c57357…, ADR 0068 §17.5,
+ba9ead1c2): D-CA, D-RA, D-RJ and AC4-RF, AC4-RA, AC4-RM. Build and
+gate it. P3 after C7a.
+```
+
+### 17.7 Part 2: build log (2026-12-19; branch `adr68-ac4`)
+
+**What was built:** `Risch/Analytic/Coverage4b.lean` (189 lines; imported from `Risch.lean`).
+- It holds D-CA, D-RA and D-RJ, the pins, and AC4-RF, AC4-RA and AC4-RM, verbatim from the frozen draft (sha256
+  `13c57357…`).
+- Everything is proved: no `sorry`, axioms `propext`, `Classical.choice`, `Quot.sound`.
+- **AC4-RF's proof:**
+  - `F = Re Fc`, where `Fc` is AC-2a-P-S's complex antiderivative (taken through part 1's `ac4Gaps_gap`); its
+    derivative comes from `Complex.reCLM`.
+  - The integrand is real by conjugate symmetry: rational coefficients, `polyFn_real`, and a real `Y`.
+  - For a continuous argument `θ`, the logarithms `ℓ = log|u| + iθ` are continuous on `gap \ Z`, because `u` is
+    analytic and nonzero off `exclAlg`.
+  - `realAlgFn_eq_re` makes `F − realAlgFn` the real part of `Fc − algAntiFn ℓ`, and `re_mem_realJumpLattice` maps
+    the jumps.
+- **AC4-RM:** `real_branch_exists` (part 1) gives the real branch, and the three runs' soundness gives the answer
+  hypothesis.
+
+**Tests** (`Test/Adr68.lean`, "Part 2"):
+- the draft's sanity checks;
+- path tests:
+  - `path_C5_real`: M4 on `C5`'s gap `ℝ` through the real root `y = 1`, giving a real branch, a real integrand and a
+    real antiderivative on all of `ℝ`;
+  - `path_cub_real`: `integrateMC0` on `y³ = x + 1`, through real roots at the samples;
+- the answers enter as `#guard`-pinned hypotheses (stand-ins, as in part 1);
+- no errors. All 61 `#print axioms` lines are standard, including the 6 new theorems and the 2 path tests.
+
+**Statement check** (rows only, reported):
+- `Adr68CheckAC4` gains pins of D-CA, D-RA and D-RJ, and copies of AC4-RF, AC4-RA and AC4-RM.
+- The script gains:
+  - 8 PERTURB rows: 3 body pins, and 4 false statements (AC4-RF without the real branch, AC4-RF with `F′ = 2·Re g`,
+    AC4-RA for `Z = ∅`, AC4-RM through a complex root);
+  - one binder change (AC4-RF with `Y` explicit);
+  - 2 path pins;
+  - one path control.
+- The printed path-control count goes from 7 to 8, the only change that is not a row.
+- Result: "2 positive, 74 negative controls; path-test statement check passed (56 statements and #guards), 8
+  negative controls" (`stmt2.out`).
+
+**Mutation at the build** (`mutants-b-build.json`, re-targeted to `Coverage4b.lean` with `Test/Adr68.lean`;
+`mut-b-build.out`), **exit 0**: **11 caught** with proofs on.
+- P1–P8 are the frozen table's definition mutants.
+- Statement mutations:
+  - P9 AC4-RF without the real branch;
+  - P10 AC4-RF with `F′ = 2·Re g`;
+  - P11 AC4-RM through a complex root.
+- One mutant was dropped before the run: a swap of a proof step, which tests nothing about a statement.
+
+**Size:** library 189; tests 47; statement check 45 and script rows 30; lemma map 1 row (RISCH-0068-14). Part 2
+totals about 312, under its estimate of 430–800. **AC-4 so far: about 1,441** of the stop at 3,100. What remains is P3,
+after C7a.

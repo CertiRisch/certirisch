@@ -1,0 +1,17 @@
+proofs sorried (rule 12): 9; kept: []
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (14.7 s, peak 6190 MB)
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+BASE (proofs on): 0 #guard failures, 0 other errors (15.2 s, peak 6192 MB)
+P1 realAlgFn with + Im c·θ: 0 #guard failures, 1 other errors -> caught (proofs on)
+P2 realAlgFn with Im v: 0 #guard failures, 2 other errors -> caught (proofs on)
+P3 realAlgFn without the log: 0 #guard failures, 1 other errors -> caught (proofs on)
+P4 realAlgFn with Im c on the log: 0 #guard failures, 1 other errors -> caught (proofs on)
+P5 realJumpLattice with Re c: 0 #guard failures, 1 other errors -> caught (proofs on)
+P6 ContArgAlg with e^θ (no i): 0 #guard failures, 2 other errors -> caught (proofs on)
+P7 ContArgAlg without |u|: 0 #guard failures, 2 other errors -> caught (proofs on)
+P8 ContArgAlg without continuity: 0 #guard failures, 2 other errors -> caught (proofs on)
+P9 AC4-RF without the real branch: 0 #guard failures, 3 other errors -> caught (proofs on)
+P10 AC4-RF with F′ = 2·Re g: 0 #guard failures, 2 other errors -> caught (proofs on)
+P11 AC4-RM through a complex root: 0 #guard failures, 1 other errors -> caught (proofs on)
+proofs-on summary: 11 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
