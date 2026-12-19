@@ -1,6 +1,8 @@
 # ADR 0073: the localization route for parametric answers
 
-Status: **frozen draft, for sign-off** (2026-12-19). Built on branch `loc-route` (`~/scratch/wt-loc`): every
+Status: **signed off** (the lead, 2026-12-19, on `41a3b634`: §4's definitions including `realFormAt` and the amended
+`DRegT`, §5's statements, the checklist results, stop rule 3,600 lines in `Risch/Loc`). Gate next (warm). The
+`Tool/Param.lean` wiring of `claimText` is routed by the lead to the main session. Built on branch `loc-route` (`~/scratch/wt-loc`): every
 statement below is proved, no `sorry`, axioms `propext`, `Classical.choice`, `Quot.sound`. Not merged; no gate yet.
 Owner: the analytic-model session. Number reserved on main (`2b00f49e`).
 
@@ -407,6 +409,12 @@ in `Risch/Loc` (a stop at 3,600), stop and report before continuing.
   session (via the lead).
 - `ranGen` ledger symbols (ADR 0070 §8.2's side benefit) not in scope.
 
-## 17. Requested
+## 17. Sign-off
+
+The lead, 2026-12-19 (verbatim): "Signed off: ADR 0073 (loc-route, 41a3b634): §4's definitions (including
+realFormAt and the amended DRegT) and §5's statements, the checklist results, stop rule 3,600 lines in Risch/Loc.
+Gate it, warm. I'm routing the Tool/Param.lean wiring to the main session."
+
+Requested (before sign-off):
 
 Sign-off of the definitions (§4) and statements (§5), including D-R `realFormAt` and the amended D15; then the gate.
