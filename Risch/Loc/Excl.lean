@@ -429,7 +429,16 @@ theorem dAll_sound {D : List (R k)} (hD : ∀ d ∈ D, evPoly a₀ d ≠ 0) (T :
     (g : Fin (n + 1) → M z₀) (hg : GensOK a₀ z₀ T g) {f : LvlK (FQ k) n}
     (c : TowerIntegralCertK T f) (hc : DAll D T f c) :
     AllReg (a₀ := a₀) (z₀ := z₀) T g f c := by
-  sorry
+  obtain ⟨-, hf, hv, hlogs, hroots⟩ := hc
+  have H := dRegT_sound hD T g hg
+  refine ⟨H.1 _ hf, H.1 _ hv, fun cu hcu => ?_, fun rs hrs => ?_⟩
+  · obtain ⟨h1, h2⟩ := hlogs cu hcu
+    exact ⟨dRegQ_sound hD h1, (H.2 _ h2).1, (H.2 _ h2).2⟩
+  · obtain ⟨hR, hu, hv', hlc, he, hB, hS, hA, hQ, hg', hH⟩ := hroots rs hrs
+    exact ⟨fun i => dRegQ_sound hD (hR i), fun i => dRegQ_sound hD (hu i),
+      fun i => dRegQ_sound hD (hv' i), (dNZQ_sound hD hlc).2, (dNZQ_sound hD he).1,
+      (dNZQ_sound hD he).2, (H.2 _ hB).1, (H.2 _ hB).2, fun i => H.1 _ (hS i),
+      fun i => H.1 _ (hA i), fun i => H.1 _ (hQ i), fun i => H.1 _ (hg' i), fun i => H.1 _ (hH i)⟩
 
 /-- **LOC-T (combined).** A checked certificate with `D` certifying it holds at every `a₀` where `D` is
 nonzero, for every realization of the generators and every choice of local branches. -/
@@ -553,6 +562,103 @@ def checkDAll (w : DWit k) {n : ℕ} (T : TowerK (FQ k) n) (f : LvlK (FQ k) n)
     chkNZQ w rs.R.leadingCoeff && chkNZQ w rs.e && P.2 rs.B &&
     allCoeffs P.1 rs.S && allCoeffs P.1 rs.A && allCoeffs P.1 rs.Q && allCoeffs P.1 rs.g &&
     allCoeffs P.1 rs.H
+
+/-! ### LOC-T4's proof: coefficients -/
+
+section T4
+variable {k : ℕ}
+
+/-- `D` read as integer polynomials. -/
+noncomputable def DWit.DR (w : DWit k) : List (R k) := w.D.map fun d => denK k d.val
+
+theorem toFrac_polyFQ (p : PolyK k) :
+    FQ.toFrac (polyFQ p) = algebraMap (R k) (FQpair.Fk k) (denK k p.val) := by
+  rw [polyFQ, FQ.toFrac_mk, FQpair.value, FQpair.ι, FQpair.ι]
+  show _ / algebraMap _ _ (denK k (SP.c 1)) = _
+  rw [denK_c, map_one, map_one, div_one]
+
+theorem DWit.noZero {w : DWit k} (h : w.D.all (fun d => !d.val.isZero) = true) :
+    ∀ d ∈ w.D, denK k d.val ≠ 0 := fun d hd => by
+  have := List.all_eq_true.1 h d hd
+  exact PolyK.denK_ne_zero d (by simpa using this)
+
+theorem DWit.prodD_spec (w : DWit k) (h : w.D.all (fun d => !d.val.isZero) = true) (ds : List ℕ) :
+    ∃ r : R k, r ∈ DMon w.DR ∧ r ≠ 0 ∧
+      FQ.toFrac (w.prodD ds) = algebraMap (R k) (FQpair.Fk k) r := by
+  induction ds with
+  | nil => exact ⟨1, Submonoid.one_mem _, one_ne_zero, by simp [DWit.prodD, FQ.toFrac_one]⟩
+  | cons i ds ih =>
+    obtain ⟨r, hr, hr0, he⟩ := ih
+    set d := w.D.getD i FQpair.pone
+    have hd : denK k d.val ∈ DMon w.DR ∧ denK k d.val ≠ 0 := by
+      rcases Nat.lt_or_ge i w.D.length with hi | hi
+      · have hmem : d ∈ w.D := by
+          simp only [d, List.getD_eq_getElem _ _ hi]; exact List.getElem_mem hi
+        exact ⟨Submonoid.subset_closure (Or.inl (by
+          simp only [Set.mem_setOf_eq, DWit.DR]; exact List.mem_map_of_mem hmem)), w.noZero h d hmem⟩
+      · have : d = FQpair.pone := by simp only [d]; exact List.getD_eq_default _ _ hi
+        rw [this]
+        show denK k (SP.c 1) ∈ _ ∧ denK k (SP.c 1) ≠ 0
+        rw [denK_c, map_one]; exact ⟨Submonoid.one_mem _, one_ne_zero⟩
+    refine ⟨denK k d.val * r, Submonoid.mul_mem _ hd.1 hr, mul_ne_zero hd.2 hr0, ?_⟩
+    simp only [DWit.prodD, List.map_cons, List.prod_cons] at he ⊢
+    rw [FQ.toFrac_mul, toFrac_polyFQ, map_mul]
+    exact congrArg _ he
+
+theorem intC_mem (w : DWit k) {z : ℤ} (hz : z ≠ 0) : MvPolynomial.C z ∈ DMon w.DR :=
+  Submonoid.subset_closure (Or.inr ⟨z, hz, rfl⟩)
+
+theorem algF_ne_zero {r : R k} (hr : r ≠ 0) : algebraMap (R k) (FQpair.Fk k) r ≠ 0 :=
+  (_root_.map_ne_zero_iff _ (IsFractionRing.injective (R k) (FQpair.Fk k))).2 hr
+
+theorem toFrac_intCast' (z : ℤ) :
+    FQ.toFrac (z : FQ k) = algebraMap (R k) (FQpair.Fk k) (MvPolynomial.C z) := by
+  rw [FQ.toFrac_intCast, eq_intCast MvPolynomial.C, map_intCast]
+
+theorem DWit.find_spec {w : DWit k} {x : FQ k} {e : FQ k × PolyK k × List ℕ × List ℕ × ℤ × ℤ}
+    (h : w.find x = some e) : e.1 = x := by
+  have := List.find?_some h
+  simpa using this
+
+theorem chkRegQ_sound {w : DWit k} (hz : w.D.all (fun d => !d.val.isZero) = true) {x : FQ k}
+    (h : chkRegQ w x = true) : DRegQ w.DR x := by
+  simp only [chkRegQ, Bool.or_eq_true, decide_eq_true_eq] at h
+  rcases h with rfl | h
+  · exact ⟨0, 1, Submonoid.one_mem _, by rw [FQ.toFrac_zero, map_zero, zero_div]⟩
+  · cases he : w.find x with
+    | none => rw [he] at h; exact absurd h (by simp)
+    | some e =>
+      obtain ⟨x', p, ns, ds, zd, zn⟩ := e
+      rw [he] at h
+      simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+      obtain ⟨hzd, hx⟩ := h
+      obtain ⟨r, hr, hr0, hre⟩ := w.prodD_spec hz ds
+      refine ⟨denK k p.val, MvPolynomial.C zd * r, Submonoid.mul_mem _ (intC_mem w hzd) hr, ?_⟩
+      have h2 := congrArg FQ.toFrac hx
+      rw [FQ.toFrac_mul, FQ.toFrac_mul, toFrac_intCast', hre, toFrac_polyFQ] at h2
+      have hC : (MvPolynomial.C zd : R k) ≠ 0 := by simpa using hzd
+      rw [map_mul, eq_div_iff (mul_ne_zero (algF_ne_zero hC) (algF_ne_zero hr0)), ← h2]
+      ring
+
+theorem chkNZQ_sound {w : DWit k} (hz : w.D.all (fun d => !d.val.isZero) = true) {x : FQ k}
+    (h : chkNZQ w x = true) : DNZQ w.DR x := by
+  cases he : w.find x with
+  | none => simp [chkNZQ, he] at h
+  | some e =>
+    obtain ⟨x', p, ns, ds, zd, zn⟩ := e
+    simp only [chkNZQ, he, Bool.and_eq_true, decide_eq_true_eq] at h
+    obtain ⟨⟨hzd, hzn⟩, hx⟩ := h
+    obtain ⟨r, hr, hr0, hre⟩ := w.prodD_spec hz ds
+    obtain ⟨r', hr', -, hre'⟩ := w.prodD_spec hz ns
+    refine ⟨MvPolynomial.C zn * r', MvPolynomial.C zd * r, Submonoid.mul_mem _ (intC_mem w hzn) hr',
+      Submonoid.mul_mem _ (intC_mem w hzd) hr, ?_⟩
+    have h2 := congrArg FQ.toFrac hx
+    rw [FQ.toFrac_mul, FQ.toFrac_mul, FQ.toFrac_mul, toFrac_intCast', toFrac_intCast', hre, hre'] at h2
+    have hC : (MvPolynomial.C zd : R k) ≠ 0 := by simpa using hzd
+    rw [map_mul, map_mul, eq_div_iff (mul_ne_zero (algF_ne_zero hC) (algF_ne_zero hr0)), ← h2]
+    ring
+
+end T4
 
 /-- **LOC-T4. The checker is sound**: any witness it accepts gives `DAll` for its `D` (rule 9c: the
 witness is checked, never trusted), and `D` has no zero factor. -/
