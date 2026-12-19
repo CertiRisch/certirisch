@@ -983,6 +983,16 @@ import Risch.GC.C6c4.BaseNF
 import Risch.GC.C6c4.TubeAlg
 import Risch.GC.C6c4.Tube
 import Risch.GC.C6c4.LeftInv
+import Risch.GC.C6c4.Layer
+import Risch.GC.C6c4.Value
+import Risch.GC.C6c4.Place
+import Risch.GC.C6c4.RowSame
+import Risch.GC.C6c4.FibreAlgCore
+import Risch.GC.C6c4.FibreAlg
+import Risch.GC.C6c4.GateAtList
+import Risch.GC.C6c4.GateAt
+import Risch.GC.C6c4.Cofin
+import Risch.GC.C6c4.Total
 import Risch.GC.R2Prod
 import Risch.GC.R2Decide
 import Risch.GC.R2Refuse
