@@ -1317,6 +1317,26 @@ entry.
   grows with n. Then decide between a P14-style fast producer with a checked answer and a change to the untrusted
   search. Not yet scoped.
 - **Found by:** the FQ assessment for the lead (2026-12-17; ADR 0051, "B″ and G1 parked").
+- **Closed (2026-12-19, branch `debt53-csimp`; the lead approved the fix, 2026-12-19):** the cause was the coefficient
+  functions of `Risch.Run.stepsWit` (and its bounded copy `Risch.P11b.stepsWitB`): each level passed `Fin m → Poly K`
+  closures built from the previous level's, and compiled code re-evaluated the whole chain at every call, about four
+  times per level. `stepsWitM` and `stepsWitBM` bind each level's values to an array (`Array.ofFn`, read back through
+  `Risch.Run.arrFn`, `Risch/Run/Memo.lean`), and two proved `@[csimp]` lemmas (`stepsWit_eq_stepsWitM`,
+  `stepsWitB_eq_stepsWitBM`) make compiled code run them. No definition, statement or proof changed, and no
+  `@[implemented_by]` is used. A first version that stored the array inside a helper `memoFn f := let a := Array.ofFn f;
+  fun i => a[i]` did not work: the compiler merged `fun i` into the helper's parameters, so the array was rebuilt at
+  every lookup (seen in the generated C; n = 10 still timed out). The array is now bound in the loop itself.
+  Measured under the gate lock (`~/scratch/debt53/time.py`, the CLI with `--time-limit 150`; base: `main` at
+  `303001bc`): `log(x)/x^n` for n = 2..10 took 0.23, 0.13, 0.25, 0.81, 3.37, 14.82, 63.08 s and over 150 s (n = 9,
+  10) before, and 0.10–0.16 s after. `log(x^2+1)/x^7`: 22.03 → 0.15 s; `log(x^2+1)/x^9`: over 150 → 0.19 s;
+  `(x^2+1)^3*log(x)/x^8`: 102.39 → 0.15 s; `log(x^2+1)^2/x^8` (`notElementary`): 102.63 → 0.17 s; `x^9*log(x)`:
+  0.13 s both. Answers are identical apart from the version field on the 11 inputs where the base finishes.
+  `Test/Debt53.lean` guards n = 10 (`integral`, about 2 s). Control: with both `@[csimp]` attributes removed
+  and `Risch.Build.Integrate` rebuilt, the same file was still running at 330 s (stopped by `timeout`, exit 124).
+  Corpus (correctness, `--no-lock`): `run_expr_corpus.py` gives 296 of 297 answers unchanged, and `S-issue23948`
+  moves from a timeout to `integral` (its SymPy check passes); `run_paramcorpus.py --run` (over `FQ k`) gives 453
+  of 484 unchanged, and 31 earlier timeouts now answer (11 `integral`, 20 `notElementary`; no answer against Rubi's,
+  no `integral`/`notElementary` flip). The committed corpus records are not rewritten by this change.
 
 ## 2026-12-17-ratroots-divisor-search. The CLI's conditions line finds rational zeros by divisor search (`O(√N₀)`): a 27-digit constant term never finishes
 
