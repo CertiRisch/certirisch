@@ -977,6 +977,7 @@ import Risch.GC.C6c3.Finite
 import Risch.GC.C6c3.FFRed
 import Risch.GC.C6c3.Ord
 import Risch.GC.C6c3.Hred
+import Risch.GC.C6c3b.InfExp
 import Risch.GC.C6c4.Defs
 import Risch.GC.C6c4.Sound
 import Risch.GC.C6c4.BaseNF
