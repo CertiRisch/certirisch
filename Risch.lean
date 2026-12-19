@@ -2284,6 +2284,7 @@ import Risch.C7a.Bridge
 import Risch.C7a.Reads
 import Risch.C7a.NonVac
 import Risch.C7a.Monic
+import Risch.C7a.AC4
 
 /-!
 # Risch: a verified integration procedure
