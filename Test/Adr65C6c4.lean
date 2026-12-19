@@ -19,6 +19,7 @@ import Risch.Linear.Solve
 import Risch.G5.K.ServiceQ
 import Risch.NumField.ServiceNF
 import Risch.GC.C6c4.Defs
+import Risch.GC.C6c4.BaseNF
 
 /-!
 # ADR 0065 C6c-4: probes (checklist items 2, 3, 5; rules 9, 9b)
@@ -251,5 +252,74 @@ def baseForge (C : Curve) (x : ℕ) : Option (List Bool) :=
 -- (11) base-point forgeries over `K′`: `y_A + 1`, a perturbed `a₁`, an over-long `a`, a moved `x_A` all refused
 #guard baseForge Cm 0 == some [true, false, false, false, false]
 #guard baseForge Ce 0 == some [true, false, false, false, false]
+
+end C6c4ProbesExt
+
+/-! ## Item 8 catching tests (§28.26: survivors of the shared harness, `~/scratch/adr65/c6c/ck78/c6c4.json`) -/
+
+namespace C6c4Probes
+open CompPoly Risch Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M2 Risch.GC.C6c Risch.GC.C6c.Ord Risch.GC.C6c.Srch
+open Risch.GC.K (DegOnePrime degOnePrimeQ)
+
+-- (12) `comapF` reads `R′` through `f` (N1, N2): `1/5` is not 5-integral, `1/3` is, with residue `2`
+#guard !(comapF (RingHom.id ℚ) (Risch.K0.G5C.Rp 5)).isInt (1 / 5)
+#guard (comapF (RingHom.id ℚ) (Risch.K0.G5C.Rp 5)).isInt (1 / 3)
+#guard (comapF (RingHom.id ℚ) (Risch.K0.G5C.Rp 5)).res (1 / 3) == 2
+
+/-- `primeTestC` with the service's `k` (`b = 0`): `k = 4` asks for `p ≡ 1 mod 4`, the first being 5, `k = 1` for 2. -/
+def srchK (inp : AlgInput) (xA yA : ℚ) (k b : ℕ) : Option (ℕ × Bool) :=
+  match R2.absIrrDecide inp.C with
+  | .accept B mc Bi mci δ =>
+    match C4.resDivC inp.C B mc (remC inp B mc) with
+    | some (_, s, Δ) =>
+      let m := divMults (scaleOf Δ) Δ
+      some ((degOnePrimeQ.find b k).p,
+        primeTestC degOnePrimeQ k (RingHom.id ℚ) inp.C B mc Bi mci δ s m xA yA (aOfY inp.C B xA yA) b)
+    | none => none
+  | _ => none
+
+-- (13) `primeTestC` uses the given `k` (N27): at `b = 0`, `k = 4` tests p = 5 (passes), `k = 1` tests p = 2 (fails)
+#guard srchK Ie 0 1 4 0 == some (5, true)
+#guard srchK Ie 0 1 1 0 == some (2, false)
+
+/-- `baseCheckC` at `(xA, yA)` with `a = aOfY`. -/
+def base (C : Curve) (xA yA : ℚ) : Option Bool :=
+  match R2.absIrrDecide C with
+  | .accept B mc _ _ δ => some (baseCheckC C B mc δ xA yA (aOfY C B xA yA))
+  | _ => none
+
+-- (14) a Weierstrass base point (N16): on the Fermat quartic `x⁴ + y⁴ = 1` (genus 3), `(0, 1)` is a hyperflex,
+-- generic (`D(0) ≠ 0`, `F_y ≠ 0`) but Weierstrass (`det taylorCKc = 0`): refused; on `x⁴ + x + y⁴ = 1`, `(0, 1)` passes
+-- (honest control)
+#guard base ⟨4, [X ^ 4 - 1, 0, 0, 0]⟩ 0 1 == some false
+#guard base ⟨4, [X ^ 4 + X - 1, 0, 0, 0]⟩ 0 1 == some true
+
+end C6c4Probes
+
+namespace C6c4ProbesExt
+open CompPoly Risch Risch.GC Risch.NumField Risch.GCInt Risch.AlgC Risch.AlgC.M2 Risch.GC.C6c Risch.GC.C6c.Srch
+
+/-- `y² = x³ − x`: `x = 0, 1` are branch points (`D(x) = 0`), so the least base point is `x = 2`. -/
+def Cb : Curve := ⟨2, [-(X ^ 3) + X, 0]⟩
+
+/-- The run's `xASearch` (D7e, `Nat.find` on S9) over `P = ℚ(i)`, behind the acceptance certificate. -/
+def xAProbe (C : Curve) : Option ℕ :=
+  if hn : 2 ≤ C.n then if hl : C.low.length = C.n then
+    match R2.absIrrDecide C with
+    | .accept B mc Bi mci δ =>
+      if hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true then
+        haveI : Fact (Irreducible C.toPolyK) :=
+          ⟨R2.irreducible_toPolyK_of_absIrr (Risch.GC.AC.accept_sound C B mc Bi mci δ hA)⟩
+        some (xASearch (P := Pi) C hn hl hA)
+      else none
+    | _ => none
+  else none else none
+
+-- (15) the run's `xASearch` (N32): the least `x` passing `baseOKNF` is 0 on `y² = x³ − 2` and `y² = x³ + 1`, and 2 on
+-- `y² = x³ − x` (0 and 1 refused)
+#guard xAProbe Cm == some 0
+#guard xAProbe Ce == some 0
+#guard xAProbe Cb == some 2
+#guard baseList Cb 3 == some [false, false, true]
 
 end C6c4ProbesExt

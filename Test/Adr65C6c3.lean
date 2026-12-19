@@ -140,3 +140,80 @@ def ordCProbe (inp : AlgInput) (p : ℕ) [hp : Fact p.Prime] : Option ℕ :=
 #guard ordCProbe Im 5 == none
 
 end Adr65C6c3Test
+
+/-! ## Item 8 catching tests (§28.26: survivors of the shared harness, `~/scratch/adr65/c6c/ck78/c6c3.json`) -/
+
+namespace Adr65C6c3Test
+open CompPoly Risch Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M2 Risch.GC.C6c Risch.GC.C6c.Ord
+
+instance : Fact (Nat.Prime 2) := ⟨by norm_num⟩
+
+-- (9) `irrZp` on constants (degree 0): `1` and `2` are not irreducible, with or without a witness (M2)
+#guard !(irrZp 3).check 1 []
+#guard !(irrZp 3).check 1 ((irrZp 3).produce 1)
+#guard !(irrZp 3).check (CPolynomial.C 2) []
+-- (10) `facZp` normalizes before Berlekamp: `2·(X² − 1)` over 𝔽₅ gives the monic factors `X + 4`, `X + 1`, as the
+-- monic `X² − 1` does (honest control) (M4)
+#guard facZp 5 (CPolynomial.C 2 * ((CPolynomial.X : Poly (ZMod 5)) ^ 2 - 1)) ==
+  [(CPolynomial.X : Poly (ZMod 5)) + 4, CPolynomial.X + 1]
+#guard facZp 5 ((CPolynomial.X : Poly (ZMod 5)) ^ 2 - 1) == [(CPolynomial.X : Poly (ZMod 5)) + 4, CPolynomial.X + 1]
+
+/-- `intSuppC` at `p` on `inp`'s residue support, after the forgery `g`. -/
+def intProbe (inp : AlgInput) (p : ℕ) [hp : Fact p.Prime]
+    (g : ∀ {W : Type}, Risch.GC.K.WSuppK ℚ W → Risch.GC.K.WSuppK ℚ W) : Option Bool :=
+  letI : Fact (Risch.K0.G5C.Rp p).p.Prime := hp
+  match R2.absIrrDecide inp.C with
+  | .accept B mc _ _ _ =>
+    match C4.resDivC inp.C B mc (remC inp B mc) with
+    | some (_, s, _) => some (intSuppC (Risch.K0.G5C.Rp p) (g s))
+    | none => none
+  | _ => none
+
+def q5 : Poly ℚ := CPolynomial.C (1 / 5)
+/-- `1/5` added to the first finite fibre's first place's `α`. -/
+def fα {W : Type} (s : Risch.GC.K.WSuppK ℚ W) : Risch.GC.K.WSuppK ℚ W :=
+  ⟨s.fins.modifyHead (fun fw => ⟨fw.π, fw.places.modifyHead (fun w => { w with α := w.α + q5 }), fw.sep⟩), s.inf⟩
+/-- `1/5` added to the first finite fibre's first separator. -/
+def fsep {W : Type} (s : Risch.GC.K.WSuppK ℚ W) : Risch.GC.K.WSuppK ℚ W :=
+  ⟨s.fins.modifyHead (fun fw => ⟨fw.π, fw.places, fw.sep.modifyHead (fun l => l.modifyHead (· + q5))⟩), s.inf⟩
+/-- `1/5` added to the fibre at infinity's first place's `α`. -/
+def finfα {W : Type} (s : Risch.GC.K.WSuppK ℚ W) : Risch.GC.K.WSuppK ℚ W :=
+  ⟨s.fins, ⟨s.inf.π, s.inf.places.modifyHead (fun w => { w with α := w.α + q5 }), s.inf.sep⟩⟩
+
+-- (11) `intSuppC` (rule 9b): the honest support of the torsion probe is 5-integral; a non-5-integral `α` in a finite
+-- fibre (M5, M7, M8), a non-5-integral separator (M6), a non-5-integral `α` at infinity are refused
+#guard intProbe Ie 5 id == some true
+#guard intProbe Ie 5 fα == some false
+#guard intProbe Ie 5 fsep == some false
+#guard intProbe Ie 5 finfα == some false
+
+/-- The Fermat cubic `y³ = x³ + 1` (`n = 3`, good reduction at 2). -/
+def Cf : Curve := ⟨3, [-(X ^ 3) - 1, 0, 0]⟩
+def If : AlgInput := ⟨Cf, [0, 1], X⟩
+
+-- (12) `p ≠ 2` (M14): on `n = 3`, the zero divisor, every other gate conjunct holds at p = 2 (`p ∤ n`, `goodRedCK`, ...),
+-- so only `p ≠ 2` refuses; the same divisor passes at p = 5 (honest control)
+#guard ordProbeF If 2 (fun m => Risch.AlgC.M1.Mults.smul 0 m) 0 == some (true, false, [])
+#guard ordProbeF If 5 (fun m => Risch.AlgC.M1.Mults.smul 0 m) 0 == some (true, true, [])
+
+/-- `(goodRedCK, redGateC, ordTestC 3)` with the certificate's `mc.one` padded by `k` zero coordinates. -/
+def padProbe (inp : AlgInput) (p : ℕ) [hp : Fact p.Prime] (k : ℕ) : Option (Bool × Bool × Bool) :=
+  letI : Fact (Risch.K0.G5C.Rp p).p.Prime := hp
+  match R2.absIrrDecide inp.C with
+  | .accept B mc Bi mci δ =>
+    match C4.resDivC inp.C B mc (remC inp B mc) with
+    | some (_, s, Δ) =>
+      let m := divMults (scaleOf Δ) Δ
+      let R := Risch.K0.G5C.Rp p
+      let mc' := { mc with one := mc.one ++ List.replicate k 0 }
+      some (Risch.GC.C6.goodRedCK R inp.C B mc' Bi mci δ, redGateC R inp.C B mc' Bi mci δ s m,
+        ordTestC R inp.C B mc' Bi mci δ s m 3)
+    | none => none
+  | _ => none
+
+-- (13) `mc.one` padded by a zero coordinate (§28.13's S6 `hone`, M18): `goodRedCK` still accepts but the order test
+-- fails at N = 3 (the true order), so the gate must refuse, and does; unpadded, all pass (honest control)
+#guard padProbe Ie 5 1 == some (true, false, false)
+#guard padProbe Ie 5 0 == some (true, true, true)
+
+end Adr65C6c3Test
