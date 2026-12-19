@@ -219,8 +219,8 @@ def differential? (toks : Array Tok) : Option String :=
     else none
   | _ => none
 
-/-- **Parse** ordinary notation, and the trailing differential if there is one. -/
-def parseD (s : String) : Except String (Src × Option String) := do
+/-- **Parse** ordinary notation, and the trailing differential if there is one, as typed (no folding; for "Read as"). -/
+def parseRawD (s : String) : Except String (Src × Option String) := do
   let toks ← lex s
   let d := differential? toks
   let toks := if d.isSome then toks.pop else toks
@@ -229,8 +229,6 @@ def parseD (s : String) : Except String (Src × Option String) := do
   match st.toks[st.pos]? with
   | none => pure (a, d)
   | some t => throw s!"unexpected '{t.show}' after a complete expression"
-
-def parse (s : String) : Except String Src := (·.1) <$> parseD s
 
 /-- The names in a source tree, in order of first appearance (function names excluded). -/
 partial def names : Src → List String
@@ -275,6 +273,8 @@ inductive Unsupported where
   | unknownName (name : String)
   /-- LaTeX input (not read yet; the message gives the plain equivalent when it can be derived) -/
   | latex (input : String)
+  /-- a constant root left after `foldConst` (`kind`: `negative`, `inexact` or `zeroNeg`), and the term as typed -/
+  | constRoot (kind text : String)
   | other (msg : String)
   deriving Inhabited
 
@@ -290,6 +290,7 @@ def Unsupported.msg : Unsupported → String
   | .unknownName n => s!"'{n}': a name of more than one letter that is not a function"
   | .latex _ => "LaTeX input: not read yet"
   | .pi => "π: not yet in this tool (no route takes it)"
+  | .constRoot k t => s!"{t}: a constant root ({k}), not read"
   | .other m => m
 
 /-- An expression, and the positivity obligations the translation of powers introduced (each `a` must be
@@ -330,6 +331,110 @@ def lit? : Src → Option ℚ
 def expLit? : Src → Option ℚ
   | .paren a => lit? a
   | a => lit? a
+
+/-- The largest `m` with `m ^ d ≤ n` (binary search). -/
+def nthRootNat (n d : ℕ) : ℕ := Id.run do
+  let mut lo := 0
+  let mut hi := n + 1
+  for _ in [0:256] do
+    if lo + 1 < hi then
+      let mid := (lo + hi) / 2
+      if mid ^ d ≤ n then lo := mid else hi := mid
+  return lo
+
+/-- `q ^ c` as an exact rational, when it is one: `q = 0` with `c > 0`, or `q > 0` with numerator and denominator
+perfect `c.den`-th powers. -/
+def ratRoot? (q c : ℚ) : Option ℚ :=
+  if q = 0 then (if 0 < c then some 0 else none)
+  else if q < 0 then none
+  else
+    let d := c.den
+    let a := nthRootNat q.num.toNat d
+    let b := nthRootNat q.den d
+    if a ^ d = q.num.toNat && b ^ d = q.den then some (((a : ℚ) / b) ^ c.num) else none
+
+/-- A constant's value: number literals under `+ − × ÷` and integer powers, no names and no functions. -/
+partial def constVal (s : Src) : Option ℚ :=
+  match lit? s with
+  | some q => some q
+  | none =>
+    match s with
+    | .paren a => constVal a
+    | .add a b => do pure ((← constVal a) + (← constVal b))
+    | .sub a b => do pure ((← constVal a) - (← constVal b))
+    | .mul a b => do pure ((← constVal a) * (← constVal b))
+    | .div a b => do
+        let d ← constVal b
+        if d = 0 then none else pure ((← constVal a) / d)
+    | .neg a => do pure (-(← constVal a))
+    | .pow a b => do
+        let c ← expLit? b
+        if c.den ≠ 1 then none else
+        let q ← constVal a
+        if q = 0 && c.num < 0 then none else pure (q ^ c.num)
+    | _ => none
+
+/-- A rational as a source literal. -/
+def ratSrc (r : ℚ) : Src :=
+  let n : Src := .num (toString r.num.natAbs)
+  let m : Src := if r.den = 1 then n else .paren (.div n (.num (toString r.den)))
+  if r < 0 then .paren (.neg m) else m
+
+/-- **Constant radicands are evaluated before any reading** (the lead, 2026-12-19): a root or fractional power of a
+constant whose value is an exact rational becomes that rational (`√0 = 0`, `√4 = 2`, `8^(1/3) = 2`, `(9/4)^(1/2) = 3/2`,
+`(1 − 1)^(1/2) = 0`), so the principal-root reading `exp(c·log a)`, undefined at `a = 0`, never sees it. Other constant
+radicands (`√3`, `(−8)^(1/3)`) are left for the lowering, which refuses them in the input's terms. -/
+partial def foldConst : Src → Src
+  | .pow a b =>
+    let a := foldConst a
+    let b := foldConst b
+    match expLit? b, constVal a with
+    | some c, some q => if c.den = 1 then .pow a b else (ratRoot? q c).map ratSrc |>.getD (.pow a b)
+    | _, _ => .pow a b
+  | .app "sqrt" a =>
+    let a := foldConst a
+    match constVal a with
+    | some q => (ratRoot? q (1 / 2)).map ratSrc |>.getD (.app "sqrt" a)
+    | none => .app "sqrt" a
+  | .app f a => .app f (foldConst a)
+  | .call n a => .call n (foldConst a)
+  | .add a b => .add (foldConst a) (foldConst b)
+  | .sub a b => .sub (foldConst a) (foldConst b)
+  | .mul a b => .mul (foldConst a) (foldConst b)
+  | .div a b => .div (foldConst a) (foldConst b)
+  | .neg a => .neg (foldConst a)
+  | .paren a => .paren (foldConst a)
+  | s => s
+
+/-- **A constant root left after `foldConst`**, worded in the input's terms (never through the internal
+`exp(c·log a)` reading): a root of a negative number, or of a number that is not an exact power (`√3`). -/
+partial def constRootIssue : Src → Option (String × String)
+  | .pow a b =>
+    match expLit? b, constVal a with
+    | some c, some q =>
+      if c.den = 1 then none
+      else if q < 0 then some ("negative", srcText (.pow a b))
+      else if q = 0 then some ("zeroNeg", srcText (.pow a b))
+      else some ("inexact", srcText (.pow a b))
+    | _, _ => constRootIssue a <|> constRootIssue b
+  | .app "sqrt" a =>
+    match constVal a with
+    | some q => some (if q < 0 then "negative" else "inexact", srcText (.app "sqrt" a))
+    | none => constRootIssue a
+  | .app _ a | .call _ a | .neg a | .paren a => constRootIssue a
+  | .add a b | .sub a b | .mul a b | .div a b => constRootIssue a <|> constRootIssue b
+  | _ => none
+
+/-- **Parse**, with constant radicands evaluated (`foldConst`): what every reading lowers. -/
+def parseD (s : String) : Except String (Src × Option String) := do
+  let (a, d) ← parseRawD s
+  pure (foldConst a, d)
+
+def parse (s : String) : Except String Src := (·.1) <$> parseD s
+
+/-- The input as typed, for "Read as" (before `foldConst`). -/
+def parseRaw (s : String) : Except String Src := (·.1) <$> parseRawD s
+
 
 /-- `aᶜ`: an integer power, or the principal `exp(c·log a)` with the obligation `a`. -/
 def powQ (a : Expr) (c : ℚ) : Lowered :=
@@ -417,11 +522,16 @@ structure Partial where
   byRule : Bool := false
 
 /-- **Read an input:** parse, choose the variable, lower. -/
-def analyze (s : String) : Except (Option Partial × (Unsupported ⊕ String)) Input :=
+def analyze (s : String) (userInput : Bool := false) : Except (Option Partial × (Unsupported ⊕ String)) Input :=
   if s.contains '\\' || s.contains '{' then .error (none, .inl (.latex s)) else
   match parseD s with
   | .error m => .error (none, .inr m)
   | .ok (src, d) =>
+    -- only the user's input: the tool's own printed answers (read back by the self-check and the round trip) have
+    -- constant roots such as √2 by design
+    match (if userInput then constRootIssue src else none) with
+    | some (k, t) => .error (none, .inl (.constRoot k t))
+    | none =>
     let ns := names src
     let res := ns.filter (· ∈ reservedNames)
     let long := (ns ++ d.toList).filter fun n => n.length > 1 && n ∉ reservedNames && n ∉ fnNames

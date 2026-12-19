@@ -39,11 +39,12 @@ def inputs(out, repo):
 def native(binary, inp, out):
     res = []
     for r in json.load(open(inp)):
-        run = lambda *a: subprocess.run([binary, '--time-limit', '0', *a, r['input']], capture_output=True, text=True,
-                                        timeout=1800)
-        j, t, d = run('--json'), run(), run('--details')
+        # the web pages' front end: refusals carry example inputs, not shell commands (as web/Preview.lean)
+        run = lambda *a: subprocess.run([binary, '--time-limit', '0', '--internal-front', 'web', *a, r['input']],
+                                        capture_output=True, text=True, timeout=1800)
+        j, t, d, t40 = run('--json'), run(), run('--details'), run('--width', '40')
         res.append({'id': r['id'], 'input': r['input'], 'json': json.loads(j.stdout), 'text': t.stdout,
-                    'details': d.stdout, 'exit': j.returncode})
+                    'details': d.stdout, 'text40': t40.stdout, 'exit': j.returncode})
     json.dump(res, open(out, 'w'))
     print(f'{len(res)} native answers')
 
@@ -100,12 +101,45 @@ def diffs(nat, wasm):
             out.append((n['id'], 'text', 'the rendered text differs'))
         if n['details'] != a['msg']['details']:
             out.append((n['id'], 'details', 'the rendered details differ'))
+        if n.get('text40') != a.get('text40'):
+            out.append((n['id'], 'text40', 'the text laid out at width 40 differs'))
     out += [(i, 'extra', '') for i in w]
     return out
 
 
+CHEB = 'x/√(x⁴ + 10x² − 96x − 71)'
+
+
+def layout_ok(rows):
+    """The simple page at each viewport, opened by a Chebyshev link in both encodings: the input read exactly, the text
+    shown equal to the core's own layout at the width the page measured (so the page passed its width), the box set to
+    `white-space: pre` and `overflow-x: auto` (the browser never re-wraps; a line the core cannot break scrolls), and
+    the share link written with %20, never '+'."""
+    if not rows:
+        return False, ['no layout records']
+    msgs = []
+    forms = {r['form'] for r in rows}
+    if forms != {'plus', 'pct20'}:
+        msgs.append(f'link forms tested: {sorted(forms)}')
+    for r in rows:
+        tag = f"{r['viewport']} {r['form']}"
+        if r.get('input') != CHEB:
+            msgs.append(f'{tag}: ?q= read as {r.get("input")!r}')
+        if not (20 <= r.get('cols', 0) <= 100) or r.get('text') != r.get('textAtCols'):
+            msgs.append(f"{tag}: the text shown is not the core's layout at the measured width {r.get('cols')}")
+        if r.get('whiteSpace') != 'pre' or r.get('overflowX') != 'auto':
+            msgs.append(f"{tag}: white-space {r.get('whiteSpace')!r}, overflow-x {r.get('overflowX')!r}")
+        share = r.get('share', '')
+        if '+' in share.split('?q=', 1)[-1].replace('%2B', '') or '%20' not in share:
+            msgs.append(f'{tag}: share link {share!r}')
+        if not r.get('done'):
+            msgs.append(f'{tag}: no answer')
+    return not msgs, msgs
+
+
 def check(natf, wasmf, nreplf=None):
     nat, wasm = json.load(open(natf)), json.load(open(wasmf))
+    neg_ok_layout = []
     nrepl = json.load(open(nreplf)) if nreplf else None
     alld = (lambda w: diffs(nat, w) + repl_diffs(nrepl, w)) if nrepl else (lambda w: diffs(nat, w))
     ds = diffs(nat, wasm)
@@ -138,6 +172,28 @@ def check(natf, wasmf, nreplf=None):
     if wasm.get('errors'):
         print('page errors:', wasm['errors'])
         ui_ok = False
+    rf = wasm.get('refusalUi') or {}
+    rf_ok = (rf.get('buttons') == ['x*exp(x)', 'exp(x^2)', '1/(x^2 - 1)', 'log(x)/x'] and "certirisch '" not in rf.get('text', '')
+             and rf.get('label', '').startswith('Examples that work:') and (rf.get('clicked') or {}).get('input') == 'x*exp(x)'
+             and '∫ x·exp(x) dx' in (rf.get('clicked') or {}).get('out', '') and (rf.get('clicked') or {}).get('hidden'))
+    print(f"page refusal: example inputs as buttons, no shell commands, a button runs: {'ok' if rf_ok else 'FAILED'} ({rf})")
+    ui_ok = ui_ok and rf_ok
+    lay_ok, lay_msgs = layout_ok(wasm.get('layout'))
+    print(f"page layout (measured width, no re-wrap, both ?q= forms, %20 share links): {'ok' if lay_ok else 'FAILED'}")
+    for m in lay_msgs:
+        print('  ', m)
+    ui_ok = ui_ok and lay_ok
+    # the layout check's own controls: a line wider than the measured width, a '+' share link, a misread ?q=
+    for label, edit_ in [('text not laid out at the measured width', lambda r: r.__setitem__('text', r['text'] + ' ')),
+                         ('the browser allowed to re-wrap', lambda r: r.__setitem__('whiteSpace', 'pre-wrap')),
+                         ("a share link with '+' for spaces", lambda r: r.__setitem__('share', r['share'].replace('%20', '+'))),
+                         ('a misread ?q= input', lambda r: r.__setitem__('input', r['input'].replace(' ', '+')))]:
+        c = copy.deepcopy(wasm.get('layout') or [])
+        if c:
+            edit_(c[-1])
+        flagged = bool(c) and not layout_ok(c)[0]
+        neg_ok_layout.append(flagged)
+        print(f'negctl layout {label}: {"flagged" if flagged else "NOT FLAGGED"}')
     # negative controls: each perturbation of the wasm answers must be flagged on its entry
     controls = []
     def ctl(label, pick, edit):
@@ -156,6 +212,10 @@ def check(natf, wasmf, nreplf=None):
         lambda m: m['result'].__setitem__('notes', m['result']['notes'][1:]))
     ctl('rendered text changed', lambda m: m['text'], lambda m: m.__setitem__('text', m['text'].replace('=', '≠', 1)))
     c = copy.deepcopy(wasm)
+    a40 = next(a for a in c['answers'] if a['ok'] and a.get('text40'))
+    a40['text40'] = a40['text40'].replace('=', '≠', 1)
+    controls.append(('text at width 40 changed', a40['id'], c))
+    c = copy.deepcopy(wasm)
     dropped = c['answers'].pop(len(c['answers']) // 2)
     controls.append(('answer removed', dropped['id'], c))
     if nrepl:
@@ -167,7 +227,7 @@ def check(natf, wasmf, nreplf=None):
         c['repl']['session']['out'] = c['repl']['session']['out'].replace('2  ', '2. ', 1)
         controls.append(('REPL session output changed (:history)', 'session', c))
     base = len(alld(wasm))
-    neg_ok = True
+    neg_ok = all(neg_ok_layout)
     for label, i, c in controls:
         flagged = c is not None and any(d[0] == i for d in alld(c)) and len(alld(c)) > base
         neg_ok &= flagged

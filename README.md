@@ -41,6 +41,15 @@ page, with the commands of the interactive prompt below, is at <https://certiris
 publication, its answers are checked to be identical to the command-line tool's on the textbook benchmark and the
 tutorial (`web/parity/`). A run in the browser stops after 60 seconds.
 
+Try **Chebyshev's integral** there, ∫ x/√(x⁴ + 10x² − 96x − 71) dx. The square root of a quartic usually gives an
+elliptic integral with no elementary antiderivative; this one has one, a single logarithm, and deciding that means
+deciding whether a point on an elliptic curve has finite order. Add a term of the first kind,
+(x + 1)/√(x⁴ + 10x² − 96x − 71): the extra 1/√(…) is an elliptic integral of the first kind, which nothing elementary
+can cancel, and the tool proves the sum is not elementary.
+
+Roots: `sqrt(u)` and `u^(1/3)` (printed √u, ∛u) mean the principal root, real only where u > 0; for negative u they
+are undefined here, not the real cube root.
+
 **From source:** the command-line tool `certirisch` (a pip package is planned).
 
 **Prerequisites:** git and [elan](https://github.com/leanprover/elan), the Lean version manager. elan installs the
@@ -559,7 +568,7 @@ stages, so it reaches less than the library decides:
 | rational functions | decides | decides |  |
 | exp/log expressions | decides | decides | a few inputs are not answered, with the reason stated: constants such as log 2 or e^2, and roots inside exp or log |
 | rational functions of sin, cos | answers many inputs, not yet as a decision | answers many inputs, not yet as a decision |  |
-| exp/log with symbolic constants | decides, under the conditions below | answers many inputs, not yet as a decision | for generic values of the constants; some answers assume constants such as log 2 and e algebraically independent (the Schanuel boundary) |
+| exp/log with symbolic constants | decides, under the conditions below | answers many inputs, not yet as a decision | integral answers: for every value of the constants off the listed exclusions (ADR 0073), else for generic values; notElementary answers: for generic values; some answers assume constants such as log 2 and e algebraically independent (the Schanuel boundary) |
 | roots on curves yⁿ = T(x) and smooth plane curves | decides | answers many inputs, not yet as a decision | principal branches of roots (the usual real value of each root) |
 | singular curves | decides | not yet from typed input | the library: genus 0 only (genus 1 and higher in progress); not reachable from a typed formula before the planned front end (C7) |
 | roots inside exp/log | not yet | not yet from typed input |  |

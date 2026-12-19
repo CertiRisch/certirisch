@@ -1,0 +1,60 @@
+import Tool.Run
+
+/-!
+# ADR 0073's wording in the tool (the wiring; the lead's plan, 2026-12-19)
+
+On U5's 32 parametric inputs: every `integral` answer (27) gets ADR 0073's claim ("Proved for all parameter values …",
+the factors in the user's letters); the 5 `notElementary` answers keep their text; pins for `1/(x^2 + a^2)` (`a ≠ 0`),
+`1/(a*x^2 + b*x + c)` and an answer with no exclusion; no output contains "fail" or "except".
+
+**Negative control** (rule 9): a forged witness (`D[0] := 1`, which `checkDAll` refuses) gives no claim (`locNoteOf`
+is `none`), so the former wording stays; the honest witness on the same answer gives the claim.
+-/
+
+open Risch Risch.Tool
+
+namespace Risch.Tool.TestU5Loc
+
+def u5 : List String :=
+  ["x^n", "x^n*exp(x)", "x^n*log(x)", "x^n*(1+x)", "exp(a*x)", "x*exp(a*x)", "x^2*exp(a*x)", "x^n*exp(b*x)",
+   "exp(a*x)*exp(b*x)", "exp(a*x)/(1+exp(a*x))", "exp(x)/(exp(x)+a)", "exp(a*x^2)", "x*exp(a*x^2)", "exp(a*x)/x",
+   "1/(x^2+a^2)", "1/(x^2+a)", "1/(x^2-a^2)", "x/(x^2+a)", "1/(x*(x+a))", "1/(x+a)^2", "a/(x^2+1)", "1/(a*x+b)",
+   "(a*x+b)/(x^2+c)", "1/(a*x^2+b*x+c)", "(a*x+b)^n", "log(a*x)", "x*log(a*x)", "log(x+a)", "x^2*log(a*x+b)",
+   "1/(x*log(a*x))", "log(x)/(x+a)", "log(a*x)/x"]
+
+def res (s : String) : Result := (run s).toResult
+def claimed (s : String) : Bool := (res s).notes.any (·.startsWith "Proved for all parameter values")
+def everything (s : String) : String :=
+  let r := res s
+  r.toText .unicode ++ r.toDetails .unicode ++ (Lean.ToJson.toJson r).compress
+
+-- 27 integral answers carry the claim, 5 notElementary answers do not
+#guard (u5.filter fun s => (res s).verdict == "integral").length == 27
+#guard u5.all fun s => (res s).verdict != "integral" || claimed s
+#guard u5.all fun s => (res s).verdict != "notElementary" || !claimed s
+-- pins
+#guard (res "1/(x^2+a^2)").notes.any (·.startsWith "Proved for all parameter values with a ≠ 0;")
+#guard (res "x/(x^2+a)").notes.any (·.startsWith "Proved for all parameter values. ")
+#guard (res "1/(a*x^2+b*x+c)").notes.any fun n => n.startsWith "Proved for all parameter values with a ≠ 0 and "
+-- the main reading is ADR 0073's, the symbolic one is "also proved"
+#guard ((res "exp(a*x)").readings.filter (·.main)).map (·.«theorem») == ["Risch.Loc.loc_real"]
+#guard (res "exp(a*x)").readings.any fun r => !r.main && r.«theorem» == "Risch.S2b.integrateE_sound"
+-- never "fail" or "except" in what the tool prints for an integral answer (ADR 0073: values on the listed zeros are
+-- "not covered by this proof", never failures); the notElementary answers' standard sentence "proved, not a failed
+-- search" predates this wiring and is not ADR 0073's claim
+#guard u5.all fun s => (res s).verdict != "integral" ||
+  (let t := everything s; (t.splitOn "fail").length == 1 && (t.splitOn "except").length == 1)
+
+-- the negative control: a forged witness gives no claim, the honest one does
+def eExp : Risch.M2I.ExprK (Risch.FF.FQ 0) := .exp (.mul (.cst (Risch.FF.FQ.fvar 0 0)) .x)
+def notes (forge : Bool) : Option (Option String) :=
+  match Risch.S2b.runE (Risch.TB.towerBuilderFQ 0) (fun x => Risch.FF.repCanon x) true eExp with
+  | .viaP _ o _ (.integral c _) =>
+    let w := Risch.Loc.Prod.produce o.T o.top c
+    let w := if forge then (⟨w.D.set 0 Risch.FF.FQpair.pone, w.tbl⟩ : Risch.Loc.DWit 0) else w
+    some (locNoteOf w o.T o.top c #["a"] ["a"])
+  | _ => none
+#guard (notes false).map (·.isSome) == some true
+#guard notes true == some none
+
+end Risch.Tool.TestU5Loc
