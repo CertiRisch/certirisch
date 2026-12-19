@@ -321,6 +321,145 @@ end DerivCore
 
 end Frac
 
+/-! ### Values through a partial hom (`RV x y`: `x` regular with value `y`) -/
+
+section RV
+variable {K : Type} [Field K] {L : Type*} [Field L] {Reg : K → Prop} {sp : K → L}
+
+/-- `x` is regular with value `y`. -/
+def RV (Reg : K → Prop) (sp : K → L) (x : K) (y : L) : Prop := Reg x ∧ sp x = y
+
+variable (h : IsPHom Reg sp)
+include h
+
+theorem RV.add {x x' : K} {y y' : L} (a : RV Reg sp x y) (b : RV Reg sp x' y') :
+    RV Reg sp (x + x') (y + y') := ⟨(h.add a.1 b.1).1, by rw [(h.add a.1 b.1).2, a.2, b.2]⟩
+theorem RV.mul {x x' : K} {y y' : L} (a : RV Reg sp x y) (b : RV Reg sp x' y') :
+    RV Reg sp (x * x') (y * y') := ⟨(h.mul a.1 b.1).1, by rw [(h.mul a.1 b.1).2, a.2, b.2]⟩
+theorem RV.neg {x : K} {y : L} (a : RV Reg sp x y) : RV Reg sp (-x) (-y) :=
+  ⟨(h.neg a.1).1, by rw [(h.neg a.1).2, a.2]⟩
+theorem RV.sub {x x' : K} {y y' : L} (a : RV Reg sp x y) (b : RV Reg sp x' y') :
+    RV Reg sp (x - x') (y - y') := by
+  rw [sub_eq_add_neg, sub_eq_add_neg]; exact RV.add h a (RV.neg h b)
+theorem RV.zero : RV Reg sp 0 0 := h.zero
+theorem RV.one : RV Reg sp 1 1 := h.one
+theorem RV.natCast (n : ℕ) : RV Reg sp (n : K) (n : L) := by
+  induction n with
+  | zero => simpa using RV.zero h
+  | succ n ih => simpa using RV.add h ih (RV.one h)
+theorem RV.pow {x : K} {y : L} (a : RV Reg sp x y) (n : ℕ) : RV Reg sp (x ^ n) (y ^ n) := by
+  induction n with
+  | zero => simpa using RV.one h
+  | succ n ih => simpa [pow_succ] using RV.mul h ih a
+theorem RV.inv {x : K} {y : L} (a : RV Reg sp x y) (hy : y ≠ 0) : RV Reg sp x⁻¹ y⁻¹ :=
+  ⟨(h.inv a.1 (a.2 ▸ hy)).1, by rw [(h.inv a.1 (a.2 ▸ hy)).2, a.2]⟩
+theorem RV.div {x x' : K} {y y' : L} (a : RV Reg sp x y) (b : RV Reg sp x' y') (hy : y' ≠ 0) :
+    RV Reg sp (x / x') (y / y') := by
+  rw [div_eq_mul_inv, div_eq_mul_inv]; exact RV.mul h a (RV.inv h b hy)
+theorem RV.sum {ι : Type*} (s : Finset ι) {f : ι → K} {g : ι → L}
+    (hf : ∀ i ∈ s, RV Reg sp (f i) (g i)) : RV Reg sp (∑ i ∈ s, f i) (∑ i ∈ s, g i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simpa using RV.zero h
+  | insert a s ha ih =>
+    rw [Finset.sum_insert ha, Finset.sum_insert ha]
+    exact RV.add h (hf a (Finset.mem_insert_self a s))
+      (ih fun i hi => hf i (Finset.mem_insert_of_mem hi))
+theorem RV.ite (c : Prop) [Decidable c] {x : K} {y : L} (a : c → RV Reg sp x y) :
+    RV Reg sp (if c then x else 0) (if c then y else 0) := by
+  split_ifs with hc; exacts [a hc, RV.zero h]
+
+end RV
+
+/-! ### Newton's identities and Vieta through a partial hom (`psListK_spec`, `esymmK_eq` with a
+partial `κ`) -/
+
+section PSP
+open Risch.S2 Risch.Run
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] {C : Type*} [Field C]
+  {Reg : K₀ → Prop} {κ : K₀ → C}
+
+theorem psListK_specP (h : IsPHom Reg κ) (s : Multiset C) (e : ℕ → K₀) (n : ℕ)
+    (hn : s.card = n) (he : ∀ i, RV Reg κ (e i) (s.esymm i)) :
+    ∀ k j, j < k → RV Reg κ ((psListK e n k).getD j 0) (mpsum s j)
+  | 0, j, hj => absurd hj (Nat.not_lt_zero _)
+  | k + 1, j, hj => by
+    have ih := psListK_specP h s e n hn he k
+    rcases Nat.lt_succ_iff_lt_or_eq.mp hj with hjk | rfl
+    · rw [psListK, List.getD_append _ _ 0 j (by rw [length_psListK]; exact hjk)]
+      exact ih j hjk
+    · rw [psListK, List.getD_append_right _ _ 0 j (by rw [length_psListK]), length_psListK,
+        Nat.sub_self, List.getD_cons_zero, psNextK]
+      by_cases hk : j = 0
+      · subst hk
+        rw [if_pos rfl]
+        have : mpsum s 0 = (n : C) := by simp [mpsum, hn]
+        rw [this]; exact RV.natCast h n
+      · rw [if_neg hk, mpsum_newton s j (Nat.pos_of_ne_zero hk)]
+        refine RV.sub h (RV.mul h (RV.mul h (RV.pow h (RV.neg h (RV.one h)) _) (RV.natCast h j))
+          (he j)) (RV.sum h _ fun i _ => RV.ite h _ fun hi => ?_)
+        exact RV.mul h (RV.mul h (RV.pow h (RV.neg h (RV.one h)) _) (he i)) (ih (j - i) (by omega))
+
+end PSP
+
+section PSP2
+open Risch.S2 Risch.Run
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] {C : Type*} [Field C] [IsAlgClosed C]
+  {Reg : K₀ → Prop} {κ : K₀ → C}
+
+/-- A polynomial over `C` read from `r` through `κ`, with the leading coefficient surviving, has
+`r`'s degree. -/
+theorem natDegree_read (h : IsPHom Reg κ) (r : Poly K₀) (rC : C[X])
+    (hrC : ∀ i, rC.coeff i = κ ((CompPoly.CPolynomial.toPoly r).coeff i))
+    (hlc : κ (CompPoly.CPolynomial.toPoly r).leadingCoeff ≠ 0) : rC.natDegree = r.natDegree := by
+  have hnd : (CompPoly.CPolynomial.toPoly r).natDegree = r.natDegree :=
+    (CompPoly.CPolynomial.natDegree_toPoly _).symm
+  apply natDegree_eq_of_le_of_coeff_ne_zero
+  · refine natDegree_le_iff_coeff_eq_zero.mpr fun i hi => ?_
+    rw [hrC, coeff_eq_zero_of_natDegree_lt (by rw [hnd]; exact_mod_cast hi), h.zero.2]
+  · rw [hrC, ← hnd]; exact hlc
+
+theorem esymmK_eqP (h : IsPHom Reg κ) (r : Poly K₀)
+    (hr : ∀ i, Reg ((CompPoly.CPolynomial.toPoly r).coeff i)) (rC : C[X])
+    (hrC : ∀ i, rC.coeff i = κ ((CompPoly.CPolynomial.toPoly r).coeff i))
+    (hlc : κ (CompPoly.CPolynomial.toPoly r).leadingCoeff ≠ 0) (i : ℕ) :
+    RV Reg κ (esymmK r i) (rC.roots.esymm i) := by
+  have hnd : (CompPoly.CPolynomial.toPoly r).natDegree = r.natDegree :=
+    (CompPoly.CPolynomial.natDegree_toPoly _).symm
+  have hdeg := natDegree_read h r rC hrC hlc
+  by_cases hi : i ≤ r.natDegree
+  · have hcard : rC.roots.card = rC.natDegree := splits_iff_card_roots.mp (IsAlgClosed.splits rC)
+    have hv := coeff_eq_esymm_roots_of_card hcard (k := rC.natDegree - i) (by omega)
+    rw [hdeg, show r.natDegree - (r.natDegree - i) = i by omega] at hv
+    have hci : r.coeff (r.natDegree - i) = (CompPoly.CPolynomial.toPoly r).coeff (r.natDegree - i) := by
+      rw [CompPoly.CPolynomial.coeff_toPoly]
+    have hlc' : r.leadingCoeff = (CompPoly.CPolynomial.toPoly r).leadingCoeff := by
+      rw [CompPoly.CPolynomial.leadingCoeff_toPoly]
+    rw [esymmK, if_pos hi, hci, hlc']
+    have hrv := RV.div h (RV.mul h (RV.pow h (RV.neg h (RV.one h)) i) ⟨hr (r.natDegree - i), rfl⟩)
+      ⟨hr (CompPoly.CPolynomial.toPoly r).natDegree, rfl⟩ hlc
+    have hl2 : rC.coeff (CompPoly.CPolynomial.toPoly r).natDegree = rC.leadingCoeff := by
+      rw [leadingCoeff, hdeg, hnd]
+    have hl0 : rC.leadingCoeff ≠ 0 := by rw [← hl2, hrC]; exact hlc
+    refine ⟨hrv.1, hrv.2.trans ?_⟩
+    rw [← hrC, ← hrC, hl2, hv, div_eq_iff hl0]
+    have h1 : ((-1 : C) ^ i) * (-1) ^ i = 1 := by rw [← mul_pow]; norm_num
+    linear_combination (rC.roots.esymm i * rC.leadingCoeff) * h1
+  · rw [esymmK, if_neg hi, Multiset.esymm, Multiset.powersetCard_eq_empty _ (by
+      rw [splits_iff_card_roots.mp (IsAlgClosed.splits rC), hdeg]; omega)]
+    simpa using RV.zero h
+
+theorem powerSumsK_specP (h : IsPHom Reg κ) (r : Poly K₀)
+    (hr : ∀ i, Reg ((CompPoly.CPolynomial.toPoly r).coeff i)) (rC : C[X])
+    (hrC : ∀ i, rC.coeff i = κ ((CompPoly.CPolynomial.toPoly r).coeff i))
+    (hlc : κ (CompPoly.CPolynomial.toPoly r).leadingCoeff ≠ 0) (j : ℕ) (hj : j < r.natDegree) :
+    RV Reg κ ((powerSumsK r).getD j 0) (mpsum rC.roots j) := by
+  have hcard : rC.roots.card = r.natDegree := by
+    rw [splits_iff_card_roots.mp (IsAlgClosed.splits _), natDegree_read h r rC hrC hlc]
+  exact psListK_specP h _ _ _ hcard (fun i => esymmK_eqP h r hr rC hrC hlc i) _ _ hj
+
+end PSP2
+
 variable {k : ℕ} (a₀ : Fin (k + 1) → ℂ) (z₀ : ℂ)
 
 /-- **LOC-D10. The specialization of a tower's levels** at `a₀`, with generator germs `g`
