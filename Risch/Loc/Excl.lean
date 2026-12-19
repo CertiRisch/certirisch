@@ -660,6 +660,80 @@ theorem chkNZQ_sound {w : DWit k} (hz : w.D.all (fun d => !d.val.isZero) = true)
 
 end T4
 
+/-! ### LOC-T4's proof: levels -/
+
+section T4b
+open Polynomial
+variable {k : ℕ}
+
+theorem allCoeffs_spec {K : Type} [Field K] [DecidableEq K] {chk : K → Bool}
+    {p : CompPoly.CPolynomial K} (h : allCoeffs chk p = true) {Q : K → Prop} (hQ0 : Q 0)
+    (hQ : ∀ x, chk x = true → Q x) : ∀ i, Q ((CompPoly.CPolynomial.toPoly p).coeff i) := by
+  intro i
+  rw [← CompPoly.CPolynomial.coeff_toPoly]
+  rcases Nat.lt_or_ge p.natDegree i with hi | hi
+  · rw [CompPoly.CPolynomial.coeff_toPoly, coeff_eq_zero_of_natDegree_lt
+      (by rw [← CompPoly.CPolynomial.natDegree_toPoly]; exact hi)]
+    exact hQ0
+  · exact hQ _ (List.all_eq_true.1 h i (List.mem_range.2 (by omega)))
+
+theorem downZ_spec {K : Type} [Field K] [DecidableEq K] [CharZero K] :
+    ∀ (n : ℕ) (z : LvlK K n) (c₀ : LvlK K 0), downZ n z = some c₀ → z = Risch.TB.AI.upZ n c₀
+  | 0, z, c₀, h => by simp only [downZ, Option.some.injEq] at h; subst h; rfl
+  | n + 1, z, c₀, h => by
+    simp only [downZ] at h
+    split_ifs at h with hd
+    have e := downZ_spec n _ c₀ h
+    rw [Risch.TB.AI.upZ_succ, ← e]
+    apply Frac.toRF_injective (K := LvlK K n)
+    show RatFn.toRatFunc (asFrac z).1 = Frac.toRF (Frac.C _)
+    rw [Frac.toRF_C, RatFn.toRatFunc,
+      Polynomial.eq_C_of_natDegree_eq_zero (p := CompPoly.CPolynomial.toPoly (asFrac z).1.num)
+        (by rw [← CompPoly.CPolynomial.natDegree_toPoly]; exact hd.1),
+      Polynomial.eq_C_of_natDegree_eq_zero (p := CompPoly.CPolynomial.toPoly (asFrac z).1.den)
+        (by rw [← CompPoly.CPolynomial.natDegree_toPoly]; exact hd.2),
+      RatFunc.algebraMap_C, RatFunc.algebraMap_C, ← map_div₀, ← CompPoly.CPolynomial.coeff_toPoly,
+      ← CompPoly.CPolynomial.coeff_toPoly]
+
+theorem dRegQ_zero (D : List (R k)) : DRegQ D 0 :=
+  ⟨0, 1, Submonoid.one_mem _, by rw [FQ.toFrac_zero, map_zero, zero_div]⟩
+theorem dNZQ_one (D : List (R k)) : DNZQ D 1 :=
+  ⟨1, 1, Submonoid.one_mem _, Submonoid.one_mem _, by rw [FQ.toFrac_one, map_one, div_one]⟩
+
+/-- `0` certified, `1` certified nonzero, nonzero-certified implies certified. -/
+theorem dRegT_basic (D : List (R k)) {n : ℕ} (T : TowerK (FQ k) n) :
+    (DRegT D T).1 0 ∧ (DRegT D T).2 1 ∧ ∀ z, (DRegT D T).2 z → (DRegT D T).1 z := by
+  have c1 : ∀ {K : Type} [Field K] [DecidableEq K] {Q : K → Prop}, Q 0 → Q 1 →
+      ∀ i, Q ((1 : K[X]).coeff i) := fun h0 h1 i => by
+    rw [coeff_one]; split_ifs; exacts [h1, h0]
+  have c0 : ∀ {K : Type} [Field K] [DecidableEq K] {Q : K → Prop}, Q 0 →
+      ∀ i, Q ((0 : K[X]).coeff i) := fun h0 i => by rw [coeff_zero]; exact h0
+  induction T with
+  | base =>
+    have hr1 : DRegQ D (1 : FQ k) := by
+      obtain ⟨p, d, -, hd, he⟩ := dNZQ_one D; exact ⟨p, d, hd, he⟩
+    have hq1 : DNZQ D ((1 : (FQ k)[X]).leadingCoeff) := by rw [leadingCoeff_one]; exact dNZQ_one D
+    refine ⟨⟨0, 1, c0 (dRegQ_zero D), c1 (dRegQ_zero D) hr1, hq1, ?_⟩,
+      ⟨1, 1, c1 (dRegQ_zero D) hr1, c1 (dRegQ_zero D) hr1, hq1, hq1, ?_⟩,
+      fun z hz => by obtain ⟨p, q, hp, hq, -, hcq, he⟩ := hz; exact ⟨p, q, hp, hq, hcq, he⟩⟩
+    · show Frac.toRF (0 : Frac (FQ k)) = _
+      rw [Frac.toRF_zero, map_zero, zero_div]
+    · show Frac.toRF (1 : Frac (FQ k)) = _
+      rw [Frac.toRF_one, map_one, div_one]
+  | snoc T s ih =>
+    obtain ⟨h0, h1, h21⟩ := ih
+    have m1 : ∀ {P : Prop}, 0 < 0 → P := fun h => absurd h (lt_irrefl 0)
+    refine ⟨⟨0, 1, c0 h0, c1 h0 (h21 _ h1), Or.inl ⟨1, 0, h1, by simp, fun h => m1 h⟩, ?_⟩,
+      ⟨1, 1, c1 h0 (h21 _ h1), c1 h0 (h21 _ h1), Or.inl ⟨1, 0, h1, by simp, fun h => m1 h⟩,
+        Or.inl ⟨1, 0, h1, by simp, fun h => m1 h⟩, ?_⟩,
+      fun z hz => by obtain ⟨p, q, hp, hq, -, hcq, he⟩ := hz; exact ⟨p, q, hp, hq, hcq, he⟩⟩
+    · show Frac.toRF (0 : Frac (LvlK (FQ k) _)) = _
+      rw [Frac.toRF_zero, map_zero, zero_div]
+    · show Frac.toRF (1 : Frac (LvlK (FQ k) _)) = _
+      rw [Frac.toRF_one, map_one, div_one]
+
+end T4b
+
 /-- **LOC-T4. The checker is sound**: any witness it accepts gives `DAll` for its `D` (rule 9c: the
 witness is checked, never trusted), and `D` has no zero factor. -/
 theorem checkDAll_sound (w : DWit k) {n : ℕ} (T : TowerK (FQ k) n) {f : LvlK (FQ k) n}
