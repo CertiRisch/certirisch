@@ -3604,3 +3604,33 @@ files the tests run, to the rule's path list in `scripts/ci_local.sh`.
   their text; pins `1/(x² + a²)`, `x/(x² + a)`, `1/(a·x² + b·x + c)`; the readings; a forged witness, `D[0] := 1`, gives
   no claim while the honest one does). `coverage.json`'s parametric entry names `Risch.Loc.loc_real`
   (`Test/Adr70CoverageNames` imports `Risch.Loc.Real`).
+
+### 28.11 Parametric `notElementary` headlines, part (1) (the lead's approved plan, 2026-12-19)
+
+- **The decision** (the lead, 2026-12-19): the scan first, then (1) the qualified headline, then (2) the `x^n·exp(x)`
+  family theorem (ADR 0074, later); no other families. The wording is "For symbolic n" with the explanatory note.
+- **What changes in §8's decision 5 for `notElementary` answers** (the change to a recorded decision the lead asked to
+  be recorded; D7's numerical checks and §8.1's small values are unchanged in part (1)):
+  - **Headline**, old → new: "∫ xⁿ·exp(x) dx is not an elementary function." → "For symbolic n, ∫ xⁿ·exp(x) dx is not
+    an elementary function." (several constants: "For symbolic n and b, …").
+  - **Note**, old → new: "Proved in Lean for n treated as a symbol; particular values can differ." → "Proved in Lean
+    for n treated as a symbol (no polynomial relation over ℚ, such as n = π); particular values can differ."
+  - **JSON:** `headline.qualifier = "symbolic"` and `headline.qualifier_text = "For symbolic n"`; both absent (`null`)
+    on every other answer. The text front ends (CLI, REPL, web) render the headline only through `Result.toText`.
+- **Why** (§8's specialization finding): the readings quantify over injective `κ : FQ k →+* ℂ`, so they hold exactly
+  for values with no polynomial relation over ℚ; an unqualified headline read as a claim about every value, and three
+  inputs list integral particular values below it.
+- **The code:** `Outcome.symbolic` (the parameters, set only in `paramOutcome`'s `notElementary` branch);
+  `Outcome.toResult` sets the qualifier; `Result.toText` prefixes `qualifier_text ++ ", "`; `Explain.paramNE`'s note.
+- **Scan and regression** (2026-12-19, `~/scratch/paramne/scan2.py`, `scan2.json`): the 502 parametric inputs through
+  `main`'s binary (`dbd4cc59`) and this branch's: **0 verdict changes** (integral 53, notElementary 93, notAnswered 356
+  on both); all **93** `notElementary` answers are parametric and all 93 carry the qualifier (0 before); **0** other
+  answers carry it. Three list integral particular values: `T-p02` `x^n·exp(x)` (n = 0, …, 5; part (2)'s family),
+  `P-3.4-75` `log(1 + b/x)/x` (b = 0) and `P-3.4-762` `log((a + x²)/x²)/x` (a = 0). (The morning's scan on
+  `f4195699` had 99 `notElementary` answers; `main`'s binary has 93 today, the same on both sides here.)
+- **Changed test expectations** (rule 14; wording only, no verdict change): `Test/Adr70U5.lean`'s pin "Proved in Lean
+  for n treated as a symbol; particular values can differ." (`x^n*exp(x)`) now checks the qualified headline and the
+  note's new first half.
+- **Tests:** `Test/Adr70ParamNE.lean`: U5's five `notElementary` inputs have verdict `notElementary`, qualifier
+  `symbolic`, a headline starting "For symbolic "; the pins "For symbolic n, ∫ x^n·exp(x) dx …" and "For symbolic n and
+  b, ∫"; the note; **control** `exp(x^2)` (no constants): no qualifier and the plain headline.
