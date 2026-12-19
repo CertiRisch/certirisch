@@ -63,6 +63,11 @@ def rRouteNE : Reading :=
 def rParamInt : Reading :=
   ⟨"symbolic", "Risch.S2b.integrateE_sound", "Risch/S2b/IntegrateESound.lean",
    "the derivative of the answer is the integrand, with the symbolic constants treated as symbols: in every setting where they take values with no polynomial relation over ℚ (such as a = π), as an identity of expressions in x, exp and log", true, ""⟩
+/-- ADR 0073's reading of a parametric `integral` answer whose exclusion witness `checkDAll` accepts (the wiring, the
+lead's plan of 2026-12-19). -/
+def rLocReal : Reading :=
+  ⟨"real", "Risch.Loc.loc_real", "Risch/Loc/Real.lean",
+   "for every real value of the constants outside the zeros of the listed factors (checked: Risch.Loc.checkDAll_sound), on any open interval where the integrand is analytic, the answer's real form differs from a real antiderivative of the integrand by a locally constant function off a discrete set; such values and intervals exist (Risch.Loc.loc_real_nonvacuous_of_check); values on the listed zeros are not covered by this proof", true, ""⟩
 def rParamNE : Reading :=
   ⟨"symbolic", "Risch.S2b.integrateE_sound", "Risch/S2b/IntegrateESound.lean",
    "no elementary antiderivative exists with the symbolic constants treated as symbols (values with no polynomial relation over ℚ, such as a = π); particular values can differ", true, ""⟩

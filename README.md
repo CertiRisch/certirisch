@@ -6,6 +6,9 @@
 
 **A verified Risch integration algorithm in Lean 4 and Mathlib.**
 
+Built on the work of Liouville, Risch, Rothstein, Trager, Bronstein, Davenport and many others; the
+transcendental algorithms follow M. Bronstein, *Symbolic Integration I* (Springer, 2nd ed. 2005).
+
 **Try it in your browser** (preview, runs locally via WebAssembly, nothing to install):
 <https://certirisch.github.io/>, or the REPL-style page <https://certirisch.github.io/repl/>.
 
@@ -568,7 +571,7 @@ stages, so it reaches less than the library decides:
 | rational functions | decides | decides |  |
 | exp/log expressions | decides | decides | a few inputs are not answered, with the reason stated: constants such as log 2 or e^2, and roots inside exp or log |
 | rational functions of sin, cos | answers many inputs, not yet as a decision | answers many inputs, not yet as a decision |  |
-| exp/log with symbolic constants | decides, under the conditions below | answers many inputs, not yet as a decision | for generic values of the constants; some answers assume constants such as log 2 and e algebraically independent (the Schanuel boundary) |
+| exp/log with symbolic constants | decides, under the conditions below | answers many inputs, not yet as a decision | integral answers: for every value of the constants off the listed exclusions (ADR 0073), else for generic values; notElementary answers: for generic values; some answers assume constants such as log 2 and e algebraically independent (the Schanuel boundary) |
 | roots on curves yⁿ = T(x) and smooth plane curves | decides | answers many inputs, not yet as a decision | principal branches of roots (the usual real value of each root) |
 | singular curves | decides | not yet from typed input | the library: genus 0 only (genus 1 and higher in progress); not reachable from a typed formula before the planned front end (C7) |
 | roots inside exp/log | not yet | not yet from typed input |  |

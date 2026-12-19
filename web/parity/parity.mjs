@@ -119,6 +119,22 @@ try {
     }
   }
 
+  // 2c. a refusal on the page: the core's example inputs as buttons (no shell commands), and a button runs its input
+  const rt = await browser.newPage();
+  rt.on('pageerror', e => errors.push(`refusal pageerror: ${e.message}`));
+  await rt.goto(base + '?q=' + encodeURIComponent('foo(x)'));
+  await rt.waitForFunction(() => /^Done in/.test(document.getElementById('status').textContent), { timeout: 60000 });
+  const refusalUi = await rt.evaluate(() => ({
+    text: document.getElementById('out').textContent,
+    buttons: [...document.querySelectorAll('#refusalExamples button')].map(b => b.textContent),
+    label: document.getElementById('refusalExamples').firstChild?.textContent ?? '' }));
+  await rt.click('#refusalExamples button');
+  await rt.waitForFunction(() => /^Done in/.test(document.getElementById('status').textContent), { timeout: 60000 });
+  refusalUi.clicked = await rt.evaluate(() => ({ input: document.getElementById('input').value,
+    out: document.getElementById('out').textContent.slice(0, 80),
+    hidden: document.getElementById('refusalExamples').hidden }));
+  await rt.close();
+
   // 3. the REPL (repl/): every input as a one-line session, then the scripted session, through the root's
   // own worker, the state carried as JSON as the page does
   const session = JSON.parse(process.env.REPL_SESSION || '[]');
@@ -163,7 +179,7 @@ try {
   replUi.stopped = (await rtab.$$eval('.entry', es => es[es.length - 1].textContent)).includes('1/(x*log(x))');
   var repl = { lines: replLines, session: { lines: session, out: sessOut } };
   const site_commit = JSON.parse(fs.readFileSync(path.join(dir, 'build.json'), 'utf8')).commit;
-  fs.writeFileSync(outFile, JSON.stringify({ site_commit, base, answers, ui, layout, repl, replUi, errors }, null, 1));
+  fs.writeFileSync(outFile, JSON.stringify({ site_commit, base, answers, ui, layout, refusalUi, repl, replUi, errors }, null, 1));
   console.log(JSON.stringify({ answered: answers.filter(a => a.ok).length, of: rows.length, ui,
     replAnswered: repl.lines.filter(a => a.ok).length, replUi: { ...replUi, transcript: undefined }, errors }));
 } finally {

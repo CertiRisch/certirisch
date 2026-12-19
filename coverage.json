@@ -77,15 +77,16 @@
       "library": {
         "status": "decides-conditional",
         "theorems": [
-          "Risch.S2b.integrateE_completeOn_repCanon"
+          "Risch.S2b.integrateE_completeOn_repCanon",
+          "Risch.Loc.loc_real"
         ]
       },
       "tool": {
         "status": "answers-some",
-        "note": "answered from typed input since U5, for generic values of the constants; a few answer shapes are not printed yet"
+        "note": "answered from typed input since U5; an integral answer is proved for every value of the constants off the exclusions it lists (ADR 0073), else for generic values; a few answer shapes are not printed yet"
       },
       "conditions": [
-        "for generic values of the constants",
+        "integral answers: for every value of the constants off the listed exclusions (ADR 0073), else for generic values; notElementary answers: for generic values",
         "some answers assume constants such as log 2 and e algebraically independent (the Schanuel boundary)"
       ],
       "read_more": [

@@ -338,7 +338,7 @@ fi
 #   (3) every sample's other_cores (what "Busy" reads) is max(host - ci - light - host_tests - build, 0)
 #       to rounding (0.3): the light cores are subtracted, whatever else the host is doing.
 # Controls, each must fail the same verdict at its own check: the loops outside the light slice (a
-# scope of their own at idle weight: (1) fails); the loops in a test slice without a quota, given to the run as its light slice
+# scope of their own at idle weight, the run measuring an empty test slice: (1) fails); the loops in a test slice without a quota, given to the run as its light slice
 # (RISCH_LIGHT_SLICE_DIR: (2) fails, about 4 cores).
 light_line() { sed -n 's/^- Light jobs (scripts\/heavy_run.sh --light, rischlight.slice; not in Busy): //p' "$1"; }
 light_verdict() {  # RECORD HOST_TSV -> prints the reason and returns 1 on a failure
@@ -368,11 +368,27 @@ light_run() {  # NAME LAUNCHER... : the busy loops through LAUNCHER beside a run
 LSLICE= light_run light1 scripts/heavy_run.sh --light
 if v=$(light_verdict "$lrec" "$ltsv"); then echo "ok   light-not-busy ($v)"
 else echo "FAIL light-not-busy: $v ($lrec, $ltsv)"; fails=$((fails + 1)); fi
-LSLICE= light_run light-ctl-outside systemd-run --user --scope -q -p CPUWeight=idle nice -n 19
-if v=$(light_verdict "$lrec" "$ltsv"); then echo "FAIL light-ctl-outside: passed ($v)"; fails=$((fails + 1))
+# The outside control measures an empty test slice of its own, not the shared rischlight.slice: any
+# session's light job in the shared slice would be counted and make the control pass (lead, 2026-12-19,
+# after a false failure with this session's own light compile running). A sleeping scope keeps the
+# slice in existence; it must be readable at both ends, since an absent slice reads as 0 CPU-s and
+# would fail (1) by accident.
+U=$(id -u); TSO="rischlightout$$.slice"
+TSOD="/sys/fs/cgroup/user.slice/user-$U.slice/user@$U.service/$TSO"
+systemd-run --user --scope -q --slice="$TSO" sleep 600 & so=$!
+for _ in 1 2 3 4 5 6 7 8 9 10; do [ -r "$TSOD/cpu.stat" ] && break; sleep 0.5; done
+if [ -r "$TSOD/cpu.stat" ]; then
+  tso_before=yes
+  LSLICE="$TSOD" light_run light-ctl-outside systemd-run --user --scope -q -p CPUWeight=idle nice -n 19
+  [ -r "$TSOD/cpu.stat" ] && tso_after=yes || tso_after=no
+else tso_before=no; fi
+kill "$so" 2>/dev/null; wait "$so" 2>/dev/null
+if [ "$tso_before" != yes ] || [ "$tso_after" != yes ]; then
+  echo "FAIL light-ctl-outside: test slice $TSO not readable (before: $tso_before, after: ${tso_after:-not run})"; fails=$((fails + 1))
+elif v=$(light_verdict "$lrec" "$ltsv"); then echo "FAIL light-ctl-outside: passed ($v)"; fails=$((fails + 1))
 elif [ "${v#(1)}" != "$v" ]; then echo "ok   light-ctl-outside (fails at (1): $v)"
 else echo "FAIL light-ctl-outside: failed, but not at (1): $v"; fails=$((fails + 1)); fi
-U=$(id -u); TSL="rischlighttest$$.slice"
+TSL="rischlighttest$$.slice"
 # (the loops outlast the run, 60 s: a transient slice is removed when its scope ends, and the run must
 # read it at both ends)
 LDUR=60 LSLICE="/sys/fs/cgroup/user.slice/user-$U.slice/user@$U.service/$TSL" \
