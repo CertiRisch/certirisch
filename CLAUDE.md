@@ -976,6 +976,15 @@ review, and include the results in the ADR:
     fake prime sending everything to 0 refuted it; pin binder checks
     compare two copies elaborated alike, so they cannot see this (ADR 0065
     §28.25; lead, 2026-12-19).
+18. **A `Prop` structure named by a signed statement is body-pinned by its
+    constructor's type**: `example : type_of% @S.mk = ∀ …, (field₁) → … →
+    S … := rfl`, listing every field's type in order (field names are not
+    compared). Its perturbation removes or weakens one field. When a
+    perturbation's removed binder also takes an implicit argument out of
+    the statement, pass that argument as `sorry` by name
+    (`f (σ := sorry) sorry …`). Why: a structure has no body for `rfl`, and
+    a field dropped from it weakens every statement that takes it (ADR
+    0065 §28.30, `ModRed` and `GateAt`; lead, 2026-12-19).
 
 ## Lean conventions
 

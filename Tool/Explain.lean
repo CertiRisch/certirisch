@@ -109,7 +109,8 @@ def locClaim (ns : List String) (factors : List String) : String :=
 
 /-- Decision 5, a `notElementary` answer. -/
 def paramNE (ns : List String) : String :=
-  s!"Proved in Lean for {nameList ns} treated as {asSymbols ns}; particular values can differ."
+  s!"Proved in Lean for {nameList ns} treated as {asSymbols ns} (no polynomial relation over ℚ, such as " ++
+  s!"{(ns.head?.getD "a")} = π); particular values can differ."
 
 /-- A special answer at an excluded or tried value: `At a = 0: x`. -/
 def atValue (n : String) (q : String) (what : String) : String := s!"At {n} = {q}: {what}"

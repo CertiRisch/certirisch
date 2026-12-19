@@ -1,0 +1,119 @@
+{
+ "draft": [
+  "../../../../../Risch/Analytic/Coverage4.lean",
+  "../../../../../Risch/Analytic/SepWitProd.lean"
+ ],
+ "tests": [
+  "../../../../../Test/Adr68.lean"
+ ],
+ "helpers": [],
+ "mutants": [
+  {
+   "name": "M1 checkSep without D ≠ 0",
+   "old": "if d != 0 && rest.all (· == 0) then some d else none",
+   "new": "if rest.all (· == 0) then some d else none"
+  },
+  {
+   "name": "M2 checkSep without the y-free test",
+   "old": "if d != 0 && rest.all (· == 0) then some d else none",
+   "new": "if d != 0 then some d else none"
+  },
+  {
+   "name": "M3 bDer with exponent i (off by one)",
+   "old": "  (p.drop 1).zipIdx.map fun (c, i) => CPolynomial.C ((i + 1 : ℕ) : ℚ) * c",
+   "new": "  (p.drop 1).zipIdx.map fun (c, i) => CPolynomial.C ((i : ℕ) : ℚ) * c"
+  },
+  {
+   "name": "M4 bMul without the shift",
+   "old": "bAdd (bScale a q) (0 :: bMul p q)",
+   "new": "bAdd (bScale a q) (bMul p q)"
+  },
+  {
+   "name": "M5 curveList without the leading 1",
+   "old": "(List.range C.n).map (fun i => C.low.getD i 0) ++ [1]",
+   "new": "(List.range C.n).map (fun i => C.low.getD i 0)"
+  },
+  {
+   "name": "M6 sepRes without the B·f_y term",
+   "old": "bAdd (bMul w.A (curveList C)) (bMul w.B (bDer (curveList C)))",
+   "new": "bMul w.A (curveList C)"
+  },
+  {
+   "name": "M7 gapsOf without the last gap",
+   "old": "(fun (a, b) => ⟨some a, some b⟩) ++\n      [⟨some ((c :: cs).getLast (List.cons_ne_nil _ _)), none⟩]",
+   "new": "(fun (a, b) => ⟨some a, some b⟩) ++\n      []"
+  },
+  {
+   "name": "M8 gapsOf without the first gap",
+   "old": "  | c :: cs => ⟨none, some c⟩ :: (List.zip",
+   "new": "  | c :: cs => (List.zip"
+  },
+  {
+   "name": "M9 sample at the lower cell's upper end",
+   "old": "  | some a, some b => (cellUpper a + cellLower b) / 2",
+   "new": "  | some a, some b => cellUpper a"
+  },
+  {
+   "name": "M10 sample of the first gap at the cell's lower end",
+   "old": "  | none, some b => cellLower b - 1",
+   "new": "  | none, some b => cellLower b"
+  },
+  {
+   "name": "M11 ac4Gaps with E := D (den dropped)",
+   "old": "  let E := D * inp.den",
+   "new": "  let E := D"
+  },
+  {
+   "name": "M12 ac4Gaps without the E = 0 refusal",
+   "old": "  if E == 0 then none else some (E, gapsOf (isolate E))",
+   "new": "  some (E, gapsOf (isolate E))"
+  },
+  {
+   "name": "M13 Cell.upper of an open cell is its lower end",
+   "old": "def cellUpper : Cell → ℚ | .pt r => r | .ivl _ u => u",
+   "new": "def cellUpper : Cell → ℚ | .pt r => r | .ivl l _ => l"
+  }
+ ],
+ "prop_mutants": [
+  {
+   "name": "P1 AC4-W without D(z) ≠ 0",
+   "old": "{z : ℂ}\n    (hz : polyFn D z ≠ 0) : (fibreC C z).Separable := by",
+   "new": "{z : ℂ} : (fibreC C z).Separable := by"
+  },
+  {
+   "name": "P2 AC4-G with the sample a zero of E",
+   "old": "IsPreconnected (g.set E) ∧ ((g.sample : ℚ) : ℝ) ∈ g.set E ∧\n      ∀ t ∈ g.set E, (toR E).eval t ≠ 0) ∧\n    ∀ t : ℝ,",
+   "new": "IsPreconnected (g.set E) ∧ (toR E).eval ((g.sample : ℚ) : ℝ) = 0 ∧\n      ∀ t ∈ g.set E, (toR E).eval t ≠ 0) ∧\n    ∀ t : ℝ,"
+  },
+  {
+   "name": "P3 AC4-S with Y(sample) = c + 1",
+   "old": "    ∃ Y : ℂ → ℂ, BranchAlong inp.C (g.set E) Y ∧ Y ((g.sample : ℚ) : ℝ) = c ∧\n      let Z := exclAlg a Y (g.set E)",
+   "new": "    ∃ Y : ℂ → ℂ, BranchAlong inp.C (g.set E) Y ∧ Y ((g.sample : ℚ) : ℝ) = c + 1 ∧\n      let Z := exclAlg a Y (g.set E)"
+  },
+  {
+   "name": "P4 AC4-E with Z = ∅",
+   "old": "    ∃ ℓ, ContLogAlg a Y (g.set E) (exclAlg a Y (g.set E)) ℓ := by\n  exact",
+   "new": "    ∃ ℓ, ContLogAlg a Y (g.set E) ∅ ℓ := by\n  exact"
+  },
+  {
+   "name": "P5 AC4-R without the real point",
+   "old": "    (hre : (Y t₀).im = 0) : ∀ t ∈ J, (Y t).im = 0 := by",
+   "new": "    : ∀ t ∈ J, (Y t).im = 0 := by"
+  },
+  {
+   "name": "P6 AC4-P with the exponent 1/(n + 1)",
+   "old": "Y t = (((toR T).eval t) ^ ((1 : ℝ) / inp.C.n) : ℝ) := by",
+   "new": "Y t = (((toR T).eval t) ^ ((1 : ℝ) / (inp.C.n + 1)) : ℝ) := by"
+  },
+  {
+   "name": "P7 Gap.set with ≤ for the lower root",
+   "old": "{x | (∀ a, g.lo = some a → cellRoot E a < x) ∧",
+   "new": "{x | (∀ a, g.lo = some a → cellRoot E a ≤ x) ∧"
+  },
+  {
+   "name": "P8 cellRoot always 0",
+   "old": "  if h : ∃ x ∈ c.set, (toR E).eval x = 0 then h.choose else 0",
+   "new": "  if h : ∃ x ∈ c.set, (toR E).eval x = 0 then 0 else 0"
+  }
+ ]
+}

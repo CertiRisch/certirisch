@@ -91,6 +91,8 @@ structure Outcome where
   caveats : List String := []
   /-- UR: the time limit, in seconds, of a `timeLimit` answer (the suggestion's wording depends on the front end). -/
   limitSecs : Nat := 0
+  /-- A parametric `notElementary` answer: the constants it treats as symbols (the headline's qualifier). -/
+  symbolic : List String := []
 
 instance : Inhabited Outcome := ⟨{ input := "", verdict := "" }⟩
 
@@ -976,6 +978,7 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
           | _ => []
         { base with
           verdict := "notElementary"
+          symbolic := ps
           notes := [Explain.notElemShort, Explain.elemDef, Explain.paramNE ps] ++ specials
           main := some rParamNE }
       | .unknown => { base with verdict := "refused", plainReason := some Explain.internal, reason := some "runE: unknown" }
@@ -1409,7 +1412,10 @@ def Outcome.toResult (o : Outcome) (front : String := "cli") : Result :=
       { kind := "formula", lhs := lhs, rhs := match o.display with
           | some "0" | none => "C"
           | some d => s!"{d} + C" }
-    | "notElementary", _ => { kind := "notElementary", lhs := lhs, suffix := " is not an elementary function." }
+    | "notElementary", _ =>
+      { kind := "notElementary", lhs := lhs, suffix := " is not an elementary function."
+        qualifier := if o.symbolic.isEmpty then none else some "symbolic"
+        qualifier_text := if o.symbolic.isEmpty then none else some s!"For symbolic {Explain.nameList o.symbolic}" }
     | _, "timeLimit" => { kind := "sentence", sentence := "Not answered (time limit)." }
     | _, _ => { kind := "sentence", sentence := "Not answered." }
   let examples := if repl then Explain.examplesRepl else Explain.examples
