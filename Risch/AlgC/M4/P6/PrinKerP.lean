@@ -34,6 +34,7 @@ def precPP (C : Curve K) (s : WSuppK K W) (m : Mults) : Bool :=
   precPKFin s m && (s.inf.places.zip m.inf).all fun wm =>
     wm.1.e == 1 && decide (((boundOfP C s m : ℕ) : ℤ) - (deltaP s m).natDegree + wm.2 < wm.1.ys.length)
 
+omit [CharZero K] in
 lemma linLK_append {n : ℕ} {us : List (ℕ × ℕ)} {P Q : List (Poly K) → List K} (hP : LinLK n us P)
     (hQ : LinLK n us Q) : LinLK n us fun u => P u ++ Q u := by
   refine ⟨fun u u' => by simp [hP.1 u u', hQ.1 u u'], fun v r => ?_⟩
@@ -65,6 +66,7 @@ lemma allZero_flatMap {α : Type*} (L : List α) (f : α → List K) :
   · intro h x hx; rw [key]; intro y hy; exact h y x hx hy
   · intro h y x hx hy; exact (key _).1 (h x hx) y hy
 
+omit [CharZero K] in
 lemma allZero_append (l l' : List K) :
     (∀ r, (l ++ l').getD r 0 = 0) ↔ (∀ r, l.getD r 0 = 0) ∧ ∀ r, l'.getD r 0 = 0 := by
   constructor

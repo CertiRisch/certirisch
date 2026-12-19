@@ -20,6 +20,7 @@ local notation "tp" => CPolynomial.toPoly
 
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
 
+omit [CharZero K] in
 lemma tp_recip_coeff (a : Poly K) (k j : ℕ) :
     (tp (recip a k)).coeff j = if j ≤ k then (tp a).coeff (k - j) else 0 := by
   rw [Risch.GC.K.toPoly_recip, finsetSum_coeff]

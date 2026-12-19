@@ -41,4 +41,46 @@ def withCe (f : OrderBasis ℚ → MaxCert ℚ → List ℤ → Bool) : Bool := 
 -- `s`-coefficient `d/ds (1/(2Y)) = −Y′/(2Y²)` with `Y′ = 3x²/(2y) = 2`: `−1/9`.
 #guard withCe fun B mc δ => taylorCKc Ce B mc 2 3 δ 2 == [[1/6, -1/9]]
 
+/-! ## (A78) Retroactive item 8 (ADR 0065 §28.27): guards that reach each conjunct of `checkYA` and `genericA` and the
+non-diagonal and non-unit parts of `taylorCKc` (rule 9b: each forgery fails exactly one conjunct) -/
+
+-- `checkYA` without `F(x_A, y_A) = 0`: `y_A = 4` at `x = 2` with `a = [1, 4]` meets the basis relations but is off
+-- the curve (`16 ≠ 9`).
+#guard withCe fun B _ _ => !checkYA Ce B 2 [1, 4] 4
+-- `genericA` off the curve, one conjunct failing: at `(2, 0)` only `F_y = 0` (`D(2) ≠ 0`, `d = 1`); at `(−1, 1)` only
+-- `D(−1) = 0` (`F_y = 2`).
+#guard withCe fun B mc _ => !genericA Ce B mc 2 0
+#guard withCe fun _ mc _ => (discBK Ce.n mc).eval 2 != 0
+#guard withCe fun B mc _ => !genericA Ce B mc (-1) 1
+#guard withCe fun _ mc _ => (discBK Ce.n mc).eval (-1) == 0
+
+/-- The node `y² = x²(x³ + 1)`: C1's basis is `{1, y/x}` (a denominator `x`), genus 1. -/
+def Cn : Curve ℚ := ⟨2, [-(CPolynomial.X ^ 2 * (CPolynomial.X ^ 3 + 1)), 0]⟩
+def withCn (f : OrderBasis ℚ → MaxCert ℚ → List ℤ → Bool) : Bool := match absIrrDecide Cn with
+  | .accept B mc _ _ δ => f B mc δ
+  | _ => false
+#guard withCn fun B _ _ => B.den == [1, CPolynomial.X]
+-- `checkYA` reads the denominator: at `A = (2, 6)`, `w₁ = y/x = 3`; `a = [1, 6]` (no division by `d₁(2) = 2`) fails.
+#guard withCn fun B _ _ => checkYA Cn B 2 [1, 3] 6
+#guard withCn fun B _ _ => !checkYA Cn B 2 [1, 6] 6
+-- `genericA` at `(0, 1)` (off the curve): `F_y = 2`, `D(0) = 4 ≠ 0`, only `d₁(0) = 0`; it passes at `(2, 6)`.
+#guard withCn fun B mc _ => !genericA Cn B mc 0 1
+#guard withCn fun _ mc _ => (discBK Cn.n mc).eval 0 != 0
+#guard withCn fun B mc _ => genericA Cn B mc 2 6
+-- the value with a basis denominator: `w₁* = w₁/(2(x³ + 1)) = x/(2y)`; at `(2, 6)` it is `1/6`, and its derivative
+-- `1/(2y) − x·y′/(2y²)` with `y′ = √(x³+1) + 3x³/(2√(x³+1)) = 7` is `1/12 − 7/36 = −1/9` (by hand).
+#guard withCn fun B mc δ => taylorCKc Cn B mc 2 6 δ 2 == [[1/6, -1/9]]
+
+/-- `y² + xy = x⁵ + 1` (genus 2): the trace matrix `[[2, −x], [−x, x² + 2(x⁵ + 1)]]` is not diagonal. -/
+def Ch : Curve ℚ := ⟨2, [-(CPolynomial.X ^ 5 + 1), CPolynomial.X]⟩
+def withCh (f : OrderBasis ℚ → MaxCert ℚ → List ℤ → Bool) : Bool := match absIrrDecide Ch with
+  | .accept B mc _ _ δ => f B mc δ
+  | _ => false
+#guard withCh fun _ mc _ => ((trMK mc 2).getD 0 []).getD 1 0 == -CPolynomial.X
+#guard withCh fun B mc _ => genericA Ch B mc 0 1 && checkYA Ch B 0 [1, 1] 1
+-- by hand: `w₁* = (x + 2y)/D = 1/F_y` (`D = (2y + x)²`); at `A = (0, 1)`, `Y = 1 − s/2 + s²/8 + …`, so
+-- `F_y = 2Y + s = 2 + s²/4 + …` and `1/F_y = 1/2 + 0·s + …`; the rows `x^a·w₁*`, `a = 0, 1`: `[1/2, 0]`, `[0, 1/2]`
+-- (the adjugate's off-diagonal sign and the factor `x^a` both matter here).
+#guard withCh fun B mc δ => taylorCKc Ch B mc 0 1 δ 2 == [[1/2, 0], [0, 1/2]]
+
 end C6a2Probes

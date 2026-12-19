@@ -63,6 +63,7 @@ mkcommit() {
   printf '%s\n' "${T1I_STUB:-echo test_t1_interleave stub}" >"$T/test_t1_interleave.sh"
   printf '%s\n' "${CAPPED_STUB:-echo test_capped stub}" >"$T/test_capped.sh"
   printf '%s\n' "${BUILDRUN_STUB:-echo test_build_run stub}" >"$T/test_build_run.sh"
+  printf '%s\n' "${DEPS_STUB:-echo test_deps stub}" >"$T/test_deps.sh"
   printf '%s\n' "${KDCHECK_STUB:-print(\"test_check_known_debt stub\")}" >"$T/test_check_known_debt.py"
   GIT_INDEX_FILE=$idx git read-tree "${MK_PARENT:-HEAD}"
   GIT_INDEX_FILE=$idx git update-index --cacheinfo "100644,$(git hash-object -w "$T/ci.yml"),.github/workflows/ci.yml"
@@ -77,6 +78,7 @@ mkcommit() {
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100755,$(git hash-object -w "$T/test_t1_interleave.sh"),scripts/test_t1_interleave.sh"
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100755,$(git hash-object -w "$T/test_capped.sh"),scripts/test_capped.sh"
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100755,$(git hash-object -w "$T/test_build_run.sh"),scripts/test_build_run.sh"
+  GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100755,$(git hash-object -w "$T/test_deps.sh"),scripts/ci_local/test_deps.sh"
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100644,$(git hash-object -w "$T/test_check_known_debt.py"),scripts/test_check_known_debt.py"
   for e in "$@"; do
     case "$e" in
@@ -328,29 +330,56 @@ else
   rm -f "$T/records/$sha.md"
 fi
 
-# light jobs are not "Busy" (lead, 2026-12-08): 4 busy loops through scripts/heavy_run.sh --light
-# (rischlight.slice, 2 CPUs in all) beside the same run. The record's "Light jobs" line must show
-# them (at least 10 CPU-s of the ~30 possible; at least 1.0 core in a sample), and the mean of other
-# cores must rise by less than 1.0 over the baseline (2.0 if they were counted; busy-detected above
-# is the control: load outside the light slice is counted). Other load is not controlled, as above.
+# light jobs are not "Busy" (lead, 2026-12-08). Since 2026-12-18 (the lead: host-wide load before vs
+# during rose with another session's gate) the case measures the light job's own accounting, not host
+# load: 4 busy loops through scripts/heavy_run.sh --light (rischlight.slice, CPUQuota 200%) beside a run;
+#   (1) the record's "Light jobs" line shows at least 10 CPU-s of the ~30 possible;
+#   (2) host.tsv's light_cores reaches 1.0 in some sample and never exceeds 2.2 (the slice's 2 cores);
+#   (3) every sample's other_cores (what "Busy" reads) is max(host - ci - light - host_tests - build, 0)
+#       to rounding (0.3): the light cores are subtracted, whatever else the host is doing.
+# Controls, each must fail the same verdict at its own check: the loops outside the light slice (a
+# scope of their own at idle weight: (1) fails); the loops in a test slice without a quota, given to the run as its light slice
+# (RISCH_LIGHT_SLICE_DIR: (2) fails, about 4 cores).
 light_line() { sed -n 's/^- Light jobs (scripts\/heavy_run.sh --light, rischlight.slice; not in Busy): //p' "$1"; }
-if [ -z "$base" ]; then
-  echo "FAIL light-not-busy: no baseline mean"; fails=$((fails + 1))
-else
-  scripts/heavy_run.sh --light sh -c 'for j in 1 2 3 4; do timeout 25 sh -c "while :; do :; done" & done; wait' &
-  lpid=$!
-  sleep 2
-  CI_LOCAL_SAMPLE_SECS=3 scripts/ci_local.sh "$sha" >"$T/light1.out" 2>&1
-  wait "$lpid"
-  rec="$T/records/$sha.md"; ll=$(light_line "$rec"); lm=$(other_mean "$rec")
+light_verdict() {  # RECORD HOST_TSV -> prints the reason and returns 1 on a failure
+  local ll cs
+  ll=$(light_line "$1")
   cs=$(printf '%s' "$ll" | sed -n 's/^\([0-9]*\) CPU-s during the container.*/\1/p')
-  mx=$(printf '%s' "$ll" | sed -n 's/.*at most \([0-9.]*\) cores in a sample.*/\1/p')
-  if [ -n "$lm" ] && [ -n "$cs" ] && [ "$cs" -ge 10 ] && awk -v m="$mx" 'BEGIN { exit !(m >= 1.0) }' \
-     && awk -v a="$base" -v b="$lm" 'BEGIN { exit !(b - a < 1.0) }'; then
-    echo "ok   light-not-busy (light: $ll; mean other cores $base -> $lm)"
-  else echo "FAIL light-not-busy: light '$ll', mean other cores '$base' -> '$lm' ($rec)"; fails=$((fails + 1)); fi
-  rm -f "$rec"
-fi
+  [ -n "$cs" ] && [ "$cs" -ge 10 ] || { echo "(1) light CPU-s '${cs:-none}' < 10 (light: $ll)"; return 1; }
+  awk -F'\t' 'NR > 1 && $2 != "" { n++; if ($9 > m) m = $9 }
+    END { if (!n || m < 1.0 || m > 2.2) { printf "(2) max light_cores %.1f not in [1.0, 2.2] (%d samples)\n", m, n; exit 1 } }' "$2" || return 1
+  awk -F'\t' 'NR > 1 && $2 != "" { e = $2 - $3 - $9 - $10 - $11; if (e < 0) e = 0; d = $4 - e; if (d < 0) d = -d
+      if (d > 0.3) { printf "(3) sample %s: other_cores %s, expected %.1f\n", $1, $4, e; bad = 1; exit } }
+    END { exit bad }' "$2" || return 1
+  echo "light CPU-s $cs; light_cores within [1.0, 2.2]; other_cores excludes them in every sample"
+}
+light_run() {  # NAME LAUNCHER... : the busy loops through LAUNCHER beside a run; sets lrec, ltsv
+  local name=$1; shift
+  "$@" sh -c "for j in 1 2 3 4; do timeout ${LDUR:-25} sh -c 'while :; do :; done' & done; wait" &
+  local lp=$!
+  sleep 2
+  CI_LOCAL_SAMPLE_SECS=3 RISCH_LIGHT_SLICE_DIR=${LSLICE:-} scripts/ci_local.sh "$sha" >"$T/$name.out" 2>&1
+  wait "$lp"
+  lrec="$T/records/$sha.md"; cp "$lrec" "$T/$name.md" 2>/dev/null
+  ltsv=$(ls -dt "$CI_LOCAL_DIR"/runs/*/ 2>/dev/null | head -1)out/host.tsv
+  [ -f "$ltsv" ] && cp "$ltsv" "$T/$name.tsv" && ltsv="$T/$name.tsv"
+  rm -f "$lrec"; lrec="$T/$name.md"
+}
+LSLICE= light_run light1 scripts/heavy_run.sh --light
+if v=$(light_verdict "$lrec" "$ltsv"); then echo "ok   light-not-busy ($v)"
+else echo "FAIL light-not-busy: $v ($lrec, $ltsv)"; fails=$((fails + 1)); fi
+LSLICE= light_run light-ctl-outside systemd-run --user --scope -q -p CPUWeight=idle nice -n 19
+if v=$(light_verdict "$lrec" "$ltsv"); then echo "FAIL light-ctl-outside: passed ($v)"; fails=$((fails + 1))
+elif [ "${v#(1)}" != "$v" ]; then echo "ok   light-ctl-outside (fails at (1): $v)"
+else echo "FAIL light-ctl-outside: failed, but not at (1): $v"; fails=$((fails + 1)); fi
+U=$(id -u); TSL="rischlighttest$$.slice"
+# (the loops outlast the run, 60 s: a transient slice is removed when its scope ends, and the run must
+# read it at both ends)
+LDUR=60 LSLICE="/sys/fs/cgroup/user.slice/user-$U.slice/user@$U.service/$TSL" \
+  light_run light-ctl-noquota systemd-run --user --scope -q --slice="$TSL" -p CPUWeight=idle nice -n 19
+if v=$(light_verdict "$lrec" "$ltsv"); then echo "FAIL light-ctl-noquota: passed ($v)"; fails=$((fails + 1))
+elif [ "${v#(2)}" != "$v" ]; then echo "ok   light-ctl-noquota (fails at (2): $v)"
+else echo "FAIL light-ctl-noquota: failed, but not at (2): $v"; fails=$((fails + 1)); fi
 
 # the timing window (lead, 2026-12-17): a capped build (scripts/build_run.sh, the test slice) runs a
 # busy loop from before the gate; the gate freezes the slice once S2 starts (here: at once, the stub
@@ -743,6 +772,20 @@ CAPPED_STUB='echo capped stub fails; exit 1' \
 expect host-rows-h8 0 '^\| H8 \| Host self-test: scripts/test_build_run.sh \| passed \| 0 \|'
 BUILDRUN_STUB='echo build_run stub fails; exit 1' \
   expect host-h8-fails 1 '^\| H8 \| Host self-test: scripts/test_build_run.sh \| FAILED \| 1 \|'
+expect host-rows-h10 0 '^\| H10 \| Host self-test: scripts/ci_local/test_deps.sh \| passed \| 0 \|'
+DEPS_STUB='echo deps stub fails; exit 1' \
+  expect host-h10-fails 1 '^\| H10 \| Host self-test: scripts/ci_local/test_deps.sh \| FAILED \| 1 \|'
+# the Lake dependencies (the lead, 2026-12-18): from the local mirror by default (the stub commits carry the real
+# lake-manifest.json, and the shared checkout's clones fill the mirror); fresh downloads with
+# CI_LOCAL_FRESH_DOWNLOADS=1 (caches off too); a bad value refused
+expect deps-mirror-default 0 "^- Lake dependencies: from the local mirror \([0-9]+ packages at the manifest's revisions\)$"
+expect deps-caches-kept 0 '^- Container: .*download caches: kept '
+expect deps-fresh 0 '^- Lake dependencies: fetched by lake \(CI_LOCAL_FRESH_DOWNLOADS=1\)$' CI_LOCAL_FRESH_DOWNLOADS=1
+expect deps-fresh-no-caches 0 '^- Container: .*download caches: none \(CI_LOCAL_FRESH_DOWNLOADS=1\)' CI_LOCAL_FRESH_DOWNLOADS=1
+expect deps-bad-value 2 '' CI_LOCAL_FRESH_DOWNLOADS=sometimes
+expect net-default 0 "^- Container: .*; podman's default network; out of memory"
+expect net-none 0 '^- Container: .*; no network \(CI_LOCAL_NETWORK=none\); out of memory' CI_LOCAL_NETWORK=none
+expect net-bad-value 2 '' CI_LOCAL_NETWORK=sometimes
 expect host-rows-h9 0 '^\| H9 \| Host self-test: scripts/test_check_known_debt.py \| passed \| 0 \|'
 KDCHECK_STUB='import sys; print("known-debt check stub fails"); sys.exit(1)' \
   expect host-h9-fails 1 '^\| H9 \| Host self-test: scripts/test_check_known_debt.py \| FAILED \| 1 \|'
@@ -777,7 +820,9 @@ expect host-beside-line 0 '^- Host self-tests: beside the container \(T4\): [0-9
 workflow '      - name: slow10
         run: sleep 10'
 s0=$(date +%s)
-PREFLIGHT_STUB='sleep 10' expect host-overlap 0 '^## Run .*: passed$'
+# (fresh downloads: the mirror's sync and copy, a few seconds before the container starts, would count
+# against the overlap; this case measures only the overlap)
+PREFLIGHT_STUB='sleep 10' expect host-overlap 0 '^## Run .*: passed$' CI_LOCAL_FRESH_DOWNLOADS=1
 el=$(( $(date +%s) - s0 ))
 if [ "$el" -lt 19 ]; then echo "ok   host-overlap-time ($el s < 19 s)"
 else echo "FAIL host-overlap-time: $el s, wanted < 19 s (not overlapped?)"; fails=$((fails + 1)); fi

@@ -215,7 +215,7 @@ theorem prinOfC_check (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : Or
 
 /-- **C6c-2-S5 `prinOfC_sound`.** On a support with `SuppFacts` (with `B`, `mc` the support's finite basis), an
 answer is a principal certificate: `wdiv s m = div (aElem …)` (G4a's `prin_sound_of`). -/
-theorem prinOfC_sound (S : IrrCertSystem K W) [CharZero K] (C : Curve K) [Fact (Irreducible C.toPolyK)]
+theorem prinOfC_sound (S : IrrCertSystem K W) [PerfectField K] (C : Curve K) [Fact (Irreducible C.toPolyK)]
     [Algebra.IsSeparable (RatFunc K) (FF C)] (B : OrderBasis K) (mc : MaxCert K) (Bi Bs : OrderBasis K)
     (mcs : MaxCert K) (δs : List ℤ) (s : Risch.GC.K.WSuppK K W)
     (hs : Risch.GC.K.SuppFacts S C B mc Bs mcs s) (m : Mults) (pc : PCert K)

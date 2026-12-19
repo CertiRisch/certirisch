@@ -28,11 +28,16 @@
 #   CI_LOCAL_MEM   container memory cap (default 90g)
 #   CI_LOCAL_CPUS  container CPU quota in cores (default 16)
 #   CI_LOCAL_DIR   work directory (default ~/scratch/ci-local; never /tmp, CLAUDE.md rule 8)
-#   CI_LOCAL_WARM  1: keep the download caches (elan toolchain, Mathlib cache) in
-#                  $CI_LOCAL_DIR/cache across runs. Default 0: none, like a fresh GitHub runner
-#                  (measured on 5fb3ac3: the build step took 600 s cold, 584-594 s warm). The
-#                  build itself is always fresh (.lake is in the clone).
+#   CI_LOCAL_FRESH_DOWNLOADS  1: fetch everything as a fresh GitHub runner would (required before every
+#                  release tag). Default 0 (the lead, 2026-12-18, after two gates failed on GitHub SSL
+#                  timeouts): the Lake packages come from the local mirror $CI_LOCAL_DIR/deps
+#                  (scripts/ci_local/deps.py: the manifest's exact revisions, verified), and the
+#                  download caches (elan toolchain, Mathlib cache) in $CI_LOCAL_DIR/cache are kept
+#                  across runs. (CI_LOCAL_WARM, which kept only the caches, is gone.)
 #   CI_LOCAL_KEEP  1: keep the clone (with its .lake, several GB) after the run. Default 0.
+#   CI_LOCAL_NETWORK  `none`: the container runs without network (`podman run --network=none`), proving the
+#                  build fetches nothing (the mirror and caches provide everything). Default: podman's
+#                  default network. The record's "Container" line says which.
 #   CI_LOCAL_SEED  T1 (lead, 2026-12-17; scripts/ci_local/seed.sh): `use` copies the current seed (the
 #                  container build of the last passed, pushed gate) into the clone before the build,
 #                  unless CI_LOCAL_COLD=1, the image or lean-toolchain/lakefile/lake-manifest differ
@@ -114,7 +119,11 @@ build_line="not reached (the container did not start)"
 TW_ID=""; TWPID=""
 trap '[ -n "$TW_ID" ] && tw_leave "$TW_ID" >>"${LOG:-/dev/null}" 2>&1' EXIT
 BASE=${CI_LOCAL_DIR:-$HOME/scratch/ci-local}
-WARM=${CI_LOCAL_WARM:-0}
+FRESH=${CI_LOCAL_FRESH_DOWNLOADS:-0}
+case $FRESH in 0|1) ;; *) echo "ci_local: CI_LOCAL_FRESH_DOWNLOADS must be 0 or 1, not '$FRESH'" >&2; exit 2 ;; esac
+case ${CI_LOCAL_NETWORK:-default} in default) netargs=(); netline="podman's default network" ;;
+  none) netargs=(--network=none); netline="no network (CI_LOCAL_NETWORK=none)" ;;
+  *) echo "ci_local: CI_LOCAL_NETWORK must be none or unset, not '${CI_LOCAL_NETWORK}'" >&2; exit 2 ;; esac
 case ${CI_LOCAL_SEED:-use} in use|off) ;; *) echo "ci_local: CI_LOCAL_SEED must be use or off, not '${CI_LOCAL_SEED}'" >&2; exit 2 ;; esac
 IMAGE=localhost/risch-ci-local:latest
 
@@ -275,7 +284,7 @@ cp "$HERE/ci_local/run_steps.py" "$RUN/run_steps.py"   # the runner of this chec
 # runs here: it needs `systemctl --user` (a slice of its own, never the real rischbuild.slice).
 # scripts/test_check_known_debt.py (known-debt entry IDs, pre-flight's check, and the union merge of
 # that file; lead, 2026-12-17) runs here: git in a scratch repository, a few seconds.
-HOST_TESTS="scripts/test_preflight.sh scripts/test_docs_only.sh scripts/ci_local/test_run_steps.py scripts/ci_local/test_host_packages.sh scripts/test_lean_caps.py scripts/test_t1_interleave.sh scripts/test_capped.sh scripts/test_build_run.sh scripts/test_check_known_debt.py"
+HOST_TESTS="scripts/test_preflight.sh scripts/test_docs_only.sh scripts/ci_local/test_run_steps.py scripts/ci_local/test_host_packages.sh scripts/test_lean_caps.py scripts/test_t1_interleave.sh scripts/test_capped.sh scripts/test_build_run.sh scripts/test_check_known_debt.py scripts/ci_local/test_deps.sh"
 HOST_SECS=600
 NAME="risch-ci-local-${SHA:0:12}-$STAMP"
 HOSTTSV="$OUT/host_selftests.tsv"
@@ -339,6 +348,22 @@ case ${CI_LOCAL_SEED:-use} in
   *) die "CI_LOCAL_SEED must be use or off, not '${CI_LOCAL_SEED}'" ;;
 esac
 echo "ci_local: build: $SEED_LINE" | tee -a "$LOG"
+# The Lake packages from the local mirror (the lead, 2026-12-18): sync brings $BASE/deps to the
+# manifest's revisions (from the shared checkout's clones, or fetched once on the host), provision
+# copies the verified packages into the clone, so Lake clones nothing. A package that is not available
+# is left to Lake (fetched as before) and the record's "Lake dependencies" line says which.
+if [ "$FRESH" = 1 ]; then
+  DEPS_LINE="fetched by lake (CI_LOCAL_FRESH_DOWNLOADS=1)"
+elif [ ! -f "$RUN/src/lake-manifest.json" ]; then
+  DEPS_LINE="fetched by lake (no lake-manifest.json)"
+else
+  python3 "$HERE/ci_local/deps.py" sync "$RUN/src/lake-manifest.json" \
+    "${CI_LOCAL_PACKAGES:-/home/claude/risch}/.lake/packages" "$BASE/deps" >>"$LOG" 2>&1 \
+    || echo "ci_local: deps: a package could not be brought to its revision (see the log)" | tee -a "$LOG"
+  DEPS_LINE=$(python3 "$HERE/ci_local/deps.py" provision "$RUN/src/lake-manifest.json" "$BASE/deps" "$RUN/src" 2>>"$LOG") \
+    || DEPS_LINE="fetched by lake (provisioning failed; see the log)"
+fi
+echo "ci_local: Lake dependencies: $DEPS_LINE" | tee -a "$LOG"
 # T3 (lead, 2026-12-18): the trust-base self-tests start longest first by the times of the last passed,
 # pushed gate, kept with its seed (seed/current/selftests.tsv); run_selftests.py reads them through
 # RISCH_SELFTEST_TIMES. Without them, the order ci.yml gives.
@@ -350,7 +375,7 @@ else
   order_line="as ci.yml gives (no times from an earlier gate)"
 fi
 mounts=(-v "$RUN/src:/work:Z" -v "$OUT:/out:Z" -v "$RUN/run_steps.py:/run_steps.py:ro,Z")
-if [ "$WARM" = 1 ]; then
+if [ "$FRESH" != 1 ]; then
   mounts+=(-v "$BASE/cache/elan-toolchains:/root/.elan/toolchains:Z"
            -v "$BASE/cache/mathlib:/root/.cache/mathlib:Z")
 fi
@@ -403,7 +428,7 @@ else
 fi
 lu0=$(light_usec)
 (cd "$RUN" && timeout --kill-after=120 "$GATE_SECS" podman run --rm --name "$NAME" "${cgp[@]}" \
-  --memory "$MEM" --memory-swap "$MEM" --cpus "$CPUS" \
+  --memory "$MEM" --memory-swap "$MEM" --cpus "$CPUS" "${netargs[@]}" \
   -e CI_LOCAL_ROUTECHECK_DECISION="$rc_decision" -e CI_LOCAL_ROUTECHECK_WHY="$rc_why" \
   -e RISCH_MUTATE_SELFTEST_SCOPE="$ms_scope" -e RISCH_MUTATE_SELFTEST_WHY="$ms_why" \
   -e CI_LOCAL_LEAN_DECISION="$lean_decision" -e CI_LOCAL_LEAN_WHY="$lean_why" \
@@ -579,12 +604,13 @@ rec="${CI_LOCAL_RECORD_DIR:-$REPO/notes/ci-runs}/$SHA.md"
     echo "- Started $start_iso, wall time $hms ($secs s, container only)"
     echo "- Build: ${SEED_LINE:-not reached}"
     echo "- Trust-base self-tests' start order: ${order_line:-not reached}"
-    echo "- Container: $MEM memory (no swap), $CPUS CPUs; download caches: $([ "$WARM" = 1 ] && echo "kept ($BASE/cache)" || echo "none (cold)"); out of memory: $oom"
+    echo "- Container: $MEM memory (no swap), $CPUS CPUs; download caches: $([ "$FRESH" != 1 ] && echo "kept ($BASE/cache)" || echo "none (CI_LOCAL_FRESH_DOWNLOADS=1)"); $netline; out of memory: $oom"
     echo "- Busy: $busy"
     echo "- CPU priority: $cpuprio"
     echo "- Light jobs (scripts/heavy_run.sh --light, rischlight.slice; not in Busy): $light_line"
     echo "- Capped builds (scripts/build_run.sh, $TW_SLICE, frozen in the timing window; not in Busy): $build_line"
     echo "- Load wait (gate_merge.sh, before the gate): ${CI_LOCAL_LOAD_WAIT:-none (not started by gate_merge.sh)}"
+    echo "- Lake dependencies: ${DEPS_LINE:-not reached}"
     echo "- Host clone's Lean packages: ${host_pkgs:-not reached}"
     echo "- Host self-tests: $host_phase; their CPU is host.tsv column host_tests_cores, not in Busy"
     echo "- routecheck: $([ "$rc_decision" = run ] && echo "runs" || echo "skipped (no relevant change)") ($rc_why)"
