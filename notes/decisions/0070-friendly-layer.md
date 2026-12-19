@@ -3611,7 +3611,7 @@ files the tests run, to the rule's path list in `scripts/ci_local.sh`.
   family theorem (ADR 0074, later); no other families. The wording is "For symbolic n" with the explanatory note.
 - **What changes in §8's decision 5 for `notElementary` answers** (the change to a recorded decision the lead asked to
   be recorded; D7's numerical checks and §8.1's small values are unchanged in part (1)):
-  - **Headline**, old → new: "∫ xⁿ·exp(x) dx is not an elementary function." → "For symbolic n, ∫ xⁿ·exp(x) dx is not
+  - **Headline**, old → new: "∫ x^n·exp(x) dx is not an elementary function." → "For symbolic n, ∫ x^n·exp(x) dx is not
     an elementary function." (several constants: "For symbolic n and b, …").
   - **Note**, old → new: "Proved in Lean for n treated as a symbol; particular values can differ." → "Proved in Lean
     for n treated as a symbol (no polynomial relation over ℚ, such as n = π); particular values can differ."
