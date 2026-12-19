@@ -3634,3 +3634,33 @@ files the tests run, to the rule's path list in `scripts/ci_local.sh`.
 - **Tests:** `Test/Adr70ParamNE.lean`: U5's five `notElementary` inputs have verdict `notElementary`, qualifier
   `symbolic`, a headline starting "For symbolic "; the pins "For symbolic n, ∫ x^n·exp(x) dx …" and "For symbolic n and
   b, ∫"; the note; **control** `exp(x^2)` (no constants): no qualifier and the plain headline.
+
+### 28.12 Preview.2: the publish record (2026-12-19)
+
+- **What is published:** private `main` `bc808cd9` (merge `a56e7b1` of `credit-line`: version `3.0.0-preview.2`, the
+  credit line; after the ADR 0073 wiring `2ff76dd` and headline part (1) `1f30cab`). The references work is tabled (the
+  lead) and not in it.
+- **The repository:** `prepare_public.sh` and `verify_public.sh` into `~/scratch/publish-20261219-pv2`: public `main`
+  `3387fccd9fc3…`, all 30 checks ok (no PDF in the history, gitleaks clean with its planted-token control, determinism:
+  the repeat run gave the same public `main`, fast-forward of the public `main` `9f3bfca0` by 187 commits). Manual runs
+  needed `FILTER_REPO` and `GITLEAKS` set to the daily job's paths and `bash` for `verify_public.sh`
+  (queued fix, the lead, 2026-12-19).
+- **The site:** `web/build_web.sh bc808cd9` → `~/scratch/uwp/site-bc808cd9aceb`. The first build stopped at
+  `lasm build Preview.lean` with exit 1 and no message (as the optimization session had seen); the rerun built it.
+- **The checker came from branch `parity-stopfix` (`43eff218`), not from `bc808cd9`** (the lead's route A,
+  2026-12-19). `bc808cd9`'s `web/parity/parity.mjs` failed on two stale page checks, after every answer ran:
+  1. the Stop test's input `1/(x*log(x))` (T-l05) finishes in 0.27 s in the browser since the Taylor fix (`dbd4cc5`),
+     so Stop had nothing to stop and the page never returned to "Ready.";
+  2. the refusal-buttons check used `foo(x)`, a `needsInput` refusal, which shows no example buttons by design (since
+     2026-12-15; the check was added with §28.9 and had not yet run against a built site).
+
+  `43eff218` uses `sin(2x)^2*cos(x)` for Stop (failing loudly if it finishes before Stop) and `abs(x)` for the
+  refusal. `compare.py` is unchanged from `bc808cd9`. The site's files are the same whichever checker ran.
+- **Parity (the official files `~/scratch/uwp/{native,native-repl,wasm}-bc808cd9aceb.json`):** 110 of 110 answers
+  equal (whole JSON, text, details, text at width 40), the REPL replies and the 21-line session equal, the page checks
+  pass (example button, Stop, refusal buttons, layout at 1280×800 and 360×740 with both `?q=` forms), all 12 negative
+  controls flagged: "parity check: PASSED".
+- **Browser times:** T-l05 0.27 s (97 s before the Taylor fix); Chebyshev's integral 0.24 s, its first-kind variant
+  0.08 s; the slowest of the 110 0.81 s.
+- **Publishing:** the lead runs `web/publish_web.sh` and `notes/pre-release/publish_public.sh` (typed confirmations);
+  `parity-stopfix` is gated afterwards.
