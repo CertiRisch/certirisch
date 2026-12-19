@@ -522,12 +522,16 @@ structure Partial where
   byRule : Bool := false
 
 /-- **Read an input:** parse, choose the variable, lower. -/
-def analyze (s : String) : Except (Option Partial × (Unsupported ⊕ String)) Input :=
+def analyze (s : String) (userInput : Bool := false) : Except (Option Partial × (Unsupported ⊕ String)) Input :=
   if s.contains '\\' || s.contains '{' then .error (none, .inl (.latex s)) else
   match parseD s with
   | .error m => .error (none, .inr m)
   | .ok (src, d) =>
-    if let some (k, t) := constRootIssue src then .error (none, .inl (.constRoot k t)) else
+    -- only the user's input: the tool's own printed answers (read back by the self-check and the round trip) have
+    -- constant roots such as √2 by design
+    match (if userInput then constRootIssue src else none) with
+    | some (k, t) => .error (none, .inl (.constRoot k t))
+    | none =>
     let ns := names src
     let res := ns.filter (· ∈ reservedNames)
     let long := (ns ++ d.toList).filter fun n => n.length > 1 && n ∉ reservedNames && n ∉ fnNames

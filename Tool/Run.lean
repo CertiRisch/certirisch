@@ -1197,7 +1197,7 @@ partial def runCoreD (depth : ℕ) (s : String) : Outcome :=
     match parseRaw s with
     | .ok src => srcText src
     | .error _ => printFamiliar e v
-  match analyze s with
+  match analyze s (userInput := true) with
   | .error (_, .inr m) =>
     if m.startsWith "absolute values" then
       { input := s
