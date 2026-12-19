@@ -87,7 +87,8 @@ def dataOf (inp : AlgInput) : Option (OrderBasis × MaxCert × OrderBasis × Max
 `πj = X`). -/
 def allRows (inp : AlgInput) : Option (List (List Bool)) := do
   let (B, mc, Bi, mci, _, s, _) ← dataOf inp
-  let (C0, B0, _, Bi0, _) ← redAll R inp.C B mc Bi mci
+  let (Bs, mcs) ← R2.finite inp.C.atInf
+  let (C0, B0, _, Bi0, _, _, _) ← redAll R inp.C B mc Bi mci Bs mcs
   pure ((s.fins.flatMap fun fw => fw.places.flatMap fun w => rows R inp.C B C0 B0 (facZp R.p (redP0 R fw.π)) w) ++
     (s.inf.places.flatMap fun w => rows R inp.C.atInf Bi C0.atInf Bi0 [pXK] w))
 
@@ -96,7 +97,8 @@ def layerOK (inp : AlgInput) : Option Bool := (allRows R inp).map fun r => !r.is
 /-- `[intSuppC, goodRedCK, redGateC]`. -/
 def gate (inp : AlgInput) : Option (List Bool) := do
   let (B, mc, Bi, mci, δ, s, m) ← dataOf inp
-  pure [intSuppC R s, Risch.GC.C6.goodRedCK R inp.C B mc Bi mci δ, redGateC R inp.C B mc Bi mci δ s m]
+  let (Bs, mcs) ← R2.finite inp.C.atInf
+  pure [intSuppC R s, Risch.GC.C6.goodRedCK R inp.C B mc Bi mci δ, redGateC R inp.C B mc Bi mci Bs mcs δ s m]
 
 /-- Item 9 (`fibreSum`), items 6, 8, per `K`-place `w` of a fibre `π` (`πj` over `facZp π̄`, or `X` at infinity):
 `Σ_{μk over πj} deg μk = (deg μ / deg π)·deg πj`, `deg πj ∣ deg μk`, every `μk` over exactly one `πj`, and
@@ -142,7 +144,8 @@ def gs0 : List PQ := [X, X ^ 2, X + 1, X ^ 2 - 2, X ^ 3 - X + 5, X ^ 2 - X + 1, 
 polyAtCoords_red: the reduced K-level μ̃a(resgen) is the reduced computation, value lemma at g = μ̃a]`. -/
 def sameRows (R : DegOnePrime ℚ) [Fact R.p.Prime] (inp : AlgInput) (μ0 : PQ) : Option (List Bool) := do
   let (B, mc, Bi, mci, _, s, _) ← dataOf inp
-  let (C0, B0, mc0, _, _) ← redAll R inp.C B mc Bi mci
+  let (Bs, mcs) ← R2.finite inp.C.atInf
+  let (C0, B0, mc0, _, _, _, _) ← redAll R inp.C B mc Bi mci Bs mcs
   let fw ← s.fins.find? fun fw => fw.places.any (·.μ == μ0)
   let w ← fw.places.find? (·.μ == μ0)
   let πj ← (facZp R.p (redP0 R fw.π)).head?
@@ -165,7 +168,8 @@ and check, α + 1 (wrong residue of α): relation, check; c + 1: relation, check
 check]`. -/
 def forged (R : DegOnePrime ℚ) [Fact R.p.Prime] (inp : AlgInput) (μ0 : PQ) : Option (List Bool) := do
   let (B, mc, Bi, mci, _, s, _) ← dataOf inp
-  let (C0, B0, _, _, _) ← redAll R inp.C B mc Bi mci
+  let (Bs, mcs) ← R2.finite inp.C.atInf
+  let (C0, B0, _, _, _, _, _) ← redAll R inp.C B mc Bi mci Bs mcs
   let fw ← s.fins.find? fun fw => fw.places.any (·.μ == μ0)
   let w ← fw.places.find? (·.μ == μ0)
   let πj ← (facZp R.p (redP0 R fw.π)).head?
@@ -474,23 +478,23 @@ theorem fibreAt_row (C : Curve K) (B : OrderBasis K) (fw : FibreWK K W) (h : Fib
   h.2 ab hab
 
 /-- (P21–P25) `GateAt` from its intended conjuncts (the shape `gateAt_cofinite`'s proof builds: coprimality only
-for `i < j`, the fibre at infinity against `C.atInf`, `Bi`). -/
+for `i < j`, the fibre at infinity against `C.atInf` and the support's `Bs`, §28.27 (A)). -/
 theorem gateAt_mk (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K)
-    (δ : List ℤ) (s : WSuppK K W) (h2 : R.p ≠ 2) (hn : C.n % R.p ≠ 0)
-    (hg : Risch.GC.C6.goodRedCK R C B mc Bi mci δ = true)
+    (Bs : OrderBasis K) (mcs : MaxCert K) (δ : List ℤ) (s : WSuppK K W) (h2 : R.p ≠ 2) (hn : C.n % R.p ≠ 0)
+    (hg : Risch.GC.C6.goodRedCK R C B mc Bi mci δ = true) (hgs : goodInfCK R C Bs mcs = true)
     (hl : ∀ a ∈ C.low, a ≠ 0 → R.res (tp a).leadingCoeff ≠ 0) (hi : intSuppC R s = true)
     (hs : ∀ fw ∈ s.fins, Squarefree (tp (redP0 R fw.π)))
     (hc : ∀ i j, i < j → j < s.fins.length →
       IsCoprime (tp (redP0 R (s.fins.getD i default).π)) (tp (redP0 R (s.fins.getD j default).π)))
-    (hf : ∀ fw ∈ s.fins, FibreAt R C B fw) (hinf : FibreAt R C.atInf Bi s.inf) :
-    GateAt R C B mc Bi mci δ s :=
-  ⟨h2, hn, hg, hl, hi, hs, hc, hf, hinf⟩
+    (hf : ∀ fw ∈ s.fins, FibreAt R C B fw) (hinf : FibreAt R C.atInf Bs s.inf) :
+    GateAt R C B mc Bi mci Bs mcs δ s :=
+  ⟨h2, hn, hg, hgs, hl, hi, hs, hc, hf, hinf⟩
 
 /-- (P21, P24) What `redGate_of_at` consumes for the fibre at infinity: unit leading coefficients (`atInf_rc`) and
-`FibreAt` against `C.atInf`, `Bi`. -/
+`FibreAt` against `C.atInf` and the support's `Bs` (§28.27 (A)). -/
 theorem gateAt_inf (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K)
-    (δ : List ℤ) (s : WSuppK K W) (h : GateAt R C B mc Bi mci δ s) :
-    (∀ a ∈ C.low, a ≠ 0 → R.res (tp a).leadingCoeff ≠ 0) ∧ FibreAt R C.atInf Bi s.inf :=
+    (Bs : OrderBasis K) (mcs : MaxCert K) (δ : List ℤ) (s : WSuppK K W) (h : GateAt R C B mc Bi mci Bs mcs δ s) :
+    (∀ a ∈ C.low, a ≠ 0 → R.res (tp a).leadingCoeff ≠ 0) ∧ FibreAt R C.atInf Bs s.inf :=
   ⟨h.lcu, h.inf⟩
 
 end GateProps

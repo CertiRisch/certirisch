@@ -28,25 +28,19 @@ section Gate
 
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
 
-/-- **C6c-4-S5 `redGate_cofinite`** (C6c-3's S12, moved to C6c-4 by the lead, §28.23; the text is the signed
-draft's). At all but finitely many service primes the gate passes, on a support with `SuppFacts`, any shaped `m` of
-degree 0, and an honest `mc`. The finitely many failures: `p = 2`; `p ∣ n`; bad reduction (`goodAt_cofinite`'s
-list); a non-integral support witness (finitely many denominators); `μ̄` not squarefree or two places' `μ̄`
-sharing a factor (the reduced support collides: discriminants and pairwise resultants of the `μ`, `π`, nonzero
-over `K`, are units); a reduced separator failing (`checkFibreK`'s rows: finitely many nonzero elements of `K`
-that must be units); `mc0.one` longer than `n` (never, given `hone`); and `deg D̄ ≠ 0` (excluded with the
-collisions: `degWK` reads the multiplicities and the degrees of the `μ`, and once `π̄`, `μ̄` are squarefree and
-coprime as above, each `K`-place's `μ̄` splits into the reduced places' `μk`, each assigned to one `πj`, whose degrees
-add up). -/
+/-- **C6c-4-S5 `redGate_cofinite` (amended, §28.27 (A)).** At all but finitely many service primes the gate
+passes, on a support with `SuppFacts` **on the support's pair** `Bs, mcs`, with that pair's `checkMaxAt` over `K`
+(`hBs`, the source of its cofinite good reduction, as `hA` is for `goodRedCK`), any shaped `m` of degree 0, and an
+honest `mc`. -/
 theorem redGate_cofinite (Dsys : DegOnePrimeSystem K) (k : ℕ) (S : IrrCertSystem K W) (C : Curve K)
-    [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {B Bi : OrderBasis K}
-    {mc mci : MaxCert K} {δ : List ℤ} (hA : AC.checkAccept C B mc Bi mci δ = true) (s : Risch.GC.K.WSuppK K W)
-    (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s) (m : Mults) (hm : Risch.GC.K.checkMults s m = true)
-    (hdeg : degWK s m = 0) (hone : mc.one.length ≤ C.n) :
+    [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {B Bi Bs : OrderBasis K}
+    {mc mci mcs : MaxCert K} {δ : List ℤ} (hA : AC.checkAccept C B mc Bi mci δ = true) (s : Risch.GC.K.WSuppK K W)
+    (hs : Risch.GC.K.SuppFacts S C B mc Bs mcs s) (hBs : Risch.GC.checkMaxAt C.atInf Bs mcs = true) (m : Mults)
+    (hm : Risch.GC.K.checkMults s m = true) (hdeg : degWK s m = 0) (hone : mc.one.length ≤ C.n) :
     ∃ b₀, ∀ b, b₀ ≤ b →
       (letI : Fact (Dsys.find b k).p.Prime := ⟨Dsys.prime b k⟩
-       redGateC (Dsys.find b k) C B mc Bi mci δ s m) = true := by
-  obtain ⟨b₀, hb₀⟩ := Risch.GC.C6c.Gate.gateAt_cofinite Dsys k S C hA s hs
+       redGateC (Dsys.find b k) C B mc Bi mci Bs mcs δ s m) = true := by
+  obtain ⟨b₀, hb₀⟩ := Risch.GC.C6c.Gate.gateAt_cofinite Dsys k S C hA s hs hBs (δ := δ)
   refine ⟨b₀, fun b hb => ?_⟩
   let _ : Fact (Dsys.find b k).p.Prime := ⟨Dsys.prime b k⟩
   obtain ⟨σ, hR⟩ := Dsys.realizes b k
@@ -61,18 +55,15 @@ section Total
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {K' : Type} [Field K'] [DecidableEq K'] [CharZero K']
   {W : Type} [Inhabited W]
 
-/-- **C6c-4-S6 `primeTestC_cofinite`** (R-C6c-1 extended, the termination fact). Given a checked base point over
-`K′`, the predicate holds at all but finitely many service primes of `K′`: `goodAt_cofinite` (mapped certificate,
-`checkAccept_map`), S5 at `comapSys ι D′`, `R′`-integrality and unit-ness of finitely many nonzero elements of `K′`
-(`x_A`, the `aᵢ`, `D(x_A)`, `det taylorCKc`, the entries of `taylorCKc`), then S2, S3, S4. -/
+/-- **C6c-4-S6 `primeTestC_cofinite` (amended, §28.27 (A)).** `hs` on the support's pair, and `hBs`. -/
 theorem primeTestC_cofinite (D' : DegOnePrimeSystem K') (k : ℕ) (ι : K →+* K') (S : IrrCertSystem K W)
     (C : Curve K) [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)]
-    [Fact (Irreducible (CM.mapC ι C).toPolyK)] {B Bi : OrderBasis K} {mc mci : MaxCert K} {δ : List ℤ}
+    [Fact (Irreducible (CM.mapC ι C).toPolyK)] {B Bi Bs : OrderBasis K} {mc mci mcs : MaxCert K} {δ : List ℤ}
     (hA : AC.checkAccept C B mc Bi mci δ = true) (s : Risch.GC.K.WSuppK K W)
-    (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s) (m : Mults) (hm : Risch.GC.K.checkMults s m = true)
-    (hdeg : degWK s m = 0) (hone : mc.one.length ≤ C.n) (xA yA : K') (a : List K')
-    (hbase : baseCheckC (CM.mapC ι C) (CM.mapB ι B) (CM.mapMC ι mc) δ xA yA a = true) :
-    ∃ b₀, ∀ b, b₀ ≤ b → primeTestC D' k ι C B mc Bi mci δ s m xA yA a b = true := by
+    (hs : Risch.GC.K.SuppFacts S C B mc Bs mcs s) (hBs : Risch.GC.checkMaxAt C.atInf Bs mcs = true) (m : Mults)
+    (hm : Risch.GC.K.checkMults s m = true) (hdeg : degWK s m = 0) (hone : mc.one.length ≤ C.n) (xA yA : K')
+    (a : List K') (hbase : baseCheckC (CM.mapC ι C) (CM.mapB ι B) (CM.mapMC ι mc) δ xA yA a = true) :
+    ∃ b₀, ∀ b, b₀ ≤ b → primeTestC D' k ι C B mc Bi mci Bs mcs δ s m xA yA a b = true := by
   have hA' : AC.checkAccept (CM.mapC ι C) (CM.mapB ι B) (CM.mapMC ι mc) (CM.mapB ι Bi) (CM.mapMC ι mci) δ = true := by
     rw [Risch.GC.AC.checkAccept_map]; exact hA
   have hb' := hbase
@@ -89,7 +80,7 @@ theorem primeTestC_cofinite (D' : DegOnePrimeSystem K') (k : ℕ) (ι : K →+* 
     obtain ⟨ia, -, rfl⟩ := List.mem_map.1 hr
     simp
   obtain ⟨b1, hb1⟩ := Risch.GC.C6.goodAt_cofinite D' k hA'
-  obtain ⟨b2, hb2⟩ := redGate_cofinite (comapSys ι D') k S C hA s hs m hm hdeg hone
+  obtain ⟨b2, hb2⟩ := redGate_cofinite (comapSys ι D') k S C hA s hs hBs m hm hdeg hone (δ := δ)
   obtain ⟨b3, hb3⟩ := Risch.G5.K.cofinite_listK D' k
     (xA :: a ++ [(discBK C.n (CM.mapMC ι mc)).eval xA, Risch.GC.K.detK M] ++ M.flatten)
   refine ⟨max b1 (max b2 b3), fun b hb => ?_⟩
@@ -119,43 +110,42 @@ theorem primeTestC_cofinite (D' : DegOnePrimeSystem K') (k : ℕ) (ι : K →+* 
   simp only [Bool.and_eq_true, bne_iff_ne, ne_eq, List.all_eq_true]
   exact ⟨⟨⟨hg1.1, hg1.2⟩, hgate⟩, ⟨⟨⟨⟨hx, fun x hx' => hint x (by simp [hx'])⟩, hε⟩, hsep⟩, hLg⟩⟩
 
-/-- Existence (proved from S6). -/
+/-- Existence (amended signature; proved from S6). -/
 theorem exists_primeTestC (D' : DegOnePrimeSystem K') (k : ℕ) (ι : K →+* K') (S : IrrCertSystem K W)
     (C : Curve K) [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)]
-    [Fact (Irreducible (CM.mapC ι C).toPolyK)] {B Bi : OrderBasis K} {mc mci : MaxCert K} {δ : List ℤ}
+    [Fact (Irreducible (CM.mapC ι C).toPolyK)] {B Bi Bs : OrderBasis K} {mc mci mcs : MaxCert K} {δ : List ℤ}
     (hA : AC.checkAccept C B mc Bi mci δ = true) (s : Risch.GC.K.WSuppK K W)
-    (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s) (m : Mults) (hm : Risch.GC.K.checkMults s m = true)
-    (hdeg : degWK s m = 0) (hone : mc.one.length ≤ C.n) (xA yA : K') (a : List K')
-    (hbase : baseCheckC (CM.mapC ι C) (CM.mapB ι B) (CM.mapMC ι mc) δ xA yA a = true) :
-    ∃ b, primeTestC D' k ι C B mc Bi mci δ s m xA yA a b = true := by
-  obtain ⟨b₀, h⟩ := primeTestC_cofinite D' k ι S C hA s hs m hm hdeg hone xA yA a hbase
+    (hs : Risch.GC.K.SuppFacts S C B mc Bs mcs s) (hBs : Risch.GC.checkMaxAt C.atInf Bs mcs = true) (m : Mults)
+    (hm : Risch.GC.K.checkMults s m = true) (hdeg : degWK s m = 0) (hone : mc.one.length ≤ C.n) (xA yA : K')
+    (a : List K') (hbase : baseCheckC (CM.mapC ι C) (CM.mapB ι B) (CM.mapMC ι mc) δ xA yA a = true) :
+    ∃ b, primeTestC D' k ι C B mc Bi mci Bs mcs δ s m xA yA a b = true := by
+  obtain ⟨b₀, h⟩ := primeTestC_cofinite D' k ι S C hA s hs hBs m hm hdeg hone xA yA a hbase
   exact ⟨b₀, h b₀ le_rfl⟩
 
-/-- **C6c-4-D6 `primeSearchC`. The prime search** (D-C6c-2: `Nat.find` on S6, no fuel): the least service index
-whose prime passes `primeTestC`. -/
+/-- **C6c-4-D6 `primeSearchC` (amended signature).** -/
 def primeSearchC (D' : DegOnePrimeSystem K') (k : ℕ) (ι : K →+* K') (S : IrrCertSystem K W)
     (C : Curve K) [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)]
-    [Fact (Irreducible (CM.mapC ι C).toPolyK)] {B Bi : OrderBasis K} {mc mci : MaxCert K} {δ : List ℤ}
+    [Fact (Irreducible (CM.mapC ι C).toPolyK)] {B Bi Bs : OrderBasis K} {mc mci mcs : MaxCert K} {δ : List ℤ}
     (hA : AC.checkAccept C B mc Bi mci δ = true) (s : Risch.GC.K.WSuppK K W)
-    (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s) (m : Mults) (hm : Risch.GC.K.checkMults s m = true)
-    (hdeg : degWK s m = 0) (hone : mc.one.length ≤ C.n) (xA yA : K') (a : List K')
-    (hbase : baseCheckC (CM.mapC ι C) (CM.mapB ι B) (CM.mapMC ι mc) δ xA yA a = true) : ℕ :=
-  Nat.find (exists_primeTestC D' k ι S C hA s hs m hm hdeg hone xA yA a hbase)
+    (hs : Risch.GC.K.SuppFacts S C B mc Bs mcs s) (hBs : Risch.GC.checkMaxAt C.atInf Bs mcs = true) (m : Mults)
+    (hm : Risch.GC.K.checkMults s m = true) (hdeg : degWK s m = 0) (hone : mc.one.length ≤ C.n) (xA yA : K')
+    (a : List K') (hbase : baseCheckC (CM.mapC ι C) (CM.mapB ι B) (CM.mapMC ι mc) δ xA yA a = true) : ℕ :=
+  Nat.find (exists_primeTestC D' k ι S C hA s hs hBs m hm hdeg hone xA yA a hbase)
 
-/-- **C6c-4-S7 `primeSearchC_spec`** (proved): the found index passes, and no smaller one does. -/
+/-- **C6c-4-S7 `primeSearchC_spec` (amended signature; proved).** -/
 theorem primeSearchC_spec (D' : DegOnePrimeSystem K') (k : ℕ) (ι : K →+* K') (S : IrrCertSystem K W)
     (C : Curve K) [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)]
-    [Fact (Irreducible (CM.mapC ι C).toPolyK)] {B Bi : OrderBasis K} {mc mci : MaxCert K} {δ : List ℤ}
+    [Fact (Irreducible (CM.mapC ι C).toPolyK)] {B Bi Bs : OrderBasis K} {mc mci mcs : MaxCert K} {δ : List ℤ}
     (hA : AC.checkAccept C B mc Bi mci δ = true) (s : Risch.GC.K.WSuppK K W)
-    (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s) (m : Mults) (hm : Risch.GC.K.checkMults s m = true)
-    (hdeg : degWK s m = 0) (hone : mc.one.length ≤ C.n) (xA yA : K') (a : List K')
-    (hbase : baseCheckC (CM.mapC ι C) (CM.mapB ι B) (CM.mapMC ι mc) δ xA yA a = true) :
-    primeTestC D' k ι C B mc Bi mci δ s m xA yA a
-        (primeSearchC D' k ι S C hA s hs m hm hdeg hone xA yA a hbase) = true ∧
-      ∀ b < primeSearchC D' k ι S C hA s hs m hm hdeg hone xA yA a hbase,
-        primeTestC D' k ι C B mc Bi mci δ s m xA yA a b = false := by
-  refine ⟨Nat.find_spec (exists_primeTestC D' k ι S C hA s hs m hm hdeg hone xA yA a hbase), fun b hb => ?_⟩
-  have := Nat.find_min (exists_primeTestC D' k ι S C hA s hs m hm hdeg hone xA yA a hbase) hb
+    (hs : Risch.GC.K.SuppFacts S C B mc Bs mcs s) (hBs : Risch.GC.checkMaxAt C.atInf Bs mcs = true) (m : Mults)
+    (hm : Risch.GC.K.checkMults s m = true) (hdeg : degWK s m = 0) (hone : mc.one.length ≤ C.n) (xA yA : K')
+    (a : List K') (hbase : baseCheckC (CM.mapC ι C) (CM.mapB ι B) (CM.mapMC ι mc) δ xA yA a = true) :
+    primeTestC D' k ι C B mc Bi mci Bs mcs δ s m xA yA a
+        (primeSearchC D' k ι S C hA s hs hBs m hm hdeg hone xA yA a hbase) = true ∧
+      ∀ b < primeSearchC D' k ι S C hA s hs hBs m hm hdeg hone xA yA a hbase,
+        primeTestC D' k ι C B mc Bi mci Bs mcs δ s m xA yA a b = false := by
+  refine ⟨Nat.find_spec (exists_primeTestC D' k ι S C hA s hs hBs m hm hdeg hone xA yA a hbase), fun b hb => ?_⟩
+  have := Nat.find_min (exists_primeTestC D' k ι S C hA s hs hBs m hm hdeg hone xA yA a hbase) hb
   simpa using this
 
 end Total
