@@ -3550,3 +3550,57 @@ files the tests run, to the rule's path list in `scripts/ci_local.sh`.
   a width-40 text control.
 - **Docs:** `sqrt(u)`, `u^(1/3)`, √u and ∛u mean the principal root, defined only where u > 0 (F1-E2: `DExpr.log` and
   `rpow` need a positive argument); a real odd-root input is a later item (after the display ADR).
+
+### 28.9 Constant radicands, messages in the input's terms, the web pages' examples (the lead, 2026-12-19)
+
+- **Constant radicands are evaluated before any reading** (`Syntax.foldConst`, in `parseD`; "Read as" keeps the input
+  as typed through `parseRaw`): a root or fractional power of a constant whose value is an exact rational becomes that
+  rational. Old → new (rule 14; no `integral`/`notElementary` flip, only `notAnswered` → `integral`):
+  `√0`, `x·√0`, `0^(1/3)`, `(1 − 1)^(1/2)`: "Not answered. The integrand is undefined for every x: log(0) divides by 0 or
+  takes the log of 0 everywhere." → `C`; `√4` → `2x`, `x·4^(1/2)` → `x²`, `8^(1/3)` → `2x`, `(9/4)^(1/2)` → `(3/2)x`
+  (were "… brings in the logarithm of a number …").
+- **Other constant roots** are refused in the input's terms (`Unsupported.constRoot`, `Explain.constRoot`, the term in
+  Unicode): `√3` "is a root of a number that is not an exact power…"; `(−8)^(1/3)`, `√(−4)` "is a root of a negative
+  number, which is not read as a real number here (u^(1/n) means the root for u > 0)"; `0^(−1/2)` "is a negative power
+  of 0, which divides by 0". The lead's request that `√3` stay a constant is open: a claim proved for a symbol `s` is not
+  a claim about `√3` (which satisfies `s² = 3`), so it waits for the lead's decision on its wording.
+- **Undefined everywhere:** `culprit` names a radical as typed (`√(x − x)`), not its internal `log(x − x)`; the message
+  is "The integrand is undefined for every x: √(x − x) is not defined at any point." (was "… log(x − x) divides by 0 or
+  takes the log of 0 everywhere.").
+- **The web front** (`toResult "web"`, `web/Preview.lean`): a refusal carries `refusal.inputs` and `inputs_label`
+  (the page shows them as buttons that run them) and no `certirisch '…'` line, and no `--time-limit` hint; parity runs
+  the native side with `--internal-front web`, and checks the buttons, that a click runs its input, and that the text
+  has no shell command. The REPL page keeps its own plain-input examples.
+- **Tests:** `Test/Adr70ConstRoots.lean`: the evaluations, the refusals, "Read as", a scan of 22 refused inputs for
+  internal forms (`log(`, `exp(` unless typed; `θ`, `Lvl`, `FQ`, `κ`, `t1`, `logOdd`, `ExprK`, `QI`) with negative
+  controls, and the web front's examples with the command line's as control.
+### 28.10 ADR 0073's wording in the tool (the lead's approved plan, 2026-12-19)
+
+- **The producer** (untrusted): moved from `Test/LocReal.lean` into `Tool/LocWit.lean` (`Risch.Loc.Prod.produce` and its
+  request mirror `colT`/`colTower`/`colAll`); the test imports it, so there is one copy (the lead told the analytic
+  session).
+- **The wiring** (`Tool/Run.lean`, `locNoteOf`): on U5's `.viaP` `integral` path, `w := produce T top c`; if
+  `checkDAll w T top c` (sound by `checkDAll_sound`, LOC-T4), the status line is ADR 0073's claim with the factors from
+  `conditionFactors` (re-checked factoring) in the user's letters (`Param.spText`), followed by the numerical-check
+  clause; the main reading becomes `rLocReal` (`Risch.Loc.loc_real`, with `checkDAll_sound` and
+  `loc_real_nonvacuous_of_check`) and the symbolic reading moves to "also proved". Otherwise the former line stays word
+  for word. Old → new (rule 14: wording only, no verdict changes), e.g. `1/(x² + a²)`: "Proved in Lean for a treated as
+  a symbol; checked numerically at sample values of a (including a negative one). Excluded: a = 0." → "Proved for all
+  parameter values with a ≠ 0; values with a = 0 are not covered by this proof. Checked numerically at sample values
+  of a."; `x/(x² + a)`: "… Proved for all parameter values. Checked numerically at sample values of a."
+- **The guarantee** (ADR 0073: zeros of the exclusions are "not covered by this proof", never failures): no `integral`
+  answer's text, details or JSON contains "fail" or "except". The `notElementary` answers' standard sentence "proved,
+  not a failed search" predates this change and is not ADR 0073's claim, so the guard covers the `integral` answers.
+- **Regression** (2026-12-19, `~/scratch/paramne/regress.json`): the 502 parametric inputs (the benchmark's `T-p*` and
+  the parametric corpus) through `main`'s binary and this branch's: **0 verdict changes**; all **53** `integral` answers
+  carry ADR 0073's claim; the added time per answer median 0.000 s, maximum 0.209 s (the plan's stop: 0.5 s).
+- **Changed test expectations** (rule 14; wording only): `Test/Adr70U5.lean`'s pins "Excluded: n = -1." (`x^n`),
+  "Excluded: a = 0." (`exp(a*x)`, `1/(x^2-a^2)`, `1/(a*x+b)`) and "Excluded: a + b = 0." (`exp(a*x)*exp(b*x)`) now read
+  "values with n + 1 = 0 are not covered", "values with a = 0 are not covered", "values with a + b = 0 are not
+  covered"; the status-line pin ("treated as … checked numerically at sample values", main reading
+  `Risch.S2b.integrateE_sound`) now reads "Proved for all parameter values … Checked numerically at sample values", main
+  reading `Risch.Loc.loc_real`. The special answers ("At n = -1: log|x|", "At a = 0: x/b", …) are unchanged.
+- **Tests:** `Test/Adr70U5Loc.lean` (all 27 `integral` answers of U5's 32 get the claim, the 5 `notElementary` keep
+  their text; pins `1/(x² + a²)`, `x/(x² + a)`, `1/(a·x² + b·x + c)`; the readings; a forged witness, `D[0] := 1`, gives
+  no claim while the honest one does). `coverage.json`'s parametric entry names `Risch.Loc.loc_real`
+  (`Test/Adr70CoverageNames` imports `Risch.Loc.Real`).

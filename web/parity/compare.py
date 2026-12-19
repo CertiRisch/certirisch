@@ -39,8 +39,9 @@ def inputs(out, repo):
 def native(binary, inp, out):
     res = []
     for r in json.load(open(inp)):
-        run = lambda *a: subprocess.run([binary, '--time-limit', '0', *a, r['input']], capture_output=True, text=True,
-                                        timeout=1800)
+        # the web pages' front end: refusals carry example inputs, not shell commands (as web/Preview.lean)
+        run = lambda *a: subprocess.run([binary, '--time-limit', '0', '--internal-front', 'web', *a, r['input']],
+                                        capture_output=True, text=True, timeout=1800)
         j, t, d, t40 = run('--json'), run(), run('--details'), run('--width', '40')
         res.append({'id': r['id'], 'input': r['input'], 'json': json.loads(j.stdout), 'text': t.stdout,
                     'details': d.stdout, 'text40': t40.stdout, 'exit': j.returncode})
@@ -171,6 +172,12 @@ def check(natf, wasmf, nreplf=None):
     if wasm.get('errors'):
         print('page errors:', wasm['errors'])
         ui_ok = False
+    rf = wasm.get('refusalUi') or {}
+    rf_ok = (rf.get('buttons') == ['x*exp(x)', 'exp(x^2)', '1/(x^2 - 1)', 'log(x)/x'] and "certirisch '" not in rf.get('text', '')
+             and rf.get('label', '').startswith('Examples that work:') and (rf.get('clicked') or {}).get('input') == 'x*exp(x)'
+             and '∫ x·exp(x) dx' in (rf.get('clicked') or {}).get('out', '') and (rf.get('clicked') or {}).get('hidden'))
+    print(f"page refusal: example inputs as buttons, no shell commands, a button runs: {'ok' if rf_ok else 'FAILED'} ({rf})")
+    ui_ok = ui_ok and rf_ok
     lay_ok, lay_msgs = layout_ok(wasm.get('layout'))
     print(f"page layout (measured width, no re-wrap, both ?q= forms, %20 share links): {'ok' if lay_ok else 'FAILED'}")
     for m in lay_msgs:
