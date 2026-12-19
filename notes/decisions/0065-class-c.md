@@ -9721,3 +9721,79 @@ Under (A), `redGateC` and the pins that name it change afterwards through the us
 > Also: (1) add y⁴ = x² + 1 (genus 1) and a genus-0 refusal case as regression tests that the gate passes, plus a
 > control that the one-pair version refuses them; (2) count how many corpus curves have mismatched bases, so we know
 > the reach; (3) send the amended statements as a frozen draft, with items 7/8, before building past them.
+
+#### 28.27 (A): the amended statements, frozen draft v1 (2026-12-19, for the lead's sign-off)
+
+Frozen in `~/scratch/adr65/c6c/d2p/frozen-v1/` (`SHA256SUMS`; `Draft.lean` 878 lines, sha256 `64cda8a5…`), namespace
+`Risch.GC.C6c.D2P` (each text replaces its old one in place at the build). It elaborates against `adr65-c6c4b`
+(exit 0). The one `sorry` is S10 `redSuppC_pullback` (C6c-3b; unproved in the signed draft too). `#print axioms`:
+only `propext, Classical.choice, Quot.sound`, except S11 (through S10).
+
+- **Changed texts (old and new verbatim in `DIFF.md`):** `redAll` (also reduces `Bs mcs`); `redGateC` (reduced
+  support through `mcs0`, `checkSuppK irrZp … Bs0 mcs0`; `goodRedCK` on `Bi mci`); `ordTestC` (s̄ through `mcs0`;
+  `prinOfC`, `precNC` on `Bi0`); new `goodInfCK`; C6c-3 S4–S7, D4 `ordC`, `hred_of_ordTestC_of` and the C6c-3b
+  drafts S10/S11/S11c (`hs` on `Bs mcs`; `redDivK` on `Bi`); C6c-4 S1, `primeTestAt`, `primeTestC`; C6c-4b `GateAt`
+  (field `goodS`, `inf` on `Bs`), `redGate_of_at`, `gateAt_cofinite`, S5, S6, S7, D6 (`hs` on `Bs mcs` and a new
+  hypothesis `hBs : checkMaxAt C.atInf Bs mcs = true`, the good-reduction conjunct, supplied by the run through
+  `resDivC_spec_hermC`; `SuppFacts` does not carry it). New lemma `goodInfAt_cofinite` (about 90 lines, proved).
+- **Pins:** 5 statement pins (`primeTestAt_sound`, `exists_ordTestC`, `ordC_spec`, `ordTestC_complete`,
+  `ordTestC_sound`), 6 body pins (`redAll`, `redGateC`, `primeTestAt`, `primeTestC`, `ordTestC`, `ordC`), 2 new
+  (`goodInfCK`, `goodInfAt_cofinite`); 9 perturbations re-targeted. No test expectation changes (the gate's existing
+  tests use curves with equal bases).
+- **Regression tests and control (request 1):** `Probes.lean`, 36 `#guard`s pass: the two-pair gate passes
+  `y⁴ = x² + 1` (genus 1; `dx/x`, `dx/(x²+1)`) and `y⁴ = x + 2` (genus 0) at 13 and 101, `y⁴ = 2x² + 1` at 7 and 17;
+  on `y² = x³ + 1` (equal bases) both gates pass and the orders agree; forged pairs (accepted pair twice, mixed pairs,
+  `1/p` in `mcs`, `mcs.p` perturbed, doubled denominators, empty basis) are refused. `ProbesNeg.lean`: the one-pair
+  gate refuses the regression cases (2 flips, 2 errors).
+- **Reach (request 2, `REACH.md`):** 12 of 283 accepted `yⁿ = T` curves have `Bi ≠ Bs`: Hyp 0/158, Sq 0/104, Sup
+  11/27 (117 of 213 entries), G0-Q 1/9 (2 entries); genus 0 to 4. On all 12 the one-pair gate refuses `dx/x` at 13 and
+  101 and the two-pair gate passes; on 48 equal-basis curves the gates agree. No class C corpus exists yet.
+- **Item 7:** `check_failure_sites.py`, 15 rows, exit 0; control (2 rows broken) exit 1.
+- **Item 8:** `mutate_common.py --strict-listings`, exit 0: 20 mutants, 18 caught; M11 (`ordTestC`'s s̄ through
+  `mci0`) argued equivalent (separators are never read by `prinOfC`, `precNC`, `liftSuppC`); M12 (`prinOfC` reading
+  `Bs0`) listed required by `ordTestC_complete`/`ordTestC_sound` (proofs on: both break); its text is unchanged by the
+  amendment; no value-level probe reaches it (candidate inputs took over 15 min per test).
+- **Item 17:** `scan_omit.py`: no omissions.
+- **Rule 9c:** `(Bs, mcs)` is a witness computed by the run (`R2.finite C.atInf`). Soundness (S1, S4–S7) holds for
+  any pair, so a forged pair can only refuse; totality needs the run's pair (`hs`, `hBs`). Which pair the run passes is
+  fixed by C6c-5's run body: recommended, pin that call when C6c-5 is drafted.
+
+#### 28.27 note: the gate of C6c-3 + C6c-4 (2026-12-19)
+
+Gate 717b43d7 (warm, `Busy: yes`) FAILED at one step: `Test/Adr70Tty.lean`, "72 columns: the image shrinks to 8 rows".
+Not this branch: on a clean detached main (8dcc49af) the test failed 3 of 3. Cause (main's own fix ee617092, gate
+3cf023c8): `3.0.0-preview.1` made the banner's longest line 58 columns (was 52), so at 72 columns the banner
+correctly stacks; preview-version's gate skipped the Lean lanes. Re-gated unchanged on the lead's instruction; both
+records kept.
+
+### 28.28 Checklist items 7 and 8, retroactive: C6c-6, C6c-1+2, C6a-3/4, C6a-1/2 (2026-12-19)
+
+Approved by the lead (§28.26 (iii)). Worktree `wt-adr65audit` from main `eeaa0f3ca`; branch `adr65-audit78`, commits
+`b757b1fb` (C6a-1/2), `ddd34e8b` (C6a-3/4), `9a613b7c` (C6c-1+2): test files only (5 files, 138 lines), the library
+unchanged. Outputs in `~/scratch/adr65/audit78/{c6c6,c6c12,c6a34,c6a12}/` (`table7.md`, `check7.out`, `mutants.json`,
+`mutants_prop.json`, `final.out`, `final_prop.out`, `neg/`, `probe/`). Executable and proofs-on mutants have separate
+specs (one proofs-on draft of the whole chain would not be practical); executable drafts reach the tests' imports
+(41 modules for C6c-6, 42 for C6c-1+2). Runs: plain `heavy_run.sh`, `--timeout 600 --strict-listings`, retried on 75.
+
+| stage | item 7 rows (exit) | executable mutants | proofs-on mutants |
+|---|---|---|---|
+| C6c-6 | 21 (0) | 8: 6 caught, 2 equivalent (exit 0) | 15, all caught (exit 0) |
+| C6c-1+2 | 22 (0) | 34: 28 caught, 4 equivalent, 2 required (exit 0) | 10, all caught (exit 0) |
+| C6a-3/4 | 17 (0) | 19: 18 caught, 1 equivalent (exit 0) | 5, all caught (exit 0) |
+| C6a-1/2 | 14 (0) | 25: 22 caught, 3 equivalent (exit 0) | none (no Prop definitions) |
+
+- **Equivalent:** C6c-6 M5 (the lifted record's `z0` is never read), M7 (a stale `M` only lowers `T`, which stays
+  above `K`; `lget_sinvAux_lt`); C6c-1+2 M13 (kernel vectors nonzero by construction), M16 (`o < T` follows when
+  `e ≥ 1`), M21, M28 (`prinOfC` answers `none` when `degWK ≠ 0`: `prinOfC_sound`, `deg_eq_zero_of_principal`);
+  C6a-3/4 A8 (factors already monic); C6a-1/2 F5 (`checkIrrZ` tests monic), T2, T12 (`table_comm`).
+- **Required:** C6c-1+2 M17 (`precC_liftSuppC`), M31 (`integrateMC0_holds`); proofs-on P9, P10 break those proofs.
+- **New guards (each with a negative control: flipping 1 or 2 gives that many `#guard` errors):** C6c-1+2 M26, M29
+  (`Test/Adr65C6c12.lean`); C6a-3/4 A4 (`y⁴ + x⁴ + x² = 0`), A9, A12, A14, A15, A17 (`y² = x² + 1`,
+  `(1 + y/2)/(x² + 1)·dx`, `R.d = 0`); C6a-1/2 F4, F6 (near-honest `checkFlat` forgeries), T1, T3, T5–T9, T11
+  (single-conjunct `checkYA`/`genericA` forgeries; `y² = x²(x³+1)`, `taylorCKc = [[1/6, −1/9]]`;
+  `y² + xy = x⁵ + 1`, rows `[[1/2, 0], [0, 1/2]]`, values computed by hand).
+- **No mutant showed a definition bug.** Combination artifact only: `Risch.GCInt.order_lmap` and
+  `Risch.GC.C6c.order_lmap` share a name; the concatenated draft resolved the wrong one until SemTors* came first.
+- **The harness summary line** of `final_prop.out` reads 0 caught: it counts executable mutants only; each proofs-on
+  row reads "caught (proofs on)".
+- `adr65-audit78` is gated on its own after the C6c-3 + C6c-4 re-gate.
