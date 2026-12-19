@@ -17,8 +17,10 @@ beside the accepted pair `(Bi, mci)`; `goodInfCK` is new.
 * **Agreement** where `Bi = Bs` (`y² = x³ + 1`, `y/x·dx`; the certificates differ): both gates pass at 5 and 7, and
   the amended `ordTestC` gives the one-pair test's answers (order 3).
 * **Forgeries** of the second pair (rule 9b): the accepted pair twice, mixed pairs, `1/p` in `mcs`, `mcs.p`
-  perturbed, `Bs`'s denominators doubled, an empty basis; `goodInfCK`, `primeTestAt`, `primeTestC` and the amended
-  `ordTestC` on the regression input.
+  perturbed, `Bs`'s denominators doubled, an empty basis.
+
+The probes of `goodInfCK`, `primeTestAt`, `primeTestC` and the amended `ordTestC` are in `Test/Adr65TwoPairB.lean`
+(split for the 300 s per-file limit).
 -/
 
 set_option autoImplicit false
@@ -242,33 +244,5 @@ def opt (o : Option Bool) : Bool := o.getD false
 -- twice is honest and passes (the gate checks the pair it is given, whichever run computed it)
 #guard opt (dQ2a.map fun d => !gate2With d ⟨[], []⟩ d.mcs 13)
 #guard opt (dE.map fun d => gate2With d d.Bi d.mci 5)
-
-/-! ### `goodInfCK` (read by `GateAt.goodS`) -/
-
-#guard opt (dQ2a.map fun d => goodInf d d.Bs d.mcs 13 && goodInf d d.Bs d.mcs 101)
-#guard opt (dQ2a.map fun d => !goodInf d d.Bs (mcsInv d 13) 13)
-#guard opt (dQ2a.map fun d => !goodInf d d.Bs (mcsP d) 13)
-#guard opt (dR.map fun d => goodInf d d.Bs d.mcs 13)
-
-/-! ### `primeTestAt` at a base point over ℚ -/
-
--- (T1) y⁴ = x² + 1 at A = (0, 1): passes at 13 with the run's pair, refuses with the accepted pair twice
-#guard opt (dQ2a.map fun d => pta d d.Bs d.mcs 0 1 13)
-#guard opt (dQ2a.map fun d => !pta d d.Bi d.mci 0 1 13)
-
-/-! ### The amended order test terminates on the genus-1 regression input -/
-
--- (O1) at 13 the order is 1 (`D̄` is principal over 𝔽₁₃)
-#guard opt (dQ2a.map fun d => ord2 d 13 1)
--- (O2) genus 0: every degree-0 divisor of `C₀/𝔽_p` is principal, order 1
-#guard opt (dR.map fun d => ord2 d 13 1 && ord2 d 101 1)
--- (O3) a forged `mcs` (`1/p`): `redAll` refuses, so the test answers `false`
-#guard opt (dQ2a.map fun d => !ord2With d d.Bs (mcsInv d 13) 13 1)
-
-/-! ### `primeTestC` over `degOnePrimeQ` (primes 2, 2, 3, 5, 5, 7, 7, 11, … at `b = 0, 1, …`) -/
-
--- (S1) y⁴ = x² + 1 at A = (0, 1): some b < 10 passes with the run's pair; none with the accepted pair twice
-#guard opt (dQ2a.map fun d => (List.range 10).any (ptc d d.Bs d.mcs 0 1))
-#guard opt (dQ2a.map fun d => !(List.range 10).any (ptc d d.Bi d.mci 0 1))
 
 end Adr65TwoPairTest
