@@ -9838,3 +9838,29 @@ specs (one proofs-on draft of the whole chain would not be practical); executabl
 - **The harness summary line** of `final_prop.out` reads 0 caught: it counts executable mutants only; each proofs-on
   row reads "caught (proofs on)".
 - `adr65-audit78` is gated on its own after the C6c-3 + C6c-4 re-gate.
+
+### 28.29 C6c-3b: design check of S10 by route 1 through C6c-4b's series layer (2026-12-19, for the lead's decision)
+
+Read-only check, memo `~/scratch/adr65/c6c/d3b/DESIGN.md`; probe `Probe.lean` (461 lines, sha256 `784d482e…`; its
+first 251 lines are the frozen (A) draft verbatim), exit 0, no errors, 11 `sorry` warnings (the planned lemmas);
+`redSuppC_pullback_of` (S10's conclusion with an extra `hE`) proved from them. Every cited name `#check`ed.
+
+- **Finite places: route 1 works, no new hypothesis.** No exactness witness and no squarefree `μ̄` needed. A power
+  trick (`t^N ∣ σ(z^N)`, a generalized `sepI_of_mem`, the layer's `SRp_elemSeries`/`sord_le_red`, then `C₀`'s own
+  `den_visible` and `sep_mem`, `Q` prime) gives inclusion; the proved C5c π-identity (`redDiv_divOf_poly`,
+  `fibre_complete`, `X_pow_dvd_rho_pi`) with `redPlace_nonneg` gives `r_{P₀} = 1`, the rest 0. New mathematics:
+  `facZp_prod` (Berlekamp's product without squarefreeness).
+- **Infinity, gap G2 (the two pairs):** counting is free (S6 `redDiv_xInf`), but inclusion fails through the layer
+  when `Bi ≠ Bs`: `redIdealInfK` reads `Bi`, the witness was checked on `Bs`, and `Bi0`'s denominator need not be
+  visible at the producer's `N`. Recommended fix, no statement change: Hensel with integral data (`hensel_integral`,
+  via `exists_isRoot_of_isAdicComplete` and `root_unique`), 700–1,300 lines. Rejected: comparing the `Bi`/`Bs`
+  lattices (harder), a gate conjunct (signed text, not cofinite).
+- **G1, `C₀.infExp = C.infExp`:** needed at infinity; `redGateC` does not check it (`GateAt.lcu` does). Sketched as
+  derivable from `hA` and `goodRedCK` for `n ≥ 2` (S6 suffices for `n = 1`), unverified. Evaluation check
+  (`d3b/g1/G1.lean`, exit 0): on 9 curves whose leading coefficient vanishes mod `p` (`n` = 2, 3, 4; `p` = 3, 5, 7),
+  `goodRedCK` refuses every one (7 with `infExp` dropping, 2 without); controls `y² = x³ + 1` at 5 and `y⁴ = x² + 1` at
+  7 pass with `infExp` unchanged. No counterexample to S10 found.
+- **Estimate: 2,900–5,400 lines** (finite half 1,700–3,200; infinity 1,200–2,200 incl. Hensel), against the earlier
+  3,000–4,500 without the layer: not cheaper. With `Bi = Bs` it would be 2,300–4,400. Risks: the bridge between C5c's
+  `Fin`/`LamF` coordinates and the witness checks' list/`zOC` coordinates; the Hensel instantiation; G1's derivation;
+  `phiInf` transport; list bookkeeping.
