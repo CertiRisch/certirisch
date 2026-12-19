@@ -28,6 +28,7 @@ function startWorker() {
     out.textContent = msg.text;
     details.textContent = msg.details;
     toggle.hidden = !msg.details;
+    lastMs = data.ms;
     setStatus(`Done in ${(data.ms / 1000).toFixed(2)} s.`);
   };
   worker.onerror = e => { if (running) { finish(); setStatus(`The run failed in the browser: ${e.message}`); } };
@@ -47,6 +48,35 @@ function restart(reason) {
   startWorker();
 }
 
+
+/** The output box's text width in characters: the page's column minus the box's own padding and border. */
+function width() {
+  const cs = getComputedStyle(out);
+  const chrome = ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth']
+    .reduce((n, k) => n + (parseFloat(cs[k]) || 0), 0);
+  const box = out.parentElement, bs = getComputedStyle(box);
+  const probe = document.createElement('pre');
+  probe.textContent = 'M'.repeat(100);
+  probe.style.cssText = 'position:absolute;visibility:hidden;left:-9999px;width:auto;padding:0;border:0;margin:0';
+  box.append(probe);
+  const cw = probe.getBoundingClientRect().width / 100;
+  probe.remove();
+  const inner = box.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight) - chrome;
+  return cw > 0 ? Math.max(20, Math.min(100, Math.floor(inner / cw))) : 100;
+}
+
+let lastInput = null, lastMs = Infinity, lastWidth = null;
+
+// On a resize or rotation the text is laid out again at the new width (re-run, if the last run was quick; a slow
+// one's lines scroll instead, `overflow-x: auto`).
+let resizeTimer = null;
+new ResizeObserver(() => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    if (!running && lastInput !== null && lastMs < 2000 && width() !== lastWidth) run(lastInput);
+  }, 250);
+}).observe(document.querySelector('main'));
+
 function run(s) {
   s = s.trim();
   if (!s) return;
@@ -61,10 +91,11 @@ function run(s) {
   setStatus('Running…');
   ticker = setInterval(() => setStatus(`Running… ${((performance.now() - t0) / 1000).toFixed(0)} s`), 1000);
   timer = setTimeout(() => restart(`Stopped after ${LIMIT_MS / 1000} s (the page's time limit).`), LIMIT_MS);
-  worker.postMessage({ id, input: s });
-  const url = new URL(location);
-  url.searchParams.set('q', s);
-  history.replaceState(null, '', url);
+  lastInput = s; lastWidth = width();
+  worker.postMessage({ id, input: JSON.stringify({ input: s, width: lastWidth }) });
+  // the share link: %20 for spaces (encodeURIComponent), not form encoding's '+', so a link copied through a tool
+  // that reads '+' literally still works; reading accepts both (URLSearchParams turns '+' into a space)
+  history.replaceState(null, '', `${location.pathname}?q=${encodeURIComponent(s)}`);
 }
 
 form.addEventListener('submit', e => { e.preventDefault(); run(input.value); });
@@ -79,6 +110,11 @@ for (const ex of EXAMPLES) {
   b.type = 'button'; b.textContent = ex;
   b.addEventListener('click', () => { input.value = ex; run(ex); });
   $('examples').append(b);
+}
+
+// the named examples in the page's text (Chebyshev's integral and its variant)
+for (const b of document.querySelectorAll('button[data-ex]')) {
+  b.addEventListener('click', () => { input.value = b.dataset.ex; run(b.dataset.ex); });
 }
 
 fetch('build.json').then(r => r.ok ? r.json() : null).then(b => {

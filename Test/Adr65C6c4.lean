@@ -57,16 +57,16 @@ def Im : AlgInput := ⟨Cm, [0, 1], X - 3⟩
 /-- `(baseCheckC, [(p_b, primeTestC … b) | b ∈ bs])` over `K = K′ = ℚ`, `ι = id`, `D′ = degOnePrimeQ`, `k = 1`, on
 `inp`'s ℚ residue divisor (multiplicities transformed by `f`), at the base point `(xA, yA)` with `a = aOfY`. -/
 def srch (inp : AlgInput) (xA yA : ℚ) (f : Mults → Mults) (bs : List ℕ) : Option (Bool × List (ℕ × Bool)) :=
-  match R2.absIrrDecide inp.C with
-  | .accept B mc Bi mci δ =>
+  match R2.absIrrDecide inp.C, R2.finite inp.C.atInf with
+  | .accept B mc Bi mci δ, some (Bs, mcs) =>
     match C4.resDivC inp.C B mc (remC inp B mc) with
     | some (_, s, Δ) =>
       let m := f (divMults (scaleOf Δ) Δ)
       let a := aOfY inp.C B xA yA
       some (baseCheckC inp.C B mc δ xA yA a, bs.map fun b =>
-        ((degOnePrimeQ.find b 1).p, primeTestC degOnePrimeQ 1 (RingHom.id ℚ) inp.C B mc Bi mci δ s m xA yA a b))
+        ((degOnePrimeQ.find b 1).p, primeTestC degOnePrimeQ 1 (RingHom.id ℚ) inp.C B mc Bi mci Bs mcs δ s m xA yA a b))
     | none => none
-  | _ => none
+  | _, _ => none
 
 /-- The probe-only bounded search (the run's `primeSearchC` is `Nat.find`, S7): the first `b < k` passing, and its
 prime. -/
@@ -75,16 +75,16 @@ def firstP (inp : AlgInput) (xA yA : ℚ) (f : Mults → Mults) (k : ℕ) : Opti
 
 /-- At an explicit prime `R′` (possibly forged): `[p ≠ 2, goodRedCK, redGateC, witTestAt, primeTestAt]`. -/
 def parts (inp : AlgInput) (xA yA : ℚ) (R : DegOnePrime ℚ) [Fact R.p.Prime] : Option (List Bool) :=
-  match R2.absIrrDecide inp.C with
-  | .accept B mc Bi mci δ =>
+  match R2.absIrrDecide inp.C, R2.finite inp.C.atInf with
+  | .accept B mc Bi mci δ, some (Bs, mcs) =>
     match C4.resDivC inp.C B mc (remC inp B mc) with
     | some (_, s, Δ) =>
       let m := divMults (scaleOf Δ) Δ
       let a := aOfY inp.C B xA yA
-      some [R.p != 2, Risch.GC.C6.goodRedCK R inp.C B mc Bi mci δ, redGateC R inp.C B mc Bi mci δ s m,
-        witTestAt R inp.C B mc δ xA yA a, primeTestAt (RingHom.id ℚ) R inp.C B mc Bi mci δ s m xA yA a]
+      some [R.p != 2, Risch.GC.C6.goodRedCK R inp.C B mc Bi mci δ, redGateC R inp.C B mc Bi mci Bs mcs δ s m,
+        witTestAt R inp.C B mc δ xA yA a, primeTestAt (RingHom.id ℚ) R inp.C B mc Bi mci Bs mcs δ s m xA yA a]
     | none => none
-  | _ => none
+  | _, _ => none
 
 /-- Witness forgeries at `R` (rule 9b): `[tube: honest ε, ε = 0, ε = w₀ (= 1), ε = [], ε over-long;
 separator: honest (θ, η), η = 0, η = 1 (also valid: (1 − ε)·1 = 1 − ε), θ = 0; left inverse: honest, L = 0,
@@ -110,20 +110,20 @@ def wits (inp : AlgInput) (xA yA : ℚ) (R : DegOnePrime ℚ) [Fact R.p.Prime] :
 
 /-- End to end: the search's prime (first `b < kb`), then C6c-3's order test at that same prime, `N = 1..kN`. -/
 def e2e (inp : AlgInput) (xA yA : ℚ) (kb kN : ℕ) : Option (ℕ × List Bool) :=
-  match R2.absIrrDecide inp.C with
-  | .accept B mc Bi mci δ =>
+  match R2.absIrrDecide inp.C, R2.finite inp.C.atInf with
+  | .accept B mc Bi mci δ, some (Bs, mcs) =>
     match C4.resDivC inp.C B mc (remC inp B mc) with
     | some (_, s, Δ) =>
       let m := divMults (scaleOf Δ) Δ
       let a := aOfY inp.C B xA yA
-      match (List.range kb).find? (primeTestC degOnePrimeQ 1 (RingHom.id ℚ) inp.C B mc Bi mci δ s m xA yA a) with
+      match (List.range kb).find? (primeTestC degOnePrimeQ 1 (RingHom.id ℚ) inp.C B mc Bi mci Bs mcs δ s m xA yA a) with
       | some b =>
         haveI : Fact (degOnePrimeQ.find b 1).p.Prime := ⟨degOnePrimeQ.prime b 1⟩
         some ((degOnePrimeQ.find b 1).p,
-          (List.range kN).map fun i => ordTestC (degOnePrimeQ.find b 1) inp.C B mc Bi mci δ s m (i + 1))
+          (List.range kN).map fun i => ordTestC (degOnePrimeQ.find b 1) inp.C B mc Bi mci Bs mcs δ s m (i + 1))
       | none => none
     | none => none
-  | _ => none
+  | _, _ => none
 
 /-- A forged prime: claims `p = 5`, everything integral, every residue `0`. -/
 def Rforged : DegOnePrime ℚ := ⟨5, fun _ => true, fun _ => 0⟩
@@ -191,8 +191,8 @@ def baseList (C : Curve) (k : ℕ) : Option (List Bool) :=
 `[(p_b, primeTestC (degOnePrimeNF K′) 1 ι … b) | b < kb]` with `ι = embOf ∘ algebraMap ℚ (NF Pi)`, on `inp`'s ℚ
 residue divisor. -/
 def srchExt (inp : AlgInput) (kx kb : ℕ) : Option (ℕ × ℕ × List (ℕ × Bool)) :=
-  match R2.absIrrDecide inp.C with
-  | .accept B mc Bi mci δ =>
+  match R2.absIrrDecide inp.C, R2.finite inp.C.atInf with
+  | .accept B mc Bi mci δ, some (Bs, mcs) =>
     match C4.resDivC inp.C B mc (remC inp B mc) with
     | some (_, s, Δ) =>
       let m := divMults (scaleOf Δ) Δ
@@ -209,12 +209,12 @@ def srchExt (inp : AlgInput) (kx kb : ℕ) : Option (ℕ × ℕ × List (ℕ × 
           let a := aOfY CK BK (x : NF _) yA
           some (x, f.M.natDegree, (List.range kb).map fun b =>
             (((degOnePrimeNF (Risch.GC.C6a.flatField f)).find b 1).p,
-             primeTestC (degOnePrimeNF (Risch.GC.C6a.flatField f)) 1 ι inp.C B mc Bi mci δ s m
+             primeTestC (degOnePrimeNF (Risch.GC.C6a.flatField f)) 1 ι inp.C B mc Bi mci Bs mcs δ s m
                (x : NF _) yA a b))
         else none
       | none => none
     | none => none
-  | _ => none
+  | _, _ => none
 
 def Ie : AlgInput := ⟨Ce, [0, 1], X⟩
 
@@ -268,15 +268,15 @@ open Risch.GC.K (DegOnePrime degOnePrimeQ)
 
 /-- `primeTestC` with the service's `k` (`b = 0`): `k = 4` asks for `p ≡ 1 mod 4`, the first being 5, `k = 1` for 2. -/
 def srchK (inp : AlgInput) (xA yA : ℚ) (k b : ℕ) : Option (ℕ × Bool) :=
-  match R2.absIrrDecide inp.C with
-  | .accept B mc Bi mci δ =>
+  match R2.absIrrDecide inp.C, R2.finite inp.C.atInf with
+  | .accept B mc Bi mci δ, some (Bs, mcs) =>
     match C4.resDivC inp.C B mc (remC inp B mc) with
     | some (_, s, Δ) =>
       let m := divMults (scaleOf Δ) Δ
       some ((degOnePrimeQ.find b k).p,
-        primeTestC degOnePrimeQ k (RingHom.id ℚ) inp.C B mc Bi mci δ s m xA yA (aOfY inp.C B xA yA) b)
+        primeTestC degOnePrimeQ k (RingHom.id ℚ) inp.C B mc Bi mci Bs mcs δ s m xA yA (aOfY inp.C B xA yA) b)
     | none => none
-  | _ => none
+  | _, _ => none
 
 -- (13) `primeTestC` uses the given `k` (N27): at `b = 0`, `k = 4` tests p = 5 (passes), `k = 1` tests p = 2 (fails)
 #guard srchK Ie 0 1 4 0 == some (5, true)
