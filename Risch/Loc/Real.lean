@@ -17,7 +17,7 @@ noncomputable section
 
 namespace Risch.Loc
 open Risch Risch.FF Risch.Analytic Risch.S2 Polynomial
-open Risch.Analytic.A6
+open Risch.Analytic.A6 Risch.Analytic.A6b Risch.Analytic.A6c Risch.Analytic.AC3
 open scoped Differential
 
 /-! ## R2: local coherence of partial homs along an interval -/
@@ -195,5 +195,331 @@ theorem rootArgAt_ne_zero (T : TowerK (FQ k) n) (g : Fin (n + 1) → M z₀)
   rw [this, h0, zero_mul]
 
 end Terms
+
+/-! ## R1: AC-3c's real form over germ data (no ring homs)
+
+AC-3c's argument (`Risch/Analytic/Coverage3c.lean`) with the ring homs `φ s` replaced by data: `sp` (the
+values of the tower's elements), `rA` (the root-sum terms), `κ` (the coefficients' values) and `roots`
+(the roots of each `R`). -/
+
+section Gen
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] {T : TowerK K₀ n} {f : LvlK K₀ n}
+
+/-- The real form over data: `Re V + Σ Re κ(cᵢ)·log‖Uᵢ‖ + Σ_rs Σ_{α ∈ roots rs} (Re α·log‖S_α‖ − Im α·θ_α)`
+(`realFormK` with `κ'` and `rootsCK κ'` replaced by `κ` and `roots`). -/
+def realFormG (κ : K₀ → ℂ) (roots : RootSumC K₀ (LvlK K₀ n) → Finset ℂ) (c : TowerIntegralCertK T f)
+    (V : ℝ → ℂ) (U : LvlK K₀ n → ℝ → ℂ)
+    (S : RootSumC K₀ (LvlK K₀ n) → ℂ → ℝ → ℂ) (θ : RootSumC K₀ (LvlK K₀ n) → ℂ → ℝ → ℝ) (t : ℝ) : ℝ :=
+  (V t).re + (c.logs.map fun cu => (κ cu.1).re * Real.log ‖U cu.2 t‖).sum +
+    (c.roots.map fun rs => ∑ α ∈ roots rs,
+      (α.re * Real.log ‖S rs α t‖ - α.im * θ rs α t)).sum
+
+/-- The antiderivative germ over data, with chosen local logarithms. -/
+def antiGermG {z₀ : ℂ} (κ : K₀ → ℂ) (roots : RootSumC K₀ (LvlK K₀ n) → Finset ℂ)
+    (c : TowerIntegralCertK T f) (sp : LvlK K₀ n → M z₀) (ℓ : LvlK K₀ n → M z₀)
+    (ρ : RootSumC K₀ (LvlK K₀ n) → ℂ → M z₀) : M z₀ :=
+  sp c.v + (c.logs.map fun cu => algebraMap ℂ (M z₀) (κ cu.1) * ℓ cu.2).sum +
+    (c.roots.map fun rs => ∑ α ∈ roots rs, algebraMap ℂ (M z₀) α * ρ rs α).sum
+
+/-- **R1a (the local step over data).** At a real `t`: if for every choice of local logarithms of the
+log arguments and root-sum terms the antiderivative germ differentiates to `Fc`'s germ, then with
+representatives near `t` (nonzero at `t`) and continuous arguments, the real form has derivative
+`Re Fc(t)` at `t`. (AC-3c's `realForm_hasDerivAt_genK` over data.) -/
+theorem realFormG_hasDerivAt (κ : K₀ → ℂ) (roots : RootSumC K₀ (LvlK K₀ n) → Finset ℂ)
+    (c : TowerIntegralCertK T f) (hκ : ∀ cu ∈ c.logs, (κ cu.1).im = 0)
+    (t : ℝ) (sp : LvlK K₀ n → M (t : ℂ)) (rA : RootSumC K₀ (LvlK K₀ n) → ℂ → M (t : ℂ))
+    (Fc : ℂ → ℂ) (hF : AnalyticAt ℂ Fc t)
+    (hgerm : ∀ (ℓ : LvlK K₀ n → M (t : ℂ)) (ρ : RootSumC K₀ (LvlK K₀ n) → ℂ → M (t : ℂ)),
+      (∀ cu ∈ c.logs, ℓ cu.2 ∈ AnG (t : ℂ) ∧ expAn (t : ℂ) (ℓ cu.2) = sp cu.2) →
+      (∀ rs ∈ c.roots, ∀ α ∈ roots rs, ρ rs α ∈ AnG (t : ℂ) ∧ expAn (t : ℂ) (ρ rs α) = rA rs α) →
+      (antiGermG κ roots c sp ℓ ρ)′ = mk (t : ℂ) Fc hF.meromorphicAt)
+    (V : ℝ → ℂ) (U : LvlK K₀ n → ℝ → ℂ) (S : RootSumC K₀ (LvlK K₀ n) → ℂ → ℝ → ℂ)
+    (θ : RootSumC K₀ (LvlK K₀ n) → ℂ → ℝ → ℝ)
+    (hV : ∃ g : ℂ → ℂ, ∃ hg : AnalyticAt ℂ g t,
+      sp c.v = mk (t : ℂ) g hg.meromorphicAt ∧ ∀ᶠ s : ℝ in 𝓝 t, V s = g s)
+    (hU : ∀ cu ∈ c.logs, ∃ g : ℂ → ℂ, ∃ hg : AnalyticAt ℂ g t,
+      sp cu.2 = mk (t : ℂ) g hg.meromorphicAt ∧ ∀ᶠ s : ℝ in 𝓝 t, U cu.2 s = g s)
+    (hU0 : ∀ cu ∈ c.logs, U cu.2 t ≠ 0)
+    (hS : ∀ rs ∈ c.roots, ∀ α ∈ roots rs, ∃ g : ℂ → ℂ, ∃ hg : AnalyticAt ℂ g t,
+      rA rs α = mk (t : ℂ) g hg.meromorphicAt ∧ ∀ᶠ s : ℝ in 𝓝 t, S rs α s = g s)
+    (hS0 : ∀ rs ∈ c.roots, ∀ α ∈ roots rs, S rs α t ≠ 0)
+    (hθ : ∀ rs ∈ c.roots, ∀ α ∈ roots rs, α.im ≠ 0 → ContinuousAt (θ rs α) t ∧
+      ∀ᶠ s : ℝ in 𝓝 t, S rs α s = (‖S rs α s‖ : ℂ) * Complex.exp (θ rs α s * Complex.I)) :
+    HasDerivAt (realFormG κ roots c V U S θ) (Fc t).re t := by
+  classical
+  obtain ⟨gV, hgV, hVe, hVev⟩ := hV
+  let Lf : LvlK K₀ n → ℂ → ℂ := fun a =>
+    if h : ∃ L, LogRep t (sp a) (U a) L then h.choose else fun _ => 0
+  have hLf : ∀ a, AnalyticAt ℂ (Lf a) t := fun a => by
+    by_cases h : ∃ L, LogRep t (sp a) (U a) L
+    · simp only [Lf, h, ↓reduceDIte]; exact h.choose_spec.choose
+    · simp only [Lf, h, ↓reduceDIte]; exact analyticAt_const
+  have hLrep : ∀ cu ∈ c.logs, LogRep t (sp cu.2) (U cu.2) (Lf cu.2) := fun cu hcu => by
+    obtain ⟨g, hg, he, hev⟩ := hU cu hcu
+    have h : ∃ L, LogRep t (sp cu.2) (U cu.2) L := logRep_exists hg he hev (hU0 cu hcu)
+    simp only [Lf, h, ↓reduceDIte]; exact h.choose_spec
+  let Pf : RootSumC K₀ (LvlK K₀ n) → ℂ → ℂ → ℂ := fun rs α =>
+    if h : ∃ P, RootRep t (rA rs α) (S rs α) (θ rs α) α P then h.choose
+    else fun _ => 0
+  have hPf : ∀ rs α, AnalyticAt ℂ (Pf rs α) t := fun rs α => by
+    by_cases h : ∃ P, RootRep t (rA rs α) (S rs α) (θ rs α) α P
+    · simp only [Pf, h, ↓reduceDIte]; exact h.choose_spec.choose
+    · simp only [Pf, h, ↓reduceDIte]; exact analyticAt_const
+  have hPrep : ∀ rs ∈ c.roots, ∀ α ∈ roots rs,
+      RootRep t (rA rs α) (S rs α) (θ rs α) α (Pf rs α) := fun rs hrs α hα => by
+    obtain ⟨g, hg, he, hev⟩ := hS rs hrs α hα
+    have h : ∃ P, RootRep t (rA rs α) (S rs α) (θ rs α) α P :=
+      rootRep_exists α hg he hev (hS0 rs hrs α hα) (hθ rs hrs α hα)
+    simp only [Pf, h, ↓reduceDIte]; exact h.choose_spec
+  let ℓ : LvlK K₀ n → M (t : ℂ) := fun a => mk (t : ℂ) (Lf a) (hLf a).meromorphicAt
+  let ρ : RootSumC K₀ (LvlK K₀ n) → ℂ → M (t : ℂ) := fun rs α => mk (t : ℂ) (Pf rs α) (hPf rs α).meromorphicAt
+  have hℓ : ∀ cu ∈ c.logs, ℓ cu.2 ∈ AnG (t : ℂ) ∧ expAn (t : ℂ) (ℓ cu.2) = sp cu.2 := fun cu hcu =>
+    ⟨⟨_, hLf cu.2, rfl⟩, (hLrep cu hcu).choose_spec.1⟩
+  have hρ : ∀ rs ∈ c.roots, ∀ α ∈ roots rs, ρ rs α ∈ AnG (t : ℂ) ∧ expAn (t : ℂ) (ρ rs α) = rA rs α :=
+    fun rs hrs α hα => ⟨⟨_, hPf rs α, rfl⟩, (hPrep rs hrs α hα).choose_spec.1⟩
+  let Gc : ℂ → ℂ := fun z => gV z + (c.logs.map fun cu => κ cu.1 * Lf cu.2 z).sum +
+    (c.roots.map fun rs => ∑ α ∈ roots rs, α * Pf rs α z).sum
+  obtain ⟨hA1, e1⟩ := mk_list_sum (t : ℂ) c.logs (fun cu z => κ cu.1 * Lf cu.2 z)
+    (fun cu => analyticAt_const.mul (hLf cu.2))
+  have hA2' : ∀ rs : RootSumC K₀ (LvlK K₀ n), ∃ h : AnalyticAt ℂ (fun z => ∑ α ∈ roots rs, α * Pf rs α z) t,
+      ∑ α ∈ roots rs, mk (t : ℂ) (fun z => α * Pf rs α z)
+        (analyticAt_const.mul (hPf rs α)).meromorphicAt = mk (t : ℂ) _ h.meromorphicAt :=
+    fun rs => mk_finset_sum (t : ℂ) (roots rs) (fun α z => α * Pf rs α z)
+      (fun α => analyticAt_const.mul (hPf rs α))
+  obtain ⟨hA3, e3⟩ := mk_list_sum (t : ℂ) c.roots
+    (fun rs z => ∑ α ∈ roots rs, α * Pf rs α z) (fun rs => (hA2' rs).1)
+  have hGc : AnalyticAt ℂ Gc t := (hgV.add hA1).add hA3
+  have hmk : antiGermG κ roots c sp ℓ ρ = mk (t : ℂ) Gc hGc.meromorphicAt := by
+    have l1 : (c.logs.map fun cu => algebraMap ℂ (M (t : ℂ)) (κ cu.1) * ℓ cu.2) =
+        c.logs.map fun cu => mk (t : ℂ) (fun z => κ cu.1 * Lf cu.2 z)
+          (analyticAt_const.mul (hLf cu.2)).meromorphicAt := by
+      refine List.map_congr_left fun cu _ => ?_
+      exact mk_mul (t : ℂ) (MeromorphicAt.const _ _) (hLf cu.2).meromorphicAt
+    have l2 : (c.roots.map fun rs => ∑ α ∈ roots rs, algebraMap ℂ (M (t : ℂ)) α * ρ rs α) =
+        c.roots.map fun rs => mk (t : ℂ) (fun z => ∑ α ∈ roots rs, α * Pf rs α z)
+          (hA2' rs).1.meromorphicAt := by
+      refine List.map_congr_left fun rs _ => ?_
+      rw [← (hA2' rs).2]
+      exact Finset.sum_congr rfl fun α _ =>
+        mk_mul (t : ℂ) (MeromorphicAt.const α _) (hPf rs α).meromorphicAt
+    simp only [antiGermG]
+    rw [l1, l2, e1, e3, hVe, mk_add, mk_add]
+    rfl
+  have hder : (antiGermG κ roots c sp ℓ ρ)′ = mk (t : ℂ) Fc hF.meromorphicAt := hgerm ℓ ρ hℓ hρ
+  rw [hmk, deriv_mk, mk_eq_mk] at hder
+  have hdt : deriv Gc t = Fc t :=
+    eq_of_punctured (t : ℂ) hGc.deriv.continuousAt hF.continuousAt hder
+  have hGd : HasDerivAt Gc (Fc t) t := by
+    rw [← hdt]; exact hGc.differentiableAt.hasDerivAt
+  have hRe : HasDerivAt (fun s : ℝ => (Gc s).re) (Fc t).re t := hGd.real_of_complex
+  let K : ℝ := (c.roots.map fun rs => ∑ α ∈ roots rs,
+    (α.re * Real.log ‖S rs α t‖ - α.im * θ rs α t - (α * Pf rs α t).re)).sum
+  have hlogEv : ∀ᶠ s : ℝ in 𝓝 t, ∀ cu ∈ c.logs, Real.log ‖U cu.2 s‖ = (Lf cu.2 s).re :=
+    (eventually_all_finite c.logs.finite_toSet).2 fun cu hcu => (hLrep cu hcu).choose_spec.2
+  have hrootEv : ∀ᶠ s : ℝ in 𝓝 t, ∀ rs ∈ c.roots, ∀ α ∈ roots rs,
+      α.re * Real.log ‖S rs α s‖ - α.im * θ rs α s - (α * Pf rs α s).re =
+        α.re * Real.log ‖S rs α t‖ - α.im * θ rs α t - (α * Pf rs α t).re :=
+    (eventually_all_finite c.roots.finite_toSet).2 fun rs hrs =>
+      (eventually_all_finite (roots rs).finite_toSet).2 fun α hα =>
+        (hPrep rs hrs α hα).choose_spec.2
+  have hEq : realFormG κ roots c V U S θ =ᶠ[𝓝 t] fun s => (Gc s).re + K := by
+    filter_upwards [hVev, hlogEv, hrootEv] with s hv hl hrt
+    simp only [realFormG, Gc, K, Complex.add_re, re_list_sum, Complex.re_sum]
+    rw [hv]
+    have el : (c.logs.map fun cu => (κ cu.1).re * Real.log ‖U cu.2 s‖) =
+        c.logs.map fun cu => (κ cu.1 * Lf cu.2 s).re :=
+      List.map_congr_left fun cu hcu => by
+        rw [hl cu hcu, Complex.mul_re, hκ cu hcu, zero_mul, sub_zero]
+    have er : (c.roots.map fun rs => ∑ α ∈ roots rs,
+        (α.re * Real.log ‖S rs α s‖ - α.im * θ rs α s)) =
+        c.roots.map fun rs => ∑ α ∈ roots rs, ((α * Pf rs α s).re +
+          (α.re * Real.log ‖S rs α t‖ - α.im * θ rs α t - (α * Pf rs α t).re)) :=
+      List.map_congr_left fun rs hrs => Finset.sum_congr rfl fun α hα => by
+        have := hrt rs hrs α hα; linarith
+    rw [el, er]
+    simp only [Finset.sum_add_distrib, List.sum_map_add]
+    ring
+  exact (hRe.add_const K).congr_of_eventuallyEq hEq
+
+/-- The excluded set over data: points of `J` where a log argument or root-sum term has no local
+logarithm (AC-3c's `exclSetK`). -/
+def exclSetG (roots : RootSumC K₀ (LvlK K₀ n) → Finset ℂ) (c : TowerIntegralCertK T f) (J : Set ℝ)
+    (sp : ∀ s : ℝ, s ∈ J → LvlK K₀ n → M (s : ℂ))
+    (rA : ∀ s : ℝ, s ∈ J → RootSumC K₀ (LvlK K₀ n) → ℂ → M (s : ℂ)) : Set ℝ :=
+  {s | ∃ hs : s ∈ J,
+    (∃ cu ∈ c.logs, ¬ ∃ b ∈ AnG (s : ℂ), expAn (s : ℂ) b = sp s hs cu.2) ∨
+    (∃ rs ∈ c.roots, ∃ α ∈ roots rs, ¬ ∃ b ∈ AnG (s : ℂ), expAn (s : ℂ) b = rA s hs rs α)}
+
+/-- **R1b.** The excluded set is closed and discrete in `J` (coherent, nonzero terms). -/
+theorem exclSetG_discrete (roots : RootSumC K₀ (LvlK K₀ n) → Finset ℂ) (c : TowerIntegralCertK T f)
+    (J : Set ℝ) (hJo : IsOpen J) (sp : ∀ s : ℝ, s ∈ J → LvlK K₀ n → M (s : ℂ))
+    (rA : ∀ s : ℝ, s ∈ J → RootSumC K₀ (LvlK K₀ n) → ℂ → M (s : ℂ))
+    (hcl : ∀ cu ∈ c.logs, CohF J fun s hs => sp s hs cu.2)
+    (hcr : ∀ rs ∈ c.roots, ∀ α ∈ roots rs, CohF J fun s hs => rA s hs rs α)
+    (hnu : ∀ cu ∈ c.logs, ∀ s (hs : s ∈ J), sp s hs cu.2 ≠ 0)
+    (hnr : ∀ rs ∈ c.roots, ∀ α ∈ roots rs, ∀ s (hs : s ∈ J), rA s hs rs α ≠ 0) :
+    ∀ x ∈ J, ∀ᶠ t in 𝓝[≠] x, t ∉ exclSetG roots c J sp rA := by
+  classical
+  have hlog : ∀ cu ∈ c.logs, {s : ℝ | ∀ hs : s ∈ J,
+      ∃ b ∈ AnG (s : ℂ), expAn (s : ℂ) b = sp s hs cu.2} ∈ codiscreteWithin J := fun cu hcu =>
+    branch_codiscrete J hJo (hcl cu hcu) (fun s hs => hnu cu hcu s hs)
+  have hroot : ∀ rs ∈ c.roots, ∀ α ∈ roots rs, {s : ℝ | ∀ hs : s ∈ J,
+      ∃ b ∈ AnG (s : ℂ), expAn (s : ℂ) b = rA s hs rs α} ∈ codiscreteWithin J :=
+    fun rs hrs α hα => branch_codiscrete J hJo (hcr rs hrs α hα) (fun s hs => hnr rs hrs α hα s hs)
+  intro x hx
+  have hl : ∀ᶠ t in 𝓝[≠] x, ∀ cu ∈ c.logs.toFinset, t ∈ J →
+      ∀ hs : t ∈ J, ∃ b ∈ AnG (t : ℂ), expAn (t : ℂ) b = sp t hs cu.2 := by
+    classical
+    refine (Filter.eventually_all_finset _).2 fun cu hcu => ?_
+    have := (mem_codiscreteWithin.1 (hlog cu (List.mem_toFinset.1 hcu)) x hx)
+    filter_upwards [Filter.disjoint_principal_right.1 this] with t ht htJ
+    by_contra hne
+    exact ht ⟨htJ, hne⟩
+  have hr : ∀ᶠ t in 𝓝[≠] x, ∀ rs ∈ c.roots.toFinset, ∀ α ∈ roots rs, t ∈ J →
+      ∀ hs : t ∈ J, ∃ b ∈ AnG (t : ℂ), expAn (t : ℂ) b = rA t hs rs α := by
+    classical
+    refine (Filter.eventually_all_finset _).2 fun rs hrs => ?_
+    refine (Filter.eventually_all_finset _).2 fun α hα => ?_
+    have := (mem_codiscreteWithin.1 (hroot rs (List.mem_toFinset.1 hrs) α hα) x hx)
+    filter_upwards [Filter.disjoint_principal_right.1 this] with t ht htJ
+    by_contra hne
+    exact ht ⟨htJ, hne⟩
+  filter_upwards [hl, hr] with t hl hr
+  rintro ⟨htJ, (⟨cu, hcu, hne⟩ | ⟨rs, hrs, α, hα, hne⟩)⟩
+  · classical exact hne (hl cu (List.mem_toFinset.2 hcu) htJ htJ)
+  · classical exact hne (hr rs (List.mem_toFinset.2 hrs) α hα htJ htJ)
+
+/-- **R1c (AC-3c-S over data).** A checked certificate's data along an open preconnected `J`:
+coherent, nonzero log arguments and root-sum terms, `v` coherent, real coefficients, and the germ
+identity at every point. Then there is a closed discrete `Z` in `J`, representatives and continuous
+arguments on `J \ Z`, and an antiderivative `F` of `Re Fc` on all of `J` with `F − G_ℝ` locally
+constant on `J \ Z`. -/
+theorem realFormG_cross (κ : K₀ → ℂ) (roots : RootSumC K₀ (LvlK K₀ n) → Finset ℂ)
+    (c : TowerIntegralCertK T f) (hκ : ∀ cu ∈ c.logs, (κ cu.1).im = 0)
+    (J : Set ℝ) (hJo : IsOpen J) (hJc : IsPreconnected J)
+    (sp : ∀ s : ℝ, s ∈ J → LvlK K₀ n → M (s : ℂ))
+    (rA : ∀ s : ℝ, s ∈ J → RootSumC K₀ (LvlK K₀ n) → ℂ → M (s : ℂ))
+    (hcv : CohF J fun s hs => sp s hs c.v)
+    (hcl : ∀ cu ∈ c.logs, CohF J fun s hs => sp s hs cu.2)
+    (hcr : ∀ rs ∈ c.roots, ∀ α ∈ roots rs, CohF J fun s hs => rA s hs rs α)
+    (hnu : ∀ cu ∈ c.logs, ∀ s (hs : s ∈ J), sp s hs cu.2 ≠ 0)
+    (hnr : ∀ rs ∈ c.roots, ∀ α ∈ roots rs, ∀ s (hs : s ∈ J), rA s hs rs α ≠ 0)
+    (Fc : ℂ → ℂ) (hF : ∀ s ∈ J, AnalyticAt ℂ Fc s)
+    (hgerm : ∀ s (hs : s ∈ J) (ℓ : LvlK K₀ n → M (s : ℂ)) (ρ : RootSumC K₀ (LvlK K₀ n) → ℂ → M (s : ℂ)),
+      (∀ cu ∈ c.logs, ℓ cu.2 ∈ AnG (s : ℂ) ∧ expAn (s : ℂ) (ℓ cu.2) = sp s hs cu.2) →
+      (∀ rs ∈ c.roots, ∀ α ∈ roots rs, ρ rs α ∈ AnG (s : ℂ) ∧ expAn (s : ℂ) (ρ rs α) = rA s hs rs α) →
+      (antiGermG κ roots c (sp s hs) ℓ ρ)′ = mk (s : ℂ) Fc (hF s hs).meromorphicAt) :
+    ∃ Z : Set ℝ, (∀ x ∈ J, ∀ᶠ t in 𝓝[≠] x, t ∉ Z) ∧
+      ∃ (V : ℝ → ℂ) (U : LvlK K₀ n → ℝ → ℂ) (S : RootSumC K₀ (LvlK K₀ n) → ℂ → ℝ → ℂ)
+        (θ : RootSumC K₀ (LvlK K₀ n) → ℂ → ℝ → ℝ),
+        RealRep (J \ Z) (fun s hs => sp s hs.1 c.v) V ∧
+        (∀ cu ∈ c.logs, RealRep (J \ Z) (fun s hs => sp s hs.1 cu.2) (U cu.2)) ∧
+        (∀ rs ∈ c.roots, ∀ α ∈ roots rs, RealRep (J \ Z) (fun s hs => rA s hs.1 rs α) (S rs α)) ∧
+        (∀ rs ∈ c.roots, ∀ α ∈ roots rs, α.im ≠ 0 → ContArg (J \ Z) (S rs α) (θ rs α)) ∧
+        ∃ F : ℝ → ℝ, (∀ t ∈ J, HasDerivAt F (Fc t).re t) ∧
+          ∀ t ∈ J \ Z, ∀ᶠ y in 𝓝 t, F y - realFormG κ roots c V U S θ y =
+            F t - realFormG κ roots c V U S θ t := by
+  classical
+  set Z := exclSetG roots c J sp rA
+  have hZd := exclSetG_discrete roots c J hJo sp rA hcl hcr hnu hnr
+  have hJZ := open_diff hJo hZd
+  have hlb : ∀ s (hs : s ∈ J \ Z), ∀ cu ∈ c.logs,
+      ∃ b ∈ AnG (s : ℂ), expAn (s : ℂ) b = sp s hs.1 cu.2 := fun s hs cu hcu => by
+    by_contra hne; exact hs.2 ⟨hs.1, .inl ⟨cu, hcu, hne⟩⟩
+  have hrb : ∀ s (hs : s ∈ J \ Z), ∀ rs ∈ c.roots, ∀ α ∈ roots rs,
+      ∃ b ∈ AnG (s : ℂ), expAn (s : ℂ) b = rA s hs.1 rs α :=
+    fun s hs rs hrs α hα => by
+      by_contra hne; exact hs.2 ⟨hs.1, .inr ⟨rs, hrs, α, hα, hne⟩⟩
+  -- `v` is analytic off `Z`
+  have hvA : ∀ s (hs : s ∈ J \ Z), sp s hs.1 c.v ∈ AnG (s : ℂ) := fun s hs => by
+    let ℓ : LvlK K₀ n → M (s : ℂ) := fun a =>
+      if h : ∃ b ∈ AnG (s : ℂ), expAn (s : ℂ) b = sp s hs.1 a then h.choose else 0
+    let ρ : RootSumC K₀ (LvlK K₀ n) → ℂ → M (s : ℂ) := fun rs α =>
+      if h : ∃ b ∈ AnG (s : ℂ), expAn (s : ℂ) b = rA s hs.1 rs α then h.choose else 0
+    have hℓ : ∀ cu ∈ c.logs, ℓ cu.2 ∈ AnG (s : ℂ) ∧ expAn (s : ℂ) (ℓ cu.2) = sp s hs.1 cu.2 :=
+      fun cu hcu => by
+        have h := hlb s hs cu hcu
+        simp only [ℓ, h, ↓reduceDIte]; exact h.choose_spec
+    have hρ : ∀ rs ∈ c.roots, ∀ α ∈ roots rs, ρ rs α ∈ AnG (s : ℂ) ∧ expAn (s : ℂ) (ρ rs α) = rA s hs.1 rs α :=
+      fun rs hrs α hα => by
+        have h := hrb s hs rs hrs α hα
+        simp only [ρ, h, ↓reduceDIte]; exact h.choose_spec
+    have hA : antiGermG κ roots c (sp s hs.1) ℓ ρ ∈ AnG (s : ℂ) :=
+      anG_of_deriv _ (hF s hs.1) (hgerm s hs.1 ℓ ρ hℓ hρ)
+    have hl : (c.logs.map fun cu => algebraMap ℂ (M (s : ℂ)) (κ cu.1) * ℓ cu.2).sum ∈ anSub (s : ℂ) := by
+      refine (anSub (s : ℂ)).list_sum_mem fun x hx => ?_
+      obtain ⟨cu, hcu, rfl⟩ := List.mem_map.1 hx
+      exact const_mul_mem _ (hℓ cu hcu).1
+    have hr : (c.roots.map fun rs => ∑ α ∈ roots rs, algebraMap ℂ (M (s : ℂ)) α * ρ rs α).sum ∈
+        anSub (s : ℂ) := by
+      refine (anSub (s : ℂ)).list_sum_mem fun x hx => ?_
+      obtain ⟨rs, hrs, rfl⟩ := List.mem_map.1 hx
+      exact (anSub (s : ℂ)).sum_mem fun α hα => const_mul_mem _ (hρ rs hrs α hα).1
+    have e : sp s hs.1 c.v = antiGermG κ roots c (sp s hs.1) ℓ ρ -
+        (c.logs.map fun cu => algebraMap ℂ (M (s : ℂ)) (κ cu.1) * ℓ cu.2).sum -
+        (c.roots.map fun rs => ∑ α ∈ roots rs, algebraMap ℂ (M (s : ℂ)) α * ρ rs α).sum := by
+      simp only [antiGermG]; ring
+    rw [e]
+    exact (anSub (s : ℂ)).sub_mem ((anSub (s : ℂ)).sub_mem hA hl) hr
+  have hlogA : ∀ cu ∈ c.logs, ∀ s (hs : s ∈ J \ Z), sp s hs.1 cu.2 ∈ AnG (s : ℂ) :=
+    fun cu hcu s hs => by
+      obtain ⟨g, hg, -, he⟩ := (branch_exists_iff (s : ℂ) _).1 (hlb s hs cu hcu)
+      exact ⟨g, hg, he⟩
+  have hrootA : ∀ rs ∈ c.roots, ∀ α ∈ roots rs, ∀ s (hs : s ∈ J \ Z),
+      rA s hs.1 rs α ∈ AnG (s : ℂ) := fun rs hrs α hα s hs => by
+    obtain ⟨g, hg, -, he⟩ := (branch_exists_iff (s : ℂ) _).1 (hrb s hs rs hrs α hα)
+    exact ⟨g, hg, he⟩
+  obtain ⟨V, hV⟩ := realRep_exists (J \ Z) hJZ _ (CohF.restrict hcv) hvA
+  let U : LvlK K₀ n → ℝ → ℂ := fun a =>
+    if h : ∃ U', RealRep (J \ Z) (fun s hs => sp s hs.1 a) U' then h.choose else fun _ => 0
+  have hU : ∀ cu ∈ c.logs, RealRep (J \ Z) (fun s hs => sp s hs.1 cu.2) (U cu.2) := fun cu hcu => by
+    have h : ∃ U', RealRep (J \ Z) (fun s hs => sp s hs.1 cu.2) U' :=
+      realRep_exists (J \ Z) hJZ _ (CohF.restrict (hcl cu hcu)) (hlogA cu hcu)
+    simp only [U, h, ↓reduceDIte]; exact h.choose_spec
+  let S : RootSumC K₀ (LvlK K₀ n) → ℂ → ℝ → ℂ := fun rs α =>
+    if h : ∃ S', RealRep (J \ Z) (fun s hs => rA s hs.1 rs α) S' then h.choose else fun _ => 0
+  have hS : ∀ rs ∈ c.roots, ∀ α ∈ roots rs, RealRep (J \ Z) (fun s hs => rA s hs.1 rs α) (S rs α) :=
+    fun rs hrs α hα => by
+      have h : ∃ S', RealRep (J \ Z) (fun s hs => rA s hs.1 rs α) S' :=
+        realRep_exists (J \ Z) hJZ _ (CohF.restrict (hcr rs hrs α hα)) (hrootA rs hrs α hα)
+      simp only [S, h, ↓reduceDIte]; exact h.choose_spec
+  have hU0 : ∀ cu ∈ c.logs, ∀ s ∈ J \ Z, U cu.2 s ≠ 0 := fun cu hcu s hs =>
+    (hU cu hcu).ne_zero hs (hlb s hs cu hcu)
+  have hS0 : ∀ rs ∈ c.roots, ∀ α ∈ roots rs, ∀ s ∈ J \ Z, S rs α s ≠ 0 := fun rs hrs α hα s hs =>
+    (hS rs hrs α hα).ne_zero hs (hrb s hs rs hrs α hα)
+  let θ : RootSumC K₀ (LvlK K₀ n) → ℂ → ℝ → ℝ := fun rs α =>
+    if h : ∃ θ', ContArg (J \ Z) (S rs α) θ' then h.choose else fun _ => 0
+  have hθ : ∀ rs ∈ c.roots, ∀ α ∈ roots rs, ContArg (J \ Z) (S rs α) (θ rs α) :=
+    fun rs hrs α hα => by
+      have h : ∃ θ', ContArg (J \ Z) (S rs α) θ' :=
+        contArg_exists_open _ hJZ _ (hS rs hrs α hα).continuousOn (hS0 rs hrs α hα)
+      simp only [θ, h, ↓reduceDIte]; exact h.choose_spec
+  -- the local step on `J \ Z`
+  have hR : ∀ t ∈ J \ Z, HasDerivAt (realFormG κ roots c V U S θ) (Fc t).re t := by
+    intro t ht
+    have hJt : J \ Z ∈ 𝓝 t := hJZ.mem_nhds ht
+    refine realFormG_hasDerivAt κ roots c hκ t (sp t ht.1) (rA t ht.1) Fc (hF t ht.1)
+      (hgerm t ht.1) V U S θ (hV t ht) (fun cu hcu => hU cu hcu t ht) (fun cu hcu => hU0 cu hcu t ht)
+      (fun rs hrs α hα => hS rs hrs α hα t ht) (fun rs hrs α hα => hS0 rs hrs α hα t ht)
+      (fun rs hrs α hα _ => ?_)
+    obtain ⟨hθc, hθe⟩ := hθ rs hrs α hα
+    exact ⟨hθc.continuousAt hJt, Filter.mem_of_superset hJt fun s hs => hθe s hs⟩
+  -- an antiderivative of `Re Fc` on `J` (the FTC)
+  have hfc : ContinuousOn (fun t : ℝ => (Fc t).re) J := fun t ht =>
+    (Complex.continuous_re.continuousAt.comp
+      ((hF t ht).continuousAt.comp Complex.continuous_ofReal.continuousAt)).continuousWithinAt
+  obtain ⟨F, hFd⟩ : ∃ F : ℝ → ℝ, ∀ t ∈ J, HasDerivAt F (Fc t).re t := by
+    rcases J.eq_empty_or_nonempty with hJe | ⟨b₀, hb₀⟩
+    · exact ⟨0, fun t ht => by simp [hJe] at ht⟩
+    have hoc : J.OrdConnected := hJc.ordConnected
+    exact ⟨fun u => ∫ x in b₀..u, (Fc x).re, fun t ht =>
+      intervalIntegral.integral_hasDerivAt_right
+        ((hfc.mono (hoc.uIcc_subset hb₀ ht)).intervalIntegrable)
+        (hfc.stronglyMeasurableAtFilter hJo t ht) (hfc.continuousAt (hJo.mem_nhds ht))⟩
+  refine ⟨Z, hZd, V, U, S, θ, hV, hU, hS, fun rs hrs α hα _ => hθ rs hrs α hα, F, hFd, fun t ht => ?_⟩
+  exact const_near hJZ (fun y hy => by
+    have := (hFd y hy.1).sub (hR y hy); rwa [sub_self] at this) ht
+
+end Gen
 
 end Risch.Loc
