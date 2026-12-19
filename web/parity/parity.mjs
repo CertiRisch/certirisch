@@ -68,10 +68,15 @@ try {
   await tab.click('#examples button');
   await tab.waitForFunction(() => /^Done in/.test(document.getElementById('status').textContent), { timeout: 60000 });
   ui.example = { input: await tab.$eval('#input', e => e.value), out: await tab.$eval('#out', e => e.textContent) };
-  await tab.$eval('#input', e => { e.value = '1/(x*log(x))'; });
+  // Stop needs a run still going after 1.5 s: sin(2x)²·cos(x) takes about 85 s natively (Preview.2). The former input,
+  // 1/(x*log(x)), finishes in 0.27 s since the Taylor fix (dbd4cc5), so Stop had nothing to stop. If a speedup makes
+  // this input fast too, say so instead of timing out below.
+  await tab.$eval('#input', e => { e.value = 'sin(2*x)^2*cos(x)'; });
   await tab.click('#go');
   await new Promise(r => setTimeout(r, 1500));
   ui.during = await tab.$eval('#status', e => e.textContent);
+  if (!/^Running/.test(ui.during))
+    throw new Error(`parity: the Stop test's input finished before Stop (status "${ui.during}"); choose a slower input`);
   await tab.click('#stop');
   ui.afterStop = await tab.$eval('#status', e => e.textContent);
   await tab.waitForFunction(() => document.getElementById('status').textContent === 'Ready.', { timeout: 60000 });
@@ -122,7 +127,9 @@ try {
   // 2c. a refusal on the page: the core's example inputs as buttons (no shell commands), and a button runs its input
   const rt = await browser.newPage();
   rt.on('pageerror', e => errors.push(`refusal pageerror: ${e.message}`));
-  await rt.goto(base + '?q=' + encodeURIComponent('foo(x)'));
+  // an `unsupported` refusal, which shows the example buttons (a `needsInput` refusal such as foo(x), "did you mean
+  // …", shows none by design: Tool/Run.lean's showEx)
+  await rt.goto(base + '?q=' + encodeURIComponent('abs(x)'));
   await rt.waitForFunction(() => /^Done in/.test(document.getElementById('status').textContent), { timeout: 60000 });
   const refusalUi = await rt.evaluate(() => ({
     text: document.getElementById('out').textContent,
