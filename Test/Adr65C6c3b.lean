@@ -1,8 +1,9 @@
 import Risch.GC.C6c4.Total
 import Risch.GC.C6c3b.InfExp
+import Risch.GC.C6c3b.FacProd
 
 /-!
-# ADR 0065 C6c-3b G1: `goodRedCK` and `infExp` (the 9-curve probe and its two controls; rules 9, 9b)
+# ADR 0065 C6c-3b G1: `goodRedCK` and `infExp` (the 9-curve probe and its two controls; rules 9, 9b); A1: `facZp_prod`
 
 `infExp_red_eq` (`Risch/GC/C6c3b/InfExp.lean`): behind `goodRedCK`, the reduced curve keeps `infExp`. The probe
 (`~/scratch/adr65/c6c/d3b/g1/G1.lean`, output `G1.out`, unchanged here as `#guard`s) runs the accepting decision
@@ -57,3 +58,41 @@ instance : Fact (Nat.Prime 7) := ⟨by norm_num⟩
 #guard probe 4 (X ^ 2 + 1) 7 == some (true, 1, some 1)
 
 end C6c3bG1
+
+/-! ## A1 `facZp_prod`: Berlekamp keeps the product on non-squarefree inputs
+
+`facZp_prod` (`Risch/GC/C6c3b/FacProd.lean`) holds for every monic `g` of degree `≥ 1` over `𝔽_p`, squarefree or not.
+On four non-squarefree inputs over `𝔽₅` and `𝔽₃` (one a cube with zero derivative) the factors multiply back to `g`,
+are monic of positive degree, and are not all irreducible (`(x + 1)²` stays a factor of `g1`): so the product
+invariant is the only thing that survives without squarefreeness, as the lemma says.
+
+Negative control (scratch, not committed): replacing `g4` by `g1` on the right of its product guard gives exactly
+one `#guard` error.
+-/
+
+namespace C6c3bA1
+open CompPoly Risch Risch.GC
+
+def X3 : Poly (ZMod 3) := CPolynomial.X
+def X5 : Poly (ZMod 5) := CPolynomial.X
+
+def g1 : Poly (ZMod 5) := (X5 + 1) ^ 2 * (X5 ^ 2 + 2) * (X5 + 3)
+def g2 : Poly (ZMod 3) := (X3 ^ 3 - X3 + 1) ^ 3
+def g3 : Poly (ZMod 3) := (X3 + 1) ^ 4 * (X3 ^ 2 + 1) ^ 2 * X3
+def g4 : Poly (ZMod 5) := (X5 ^ 2 + 2) ^ 5 * (X5 + 4) ^ 3
+
+/-- Monic factors of positive degree. -/
+def good {p : ℕ} [Fact p.Prime] (L : List (Poly (ZMod p))) : Bool :=
+  L.all fun g => g.leadingCoeff == 1 && decide (1 ≤ g.natDegree)
+
+#guard (Risch.GC.C6c.Ord.facZp 5 g1).prod == g1
+#guard (Risch.GC.C6c.Ord.facZp 3 g2).prod == g2
+#guard (Risch.GC.C6c.Ord.facZp 3 g3).prod == g3
+#guard (Risch.GC.C6c.Ord.facZp 5 g4).prod == g4
+#guard good (Risch.GC.C6c.Ord.facZp 5 g1) && good (Risch.GC.C6c.Ord.facZp 3 g2) &&
+  good (Risch.GC.C6c.Ord.facZp 3 g3) && good (Risch.GC.C6c.Ord.facZp 5 g4)
+-- not a factorization into irreducibles: `(x + 1)²` is one factor of `g1`
+#guard (Risch.GC.C6c.Ord.facZp 5 g1).contains ((X5 + 1) ^ 2)
+#guard (Risch.GC.C6c.Ord.facZp 5 g1).length == 3
+
+end C6c3bA1
