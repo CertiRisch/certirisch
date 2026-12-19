@@ -9457,50 +9457,6 @@ passed (27 rows, …)", exit 0.
   time, at most 5.7 GB, under `capped.sh 16384`), not plain `heavy_run.sh`. The harness is a Lean-control batch, and
   those belong to `heavy_run.sh` proper. Recorded as a slip; the results stand.
 
-### 28.26 C6c-3 and C6c-4: the combined trust-base package; checklist items 7 and 8 (2026-12-18, for the lead's sign-off)
-
-The branch is `adr65-c6c3` (`2c46f43e`): C6c-3 S1–S9, the `CharZero` relaxation, and C6c-4 with its package.
-`lake build Risch` passes, as does the all-modules import of `Risch.GC.C6c3.*` and `Risch.GC.C6c4.*`.
-
-**C6c-3** (commits `56993ac9`, `2c46f43e`):
-- **Pins:** 9 statement pins (S1–S9), and 3 body pins (`ordTestC`, `ordC`, `RelMap0`). C6c-3's other 12 definitions
-  were pinned with C6c-4.
-- **12 perturbations, 12 of 12 caught for the right reason.** One is a body pin caught by a deterministic heartbeat
-  timeout: `ordTestC` without the precision lift (allowed by §28.21 (i)).
-- **The full script:** 2 positive, 216 negative controls.
-- **Lemma map:** RISCH-0065-74.
-- **The `CharZero` relaxation's 5 pin lines** are part of this package (record:
-  `~/scratch/adr65/c6c/c3relax/RECORD.md`).
-
-**C6c-4** (commits `69ea7202`, `bc53737f`):
-- **Pins:** 7 statement pins (S1–S4, S8–S10), and 32 body pins: C6c-4's 20 definitions, plus 12 C6c-3 definitions
-  reached through `redGateC`.
-- **14 perturbations, 14 of 14 caught for the right reason,** with no timeouts.
-- **Lemma map:** RISCH-0065-73.
-
-**Checklist items 7 and 8 were not run from §26 on.** They were run, with their outputs, for C3–C5b (§14.5–§18.6) and
-for C6–C6-7de (§19.26, §22.4, §24.4, §25.8). They were not run for C6a-1/2, C6a-3/4, C6c-1+2, C6c-6, C6c-3, C6c-4 or
-C6c-4b: §26.5, §27.5 and §28.5 cover only items 1, 2 and 5. That is an omission, not a decision. The four stages
-already on main were signed off without them.
-- **Item 7, the failure-site table** (`scripts/check_failure_sites.py`): every row of a failure-site table names, in
-  its "excluded by" cell, at least one lemma declared in the draft, and every Lean name it cites exists. It guards
-  against rows signed off on prose (P10c review H-1).
-- **Item 8, the mutation table** (`scripts/mutate_common.py`, from a spec `mutants.json` beside the draft): mutants of
-  the draft's definitions, each on a fresh copy with proved helpers turned into `sorry`. A mutant counts as caught only
-  if a `#guard` fails. Survivors need a reason, or a test that catches them. It guards against definitions that the
-  tests do not pin down (ADR 0020's re-review M-1).
-
-**Signed off (the lead, 2026-12-18).**
-
-> Signed off: C6c-3's package (9 statement pins, 3 body pins, the CharZero relaxation's 5 pin lines under rule 14, 12
-> perturbations incl. the deterministic heartbeat catch) and C6c-4's (7 statement pins, 32 body pins, 14
-> perturbations). Approved (i): run checklist items 7 and 8 on C6c-3 and C6c-4 first, add catching tests for any
-> survivors, record in §28.26, then gate adr65-c6c3 once. Use CI_LOCAL_COLD=1 for that gate (a known warm-build bug
-> with Risch.lean changes is being fixed by the optimization session).
-> C6c-4b: draft v1 signed off with the separate port of CheckBC.lean, pending items 7 and 8 on its draft (ii).
-> Approved (iii) the retroactive audit of C6a-1/2, C6a-3/4, C6c-1+2 and C6c-6, and (iv) restoring items 7 and 8 to
-> every checklist. Thanks for catching the omission yourself.
-
 **C6c-4b built, except one statement (2026-12-18; `adr65-c6c4b`, `e62bbeba`).**
 - **Size:** 3,050 library lines in `Risch/GC/C6c4/`, plus the test: 3,625 against the 5,525 stop.
 - **Proved, text-identical to the draft** (59 declarations checked with a negative control; axioms clean; all-modules
@@ -9589,3 +9545,120 @@ drafts of C6c-1+2 (v5), C6c-6 (v3), C6c-3, C6c-4 and C6c-4b:
   - The axioms of all 45 names are clean.
   - The 22 `C6c3`/`C6c4` modules import together.
   - The test file passes.
+
+### 28.26 C6c-3 and C6c-4: the combined trust-base package; checklist items 7 and 8 (2026-12-18, for the lead's sign-off)
+
+The branch is `adr65-c6c3` (`2c46f43e`): C6c-3 S1–S9, the `CharZero` relaxation, and C6c-4 with its package.
+`lake build Risch` passes, as does the all-modules import of `Risch.GC.C6c3.*` and `Risch.GC.C6c4.*`.
+
+**C6c-3** (commits `56993ac9`, `2c46f43e`):
+- **Pins:** 9 statement pins (S1–S9), and 3 body pins (`ordTestC`, `ordC`, `RelMap0`). C6c-3's other 12 definitions
+  were pinned with C6c-4.
+- **12 perturbations, 12 of 12 caught for the right reason.** One is a body pin caught by a deterministic heartbeat
+  timeout: `ordTestC` without the precision lift (allowed by §28.21 (i)).
+- **The full script:** 2 positive, 216 negative controls.
+- **Lemma map:** RISCH-0065-74.
+- **The `CharZero` relaxation's 5 pin lines** are part of this package (record:
+  `~/scratch/adr65/c6c/c3relax/RECORD.md`).
+
+**C6c-4** (commits `69ea7202`, `bc53737f`):
+- **Pins:** 7 statement pins (S1–S4, S8–S10), and 32 body pins: C6c-4's 20 definitions, plus 12 C6c-3 definitions
+  reached through `redGateC`.
+- **14 perturbations, 14 of 14 caught for the right reason,** with no timeouts.
+- **Lemma map:** RISCH-0065-73.
+
+**Checklist items 7 and 8 were not run from §26 on.** They were run, with their outputs, for C3–C5b (§14.5–§18.6) and
+for C6–C6-7de (§19.26, §22.4, §24.4, §25.8). They were not run for C6a-1/2, C6a-3/4, C6c-1+2, C6c-6, C6c-3, C6c-4 or
+C6c-4b: §26.5, §27.5 and §28.5 cover only items 1, 2 and 5. That is an omission, not a decision. The four stages
+already on main were signed off without them.
+- **Item 7, the failure-site table** (`scripts/check_failure_sites.py`): every row of a failure-site table names, in
+  its "excluded by" cell, at least one lemma declared in the draft, and every Lean name it cites exists. It guards
+  against rows signed off on prose (P10c review H-1).
+- **Item 8, the mutation table** (`scripts/mutate_common.py`, from a spec `mutants.json` beside the draft): mutants of
+  the draft's definitions, each on a fresh copy with proved helpers turned into `sorry`. A mutant counts as caught only
+  if a `#guard` fails. Survivors need a reason, or a test that catches them. It guards against definitions that the
+  tests do not pin down (ADR 0020's re-review M-1).
+
+**Signed off (the lead, 2026-12-18).**
+
+> Signed off: C6c-3's package (9 statement pins, 3 body pins, the CharZero relaxation's 5 pin lines under rule 14, 12
+> perturbations incl. the deterministic heartbeat catch) and C6c-4's (7 statement pins, 32 body pins, 14
+> perturbations). Approved (i): run checklist items 7 and 8 on C6c-3 and C6c-4 first, add catching tests for any
+> survivors, record in §28.26, then gate adr65-c6c3 once. Use CI_LOCAL_COLD=1 for that gate (a known warm-build bug
+> with Risch.lean changes is being fixed by the optimization session).
+> C6c-4b: draft v1 signed off with the separate port of CheckBC.lean, pending items 7 and 8 on its draft (ii).
+> Approved (iii) the retroactive audit of C6a-1/2, C6a-3/4, C6c-1+2 and C6c-6, and (iv) restoring items 7 and 8 to
+> every checklist. Thanks for catching the omission yourself.
+
+#### 28.26 item 7: C6c-3
+
+Claim: behind `redGateC`, `ordC` returns the least `N ≥ 1` with `N·D̄` principal on the reduced curve `C₀`
+(`D̄ = wdiv s̄ m̄`, `(s̄, m̄) = redSuppC` of the run's `s`, `m`), and that principality transfers to `𝔽̄_p`.
+
+| failure site | excluded by |
+|---|---|
+| the gate passes at a bad prime (`p ∣ n`, bad reduction): `C₀` reducible or inseparable | `redInst`, `gate_parts` |
+| a support witness not `R`-integral (`redP0` reduces it to `0`, so `s̄` is not the reduction of `s`) | `gate_parts`, `hred_of_ordTestC_of` |
+| `redAll` refuses behind the gate (the test's `none` branch decides) | `redAll_isSome_of_gate`, `redAll_eq_some` |
+| the reduced support `s̄` is wrong (a place dropped or duplicated, a reducible `μ`, a forged Rabin witness) | `gate_parts`, `ordTestC_sound`, `irrZp` |
+| `m̄` (or `s̄`) chosen rather than reduced from the run's `m` (rule 9c) | `ordTestC_sound`, `ordTestC_complete` |
+| `N·D̄` principal but the test fails (precision too low, `mc0.one` too long) | `ordTestC_complete`, `gate_parts` |
+| the test passes although `N·D̄` is not principal (forged or mis-scaled certificate) | `ordTestC_sound`, `wdivFun_smul` |
+| no `N` passes (`deg D̄ ≠ 0`, or `Pic⁰(C₀)` not torsion): the search diverges | `exists_ordTestC`, `torsion_of_finite`, `finite_effective` |
+| `ordC` returns `0`, a non-passing `N`, or a passing but non-least `N` | `ordC_spec` |
+| principal over `𝔽_p` but not over `𝔽̄_p` (the base change to `redCurveK`) | `principal_baseChange`, `exists_ffRed`, `hred_of_ordTestC_of` |
+
+#### 28.26 item 7: C6c-4
+
+Claim: `primeTestC` passing at the service's `b`-th prime gives the hypotheses of `torsion_iff_red_C_ext` that concern
+the prime and the witnesses, and C6c-3's gate at `R′ ∘ ι`, realized.
+
+| failure site | excluded by |
+|---|---|
+| the prime is `2` | `primeTestAt_sound` |
+| bad reduction of the mapped certificate at `R′` | `primeTestAt_sound`, `primeTestC_goodAt` |
+| C6c-3's gate run at an unrealized restriction of `R′` (a forged `DegOnePrime`) | `comapF_realizes`, `primeTestAt_sound` |
+| the restricted service is not a prime service of `K` (S12's search over `K′`-primes) | `comapF_realizes`, `comapSys` |
+| base point `x_A` or `a` not `R′`-integral | `primeTestAt_sound` |
+| `D(x_A) = 0` (ramified fibre) or `a` not a character, `y_A` off the curve | `primeTestAt_sound`, `checkPtAK_aOfY`, `checkYA_aOfY`, `baseCheck_of_root` |
+| the reduced trace matrix is not `T̄(x̄_A)` (`det ≠ D(x_A) mod p`) | `det_trRed`, `trMat_tabFib` |
+| the tube `ε̄` forged, or not produced at a good prime | `check_of_tube`, `epsC_tube`, `primeTestAt_sound` |
+| the separator `(θ, η)` forged, or not produced | `sepC_of_tube`, `primeTestAt_sound` |
+| the left inverse `Lg` forged, or not produced | `leftInvC_spec`, `primeTestAt_sound` |
+| `Lg` checked against `taylorCKc`, not the spec's `taylorCK` | `primeTestAt_sound` |
+| `A` a Weierstrass-type point (`det taylorCKc = 0`) | `nonWeierCK'`, `exists_baseOKNF` |
+| no base point over `K′` (the `x_A` search diverges) or a non-least `x_A` | `exists_baseOKNF`, `xASearch_spec` |
+
+Both tables were checked with `check_failure_sites.py` against concatenations of the stages' library modules
+(`~/scratch/adr65/c6c/ck78/c6c3-lib.lean`, `c6c4-lib.lean`). C6c-3: "failure-site check passed (10 rows)", exit 0.
+C6c-4: "(13 rows)", exit 0. The negative control (one row citing an undeclared name, one citing a `def`) exits 1,
+naming each row.
+
+#### 28.26 item 8: mutation tables (C6c-3, C6c-4)
+
+`scripts/heavy_run.sh scripts/capped.sh 16384 -- python3 scripts/mutate_common.py ~/scratch/adr65/c6c/ck78/c6cN.json
+--root ~/scratch/wt-adr65c6c3 --timeout 600 --strict-listings` (outputs `ck78/c6c3-final.out`, `c6c4-final.out`).
+- **C6c-3: exit 0.** 25 caught, 2 equivalent, 2 required, and no unexplained survivors.
+  - **Equivalent:** M20, and M22 (`goodRedCK` checks the same five reductions as `redAll`, so the `none` branch is
+    reached only when the conjunction is already false).
+  - **Required** by `exists_ordTestC` and `hred_of_ordTestC_of`: M15, and M16 (`gate_parts` takes the reduced
+    `checkAccept` from `goodRedCK`; at 7 bad curve/prime pairs, `redAll` refuses anyway; removing the conjunct breaks
+    `gate_parts`).
+- **C6c-4: exit 0.** 28 caught, 4 equivalent, and no unexplained survivors.
+  - **Equivalent:** N22, N23; N5 (on accepted certificates the trace matrix is symmetric: `checkMax`'s (c1) and
+    `det ≠ 0` force `c_ijk = c_jik`); N20 (`checkSepK` follows from integral `a` and `checkTubeK`, which is
+    `sepC_of_tube`'s argument).
+- **Caught only by a timeout:** M23, M24, M26, N29–N31. The harness recommends value-level guards for these; none was
+  added. Listed as a follow-up.
+- **Catching tests** (on `adr65-c6c3`: `39a88553` from the stopped run, reviewed and sound; `43685d1e`). Each forgery
+  fails exactly one conjunct, beside an honest control:
+  - C6c-3: M1, M13, M17, M19, M27;
+  - C6c-4: N15, N17, N18, N19, N21, N25, N28.
+
+**An observation, not from a mutant: a possible totality gap.** On genus-0 curves `y⁴ = x + 2` (with `dx/x` and
+`y·dx/x`) and `y⁴ = x` (with `dx/(x−1)`), the honest reduced support fails `checkSuppK` at every prime tried (3 to
+101 for the first, 5 for the second), although `goodRedCK` passes. The genus-3 curve `y⁴ = x³ + 2` passes
+(`ck78/p/Probe.lean`). A refusing gate is never unsound. But C6c-4b's proved S5 says the gate passes at all but
+finitely many primes **under its hypotheses** (`SuppFacts`, `checkMults`, `degWK = 0`, `hone`), so either these
+inputs violate a hypothesis or the bound is large. Under investigation before C6c-4b is packaged. The run reaches the
+gate only on genus ≥ 1, so this does not affect the C6c-3 + C6c-4 gate.
