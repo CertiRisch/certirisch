@@ -6,6 +6,9 @@ version (`certirisch --version`, the REPL banner, `--json`'s `tool` field and th
 
 ## Unreleased
 
+- **Not-elementary answers with symbolic constants** say so in the headline: "For symbolic n, ∫ x^n·exp(x) dx is not
+  an elementary function.", and the note says what "symbolic" means (no polynomial relation over ℚ, such as n = π;
+  particular values can differ). `--json` has `headline.qualifier = "symbolic"` and `headline.qualifier_text`.
 - **Credit line** near the top of the README and on both web pages: the work CertiRisch is built on, and
   Bronstein's *Symbolic Integration I* (Springer, 2nd ed. 2005), which the transcendental algorithms follow.
 - **Answers with symbolic constants** now say for which values they are proved: for example, `∫ 1/(x² + a²) dx` is
