@@ -74,4 +74,30 @@ def Rn : BElt := ⟨[0, 1], CPolynomial.X⟩
 -- power of `z` and no `Kᵢ` appears, although `y/x³·dx` has residues `±i/2` at the node.
 #guard facsOf Cn ⟨[0, 1], CPolynomial.X ^ 2⟩ == [[0, 1]]
 
+/-! ## (A78) Retroactive item 8 (ADR 0065 §28.27): a scale `m > 1` forced at infinity, nonzero readings at infinity
+
+On the conic `y² = x² + 1`, `r = (1 + y/2)/(x² + 1)·dx`. By hand: at the two places at infinity (`y ≈ ±x`, `t = 1/x`,
+`e = 1`) `dx/(2y) ≈ ∓dt/(2t)`, residues `∓1/2`, and `dx/(x² + 1)` has none; at the ramified places over `x = ±i`
+(`y = 0`, `e = 2`, `x ∓ i = t²/(±2i)`) `dx/(x² + 1) = ±dt/(i·t)`, residues `∓i`, and `dx/(2y)` has none. So the
+residue factors are `z ± 1/2` and `z² + 1/4` (C4's `resFinC` has the roots `res/e`, §15.3's `e_P` factor). At
+`z² + 1/4` (`ρ² = −1/4`, `∓i = ∓2ρ`): coordinate 0 is `∓1/2` at infinity, coordinate 1 is `∓2` at the finite places;
+the lcm `m = 2` comes from infinity alone, giving the entries `∓1` and `∓4`. -/
+
+def Cq : Curve := ⟨2, [-(CPolynomial.X ^ 2 + 1), 0]⟩
+def Rq : BElt := ⟨[1, 1/2], CPolynomial.X ^ 2 + 1⟩
+/-- The readings at the places at infinity, in the support's order. -/
+def infReads (C : Curve) (R : BElt) : Option (List (Option (List ℚ))) :=
+  match Risch.GC.R2.absIrrDecide C with
+  | .accept B mc _ _ _ => (Risch.GC.C4.resSuppC C B mc R).map fun s =>
+      s.inf.places.map fun w => (Risch.GC.C4.readInfC C B R (Risch.GC.C4.ofK w)).map fun p =>
+        (List.range (p.natDegree + 1)).map p.coeff
+  | _ => none
+#guard facsOf Cq Rq == [[1/2, 1], [-1/2, 1], [1/4, 0, 1]]
+#guard infReads Cq Rq == some [some [-1/2], some [1/2]]
+#guard (mdsOf Cq Rq 2).map (fun r => (r.1, r.2.1, r.2.2.1)) ==
+  some (2, [([[0], [0]], [-1, 1]), ([[-4], [4]], [0, 0])], [1, 1])
+#guard degZero (mdsOf Cq Rq 2)
+-- degenerate input (checklist item 2): `R.d = 0` has no residue polynomial (`resInfC = none`), so no factors.
+#guard facsOf Cy ⟨[1, 0], 0⟩ == []
+
 end C6a4Probes

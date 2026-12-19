@@ -80,13 +80,13 @@ def manifest : Manifest := (parse raw).toOption.getD default
 def versionLine (unicode : Bool := true) : String :=
   let lead := if unicode then "∫" else "int"
   let dot := if unicode then " · " else " - "
-  let stamp := if BuildInfo.isDev then "development build" else s!"{BuildInfo.commit}, {BuildInfo.date}"
+  let stamp := if BuildInfo.isPreview then "preview" else if BuildInfo.isDev then "development build" else s!"{BuildInfo.commit}, {BuildInfo.date}"
   s!"{lead} CertiRisch {BuildInfo.version} ({stamp}){dot}Lean {Lean.versionString}{dot}Mathlib {BuildInfo.mathlib}"
 
 /-- The version line in two parts, for the banner (each under the width beside the picture). -/
 def versionLines (unicode : Bool := true) : List String :=
   let dot := if unicode then " · " else " - "
-  let stamp := if BuildInfo.isDev then "development build" else s!"{BuildInfo.commit}, {BuildInfo.date}"
+  let stamp := if BuildInfo.isPreview then "preview" else if BuildInfo.isDev then "development build" else s!"{BuildInfo.commit}, {BuildInfo.date}"
   [s!"CertiRisch {BuildInfo.version} ({stamp})", s!"Lean {Lean.versionString}{dot}Mathlib {BuildInfo.mathlib}"]
 
 def shorts (m : Manifest) (p : Class → Bool) (dot : String) : String :=

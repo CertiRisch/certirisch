@@ -217,3 +217,80 @@ def padProbe (inp : AlgInput) (p : ℕ) [hp : Fact p.Prime] (k : ℕ) : Option (
 #guard padProbe Ie 5 0 == some (true, true, true)
 
 end Adr65C6c3Test
+
+/-! ## Item 8 catching tests, second batch (§28.26: the re-run's survivors M1, M13, M17, M19, M27) -/
+
+namespace Adr65C6c3Test
+open CompPoly Risch Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M2 Risch.GC.C6c Risch.GC.C6c.Ord
+
+/-- `2X² + 2 = 2·(X² + 1)` over 𝔽₃: irreducible but not monic. -/
+def g2 : Poly (ZMod 3) := 2 * (CPolynomial.X : Poly (ZMod 3)) ^ 2 + 2
+
+-- (14) `irrZp` refuses a non-monic irreducible with its own produced witness (M1, rule 9b's non-canonical encoding);
+-- non-vacuous: the degree and Rabin conjuncts alone pass on it, so only the monic conjunct refuses
+#guard !(irrZp 3).check g2 ((irrZp 3).produce g2)
+#guard decide (1 ≤ g2.natDegree) && rabinCheck 3 g2 g2.natDegree ((irrZp 3).produce g2)
+
+/-- `d log(x² − 3)` on `y² = x³ + 1`: the support has a `K`-place of degree 4 over `x² − 3`, which splits mod 7 into
+places of degree ≥ 2 in one fibre, so the reduced separators between them are products in the finite basis (`mc0`). -/
+def Ie3 : AlgInput := ⟨Ce, [2 * X, 0], X ^ 2 - 3⟩
+
+-- (15) the split `K`-place (M13): at p = 7 the gate passes and `D = div(x² − 3)` has order 1 (separators through
+-- `mc0`; through `mci0` `checkSuppK` refuses them)
+#guard ordProbe Ie3 7 1 == some (true, true, [true])
+
+/-- `(intSuppC, redGateC, checkSuppK s̄)` at `p` on `inp`'s residue support after the forgery `g`. -/
+def gateF (inp : AlgInput) (p : ℕ) [hp : Fact p.Prime]
+    (g : ∀ {W : Type}, Risch.GC.K.WSuppK ℚ W → Risch.GC.K.WSuppK ℚ W) : Option (Bool × Bool × Bool) :=
+  letI : Fact (Risch.K0.G5C.Rp p).p.Prime := hp
+  match R2.absIrrDecide inp.C with
+  | .accept B mc Bi mci δ =>
+    match C4.resDivC inp.C B mc (remC inp B mc) with
+    | some (_, s0, Δ) =>
+      let s := g s0
+      let m := divMults (scaleOf Δ) Δ
+      let R := Risch.K0.G5C.Rp p
+      match redAll R inp.C B mc Bi mci with
+      | some (C0, B0, mc0, Bi0, mci0) =>
+        some (intSuppC R s, redGateC R inp.C B mc Bi mci δ s m,
+          Risch.GC.K.checkSuppK (irrZp p) C0 B0 mc0 Bi0 mci0 (redSuppC R C0.n mc0 mci0 s m).1)
+      | none => none
+    | none => none
+  | _ => none
+
+/-- A non-5-integral separator appended to the first finite fibre, past every pair `redFibre` reads. -/
+def junkSep {W : Type} (s : Risch.GC.K.WSuppK ℚ W) : Risch.GC.K.WSuppK ℚ W :=
+  ⟨s.fins.modifyHead (fun fw => ⟨fw.π, fw.places, fw.sep ++ [[q5]]⟩), s.inf⟩
+/-- `c + 1` in the first finite fibre's first place (integral, but no longer the place's `c`). -/
+def cPlus {W : Type} (s : Risch.GC.K.WSuppK ℚ W) : Risch.GC.K.WSuppK ℚ W :=
+  ⟨s.fins.modifyHead (fun fw => ⟨fw.π, fw.places.modifyHead (fun w => { w with c := w.c + 1 }), fw.sep⟩), s.inf⟩
+
+-- (16) forged supports at the gate (rule 9b): a non-integral separator outside the range `redFibre` reads leaves the
+-- reduced support intact (`checkSuppK` passes), so only `intSuppC` refuses (M17); `c + 1` is integral, and only
+-- `checkSuppK` refuses (M19); honest control: all pass
+#guard gateF Ie 5 id == some (true, true, true)
+#guard gateF Ie 5 junkSep == some (false, false, true)
+#guard gateF Ie 5 cPlus == some (true, false, false)
+
+/-- `y² = x³ + 1/25`, `y/x·dx` (`P = (0, 1/5)`, of order 3): not 5-integral, so `redAll` refuses at p = 5. -/
+def I25 : AlgInput := ⟨⟨2, [-(X ^ 3) - CPolynomial.C (1 / 25), 0]⟩, [0, 1], X⟩
+
+/-- `(redAll succeeds, [ordTestC N | N = 1..k])` at `p`, with no gate in front. -/
+def ordT (inp : AlgInput) (p : ℕ) [hp : Fact p.Prime] (k : ℕ) : Option (Bool × List Bool) :=
+  letI : Fact (Risch.K0.G5C.Rp p).p.Prime := hp
+  match R2.absIrrDecide inp.C with
+  | .accept B mc Bi mci δ =>
+    match C4.resDivC inp.C B mc (remC inp B mc) with
+    | some (_, s, Δ) =>
+      let R := Risch.K0.G5C.Rp p
+      some ((redAll R inp.C B mc Bi mci).isSome,
+        (List.range k).map fun i => ordTestC R inp.C B mc Bi mci δ s (divMults (scaleOf Δ) Δ) (i + 1))
+    | none => none
+  | _ => none
+
+-- (17) `ordTestC` behind a refused reduction answers `false` at every N (M27); honest control: at p = 7 the
+-- reduction exists and N = 3 passes
+#guard ordT I25 5 3 == some (false, [false, false, false])
+#guard ordT I25 7 3 == some (true, [false, false, true])
+
+end Adr65C6c3Test

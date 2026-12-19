@@ -9086,3 +9086,579 @@ stop rule (3,900). The overrun is S10 (600–1,300) and S12 (500–1,000), which
 - **Q2** (one basis at infinity) is decided in C6c-5's design.
 - **The `CharZero` relaxation (Q1)** is part of C6c-3's build, so it is held with it.
 - **No genus ≥ 1 build starts** until the lead decides the project's direction.
+
+**Hold lifted (the lead, 2026-12-18).**
+
+> Hold lifted: continue the genus ≥ 1 work as queued, starting with C6c-3 (first the CharZero → PerfectField
+> relaxation, then the order search), under its signed design and stop rule. Same process as before.
+
+C6c-3 is built on branch `adr65-c6c3`, from main `06a57dd2`. The estimate is 2,000–4,450 lines (S12 moved to C6c-4),
+and the stop is at the +30% line, 5,785.
+
+### 28.24 C6c-4: design and statement draft v1, the good prime and the witnesses (2026-12-18, for the lead's sign-off)
+
+**Files.** `~/scratch/adr65/c6c/d4/frozen-v1/`:
+- `DESIGN.md`;
+- `Draft.lean`, sha256 `e75550d4…`, 600 lines, 10 statements (3 already proved);
+- `Probes.lean`, sha256 `842e43e4…`, with 23 `#guard`s, all passing;
+- `ProbesNeg.lean`: 2 flips give 2 errors.
+
+A sub-agent drafted it; it elaborates against `adr65-c6c3` (C6c-3's definitions are copied into a marked preamble).
+
+**Design decisions:**
+- **A new search that reuses `goodAt`.** `primeSearchCK`'s least good prime can fail C6c-3's gate (`y² = x³ − 2` at
+  `p = 5`). `primeTestC` checks `goodAt`'s rows, then the gate, then the witness rows, and `primeTestC_goodAt`
+  (proved) shows it extends `goodAt`.
+- **The prime is over `K′`, the gate over `K`.** The search runs over primes of `K′`, where the base point lives. The
+  gate is asked at the restricted prime `R′∘ι`, through `comapSys ι D′` (a full prime service on `K`, all fields
+  proved), so C6c-3's S12 applies with its text unchanged.
+- **Witnesses in closed form, checked by C5b's own checks:** `ε` solves `T̄ε = ā` over `𝔽_p` (completeness by a
+  trace-form argument); `θ = −ε` lifted, `η = 1 − ε`; `Lg = M̄⁻¹` over `𝔽_p`, lifted.
+- **The base point:** `x ∈ ℕ` by `Nat.find`, the first `factorNF` factor of the fibre, flattened (`checkFlat`), a
+  computable embedding, then `baseCheckC`. ℚ residues use the same producer with `P = ℚ(i)`, keeping the divisor over
+  ℚ.
+
+**Statements:**
+- S1 `primeTestAt_sound`: a passing prime gives `torsion_iff_red_C_ext`'s prime and witness hypotheses.
+- S2 `epsC_tube`, S3 `sepC_of_tube`, S4 `leftInvC_spec`: the witnesses' specs.
+- S5 `redGate_cofinite`: C6c-3's S12, moved here (§28.23), text unchanged.
+- S6 `primeTestC_cofinite`: the whole test passes at all but finitely many primes (DESIGN §4 lists which fail and
+  why).
+- S7 `primeSearchC_spec` (proved): the search's answer passes and is least.
+- S8 `comapF_realizes` (proved).
+- S9 `exists_baseOKNF`: a base point exists.
+- S10 `xASearch_spec` (proved).
+
+**Probes:**
+- **`y² = x³ + 1`, `y/x·dx`, `A = (0, 1)`:** the search answers `p = 5` (2 and 3 rejected). End to end, C6c-3's order
+  test at that prime gives `N = 3`.
+- **`y² = x³ − 2`, `y/(x−3)·dx`, `A = (3, 5)`:** `p = 5` is skipped (`5 ∣ D(3) = 100`: the gate and the witness rows
+  both fail). The search answers 7, where the order is 7.
+- **Rejected:** a forged prime record and `p = 3`; forged witnesses (`ε ∈ {0, w₀, [], too long}`, `η = 0`, `θ = 0`,
+  `L ∈ {0, [], 2L}`); base points at a branch point, off the curve, or perturbed.
+- **Accepted, correctly:** `η = 1` (`(1 − ε)·1 = 1 − ε`).
+- **Degenerate:** the zero divisor leaves the answer at 5; a divisor of nonzero degree finds no prime up to 31; genus
+  0's 0×0 left inverse passes.
+- **Over `ℚ(i)`:** `K′ = ℚ(i, √2)` for the second curve gives `p = 17`; `K′ ≅ ℚ(i)` for the first gives `p = 5`.
+
+**Departures from §28:**
+1. The prime is over `K′`, and the gate is at its restriction to `K`.
+2. L8-C is checked directly (`det taylorCKc ≠ 0`) instead of searching off `Rp`'s roots, since `Rp` is only
+   existential.
+3. "CheckI on `θ`" is dropped: neither torsion theorem takes it.
+4. The witnesses are closed forms rather than searches.
+5. ℚ residues get their base point through `ℚ(i)`.
+6. `Lg` is lifted from `𝔽_p`.
+
+**Questions for the lead:**
+1. **A bridge for C6c-5.** C6c-3's S11 gives the reduced divisor of `D` over `K`; `torsion_iff_red_C_ext` wants that
+   of `D` base-changed to `K′`. The proposed bridge is `redDivK_divBCK`, 300–700 lines, costed in C6c-5.
+2. **A rational-point-first fast path** could be added later. It is a performance change, not a semantic one.
+3. **The prime grows with `K′`:** at degree 4 the first prime is 17. Recorded only.
+4. **`[CharZero]` stays on the producers,** which is fine for number fields.
+
+**Size: 1,860–3,550,** against §28.3's 1,400–2,900 with S12 included. The high end is 22% over, inside the +30% line.
+The proposed stop is 4,615.
+
+**Signed off (the lead, 2026-12-18): C6c-4 draft v1, with one check on departure 3.**
+
+> Signed off: C6c-4 draft v1 (frozen-v1) with departures 1, 2, 4, 5 and 6, stop rule 4,615; the bridge redDivK_divBCK
+> costed in C6c-5; the rational-point fast path deferred; Q3/Q4 noted.
+> One check before building: departure 3 says neither torsion theorem uses "CheckI on θ", but when R-C6c-1 was
+> extended (§28) you reported that ckPrime_K consumes CheckI on θ. Quote ckPrime_K's and torsion_iff_red_C_ext's actual
+> hypotheses and settle it. If CheckI is a hypothesis of either, keep it in the search and the witness set.
+
+**The check: departure 3 stands.** Both earlier statements were right, about different theorems.
+- **`ckPrime_K`** (`Risch/GC/C6/C5b/Steps.lean:94`, C5b's Theorem CK′) does take it. Its hypotheses include an
+  effective divisor `E` and a degree `d`, given by the caller, and
+  `(hix : CheckI R (normCoord C E (xOC C)) xA d) (hiθ : CheckI R (normCoord C E θO) (thetaAK C.n xA θ a) d)`.
+- **`torsion_iff_red_C_K`** (`Risch/GC/C6/C5c/Torsion.lean:27`) and **`torsion_iff_red_C_ext`**
+  (`Risch/GC/C6/C5c5/Transfer.lean:22`) do not. Their hypotheses are, in order: `hA`, the prime `R`, `σ`, `hR`, `hp2`,
+  `hgood`, the two instances, `xA`, `a`, `hPA`, `hxA`, `ha`, `hD`, `vA`, `hvA`, `ε`, `hε`, `θ`, `θO`, `hθO`, `η`,
+  `hsep`, `Lg`, `hLg`, `D` (with `hdeg` in `_K`), `N`, `hN`, `hred`. There is no `E`, `d`, `hix` or `hiθ`.
+- **Inside them, the `E` passed to `ckPrime_K` comes from Riemann's inequality,** and both `CheckI` facts are proved
+  there by C5c-4's L5 `checkI_of_redDiv` (`Risch/GC/C6/C5c/RedL5.lean:103`): from `redDivK E = d·Ā` with `E ≥ 0`,
+  every place of `E` reduces to a multiple of `Ā`, and S9b applies to each factor of `normCoord E c`. This is why C5c
+  internalized check (i).
+- **C6c-4's consumer is `torsion_iff_red_C_ext`,** so the search and the witness set need no `CheckI`. Departure 3
+  stands, and by the lead's own condition (keep it only if either theorem takes it) C6c-4 builds as drafted.
+
+**C6c-4 build, first round (2026-12-18): 7 of 10 statements done; S5 is over its design estimate.**
+- **Done** on `adr65-c6c4` (`9acaa793`; 1,259 lines plus `Test/Adr65C6c4.lean`, whose 23 guards pass with a negative
+  control):
+  - proved: S1 `primeTestAt_sound`, S2 `epsC_tube`, S3 `sepC_of_tube`, S4 `leftInvC_spec`, S9 `exists_baseOKNF`;
+  - moved, already proved: S8, S10.
+- **Checks:** text-identical (with a negative control), axioms clean, all-modules import passes. No statement was false,
+  and none needed the `CharZero` relaxation. The builder's own reading confirms departure 3 (`torsion_of_L4` builds both
+  `CheckI` facts with `checkI_of_redDiv`, then calls `ckPrime_K`).
+- **Not built:**
+  - **S5 `redGate_cofinite`** (C6c-3's S12, moved here). A sizing study
+    (`~/scratch/adr65/c6c/b4/gate/SIZING.md`, 17 items) found no counterexample but estimates **2,835–4,060 lines**,
+    against the design's 500–1,000.
+  - **S6 `primeTestC_cofinite` and S7 `primeSearchC_spec`,** which follow it.
+- **Why S5 is large:**
+  1. No layer reduces the series operations (`sadd`, `smul'`, `sevalQ`, `G`, `elemSeries`, `sord`) mod `p`. It is a
+     port of `checkPlaceK_bcAt` that must also carry integrality at `p` and integral Bézout inverses: 750–1,000 lines.
+  2. **The fibre-sum condition** (`Σ e·deg μk / deg πj = n`) has no existing support: 450–650.
+  3. **The same-place separator** needs a K-level value lemma that does not exist: 300–450.
+  4. **The semantic route over `ZMod p`** (`polyAt_mem_iff`, `mem_iff_reading_of`, `exists_fibreW_of'`) carries
+     `[CharZero K]`, is not on the relaxation list, and would still need completeness of the reduced places.
+- **The effect:** with S5–S7, C6c-4 would come to 4,300–5,600 lines, against its stop rule of 4,615.
+
+**Options, for the lead:**
+- **(a) Recommended: split.** C6c-4 closes at its seven statements, and **C6c-4b** takes S5, S6 and S7, with its own
+  estimate of 3,050–4,250 (S5's 2,835–4,060 plus about 200 for S6 and S7) and a stop at 5,525. The risky items are 7
+  (the series layer) and 11 (the missing K-level lemma), so C6c-4b starts with those two.
+- **(b)** A timeboxed spike (half a day) for a cheaper route to totality before committing to (a). For example,
+  relax the three semantic lemmas as well, and prove completeness of the reduced places over `𝔽_p` instead of the
+  syntactic port. The study judged this unlikely to be cheaper.
+
+Either way, C6c-5 and C6c-7 need S6 and S7 only for totality (that a good prime exists), not for soundness.
+
+**Decided (the lead, 2026-12-18): (a), split.**
+
+> Approved: (a). Close C6c-4 at its seven statements (S1–S4, S8–S10), trust-base package and gate as usual. Open C6c-4b
+> for S5–S7 with estimate 3,050–4,250 and stop 5,525, design first for sign-off, starting with the series-reduction
+> layer and the missing value lemma over K. Record that S5–S7 are R-C6c-1 (totality) on the headline's critical path.
+> Skip the spike.
+
+**Recorded:**
+- **C6c-4** is S1–S4 and S8–S10.
+- **C6c-4b** is S5 `redGate_cofinite`, S6 `primeTestC_cofinite` and S7 `primeSearchC_spec`: estimate 3,050–4,250, stop
+  5,525, design first.
+- **S5–S7 are R-C6c-1 (totality) on the critical path of the headline `completeOn_MC`:** without them the search has
+  no proof that a good prime exists, so the run's totality fails on genus ≥ 1. They are not needed for soundness.
+- **C6c-4b's design starts with** the series-reduction layer (SIZING item 7) and the missing value lemma over `K`
+  (item 11).
+
+### 28.25 C6c-4b: design and statement draft v1, totality of the prime search (2026-12-18, for the lead's sign-off)
+
+**Files.** `~/scratch/adr65/c6c/d4b/frozen-v1/`:
+- `DESIGN.md`;
+- `Draft.lean`, 629 lines: S5–S7 verbatim from C6c-4's draft (S7 already proved), plus the layer's lemmas, 42 `sorry`s;
+- `Probes.lean`, with 17 `#guard`s, all passing;
+- `ProbesNeg.lean`: 2 flips give 2 errors.
+
+A sub-agent drafted it; it elaborates against `adr65-c6c4`.
+
+**The series-reduction layer (SIZING item 7).**
+- It is generic over C6's `RedData`/`PI`/`rc` and instantiated at `RedData.ofPrime`.
+- **The relation** `SRp q μk u v`: every entry of `u` is integral, and `v` is entrywise congruent mod `μk` to `u`
+  reduced. `ZRp` is the same for Z-polynomials. `ModRed` holds the modulus facts: `μ` monic and integral, `μk` monic,
+  `μk ∣ μ̄`.
+- **Integrality is cheap:** dividing by a monic integral `μ` keeps it (`nred_red`), and everything else is ring
+  operations.
+- **Order exactness is the real difference from the ℚ → K port.** `sord_le_red` says the reduced order is never smaller
+  (free). `sord_red_eq` gives equality from `BezAt`, an integral `b` with `b·u_o ≡ 1 mod μ`. Over `K` such a `b` always
+  exists (`exists_bez`); only its integrality depends on `p`.
+- **Witnesses:** the denominator series does not depend on the coordinates (`elemSeries_snd`), so a place needs two
+  exactness witnesses (`PlaceBez`), plus one per separator row.
+- **Lemmas:** `rq_nred`, `nred_red`, `SRp_rcL`/`nil`/`sadd`/`smul'`, `SRp_sevalQ` (with a degree drop),
+  `ZRp_zadd`/`zmul`, `nred_zero_red`/`one_red`, `polyAtCoords_red`, `ZRp_G`, `SRp_elemSeries`, `checkPlaceK_red` (the
+  port of `checkPlaceK_bcAt`), `sepRow_red_diff` (item 10) and `sepRow_red_same` (item 11).
+
+**The value lemma over `K` (SIZING item 11): `resgen_value_conv`.** If the element with coordinates `u` has value
+`ev μ g` at the place and `o := sord(den) < N`, then `sord(num) ≥ o` and `nred μ (num_o − g·den_o) = 0`. The reason:
+the coefficients of `σ(z)·ρ(D)` up to index `o` are just `σ₀·D_o`, because `D_k = 0` below `o`. The corollary
+`polyAt_value_series` restates it for `g(resgen)` at any checked place, and item 11 uses it at `g = liftPZ μa`.
+
+**The rest.**
+- **S5** splits into `redGate_of_at` (any prime satisfying `GateAt`; deterministic) and `gateAt_cofinite`.
+- **Fibre algebra:** `facZp_spec`, `squarefree_red`, `coprime_red`, `over_unique`, `deg_dvd_of_over`.
+- **The fibre sum `fibreSum`** (item 9) bounds each part from above with spanning coefficients (`exists_span`,
+  `span_red`), then sums to equality.
+- **S6** as in C6c-4's plan, from the proved S2–S4.
+
+**Probes** (three curves including a degree-2 place, and a genus-0 curve):
+- **At good primes:** every reduced place relates to its `K`-place, its orders are exact, it passes the reduced
+  `checkPlaceK`, and every fibre sum holds. The fibre at infinity is included.
+- **At `p = 5`, `y² = x³ − 2`** is flagged non-integral (`dinv = ∓1/10`), and the gate refuses.
+- **`z² − 2`** splits at 7 and stays irreducible at 5 and 11.
+- **The value lemma** holds for 8 values of `g` at every place, and its `g + 1` control fails everywhere.
+- **Forgeries rejected:** `α + 1`, `c + 1`, a non-factor `μk`, a residue-shifted prime, and a wrong-factor separator.
+- **Exactness:** a synthetic case fails at `p = 3`.
+- **Collision:** two `K`-fibres that collide mod 5 are refused, although everything else passes.
+
+**Departures:**
+1. Integrality is not tracked per operation.
+2. **The internal hypothesis `GateAt.lcu`:** the curve's leading coefficients are units mod `p`. `goodRedCK` does not
+   imply it, but the fibre at infinity needs it (`atInf_rc`). It holds at all but finitely many primes, so no S5–S7
+   statement changes.
+3. Two exactness witnesses per place instead of one per order.
+4. The value lemma is stated for any `g`.
+5. The layer is generic over `RedData`.
+6. The cofinite statement does not quantify over `σ`.
+
+**Questions for the lead:**
+1. **Port `CheckBC.lean` separately, or refactor ADR 0058's merged code to share it?** Sharing saves about 150–250
+   lines, but it edits another trust base's signed code. The recommendation, which the estimate assumes, is a separate
+   port.
+2. **The module layout** in `Risch/GC/C6c4/`: the layer, the place-level layer, the value lemma, the fibre algebra,
+   `GateAt`, and totality, each a separate file.
+3. **A semantic route** over the reduced curve stays unplanned until the `CharZero` relaxation lands.
+
+**Size: 2,805–4,390** (`lcu` and S6 now counted), against 3,050–4,250. The high end is 3% over, inside the 5,525 stop.
+
+`check_failure_sites.py` and the shared mutation harness have not been run yet. They come with the ADR text, as for
+C6c-4.
+
+**The `CharZero` relaxation (Q1) is built** (`adr65-c6c3-relax`, `cd1a32a0`; merged into `adr65-c6c3`, `1d374d39`; the
+rule-14 record is `~/scratch/adr65/c6c/c3relax/RECORD.md`).
+- **The named lemmas,** binder only, `[CharZero K]` → `[PerfectField K]`: `prinOfC_sound`, `prinOfC_complete`,
+  `liftSuppC_spec`, `precC_liftSuppC`, and `deg_wdiv_eq_degWK` through its section's variable line. Dropping the
+  binder entirely does not compile for any of them.
+- **`RelMapK`** already had no `CharZero`, so the draft's NOTES were wrong there. C6c-3's D5 `RelMap0` stays as signed;
+  it duplicates `RelMapK`.
+- **`LiesOverK` and `divBCK` were not relaxed.** Their statements use `Place.val`, which needs
+  `[Algebra.IsSeparable (RatFunc K) (FF C)]`, and today that comes from `CharZero` (`sep_of_charZero`). Relaxing them
+  would add a separability binder to signed statements, which is not a pure binder swap. C6c-3's draft does not use
+  them.
+- **Dependencies:** 111 signatures changed across 26 modules, each checked to differ only in instance binders.
+  - 23 drop `CharZero`.
+  - 73 go from `CharZero` to `PerfectField`.
+  - **15 unpinned helpers also gain `[Algebra.IsSeparable (RatFunc K) (FF C)]`**, which they used to get from
+    `CharZero`. This goes beyond a pure binder swap, but they are helpers: none is pinned, and callers in
+    characteristic 0 still get the instance from `sep_of_charZero`.
+  - Every added binder was minimized (kept only where removing it breaks the compile).
+  - One of the 15, `exists_resEquiv`, is listed in `Test/Adr57K03Binders.lean`, which still compiles, and its
+    `pregate_t8.sh` passes.
+- **Pins:** 5 lines changed in `Test/Adr65Statements.lean`; no perturbation pattern changed, and all 190 still occur
+  once. The 4 perturbations on changed pins are caught for the right reason.
+  - **Negative control:** the old pin file against the relaxed tree fails at exactly the five changed pins.
+  - **Full script under the lock:** 2 positive, 190 negative controls.
+- **Probe:** the five lemmas and `RelMapK` instantiate at `ZMod 7`. On the old tree they fail with "failed to
+  synthesize CharZero (ZMod 7)".
+- **Other checks:** `lake build Risch` passes (6,524 jobs on the merged branch), the axioms are clean, and
+  `preflight.sh` passes.
+
+**C6c-3 round 2 (2026-12-18; `adr65-c6c3-r2`, fast-forwarded into `adr65-c6c3`, `88f2be27`).**
+- **Proved:** S4 `ordTestC_complete`, S7 `ordTestC_sound`, S5 `exists_ordTestC`.
+- **Moved:** D4 `ordC` and S6 `ordC_spec`, from the draft.
+- **Prepared:** `hred_of_ordTestC_of`, which is S11 with S10's conclusion as a hypothesis. Once S10 exists, S11 is one
+  line.
+- **The test** `Test/Adr65C6c3.lean`: **`ordC` now evaluates**, giving 3 at `p = 5` and 7 on the torsion probe, 6 at
+  `p = 11` on the non-torsion probe, and `none` where the gate refuses. Its negative control (2 flips) gives 2 errors.
+- **Checks:** the statements are text-identical (with a negative control), the axioms are clean, and `lake build` is
+  green.
+- The library side of C6c-3 is now about 1,300 lines.
+
+**S10 `redSuppC_pullback` is over its costing: estimated 3,000–4,500 lines, against 600–1,300.** No statement is false.
+- **The argument:** behind the gate, `π̄` is squarefree and equals `Π πⱼ`. At a place `Q′` over `Q̄`, the sum of
+  `e_P · redPlaceK P (Q′)` equals `e`. Since every term is nonnegative, S10 follows from **inclusion**: the K-place a
+  reduced witness came from actually reduces into `Q′`.
+- **Route 1, through expansions:** the reduction of the K-expansion must equal the reduced expansion. The `y`-series
+  is fine (Hensel in `S[z]/μ`). A general lattice element `f/d` needs integrality of its series coefficients.
+- **Route 2, through the separators plus counting:** this needs `#{Q′ over Q̄} = deg Q̄` for `𝔽_p ⊂ 𝔽̄_p`, which is
+  `deg_divBCK` over an infinite extension in characteristic `p`. It is not reachable by relaxing `CharZero`.
+- **Both routes** must also be redone at infinity.
+- **The effect:** the stage would come to about 4,400–5,900 lines, against the 5,785 stop.
+
+**An observation:** route 1's missing piece is the series-reduction layer that C6c-4b's design (§28.25) proposes.
+- `SRp` relates a K-series computation to its reduction, carrying integrality through every operation.
+- `SRp_elemSeries` and `checkPlaceK_red` relate the K place's expansion of an element with integral coordinates to the
+  reduced one.
+- Its exactness witnesses (`BezAt`, `PlaceBez`) are the integrality that route 1 lacked.
+- So S10 may cost far less **after** C6c-4b's layer exists. This is not yet verified.
+
+**S10 and S11 are on the soundness path,** not only totality. `hred` is what lets the run call
+`torsion_iff_red_C_K`/`_ext` with the computed `N`.
+
+**Options, for the lead:**
+- **(a) Recommended: move S10, S11 and S11c to after C6c-4b's series layer,** as a stage C6c-3b. It gets a short
+  design check of route 1 through `SRp` first, then its own estimate. C6c-3 closes at S1–S9 (S12 is already in
+  C6c-4b).
+- **(b)** Authorize S10 now at 3,000–4,500, by the counting route, building the `𝔽̄_p` version of `DegBC`.
+- **(c)** Amend the design: add gate checks that make the reduced places' degrees sum per K-place, so that S10 needs
+  less theory. This changes the signed gate (`redGateC`), which C6c-4's package has just body-pinned.
+
+**Decided (the lead, 2026-12-18): (a).**
+
+> Approved: (a). Close C6c-3 at S1–S9; move S10, S11 and S11c to a new stage C6c-3b, after C6c-4b's series layer,
+> starting with a short design check of route 1 through that layer, then its own estimate and stop rule. Record that
+> S10/S11 are on the soundness path.
+> Gate C6c-3 (S1–S9) together with C6c-4 (its seven statements) in one gate. Send me, in one message: C6c-3's and
+> C6c-4's trust-base packages (pins, perturbations, right-reason results); C6c-4b's draft v1 and the place-check port;
+> and what checklist items 7 and 8 are, with your recommendation.
+
+**Recorded:**
+- **C6c-3** is S1–S9 (S1–S5 and S7 proved, S6 and S8 proved in the draft, S9 proved), with D1–D5.
+- **C6c-3b** is S10 `redSuppC_pullback`, S11 `hred_of_ordTestC` and S11c `ordC_hred`. **S10 and S11 are on the
+  soundness path:** they supply the `hred` that lets the run call `torsion_iff_red_C_K`/`_ext` with the computed `N`,
+  so the run's genus ≥ 1 torsion answers rest on them.
+- **C6c-3b comes after C6c-4b's series layer.** It starts with a short design check of route 1 through `SRp`, then its
+  own estimate and stop rule. `hred_of_ordTestC_of` (S11 from S10) is already proved.
+- **C6c-3 and C6c-4 are gated together.**
+
+
+#### 28.25 item 7: failure-site table (C6c-4b)
+
+The claim: at all but finitely many service primes the gate `redGateC` passes, and there the reduced computations
+agree with the `K`-level ones (`redGate_cofinite` = `redGate_of_at` + `gateAt_cofinite`). Each way it could fail, and
+the draft lemma that excludes it.
+
+| failure site | excluded by |
+|---|---|
+| the gate's integrality test `intP` is not membership in C6's `PI` at the prime, or `redP0` is not C6's `rc` on integral polynomials (the layer and the gate read different reductions) | `intP_iff`, `redP0_eq`, `bezR_iff` |
+| `p = 2` or `p ∣ n` (finitely many primes) | `gateAt_cofinite`, `redGate_of_at` |
+| bad reduction of `C`, `B`, `mc`, `Bi`, `mci` (`goodRedCK` false; `redAll = none`) | `gateAt_cofinite` (through `goodAt_cofinite`), `redGate_of_at` |
+| a non-integral support witness (`intSuppC` false: a denominator divisible by `p`) | `cofinite_intP`, `gateAt_cofinite` |
+| `nred μ` (division by `μ`) leaves the integral polynomials, or is visible mod `μk` | `nred_red`, `rq_nred` |
+| a series operation does not commute with reduction: `sadd`, `smul'` | `SRp_sadd`, `SRp_smul'`, `SRp_nil`, `SRp_rcL` |
+| Horner evaluation `sevalQ` does not commute with reduction, in particular when `deg ā < deg a` (`p ∣ lc a`) | `SRp_sevalQ` |
+| the `Z`-polynomial operations `zadd`, `zmul` do not commute with reduction | `ZRp_zadd`, `ZRp_zmul` |
+| the order `sord` changes under reduction: drops (impossible) or grows (a leading coefficient `u_o` becomes `≡ 0 mod μk`) | `sord_le_red`, `sord_red_eq` |
+| the Bézout inverse of `u_o` mod `μ` is not `p`-integral (the exactness witness fails at `p`; it exists over `K`) | `exists_bez`, `bezR_iff`, `cofinite_intP`, `gateAt_cofinite` |
+| a congruence `≡ 0` or `≡ 1 mod μ` over `K` does not survive reduction mod `μk` | `nred_zero_red`, `nred_one_red` |
+| `polyAtCoords` (coordinates of `g(resgen)`) does not commute with reduction (a degree drop of `g`) | `polyAtCoords_red`, `liftPZ_spec` |
+| the reduced place's Hensel polynomial `G` is not the reduction of the `K`-place's | `ZRp_G` |
+| the element series (numerator, denominator) of the reduced place are not the reductions of the `K`-place's | `SRp_elemSeries`, `elemSeries_snd` |
+| a reduced place fails `checkPlaceK irrZp` (port of `checkPlaceK_bcAt` along `R.res`) | `checkPlaceK_red` |
+| `μ̄` not squarefree (two reduced places over one `K`-place coincide) | `squarefree_red`, `exists_bez_sep`, `facZp_spec`, `gateAt_cofinite` |
+| collision of fibres: two finite fibres' `π̄` share a factor mod `p` | `coprime_red`, `exists_bez_coprime`, `gateAt_cofinite` |
+| a reduced place `μk` lies over no `πj`, or over two (the root filter of `redFibre` is not divisibility) | `over_unique`, `sevalQ_one_head`, `facZp_spec` |
+| `deg πj ∤ deg μk` | `deg_dvd_of_over` |
+| the fibre sum is wrong: over some `πj` the `μk` do not add up to `f·deg πj` | `fibreSum`, `exists_span`, `span_red` |
+| a separator row between reduced places over **different** `K`-places fails (its numerator's order grows mod `p`) | `sepRow_red_diff`, `checkFibreK_eq` |
+| a separator row between reduced places over the **same** `K`-place (a split `μ̄`) fails, or has no candidate separator | `sepRow_red_same`, `polyAt_value_series`, `resgen_value_conv`, `liftPZ_spec` |
+| the fibre at infinity with a non-unit leading coefficient: `(rcC C).atInf ≠ rcC C.atInf`, so the reduced fibre at infinity is checked against the wrong curve | `redGate_of_at` (from the lcu conjunct of `GateAt`, through `atInf_rc`), `gateAt_cofinite` |
+| the reduced degree `degWK s̄ m̄ ≠ 0` (a `μ̄` not partitioned by its `μk`) | `over_unique`, `facZp_spec`, `redGate_of_at` |
+| `mc0.one` longer than `n` | `redGate_of_at` |
+| the finitely many exceptional sets do not combine into one bound `b₀` | `gateAt_cofinite`, `cofinite_intP`, `redGate_cofinite` |
+| the prime search does not stop, or does not return the least passing index | `primeTestC_cofinite`, `exists_primeTestC`, `primeSearchC_spec` |
+
+`python3 scripts/check_failure_sites.py notes/decisions/0065-class-c.md --section "28.25 item 7" --draft
+~/scratch/adr65/c6c/d4b/frozen-v1/Draft.lean --root ~/scratch/wt-adr65c6c3`, re-run on this file: "failure-site check
+passed (27 rows, …)", exit 0.
+
+#### 28.25 item 8: mutation table (C6c-4b)
+
+`python3 scripts/mutate_common.py ~/scratch/adr65/c6c/d4b/ck78/mutants.json --root ~/scratch/wt-adr65c6c3
+--timeout 600 --strict-listings` (final run `ck78/run3.out`): **exit 0.**
+- **10 `#guard`-mode mutants:** 9 caught, and 1 listed as `required` (M5).
+- **26 proofs-on mutants:** 26 caught. A catch audit (`ck78/audit.py`) shows every error in the intended test, except
+  P26, which fails at the draft's `checkFibreK_eq`.
+- **No mutant is listed as equivalent.**
+- **Helpers turned into `sorry`:** `elemSeries_snd`, `checkFibreK_eq`, `exists_primeTestC`, `primeSearchC_spec`.
+- **The first run, with the existing probes only, exited 1.**
+  - `sepRowK`'s M1–M5 and M7 survived.
+  - 23 of 25 proofs-on mutants survived. Two others (P11, P13) were caught for the wrong reason (a parameter vanished),
+    and were rewritten.
+- **New probes, `ck78/ProbesExtra.lean`** (they become permanent tests at the build):
+  - `sepForged`: two `#guard`s that falsify one `sepRowK` conjunct at a time on the two-place fibre over `x = 0`, with
+    the honest row as positive control. They catch M1–M4 and M7.
+  - 18 small theorems for the `Prop` definitions. Some are instances (`bezAt_int` at `p = 3`: the inverse `1/3` is not
+    integral); some are consumer facts, which are weaker evidence than a `#guard` (rule 8).
+- **M5 (`sepRowK` takes `Tj` from `wi`) is not caught by any `#guard`.** It is not equivalent, but `Tj` matters only
+  when `o_j ≥ T_i ≥ o_i + 3`, which needs mixed ramification with a basis denominator in one fibre, and no probe place
+  has one. Its proofs-on twin P26 breaks `checkFibreK_eq`'s `rfl`.
+  **To do at the build:** add a probe place with a basis denominator in a mixed-ramification fibre, so that M5 is
+  caught by a `#guard`.
+- **A deviation:** the gate lock was held, so the agent ran the harness under `heavy_run.sh --light` (one compile at a
+  time, at most 5.7 GB, under `capped.sh 16384`), not plain `heavy_run.sh`. The harness is a Lean-control batch, and
+  those belong to `heavy_run.sh` proper. Recorded as a slip; the results stand.
+
+**C6c-4b built, except one statement (2026-12-18; `adr65-c6c4b`, `e62bbeba`).**
+- **Size:** 3,050 library lines in `Risch/GC/C6c4/`, plus the test: 3,625 against the 5,525 stop.
+- **Proved, text-identical to the draft** (59 declarations checked with a negative control; axioms clean; all-modules
+  import passes):
+  - L0;
+  - the series layer L1, except L1-18;
+  - the value lemma L2;
+  - the fibre algebra L3 (11 lemmas, including `fibreSum`);
+  - L4 `redGate_of_at`, `cofinite_intP`, `gateAt_cofinite`;
+  - **S5 `redGate_cofinite`, S6 `primeTestC_cofinite`**, with S7, `exists_primeTestC` and `primeSearchC` moved in.
+- **The test** `Test/Adr65C6c4b.lean` holds the draft's 17 guards, `ProbesExtra.lean`, and **the M5 probe**: on
+  `y³ − x⁴y² − x¹³` over `x = 0`, one place is unramified and shortened to `N = 15`, the other is ramified (`e = 2`), so
+  `oⱼ ≥ Tᵢ ≥ oᵢ + 3`. `sepRowK wi wj x` is false, and the mutated definition makes it true. A negative control with 2
+  flips gives 2 errors.
+
+**L1-18 `checkPlaceK_red` is false as elaborated.**
+- Its statement mentions neither `σ` nor `hR`, so Lean leaves out the section variable `hR : R.Realizes σ`, and `R`
+  can be any `DegOnePrime K`.
+- **The counterexample:** `R₀ = ⟨3, fun _ => true, fun _ => 0⟩` with `μk = πj = X`, at any checked place.
+  - `redP0 R₀ = 0`, so `hdvd` is `X ∣ 0`. `PlaceBez` needs only `intP`, which always holds here, and a Bézout inverse
+    over `K`.
+  - The conclusion fails: `c̄ = c̄inv = 0`, so `nred X 0 ≠ 1`.
+  - `~/scratch/adr65/c6c/b4b/A/CexCheckPlace.lean` checks `redP0 R₀ = 0`, `hdvd` and the failing conjunct; the rest is
+    argued.
+- **The proposed fix:** `include hR in` before the theorem. The source text stays the same, but the elaborated
+  statement gains `hR`.
+- **Already proved:** this version, as the helper `PlaceA.checkPlaceK_red_of`, which `redGate_of_at` uses. No other
+  C6c-4b statement has the problem; each mentions `hR` or takes it explicitly.
+- **A suggestion:** the same thing can happen to any signed statement whose hypothesis is a section variable the
+  statement never mentions. A scan of the C6c-3 and C6c-4 pins for that pattern costs little. Their `#same_binders`
+  checks compare pin with library, both elaborated the same way, so they cannot catch it.
+
+**The scan for omitted section hypotheses** (`~/scratch/adr65/c6c/scan_omit.py`, a heuristic: for each signed theorem,
+the `h…` binders of the enclosing sections' `variable` lines that its statement never mentions). Run on the signed
+drafts of C6c-1+2 (v5), C6c-6 (v3), C6c-3, C6c-4 and C6c-4b:
+- **It flags `checkPlaceK_red` (C6c-4b),** the known case, which serves as its positive control.
+- **It flags two false positives in C6c-4** (`exists_baseOKNF`, `xASearch_spec`). The `h` is a binder of the `def`
+  `embOf`, which the heuristic read as part of the section's `variable` block. Neither statement has a hypothesis
+  section variable.
+- **Nothing else is flagged.** No other signed C6c statement drops a section hypothesis.
+
+**Decided (the lead, 2026-12-19): the L1-18 fix, made systematic.**
+
+> Approved: L1-18 fix, `include hR in` so checkPlaceK_red's elaborated statement takes hR; move checkPlaceK_red_of's
+> proof in under the signed name, and keep the fake-prime counterexample as a permanent test that the unamended
+> statement is false. Record it in §28.25.
+> Make it systematic: (1) from now on, signed statements in drafts must not rely on section hypotheses they don't
+> mention (state hypotheses explicitly in the theorem, or use `include … in`); add that to the checklist; (2) extend
+> your scan beyond the C6c drafts to all ADR 0065 signed statements, and report; (3) I'll ask the optimization session
+> whether a CI check (e.g. Lean's unused-section-variables linter, or a binder check including section variables) can
+> catch it everywhere.
+
+**(2) The scan over all of ADR 0065: one case, `checkPlaceK_red`.**
+- **The scanner** is `~/scratch/adr65/scan_omit.py`. For each `theorem`/`lemma`, it lists the explicit or implicit
+  `h…` binders of the enclosing sections' `variable` lines that the statement does not mention, unless an
+  `include … in` or a section-level `include` covers them.
+  - **Instance binders are skipped.** Lean includes those automatically: `#check @Risch.GC.C3.checkDeriv_derivC`
+    shows its section `[hC : Fact (Irreducible C.toPolyK)]`.
+  - **Two earlier versions gave false positives,** which are now fixed: a `def`'s binders read as a `variable` block,
+    and section-level `include` (C5b's `ck_step234`, `ck_step56`).
+- **Its controls:**
+  - flagged: a tiny file where a theorem omits an unmentioned `(hR : True)`, and `checkPlaceK_red`;
+  - not flagged: a theorem after `include hR in`, or after a section-level `include hR`.
+- **Inputs:**
+  - all 26 signed ADR 0065 drafts in `~/scratch/adr65/`: C3, C4, C4b, C5, C5b, C5c-4, C5c-5, C6-7a, C6-7b, CG,
+    C6a-1/2 (v1, v2), C6a-3 (v1, v2), C6a-4, C6c-1+2 (v1–v5), C6c-6 (v1–v3), C6c-3, C6c-4 and C6c-4b;
+  - the pin file `Test/Adr65Statements.lean`, both on `origin/main` and on `adr65-c6c3`. It covers every pinned
+    statement, including stages whose drafts are not kept as files (C1, C2, C5a, C5c-1..3, C6-7c, C6-7de).
+- **Result:** only `checkPlaceK_red` (C6c-4b, not yet on main). Nothing on main is affected.
+
+**(1) The checklist rule** is added to CLAUDE.md's pre-sign-off checklist (item 9), merged as documentation.
+
+**The L1-18 fix is built** (`adr65-c6c4b`: `006a10e9`, `b104ea56`).
+- **The signed `checkPlaceK_red`** is in `Place.lean` with the draft's text, preceded by `include hR in`, and proved.
+  The helper `checkPlaceK_red_of` is gone, and `redGate_of_at` calls the signed name.
+- **The permanent test `checkPlaceK_red_unamended_false`** (`Test/Adr65C6c4b.lean`) proves the negation of the
+  statement as elaborated without `hR`. It uses the fake prime `R0 = ⟨3, fun _ => true, fun _ => 0⟩`, `μk = πj = X`,
+  and the place over `x = 0` on `y = 0`.
+  - Every hypothesis is proved, with nothing argued: `checkPlaceK` by `decide +kernel`; `hdvd` from `redP0 R0 = 0`;
+    `hroot`; and `PlaceBez`.
+  - The conclusion fails because `c̄·c̄inv = 0`.
+  - Its axioms are clean.
+- **Checks:**
+  - 59 declarations are text-identical. The text check starts at `theorem`, so it does not see `include hR in`; the new
+    test catches its removal.
+  - The axioms of all 45 names are clean.
+  - The 22 `C6c3`/`C6c4` modules import together.
+  - The test file passes.
+
+### 28.26 C6c-3 and C6c-4: the combined trust-base package; checklist items 7 and 8 (2026-12-18, for the lead's sign-off)
+
+The branch is `adr65-c6c3` (`2c46f43e`): C6c-3 S1–S9, the `CharZero` relaxation, and C6c-4 with its package.
+`lake build Risch` passes, as does the all-modules import of `Risch.GC.C6c3.*` and `Risch.GC.C6c4.*`.
+
+**C6c-3** (commits `56993ac9`, `2c46f43e`):
+- **Pins:** 9 statement pins (S1–S9), and 3 body pins (`ordTestC`, `ordC`, `RelMap0`). C6c-3's other 12 definitions
+  were pinned with C6c-4.
+- **12 perturbations, 12 of 12 caught for the right reason.** One is a body pin caught by a deterministic heartbeat
+  timeout: `ordTestC` without the precision lift (allowed by §28.21 (i)).
+- **The full script:** 2 positive, 216 negative controls.
+- **Lemma map:** RISCH-0065-74.
+- **The `CharZero` relaxation's 5 pin lines** are part of this package (record:
+  `~/scratch/adr65/c6c/c3relax/RECORD.md`).
+
+**C6c-4** (commits `69ea7202`, `bc53737f`):
+- **Pins:** 7 statement pins (S1–S4, S8–S10), and 32 body pins: C6c-4's 20 definitions, plus 12 C6c-3 definitions
+  reached through `redGateC`.
+- **14 perturbations, 14 of 14 caught for the right reason,** with no timeouts.
+- **Lemma map:** RISCH-0065-73.
+
+**Checklist items 7 and 8 were not run from §26 on.** They were run, with their outputs, for C3–C5b (§14.5–§18.6) and
+for C6–C6-7de (§19.26, §22.4, §24.4, §25.8). They were not run for C6a-1/2, C6a-3/4, C6c-1+2, C6c-6, C6c-3, C6c-4 or
+C6c-4b: §26.5, §27.5 and §28.5 cover only items 1, 2 and 5. That is an omission, not a decision. The four stages
+already on main were signed off without them.
+- **Item 7, the failure-site table** (`scripts/check_failure_sites.py`): every row of a failure-site table names, in
+  its "excluded by" cell, at least one lemma declared in the draft, and every Lean name it cites exists. It guards
+  against rows signed off on prose (P10c review H-1).
+- **Item 8, the mutation table** (`scripts/mutate_common.py`, from a spec `mutants.json` beside the draft): mutants of
+  the draft's definitions, each on a fresh copy with proved helpers turned into `sorry`. A mutant counts as caught only
+  if a `#guard` fails. Survivors need a reason, or a test that catches them. It guards against definitions that the
+  tests do not pin down (ADR 0020's re-review M-1).
+
+**Signed off (the lead, 2026-12-18).**
+
+> Signed off: C6c-3's package (9 statement pins, 3 body pins, the CharZero relaxation's 5 pin lines under rule 14, 12
+> perturbations incl. the deterministic heartbeat catch) and C6c-4's (7 statement pins, 32 body pins, 14
+> perturbations). Approved (i): run checklist items 7 and 8 on C6c-3 and C6c-4 first, add catching tests for any
+> survivors, record in §28.26, then gate adr65-c6c3 once. Use CI_LOCAL_COLD=1 for that gate (a known warm-build bug
+> with Risch.lean changes is being fixed by the optimization session).
+> C6c-4b: draft v1 signed off with the separate port of CheckBC.lean, pending items 7 and 8 on its draft (ii).
+> Approved (iii) the retroactive audit of C6a-1/2, C6a-3/4, C6c-1+2 and C6c-6, and (iv) restoring items 7 and 8 to
+> every checklist. Thanks for catching the omission yourself.
+
+#### 28.26 item 7: C6c-3
+
+Claim: behind `redGateC`, `ordC` returns the least `N ≥ 1` with `N·D̄` principal on the reduced curve `C₀`
+(`D̄ = wdiv s̄ m̄`, `(s̄, m̄) = redSuppC` of the run's `s`, `m`), and that principality transfers to `𝔽̄_p`.
+
+| failure site | excluded by |
+|---|---|
+| the gate passes at a bad prime (`p ∣ n`, bad reduction): `C₀` reducible or inseparable | `redInst`, `gate_parts` |
+| a support witness not `R`-integral (`redP0` reduces it to `0`, so `s̄` is not the reduction of `s`) | `gate_parts`, `hred_of_ordTestC_of` |
+| `redAll` refuses behind the gate (the test's `none` branch decides) | `redAll_isSome_of_gate`, `redAll_eq_some` |
+| the reduced support `s̄` is wrong (a place dropped or duplicated, a reducible `μ`, a forged Rabin witness) | `gate_parts`, `ordTestC_sound`, `irrZp` |
+| `m̄` (or `s̄`) chosen rather than reduced from the run's `m` (rule 9c) | `ordTestC_sound`, `ordTestC_complete` |
+| `N·D̄` principal but the test fails (precision too low, `mc0.one` too long) | `ordTestC_complete`, `gate_parts` |
+| the test passes although `N·D̄` is not principal (forged or mis-scaled certificate) | `ordTestC_sound`, `wdivFun_smul` |
+| no `N` passes (`deg D̄ ≠ 0`, or `Pic⁰(C₀)` not torsion): the search diverges | `exists_ordTestC`, `torsion_of_finite`, `finite_effective` |
+| `ordC` returns `0`, a non-passing `N`, or a passing but non-least `N` | `ordC_spec` |
+| principal over `𝔽_p` but not over `𝔽̄_p` (the base change to `redCurveK`) | `principal_baseChange`, `exists_ffRed`, `hred_of_ordTestC_of` |
+
+#### 28.26 item 7: C6c-4
+
+Claim: `primeTestC` passing at the service's `b`-th prime gives the hypotheses of `torsion_iff_red_C_ext` that concern
+the prime and the witnesses, and C6c-3's gate at `R′ ∘ ι`, realized.
+
+| failure site | excluded by |
+|---|---|
+| the prime is `2` | `primeTestAt_sound` |
+| bad reduction of the mapped certificate at `R′` | `primeTestAt_sound`, `primeTestC_goodAt` |
+| C6c-3's gate run at an unrealized restriction of `R′` (a forged `DegOnePrime`) | `comapF_realizes`, `primeTestAt_sound` |
+| the restricted service is not a prime service of `K` (S12's search over `K′`-primes) | `comapF_realizes`, `comapSys` |
+| base point `x_A` or `a` not `R′`-integral | `primeTestAt_sound` |
+| `D(x_A) = 0` (ramified fibre) or `a` not a character, `y_A` off the curve | `primeTestAt_sound`, `checkPtAK_aOfY`, `checkYA_aOfY`, `baseCheck_of_root` |
+| the reduced trace matrix is not `T̄(x̄_A)` (`det ≠ D(x_A) mod p`) | `det_trRed`, `trMat_tabFib` |
+| the tube `ε̄` forged, or not produced at a good prime | `check_of_tube`, `epsC_tube`, `primeTestAt_sound` |
+| the separator `(θ, η)` forged, or not produced | `sepC_of_tube`, `primeTestAt_sound` |
+| the left inverse `Lg` forged, or not produced | `leftInvC_spec`, `primeTestAt_sound` |
+| `Lg` checked against `taylorCKc`, not the spec's `taylorCK` | `primeTestAt_sound` |
+| `A` a Weierstrass-type point (`det taylorCKc = 0`) | `nonWeierCK'`, `exists_baseOKNF` |
+| no base point over `K′` (the `x_A` search diverges) or a non-least `x_A` | `exists_baseOKNF`, `xASearch_spec` |
+
+Both tables were checked with `check_failure_sites.py` against concatenations of the stages' library modules
+(`~/scratch/adr65/c6c/ck78/c6c3-lib.lean`, `c6c4-lib.lean`). C6c-3: "failure-site check passed (10 rows)", exit 0.
+C6c-4: "(13 rows)", exit 0. The negative control (one row citing an undeclared name, one citing a `def`) exits 1,
+naming each row.
+
+#### 28.26 item 8: mutation tables (C6c-3, C6c-4)
+
+`scripts/heavy_run.sh scripts/capped.sh 16384 -- python3 scripts/mutate_common.py ~/scratch/adr65/c6c/ck78/c6cN.json
+--root ~/scratch/wt-adr65c6c3 --timeout 600 --strict-listings` (outputs `ck78/c6c3-final.out`, `c6c4-final.out`).
+- **C6c-3: exit 0.** 25 caught, 2 equivalent, 2 required, and no unexplained survivors.
+  - **Equivalent:** M20, and M22 (`goodRedCK` checks the same five reductions as `redAll`, so the `none` branch is
+    reached only when the conjunction is already false).
+  - **Required** by `exists_ordTestC` and `hred_of_ordTestC_of`: M15, and M16 (`gate_parts` takes the reduced
+    `checkAccept` from `goodRedCK`; at 7 bad curve/prime pairs, `redAll` refuses anyway; removing the conjunct breaks
+    `gate_parts`).
+- **C6c-4: exit 0.** 28 caught, 4 equivalent, and no unexplained survivors.
+  - **Equivalent:** N22, N23; N5 (on accepted certificates the trace matrix is symmetric: `checkMax`'s (c1) and
+    `det ≠ 0` force `c_ijk = c_jik`); N20 (`checkSepK` follows from integral `a` and `checkTubeK`, which is
+    `sepC_of_tube`'s argument).
+- **Caught only by a timeout:** M23, M24, M26, N29–N31. The harness recommends value-level guards for these; none was
+  added. Listed as a follow-up.
+- **Catching tests** (on `adr65-c6c3`: `39a88553` from the stopped run, reviewed and sound; `43685d1e`). Each forgery
+  fails exactly one conjunct, beside an honest control:
+  - C6c-3: M1, M13, M17, M19, M27;
+  - C6c-4: N15, N17, N18, N19, N21, N25, N28.
+
+**An observation, not from a mutant: a possible totality gap.** On genus-0 curves `y⁴ = x + 2` (with `dx/x` and
+`y·dx/x`) and `y⁴ = x` (with `dx/(x−1)`), the honest reduced support fails `checkSuppK` at every prime tried (3 to
+101 for the first, 5 for the second), although `goodRedCK` passes. The genus-3 curve `y⁴ = x³ + 2` passes
+(`ck78/p/Probe.lean`). A refusing gate is never unsound. But C6c-4b's proved S5 says the gate passes at all but
+finitely many primes **under its hypotheses** (`SuppFacts`, `checkMults`, `degWK = 0`, `hone`), so either these
+inputs violate a hypothesis or the bound is large. Under investigation before C6c-4b is packaged. The run reaches the
+gate only on genus ≥ 1, so this does not affect the C6c-3 + C6c-4 gate.

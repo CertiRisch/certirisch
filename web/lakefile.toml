@@ -1,0 +1,13 @@
+# UW-preview (ADR 0070 §26.4, §28): the web page's own Lake project. It requires CertiRisch by path and
+# shares the main project's packages, so main's lakefile.toml is unchanged. Lasm's library (`import Lasm.*`)
+# is added only in the isolated build copy, by `lasm editor` (web/build_web.sh); never build here directly.
+name = "CertiRischWeb"
+packagesDir = "../.lake/packages"
+
+[[require]]
+name = "CertiRisch"
+path = ".."
+
+[[lean_exe]]
+name = "preview"
+root = "Preview"
