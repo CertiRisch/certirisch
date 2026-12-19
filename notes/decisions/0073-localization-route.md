@@ -408,6 +408,8 @@ in `Risch/Loc` (a stop at 3,600), stop and report before continuing.
 - The tool (`certirisch`) does not print the claim yet: wiring `claimText` into `Tool/Param.lean` belongs to the main
   session (via the lead).
 - `ranGen` ledger symbols (ADR 0070 §8.2's side benefit) not in scope.
+- Only `integral` answers are covered. Extending the route to `notElementary` answers is guarded by §18: `x^n·exp(x)`
+  is its required negative control.
 
 ## 17. Sign-off
 
@@ -418,3 +420,36 @@ Gate it, warm. I'm routing the Tool/Param.lean wiring to the main session."
 Requested (before sign-off):
 
 Sign-off of the definitions (§4) and statements (§5), including D-R `realFormAt` and the amended D15; then the gate.
+
+## 18. Guardrail: `notElementary` answers (the lead, 2026-12-19)
+
+The lead, 2026-12-19 (verbatim): "record the guardrail in ADR 0073: x^n·exp(x) as the required negative control for any
+future extension of the localization route to notElementary answers".
+
+**Why.** This ADR certifies antiderivatives only: `checkDAll` checks `F′ = f`, and §5's statements transfer that identity
+to every `a₀` with `D(a₀) ≠ 0`. The form of the claim, "holds off the zeros of a finite list of polynomials", is sound
+for identities. It is false for negative answers:
+
+- `∫ x^n·e^x dx` with `x^n = exp(n·log x)` over `ℚ(n)`. At a generic `n`, the Risch differential equation
+  `y′ + (1 + n/x)·y = 1` has no solution in `ℚ(n)(x)`, so the run's answer is `notElementary`.
+  - Bronstein, *Symbolic Integration I*, 2nd ed., §6.1, Definition 6.1.1 and Theorem 6.1.1 (pp. 181–183): the coefficient
+    `1 + n/x` has residue `n` at `x`, and weak normalization asks whether that residue is a positive integer.
+- At every `n ∈ ℕ` the integral is elementary: `∫ x^n e^x dx = e^x·Σ_{k=0}^{n} (−1)^(n−k)·n!/k!·x^k`.
+- So the exceptions to the generic `notElementary` answer are infinite (all of `ℕ`), and Zariski-dense in `ℂ`. No finite
+  `D` excludes them: a printed claim "not elementary for every `n` with `d(n) ≠ 0` for each `d ∈ D`" is false for
+  every finite `D`.
+
+**Required negative control.** Any extension of this route (or of its printer) to `notElementary` answers includes a
+permanent test, stated as a checker answer `= false` where it is a kernel test (CLAUDE.md, Lean conventions), showing:
+
+1. **The control refuses.** For `x^n·e^x` with `n` a parameter, the extension certifies no claim of the form "not
+   elementary for `n` outside the zeros of `D`" for any `D` its producer offers. A forgery near an honest certificate,
+   such as `D = [n]` or `D = [n·(n−1)·(n−2)]`, is refused.
+2. **The control is non-vacuous** (checklist item 12). For `n = 0, 1, 2, 3`, the specialized integrands are answered
+   `integral` by the existing route, so the refusal in 1 is connected to the claim and not to a refused input.
+3. **An honest-input control** (checklist item 3). A parametric `notElementary` answer whose exceptions really are
+   finite still passes, if the extension claims any such class.
+
+A negative answer over a parameter needs a condition outside this ADR's condition language (e.g. "`n ∉ ℕ`"): an
+extension adds atoms for it and states them for sign-off. The positive direction for such families (the recurrence
+route) is sketched in `notes/research/parametric-family-recurrence.md`. It awaits the lead's decision.
