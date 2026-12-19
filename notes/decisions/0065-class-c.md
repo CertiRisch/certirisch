@@ -10018,3 +10018,11 @@ Frozen in `~/scratch/adr65/c6c/d5/v2/` (`SHA256SUMS`). Definition bodies byte-id
   2,690–5,500** (2,570–5,240 de-duplicated); **stop 7,150**. If S1–S3 go to C6c-7: 1,940–4,150, stop 5,395.
 - **Open:** Q1 S1–S3 here (recommended) or in C6c-7; Q3 one prime per coordinate (recommended); Q4 the run-time
   base-point guard (its totality is S13/S14); Q5 a new `hBs_runK` (40–80 lines, the `Kᵢ` analogue of `hBs_of_run`).
+
+**Signed off (the lead, 2026-12-19):**
+
+> Signed off: C6c-5 draft v2 (ADR §28.31, 5a00a791): S1–S5, S6 hred_ext', S8′ redSuppC_pullback_divBCK, S9, S10a/b,
+> S11, S12, S13/S14 (hbase_runK/Q), S7 internal; envelope 2,690–5,500, stop at 7,150; S1–S3 built in this stage; one
+> prime per coordinate (N = lcm); the run-time base-point guard; add hBs_runK. Kernel proofs replace both native_decide
+> uses. Keep the collision case and the non-torsion probe as permanent tests. Build in the order S8′ first, since it's
+> the largest risk.
