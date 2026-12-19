@@ -1,11 +1,11 @@
 #!/bin/bash
 # UW-preview: publish the web site to GitHub Pages (ADR 0070 §28). Run by the lead only.
 #
-#   web/publish_web.sh SITE_DIR NATIVE_JSON WASM_JSON
+#   web/publish_web.sh SITE_DIR NATIVE_JSON WASM_JSON NATIVE_REPL_JSON
 #
-# SITE_DIR is web/build_web.sh's output for one commit; NATIVE_JSON and WASM_JSON are that site's parity run
-# (web/parity: compare.py native with the native binary build_web.sh built from the same commit, and parity.mjs on
-# SITE_DIR). **Never automatic.** It refuses to run without an interactive terminal (stdin and stdout), or under CI
+# SITE_DIR is web/build_web.sh's output for one commit; NATIVE_JSON, WASM_JSON and NATIVE_REPL_JSON are that site's
+# parity run (web/parity: compare.py native and native-repl with the native binary build_web.sh built from the same
+# commit, and parity.mjs on SITE_DIR; README.md has the commands). **Never automatic.** It refuses to run without an interactive terminal (stdin and stdout), or under CI
 # (`CI` set). It re-runs the parity comparison (the pre-publish gate: it must pass), clones the site repository fresh,
 # replaces its files with SITE_DIR's, shows what changes, and pushes only after the person types `publish` and the
 # first 12 characters of the CertiRisch commit the site was built from. The push is one new commit on `main`, a
@@ -14,15 +14,15 @@ set -euo pipefail
 die() { echo "publish_web: $*" >&2; exit 1; }
 [ -t 0 ] && [ -t 1 ] || die "needs an interactive terminal: publishing needs a person's confirmation"
 [ -z "${CI:-}" ] || die "refusing to run under CI: publishing needs a person's confirmation"
-[ $# -eq 3 ] || die "usage: publish_web.sh SITE_DIR NATIVE_JSON WASM_JSON"
-SITE=$(cd "$1" && pwd); NAT=$2; WASM=$3
+[ $# -eq 4 ] || die "usage: publish_web.sh SITE_DIR NATIVE_JSON WASM_JSON NATIVE_REPL_JSON"
+SITE=$(cd "$1" && pwd); NAT=$2; WASM=$3; NREPL=$4
 HERE=$(cd "$(dirname "$0")" && pwd)
 SITE_URL=${SITE_URL:-git@github-certirisch-web:CertiRisch/certirisch.github.io.git}
 WORK=${UWP_WORK:-$HOME/scratch/uwp}
 
 SHA=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["commit"])' "$SITE/build.json")
 [ "${#SHA}" -eq 40 ] || die "build.json names no commit"
-python3 -I "$HERE/parity/compare.py" check "$NAT" "$WASM" || die "the parity check failed: nothing pushed"
+python3 -I "$HERE/parity/compare.py" check "$NAT" "$WASM" "$NREPL" || die "the parity check failed: nothing pushed"
 python3 -I - "$SITE" "$WASM" <<'EOF' || die "the parity run is not of this site: nothing pushed"
 import json, sys
 w = json.load(open(sys.argv[2]))
