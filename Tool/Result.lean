@@ -50,6 +50,10 @@ structure Headline where
   rhs : String := ""
   suffix : String := ""
   sentence : String := ""
+  /-- A parametric `notElementary` answer's qualifier (the lead, 2026-12-19): `"symbolic"`, and its text, e.g.
+  "For symbolic n" (the headline then reads "For symbolic n, ∫ … dx is not an elementary function."). -/
+  qualifier : Option String := none
+  qualifier_text : Option String := none
   deriving ToJson, FromJson, Repr, BEq, Inhabited
 
 /-- A refusal's message and the examples block printed after it. -/
@@ -128,7 +132,8 @@ def Result.toText (r : Result) (st : Display.Style := .unicode) (dim : Bool := f
       -- a long answer breaks only between top-level terms, so no term is split
       String.join ((Display.breakFormula s!"{m r.headline.lhs} = " (m r.headline.rhs) w).map (· ++ "\n")) ++ "\n" ++
         holds ++ notes
-    | "notElementary" => s!"{m r.headline.lhs}{r.headline.suffix}\n\n" ++ notes
+    | "notElementary" =>
+      s!"{match r.headline.qualifier_text with | some q => m q ++ ", " | none => ""}{m r.headline.lhs}{r.headline.suffix}\n\n" ++ notes
     | _ => refusal
   let out := readAs ++ "\n" ++ body
   if st == .ascii then Display.asciiText out else out

@@ -45,7 +45,10 @@ def dcAt (vals : List (String × ℚ)) (d f : String) : Bool := match src f with
 #guard has (txt "1/(a*x+b)") "values with a = 0 are not covered" && has (txt "1/(a*x+b)") "At a = 0: x/b"
 -- not elementary for generic n, with the small values where it is (§8.1)
 #guard (r "x^n*exp(x)").verdict == "notElementary"
-#guard has (txt "x^n*exp(x)") "Proved in Lean for n treated as a symbol; particular values can differ."
+-- the headline is qualified and the note says what "symbolic" means (headline part (1), ADR 0070 §28.11; was
+-- "Proved in Lean for n treated as a symbol; particular values can differ." under an unqualified headline)
+#guard has (txt "x^n*exp(x)") "For symbolic n, ∫ x^n·exp(x) dx is not an elementary function."
+#guard has (txt "x^n*exp(x)") "Proved in Lean for n treated as a symbol (no polynomial relation over ℚ, such as n = π);"
 #guard has (txt "x^n*exp(x)") "At n = 1: (x − 1)·exp(x)"
 
 -- the status line on every integral answer: ADR 0073's claim (the wiring, ADR 0070 §28.10; was decision 5's "… treated
