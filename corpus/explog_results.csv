@@ -38,7 +38,7 @@ S-ri-logsqrt,integral,source,integral,0.06,27,True,integral,
 S-ri-float,integral,source,integral,0.12,81,True,integral,
 S-ne-xxlog,notElementary,source,notElementary,1.19,81,,notElementary,
 S-ne-xx,notElementary,source,notElementary,1.12,79,,notElementary,
-S-issue23948,integral,verified,timeout,600.09,80,,integral,ours timeout
+S-issue23948,integral,verified,integral,10.56,112,True,integral,
 R-exp-15,integral,verified,integral,0.08,81,True,integral,
 R-exp-81,integral,verified,integral,0.37,82,,integral,
 R-exp-82,integral,verified,integral,0.09,82,True,integral,

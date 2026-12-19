@@ -330,6 +330,22 @@ parents. The order is a witness; correctness never depends on it.
 | `chkR e₅` with `x − x` unvisited | `rejected: … does not fit` | the same, at `pos = 2` | |
 | kinds | `algebraic` | `rootOverLog` | L-1 |
 
+**Refresh after known debt 53 (2026-12-19).** Known debt 53 (closed by merge `3910303`) made P9's
+divide/SPDE loop store each level's coefficients in arrays in compiled code (proved `@[csimp]` lemmas; no
+definition, statement or proof changed). Re-run on `main` after that merge (no lock; the lead asked for the
+refresh, 2026-12-19), one entry changes in each of three records, and it is not a flip between `integral` and
+`notElementary`:
+
+| record (runner) | entry | old | new | check |
+|---|---|---|---|---|
+| `corpus/explog_expr_results.json`, `EXPLOG_EXPR.md` (`run_expr_corpus.py`, full run) | `S-issue23948` | timeout (300 s) | `integral` | SymPy check passes |
+| `corpus/explog_results.json`, `.csv`, `EXPLOG_TRIAGE.md` (`run_expcorpus.py --only S-issue23948 --secs 600`, which updates that row) | `S-issue23948` | timeout (600.09 s) | `integral` (10.56 s) | independent check passes; criterion met |
+| `corpus/speccorpus_results.json`, `SPECCORPUS.md` (`run_speccorpus.py --jobs 8`, full run) | `S-issue23948` | risch, spec, pert: timeout | all three `integral` (P11b) | 246 certificates re-checked; problems 0 |
+
+The other 296 entries of the expression corpus and 172 of the specification corpus are unchanged (answers,
+towers, obligations; times aside). `S-issue23948`'s expected answer was `integral` (verified), so the new answer
+is the expected one: a gain, not a changed expectation.
+
 ## Log rewrites need `N = 1`: the sign of a root (new)
 
 - **Found while stating the formal model (S1).** Over the tower `log((x+1)²)`, both `log(x+1)`

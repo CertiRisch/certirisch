@@ -1336,7 +1336,9 @@ entry.
   Corpus (correctness, `--no-lock`): `run_expr_corpus.py` gives 296 of 297 answers unchanged, and `S-issue23948`
   moves from a timeout to `integral` (its SymPy check passes); `run_paramcorpus.py --run` (over `FQ k`) gives 453
   of 484 unchanged, and 31 earlier timeouts now answer (11 `integral`, 20 `notElementary`; no answer against Rubi's,
-  no `integral`/`notElementary` flip). The committed corpus records are not rewritten by this change.
+  no `integral`/`notElementary` flip). The committed corpus records were refreshed on `main` after the merge, as a
+  separate change (branch `corpus-refresh-d53`; the rule-14 records are in ADR 0008, "Rule 14", and ADR 0047,
+  "Corpus record refresh after known debt 53").
 
 ## 2026-12-17-ratroots-divisor-search. The CLI's conditions line finds rational zeros by divisor search (`O(√N₀)`): a 27-digit constant term never finishes
 

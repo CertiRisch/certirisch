@@ -654,6 +654,40 @@ MK_PARENT=$LB EDITS="add:Risch/ZSelfTest.lean" expect lean-run-risch 0 "${LEAN_R
 MK_PARENT=$LB EDITS="add:Test/ZSelfTest.lean" \
   expect lean-run-test-line 0 '^- Lean lanes \(Test files, kernel examples\): run \(changed since first parent [0-9a-f]+: 1 Lean input\(s\), e\.g\. Test/ZSelfTest\.lean\)'
 MK_PARENT=$LB EDITS="add:lean-toolchain" expect lean-run-toolchain 0 "${LEAN_ROW}passed \|"
+# the front end (lead, 2026-12-19): preview-version's merge (4037239a) changed, among Lean files, only
+# Tool/BuildInfo.lean and Tool/Coverage.lean, and ran no Test file, leaving Test/Adr70Tty.lean failing.
+# Its file set now runs the lanes; so do a script a Test file runs and a file Tool embeds. A web-only
+# change still skips them.
+MK_PARENT=$LB EDITS="add:Tool/BuildInfo.lean add:Tool/Coverage.lean add:CHANGELOG.md add:web/build_web.sh add:web/site/page.js add:web/publish_web.sh add:notes/decisions/0070-friendly-layer.md" \
+  expect lean-run-tool-preview-version 0 '^- Lean lanes \(Test files, kernel examples\): run \(changed since first parent [0-9a-f]+: 2 Lean input\(s\), e\.g\. Tool/BuildInfo\.lean\)'
+MK_PARENT=$LB EDITS="add:scripts/check_repl_tty.py" expect lean-run-test-script 0 "${LEAN_ROW}passed \|"
+MK_PARENT=$LB EDITS="add:coverage.json" expect lean-run-tool-embedded 0 "${LEAN_ROW}passed \|"
+MK_PARENT=$LB EDITS="add:web/site/page.js add:CHANGELOG.md" \
+  expect lean-skip-web-only 0 "${LEAN_ROW}skipped \(no relevant change; no Lean input changed"
+# every scripts/ path a Test file names is a Lean-lane input: listed_scripts TESTDIR CI_LOCAL prints the
+# unlisted ones and fails if there are any. Controls: a Test file naming an unlisted script, and a copy
+# of ci_local.sh with scripts/check_repl_tty.py dropped from LEAN_PATHS, are both flagged.
+listed_scripts() {
+  local paths s missing=""
+  paths=$(sed -n 's/^LEAN_PATHS="\(.*\)"$/\1/p' "$2")
+  [ -n "$paths" ] || { echo "no LEAN_PATHS line in $2"; return 1; }
+  for s in $(grep -rohE --include='*.lean' '"scripts/[A-Za-z0-9_./-]+"' "$1" | tr -d '"' | sort -u); do
+    case " $paths " in *" $s "*) ;; *) missing="$missing $s" ;; esac
+  done
+  [ -z "$missing" ] || { echo "unlisted:$missing"; return 1; }
+}
+mkdir -p "$T/faketest"
+printf '#eval IO.Process.output { cmd := "python3", args := #["scripts/check_repl_tty.py", "scripts/zz_unlisted.py"] }\n' \
+  >"$T/faketest/ZUnlisted.lean"
+sed 's#^\(LEAN_PATHS=.*\) scripts/check_repl_tty\.py#\1#' scripts/ci_local.sh >"$T/ci_local_dropped.sh"
+if out_real=$(listed_scripts Test scripts/ci_local.sh) \
+   && n_real=$(grep -rohE --include='*.lean' '"scripts/[A-Za-z0-9_./-]+"' Test | sort -u | wc -l) && [ "$n_real" -ge 2 ] \
+   && out_fake=$(listed_scripts "$T/faketest" scripts/ci_local.sh; echo "rc=$?") && [ "$out_fake" = "unlisted: scripts/zz_unlisted.py
+rc=1" ] \
+   && out_drop=$(listed_scripts Test "$T/ci_local_dropped.sh"; echo "rc=$?") && [ "$out_drop" = "unlisted: scripts/check_repl_tty.py
+rc=1" ]
+then echo "ok   lean-paths-list-test-scripts ($n_real scripts named by Test files, all listed; both controls flagged)"
+else echo "FAIL lean-paths-list-test-scripts (real: ${out_real:-}; fake: ${out_fake:-}; dropped: ${out_drop:-})"; fails=$((fails + 1)); fi
 printf -- '# stub\n' >"$T/added.lean"
 MK_PARENT=$LB EDITS="add:notes/ZSelfTest.md" expect lean-always 0 "${LEAN_ROW}passed \|" CI_LOCAL_LEAN=always
 expect lean-bad-mode 2 '' CI_LOCAL_LEAN=sometimes
