@@ -850,6 +850,20 @@ theorem loc_germ (T : TowerK (FQ k) n) (g : Fin (n + 1) → M z₀) {f : LvlK (F
     (hρ : ∀ rs ∈ c.roots, ∀ α ∈ rootsAt a₀ rs,
       ρ rs α ∈ AnG z₀ ∧ expAn z₀ (ρ rs α) = rootArgAt (a₀ := a₀) T g rs α) :
     (antiGermAt (a₀ := a₀) T g c ℓ ρ)′ = (specT a₀ z₀ T g).2 f := by
-  sorry
+  rw [loc_sound T g c hc hg hr, antiGermAt, map_add, map_add, map_list_sum, map_list_sum,
+    List.map_map, List.map_map]
+  congr 2
+  · congr 1
+    refine List.map_congr_left fun cu hcu => ?_
+    obtain ⟨hA, hE⟩ := hℓ cu hcu
+    simp only [Function.comp_apply, Derivation.leibniz, Risch.Analytic.const_deriv, smul_eq_mul,
+      mul_zero, add_zero]
+    rw [← hE, Risch.Analytic.logDeriv_expAn z₀ hA, mul_comm]
+  · refine List.map_congr_left fun rs hrs => ?_
+    simp only [Function.comp_apply, map_sum]
+    refine Finset.sum_congr rfl fun α hα => ?_
+    obtain ⟨hA, hE⟩ := hρ rs hrs α hα
+    rw [Derivation.leibniz, Risch.Analytic.const_deriv, smul_zero, add_zero, smul_eq_mul, ← hE,
+      Risch.Analytic.logDeriv_expAn z₀ hA, mul_comm]
 
 end Risch.Loc
