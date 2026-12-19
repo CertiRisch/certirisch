@@ -6,6 +6,9 @@
 
 **A verified Risch integration algorithm in Lean 4 and Mathlib.**
 
+**Try it in your browser** (preview, runs locally via WebAssembly, nothing to install):
+<https://certirisch.github.io/>, or the REPL-style page <https://certirisch.github.io/repl/>.
+
 **In plain words.** Given a function such as `1/(2 + cos x)` or `e^{x²}`, the integrator either finds an
 antiderivative written with the usual functions (`exp`, `log`, roots and the arithmetic operations), or
 proves that no such antiderivative exists. `1/(2 + cos x)` has one. `e^{x²}` has none: that is a
@@ -32,7 +35,13 @@ below states its class of inputs, and some answers hold only under stated hypoth
 
 ## Try it
 
-The command-line tool `certirisch` is built from source for now; a pip package and a web page are planned.
+**In your browser (the quickest way in):** <https://certirisch.github.io/> is a preview of the same tool, compiled to
+WebAssembly. It runs entirely on your machine: nothing to install, and nothing you type is sent anywhere. A REPL-style
+page, with the commands of the interactive prompt below, is at <https://certirisch.github.io/repl/>. Before each
+publication, its answers are checked to be identical to the command-line tool's on the textbook benchmark and the
+tutorial (`web/parity/`). A run in the browser stops after 60 seconds.
+
+**From source:** the command-line tool `certirisch` (a pip package is planned).
 
 **Prerequisites:** git and [elan](https://github.com/leanprover/elan), the Lean version manager. elan installs the
 Lean version this repository pins in `lean-toolchain` by itself, and Lean brings its own C compiler.
@@ -53,6 +62,7 @@ lake build certirisch       # build the tool (and the parts of the library it ru
 .lake/build/bin/certirisch 'x*exp(x)'          # an antiderivative, with the theorem that covers it
 .lake/build/bin/certirisch 'exp(x^2)'          # proved: no elementary antiderivative (exit code 1)
 .lake/build/bin/certirisch '1/(2 + cos(x))'
+.lake/build/bin/certirisch 'sqrt(1 - x^2)'     # a square root: (1/2)·x·√(1 − x²) + (1/2)·arcsin(x)
 .lake/build/bin/certirisch --json '1/(x^2 - 1)'   # everything, as JSON
 .lake/build/bin/certirisch --help
 ```
@@ -110,9 +120,14 @@ parametrizations (`g0_cross_of_hyps`); two or more square roots (`sq_e_formRe`);
 after rewriting a certified answer for readability; the theorems are about the certificate's own real form.
 
 **Checked numerically, not proved.** The `certirisch` tool's printed formulas, where the tool rewrites a
-certified answer for readability (for example, the trigonometric route's back-substitution): the library proves
-that an antiderivative exists, and the printed formula is checked against the integrand at sample points. The tool
-states which of the two applies to each answer.
+certified answer for readability (for example, the trigonometric route's back-substitution, or the textbook forms
+of routed radical answers such as `(1/2)·x·√(1 − x²) + (1/2)·arcsin(x)`): the library proves that an antiderivative
+exists, and the printed formula is checked against the integrand at sample points. The tool states which of the two
+applies to each answer; where no printed form passes the checks, it says that an elementary antiderivative is proved
+to exist but is not printed. A single real semantics for printed formulas is now in the library
+(`Risch/Printed/Semantics.lean`, ADR 0072): what a printed formula, including a sum over roots, means as a real
+function on an interval, with the existence of continuous readings (`DForm.exists_readsOn`). It is the ground for
+proving printed formulas end to end (U12); no printed formula is proved yet.
 
 **In progress.** Singular plane curves of genus ≥ 1 (ADR 0065, paused); typed input for the algebraic milestones
 and for singular curves (ADR 0065's front end C7); the tool's stages (ADR 0070): routed radical answers are in the tool; printing routed trigonometric answers, and the general-curve routes' producers,
