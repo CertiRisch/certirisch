@@ -4,7 +4,7 @@ Public previews of CertiRisch, newest first. Each preview is one push to the pub
 version (`certirisch --version`, the REPL banner, `--json`'s `tool` field and the web page's footer). Versions follow
 [SemVer](https://semver.org/): `3.0.0-preview.N` comes before the `3.0.0` release.
 
-## Unreleased
+## 3.0.0-preview.2 (2026-12-19)
 
 - **Not-elementary answers with symbolic constants** say so in the headline: "For symbolic n, ∫ x^n·exp(x) dx is not
   an elementary function.", and the note says what "symbolic" means (no polynomial relation over ℚ, such as n = π;
