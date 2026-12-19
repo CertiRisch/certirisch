@@ -9,13 +9,13 @@ version (`certirisch --version`, the REPL banner, `--json`'s `tool` field and th
 - **Not-elementary answers with symbolic constants** say so in the headline: "For symbolic n, ∫ x^n·exp(x) dx is not
   an elementary function.", and the note says what "symbolic" means (no polynomial relation over ℚ, such as n = π;
   particular values can differ). `--json` has `headline.qualifier = "symbolic"` and `headline.qualifier_text`.
-- **Credit line** near the top of the README and on both web pages: the work CertiRisch is built on, and
+- **Credit line** near the top of the README: the work CertiRisch is built on, and
   Bronstein's *Symbolic Integration I* (Springer, 2nd ed. 2005), which the transcendental algorithms follow.
 - **Answers with symbolic constants** now say for which values they are proved: for example, `∫ 1/(x² + a²) dx` is
   "Proved for all parameter values with a ≠ 0; values with a = 0 are not covered by this proof." (ADR 0073's
   localization route, `Risch.Loc.loc_real`), instead of "for a treated as a symbol". The old wording stays where the
   check of the exclusions does not pass; answers that are not elementary keep their wording.
-- **Chebyshev's integral** as a named example on the web page, in the tutorial and in the README:
+- **Chebyshev's integral** as an example ("Chebyshev") on the web page; its story in the tutorial and the README:
   ∫ x/√(x⁴ + 10x² − 96x − 71) dx is elementary (a single logarithm), and (x + 1)/√(…), which adds an elliptic
   integral of the first kind, is proved not elementary.
 - **Web page layout:** the answer is laid out once, by the tool, at the width of the output box (re-measured on
@@ -27,8 +27,7 @@ version (`certirisch --version`, the REPL banner, `--json`'s `tool` field and th
   other constant roots (`√3`, `(−8)^(1/3)`) get a message about the root itself, not about a logarithm.
 - **Messages name what you typed:** a radical of an expression that is 0 everywhere is named as typed (`√(x − x)`),
   never by an internal form such as `log(0)`.
-- **Web page:** when an input is not answered, the examples that work are buttons that run them, instead of
-  `certirisch '…'` commands.
+- **Web page:** when an input is not answered, the page shows the message only, without `certirisch '…'` commands.
 
 ## 3.0.0-preview.1 (2026-12-19)
 

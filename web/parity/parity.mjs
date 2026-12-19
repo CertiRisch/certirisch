@@ -124,22 +124,16 @@ try {
     }
   }
 
-  // 2c. a refusal on the page: the core's example inputs as buttons (no shell commands), and a button runs its input
+  // 2c. a refusal on the page (Preview.1's design, the lead 2026-12-19): the message only, no shell commands and no
+  // example buttons
   const rt = await browser.newPage();
   rt.on('pageerror', e => errors.push(`refusal pageerror: ${e.message}`));
-  // an `unsupported` refusal, which shows the example buttons (a `needsInput` refusal such as foo(x), "did you mean
-  // …", shows none by design: Tool/Run.lean's showEx)
   await rt.goto(base + '?q=' + encodeURIComponent('abs(x)'));
   await rt.waitForFunction(() => /^Done in/.test(document.getElementById('status').textContent), { timeout: 60000 });
   const refusalUi = await rt.evaluate(() => ({
     text: document.getElementById('out').textContent,
-    buttons: [...document.querySelectorAll('#refusalExamples button')].map(b => b.textContent),
-    label: document.getElementById('refusalExamples').firstChild?.textContent ?? '' }));
-  await rt.click('#refusalExamples button');
-  await rt.waitForFunction(() => /^Done in/.test(document.getElementById('status').textContent), { timeout: 60000 });
-  refusalUi.clicked = await rt.evaluate(() => ({ input: document.getElementById('input').value,
-    out: document.getElementById('out').textContent.slice(0, 80),
-    hidden: document.getElementById('refusalExamples').hidden }));
+    buttons: [...document.querySelectorAll('main button')].filter(b => !b.closest('.examples, form') &&
+      b.id !== 'detailsToggle').map(b => b.textContent) }));
   await rt.close();
 
   // 3. the REPL (repl/): every input as a one-line session, then the scripted session, through the root's

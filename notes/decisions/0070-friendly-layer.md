@@ -3664,3 +3664,26 @@ files the tests run, to the rule's path list in `scripts/ci_local.sh`.
   0.08 s; the slowest of the 110 0.81 s.
 - **Publishing:** the lead runs `web/publish_web.sh` and `notes/pre-release/publish_public.sh` (typed confirmations);
   `parity-stopfix` is gated afterwards.
+
+### 28.13 Preview.2 withdrawn and the pages back to Preview.1's design (the lead, 2026-12-19)
+
+- **What happened:** the lead published Preview.2's site (`85cdf6c` in the site repository, byte-identical to the
+  tested build `site-bc808cd9aceb`) and reverted it (`0e9514c`), and cancelled the repository publish: nothing of
+  Preview.2 is public. The page had grown text Preview.1 did not have (the credit paragraph, Chebyshev's paragraph with
+  two inline buttons, refusal buttons); in a local run without cross-origin headers (as GitHub Pages) it worked, so what
+  the lead saw was the clutter or a stale-cache mix of old and new files right after the deploy.
+- **The design rule** (the lead, 2026-12-19): both pages exactly as Preview.1, with one addition, an example button
+  for Chebyshev's integral. No explanatory text, no credit line (README only), no buttons in refusals. Keep the
+  non-visual fixes (`%20` share links, the parity updates, the tool fixes) and the output-wrapping fix only if the page
+  looks the same as Preview.1 otherwise.
+- **The pages now:** `index.html`, `repl/index.html` and `repl/repl.css` are byte-identical to Preview.1's
+  (`f41956996f19`); `style.css` differs in one line (`pre { white-space: pre; overflow-x: auto; …}`, the wrapping fix:
+  the tool lays the answer out at the box's measured width, so the browser must not wrap it again; normal answers look
+  as before, a line the tool cannot break scrolls, where Preview.1's CSS split it mid-term); `page.js` adds the width
+  measurement and resize re-run, the `%20` share link and the button "Chebyshev" (tooltip: its input), and no longer
+  renders refusal buttons. The core still sends the web front's `refusal.inputs` (non-visual; the page ignores them).
+- **Parity:** the refusal check now requires the message only, no shell commands and no buttons, with two negative
+  controls (a button in the refusal, a shell command in it). On the new pages over the Preview.2 build: "parity check:
+  PASSED" (110 of 110, every control flagged).
+- The CHANGELOG's Preview.2 entries for the credit line and the refusal buttons are corrected; the README keeps the one
+  credit sentence; Chebyshev's story and its first-kind variant stay in the README and the tutorial.
