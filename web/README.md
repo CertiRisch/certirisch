@@ -9,16 +9,16 @@ repository `CertiRisch/certirisch.github.io`. The full web page (transcript, sha
 - `lakefile.toml`, `lake-manifest.json`, `lean-toolchain`: the page's own Lake project. It requires CertiRisch by path
   and shares its packages; the main project's `lakefile.toml` is unchanged (§26.4). Lasm's library is added only in
   the isolated build copy.
-- `ReplPage.lean`: the REPL page's Lean entry (the site's root). Every line goes through the CLI REPL's own
+- `ReplPage.lean`: the REPL page's Lean entry (`repl/`). Every line goes through the CLI REPL's own
   `Repl.step`; the REPL's state (toggles, history, the last result) travels as JSON with each request, since every
   query runs in a fresh Lean instance. The banner is `Coverage.bannerText`, `:tutorial` is `Repl.tourText`.
-- `Preview.lean`: the simple page's Lean entry (`simple/`). It prints one JSON line: `result` (the tool's structured result, schema 3, exactly
+- `Preview.lean`: the simple page's Lean entry (the site's root). It prints one JSON line: `result` (the tool's structured result, schema 3, exactly
   `certirisch --json`), and the core's own layouts of it, `text` and `details`. The page renders these and composes
   no mathematical wording (§27).
-- `site/`: the REPL page (`index.html`, `repl.js`, `repl.css`, the avatar, the logo for `:about`): a fixed header, a
-  scrolling transcript and a fixed `∫` prompt (↑/↓ history, Esc stops, a 60 s limit; the last integrand in `?q=`, so
-  the URL shares it). `site/simple/`: the simple page (`index.html`, `page.js`, `style.css`). Each has its own
-  `worker.js` (one fresh Lean instance per query) and its own Lasm bundle.
+- `site/`: the simple page (`index.html`, `page.js`, `style.css`, the avatar). `site/repl/`: the REPL page
+  (`index.html`, `repl.js`, `repl.css`, the avatar, the logo for `:about`): a fixed header, a scrolling transcript and
+  a fixed `∫` prompt (↑/↓ history, Esc stops, a 60 s limit; the last integrand in `?q=`, so the URL shares it). Each
+  has its own `worker.js` (one fresh Lean instance per query) and its own Lasm bundle.
 - `build_web.sh`: builds the site from one commit, in an isolated copy.
 - `parity/`: the native-vs-wasm parity check, the pre-publish gate.
 - `publish_web.sh`: publishes a built, parity-checked site; run by the lead, with a typed confirmation.

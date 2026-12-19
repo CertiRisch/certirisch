@@ -81,7 +81,7 @@ for (const ex of EXAMPLES) {
   $('examples').append(b);
 }
 
-fetch('../build.json').then(r => r.ok ? r.json() : null).then(b => {
+fetch('build.json').then(r => r.ok ? r.json() : null).then(b => {
   if (b) $('build').textContent = `Built from CertiRisch ${b.commit.slice(0, 12)} (${b.date}).`;
 }).catch(() => {});
 

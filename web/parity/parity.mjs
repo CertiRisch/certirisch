@@ -1,9 +1,9 @@
 // UW-preview: the wasm side of the native-vs-wasm parity check (ADR 0070 §26.4, §28).
 // Usage: node parity.mjs SITE_DIR INPUTS.json OUT.json [PER_QUERY_S]
-// Serves SITE_DIR on 127.0.0.1, opens simple/index.html in headless Chrome, and drives the site's own worker.js (the
+// Serves SITE_DIR on 127.0.0.1, opens its index.html (the simple page) in headless Chrome, and drives the site's own worker.js (the
 // published worker and wasm) over every input: one fresh Lean instance per query, as the page does, with a per-query
 // limit (default 300 s, not the page's 60 s, so slow entries such as T-l05 are compared too). Then a UI smoke test:
-// an example button, a run through the page, and Stop. Then the REPL page (the site's root): every input and the
+// an example button, a run through the page, and Stop. Then the REPL page (repl/): every input and the
 // scripted session (REPL_SESSION, JSON, from compare.py's SESSION) through its worker, and a typed answer, the URL
 // and Esc. Writes the answers to OUT.json.
 import http from 'node:http';
@@ -31,7 +31,7 @@ const errors = [];
 try {
   const tab = await browser.newPage();
   tab.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
-  await tab.goto(base + 'simple/');
+  await tab.goto(base);
   await tab.waitForFunction(() => document.getElementById('status').textContent === 'Ready.', { timeout: 60000 });
 
   // 1. every input through the site's worker
@@ -66,12 +66,12 @@ try {
   await tab.waitForFunction(() => document.getElementById('status').textContent === 'Ready.', { timeout: 60000 });
   ui.readyAgain = true;
 
-  // 3. the REPL (the site's root): every input as a one-line session, then the scripted session, through the root's
+  // 3. the REPL (repl/): every input as a one-line session, then the scripted session, through the root's
   // own worker, the state carried as JSON as the page does
   const session = JSON.parse(process.env.REPL_SESSION || '[]');
   const rtab = await browser.newPage();
   rtab.on('pageerror', e => errors.push(`repl pageerror: ${e.message}`));
-  await rtab.goto(base);
+  await rtab.goto(base + 'repl/');
   await rtab.waitForFunction(() => !document.getElementById('banner').hidden, { timeout: 60000 });
   const replAsk = (req, ms) => rtab.evaluate((req, ms) => new Promise(resolve => {
     const w = new Worker('worker.js', { type: 'module' });
