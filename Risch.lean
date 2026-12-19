@@ -2277,6 +2277,7 @@ import Risch.Loc.Spec
 import Risch.Loc.Excl
 import Risch.Loc.Real
 import Risch.Loc.Print
+import Risch.C7a.Defs
 
 /-!
 # Risch: a verified integration procedure
