@@ -10100,3 +10100,36 @@ descent: `L = C(x, y)(log a)`, `K = C(x, y)`, by `gc_bridge`'s tower argument (`
 **The build** (the lead): with checklist items 7 (failure sites) and 8 (the mutation table from the shared harness), the
 rule-14 conservativity check (every radical input the routed path answers today keeps its verdict; a flip stops for the
 lead), and the stop at 6,000 lines.
+
+### 29.8 C7a's lemmas for AC-4 signed off (the lead, 2026-12-19)
+
+AC-4 part 3 (ADR 0068 §17) cites C7a's form-3 source identity, its curve and its root, and forms 1–2's model and
+integrand, as named lemmas. The analytic session confirmed that the list suffices for P3's algebra and asked for two
+additions.
+
+**Signed off:** frozen draft `~/scratch/c7a/draft/frozen-ac4/AC4Lemmas.lean`, sha256
+`140a28a418fd74a378b0e0ea933314db5bf1187abd35e9def221dda783443ae4`. These are additions to v2.1 (§29.7), in namespace
+`Risch.C7a`:
+- **(a)** `checkSrc3_quot`: if `checkSrc3` passes, `toXY`'s source `N/M` (with `y` read as `w/Q`) has coefficients in
+  `ℚ[x]`, and `num(w)·M(w) − den·N(w) = q·(wⁿ − T)` in `ℚ[x][w]`.
+- **(b)** about the curve of form 3:
+  - b1 `curveOf_spec`: the curve is `wⁿ − T`, with `T = P·Q^(n−1)`;
+  - b2 `curveOf_toPoly`: the same curve as a polynomial in `w` over `ℚ[x]`;
+  - b3 `pow_Qy_eq_T`: `(Q·y)ⁿ = T` at any point where `Q ≠ 0` and `yⁿ = P/Q`, in any field of characteristic 0.
+- **(c)** `monicModel_spec`: what `monicModel` checked, as identities in `ℚ[x][Y]`:
+  - `a = lc_y F ≠ 0`, and the monic curve;
+  - `F̃(a·Y) = a^(n−1)·F(Y)`;
+  - the scaled numerator;
+  - the round trip as an explicit multiple of `F̃`.
+- **Addition (1)** `toXY_g0_root`: `toXY_g0_def` with its `y` named as `exp((1/n)·log A)`, where `A` is the radicand
+  node. In the germ model this is the principal branch, so AC-4's `W = Q·y` is the principal branch.
+- **Addition (2)** `rOfXY_value`: pointwise in any field of characteristic 0, where `F(x, y) = 0`, `r` is defined and
+  `rDen(x) ≠ 0`, the user's `r(x, y)` equals `Σ rNumᵢ yⁱ / rDen(x)`. It needs these definitions:
+  - `fracXY`: ring operations only, so `r` becomes `A/B` over `ℚ[x][y]`;
+  - `checkR`: `rDen ≠ 0` and `B·rNum − rDen·A = q·F` exactly, with `q` a witness;
+  - `rOfXY`;
+  - `prodR`, which is untrusted.
+
+**Proved before sign-off** (branch `c7a`, `d8b6dd51f`): b1–b3 and (c). Their texts are identical to the frozen draft.
+
+**At sign-off:** add forged-`q` and zero-`rDen` controls for `checkR`, as for `checkSrc3`.
