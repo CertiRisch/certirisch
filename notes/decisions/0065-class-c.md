@@ -9758,6 +9758,30 @@ only `propext, Classical.choice, Quot.sound`, except S11 (through S10).
   any pair, so a forged pair can only refuse; totality needs the run's pair (`hs`, `hBs`). Which pair the run passes is
   fixed by C6c-5's run body: recommended, pin that call when C6c-5 is drafted.
 
+#### 28.27 (A): the lead's three questions before sign-off (2026-12-19)
+
+1. **`hBs` is discharged by the run.** `~/scratch/adr65/c6c/d2p/qa/HBs.lean` proves (exit 0; axioms `propext,
+   Classical.choice, Quot.sound`) `checkMaxAt_of_checkSuppK` (`checkSuppK`'s second conjunct) and
+   `hBs_of_run`: under `resDivC_spec_hermC`'s hypotheses (the run's residue-divisor step), `∃ Bs mcs,
+   R2.finite C.atInf = some (Bs, mcs) ∧ checkMaxAt C.atInf Bs mcs = true`. Added to the build as a library lemma
+   beside the amendment. Concretely (`qa/QA.lean`, Draft + Probes + 5 guards, 0 errors): `checkMaxAt` holds on the
+   run's pair of `y⁴ = x² + 1` (both integrands), `y⁴ = x + 2`, `y⁴ = 2x² + 1`; a forged `mcs` fails it. The
+   `#eval` (samePair, hBs, two-pair at 13, 101, one-pair at 13, 101) gives `(false, true, true, true, false, false)` on
+   `y⁴ = x² + 1` `dx/x` and `dx/(x²+1)` and on `y⁴ = x + 2` (genus 0). `ProbesNeg.lean` re-run: 2 errors (both
+   flips). Corpus recount from `reach/curves_results.json`: 283 of 283 accepted, 12 with `Bi ≠ Bs` (Sup 11, G0-Q 1).
+2. **M12** (in `ordTestC`, `prinOfC C0 B0 mc0 Bi0` → `Bs0`) is not shown equivalent: `δ` and `precNC` are
+   computed on `Bi0`, so `prinOfC` reading `Bs0` mixes coordinates; whether the answer can differ is open. No probe
+   distinguishes it (inputs needing a non-principal reduced divisor on a `Bi ≠ Bs` curve ran over 15 min). Caught at
+   the statement level by `ordTestC`'s body pin (`Test/Adr65Statements.lean` l. 2820, `rfl`), and at the proof level
+   (S4, S7 break). Its text is the signed one, unchanged by the amendment.
+3. **Scope.** Beyond C6c-3 S4–S7, C6c-4 S1, C6c-4b S5–S7 and their pins, the amendment also changes: definitions
+   D3 `redAll`, D3a `ordTestC`, D3b `redGateC`, D4 `ordC` (C6c-3), D5c `primeTestAt`, D5d `primeTestC` (C6c-4), all
+   body-pinned; C6c-4b draft texts `GateAt`, L4-1 `redGate_of_at`, L4-3 `gateAt_cofinite`, `exists_primeTestC`, D6
+   `primeSearchC` (not yet pinned); the C6c-3b drafts S10, S11, S11c; unpinned helpers `hred_of_ordTestC_of`,
+   `primeTestC_goodAt`, `redAll_eq_some`, `gate_parts`, `redAll_isSome_of_gate`. New: `goodInfCK`,
+   `goodInfAt_cofinite`, `goodInf_eq`. The 30 declarations of `Draft.lean` are exactly these. Unchanged: C4,
+   `checkAccept`, `goodRedCK`, `prinOfC`, `precNC`, `redDivK`, `redSuppC`, C6c-3 S1–S3, S8, S9, `RelMap0`.
+
 #### 28.27 note: the gate of C6c-3 + C6c-4 (2026-12-19)
 
 Gate 717b43d7 (warm, `Busy: yes`) FAILED at one step: `Test/Adr70Tty.lean`, "72 columns: the image shrinks to 8 rows".
