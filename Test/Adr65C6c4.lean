@@ -323,3 +323,93 @@ def xAProbe (C : Curve) : Option ℕ :=
 #guard baseList Cb 3 == some [false, false, true]
 
 end C6c4ProbesExt
+
+/-! ## Item 8 catching tests, second batch (§28.26: the re-run's survivors N15, N17, N18, N19, N21, N25, N28) -/
+
+namespace C6c4Probes
+open CompPoly Risch Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M2 Risch.GC.C6c Risch.GC.C6c.Ord Risch.GC.C6c.Srch
+open Risch.GC.K (DegOnePrime leftInvPK)
+open Risch.GC.C5b.OverK (checkTubeK checkSepK)
+open Risch.GC.C5c (genusC)
+open Risch.GC.C6a (taylorCKc)
+
+/-- `baseCheckC`'s conjuncts at `(xA, yA)`, `a = aOfY`: `[checkPtAK, checkYA, genericA, det taylorCKc ≠ 0]`. -/
+def baseParts (C : Curve) (xA yA : ℚ) : Option (List Bool) :=
+  match R2.absIrrDecide C with
+  | .accept B mc _ _ δ =>
+    let a := aOfY C B xA yA
+    some [Risch.GC.C5b.OverK.checkPtAK C.n mc xA a, Risch.GC.C6a.checkYA C B xA a yA,
+      Risch.GC.C6a.genericA C B mc xA yA, Risch.GC.K.detK (taylorCKc C B mc xA yA δ (genusC δ)) != 0]
+  | _ => none
+
+/-- `y² = x` (genus 0: the Taylor matrix is `0 × 0`, its determinant 1). -/
+def Cy : Curve := ⟨2, [-X, 0]⟩
+
+-- (16) `genericA` (N15): the branch point `(0, 0)` of `y² = x` is a character, matches `y_A`, and the empty Taylor
+-- determinant is nonzero, so only `genericA` refuses (`D(0) = 0`, `F_y = 0`); honest control: `(1, 1)` passes
+#guard baseParts Cy 0 0 == some [true, true, false, true]
+#guard base Cy 0 0 == some false
+#guard base Cy 1 1 == some true
+
+/-- `witTestAt`'s conjuncts at `p`: `[pIntK xA, a integral, checkTubeK, checkSepK, leftInvPK, witTestAt]`, with
+`a := aM (aOfY …)` (a forgery when `aM ≠ id`). -/
+def witParts (inp : AlgInput) (xA yA : ℚ) (aM : List ℚ → List ℚ) (p : ℕ) [hp : Fact p.Prime] : Option (List Bool) :=
+  letI : Fact (Risch.K0.G5C.Rp p).p.Prime := hp
+  let R := Risch.K0.G5C.Rp p
+  match R2.absIrrDecide inp.C with
+  | .accept B mc _ _ δ =>
+    let a := aM (aOfY inp.C B xA yA)
+    let ε := epsC R inp.C.n mc xA a
+    let M := taylorCKc inp.C B mc xA yA δ (genusC δ)
+    some [Risch.GC.K.pIntK R xA, a.all (Risch.GC.K.pIntK R), checkTubeK R inp.C.n mc xA a ε,
+      checkSepK R inp.C.n mc xA a ε (thetaC R inp.C.n ε) (etaC inp.C.n ε),
+      leftInvPK R (leftInvC R (genusC δ) M) M (genusC δ), witTestAt R inp.C B mc δ xA yA a]
+  | _ => none
+
+/-- `y² = 125x³ + 3`: the point `(1/5, 2)` has `y` integral at 5 and `x` not; its fibre `y² = 4` splits mod 5. -/
+def Ip : AlgInput := ⟨⟨2, [-(CPolynomial.C 125 * X ^ 3) - 3, 0]⟩, [0, 1], X⟩
+/-- `y³ − y = x` (genus 0): the fibre over 0 is `y³ − y`, with the simple root 0. -/
+def It : AlgInput := ⟨⟨3, [-X, -1, 0]⟩, [0, 1, 0], X - 1⟩
+/-- `y⁴ = x` (genus 0, n = 4 ≡ 1 mod 3): at `(81, 3)` the producer's `ε` is `w₀ = 1` mod 3. -/
+def Iy4 : AlgInput := ⟨⟨4, [-X, 0, 0, 0]⟩, [0, 1, 0, 0], X - 1⟩
+
+-- (17) the witness rows (rule 9b), each forgery refused by exactly one conjunct, each with an honest control:
+-- `x_A = 1/5` not 5-integral, every other row passes (N17); at p = 7 all pass
+#guard witParts Ip (1 / 5) 2 id 5 == some [false, true, true, true, true, false]
+#guard witParts Ip (1 / 5) 2 id 7 == some [true, true, true, true, true, true]
+-- `a = (1, 1/5, 0)`: `ā = (1, 0, 0)` is the root 0, and `ε̄` has no weight on the non-integral `a₁`, so only the
+-- integrality of `a` refuses (N18); `a = (1, 0, 0)` passes
+#guard witParts It 0 0 (fun _ => [1, 1 / 5, 0]) 5 == some [true, false, true, true, true, false]
+#guard witParts It 0 0 (fun _ => [1, 0, 0]) 5 == some [true, true, true, true, true, true]
+-- at p = 3 the fibre of `y⁴ = x` over 81 is `y⁴` (not étale) and `T̄ε̄ = ā` gives `ε̄ = 1`: idempotent, and the
+-- separator check holds (`1 − ε̄ = 0`), but `w̄₁·ε̄ ≠ ā₁·ε̄`: only `checkTubeK` refuses (N19); at p = 5 all pass
+#guard witParts Iy4 81 3 id 3 == some [true, true, false, true, true, false]
+#guard witParts Iy4 81 3 id 5 == some [true, true, true, true, true, true]
+-- `y_A = 1/5` with the honest `a = (1, 1)` of `A = (0, 1)`: the Taylor matrix is `0` mod 5, so only `leftInvPK`
+-- refuses (N21); with `y_A = 1` all pass
+#guard witParts Ie 0 (1 / 5) (fun _ => [1, 1]) 5 == some [true, true, true, true, false, false]
+#guard witParts Ie 0 1 (fun _ => [1, 1]) 5 == some [true, true, true, true, true, true]
+
+/-- `y² = x³ + 24`, `dx/x` (`D = div x`); `A = (1, 5)` is a generic base point over ℚ with `5 ∣ D(1) = 100`. -/
+def I24 : AlgInput := ⟨⟨2, [-(X ^ 3) - 24, 0]⟩, [1, 0], X⟩
+
+-- (18) `witTestAt` in `primeTestAt` (N25): at p = 5 the base point passes `baseCheckC`, the prime has good
+-- reduction and passes the gate, and only the witness rows refuse; at p = 7 all pass (honest control)
+#guard baseParts I24.C 1 5 == some [true, true, true, true]
+#guard parts I24 1 5 (Risch.K0.G5C.Rp 5) == some [true, true, true, false, false]
+#guard parts I24 1 5 (Risch.K0.G5C.Rp 7) == some [true, true, true, true, true]
+
+/-- `y² = x²(x³ + 1)`: the integral basis is `1, y/x` (`B.den = [1, x]`). -/
+def Cd : Curve := ⟨2, [-(X ^ 5) - X ^ 2, 0]⟩
+
+/-- `aOfY` on `C`'s accepted basis. -/
+def aY (C : Curve) (xA yA : ℚ) : Option (List ℚ) :=
+  match R2.absIrrDecide C with
+  | .accept B _ _ _ _ => some (aOfY C B xA yA)
+  | _ => none
+
+-- (19) `aOfY` divides by the basis denominators (N28): at `(2, 6)`, `a = (1, 6/2)`, and the base point passes
+#guard aY Cd 2 6 == some [1, 3]
+#guard base Cd 2 6 == some true
+
+end C6c4Probes
