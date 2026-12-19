@@ -460,6 +460,172 @@ theorem powerSumsK_specP (h : IsPHom Reg κ) (r : Poly K₀)
 
 end PSP2
 
+/-! ### The per-root-sum lemma through partial homs (`contribK_sound` with partial `κ`, `ψ`) -/
+
+section RootP
+open Risch.S2 Risch.Run
+open scoped Differential
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀]
+  {K : Type} [Field K] [DecidableEq K] [CharZero K] [Differential K]
+  {L : Type*} [Field L] [CharZero L] [Differential L]
+  {C : Type*} [Field C] [IsAlgClosed C] [CharZero C] [Algebra C L] [DecidableEq C]
+
+theorem toPoly_eq_pm {F : Type} [Field F] [DecidableEq F] (p : Poly F) :
+    CompPoly.CPolynomial.toPoly p = pm (RingHom.id F) p := by
+  rw [pm, Polynomial.map_id]
+
+theorem IsPHom.regP_sub {F : Type} [Field F] [DecidableEq F] {M : Type*} [Field M] {Reg : F → Prop} {sp : F → M}
+    (h : IsPHom Reg sp) {p q : F[X]} (hp : ∀ i, Reg (p.coeff i)) (hq : ∀ i, Reg (q.coeff i)) :
+    ∀ i, Reg ((p - q).coeff i) := by
+  rw [sub_eq_add_neg]; exact h.regP_add hp (h.regP_neg hq)
+theorem IsPHom.evalF_sub {F : Type} [Field F] [DecidableEq F] {M : Type*} [Field M] {Reg : F → Prop}
+    {sp : F → M} (h : IsPHom Reg sp) (g : M) {p q : F[X]} (hp : ∀ i, Reg (p.coeff i))
+    (hq : ∀ i, Reg (q.coeff i)) : evalF sp (p - q) g = evalF sp p g - evalF sp q g := by
+  rw [sub_eq_add_neg, h.evalF_add g hp (h.regP_neg hq), h.evalF_neg g hq, ← sub_eq_add_neg]
+
+theorem IsPHom.evalF_range {F : Type} [Field F] [DecidableEq F] {M : Type*} [Field M] {Reg : F → Prop}
+    {sp : F → M} (h : IsPHom Reg sp) (g : M) {p : F[X]} {N : ℕ} (hN : p.natDegree < N) :
+    evalF sp p g = ∑ i ∈ Finset.range N, sp (p.coeff i) * g ^ i := by
+  rw [evalF, sum_over_range' _ (fun n => by rw [h.zero.2, zero_mul]) N hN]
+
+/-- A polynomial whose coefficients read as `pC`'s, at a constant point, reads as `pC` there. -/
+theorem IsPHom.evalF_read {F : Type} [Field F] [DecidableEq F] {Reg : F → Prop} {sp : F → L} (h : IsPHom Reg sp)
+    {p : F[X]} {pC : C[X]} (hp : ∀ i, sp (p.coeff i) = algebraMap C L (pC.coeff i)) (α : C) :
+    evalF sp p (algebraMap C L α) = algebraMap C L (pC.eval α) := by
+  set N := max p.natDegree pC.natDegree + 1
+  rw [h.evalF_range _ (show p.natDegree < N by omega),
+    eval_eq_sum_range' (show pC.natDegree < N by omega), map_sum]
+  exact Finset.sum_congr rfl fun i _ => by rw [hp, map_mul, map_pow]
+
+/-- A polynomial over `K₀` with regular coefficients, read through `κ` (via the subring). -/
+theorem IsPHom.read {F : Type} [Field F] [DecidableEq F] {M : Type*} [Field M] {Reg : F → Prop} {sp : F → M}
+    (h : IsPHom Reg sp) {p : F[X]} (hp : ∀ i, Reg (p.coeff i)) :
+    ∃ P : h.sub[X], P.map h.sub.subtype = p ∧ ∀ i, (P.map h.hom).coeff i = sp (p.coeff i) := by
+  obtain ⟨P, rfl⟩ := h.lift hp
+  exact ⟨P, rfl, fun i => by rw [coeff_map, coeff_map]; rfl⟩
+
+theorem contribK_soundP {Reg₀ : K₀ → Prop} {κ : K₀ → C} (h₀ : IsPHom Reg₀ κ)
+    {Reg : K → Prop} {sp : K → L} (h : IsPHom Reg sp) (ι : K₀ →+* K)
+    (hcst : ∀ c, Reg₀ c → RV Reg sp (ι c) (algebraMap C L (κ c)))
+    (hD : ∀ z, Reg z → RV Reg sp z′ (sp z)′)
+    (hconst : ∀ c : C, (algebraMap C L c)′ = 0)
+    (rs : RootSumC K₀ K) (hok : rootOkC ι rs = true)
+    (hR : ∀ i, Reg₀ ((CompPoly.CPolynomial.toPoly rs.R).coeff i))
+    (hu : ∀ i, Reg₀ ((CompPoly.CPolynomial.toPoly rs.u).coeff i))
+    (hv : ∀ i, Reg₀ ((CompPoly.CPolynomial.toPoly rs.v).coeff i))
+    (hlc : κ (CompPoly.CPolynomial.toPoly rs.R).leadingCoeff ≠ 0) (he : Reg₀ rs.e) (he0 : κ rs.e ≠ 0)
+    (hB : Reg rs.B) (hB0 : sp rs.B ≠ 0)
+    (hS : ∀ i, Reg ((CompPoly.CPolynomial.toPoly rs.S).coeff i))
+    (hA : ∀ i, Reg ((CompPoly.CPolynomial.toPoly rs.A).coeff i))
+    (hQ : ∀ i, Reg ((CompPoly.CPolynomial.toPoly rs.Q).coeff i))
+    (hg : ∀ i, Reg ((CompPoly.CPolynomial.toPoly rs.g).coeff i))
+    (hH : ∀ i, Reg ((CompPoly.CPolynomial.toPoly rs.H).coeff i))
+    (RC : C[X]) (hRC : ∀ i, RC.coeff i = κ ((CompPoly.CPolynomial.toPoly rs.R).coeff i)) :
+    RV Reg sp (contribK ι rs) (∑ α ∈ RC.roots.toFinset, algebraMap C L α *
+      Differential.logDeriv (evalF sp (CompPoly.CPolynomial.toPoly rs.S) (algebraMap C L α))) := by
+  simp only [rootOkC, Bool.and_eq_true, decide_eq_true_eq] at hok
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨hR0, hdeg⟩, -⟩, hsq⟩, -⟩, -⟩, hgd⟩, hinv⟩, hred⟩ := hok
+  set n := rs.R.natDegree with hn
+  have hnd := natDegree_read h₀ rs.R RC hRC hlc
+  -- `R` read through `ι`
+  have hιR : ∀ i, RV Reg sp ((pm (RingHom.id K) (CompPoly.CPolynomial.mapRingHom ι rs.R)).coeff i)
+      (algebraMap C L (RC.coeff i)) := fun i => by
+    rw [coeff_pm, hRC]
+    have : (CompPoly.CPolynomial.mapRingHom ι rs.R).coeff i = ι ((CompPoly.CPolynomial.toPoly rs.R).coeff i) := by
+      rw [CompPoly.CPolynomial.coeff_toPoly, CompPoly.CPolynomial.toPoly_mapRingHom, coeff_map]
+    rw [RingHom.id_apply, this]; exact hcst _ (hR i)
+  -- separability of `RC`, from `u·R + v·R′ = 1` read through `κ`
+  have hsep : RC.Separable := by
+    obtain ⟨Rt, hRt, hRt'⟩ := h₀.read hR
+    obtain ⟨ut, hut, -⟩ := h₀.read hu
+    obtain ⟨vt, hvt, -⟩ := h₀.read hv
+    have hRCe : RC = Rt.map h₀.hom := Polynomial.ext fun i => by rw [hRC, hRt']
+    refine ⟨ut.map h₀.hom, vt.map h₀.hom, ?_⟩
+    have := congrArg CompPoly.CPolynomial.toPoly hsq
+    rw [CompPoly.CPolynomial.toPoly_add, CompPoly.CPolynomial.toPoly_mul,
+      CompPoly.CPolynomial.toPoly_mul, CompPoly.CPolynomial.derivative_toPoly,
+      CompPoly.CPolynomial.toPoly_one, ← hRt, ← hut, ← hvt, derivative_map, ← Polynomial.map_mul,
+      ← Polynomial.map_mul, ← Polynomial.map_add, ← Polynomial.map_one h₀.sub.subtype] at this
+    have h1 := congrArg (Polynomial.map h₀.hom) (Polynomial.map_injective _ Subtype.val_injective this)
+    rw [Polynomial.map_add, Polynomial.map_mul, Polynomial.map_mul, ← Polynomial.derivative_map,
+      Polynomial.map_one] at h1
+    rw [hRCe]; exact h1
+  have hnodup := nodup_roots hsep
+  have hRC0 : RC ≠ 0 := fun h0 => by
+    have := hRC (CompPoly.CPolynomial.toPoly rs.R).natDegree
+    rw [h0, coeff_zero] at this; exact hlc this.symm
+  -- write every `toPoly` as `pm id`, to use `pm`'s lemmas
+  simp only [toPoly_eq_pm] at hS hA hQ hg hH hR ⊢
+  set P : Poly K → K[X] := pm (RingHom.id K) with hP
+  have hdz : P (dz rs.S) = Differential.mapCoeffs (P rs.S) := by
+    rw [hP, dz, pm_polyDM (RingHom.id K) (fun _ => rfl), pm_zero]
+    ext i
+    simp [Differential.implicitDeriv, Differential.coeff_mapCoeffs]
+  have hδ : ∀ c, Reg c → Reg c′ ∧ sp c′ = (sp c)′ := fun c hc => hD c hc
+  have h0p : ∀ i, Reg ((0 : K[X]).coeff i) := fun i => by rw [coeff_zero]; exact h.zero.1
+  have hdzD : ∀ a : L, a′ = 0 →
+      (∀ i, Reg ((P (dz rs.S)).coeff i)) ∧ evalF sp (P (dz rs.S)) a = (evalF sp (P rs.S) a)′ := by
+    intro a ha
+    have := h.polyDer_evalF hδ h0p a (by rw [h.evalF_zero, ha]) hS
+    simpa [polyDer, hdz] using this
+  have hιe := hcst _ he
+  have heL : sp (ι rs.e) ≠ 0 := by
+    rw [hιe.2]; exact (_root_.map_ne_zero _).mpr he0
+  have hιRr : ∀ i, Reg ((P (CompPoly.CPolynomial.mapRingHom ι rs.R)).coeff i) := fun i => (hιR i).1
+  have hpt : ∀ α ∈ RC.roots,
+      algebraMap C L α * Differential.logDeriv (evalF sp (P rs.S) (algebraMap C L α)) =
+        evalF sp (P rs.g) (algebraMap C L α) / (sp (ι rs.e) * sp rs.B) := by
+    intro α hα
+    set a := algebraMap C L α
+    have hr : evalF sp (P (CompPoly.CPolynomial.mapRingHom ι rs.R)) a = 0 := by
+      rw [h.evalF_read (fun i => (hιR i).2) α, ((mem_roots hRC0).mp hα).eq_zero, map_zero]
+    have h1 := congrArg (fun p => evalF sp (P p) a) hinv
+    simp only [hP, pm_sub, pm_mul, pm_C, RingHom.id_apply] at h1
+    rw [h.evalF_sub a (h.regP_mul hS hA) (h.regP_C hB), h.evalF_mul a hS hA, h.evalF_C a hB,
+      h.evalF_mul a hιRr hQ, hr, zero_mul] at h1
+    have hSA : evalF sp (P rs.S) a * evalF sp (P rs.A) a = sp rs.B := sub_eq_zero.mp h1
+    have hSn : evalF sp (P rs.S) a ≠ 0 := fun h0 => hB0 (by rw [← hSA, h0, zero_mul])
+    obtain ⟨hdzr, hd⟩ := hdzD a (hconst α)
+    have h2 := congrArg (fun p => evalF sp (P p) a) hred
+    simp only [hP, pm_mul, pm_add, pm_C, pm_X, RingHom.id_apply] at h2
+    rw [h.evalF_mul a (h.regP_mul (h.regP_mul (h.regP_C hιe.1) h.regP_X) hdzr) hA,
+      h.evalF_mul a (h.regP_mul (h.regP_C hιe.1) h.regP_X) hdzr,
+      h.evalF_mul a (h.regP_C hιe.1) h.regP_X, h.evalF_C a hιe.1, h.evalF_X,
+      h.evalF_add a hg (h.regP_mul hιRr hH), h.evalF_mul a hιRr hH, hr, zero_mul, add_zero] at h2
+    rw [Differential.logDeriv, ← hd, mul_div_assoc', div_eq_div_iff hSn (mul_ne_zero heL hB0),
+      ← hSA, ← h2]
+    ring
+  -- the value of the contribution
+  have hgdeg : (P rs.g).natDegree < n := by
+    rw [hP, natDegree_pm]
+    rcases hgd with h0 | h0
+    · rw [h0]; exact Nat.lt_of_lt_of_le Nat.zero_lt_one hdeg
+    · exact h0
+  have hps : ∀ j < n, RV Reg sp (ι ((powerSumsK rs.R).getD j 0))
+      (algebraMap C L (mpsum RC.roots j)) := fun j hj => by
+    have := powerSumsK_specP h₀ rs.R (by simpa [toPoly_eq_pm] using hR) RC
+      (by simpa [toPoly_eq_pm] using hRC) hlc j hj
+    rw [← this.2]; exact hcst _ this.1
+  have hgc : ∀ j, rs.g.coeff j = (P rs.g).coeff j := fun j => by
+    rw [hP, coeff_pm, RingHom.id_apply]
+  have hnum := RV.sum h (Finset.range n) (f := fun j => ι ((powerSumsK rs.R).getD j 0) * rs.g.coeff j)
+    (g := fun j => algebraMap C L (mpsum RC.roots j) * sp ((P rs.g).coeff j))
+    (fun j hj => by rw [hgc]; exact RV.mul h (hps j (Finset.mem_range.1 hj)) ⟨hg j, rfl⟩)
+  have hcv := RV.div h hnum (RV.mul h hιe ⟨hB, rfl⟩) (by rw [← hιe.2]; exact mul_ne_zero heL hB0)
+  refine ⟨hcv.1, hcv.2.trans ?_⟩
+  rw [Finset.sum_eq_multiset_sum (s := RC.roots.toFinset), Multiset.toFinset_val, hnodup.dedup,
+    Multiset.map_congr rfl hpt, Multiset.sum_map_div, ← hιe.2]
+  congr 1
+  have hsum : ∀ α, evalF sp (P rs.g) (algebraMap C L α) =
+      ∑ j ∈ Finset.range n, sp ((P rs.g).coeff j) * algebraMap C L α ^ j := fun α =>
+    h.evalF_range _ hgdeg
+  rw [Multiset.map_congr rfl fun α _ => hsum α, Multiset.sum_map_sum]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [Multiset.sum_map_mul_left, mul_comm, mpsum, map_multiset_sum, Multiset.map_map]
+  simp only [Function.comp_def, map_pow]
+
+end RootP
+
 variable {k : ℕ} (a₀ : Fin (k + 1) → ℂ) (z₀ : ℂ)
 
 /-- **LOC-D10. The specialization of a tower's levels** at `a₀`, with generator germs `g`
