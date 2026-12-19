@@ -9541,3 +9541,34 @@ drafts of C6c-1+2 (v5), C6c-6 (v3), C6c-3, C6c-4 and C6c-4b:
   `embOf`, which the heuristic read as part of the section's `variable` block. Neither statement has a hypothesis
   section variable.
 - **Nothing else is flagged.** No other signed C6c statement drops a section hypothesis.
+
+**Decided (the lead, 2026-12-19): the L1-18 fix, made systematic.**
+
+> Approved: L1-18 fix, `include hR in` so checkPlaceK_red's elaborated statement takes hR; move checkPlaceK_red_of's
+> proof in under the signed name, and keep the fake-prime counterexample as a permanent test that the unamended
+> statement is false. Record it in §28.25.
+> Make it systematic: (1) from now on, signed statements in drafts must not rely on section hypotheses they don't
+> mention (state hypotheses explicitly in the theorem, or use `include … in`); add that to the checklist; (2) extend
+> your scan beyond the C6c drafts to all ADR 0065 signed statements, and report; (3) I'll ask the optimization session
+> whether a CI check (e.g. Lean's unused-section-variables linter, or a binder check including section variables) can
+> catch it everywhere.
+
+**(2) The scan over all of ADR 0065: one case, `checkPlaceK_red`.**
+- **The scanner** is `~/scratch/adr65/scan_omit.py`. For each `theorem`/`lemma`, it lists the explicit or implicit
+  `h…` binders of the enclosing sections' `variable` lines that the statement does not mention, unless an
+  `include … in` or a section-level `include` covers them.
+  - **Instance binders are skipped.** Lean includes those automatically: `#check @Risch.GC.C3.checkDeriv_derivC`
+    shows its section `[hC : Fact (Irreducible C.toPolyK)]`.
+  - **Two earlier versions gave false positives,** which are now fixed: a `def`'s binders read as a `variable` block,
+    and section-level `include` (C5b's `ck_step234`, `ck_step56`).
+- **Its controls:**
+  - flagged: a tiny file where a theorem omits an unmentioned `(hR : True)`, and `checkPlaceK_red`;
+  - not flagged: a theorem after `include hR in`, or after a section-level `include hR`.
+- **Inputs:**
+  - all 26 signed ADR 0065 drafts in `~/scratch/adr65/`: C3, C4, C4b, C5, C5b, C5c-4, C5c-5, C6-7a, C6-7b, CG,
+    C6a-1/2 (v1, v2), C6a-3 (v1, v2), C6a-4, C6c-1+2 (v1–v5), C6c-6 (v1–v3), C6c-3, C6c-4 and C6c-4b;
+  - the pin file `Test/Adr65Statements.lean`, both on `origin/main` and on `adr65-c6c3`. It covers every pinned
+    statement, including stages whose drafts are not kept as files (C1, C2, C5a, C5c-1..3, C6-7c, C6-7de).
+- **Result:** only `checkPlaceK_red` (C6c-4b, not yet on main). Nothing on main is affected.
+
+**(1) The checklist rule** is added to CLAUDE.md's pre-sign-off checklist (item 9), merged as documentation.
