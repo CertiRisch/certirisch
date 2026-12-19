@@ -439,6 +439,16 @@ theorem resDivC_spec (hB : checkMax C B mc = true) (hn : 2 ≤ C.n) (hl : C.low.
 example : type_of% @resDivC_spec = type_of% @_root_.Risch.GC.C4.resDivC_spec := rfl
 #same_binders resDivC_spec _root_.Risch.GC.C4.resDivC_spec
 
+-- `hBs_of_run` (new, §28.27 (A), signed off with the two-pair amendment, lead 2026-12-19): the run discharges
+-- C6c-4b's `hBs` (the support pair's `checkMaxAt`)
+theorem hBs_of_run (hB : checkMax C B mc = true) (hn : 2 ≤ C.n) (hl : C.low.length = C.n) (g : BElt)
+    (hg : g.d ≠ 0) (hrat : resRatC C B mc (hermC C B g).r = true) :
+    ∃ Bs mcs, Risch.GC.R2.finite C.atInf = some (Bs, mcs) ∧ checkMaxAt C.atInf Bs mcs = true := by
+  exact _root_.Risch.GC.C4.hBs_of_run hB hn hl g hg hrat
+
+example : type_of% @hBs_of_run = type_of% @_root_.Risch.GC.C4.hBs_of_run := rfl
+#same_binders hBs_of_run _root_.Risch.GC.C4.hBs_of_run
+
 end C4
 
 /-! ## ADR 0065 C4b (the residue-free path), pinned before C4b's gate (the lead, 2026-12-14)
@@ -2329,17 +2339,18 @@ section Search
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 variable {K' : Type} [Field K'] [DecidableEq K'] [CharZero K'] {W : Type} [Inhabited W]
 
--- C6c-4-S1 (the signed draft's text, frozen-v1 `e75550d4…`)
+-- C6c-4-S1 (amended, §28.27 (A): the two-pair draft's text, d2p frozen-v1)
 theorem primeTestAt_sound (ι : K →+* K') (R' : DegOnePrime K') [Fact R'.p.Prime] (σ' : K' →+* ℚ_[R'.p])
     (hR : R'.Realizes σ') (C : Curve K) [Fact (Irreducible C.toPolyK)] {B Bi : OrderBasis K} {mc mci : MaxCert K}
+    {Bs : OrderBasis K} {mcs : MaxCert K}
     {δ : List ℤ} (hA : Risch.GC.AC.checkAccept C B mc Bi mci δ = true) [Fact (Irreducible (CM.mapC ι C).toPolyK)]
     (s : Risch.GC.K.WSuppK K W) (m : Mults) (xA yA : K') (a : List K')
     (hbase : baseCheckC (CM.mapC ι C) (CM.mapB ι B) (CM.mapMC ι mc) δ xA yA a = true)
-    (h : primeTestAt ι R' C B mc Bi mci δ s m xA yA a = true) :
+    (h : primeTestAt ι R' C B mc Bi mci Bs mcs δ s m xA yA a = true) :
     R'.p ≠ 2 ∧
       Risch.GC.C6.goodRedCK R' (CM.mapC ι C) (CM.mapB ι B) (CM.mapMC ι mc) (CM.mapB ι Bi) (CM.mapMC ι mci) δ
         = true ∧
-      redGateC (comapF ι R') C B mc Bi mci δ s m = true ∧ (comapF ι R').Realizes (σ'.comp ι) ∧
+      redGateC (comapF ι R') C B mc Bi mci Bs mcs δ s m = true ∧ (comapF ι R').Realizes (σ'.comp ι) ∧
       checkPtAK C.n (CM.mapMC ι mc) xA a = true ∧ pIntK R' xA = true ∧ (∀ i, pIntK R' (a.getD i 0) = true) ∧
       (discBK C.n (CM.mapMC ι mc)).eval xA ≠ 0 ∧
       checkTubeK R' C.n (CM.mapMC ι mc) xA a (epsC R' C.n (CM.mapMC ι mc) xA a) = true ∧
@@ -2514,22 +2525,24 @@ example : @_root_.Risch.GC.C6c.Ord.redSuppC = fun {K : Type} [Field K] {W : Type
   let fi := redFibre R n mci0 s.inf m.inf pXK
   (⟨fs.map Prod.fst, fi.1⟩, ⟨fs.map Prod.snd, fi.2⟩)) : Risch.GC.K.WSuppK (ZMod R.p) RabW × Mults) := rfl
 
+-- `redAll`, `redGateC` (amended, §28.27 (A): the two-pair draft's text, d2p frozen-v1)
 example : @_root_.Risch.GC.C6c.Ord.redAll = fun {K : Type} [Field K] (R : DegOnePrime K) [Fact R.p.Prime]
-    (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K) =>
+    (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K)
+    (Bs : OrderBasis K) (mcs : MaxCert K) =>
   ((do
     pure (← Risch.GC.C6.redCK R C, ← Risch.GC.C6.redBK R B, ← Risch.GC.C6.redMCK R mc, ← Risch.GC.C6.redBK R Bi,
-      ← Risch.GC.C6.redMCK R mci)) :
+      ← Risch.GC.C6.redMCK R mci, ← Risch.GC.C6.redBK R Bs, ← Risch.GC.C6.redMCK R mcs)) :
     Option (Curve (ZMod R.p) × OrderBasis (ZMod R.p) × MaxCert (ZMod R.p) × OrderBasis (ZMod R.p) ×
-      MaxCert (ZMod R.p))) := rfl
+      MaxCert (ZMod R.p) × OrderBasis (ZMod R.p) × MaxCert (ZMod R.p))) := rfl
 
 example : @_root_.Risch.GC.C6c.Ord.redGateC = fun {K : Type} [Field K] {W : Type} [Inhabited W]
     (R : DegOnePrime K) [Fact R.p.Prime] (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K)
-    (mci : MaxCert K) (δ : List ℤ) (s : Risch.GC.K.WSuppK K W) (m : Mults) =>
+    (mci : MaxCert K) (Bs : OrderBasis K) (mcs : MaxCert K) (δ : List ℤ) (s : Risch.GC.K.WSuppK K W) (m : Mults) =>
   ((R.p != 2 && C.n % R.p != 0 && Risch.GC.C6.goodRedCK R C B mc Bi mci δ && intSuppC R s &&
-  match redAll R C B mc Bi mci with
-  | some (C0, B0, mc0, Bi0, mci0) =>
-    let sm := redSuppC R C0.n mc0 mci0 s m
-    decide (mc0.one.length ≤ C0.n) && Risch.GC.K.checkSuppK (irrZp R.p) C0 B0 mc0 Bi0 mci0 sm.1 &&
+  match redAll R C B mc Bi mci Bs mcs with
+  | some (C0, B0, mc0, Bi0, mci0, Bs0, mcs0) =>
+    let sm := redSuppC R C0.n mc0 mcs0 s m
+    decide (mc0.one.length ≤ C0.n) && Risch.GC.K.checkSuppK (irrZp R.p) C0 B0 mc0 Bs0 mcs0 sm.1 &&
       Risch.GC.K.checkMults sm.1 sm.2 && degWK sm.1 sm.2 == 0
   | none => false) : Bool) := rfl
 
@@ -2596,19 +2609,19 @@ example : @_root_.Risch.GC.C6c.Srch.witTestAt = fun {K : Type} [Field K] [Decida
 
 example : @_root_.Risch.GC.C6c.Srch.primeTestAt = fun {K : Type} [Field K] [DecidableEq K] {K' : Type} [Field K']
     [DecidableEq K'] {W : Type} [Inhabited W] (ι : K →+* K') (R' : DegOnePrime K') [Fact R'.p.Prime] (C : Curve K)
-    (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K) (δ : List ℤ)
-    (s : Risch.GC.K.WSuppK K W) (m : Mults) (xA yA : K') (a : List K') =>
+    (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K) (Bs : OrderBasis K) (mcs : MaxCert K)
+    (δ : List ℤ) (s : Risch.GC.K.WSuppK K W) (m : Mults) (xA yA : K') (a : List K') =>
   ((R'.p != 2 &&
     Risch.GC.C6.goodRedCK R' (CM.mapC ι C) (CM.mapB ι B) (CM.mapMC ι mc) (CM.mapB ι Bi) (CM.mapMC ι mci) δ &&
-    redGateC (comapF ι R') C B mc Bi mci δ s m &&
+    redGateC (comapF ι R') C B mc Bi mci Bs mcs δ s m &&
     witTestAt R' (CM.mapC ι C) (CM.mapB ι B) (CM.mapMC ι mc) δ xA yA a) : Bool) := rfl
 
 example : @_root_.Risch.GC.C6c.Srch.primeTestC = fun {K : Type} [Field K] [DecidableEq K] {K' : Type} [Field K']
     [DecidableEq K'] {W : Type} [Inhabited W] (D' : DegOnePrimeSystem K') (k : ℕ) (ι : K →+* K') (C : Curve K)
-    (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K) (δ : List ℤ)
-    (s : Risch.GC.K.WSuppK K W) (m : Mults) (xA yA : K') (a : List K') (b : ℕ) =>
+    (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K) (Bs : OrderBasis K) (mcs : MaxCert K)
+    (δ : List ℤ) (s : Risch.GC.K.WSuppK K W) (m : Mults) (xA yA : K') (a : List K') (b : ℕ) =>
   ((haveI : Fact (D'.find b k).p.Prime := ⟨D'.prime b k⟩
-  primeTestAt ι (D'.find b k) C B mc Bi mci δ s m xA yA a) : Bool) := rfl
+  primeTestAt ι (D'.find b k) C B mc Bi mci Bs mcs δ s m xA yA a) : Bool) := rfl
 
 example : @_root_.Risch.GC.C6c.Srch.fibreNF = fun {P : CompPoly.Extension.ExtensionParams ℚ}
     [Fact (Irreducible P.poly)] (C : Curve) (x0 : ℚ) =>
@@ -2692,21 +2705,24 @@ theorem redInst (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBas
 example : type_of% @redInst = type_of% @_root_.Risch.GC.C6c.Ord.redInst := rfl
 #same_binders redInst _root_.Risch.GC.C6c.Ord.redInst
 
--- C6c-3-S5 (the signed draft's text, frozen-v1 `b1673d6c…`)
+-- C6c-3-S5 (amended, §28.27 (A): the two-pair draft's text, d2p frozen-v1)
 theorem exists_ordTestC (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K)
-    (δ : List ℤ) (s : Risch.GC.K.WSuppK K W) (m : Mults) (h : redGateC R C B mc Bi mci δ s m = true) :
-    ∃ k, ordTestC R C B mc Bi mci δ s m (k + 1) = true := by
-  exact _root_.Risch.GC.C6c.Ord.exists_ordTestC R C B mc Bi mci δ s m h
+    (Bs : OrderBasis K) (mcs : MaxCert K) (δ : List ℤ) (s : Risch.GC.K.WSuppK K W) (m : Mults)
+    (h : redGateC R C B mc Bi mci Bs mcs δ s m = true) :
+    ∃ k, ordTestC R C B mc Bi mci Bs mcs δ s m (k + 1) = true := by
+  exact _root_.Risch.GC.C6c.Ord.exists_ordTestC R C B mc Bi mci Bs mcs δ s m h
 
 example : type_of% @exists_ordTestC = type_of% @_root_.Risch.GC.C6c.Ord.exists_ordTestC := rfl
 #same_binders exists_ordTestC _root_.Risch.GC.C6c.Ord.exists_ordTestC
 
--- C6c-3-S6 (the signed draft's text, frozen-v1 `b1673d6c…`)
+-- C6c-3-S6 (amended, §28.27 (A): the two-pair draft's text, d2p frozen-v1)
 theorem ordC_spec (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K)
-    (δ : List ℤ) (s : Risch.GC.K.WSuppK K W) (m : Mults) (h : redGateC R C B mc Bi mci δ s m = true) :
-    1 ≤ ordC R C B mc Bi mci δ s m h ∧ ordTestC R C B mc Bi mci δ s m (ordC R C B mc Bi mci δ s m h) = true ∧
-      ∀ N, 1 ≤ N → N < ordC R C B mc Bi mci δ s m h → ordTestC R C B mc Bi mci δ s m N = false := by
-  exact _root_.Risch.GC.C6c.Ord.ordC_spec R C B mc Bi mci δ s m h
+    (Bs : OrderBasis K) (mcs : MaxCert K) (δ : List ℤ) (s : Risch.GC.K.WSuppK K W) (m : Mults)
+    (h : redGateC R C B mc Bi mci Bs mcs δ s m = true) :
+    1 ≤ ordC R C B mc Bi mci Bs mcs δ s m h ∧
+      ordTestC R C B mc Bi mci Bs mcs δ s m (ordC R C B mc Bi mci Bs mcs δ s m h) = true ∧
+      ∀ N, 1 ≤ N → N < ordC R C B mc Bi mci Bs mcs δ s m h → ordTestC R C B mc Bi mci Bs mcs δ s m N = false := by
+  exact _root_.Risch.GC.C6c.Ord.ordC_spec R C B mc Bi mci Bs mcs δ s m h
 
 example : type_of% @ordC_spec = type_of% @_root_.Risch.GC.C6c.Ord.ordC_spec := rfl
 #same_binders ordC_spec _root_.Risch.GC.C6c.Ord.ordC_spec
@@ -2741,32 +2757,34 @@ section Exact
 variable {K : Type} [Field K] [DecidableEq K] {W : Type} [Inhabited W]
 variable (R : DegOnePrime K) [Fact R.p.Prime]
 
--- C6c-3-S4 (the signed draft's text, frozen-v1 `b1673d6c…`)
+-- C6c-3-S4 (amended, §28.27 (A): the two-pair draft's text, d2p frozen-v1)
 theorem ordTestC_complete (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K)
-    (δ : List ℤ) (s : Risch.GC.K.WSuppK K W) (m : Mults) (h : redGateC R C B mc Bi mci δ s m = true)
-    {C0 : Curve (ZMod R.p)} {B0 Bi0 : OrderBasis (ZMod R.p)} {mc0 mci0 : MaxCert (ZMod R.p)}
-    (hred : redAll R C B mc Bi mci = some (C0, B0, mc0, Bi0, mci0))
+    (Bs : OrderBasis K) (mcs : MaxCert K) (δ : List ℤ) (s : Risch.GC.K.WSuppK K W) (m : Mults)
+    (h : redGateC R C B mc Bi mci Bs mcs δ s m = true)
+    {C0 : Curve (ZMod R.p)} {B0 Bi0 Bs0 : OrderBasis (ZMod R.p)} {mc0 mci0 mcs0 : MaxCert (ZMod R.p)}
+    (hred : redAll R C B mc Bi mci Bs mcs = some (C0, B0, mc0, Bi0, mci0, Bs0, mcs0))
     [Fact (Irreducible C0.toPolyK)] [Algebra.IsSeparable (RatFunc (ZMod R.p)) (FF C0)]
     (D0 : Risch.GC.K.Divisor C0)
-    (hD0 : ⇑D0 = Risch.GC.K.wdivFun C0 (redSuppC R C0.n mc0 mci0 s m).1 (redSuppC R C0.n mc0 mci0 s m).2)
+    (hD0 : ⇑D0 = Risch.GC.K.wdivFun C0 (redSuppC R C0.n mc0 mcs0 s m).1 (redSuppC R C0.n mc0 mcs0 s m).2)
     (N : ℕ) (hN : 1 ≤ N) (hpr : ∃ φ : FF C0, Risch.GC.K.PrincipalRel C0 (N • D0) 0 φ) :
-    ordTestC R C B mc Bi mci δ s m N = true := by
-  exact _root_.Risch.GC.C6c.Ord.ordTestC_complete R C B mc Bi mci δ s m h hred D0 hD0 N hN hpr
+    ordTestC R C B mc Bi mci Bs mcs δ s m N = true := by
+  exact _root_.Risch.GC.C6c.Ord.ordTestC_complete R C B mc Bi mci Bs mcs δ s m h hred D0 hD0 N hN hpr
 
 example : type_of% @ordTestC_complete = type_of% @_root_.Risch.GC.C6c.Ord.ordTestC_complete := rfl
 #same_binders ordTestC_complete _root_.Risch.GC.C6c.Ord.ordTestC_complete
 
--- C6c-3-S7 (the signed draft's text, frozen-v1 `b1673d6c…`)
+-- C6c-3-S7 (amended, §28.27 (A): the two-pair draft's text, d2p frozen-v1)
 theorem ordTestC_sound (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K)
-    (δ : List ℤ) (s : Risch.GC.K.WSuppK K W) (m : Mults) (h : redGateC R C B mc Bi mci δ s m = true)
-    {C0 : Curve (ZMod R.p)} {B0 Bi0 : OrderBasis (ZMod R.p)} {mc0 mci0 : MaxCert (ZMod R.p)}
-    (hred : redAll R C B mc Bi mci = some (C0, B0, mc0, Bi0, mci0))
+    (Bs : OrderBasis K) (mcs : MaxCert K) (δ : List ℤ) (s : Risch.GC.K.WSuppK K W) (m : Mults)
+    (h : redGateC R C B mc Bi mci Bs mcs δ s m = true)
+    {C0 : Curve (ZMod R.p)} {B0 Bi0 Bs0 : OrderBasis (ZMod R.p)} {mc0 mci0 mcs0 : MaxCert (ZMod R.p)}
+    (hred : redAll R C B mc Bi mci Bs mcs = some (C0, B0, mc0, Bi0, mci0, Bs0, mcs0))
     [Fact (Irreducible C0.toPolyK)] [Algebra.IsSeparable (RatFunc (ZMod R.p)) (FF C0)]
     (D0 : Risch.GC.K.Divisor C0)
-    (hD0 : ⇑D0 = Risch.GC.K.wdivFun C0 (redSuppC R C0.n mc0 mci0 s m).1 (redSuppC R C0.n mc0 mci0 s m).2)
-    (N : ℕ) (hT : ordTestC R C B mc Bi mci δ s m N = true) :
+    (hD0 : ⇑D0 = Risch.GC.K.wdivFun C0 (redSuppC R C0.n mc0 mcs0 s m).1 (redSuppC R C0.n mc0 mcs0 s m).2)
+    (N : ℕ) (hT : ordTestC R C B mc Bi mci Bs mcs δ s m N = true) :
     ∃ φ : FF C0, Risch.GC.K.PrincipalRel C0 (N • D0) 0 φ := by
-  exact _root_.Risch.GC.C6c.Ord.ordTestC_sound R C B mc Bi mci δ s m h hred D0 hD0 N hT
+  exact _root_.Risch.GC.C6c.Ord.ordTestC_sound R C B mc Bi mci Bs mcs δ s m h hred D0 hD0 N hT
 
 example : type_of% @ordTestC_sound = type_of% @_root_.Risch.GC.C6c.Ord.ordTestC_sound := rfl
 #same_binders ordTestC_sound _root_.Risch.GC.C6c.Ord.ordTestC_sound
@@ -2809,7 +2827,7 @@ end C6c3
 
 /-! C6c-3's definitions, as body pins (`rfl` against verbatim copies; the body-pinning rule, §18.17): the C6c-3
 definitions the nine pinned statements name that C6c-4's package does not already pin (D3a `ordTestC`, D4 `ordC`,
-D5 `RelMap0`). C6c-4's package pins the rest (`RabW`, `irrZp`, `facZp`, `redP0`, `intP`, `redPlaceAt`, `redFibre`,
+D5 `RelMap0`; and `goodInfCK`, new with §28.27 (A)). C6c-4's package pins the rest (`RabW`, `irrZp`, `facZp`, `redP0`, `intP`, `redPlaceAt`, `redFibre`,
 `intPlace`, `intSuppC`, `redSuppC`, `redAll`, `redGateC`). Not here: the unsigned helper `hred_of_ordTestC_of`, and
 definitions of other trust bases (`prinOfC`, `liftSuppC`, `precNC`, `goodRedCK`, `redCK`, `wdivFun`, …). -/
 section C6c3Body
@@ -2819,19 +2837,27 @@ open Risch.GC.C6c.Ord
 
 example : @_root_.Risch.GC.C6c.Ord.ordTestC = fun {K : Type} [Field K] {W : Type} [Inhabited W]
     (R : DegOnePrime K) [Fact R.p.Prime] (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K)
-    (mci : MaxCert K) (δ : List ℤ) (s : Risch.GC.K.WSuppK K W) (m : Mults) (N : ℕ) =>
-  ((match redAll R C B mc Bi mci with
-  | some (C0, B0, mc0, Bi0, mci0) =>
-    let sm := redSuppC R C0.n mc0 mci0 s m
+    (mci : MaxCert K) (Bs : OrderBasis K) (mcs : MaxCert K) (δ : List ℤ) (s : Risch.GC.K.WSuppK K W) (m : Mults)
+    (N : ℕ) =>
+  ((match redAll R C B mc Bi mci Bs mcs with
+  | some (C0, B0, mc0, Bi0, mci0, Bs0, mcs0) =>
+    let sm := redSuppC R C0.n mc0 mcs0 s m
     let mN := Risch.AlgC.M1.Mults.smul (N : ℤ) sm.2
     (prinOfC C0 B0 mc0 Bi0 δ (liftSuppC C0 sm.1 (precNC C0 B0 Bi0 δ sm.1 mN)) mN).isSome
   | none => false) : Bool) := rfl
 
 example : @_root_.Risch.GC.C6c.Ord.ordC = fun {K : Type} [Field K] [DecidableEq K] {W : Type} [Inhabited W]
     (R : DegOnePrime K) [Fact R.p.Prime] (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K)
-    (mci : MaxCert K) (δ : List ℤ) (s : Risch.GC.K.WSuppK K W) (m : Mults)
-    (h : redGateC R C B mc Bi mci δ s m = true) =>
-  ((Nat.find (_root_.Risch.GC.C6c.Ord.exists_ordTestC R C B mc Bi mci δ s m h) + 1) : ℕ) := rfl
+    (mci : MaxCert K) (Bs : OrderBasis K) (mcs : MaxCert K) (δ : List ℤ) (s : Risch.GC.K.WSuppK K W) (m : Mults)
+    (h : redGateC R C B mc Bi mci Bs mcs δ s m = true) =>
+  ((Nat.find (_root_.Risch.GC.C6c.Ord.exists_ordTestC R C B mc Bi mci Bs mcs δ s m h) + 1) : ℕ) := rfl
+
+-- `goodInfCK` (new, §28.27 (A): the two-pair draft's text, d2p frozen-v1)
+example : @_root_.Risch.GC.C6c.Ord.goodInfCK = fun {K : Type} [Field K] (R : DegOnePrime K) [Fact R.p.Prime]
+    (C : Curve K) (Bs : OrderBasis K) (mcs : MaxCert K) =>
+  ((match Risch.GC.C6.redCK R C, Risch.GC.C6.redBK R Bs, Risch.GC.C6.redMCK R mcs with
+  | some C0, some Bs0, some mcs0 => Risch.GC.checkMaxAt C0.atInf Bs0 mcs0
+  | _, _, _ => false) : Bool) := rfl
 
 example : @_root_.Risch.GC.C6c.Ord.RelMap0 = fun {F F' : Type} [Field F] [Field F'] (ι : F →+* F') (C : Curve F)
     (C' : Curve F') (ιF : FF C →+* FF C') =>
