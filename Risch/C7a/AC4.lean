@@ -1,5 +1,7 @@
 import Risch.C7a.Monic
 import Risch.C7a.Defs
+import Risch.C7a.SrcDef
+import Risch.S2b.RadDyn
 
 /-!
 # ADR 0065 C7a: lemmas (b) and (c) for AC-4 (ADR 0068 §17, part 3)
@@ -11,7 +13,8 @@ as identities in `ℚ[x][Y]`.
 
 namespace Risch.C7a
 
-open CompPoly Risch.GC Risch.G0 Risch.GCRoute Risch.AlgC Risch.Route Polynomial
+open CompPoly Risch.GC Risch.G0 Risch.GCRoute Risch.AlgC Risch.Route Risch.Build Polynomial
+open scoped Differential
 
 local notation "τ" => CompPoly.CPolynomial.toPoly
 
@@ -127,5 +130,211 @@ theorem monicModel_spec {F rNum : List PQ} {rDen : PQ} {inp : AlgInput} {a : PQ}
     rw [toPolyY_eq_zero_of_all hz, zero_add, K.toPolyY_ladd, K.toPolyY_lscale, K.toPolyY_lscale,
       CPolynomial.toPoly_neg, C_neg] at hq
     exact ⟨q, by rw [← hq]; ring⟩
+
+/-! ## Addition (1), form 3: the root `toXY` picks is the principal radical `exp((1/n)·log A)` -/
+
+/-- **AC4-a′ (the analytic session's addition 1).** `toXY_g0_def` with its `y` named: for the radicand node
+`radicand e = some (A, n)` (`A ∈ e.subterms`, `n = p.n`), the realization's `y` is `exp((1/n)·log A)` in the
+exp/log structure `S` (in the germ model, the principal branch), so AC-4's `W = Q·y` is the principal branch. -/
+theorem toXY_g0_root {L : Type} [Field L] [Differential L] [CharZero L] (e : Expr) (p : XYProblem)
+    (hp : toXY e = some p) (hk : p.kind = .g0) (S : ExpLog L) (X : L) (hdef : e.Defined S X) :
+    ∃ A : Expr, radicand e = some (some (A, p.n)) ∧ A ∈ e.subterms ∧
+    ∃ (y : L) (θ : ℕ → L), y = S.E ((((p.n : ℚ)⁻¹ : ℚ) : L) * S.Lg (A.eval S X)) ∧
+      ((∀ ev : Lvl 0 →+* L, ev (Lvl.x 0) = p.kind.uVal X θ → y ^ p.n = ev p.a) ∧ y ≠ 0 ∧
+      (∀ (i : ℕ) (st : SrcStep), p.src.steps[i]? = some st →
+        match st.kind with
+        | .log => st.arg.eval X y θ ≠ 0 ∧ (θ i)′ = Differential.logDeriv (st.arg.eval X y θ)
+        | .exp => θ i ≠ 0 ∧ (θ i)′ = (st.arg.eval X y θ)′ * θ i) ∧
+      (∀ i, p.src.steps.length ≤ i → θ i = 0) ∧
+      p.src.f.eval X y θ = e.eval S X ∧
+      (∀ s ∈ e.subterms, s.eval S X ∈
+        Subfield.closure (insert X (insert y (θ '' Set.Iio p.src.steps.length)))) ∧
+      (insert y (θ '' Set.Iio p.src.steps.length) ⊆
+        Subfield.closure (insert X {z | ∃ s ∈ e.subterms, z = s.eval S X}))) ∧
+      XYDef X y θ p.src.f :=
+  toXY_g0_root_u e p hp hk S X hdef
+
+/-! ## Addition (2), forms 1–2: the user's `r(x, y)` as `Σ rNumᵢ yⁱ / rDen`, pointwise -/
+
+/-- `u^k` for a polynomial in `y` over `ℚ[x]` (as a list). -/
+def lpow (u : List PQ) : ℕ → List PQ
+  | 0 => [1]
+  | k + 1 => lmul (lpow u k) u
+
+/-- **AC4-D1.** The user's `r(x, y)` (an `XYExpr` without generators) as `A/B`, polynomials in `y` over `ℚ[x]`
+(ring operations only; `inv` swaps). `none` on a generator. -/
+def fracXY : XYExpr → Option (List PQ × List PQ)
+  | .x => some ([CPolynomial.X], [1])
+  | .y => some ([0, 1], [1])
+  | .gen _ => none
+  | .rat q => some ([CPolynomial.C q], [1])
+  | .add a b => do
+    let (na, ma) ← fracXY a
+    let (nb, mb) ← fracXY b
+    pure (ladd (lmul na mb) (lmul nb ma), lmul ma mb)
+  | .neg a => do
+    let (na, ma) ← fracXY a
+    pure (lscale (-1) na, ma)
+  | .mul a b => do
+    let (na, ma) ← fracXY a
+    let (nb, mb) ← fracXY b
+    pure (lmul na nb, lmul ma mb)
+  | .inv a => do
+    let (na, ma) ← fracXY a
+    pure (ma, na)
+  | .pow a k => do
+    let (na, ma) ← fracXY a
+    pure (lpow na k, lpow ma k)
+
+/-- Long division of `u` by `f` over `ℚ(x)` (`f`'s top coefficient nonzero): quotient and remainder (untrusted helper
+of `prodR`). -/
+def divQX (f u : WP) : WP × WP := Id.run do
+  let n := f.length - 1
+  let lc := wGet f n
+  let mut r := u
+  let mut q : WP := List.replicate (u.length - n) 0
+  for k in (List.range (u.length - n)).reverse do
+    let c := wGet r (k + n) / lc
+    q := q.set k c
+    r := (List.range r.length).map fun i => if k ≤ i ∧ i ≤ k + n then wGet r i - c * wGet f (i - k) else wGet r i
+  return (q, r.take n)
+
+/-- **AC4-D2 (untrusted).** The producer: `(rNum, rDen, q)` with `B·rNum − rDen·A = q·F` (`B` inverted modulo `F`). -/
+def prodR (F A B : List PQ) : Option (List PQ × PQ × List PQ) := do
+  let n := F.length - 1
+  if n = 0 then none
+  let Fq : WP := F.map Frac.ofP
+  let cols := (List.range n).map fun j => (divQX Fq (wMul (B.map Frac.ofP) (wPow [0, 1] j))).2
+  let rhs := (divQX Fq (A.map Frac.ofP)).2
+  let rows := (List.range n).map fun i => cols.map (wGet · i) ++ [wGet rhs i]
+  let u ← Risch.S2b.RadDyn.gaussSolve n rows
+  let (q, r) := divQX Fq (wAdd (wMul (B.map Frac.ofP) u) (wNeg (A.map Frac.ofP)))
+  if r.any (· ≠ 0) then none
+  let (all, den) := clearDen (u ++ q)
+  pure (all.take n, den, all.drop n)
+
+/-- **AC4-D3. The check:** `rDen ≠ 0` and `B·rNum − rDen·A = q·F` exactly, as polynomials in `y` over `ℚ[x]` (ring
+operations and a comparison; no gcd). `q` is a witness (rule 9c). -/
+def checkR (F A B rNum : List PQ) (rDen : PQ) (q : List PQ) : Bool :=
+  let lhs := ladd (lmul B rNum) (lscale (-rDen) A)
+  let rhs := lmul q F
+  rDen != 0 && leqN (max lhs.length rhs.length) lhs rhs
+
+/-- **AC4-D4.** `r(x, y)` on `F = 0` as `Σ rNumᵢ yⁱ / rDen` (forms 1–2's integrand for `monicModel`), checked. -/
+def rOfXY (F : List PQ) (r : XYExpr) : Option (List PQ × PQ) := do
+  let (A, B) ← fracXY r
+  let (rNum, rDen, q) ← prodR F A B
+  if checkR F A B rNum rDen q then some (rNum, rDen) else none
+
+/-- The value of a list at `(x, y)`. -/
+private lemma ev_lpow {L : Type} [Field L] [CharZero L] (x y : L) (u : List PQ) (k : ℕ) :
+    (K.toPolyY (lpow u k)).eval₂ (Polynomial.eval₂RingHom (algebraMap ℚ L) x) y =
+      (K.toPolyY u).eval₂ (Polynomial.eval₂RingHom (algebraMap ℚ L) x) y ^ k := by
+  induction k with
+  | zero => simp [lpow, K.toPolyY, lget]
+  | succ k ih => rw [lpow, K.toPolyY_lmul, eval₂_mul, ih, pow_succ]
+
+/-- **`fracXY`'s fraction is `r`'s value, with a nonzero denominator**, where `r` is defined (any field). -/
+theorem fracXY_eval {L : Type} [Field L] [CharZero L] (x y : L) (θ : ℕ → L) :
+    ∀ (r : XYExpr) (A B : List PQ), XYDef x y θ r → fracXY r = some (A, B) →
+      (K.toPolyY B).eval₂ (Polynomial.eval₂RingHom (algebraMap ℚ L) x) y ≠ 0 ∧
+      r.eval x y θ = (K.toPolyY A).eval₂ (Polynomial.eval₂RingHom (algebraMap ℚ L) x) y /
+        (K.toPolyY B).eval₂ (Polynomial.eval₂RingHom (algebraMap ℚ L) x) y := by
+  intro r
+  induction r with
+  | x =>
+    intro A B _ h
+    simp only [fracXY, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    simp [K.toPolyY, lget, XYExpr.eval]
+  | y =>
+    intro A B _ h
+    simp only [fracXY, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    simp [K.toPolyY, lget, XYExpr.eval, Finset.sum_range_succ]
+  | gen i => intro A B _ h; simp [fracXY] at h
+  | rat q =>
+    intro A B _ h
+    simp only [fracXY, Option.some.injEq, Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    simp [K.toPolyY, lget, XYExpr.eval]
+  | add a b iha ihb =>
+    intro A B hd h
+    simp only [fracXY, bind, Option.bind_eq_some_iff, pure, Option.some.injEq] at h
+    obtain ⟨⟨na, ma⟩, ha, ⟨nb, mb⟩, hb, h⟩ := h
+    simp only [Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨hma, hva⟩ := iha na ma hd.1 ha
+    obtain ⟨hmb, hvb⟩ := ihb nb mb hd.2 hb
+    simp only [K.toPolyY_ladd, K.toPolyY_lmul, eval₂_add, eval₂_mul, XYExpr.eval, hva, hvb]
+    exact ⟨mul_ne_zero hma hmb, by field_simp⟩
+  | neg a iha =>
+    intro A B hd h
+    simp only [fracXY, bind, Option.bind_eq_some_iff, pure, Option.some.injEq] at h
+    obtain ⟨⟨na, ma⟩, ha, h⟩ := h
+    simp only [Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨hma, hva⟩ := iha na ma hd ha
+    simp only [K.toPolyY_lscale, eval₂_mul, eval₂_C, XYExpr.eval, hva]
+    refine ⟨hma, ?_⟩
+    simp [CPolynomial.toPoly_neg, CPolynomial.toPoly_one, neg_div]
+  | mul a b iha ihb =>
+    intro A B hd h
+    simp only [fracXY, bind, Option.bind_eq_some_iff, pure, Option.some.injEq] at h
+    obtain ⟨⟨na, ma⟩, ha, ⟨nb, mb⟩, hb, h⟩ := h
+    simp only [Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨hma, hva⟩ := iha na ma hd.1 ha
+    obtain ⟨hmb, hvb⟩ := ihb nb mb hd.2 hb
+    simp only [K.toPolyY_lmul, eval₂_mul, XYExpr.eval, hva, hvb]
+    exact ⟨mul_ne_zero hma hmb, by field_simp⟩
+  | inv a iha =>
+    intro A B hd h
+    simp only [fracXY, bind, Option.bind_eq_some_iff, pure, Option.some.injEq] at h
+    obtain ⟨⟨na, ma⟩, ha, h⟩ := h
+    simp only [Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨hma, hva⟩ := iha na ma hd.1 ha
+    have hna : (K.toPolyY na).eval₂ (Polynomial.eval₂RingHom (algebraMap ℚ L) x) y ≠ 0 := by
+      intro h0; apply hd.2; rw [hva, h0, zero_div]
+    simp only [XYExpr.eval, hva, inv_div]
+    exact ⟨hna, trivial⟩
+  | pow a k iha =>
+    intro A B hd h
+    simp only [fracXY, bind, Option.bind_eq_some_iff, pure, Option.some.injEq] at h
+    obtain ⟨⟨na, ma⟩, ha, h⟩ := h
+    simp only [Prod.mk.injEq] at h
+    obtain ⟨rfl, rfl⟩ := h
+    obtain ⟨hma, hva⟩ := iha na ma hd ha
+    simp only [ev_lpow, XYExpr.eval, hva, div_pow]
+    exact ⟨pow_ne_zero _ hma, trivial⟩
+
+/-- **AC4-c′ (the analytic session's addition 2).** Pointwise, in any field of characteristic 0 (a real point, a germ
+field): where `F(x, y) = 0`, `r` is defined at `(x, y)` (every inverse's argument nonzero) and `rDen(x) ≠ 0`, the
+user's `r(x, y)` is `Σ rNumᵢ(x) yⁱ / rDen(x)`. No derivation, no realization. -/
+theorem rOfXY_value {F : List PQ} {r : XYExpr} {rNum : List PQ} {rDen : PQ} (h : rOfXY F r = some (rNum, rDen))
+    {L : Type} [Field L] [CharZero L] (x y : L) (θ : ℕ → L)
+    (hF : ((List.range F.length).map fun i => (τ (F.getD i 0)).eval₂ (algebraMap ℚ L) x * y ^ i).sum = 0)
+    (hd : XYDef x y θ r) (hr : (τ rDen).eval₂ (algebraMap ℚ L) x ≠ 0) :
+    r.eval x y θ = ((List.range rNum.length).map fun i =>
+      (τ (rNum.getD i 0)).eval₂ (algebraMap ℚ L) x * y ^ i).sum / (τ rDen).eval₂ (algebraMap ℚ L) x := by
+  unfold rOfXY at h
+  simp only [bind, Option.bind_eq_some_iff] at h
+  obtain ⟨⟨A, B⟩, hAB, ⟨⟨rN, rD, q⟩, hpr, h⟩⟩ := h
+  split_ifs at h with hc
+  simp only [Option.some.injEq, Prod.mk.injEq] at h
+  obtain ⟨rfl, rfl⟩ := h
+  unfold checkR at hc
+  simp only [Bool.and_eq_true, bne_iff_ne, ne_eq] at hc
+  obtain ⟨-, hc⟩ := hc
+  have hq := congrArg (fun P => P.eval₂ (Polynomial.eval₂RingHom (algebraMap ℚ L) x) y) (K.toPolyY_eq_of_leqN hc)
+  simp only [K.toPolyY_ladd, K.toPolyY_lmul, K.toPolyY_lscale, eval₂_add, eval₂_mul, eval₂_C] at hq
+  have hF' : (K.toPolyY F).eval₂ (Polynomial.eval₂RingHom (algebraMap ℚ L) x) y = 0 := by
+    rw [eval_toPolyY, ← lsum_range]; exact hF
+  rw [hF', mul_zero] at hq
+  obtain ⟨hB, hr'⟩ := fracXY_eval x y θ r A B hd hAB
+  rw [hr', lsum_range, ← eval_toPolyY, div_eq_div_iff hB hr]
+  simp only [coe_eval₂RingHom, CPolynomial.toPoly_neg, eval₂_neg] at hq
+  linear_combination -hq
 
 end Risch.C7a
