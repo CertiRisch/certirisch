@@ -1548,6 +1548,7 @@ import Risch.Analytic.RiobooProduceB
 import Risch.Analytic.RiobooCheckK
 import Risch.Analytic.RiobooProduceK
 import Risch.Analytic.Coverage2b
+import Risch.Analytic.HypGerm6
 import Risch.Analytic.Coverage3
 import Risch.Analytic.Coverage3b
 import Risch.Analytic.Coverage3c

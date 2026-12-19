@@ -95,7 +95,7 @@
     },
     {
       "id": "algebraic",
-      "short": "roots on superelliptic and smooth plane curves",
+      "short": "roots on curves yⁿ = T(x) and smooth plane curves",
       "plain": "Integrals with roots of polynomials, such as x^6/((1 - x^3)^(2/3)*(1 + x^3)), where no change of variables removes the root (the curve y^3 = 1 - x^3 here; in the jargon, curves of genus at least 1, where integrals usually aren't elementary).",
       "library": {
         "status": "decides",
@@ -108,9 +108,8 @@
         "note": "for an input given as the curve and its coefficients; a typed formula does not reach this yet"
       },
       "tool": {
-        "status": "not-yet",
-        "until": "U6",
-        "note": "a later version answers many of these, though not yet as a decision; deciding all of them from a typed formula needs a planned front end"
+        "status": "answers-some",
+        "note": "since U6: roots of x answered where a change of variables removes the root, and square roots of polynomials of degree 3 or more through their logarithm terms; not yet as a decision, and the printed formula is checked numerically"
       },
       "conditions": [
         "principal branches of roots (the usual real value of each root)"

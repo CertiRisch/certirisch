@@ -483,7 +483,9 @@ partial def pr (abs : Expr → Bool) (e : Expr) (ctx : Nat) (disp : Bool := fals
       let dn := d.num.natAbs
       if q.den == dn then (if q.num = 1 then s!"(1/{r})" else s!"({q.num}/{r})")
       else
-        (if q.den = 1 then s!"{q.num}*{r}" else s!"({if q.num = 1 then r else s!"{q.num}*{r}"}/{q.den})")
+        -- `k*sqrt(d)` is a product: parenthesized as a denominator or a power's base (U6, §14.9: `(−6x)/(2√21)` printed
+        -- `-6*x/2*sqrt(21)`, which DispCheck rejected)
+        (if q.den = 1 then wrap 2 s!"{q.num}*{r}" else s!"({if q.num = 1 then r else s!"{q.num}*{r}"}/{q.den})")
     else wrap 2 s!"{pr abs (.rat q) 2 disp v}*{pr abs (.exp (.mul (.rat h) (.log (.rat d)))) 3 disp v}"
   | .mul a (.inv b) => wrap 2 s!"{pr abs a 2 disp v}/{prDen b}"
   -- display only: a negative rational factor as a minus sign, and a factor 1 left out

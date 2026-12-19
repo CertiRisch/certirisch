@@ -60,7 +60,8 @@ partial def lowerK (v : String) (s : Src) : Except Unsupported EK := do
   | .pow a b =>
     match expLit? b with
     | some c => if c.den = 1 then return .zpow (← lowerK v a) c.num
-                else throw (.other "a fractional power of a trigonometric expression is not in this tool yet.")
+                -- U6 (§14.5 item 9): a fractional power `u^c = exp(c·log u)`, the radical routes' reading
+                else return .exp (.mul (.cst (ofQ c)) (.log (← lowerK v a)))
     | none => throw (.other "a non-numeric power of a trigonometric expression is not in this tool yet.")
   | .app f a =>
     let a ← lowerK v a
@@ -74,6 +75,7 @@ partial def lowerK (v : String) (s : Src) : Except Unsupported EK := do
     | "exp" => return .exp a
     | "log" | "ln" => return .log a
     | "inv" => return .inv a
+    | "sqrt" => return .exp (.mul (.cst (ofQ (1 / 2))) (.log a))
     | g => throw (.other s!"'{g}' of a trigonometric expression is not in this tool yet.")
   | _ => throw (.other "this trigonometric input is not in this tool yet.")
 

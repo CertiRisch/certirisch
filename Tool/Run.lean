@@ -18,6 +18,12 @@ import Tool.BuildInfo
 import Tool.Result
 import Tool.Param
 import Tool.RoundTrip
+import Tool.Routed
+import Tool.RadDisplay
+import Tool.Prod.Sq
+import Tool.Prod.G0K
+import Tool.Prod.HypK
+import Risch.GCRoute.Defs
 import Lean.Data.Json
 
 /-!
@@ -419,7 +425,12 @@ def definedAtPoles (q : ℚ) (e : Risch.M2I.ExprK Risch.Trig.QI) : Bool :=
         | _ => false
       | _ => true
 
-/-- **U4: a trigonometric input** through the library's trig route (`routeTrig3`, no producers). The answer on a
+/-- The routed run's producers: the Lean ports `g0`, `sub`, `sq` (§14.6), `g0k` and the Hyp family `hyp`, `hypB`,
+`hypK` (§14.7, §14.9–14.10); G0-F/GC (U6b) give no offer yet. -/
+def routedProducers : Route.Producers × Route.Producers2 :=
+  (⟨Prod.g0, Prod.sub, Prod.hyp⟩, ⟨Prod.g0k, Prod.hypB, Prod.hypK, Prod.sq⟩)
+
+/-- **U4: a trigonometric input** through the library's trig route (`routeTrig3`; since U6 with the Lean producers). The answer on a
 rational `e_t` whose real form is certified on the whole line is printed as `H(tan(qx/2)) + P·⌊(qx + π)/(2π)⌋`
 (`trig_floor`). -/
 def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List String) : Outcome :=
@@ -444,7 +455,9 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
       plainReason := some (unsupportedPlain s u)
       reason := some u.msg }
   | .ok e =>
-  match Risch.Trig.routeTrig3 Trig.noPr Trig.noPr2 e with
+  -- U6 (§14.5 item 9): the route's producers are the radical routes' Lean producers (`routedProducers`); its readings
+  -- (`routeTrig3_notElementary`, `routeTrig3_integral`) hold for any producers
+  match Risch.Trig.routeTrig3 routedProducers.1 routedProducers.2 e with
   | .noRoute =>
     { base with
       verdict := "unsupported"
@@ -962,6 +975,208 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
           | .notFree => "notFree"
           | .undecided => "undecided"}" }
 
+/-! ## U6: radical input through the routes (ADR 0070 §14.5–14.6) -/
+
+/-- **U6: a radical input** (`integrateExpr`'s routable report): `routeExpr6`'s answer, printed back in `x`
+(`Tool/Routed.lean`), with the route's germ reading. `none` when the routes give no answer, or the answer can't be
+printed, or its printed form fails DispCheck or the round trip (the caller keeps the report's refusal). -/
+def radicalOutcome (base : Outcome) (src : Src) (e : Expr) (v : String) : Option Outcome :=
+  let (pr, pr2) := routedProducers
+  let r := GCRoute.routeExpr6 pr pr2 (fun _ => none) (fun _ => none) e
+  let ne (rd : Reading) : Option Outcome :=
+    some { base with
+      verdict := "notElementary", route := "routeExpr6"
+      notes := [Explain.notElemShort, Explain.elemDef, Explain.provedShort]
+      main := some rRouteNE, also := [rd] }
+  let integral (parts : List (String × String × String)) (rd : Reading) : Option Outcome :=
+    let join (f : String × String × String → String) : String :=
+      let ts := (parts.map f).filter (· != "0")
+      if ts.isEmpty then "0" else " + ".intercalate ts
+    let shown := join (·.1)
+    let exact := join (·.2.1)
+    let ascii := join (·.2.2)
+    -- the printed form against the input, and its round trip, before it is shown
+    -- radicals often live on short intervals ((0, 1), (−1, 1)): denser points than the shared list, so at least three
+    -- fall inside the domain
+    -- and a few more in 1 < |x| < 2, so radicands positive only for |x| > 1 also get three points under the size cap
+    let pts : List Float := SelfCheck.candidates ++ [-0.93, -0.71, -0.42, -0.17, 0.08, 0.21, 0.46, 0.58, 0.69, 0.94, 1.12, 1.73,
+      -1.07, -1.21, -1.36, -1.53, -1.84, 1.07, 1.21, 1.36, 1.53, 1.84]
+    if !(DispCheck.check shown src v pts && RoundTrip.displayOk shown exact v pts && RoundTrip.unicodeOk shown) then
+      none else
+    some { base with
+      verdict := "integral", route := "routeExpr6", display := some shown, answer := some exact,
+      asciiForm := some ascii, checked := false
+      holds := "Holds on each interval where the integrand and the formula are defined (C may differ on each)."
+      notes := (if (shown.splitOn "log|").length > 1 then [Explain.absGeneric] else []) ++ [Explain.routedChecked]
+      main := some rd, also := [] }
+  -- a Hyp-family answer printed from its pieces (`y = √P`, `d` for HypK's field)
+  let hypShow (P : Lvl 0) (pc : Option RadDisplay.Pieces) (rd : Reading) (d : ℚ := 0) : Option Outcome :=
+    (pc.bind RadDisplay.withinBudget).bind fun pc =>
+      integral [RadDisplay.render { d := d, a := P } .x (Routed.rootE 2 (toExpr 0 #[] P)) pc v] rd
+  match r with
+  | .base (.base (.base (.base (.base (.g0 p _ _ s (.answer c _ _ res)))))) =>
+    match res with
+    | .integral ic _ =>
+      let y := Routed.rootE p.n (toExpr 0 #[] p.a)
+      -- §14.9: the textbook shape (RadDisplay, square roots), else the plain substitution; either is shown only if
+      -- it passes DispCheck and the round trip
+      let shaped : Option Outcome := if p.n != 2 then none else
+        let C : RadDisplay.Ctx := { a := p.a }
+        ((RadDisplay.piecesQ C (RadDisplay.coordE C s.coord) (p.toG0 s).T _ ic).bind RadDisplay.withinBudget).bind fun pc =>
+          integral [RadDisplay.render C .x y pc v] rRouteG0
+      shaped.orElse fun _ =>
+      (Routed.inT (p.toG0 s).T _ ic).bind fun a =>
+        integral [Routed.render a (Routed.coordE s.coord .x y) v] rRouteG0
+    | .notElementary => ne rRouteG0
+    | _ => none
+  | .base (.base (.base (.base (.base (.sub p k _ _ s (.answer c _ _ res)))))) =>
+    let θ0 : Expr := match k with
+      | .exp q => .exp (.mul (.rat q) .x)
+      | .log => .log .x
+    match res with
+    | .integral ic _ =>
+      let y := Routed.rootE p.n (Routed.substX θ0 (toExpr 0 #[] p.a))
+      let shaped : Option Outcome := if p.n != 2 then none else
+        let C : RadDisplay.Ctx := { a := p.a }
+        ((RadDisplay.piecesQ C (RadDisplay.coordE C s.coord) (p.toSub k s).T _ ic).bind RadDisplay.withinBudget).bind fun pc =>
+          integral [RadDisplay.render C θ0 y pc v] rRouteSub
+      shaped.orElse fun _ =>
+      (Routed.inT (p.toSub k s).T _ ic).bind fun a =>
+        integral [Routed.render a (Routed.coordE s.coord θ0 y) v] rRouteSub
+    | .notElementary => ne rRouteSub
+    | _ => none
+  -- the Hyp family (§14.10): stage 2a and HypB/HypK, on `toXY`'s problem (`…0` readings) or the normalized one
+  | .base (.base (.base (.base (.base (.hyp p _ _ _ s r))))) =>
+    let P := (p.toHyp s).P
+    match r.fullCert with
+    | some f => hypShow P (RadDisplay.piecesHyp { a := P } f.base f.odd []) rRouteHyp0
+    | none => match r with | .notElementary .. => ne rRouteNE | _ => none
+  | .base (.base (.base (.hyp p _ _ _ s r))) =>
+    let P := (p.toHyp s).P
+    match r.fullCert with
+    | some f => hypShow P (RadDisplay.piecesHyp { a := P } f.base f.odd []) rRouteHyp
+    | none => match r with | .notElementary .. => ne rRouteNE | _ => none
+  | .base (.base (.base (.base (.hypB p _ _ _ s r)))) =>
+    let P := (p.toHyp s).P
+    match r.fullCert with
+    | some f => hypShow P (RadDisplay.piecesHyp { a := P } f.base f.w f.logs) rRouteHypB0
+    | none => match r with
+      | .notElementaryLog .. | .stage2a (.notElementary ..) => ne rRouteNE
+      | _ => none
+  | .base (.base (.base (.hypB p _ _ _ s r))) =>
+    let P := (p.toHyp s).P
+    match r.fullCert with
+    | some f => hypShow P (RadDisplay.piecesHyp { a := P } f.base f.w f.logs) rRouteHypB
+    | none => match r with
+      | .notElementaryLog .. | .stage2a (.notElementary ..) => ne rRouteNE
+      | _ => none
+  | .base (.base (.base (.base (.hypK p _ _ _ s o r)))) =>
+    let P := (p.toHyp s).P
+    match r.fullCert with
+    | some f => hypShow P (RadDisplay.piecesHypK (d := o.d) { d := o.d, a := P } f.base f.w f.logs) rRouteHypK0 o.d
+    | none => match r with
+      | .base (.notElementaryLog ..) | .base (.stage2a (.notElementary ..)) => ne rRouteNE
+      | _ => none
+  | .base (.base (.base (.hypK p _ _ _ s o r))) =>
+    let P := (p.toHyp s).P
+    match r.fullCert with
+    | some f => hypShow P (RadDisplay.piecesHypK (d := o.d) { d := o.d, a := P } f.base f.w f.logs) rRouteHypK o.d
+    | none => match r with
+      | .base (.notElementaryLog ..) | .base (.stage2a (.notElementary ..)) => ne rRouteNE
+      | _ => none
+  | .base (.base (.base (.base (.g0k p _ _ o res)))) =>
+    match res with
+    | .integral _ _ _ ic _ =>
+      -- G0K (§14.7, §14.9): over ℚ(√d), printed in real form (RadDisplay, RD5)
+      let C : RadDisplay.Ctx := { d := o.d, a := p.a }
+      let y := Routed.rootE 2 (toExpr 0 #[] p.a)
+      (RadDisplay.coordEK C o.s.coord).bind fun tE =>
+        ((RadDisplay.piecesK C tE ic).bind RadDisplay.withinBudget).bind fun pc =>
+          integral [RadDisplay.render C .x y pc v] rRouteG0K
+    | .refused _ => none
+  | .base (.base (.base (.base (.sq p _ _ res)))) =>
+    match res with
+    | .integral cert _ =>
+      -- y_S = ∏_{i ∈ S} √Pᵢ (the generators' product, not √R_S: they differ in sign where a factor is negative)
+      let yS (n : ℕ) : Expr :=
+        (List.range p.P.length).foldl (fun acc i =>
+          if n.testBit i then (if acc = .rat 1 then Routed.rootE 2 (toExpr 0 #[] (p.P.getD i 1))
+            else .mul acc (Routed.rootE 2 (toExpr 0 #[] (p.P.getD i 1)))) else acc) (.rat 1)
+      let aS (n : ℕ) : Lvl 0 :=
+        (List.range p.P.length).foldl (fun acc i => if n.testBit i then acc * p.P.getD i 1 else acc) 1
+      -- §14.9: the textbook shape per component, else the plain substitution
+      let shaped : Option (List (String × String × String)) := cert.comps.zipIdx.mapM fun (cc, n) =>
+        match cc with
+        | .zero => some ("0", "0", "0")
+        | .rat v0 logs roots =>
+          let C : RadDisplay.Ctx := { a := 1 }
+          (RadDisplay.piecesQ C (RadDisplay.E.c Prod.T0) Tower.base 0
+            (⟨v0, logs, roots⟩ : TowerIntegralCert Tower.base 0)).map fun pc => RadDisplay.render C .x .x pc v
+        | .g0 _ _ coord v0 logs roots =>
+          let C : RadDisplay.Ctx := { a := aS n }
+          (RadDisplay.piecesQ C (RadDisplay.coordE C coord) Tower.base 0
+            (⟨v0, logs, roots⟩ : TowerIntegralCert Tower.base 0)).map fun pc => RadDisplay.render C .x (yS n) pc v
+        | .log .. => none
+      (shaped.bind fun ps => integral ps rRouteSq).orElse fun _ =>
+      let parts : Option (List (String × String × String)) := cert.comps.zipIdx.mapM fun (cc, n) =>
+        match cc with
+        | .zero => some ("0", "0", "0")
+        | .rat v0 logs roots =>
+          (Routed.inT Tower.base 0 (⟨v0, logs, roots⟩ : TowerIntegralCert Tower.base 0)).map fun a =>
+            Routed.render a .x v
+        | .g0 _ _ coord v0 logs roots =>
+          (Routed.inT Tower.base 0 (⟨v0, logs, roots⟩ : TowerIntegralCert Tower.base 0)).map fun a =>
+            Routed.render a (Routed.coordE coord .x (yS n)) v
+        | .log .. => none
+      parts.bind fun ps => integral ps rRouteSq
+    | .notElementary .. => ne rRouteSq
+    | .refused _ => none
+  | _ => none
+
+/-- An `XYExpr` with a tower generator (`exp`/`log` beside the radical). -/
+def xyHasGen : Risch.G0.XYExpr → Bool
+  | .gen _ => true
+  | .add a b | .mul a b => xyHasGen a || xyHasGen b
+  | .neg a | .inv a | .pow a _ => xyHasGen a
+  | _ => false
+
+/-- **§13.1 (U6): the milestone-3 refusal.** For a purely algebraic integrand in one radical `yⁿ = a` (`toXY`'s
+problem, no generator), the curve `y'ⁿ = p·qⁿ⁻¹` (`a = p/q`, `y' = q·y`) through milestone 3's computable scope
+check `kumIn` (ADR 0060's M3-D3d; untrusted use, for this message only). In scope: the lead's text, with the root, the
+radicand, the curve's kind (genus `kumGenus`) and the curve `yⁿ = a` filled in. -/
+def m3Refusal? (e : Expr) (v : String) : Option String := do
+  let p : Route.XYProblem ← Route.toXY e
+  if p.kind != .g0 || p.n < 2 || xyHasGen p.src.f then none
+  let num := Prod.numP p.a
+  let den := Prod.denP p.a
+  let C := Risch.AlgC.M3.supC p.n (num * den ^ (p.n - 1))
+  if !Risch.AlgC.M3.kumIn C then none
+  let (C', _) ← Risch.AlgC.M3.normC C
+  let S ← Risch.G5.superF C'
+  let g := Risch.AlgC.M3.kumGenus p.n S.natDegree
+  let rootName := match p.n with
+    | 2 => "square root" | 3 => "cube root" | 4 => "fourth root" | 5 => "fifth root" | k => s!"{k}th root"
+  let radicandKind :=
+    if den.natDegree = 0 then
+      match num.natDegree with
+      | 1 => "a linear polynomial" | 2 => "a quadratic" | 3 => "a cubic" | 4 => "a quartic" | 5 => "a quintic"
+      | d => s!"a polynomial of degree {d}"
+    else "a rational function"
+  let curveKind := if g = 1 then "an elliptic curve" else s!"a curve of genus {g}"
+  let sup := Display.uniMath s!"y^{p.n}"
+  let curve := s!"{sup} = {Display.uniMath (printFamiliar (toExpr 0 #[] p.a) v)}"
+  pure (Explain.milestone3 rootName radicandKind curveKind curve)
+
+/-- **§14.5 item 8 (U6): the absent routes.** For a purely algebraic radical integrand that the routes did not
+answer, `routeExpr6`'s GC trigger (`gcTrigger` on `routeExpr5`'s answer) means the integral goes on to the general
+curves' routes, G0-F (where `toG0F` reads it) and GC (GI5b), whose producers this version does not have (U6b). -/
+def absentRoute? (e : Expr) : Option String := do
+  let p : Route.XYProblem ← Route.toXY e
+  if xyHasGen p.src.f then none
+  let (pr, pr2) := routedProducers
+  if !GCRoute.gcTrigger (G0F.Route.routeExpr5 pr pr2 (fun _ => none) e) then none
+  pure Explain.absentRoute
+
 /-- The run, before the refusals are folded into one verdict (`depth`: U5's special answers nest). -/
 partial def runCoreD (depth : ℕ) (s : String) : Outcome :=
   let srcOr (e : Expr) (v : String) : String :=
@@ -1046,7 +1261,36 @@ partial def runCoreD (depth : ℕ) (s : String) : Outcome :=
           reason := some "unknown (not expected on this route: risch_ne_unknown)" }
     | .report _ o _ =>
       let (p, t) := reportWords o.kind (culprit o.kind e v)
-      { base with verdict := "refused", plainReason := some p, reason := some t, main := some rExprReport }
+      let refused : Outcome :=
+        { base with verdict := "refused", plainReason := some p, reason := some t, main := some rExprReport }
+      -- U6: a routable report (`rootOverLog`, `expPair`) goes to the routes; the refusal stays when they don't answer
+      if o.kind == .rootOverLog || o.kind == .expPair then
+        match parse s with
+        | .ok src =>
+          (radicalOutcome base src e v).getD <|
+            -- the route proved an antiderivative but nothing printable passed the checks: say so (§14.12), before
+            -- any refusal text (which would wrongly suggest the input is out of reach)
+            let (pr, pr2) := routedProducers
+            if (GCRoute.routeExpr6 pr pr2 (fun _ => none) (fun _ => none) e).verdict == some true then
+              let real := SelfCheck.candidates.any fun t => (DispCheck.evalSrc v src t).isSome
+              { base with
+                verdict := "unsupported"
+                plainReason := some (if real then Explain.routedNotShown else Explain.routedNotReal)
+                reason := some "routeExpr6: integral, not printed (no printed form passed DispCheck and the round trip)"
+                main := some rRoute6 }
+            else
+            match m3Refusal? e v with
+            | some m =>
+              let why := "milestone 3 (ADR 0060) decides this curve's integrals; typed input reaches them with C7 (ADR 0065)"
+              { refused with plainReason := some m, reason := some why }
+            | none =>
+              match absentRoute? e with
+              | some m =>
+                { refused with plainReason := some m,
+                               reason := some "routeExpr6's G0-F/GC routes: no producer in this version (U6b)" }
+              | none => refused
+        | .error _ => refused
+      else refused
     | .failed m =>
       { base with
         verdict := "refused"
@@ -1126,7 +1370,7 @@ def Outcome.toResult (o : Outcome) (front : String := "cli") : Result :=
   let proofLines := [Explain.provedShort, Explain.provedCompact, Explain.proved, Explain.existsChecked]
   let o := if o.verdict == "integral" && o.holds == "" then { o with holds := s!"Holds for every real {o.var}." } else o
   -- (U5's parametric answers state their status in their own line, decision 5)
-  let o := if (o.verdict == "integral" || o.verdict == "notElementary") && o.route != "runE" &&
+  let o := if (o.verdict == "integral" || o.verdict == "notElementary") && o.route != "runE" && o.route != "routeExpr6" &&
       !o.notes.any proofLines.contains then
     { o with notes := o.notes ++ [if o.verdict == "integral" && !o.checked then Explain.provedCompact else Explain.provedShort] }
     else o

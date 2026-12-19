@@ -424,7 +424,9 @@ def main():
         items = [i for i in items if i[0] in a.only]
     binary = os.path.abspath(a.binary)
     recs = []
-    with cf.ThreadPoolExecutor(a.jobs) as ex:
+    # Processes, not threads: mpmath's working precision is global and mp.diff changes it temporarily, so threads
+    # sharing it raced (R-log-575 failed once with F' = -1.96e57; ADR 0070 §14.8-14.9).
+    with cf.ProcessPoolExecutor(a.jobs) as ex:
         futs = [ex.submit(check_one, binary, i, e, a.limit, k) for k, (i, e) in enumerate(items)]
         for f in cf.as_completed(futs):
             recs.append(f.result())
