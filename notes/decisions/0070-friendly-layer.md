@@ -1613,6 +1613,532 @@ Found on U4b's outputs (the benchmark's trig cases):
 - `tan(x)^2`: `−2·tan(x/2)/(tan(x/2)² − 1) − 2·arctan(tan(x/2))` → `tan(x) − x`;
 - `sec(x)`: `log|tan(x/2) + 1| − log|tan(x/2) − 1|` → `log|sec(x) + tan(x)|`.
 
+
+### 14.5 U6 design v1 (2026-12-18; for sign-off)
+
+Built on §1 (signed off: option (a), Python producers emitting JSON, Lean offer readers, a capped `python -I`
+subprocess) and §14.4 (approved: routing order, forged offers rejected with no verdict change, certificates as
+certifiers). The facts below were gathered from the source at `77ebb951` (file and declaration names checked by grep).
+
+**Decisions to sign off.**
+1. **Entry point: `routeExpr6`**, not `routeExpr4`. §14.4 named `routeExpr4`, but §1.1, §3's theorem table and every
+   reading (`routeExpr6_sound`, the `*_germ6` and `routeExpr6_notElementary_*` theorems, the interval theorems in
+   `G0Cross`, `HypAlong`, `SqAlong`, `G0KAlong`) are stated on `routeExpr6`'s answer. Calling it also avoids
+   `routeExpr4`'s double evaluation of `routeExpr3`.
+2. **Producers at launch: `g0`, `sub`, `hyp`, `hypB`, `hypK`, `g0k`, `sq`. `prF` (G0-F) and `prG` (GC) answer `none`
+   at launch**, with the tool's report in plain words, and come in a follow-up (U6b). Why: G0-F's producer runs
+   929–1,199 s on 18 of its 71 entries and needs a `phis` input the problem doesn't give; GC's stage P is about
+   3,100 lines of Python and GI5b needs PARI/GP and Rubi's antiderivative, which a `pipx` install doesn't have.
+3. **Three passes per routed input** (all inside the child process of §27.7, under the one time limit):
+   1. Lean computes the producer problems the route will ask about: `toXY e` (for `g0`, `sub`, `hyp`, `hypB`,
+      `g0k`, `hypK`), `normXY`'s normalized problem (for `hyp`, `hypB`, `hypK` through `routeExpr3`), `toXYk e` (for
+      `sq`), printed as JSON (the format `expcorpus xy` uses today);
+   2. one `python -I` subprocess (the project's venv, or the package's bundled interpreter at UP) runs the producers
+      on them, each with a time cap (a share of what is left of the limit) and a memory cap, and prints the offers
+      as JSON;
+   3. Lean reads the offers (`Tool/Offer.lean`) into `Producers`, `Producers2` (each answers `some offer` only for
+      the problem it was produced for, compared by equality, else `none`) and runs `routeExpr6` with them. Every
+      offer goes through the signed-off checks; a forged or wrong offer is rejected and the answer is the run's report.
+   - Proof fields are decided at run time: `u ≠ 0` for a tower's log steps (as `ExpCorpus.build` does) and
+     `Fact (¬ IsSquare d)` through `QF.fact_not_isSquare` with Mathlib's decidable `IsSquare` on `ℚ` (as `checkK` in
+     `Risch/JacK/Defs.lean`). An offer whose proof field fails is dropped (`none`), never trusted.
+   - `ExpCorpus`'s JSON readers are copied into `Tool/` (no `lakefile.toml` change: `Scripts.ExpCorpus` is in no
+     library the tool can import).
+4. **No Python, or a producer failing or timing out:** the route gets `none` for that producer, so the answer is the
+   run's own report ("needs a producer…"), worded plainly; never a failure and never a different verdict.
+5. **Status lines, at U6:** a routed `integral` answer cites its route's germ reading (`*_germ6`) and is **checked
+   numerically** (DispCheck and the round trip on the printed real form): "An antiderivative is proved to exist near
+   each point where the integrand is defined; this formula is checked numerically." A `notElementary` answer cites
+   `routeExpr6_notElementary_on` and says "Proved in Lean", as U1's do.
+   - **Interval certificates** (g0's A6e-2-R, Sq-E′/Sq-RE/Sq-Re, the Hyp family's `*_e_formB`/`*_e_formRe`, G0K-R⁺
+     and G0K-R⁻) are theorems with hypotheses on an interval `J` (the radicands analytic and nonzero, the conditions
+     real on `J`), not computable checkers. Using them needs the intervals: the radicands' real roots, which ADR 0071
+     F3's `isolate`/`isolateIcc` now give. **Proposed: a follow-up, U6c, with the conditions-line switch to F3
+     (§27.9)**: the answer then says "Proved in Lean on each interval …" (or G0K-R⁻'s jumps) where the hypotheses are
+     established, and keeps U6's wording elsewhere.
+6. **Printing per route:** the answer in the coordinate `t` written back in `x` and `y` (`y` the principal root,
+   `√…` or `(…)^(p/q)`), `ℚ(√d)` constants as `√d`; the round trip and DispCheck check every printed form; a form
+   that fails either is not shown ("not shown" wording).
+7. **§13.1's refusal** for genus ≥ 1 typed input: the scope check is `kumIn` (`Risch/AlgC/M3/Scope.lean`, the
+   computable one; `S3` is its Prop). The text is the lead's (§13.1), with the curve and milestone filled in.
+8. **GI5b and G0-F's absence**, plain words (draft): "This integral needs a part of CertiRisch's library (the general
+   curves' root terms) that this version of the tool doesn't run yet; it is not a statement about the integral."
+9. **Trig with producers:** `routeTrig3` gets the same producers; routed trig answers (today `notShown`) print through
+   the same per-route printer, in `x` after U4's back-substitution, or stay `notShown` where that printer has no form.
+
+**Pins** (`Test/Adr70U6.lean`; the textbook benchmark's radical row, T-q01–T-q14):
+- `sqrt(1-x^2)`, `1/sqrt(1-x^2)`, `1/sqrt(x^2+1)`, `x/sqrt(x^2+1)`, `x*sqrt(x+1)`, `sqrt(x)/(1+x)`, `1/(1+sqrt(x))`:
+  `integral`, the printed form checked; the expected class of each (g0, sub, sq) pinned;
+- an elliptic integrand (`1/sqrt(x^3+1)`): `notElementary`, "Proved in Lean";
+- §13.1's example `x^6/((1-x^3)^(2/3)*(1+x^3))`: the refusal text.
+
+**Negative controls:**
+- one forged offer per producer kind (a perturbed `ParamCert`, `HypCert`, `G0KOffer`, `SqCert`): rejected by the
+  signed-off check, the verdict unchanged (the run's report);
+- a producer timeout and a missing interpreter: the run's report, not a failure;
+- an offer for the wrong problem: never used (`none` by the equality test);
+- §13.1: a genus-0 control does not claim milestone 3; a curve that fails `kumIn` gets the generic message;
+- **conservativity** (checklist 11): every input `integrateExpr` answers keeps its answer (the whole CLI corpus,
+  verdicts identical); a trig input answered today keeps its answer.
+
+**Parity** (§1's): the JSON path against today's Lean-text path on the route corpora (`route_results`,
+`route_hyp_results`, `route2_*`, `route_norm_results`): the same routed answers, before every U6 merge.
+
+**Estimate.**
+
+| Piece | Lines |
+|---|---|
+| problem emitters (Lean, JSON) | 100–200 |
+| offer readers, incl. run-time proof fields (Lean, with `ExpCorpus`'s readers copied) | 700–1,200 |
+| Python entry script and JSON emitters | 400–800 |
+| orchestration (three passes, caps, the time limit's share) | 150–250 |
+| printers per route, `t` → `x`, `y` | 400–700 |
+| status lines, readings, §13.1, GI5b and absent-producer texts | 150–250 |
+| tests, controls, parity | 400–700 |
+| **Total** | **≈ 2,300–4,100** (Lean ≈ 1,900–3,300, Python 400–800) |
+
+Above §3's 1,000–1,700 + 400–800: the printers and the three-pass orchestration were not in it. **Stop rule:** report
+before going past 4,100. **Revised (§14.6, the middle way): ≈ 3,450–5,850, stop rule 5,850.**
+
+**Signed off** (the lead, 2026-12-18): the design as written: `routeExpr6` as the entry; the producers `g0`, `sub`,
+`hyp`/`hypB`/`hypK`, `g0k` and `sq` at launch; G0-F and GC to U6b; the interval certificates and F3's Sturm sequences to
+U6c; the three-pass orchestration, the plain-word fallbacks, the pins, controls and parity; the estimate 2,300–4,100
+with stop-and-report. **To settle before building:** the producers can't run in UW's browser build (Python); their
+dependencies, size and a Lean port's estimate are reported (§14.6) for the lead's choice between Python now with a port
+later, and a port now.
+
+
+### 14.6 The producers and the browser: dependencies, size, a Lean port (2026-12-18; for the lead's choice)
+
+**Why it matters.** UW's browser build (§26.4: Lasm, a Web Worker) runs Lean only: no Python, no subprocess. With
+the Python producers, the radical routes work in the terminal and the notebook but not on the web page (recorded in
+§26.5).
+
+**(1) Dependencies: SymPy and mpmath, not the standard library.** Every launch producer imports SymPy; four also use
+mpmath for numerical searches (counted by grep):
+- polynomial arithmetic and normal forms: `Poly`, `expand`, `cancel`, `together`, `fraction`, `rem`, `quo`, `gcd`,
+  `gcdex`, `invert`, `diff`, `degree`;
+- factorization: `factor_list`, `factorint`; `resultant`, `roots`;
+- linear systems: `solve`, `Matrix`, `DomainMatrix`;
+- series at infinity (`series`) and the continued fraction of `√P` (the Pell path, `hyp_log_producer.py`);
+- exact values recovered from numbers: `nsimplify`, `radsimp` (`hyp_k_producer`, `hyp_frontend`, `hyp_log_producer`);
+- mpmath: `mpf`, `mpc`, `log`, `exp`, `sqrt`, `power`, `diff` (`g0q_frontend`, `g0q_sub_frontend`, `g0k_frontend`,
+  `sq_frontend`: numerical cross-checks and searches, e.g. a rational point on a conic).
+
+**(2) Size** (lines; non-blank, non-comment in parentheses):
+
+| Producer | File | Lines |
+|---|---|---|
+| `g0` | `g0q_frontend.py` | 664 (555) |
+| `sub` | `g0q_sub_frontend.py` | 285 (239) |
+| `hyp` | `hyp_frontend.py` | 327 (257) |
+| `hypB` | `hyp_log_producer.py` | 383 (327) |
+| `hypK` | `hyp_k_producer.py` | 456 (376) |
+| `g0k` | `g0k_frontend.py` | 627 (499) |
+| `sq` | `sq_frontend.py` | 473 (386) |
+| glue | `route_producers.py` | 356 (313) |
+| **Total** | | **3,571 (2,952)** |
+
+**(3) A Lean port** (untrusted producers, their offers checked by the same signed-off checkers, as today). What Lean
+already has, computable: factorization over `ℚ` (`Risch/Fac/Defs.lean`), resultants (`rtResultant`), Bézout and gcds
+(`bezout`, `gcdMonic`), row reduction (`Risch/Fac/RRef.lean`, `Risch/Linear/ConstantSystem.lean`), root finding over
+number fields (`RiobooProduceK`). What it lacks: series of `√P` at infinity and the polynomial continued fraction (the
+Pell path), and exact replacements for the numerical steps (mpmath searches, `nsimplify`, `radsimp`).
+
+| Piece | Lean lines (untrusted) |
+|---|---|
+| `g0` (conic parametrization, rational point search by height) | 500–900 |
+| `sub` | 250–400 |
+| `hyp`, `hypB`, `hypK` (incl. series at infinity and the Pell path, the `d` search) | 1,000–1,700 |
+| `g0k` | 600–900 |
+| `sq` | 450–700 |
+| glue (calling the producers on the route's problems, in Lean) | 150–250 |
+| exact replacements for the numerical steps | 250–450 |
+| parity test, Lean producers against the Python ones on the route corpora | 300–500 |
+| **Total** | **≈ 3,500–5,800** |
+
+(§1.1's per-producer figures, plus the glue, the exact replacements and the parity test.)
+
+**U6, the two ways.**
+- **Python now (U6 as signed off):** ≈ 2,300–4,100. The terminal and the notebook get the radical routes; the web page
+  does not. A port later (§1's recommendation, "(a) for U6, with (b) afterwards producer by producer") replaces the
+  offer readers, the Python emitters and the orchestration (≈ 1,250–2,250 of U6's lines) as each producer is ported.
+- **Port now:** U6 without the Python pieces (no problem emitters, offer readers, emitters or orchestration) is
+  ≈ 1,050–1,850 (printers, status lines, texts, tests), plus the port ≈ 3,500–5,800: **≈ 4,550–7,650**, about 2,250–3,550
+  more than Python now. It also removes the Python dependency from the `pipx` package.
+- **Risk of porting now** (as §1 recorded): the Hyp family's searches take up to 240–300 s in Python, and the numerical
+  steps need exact replacements whose behaviour is unknown until built; parity is unknown until the parity test runs.
+- **A middle way** (close to §1's option (a′), "also port `g0`/`sub` at release"): port `g0`, `sub` and `sq` now
+  (≈ 1,450–2,250 with glue and their part of the parity test), keep the Hyp family and `g0k` in Python. The textbook
+  benchmark's radical row (T-q01–T-q14: square roots of linear and quadratic polynomials, and two roots) is **expected**
+  to be `g0`, `sub` and `sq` problems (from the integrands' shapes; not yet measured through the routes), so the page
+  would answer the textbook radicals; the Hyp family (genus ≥ 1, `y² = P`, `deg P ≥ 3`) and conics over `ℚ(√d)`
+  would stay terminal-only until ported.
+
+**Decision (the lead, 2026-12-18): the middle way.**
+- **`g0`, `sub` and `sq` are ported to Lean now**, as untrusted producers whose offers go through the same signed-off
+  checks (`checkParam`/`checkSrc`, `checkParamS`/`checkSrcS`, `checkSrcQ`/`checkIndep`/`checkAllComps`/`checkRefute`).
+- **The Hyp family (`hyp`, `hypB`, `hypK`) and `g0k` stay in Python for now** (§14.5's three passes, for them only),
+  and are **ported later, producer by producer** (planned follow-ups: `g0k`, then `hyp`, `hypB`, `hypK`), each with
+  its parity test against the Python producer.
+- **Before building:** the textbook radical row (T-q01–T-q14) is run through the routes to confirm it is all `g0`,
+  `sub` and `sq`; any that go elsewhere are reported first. **Result (2026-12-18): confirmed.** Each input's problem
+  was computed in Lean (`toXY`, `toXYk`, through the tool's parser), the Python producers that apply were run on it, and
+  a generated Lean file evaluated `routeExpr2 pr pr2 e` with their offers (the signed-off checks): all 14 `integral`,
+  **13 through `g0`** (T-q01–T-q05, T-q07–T-q14) **and 1 through `sq`** (T-q06, `sqrt(x)/sqrt(1-x)`); no input needed
+  `sub`, `g0k` or the Hyp family; 2.6–2.8 s each. Driver, problem printer and results:
+  `notes/research/adr70/u6-rowq/`.
+- **The pip package depends on SymPy and mpmath** (for the Python producers: `sympy==1.14.0`, `mpmath==1.3.0`, as
+  `requirements.txt`), until the last Python producer is ported.
+- **U6's estimate, revised:** §14.5's 2,300–4,100, plus the port of `g0`, `sub` and `sq` with its glue and parity
+  (1,450–2,250), minus the offer readers and Python emitters those three no longer need (≈ 300–500):
+  **≈ 3,450–5,850. Stop rule: report before going past 5,850.**
+
+
+
+**Built (2026-12-18): the three ports.** `Tool/Prod/G0.lean` (`g0`, `sub`; the parametrization for `n = 1`, `n = 2`,
+`n ≥ 3`, and the stored part by the library's `toT`/`toTS`) and `Tool/Prod/Sq.lean` (`sq`; components by `toMQ`, Bézout
+witnesses, rational and `g0` components; `deg R_S ≥ 3` left to the Hyp family), ≈ 340 lines, each with its test and a
+forged-offer control (`Test/Adr70U6G0.lean`, `Test/Adr70U6Sub.lean`, `Test/Adr70U6Sq.lean`).
+
+**Parity** against the recorded Python-produced answers (`route_results.json`'s `g0`/`sub`, `route2_sq_results.json`;
+1,191 entries, the Lean producers through `routeExpr2`; driver `~/scratch/adr70/u6/parity/drive.py`):
+- **587 match** (585 at first, and R-exp-1183/1184 once `n = 1`, the `expPair` route's trivial parametrization, was added);
+- **602 expected gaps, all needing the Hyp family** (Python for now): 587 `sq` refutations (`notElementary`) and 15 `sq`
+  answers whose one nonzero component has degree 3 or 6 (checked);
+- **2 stale records:** R-exp-1047 and R-exp-1185 are recorded `sub integral`, but the Python offer itself now gives
+  `invalidTower` (the stored step `exp(−½·log(t² − 1))` is algebraic, and the tower check, added since the record, rejects
+  it); the Lean producer agrees with today's library.
+- **No mismatch** otherwise: no Lean offer was rejected where a Python one was accepted, or the other way round.
+
+### 14.7 Design: porting the Hyp family and `g0k` to Lean (2026-12-18; design only, for the lead's sign-off)
+
+Not to be built before sign-off (the lead). Same rule as §14.6's ports: **untrusted** producers whose offers go through
+the same signed-off checks (`checkCurve`, `checkSrcH`, `checkInf`, `checkLin`; `checkLog`, `checkRem`; `checkLogK`;
+`checkParamK`, `checkSrcK`, `checkIntegral` over `ℚ(√d)`), so a port can only fail to make an offer, never change a
+verdict.
+
+**What the Python producers do** (grep of `scripts/`):
+- `hyp` (`hyp_frontend.py`, stage 2a on `y² = P`, `deg P ≥ 3`): Hermite reduction to simple poles, a linear system for
+  the algebraic part (`sp.solve` on coefficient equations), and the behaviour at infinity from the series of
+  `(1 + e)^(−1/2)` (`sp.series`, then `nsimplify` on the sum).
+- `hypB` (`hyp_log_producer.py`, log terms): residues only at infinity ⇒ **the Pell path**: the series of `√P` at
+  infinity (`sp.series(sqrt(u^d·P(1/u)))`), the polynomial continued fraction of `√P` (up to 300 steps) for a unit
+  `a + b·y`; otherwise Hermite reduction to simple finite poles, `sqrt_mod` and a search for `u` (`find_u`).
+- `hypK` (`hyp_k_producer.py`, log terms over `ℚ(√d)`, `d ∈ {−1, 2, 3, 5, −2}`): the same series over `K = ℚ(√d)`,
+  `DomainMatrix` nullspaces over `K`, `radsimp`/`nsimplify` to bring values back into `a + b√d` form.
+- `g0k` (`g0k_frontend.py`, conics with no rational point but one over `ℚ(√d)`): candidate points (infinity, small
+  rational `x₀`, rational poles), `d` the squarefree part of `r(x₀)`, the parametrization over `K`, Hermite reduction
+  and a rational integration over `K` (residues in `K`); mpmath only for its own numerical cross-check.
+
+**What replaces each non-exact step, exactly:**
+- **`series` + `nsimplify` (√P at infinity):** an exact truncated power-series square root over `ℚ` or `K`, by Newton's
+  iteration (`S ← (S + Q/S)/2` on truncated polynomials in `u = 1/x`, doubling the precision each step). The series
+  of `√(u^d·P(1/u))` has coefficients in `ℚ` when `P`'s leading coefficient is a square (the case the Pell path uses),
+  else in `ℚ(√lc)`. No floating point, so `nsimplify` (which only re-recognises those exact values) disappears.
+- **`radsimp`:** rationalising denominators in `a + b√d`: the library's field `QF d` does this by construction
+  (its inverse is the conjugate over the norm). Every value stays in `QF d`.
+- **`sp.solve`, `DomainMatrix` (linear systems):** `Risch/Linear/ConstantSystem.lean`'s elimination, generic over a
+  field (over `ℚ` and over `QF d`), or a small tool-side row reduction over a `Field` with `DecidableEq` (≈ 80 lines)
+  if its `Differential` requirement gets in the way.
+- **mpmath (`g0k`'s cross-check):** dropped: the route's own checks (`checkParamK`, `checkIntegral` over `K`) replace
+  it, and the tool's printed form is checked by DispCheck and the round trip.
+- **Roots in `K`** (`g0k`'s residues, degree ≤ 2 factors): `RiobooProduceK.rootsK` for rational polynomials; a
+  quadratic over `K` by a square root in `K` (a norm equation `(a + b√d)² = Δ`, solved over `ℚ`).
+- **The Pell path's continued fraction:** polynomial arithmetic only (floor = the polynomial part of the series), so
+  it ports as is; the 300-step cap stays, and each step's coefficient size is bounded by the time limit.
+
+**Risks.**
+- **Speed:** `hypB`/`hypK` run up to 240–300 s in Python on corpus entries (the `d` search, the Pell loop, `find_u`).
+  Compiled Lean polynomial arithmetic over `ℚ` is usually faster than SymPy, but over `QF d` (CompPoly over a
+  quotient field) it is unmeasured; the time limit (§27.7) bounds it either way.
+- **Parity:** unknown until the parity test runs (route corpora: 73 + 74 + 45 Hyp answers, 30 + 11 + 37 on the trig
+  route, 122 `g0k`). A gap is an input the Lean producer fails to answer (never a wrong one: the checks).
+- **Coefficient growth** in the continued fraction and in Hermite reduction over `K`.
+
+**Estimate** (lines, Lean, untrusted):
+
+| Piece | Lines |
+|---|---|
+| exact series of `√P` at infinity over `ℚ` and `K` (Newton) | 120–200 |
+| `hyp` (stage 2a: Hermite, the linear system, infinity) | 300–500 |
+| `hypB` (the Pell path; the general path with `sqrt_mod`, `find_u`) | 400–650 |
+| `hypK` (the `d` search, linear algebra over `K`) | 300–550 |
+| `g0k` (points, `d`, the parametrization and integration over `K`, roots in `K`) | 500–800 |
+| linear algebra over a field (if `ConstantSystem` does not fit) | 0–80 |
+| glue and the parity test (against the Python producers on the route corpora) | 300–500 |
+| **Total** | **≈ 1,900–3,300** |
+
+(§14.6's figure for these, 2,150–3,550 with its share of the exact replacements, minus what this design finds already
+in the library: the row reduction, `rootsK`, `QF d`.) **Proposed order:** `g0k` first (most answers, 122; the closest
+to the `g0` port), then `hyp`, `hypB`, `hypK`, each producer merged with its parity test, the Python producer kept as
+the fallback until its Lean port reaches parity. **Stop rule:** report before going past 3,300.
+
+
+### 14.8 U6 build log: radical input in the tool (2026-12-18)
+
+**Wired.** `integrateExpr`'s routable report (`rootOverLog`, `expPair`) now goes to `routeExpr6` with the Lean producers
+`g0`, `sub`, `sq` (§14.6); the Hyp family, `g0k` (Python, the three passes of §14.5) and G0-F/GC (U6b) give no offer
+yet. `Tool/Run.lean`, `radicalOutcome`; `Tool/Routed.lean`, the printer.
+- **Printing** (§14.5, item 6): the certificate in `t` by U1's machinery (the root sums written out by
+  `RootSums.expand`; a compact one is "not printed yet"), then `t ↦ Σ coordᵢ·yⁱ` with `y` the principal root (for Sq, a
+  component's `y_S` is the product of the principal `√Pᵢ`, not `√R_S`, which differs in sign where a factor is
+  negative). The printed form is shown only if DispCheck (the derivative against the input) and the round trip
+  (§24.3) accept it, at a denser set of points than the shared one (radicals often live on short intervals: `(0, 1)`
+  gave only two of the shared points, and `sqrt(x)/sqrt(1-x)` was withheld until the points were added).
+- **Status** (§14.5, item 5): "An antiderivative is proved in Lean to exist near each point where the integrand is
+  defined (--details for the theorem); this formula is checked numerically." Readings `g0_germ6`, `sub_germ6`,
+  `sq_germ6` (`Risch.Analytic.AC2`), `routeExpr6_notElementary_on` (`Risch.Analytic.AC1`), pinned in
+  `Test/Adr70Theorems.lean` (which also gains U5's `integrateE_sound` readings, missing there until now).
+- **Not yet in U6:** the Hyp family and `g0k` through Python; readable displays (the raw substitution of `t` is correct
+  but long: `sqrt(1-x^2)` prints as a rational function of `(√(1 − x²) − 1)/x` plus an arctangent; the per-route
+  printers of §14.5's estimate); §13.1's refusal; the GI5b text; producers on the trig route.
+
+**Results.**
+- **Textbook benchmark:** the radical row from 14 refused to **14 answered, checked numerically**; all rows: 97
+  `integral`, 1 `notElementary`, 2 not answered (the mixed class); 94 re-verified by the benchmark.
+- **CLI corpus (320):** 216 `integral` (was 170), 52 `notElementary` (was 50), 52 not answered (was 100). Every change
+  is a refusal becoming an answer (46 `integral`, 2 `notElementary`: R-log-225, R-log-524); **no
+  `integral`↔`notElementary` flip**, and every input answered before keeps its verdict (conservativity).
+- **One checker flake, not a tool error:** the corpus run reported R-log-575 (`log(√((x+1)/x) + 1)`) `FAIL: F′ =
+  −1.96·10⁵⁷` at `x ≈ −5.026`; the printed formula's derivative there is `0.6392205878` against `f = 0.6392206288`
+  (direct evaluation, and the checker's own functions), and the checker passes it in isolation, also with the full run's
+  seed (256). Likely mpmath's global precision shared by the checker's threads; to look at in the checker
+  (`scripts/cli_corpus_check.py`, not the trust base).
+- **Rule 14:** `Test/Adr70U1.lean` pinned `sqrt(1-x^2)/x` and `sqrt(x)` as refused; both are answered now. The refusal
+  pins use `1/sqrt(x^3+1)` (refused until the Hyp family's producers are wired; then `notElementary`).
+- **Tests:** `Test/Adr70U6.lean` (the radical row with status and readings, a `sub` answer, a routed `notElementary`,
+  the elliptic refusal, conservativity), and the producers' own tests (`Test/Adr70U6G0.lean`, `…Sub.lean`, `…Sq.lean`).
+
+### 14.9 The lead's decisions on §14.7 and on displays (2026-12-18)
+
+1. **§14.7 approved.** Port the Hyp family and `g0k` to Lean now, `g0k` first, estimate 1,900–3,300 lines with the
+   stop rule (report before going past 3,300). Their Python path (§14.5's three passes) is **not built**. Each Lean
+   producer's time is measured on its corpus against the Python producer's; if one is badly slower, report it, and the
+   lead decides on a Python fallback for that producer.
+2. **Displays before launch.** Routed radical answers are brought to textbook shape, as U4c did for trig. Target: all 14
+   inputs of the textbook radical row in recognizable textbook form (e.g. `∫√(1−x²) dx` as `(x·√(1−x²) + arcsin x)/2`).
+   **General display rules, not per-shape cases:** back-substitution to `√(…)` forms, recognition of `arcsin`/`arccos`
+   (and `arsinh`/`arcosh` or their log forms), combining logs. Every rewrite passes DispCheck and the round trip; the
+   rules are listed for U12 to prove later.
+3. **Then** the remaining U6 items (§13.1's refusal, the GI5b text, producers on the trig route) and U6's gate.
+4. **The R-log-575 checker flake** (§14.8) is fixed so it cannot fail a gate, or recorded as known debt if not fixed now.
+
+### 14.10 Build log: the `g0k` port, textbook displays, the checker flake (2026-12-18)
+
+**The R-log-575 flake (§14.9, item 4): fixed.** Cause confirmed: mpmath's working precision is one global per process,
+and `mp.diff` raises and restores it around each derivative, so the checker's threads raced. `scripts/cli_corpus_check.py`
+now runs its checks in processes (`ProcessPoolExecutor`). Reproducer `~/scratch/adr70/u6/flake/repro.py`: the same
+320 numerical checks in 8 threads crashed (`ValueError` from a corrupted precision) and then ran past a 30-minute limit;
+in 8 processes, **0 failures of 320**. The full CLI corpus with processes: 216/52/52, **no failures**, every verdict as
+in §14.8's run.
+
+**`g0k`, ported** (§14.7, approved §14.9): `Tool/Prod/G0K.lean`, about 210 lines; untrusted, every offer checked by
+`rischG0K` inside the route. Integration over `ℚ(√d)` uses the library's generic Hermite reduction and Rothstein–Trager
+resultant; the residues in `ℚ(√d)` come from the norm `R·R̄ ∈ ℚ[z]` factored by `Risch.AlgC.factorQ` (linear factors,
+and quadratic ones whose discriminant is `d` times a square), each kept only if `R` vanishes there exactly. `split2`
+(the radicand's split, shared with `g0`) moved into `Tool/Prod/G0.lean`.
+- **Parity:** **122 of 122** `g0k` corpus answers (`corpus/route2_g0k_results.json`) routed `g0k integral` with the
+  Lean producer (`~/scratch/adr70/u6/g0k/parity.json`). A first run had 14 gaps, all of one family
+  (`(5 − x)/((2x + 3)ᵏ·(3x² + 2)^m)`): the pole collector skipped `y`-free factors inside an inverse that also holds `y`.
+- **Timing against the Python producer** (§14.9, item 1; indicative: sequential, `nice -n 19`, not under the gate lock,
+  which was kept free for the lead's gate work): the Python producer (`produce_g0k`'s body, the source already
+  translated): median 0.18 s, maximum 3.14 s, total 47.7 s over the 122. The compiled tool (`certirisch`, the whole
+  run including start-up and the routes before `g0k`), first version: median 0.09 s, but `(5 − x)·(3x² + 2)^(5/2)/
+  (2x + 3)ᵏ` took 29 s (`k = 9`), 156 s (`k = 10`) and hit the 300 s limit (`k = 11`), against 1.9–3.1 s in Python.
+  Cause: candidate fields that fail are slow in Lean (each keeps the pole's multiplicity `k` in `t`: Hermite reduction
+  and the resultant over `ℚ(√d)`), and the working field, through the pole's own point, came last (as in Python, whose
+  failing fields are cheap). **Fix:** the integrand's rational poles are tried first (any field that passes the checks is
+  valid; the order is the producer's). After it: **median 0.09 s, maximum 0.54 s, total 11.5 s; no entry slower than the
+  Python producer** beyond start-up. So no Python fallback is proposed for `g0k`.
+
+**Textbook displays** (§14.9, item 2): `Tool/RadDisplay.lean`, about 600 lines; untrusted. Every routed answer
+(G0, G0.Sub, Sq's components, G0K) is rewritten in the function field `ℚ(u)(√d, y)` and printed from there; the whole
+formula is shown only if it passes DispCheck and the round trip, else the plain substitution of §14.8 is printed (and
+that too only if it passes). **The textbook radical row: 14 of 14 in textbook form:**
+
+| Input | Printed |
+|---|---|
+| `sqrt(1-x^2)` | `(1/2)·x·√(1 − x²) + (1/2)·arcsin(x)` |
+| `1/sqrt(x^2+1)` | `log|x + √(x² + 1)|` |
+| `x*sqrt(x+1)` | `(2/5)·√(x + 1)⁵ − (2/3)·√(x + 1)³` |
+| `1/sqrt(1-x^2)` | `arcsin(x)` |
+| `x/sqrt(x^2+1)` | `√(x² + 1)` |
+| `sqrt(x)/sqrt(1-x)` | `−√x·√(1 − x) + arcsin(√x)` |
+| `1/(x*sqrt(x^2-1))` | `arctan(√(x² − 1))` |
+| `sqrt(x^2+1)` | `(1/2)·x·√(x² + 1) + (1/2)·log|x + √(x² + 1)|` |
+| `1/sqrt(x^2-1)` | `log|x + √(x² − 1)|` |
+| `x*sqrt(1-x^2)` | `−(1/3)·√(1 − x²)³` |
+| `1/(x^2*sqrt(1+x^2))` | `−√(x² + 1)/x` |
+| `sqrt(x)/(1+x)` | `2·√x − 2·arctan(√x)` |
+| `x^2/sqrt(1-x^2)` | `−(1/2)·x·√(1 − x²) + (1/2)·arcsin(x)` |
+| `1/(1+sqrt(x))` | `2·√x − 2·log(1 + √x)` |
+
+Beyond the row: `1/sqrt(7-3*x^2)` → `(1/√3)·arcsin(3x/√21)`; `1/sqrt(3*x^2+7)` (G0K, `d = 3`) →
+`(1/√3)·log|√(3x² + 7) + √3·x|`; G0K over `ℚ(i)` in real form. An integrand that is nowhere real
+(`sqrt(-4*x^2-9)`) is answered by the route but not shown (DispCheck finds no point), as before.
+
+**The display rules, for U12 to prove** (each an identity up to a constant on each interval; the module's header
+states them):
+- **RD1** the algebraic part in the function field: `v(t)`, `t = Σ coordᵢ·yⁱ`, evaluated in `ℚ(u)[ω, y]/(ω² − d, y² − a)`
+  and printed as `A + B·y` (`+ √d·(…)` for `d > 0`). **RD1b** `B·y` as `(B·a)/y`, or, for a polynomial radicand `ℓ`
+  and `B` with constant `ℓ`-adic digits, as `Σ bₖ·√ℓ^(2k+1)`, whichever is shortest (length plus 4 per term).
+  **RD1c** a constant algebraic part dropped.
+- **RD2** logarithms: denominators split off (`log(N/D) = log N − log D`), the common polynomial factor of `A` and `B`
+  split off, constant factors and the sign dropped, a negative coefficient moved to the conjugate when the norm
+  `A² − B²·a` is constant (`−c·log|A + By| = c·log|A − By| + const`); over `ℚ(√d)`, `d > 0`, the same with the
+  `√d`-conjugate and norm `W₀² − d·W₁²`. Equal arguments combined.
+- **RD3** arctangents: reciprocal (`arctan z = −arctan(1/z) + const`), double angle (`c·arctan z = (c/2)·arctan(2z/(1 −
+  z²)) + const`), oddness; the shortest form within three steps.
+- **RD4** `arctan z = arcsin L + const` when `L² = z²/(1 + z²)` is `κ·R²` in `ℚ(u)` (`L = ±√κ·R`, the sign of `z`) or a
+  polynomial (`L = ±√(L²)`). **RD4b** (completing the square) `y² = (s/q)²·r`, `r = αx² + βx + γ`, `α < 0`, `Δ > 0`:
+  a term whose derivative is a constant times `1/√r` is `K·arcsin((−2αx − β)/√Δ)`, `K` exact; also checked
+  numerically term by term (`sameDeriv`, for the sign of `√r`).
+- **RD5** `ℚ(√d)`, `d < 0`: the real part, `c·log w ↦ (c₀/2)·log|W₀² − d·W₁²| − c₁√|d|·arctan(√|d|·W₁/W₀)`.
+- **RD6** denominators printed as products of powers of primitive integer polynomials (`(2x + 3)⁷`).
+- `arcsin`/`arctan` odd: a leading minus of the argument goes to the coefficient.
+
+**Later polish (the lead, 2026-12-18; not blocking U6):** an odd power of a square root prints as `√(x + 1)⁵`, which
+reads ambiguously; print `(x + 1)^(5/2)` or `(x + 1)²·√(x + 1)` instead (RD1b's output form).
+
+**A printer bug found and fixed** (`Tool/Syntax.lean`, `pr`, display only): `k·√d` printed without parentheses as a
+denominator (`(−6x)/(2√21)` as `-6*x/2*sqrt(21)`, a different value). DispCheck rejected that display, so no wrong
+formula was ever shown; the exact form was always right.
+
+**Wiring and readings:** `routedProducers` gains `Prod.g0k`; `radicalOutcome` handles the G0K answer, with the reading
+`rRouteG0K` (`Risch.Analytic.AC2.g0k_germ6`; "the printed formula is its real part"), pinned by
+`Test/Adr70Theorems.lean` (17 names). `DispCheck.evalSrc` reads `arcsin`/`arccos`. Tests: `Test/Adr70U6G0K.lean` (corpus
+inputs, the `k = 11` case, conservativity on a conic with a rational point, forged `X` and a forged certificate
+`v + t` rejected; `v + 1` would not be a forgery, `v′` unchanged). All 34 `Test/Adr70*.lean` pass; `lake build` green.
+
+### 14.11 Build log: the Hyp family ported, its readings on `routeExpr6`, wired into the tool (2026-12-18)
+
+**Ported** (§14.7 approved; untrusted; every offer checked by the signed-off runs inside the route):
+`Tool/Prod/Hyp.lean` (stage 2a, 129 lines), `Tool/Prod/HypB.lean` (292), `Tool/Prod/HypK.lean` (269). With `g0k`
+(212), the port is about 900 lines against §14.7's 1,900–3,300.
+- **Replacements, as designed:** one exact row reduction over `ℚ` that tracks its row operations (a solution, or the
+  inconsistency vector `checkLin` reads) replaces `sp.solve` and `nullspace`; the Pell path's series of `√P` is the
+  library's `sqrtSeries` with `√lc(P)` rational; Hensel lifting and inverses modulo a polynomial use the library's
+  Bézout coefficients; linear algebra over `ℚ(√d)` is the same row reduction, generic over a field.
+- **Not ported:** factoring over `ℚ(√d)` (Python's `places_K`). A factor of the denominator, irreducible over `ℚ`,
+  whose places carry different residues gets no `hypK` offer.
+- **Parity** against the recorded Python answers (`~/scratch/adr70/u6/{hyp,hypb,hypk}/parity.json`): **`hyp` 483/483**
+  (410 `notElementary`, 73 `integral`), **`hypB` 76/76** (74 `integralLog`, 2 `notElementaryLog`), **`hypK` 44/45**.
+  The gap, `x²/(√(x⁴ − 1)·(x⁴ + 1))`, is the unported case (`x⁴ + 1` splits over `ℚ(√2)`).
+- **A porting detail fixed on the way:** `find_u`'s conditions at a place at infinity reach the exponents
+  `A, A − 1, …, A − K + 1`, negative when `K > A + 1` (Python's integers); a first port used a natural number, which
+  saturated at `0` and repeated the `x⁰` condition. With integers (and the series of `√P` long enough for them),
+  `hypK`'s gaps fell from 5 to 1.
+- **Timing (interpreted `#eval`, so an upper bound):** `hyp` median 19 ms, maximum 216 ms; `hypB` median 47 ms,
+  maximum 4.3 s; `hypK` median 201 ms, maximum 6.1 s. The compiled measurement against the Python producers (240–300 s
+  limits there) comes with the regression run.
+
+**Readings** (`Risch/Analytic/HypGerm6.lean`): the routes' germ readings on `routeExpr6`, which §14.5 item 5 assumed,
+did not exist for the Hyp family. They are the A7 headlines (`hyp_germ3`, `hypB_germ3`, `hypK_germ3` on the normalized
+problem, `…_germ3_base` on `toXY`'s), lifted through `GCRoute.routeExpr6_base_eq` and `routeExpr5_base_base_eq`:
+`hyp_germ6`, `hyp_germ6_base`, `hypB_germ6`, `hypB_germ6_base`, `hypK_germ6`, `hypK_germ6_base`. **No new
+mathematics**; their conclusions are the headlines' (`HypGermReads`, …) verbatim, under the headlines' own hypothesis
+`KHyps` (the input's logarithms, the square root's branch included, analytic at the point, and its conditions there).
+The tool's reading text says so. Pinned by `Test/Adr70Theorems.lean` with the rest.
+
+**Rule 14 (changed expectations):** `1/sqrt(x^3+1)`, pinned as refused in `Test/Adr70U1.lean` and `Test/Adr70U6.lean`
+since §14.8, is answered `notElementary` now (stage 2a's inconsistency vector; the reading
+`routeExpr6_notElementary_on`), as §14.5's pins planned. Refused → `notElementary`, not an `integral`↔`notElementary`
+flip. The refusal pins use `exp(x)*sqrt(x^3+1)` instead (a radical with an exponential: no routed producer answers it).
+
+**In the tool:** `routedProducers` is now all seven Lean producers (`g0`, `sub`, `hyp`; `g0k`, `hypB`, `hypK`, `sq`).
+`radicalOutcome` prints a Hyp-family `integral` answer from its complete certificate (`fullCert`: the even part's
+integral, `w·y`, and `c·(log(a + b·y) − log(a − b·y))`; over `ℚ(√d)` for `hypK`, in real form, RD5) through
+`RadDisplay`, and a `notElementary` one with `routeExpr6_notElementary_on`. Examples: `x^2/sqrt(x^3+1)` →
+`(2/3)·√(x³ + 1)`; `x*sqrt(2*x^4+3)` → `(1/4)·x²·√(2x⁴ + 3) + (√2/8)·log(16x⁶ + 18x² + √2·(8x⁴ + 3)·√(2x⁴ + 3))`;
+`1/sqrt(x^3+1)` → not elementary. **Display fix:** `c·log u − c·log σu` over `ℚ(√d)` printed one term twice once the
+`√d`-conjugate rule had applied; equal `√d`-logarithms and equal inverse-trigonometric terms (after the RD3–RD4
+rewrites, by their printed argument) are now combined.
+
+### 14.12 Build log: §14.5's items 7–9 (2026-12-18)
+
+**Item 7, §13.1's refusal.** When the routes give no answer to a purely algebraic integrand in one radical
+`yⁿ = a` (`toXY`'s problem, no `exp`/`log` beside the radical), the tool forms the curve `y'ⁿ = p·qⁿ⁻¹` (`a = p/q`,
+`y' = q·y`) and runs milestone 3's computable scope check `kumIn` (ADR 0060's M3-D3d; untrusted use, for the message
+only). In scope, the refusal is the lead's text (§13.1) with the root, the radicand's kind, the curve's kind (from
+`kumGenus` on the normalized curve: "an elliptic curve" for genus 1, else "a curve of genus g") and the curve filled in.
+`x^6/((1-x^3)^(2/3)*(1+x^3))` prints the lead's text word for word (pinned); `1/(x^5+1)^(1/3)`: "the cube root of a
+quintic, which leads to a curve of genus 4 (y³ = x⁵ + 1)". Controls (pinned): the same shape on a genus-0 curve
+(`x^6/((1-x)^(2/3)*(1+x))`) keeps the generic message; a genus ≥ 1 curve outside the scope (`T₁·T₂²`, class K2:
+`1/((x^3+1)*(x^2+1)^2)^(1/3)`) does not claim milestone 3; a radical with an exponential never does.
+
+**Item 8, the absent routes.** For such an integrand that is not in milestone 3's scope, when `routeExpr6`'s GC trigger
+holds (`gcTrigger` on `routeExpr5`'s answer: the integral goes on to G0-F and GC, whose producers this version lacks,
+U6b), the refusal says: "This integral would go on to a part of CertiRisch's library (the routes for general algebraic
+curves) that this version of the tool doesn't run yet; it is not a statement about the integral." **Changed from the
+design's draft** ("needs a part … (the general curves' root terms)"): the trigger shows only that the input goes on to
+those routes, which may still refuse it, and `toG0F` reads the shape, not the genus, so the text claims neither.
+Order: milestone 3's text, then this, then the generic refusal.
+
+**Item 9, trig with producers.** `routeTrig3` now gets the seven Lean producers (its readings `routeTrig3_notElementary`
+and `routeTrig3_integral` hold for any producers), and the trig lowering reads a fractional power of a trigonometric
+expression as `exp(c·log u)` (refused before: "… is not in this tool yet"). New answers, no flip (all were
+`unsupported`): `sqrt(sin(x))` and `1/sqrt(1+sin(x)^2)` are `notElementary` (elliptic); `sqrt(1+cos(x))`,
+`cos(x)*sqrt(sin(x))`, `sin(x)/sqrt(1+cos(x)^2)` are proved elementary but **not printed** ("cannot print it yet"): the
+per-route printers in `x` after U4's back-substitution are not built; the design allows `notShown` there (§14.5 item 9).
+**Open:** printing routed trig answers (the radical display composed with `tan(qx/2)`'s back-substitution, and the
+`trig_*_germ` readings).
+
+### 14.13 U6's regression run, and what it changed in the display (2026-12-18)
+
+**Answers the route found but the tool did not show.** On the routed corpora through the compiled tool, the routes
+answered every entry (parity, §14.10–14.11), but the display showed fewer: `g0k` 95 of 122, `hyp` 72 of 73, `hypB` 70
+of 74, `hypK` 35 of 44 at first. Causes and fixes:
+- **No real value to print** (26 of the 27 `g0k` entries: a negative-definite quadratic radicand, `x^5*sqrt(-4*x^2-9)`):
+  correct not to print; but the outcome fell through to the refusal texts ("roots need the algebraic integrator").
+- **Display checks failing on correct formulas:** `sqrt(x^8+1)/x`'s `log|1 − √(x⁸+1)|` loses all precision near `0`
+  in the numerical check; `x^11/sqrt(-x^3-1)` is real only for `x < −1`, where only two sample points stayed under the
+  check's size cap.
+- **Two displays that did not finish within 300 s** (`hypK`, `ℚ(i)` and `ℚ(√3)`).
+
+**Changes (each passing every `Test/Adr70*.lean`; displays still checked by DispCheck and the round trip):**
+- **Honest outcomes.** When `routeExpr6` answers `integral` (`verdict = some true`) and no printed form passes the
+  checks, the tool says "This integral has an elementary antiderivative (proved in Lean), but this version cannot print
+  it yet." (`Explain.routedNotShown`), or, when the integrand has no real value at any sample point, that there is no
+  real formula to print (`Explain.routedNotReal`), citing `routeExpr6_sound` (reading `rRoute6`, pinned). These come
+  before §13.1's milestone-3 text and §14.5 item 8's text, which would otherwise wrongly suggest the input is out of
+  reach.
+- **RD2, the canonical conjugate** (generalizes RD2's constant-norm flip): with the norm `N = A² − B²·a`,
+  `log|A + By| = log|N| − log|A − By|`, so every argument is written with the leading coefficients of `A` and `B` of
+  the same sign, and `log|N|` is split off. `sqrt(x^8+1)/x` now prints
+  `(1/4)·√(x⁸ + 1) − (1/4)·log(1 + √(x⁸ + 1)) + log|x|`; `1/(x*sqrt(x^4+1))` prints `log|x| − (1/2)·log(1 + √(x⁴ + 1))`.
+  **RD2b:** a rational log argument of degree ≤ 12 is factored over `ℚ` (`log|x|`, not `(1/8)·log|x⁸|`).
+- **More sample points** for routed checks in `1 < |x| < 2`.
+- **RD3's search bounded** (`bestTrig`: candidates of degree above about twice the original's are not expanded; the
+  arcsine tests only up to degree 16): `(1 - x)/((x + 2)*sqrt(x^3 - 1))` went from over 300 s to 2 s, printing
+  `−(1/3)·arcsin((x³ − 12x² − 6x − 10)/(x + 2)³)`. RD6 factors denominators only up to degree 12.
+- **A size budget for the display step** (the lead, 2026-12-18): above degree 20 in any piece the rewriting is not
+  attempted and the honest outcome is given. `(3*x^2 + 2)*sqrt(x^4 + 5*x^2 + 3)/x^7` (`hypK`, `ℚ(√3)`, arguments of
+  degree 24–26): from over 300 s to 4.8 s, "proved, not printed". The slow step was not localized within the time box:
+  known debt `2026-12-18-raddisplay-budget`.
+- **Test changes (rule 14):** `Test/Adr70U6.lean`'s genus-0 control `x^6/((1-x)^(2/3)*(1+x))` moved from the generic
+  refusal to `Explain.routedNotShown` (the route proves it; a cube root has no textbook display yet); its purpose,
+  never claiming milestone 3, holds. New pins: `Explain.routedNotReal` with `rRoute6`, and RD2's display of
+  `1/(x*sqrt(x^4+1))`.
+
+**Results on the final binary** (compiled `certirisch`, `--time-limit 300`; times are indicative, not lock-held):
+- **Textbook benchmark:** 97 `integral`, 1 `notElementary`, 2 not answered (the mixed class); 94 answers in textbook
+  shape; the radical row 14 of 14 (§14.10).
+- **CLI corpus (320):** 218 `integral`, 52 `notElementary`, 50 not answered; **0 inputs with failures**; against U6's
+  first run (§14.8) the only changes are two refusals now answered (R-exp-1096, R-exp-1223); **no
+  `integral`↔`notElementary` flip**.
+- **Routed corpora through the tool, and time against the Python producers** (§14.9 item 1):
+
+| producer | entries | shown | proved, not printed | Lean max | Python max |
+|---|---|---|---|---|---|
+| `g0k` | 122 | 95 | 27 (26 with no real value) | 0.56 s | 3.14 s |
+| `hyp` | 483 | 482 (410 `notElementary`) | 1 | 0.13 s | 0.52 s |
+| `hypB` | 76 | 75 (2 `notElementary`) | 1 | 2.62 s | 1.12 s |
+| `hypK` | 45 | 37 | 8 (incl. the budget's) | 5.05 s | 5.24 s |
+
+  No producer is badly slower than its Python version, so no Python fallback is proposed. ("Shown" counts the printed
+  answers and the `notElementary` ones; the Lean times include the whole tool run.)
+
 ## 15. Amendment 7: inverse trigonometric functions and `abs` as input, stage U11 (the lead, 2026-12-15)
 
 **A later stage, U11** (after the release unless the lead moves it). The parser reads `arctan`, `arcsin` and
@@ -2492,6 +3018,14 @@ recommendation is adopted:
   rounding outward as it sums; queued with the optimization session (a definition signed off in ADR 0026, so its own
   sign-off).
 
+### 26.5 The web page and the radical routes (the lead, 2026-12-18)
+
+The browser build runs Lean only. **UW lacks the radical routes (U6's producers are Python) unless they are ported to
+Lean** (§14.6): until then the page refuses radical input with the plain sentence that the terminal and the notebook
+answer it, and the parity test of §26.4 covers what the page does answer. **With the middle way (§14.6, the lead, 2026-12-18), the page gets the
+`g0`, `sub` and `sq` routes** (ported to Lean in U6: the textbook radicals); the Hyp family and conics over `ℚ(√d)`
+stay terminal- and notebook-only until their producers are ported.
+
 ## 27. Architecture principle: one structured result, front ends only render (the lead, 2026-12-17)
 
 **The principle, applied from U5 on.**
@@ -2853,3 +3387,72 @@ ADR 0071 F3 is on `main`: verified Sturm sequences (`sturmSeqC`, proved equal to
 isolation (`isolate`, `isolateIcc`). The tool's own Sturm code (`Tool/RealRoots.lean`: `sturmA`, `countReal`, used by
 the conditions line through `ratAlwaysPos` and `realZeros`) switches to them **in a stage after U6**. H-deg29 (11.9 s,
 known debt `2026-12-17-sturm-hdeg29`, mostly these Sturm sequences) is measured before and after.
+
+## 28. Stage UW-preview: the tool in the browser, ahead of UL/UN (the lead, 2026-12-19)
+
+### 28.1 The decision (the lead, 2026-12-19)
+
+A preview web page, ahead of UL and UN, so the tool can be used without a one-hour build: the Lasm browser bundle
+from current `main` (the spike's recipe, §26.4), run in a Web Worker; a simple page (input box, the answer in the
+tool's Unicode text, its status line, a few clickable examples, a Stop button, a link to the repository), clearly
+labelled "preview"; hosted on GitHub Pages under the CertiRisch organization; with the native-vs-wasm parity check on
+the benchmark. The full UW design (§26.1: transcript, sharing, KaTeX) stays for later. Plan approved as proposed:
+- **Hosting:** a separate repository, `CertiRisch/certirisch.github.io` (the organization's site,
+  <https://certirisch.github.io/>), holding only the built site, so the wasm never enters the source repository's
+  history or its publish pipeline. Its own deploy key, `~/.ssh/id_ed25519_certirisch_web`, alias
+  `github-certirisch-web`, write access to that repository only.
+- **The banner:** "Preview: an early web build of CertiRisch. Answers are the same as the command-line tool's; the
+  formal guarantees are described in the repository."
+- **A 60 s limit** per run (the worker is terminated), and Stop.
+- **The parity check is the pre-publish gate**, run by `web/publish_web.sh`, which pushes only after a typed
+  `publish <sha12>`. Making it a CI check stays trust-base work for full UW (§26.4).
+- **The tool's current JSON schema on `main`** (schema 3, §27).
+
+### 28.2 What was built (branch `uw-preview`)
+
+- `web/`: the page's own Lake project. It requires CertiRisch by path and shares its packages (`packagesDir`); its
+  manifest inherits the root's pins unchanged. `main`'s `lakefile.toml`, `lake-manifest.json` and `lean-toolchain`
+  are unchanged, and `build_web.sh` checks that they are byte-identical in the build copy. Lasm's library is added
+  only in the copy (`lasm editor`).
+- `web/Preview.lean`: reads the input through Lasm's `flags` and prints one JSON line: `result`, the structured result
+  exactly as `certirisch --json` prints it (`Outcome.toResult "cli"`), and the core's own layouts of it, `text`
+  (`Result.toText .unicode`) and `details` (`Result.toDetails`). The page renders these and composes no
+  mathematical wording (§27); its own words are about running (Loading, Running, Done in, Stopped, the limit).
+- `web/site/`: `index.html`, `page.js`, `style.css`, the logo (128 px, from `assets/certirisch-logo.png`), and
+  `worker.js` (one fresh Lean instance per query, as in the spike). Examples: the tutorial's eight inputs and
+  `sqrt(1 - x^2)`. The input goes in the address bar (`?q=`), so a link opens with that integral. Links: the
+  repository, LICENSE, NOTICE, THIRD_PARTY_NOTICES, and Lasm's notices (`THIRD_PARTY_NOTICES-lasm.txt`, shipped
+  with the build; no LGPL code, no GMP).
+- `web/build_web.sh COMMIT`: an isolated copy of the commit (packages copied, never linked), the native
+  `certirisch` built from the same commit (the parity reference), the Lasm browser build, and the site assembled
+  with `build.json` (the commit and its date) and every file's SHA-256.
+- `web/parity/`: `compare.py` (inputs: `corpus/textbook.json`'s 100 and `docs/tutorial.md`'s 8; the native answers,
+  each in its own process with `--time-limit 0`; the comparison and the negative controls) and `parity.mjs`
+  (headless Chrome: the built site's own `worker.js` and wasm over the 108 inputs, 300 s per query; then the page:
+  an example button, Stop, the worker restarting).
+- `web/publish_web.sh SITE NATIVE WASM`: needs a TTY, refuses under CI, re-runs the parity comparison and checks it
+  is of this site's commit, clones the site repository fresh, shows the change, and pushes one fast-forward commit
+  after the typed `publish <sha12>`.
+
+### 28.3 First results (2026-12-19, built from `main` 68fa3bbf plus `web/`)
+
+- **Lasm build:** 16 min 33 s (C generated for every module afresh: the new project). Output: `app.<hash>.js` (64 KB)
+  and `app.<hash>.wasm`, 7.7 MB (1.6 MB gzip, 0.96 MB brotli; the spike's was 3.9 MB, before U4–U6).
+- **Parity (headless Chrome 155): 108 of 108 answers equal** to the native build's: the whole schema-3 JSON, the
+  text and the details. The page: the first example button gave the native text, Stop stopped a run, and the worker
+  restarted. **Negative controls: 5 of 5 flagged** (a changed antiderivative, a flipped verdict, a dropped note, a
+  changed rendered text, a removed answer).
+- **`build_web.sh` end to end** from the branch head `f2ccec75`, in a fresh copy: 15 min 55 s; **byte-identical**
+  wasm and JS to the first build (`app.41a7092f3d15.wasm`, `app.80e2ba33d4c0.js`: Lasm's release profile is
+  reproducible). Parity on that site, against the native `certirisch` built from the same commit: 108 of 108 equal,
+  the page checks ok, 5 of 5 controls flagged.
+- **Times in the browser** (including each query's fresh instance): median 81 ms; the slowest T-l05
+  `1/(x*log(x))` 102 s, then T-t12 and T-t14 0.8 s. Only T-l05 passes the page's 60 s limit (known debt
+  `2026-12-17-interval-taylor-exact-sums`; the fix is queued with the optimization session).
+
+### 28.4 Known limits of the preview
+
+- The wording is the command line's: the notes say "--details for the theorem" and the refusal's examples are
+  `certirisch '…'` commands, since the page renders the `cli` front end's result. A `web` front end's wording is a
+  core change (§27) for full UW.
+- No transcript, sharing, LaTeX or history (§26.1, later).

@@ -1,0 +1,80 @@
+{
+ "draft": [
+  "/home/claude/scratch/wt-f1/Risch/Printed/Semantics.lean"
+ ],
+ "tests": [
+  "/home/claude/scratch/wt-f1/Test/Adr72Printed.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "required": {},
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "P1 arcsin on the closed [-1, 1]",
+   "old": "  | .arcsin a => DefinedAt env t a ∧ |val env t a| < 1",
+   "new": "  | .arcsin a => DefinedAt env t a ∧ |val env t a| ≤ 1"
+  },
+  {
+   "name": "P2 rational powers and log with base >= 0",
+   "old": "  | .rpow a _ | .log a => DefinedAt env t a ∧ 0 < val env t a",
+   "new": "  | .rpow a _ | .log a => DefinedAt env t a ∧ 0 ≤ val env t a"
+  },
+  {
+   "name": "P3 WellFormed without R != 0",
+   "old": "  (∀ c ∈ s.R, c.hasX = false ∧ c.DefinedAt env 0) ∧ s.polyR env ≠ 0 ∧\n",
+   "new": "  (∀ c ∈ s.R, c.hasX = false ∧ c.DefinedAt env 0) ∧ True ∧\n"
+  },
+  {
+   "name": "P4 sums read by their imaginary part",
+   "old": "    (∑ α ∈ (d.sums.get j).roots env, (d.sums.get j).coefAt α * ℓ j α t).re",
+   "new": "    (∑ α ∈ (d.sums.get j).roots env, (d.sums.get j).coefAt α * ℓ j α t).im"
+  },
+  {
+   "name": "P5 A evaluated at -alpha",
+   "old": "noncomputable def coefAt (s : RootSum) (α : ℂ) : ℂ := (s.A.map (algebraMap ℚ ℂ)).eval α",
+   "new": "noncomputable def coefAt (s : RootSum) (α : ℂ) : ℂ := (s.A.map (algebraMap ℚ ℂ)).eval (-α)"
+  },
+  {
+   "name": "P6 S's coefficients shifted one power",
+   "old": "  ∑ i : Fin s.S.length, (((s.S.get i).val env t : ℝ) : ℂ) * α ^ (i : ℕ)",
+   "new": "  ∑ i : Fin s.S.length, (((s.S.get i).val env t : ℝ) : ℂ) * α ^ ((i : ℕ) + 1)"
+  },
+  {
+   "name": "P7 x counted as constant by hasX",
+   "old": "  | .x => true\n",
+   "new": "  | .x => false\n"
+  },
+  {
+   "name": "P8 real roots in decreasing order",
+   "old": "  ((P.map (algebraMap ℚ ℝ)).roots.toFinset.sort (· ≤ ·))",
+   "new": "  ((P.map (algebraMap ℚ ℝ)).roots.toFinset.sort (· ≥ ·))"
+  },
+  {
+   "name": "P9 sec read as cos",
+   "old": "  | .sec a => (Real.cos (val env t a))⁻¹",
+   "new": "  | .sec a => Real.cos (val env t a)"
+  },
+  {
+   "name": "P10 floor read as ceiling",
+   "old": "  | .floor a => (Int.floor (val env t a) : ℝ)",
+   "new": "  | .floor a => (Int.ceil (val env t a) : ℝ)"
+  },
+  {
+   "name": "P11 tan defined everywhere",
+   "old": "  | .tan a | .sec a => DefinedAt env t a ∧ Real.cos (val env t a) ≠ 0",
+   "new": "  | .tan a => DefinedAt env t a\n  | .sec a => DefinedAt env t a ∧ Real.cos (val env t a) ≠ 0"
+  },
+  {
+   "name": "P12 AntiderivOn without WellFormed",
+   "old": "  (∀ s ∈ d.sums, s.WellFormed env I) ∧\n    ∃ F : ℝ → ℝ,",
+   "new": "  True ∧\n    ∃ F : ℝ → ℝ,"
+  },
+  {
+   "name": "P13 algRoot defined past the end",
+   "old": "  | .algRoot P k => P ≠ 0 ∧ k < (realRoots P).length",
+   "new": "  | .algRoot P k => P ≠ 0"
+  }
+ ],
+ "prop_survivors": {}
+}

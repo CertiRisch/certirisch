@@ -46,11 +46,11 @@ partial def absLogs : Src → Src
 
 /-- **A display against its exact form:** equal (to `1e-9` relative) at every sample point where both are defined and
 finite, at least three of them, with the exact form's `log u` read as `log|u|` (the display's real form) on both. -/
-def displayOk (display exact : String) (v : String := "x") : Bool := Id.run do
+def displayOk (display exact : String) (v : String := "x") (pts : List Float := points) : Bool := Id.run do
   let some d := (parse (DispCheck.prep display)).toOption.map absLogs | return false
   let some x := (parse (DispCheck.prep exact)).toOption.map absLogs | return false
   let mut good := 0
-  for t in points do
+  for t in pts do
     match DispCheck.evalSrc v d t, DispCheck.evalSrc v x t with
     | some a, some b =>
       if a.isFinite && b.isFinite then
