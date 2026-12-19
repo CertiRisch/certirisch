@@ -9864,3 +9864,11 @@ first 251 lines are the frozen (A) draft verbatim), exit 0, no errors, 11 `sorry
   3,000–4,500 without the layer: not cheaper. With `Bi = Bs` it would be 2,300–4,400. Risks: the bridge between C5c's
   `Fin`/`LamF` coordinates and the witness checks' list/`zOC` coordinates; the Hensel instantiation; G1's derivation;
   `phiInf` transport; list bookkeeping.
+
+**Decided (the lead, 2026-12-19):**
+
+> Approved: open C6c-3b at 2,900–5,400 lines, stop at 7,000. Order: G1 first, then the finite half, then
+> hensel_integral at infinity. If G1's derivation fails in Lean, stop and report before building further: the extra
+> hypothesis S10 would need, whether the run discharges it (so S10/S11 stay non-vacuous and totality is unaffected),
+> and the exact signed text it would change. Before writing hensel_integral, check Mathlib for an existing
+> integral-data Hensel statement you can use directly. Keep the 9-curve probe and its two controls as permanent tests.
