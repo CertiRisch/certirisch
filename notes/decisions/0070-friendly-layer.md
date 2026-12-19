@@ -3456,3 +3456,44 @@ the benchmark. The full UW design (§26.1: transcript, sharing, KaTeX) stays for
   `certirisch '…'` commands, since the page renders the `cli` front end's result. A `web` front end's wording is a
   core change (§27) for full UW.
 - No transcript, sharing, LaTeX or history (§26.1, later).
+
+### 28.5 The REPL page, at `/repl/` (the lead, 2026-12-19)
+
+The lead asked for a second page that resembles the CLI REPL (a floating header, a floating `∫` prompt at the bottom,
+the output on a scrolling page, the GitHub avatar, the project's banner on load); then, after first placing it at
+the root, for the simple page to stay at the root and the REPL to be at `/repl/`, linked from the simple page's
+footer, and for the simple page's header to show the avatar too (no header links: the lead). Built on branch
+`web-repl`:
+- `web/ReplPage.lean`: every line goes through `Repl.step`, the terminal REPL's own logic, so commands, history,
+  `!n`, `:details`, `:json`, `:as`, `:about` (with the full logo, as on a terminal), `:license`, `:help` and the
+  answers are the CLI REPL's, word for word. The REPL's state (toggles, history, the last result, which has its own
+  JSON) travels with each request, since every query is a fresh Lean instance; nothing is re-evaluated. The banner
+  is `Coverage.bannerText` beside the avatar (the CLI's default), `:tutorial` is `Repl.tourText` with Enter between
+  examples, and the stop message is `Content` `stopped`. The page composes no wording (§27).
+- The page: ↑/↓ history, Esc stops (the 60 s limit too), and the last integrand (not commands) in the address bar's
+  `?q=` (`replaceState`), so the URL shares it; opening a `?q=` link runs it. `:quit` starts a fresh session (a page has
+  nothing to quit). The LaTeX offer is shown, not yet asked.
+- Each page has its own Lasm bundle (the REPL's wasm is 8.0 MB, 1.6 MB gzip); `build_web.sh` builds both.
+- **Parity, extended:** every input as a one-line REPL session, and a scripted 21-line session, against the native REPL
+  (`certirisch --time-limit 0`, standard input not a terminal); the REPL page's banner, a typed answer, the `?q=` URL
+  and Esc. Result on the test site, in the final layout (the REPL bundle from `ReplPage.lean` at `main` 8c28329884ad's sources): **108 of
+  108** simple-page answers and **108 of 108** REPL replies equal, the **session equal**, both pages' UI checks ok,
+  **7 of 7** negative controls flagged (the five before, a changed REPL reply, a changed session output).
+  `publish_web.sh` now requires the REPL reference as well.
+
+### 28.6 Versions for public previews (the lead, 2026-12-19)
+
+**Why:** every build said `3.0.0-dev`, so users could not tell public updates apart, and the private commit hashes
+the web page showed differ from the public ones. **The scheme** (proposed by the main session at the lead's request,
+implemented for the second public push):
+- `Tool/BuildInfo.lean`'s `version` is `3.0.0-preview.N`, N counting the public pushes, set in a small commit on
+  `main` before each push (the first: `3.0.0-preview.1`). SemVer orders `3.0.0-dev` < `3.0.0-preview.1` < … <
+  `3.0.0`. A preview's stamp says "preview" (`BuildInfo.isPreview`), not "development build".
+- Shown in `:version` and `--version` (`CertiRisch 3.0.0-preview.1 (preview) · Lean … · Mathlib …`), the REPL banner,
+  `--json`'s `tool`, the web REPL's banner, the simple page's footer (`build.json`'s `version`, from
+  `Tool/BuildInfo.lean`, replacing the private commit), and the site repository's commit message.
+- `CHANGELOG.md` at the root: one entry per preview.
+- Between pushes, `main` keeps the last preview's version; the next push's bump makes the published commit's version
+  new. **Proposed, for sign-off:** a `verify_public.sh` check that `CHANGELOG.md` has an entry for the version in
+  `Tool/BuildInfo.lean` and that the version differs from the current public `main`'s, so a push cannot go out
+  without the bump.

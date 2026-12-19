@@ -9,10 +9,12 @@
 #   1. builds the native `certirisch` (the parity check's reference, from exactly this commit);
 #   2. resolves web/'s dependencies offline and checks that the root's lakefile.toml, lake-manifest.json and
 #      lean-toolchain are byte-identical to COMMIT's;
-#   3. adds Lasm's library to web/'s lakefile (`lasm editor`, in the copy only) and builds web/Preview.lean with
-#      `lasm build --target browser` (release profile: byte-reproducible);
-#   4. assembles SITE_DIR (default $UWP_WORK/site-<sha12>): web/site/*, Lasm's app.* files, LICENSE, NOTICE,
-#      THIRD_PARTY_NOTICES, Lasm's notices, .nojekyll and build.json (the commit and its date), and prints the
+#   3. adds Lasm's library to web/'s lakefile (`lasm editor`, in the copy only) and builds web/Preview.lean (the
+#      site's root page) and web/ReplPage.lean (repl/) with `lasm build --target browser` (release profile:
+#      byte-reproducible);
+#   4. assembles SITE_DIR (default $UWP_WORK/site-<sha12>): web/site/ (repl/ included), each entry's Lasm app.* files, LICENSE, NOTICE,
+#      THIRD_PARTY_NOTICES, Lasm's notices, .nojekyll and build.json (the commit, the version from
+#      Tool/BuildInfo.lean and the commit's date), and prints the
 #      SHA-256 of every file.
 # Needs Node >= 24 and @lasm/cli 0.11.0: $UWP_NODE (a directory with bin/node) and $UWP_LASM (the lasm executable);
 # the defaults are the web spike's downloads (notes/research/adr70/uw-spike-report.md, BUILD.md §3.1).
@@ -49,19 +51,27 @@ for f in lakefile.toml lake-manifest.json lean-toolchain; do
   git -C "$REPO" show "$SHA:$f" | cmp -s - "$f" || { echo "build_web: $f changed in the copy"; exit 1; }
 done
 (cd web && grep -q '^name = "lasm"' lakefile.toml || "$LASM" editor . >/dev/null)
-rm -rf "$P/app"
-(cd web && "$LASM" build Preview.lean --target browser --output "$P/app")
+# two entries, each its own bundle: the simple page (the site's root) and the REPL page (repl/)
+rm -rf "$P/app-repl" "$P/app-simple"
+(cd web && "$LASM" build ReplPage.lean --target browser --output "$P/app-repl")
+(cd web && "$LASM" build Preview.lean --target browser --output "$P/app-simple")
 
 rm -rf "$SITE" && mkdir -p "$SITE"
-cp "$P"/web/site/* "$SITE/"
-for f in "$P"/app/app.*; do
-  case "$f" in *.br|*.gz) ;; *) cp "$f" "$SITE/" ;; esac   # GitHub Pages compresses itself
-done
+cp -a "$P"/web/site/. "$SITE/"
+copy_app() {   # Lasm's app.* files, without the precompressed copies (GitHub Pages compresses itself)
+  for f in "$1"/app.*; do case "$f" in *.br|*.gz) ;; *) cp "$f" "$2/" ;; esac; done
+}
+copy_app "$P/app-simple" "$SITE"
+copy_app "$P/app-repl" "$SITE/repl"
 cp "$P/LICENSE" "$SITE/LICENSE.txt"; cp "$P/NOTICE" "$SITE/NOTICE.txt"
 cp "$P/THIRD_PARTY_NOTICES" "$SITE/THIRD_PARTY_NOTICES.txt"
-cp "$P/app/THIRD_PARTY_NOTICES.txt" "$SITE/THIRD_PARTY_NOTICES-lasm.txt"
+cmp -s "$P/app-repl/THIRD_PARTY_NOTICES.txt" "$P/app-simple/THIRD_PARTY_NOTICES.txt" ||
+  { echo "build_web: the two bundles' Lasm notices differ"; exit 1; }
+cp "$P/app-repl/THIRD_PARTY_NOTICES.txt" "$SITE/THIRD_PARTY_NOTICES-lasm.txt"
 touch "$SITE/.nojekyll"
-printf '{"commit": "%s", "date": "%s", "lasm": "%s"}\n' "$SHA" \
+VERSION=$(sed -n 's/^def version : String := "\(.*\)"$/\1/p' "$P/Tool/BuildInfo.lean")
+[ -n "$VERSION" ] || { echo "build_web: no version in Tool/BuildInfo.lean"; exit 1; }
+printf '{"commit": "%s", "version": "%s", "date": "%s", "lasm": "%s"}\n' "$SHA" "$VERSION" \
   "$(git -C "$REPO" show -s --format=%cs "$SHA")" "$("$LASM" --version | head -1)" > "$SITE/build.json"
 cp "$P/.lake/build/bin/certirisch" "$WORK/certirisch-$S12"
 (cd "$SITE" && find . -type f | LC_ALL=C sort | xargs sha256sum) > "$WORK/site-$S12.sha256"
