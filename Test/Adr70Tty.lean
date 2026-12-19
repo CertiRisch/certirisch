@@ -9,6 +9,9 @@ afterwards must equal those before. The script's negative control (`stty -echo`)
 Found by the lead, 2026-12-16: `stty -g`'s output could not be read back by this machine's `stty` (uutils
 coreutils 0.2.2), so every exit path left echo off. If the environment has no pseudo-terminal, the script says
 SKIPPED and this file reports it (it does not pass silently).
+
+The banner-layout widths are measured from the banner's own longest line, which carries the version, never fixed:
+a fixed 72 columns failed every run once the version became `3.0.0-preview.1` (ADR 0070 §28.7).
 -/
 
 #eval show IO Unit from do
