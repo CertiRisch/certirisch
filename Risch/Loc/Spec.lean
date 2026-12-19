@@ -226,6 +226,99 @@ theorem fracSp_X {Reg : K → Prop} {sp : K → L} (h : IsPHom Reg sp) (g : L) :
     (by rw [Frac.toRF_X, map_one, div_one, RatFunc.algebraMap_X])
   rwa [h.evalF_X, h.evalF_one, div_one] at this
 
+/-! ### LOC-L3's core: one level commutes with the derivation -/
+
+section DerivCore
+open scoped Differential
+variable [Differential K] [Differential L]
+
+/-- The polynomial part of `Frac.derivation tp`: `p ↦ p^δ + tp·p'`. -/
+noncomputable def polyDer (tp : K[X]) (p : K[X]) : K[X] :=
+  Differential.mapCoeffs p + tp * derivative p
+
+theorem polyDer_add (tp p q : K[X]) : polyDer tp (p + q) = polyDer tp p + polyDer tp q := by
+  simp only [polyDer, map_add]; ring
+
+theorem IsPHom.regP_monomial {Reg : K → Prop} {sp : K → L} (h : IsPHom Reg sp) (n : ℕ) {c : K}
+    (hc : Reg c) : ∀ i, Reg ((monomial n c).coeff i) :=
+  fun i => by rw [coeff_monomial]; split_ifs; exacts [hc, h.zero.1]
+
+theorem IsPHom.evalF_monomial {Reg : K → Prop} {sp : K → L} (h : IsPHom Reg sp) (g : L) (n : ℕ)
+    {c : K} (hc : Reg c) : evalF sp (monomial n c) g = sp c * g ^ n := by
+  rw [show monomial n c = (monomial n (⟨c, hc⟩ : h.sub)).map h.sub.subtype by
+    rw [Polynomial.map_monomial]; rfl, h.evalF_eq, eval₂_monomial]; rfl
+
+theorem IsPHom.reg_natCast {Reg : K → Prop} {sp : K → L} (h : IsPHom Reg sp) (n : ℕ) :
+    Reg (n : K) ∧ sp (n : K) = n :=
+  ⟨natCast_mem h.sub n, map_natCast h.hom n⟩
+
+/-- **The chain rule on the regular subring.** -/
+theorem IsPHom.polyDer_eval {Reg : K → Prop} {sp : K → L} (h : IsPHom Reg sp)
+    (hδ : ∀ c, Reg c → Reg c′ ∧ sp c′ = (sp c)′) {tp : K[X]} (htp : ∀ i, Reg (tp.coeff i))
+    (g : L) (hg : g′ = evalF sp tp g) (P : h.sub[X]) :
+    (∀ i, Reg ((polyDer tp (P.map h.sub.subtype)).coeff i)) ∧
+      evalF sp (polyDer tp (P.map h.sub.subtype)) g = (P.eval₂ h.hom g)′ := by
+  induction P using Polynomial.induction_on' with
+  | add P Q hP hQ =>
+    rw [Polynomial.map_add, polyDer_add, eval₂_add, map_add]
+    exact ⟨h.regP_add hP.1 hQ.1, by rw [h.evalF_add g hP.1 hQ.1, hP.2, hQ.2]⟩
+  | monomial n a =>
+    have ha : Reg (a : K) := a.2
+    have hm : (monomial n a).map h.sub.subtype = monomial n (a : K) := by
+      rw [Polynomial.map_monomial]; rfl
+    have hD : polyDer tp (monomial n (a : K)) = monomial n (a : K)′ + tp * monomial (n - 1) ((a : K) * n) := by
+      rw [polyDer, Differential.mapCoeffs_monomial, derivative_monomial]
+    have hr1 := hδ _ ha
+    have hn := h.reg_natCast n
+    have han : Reg ((a : K) * n) := (h.mul ha hn.1).1
+    rw [hm, hD]
+    refine ⟨h.regP_add (h.regP_monomial n hr1.1) (h.regP_mul htp (h.regP_monomial _ han)), ?_⟩
+    rw [h.evalF_add g (h.regP_monomial n hr1.1) (h.regP_mul htp (h.regP_monomial _ han)),
+      h.evalF_mul g htp (h.regP_monomial _ han), h.evalF_monomial g n hr1.1,
+      h.evalF_monomial g _ han, ← hg, hr1.2, (h.mul ha hn.1).2, hn.2, eval₂_monomial,
+      Derivation.leibniz, Derivation.leibniz_pow]
+    change _ = (sp (a : K)) • _ + g ^ n • (sp (a : K))′
+    simp only [smul_eq_mul, nsmul_eq_mul]
+    ring
+
+theorem IsPHom.polyDer_evalF {Reg : K → Prop} {sp : K → L} (h : IsPHom Reg sp)
+    (hδ : ∀ c, Reg c → Reg c′ ∧ sp c′ = (sp c)′) {tp : K[X]} (htp : ∀ i, Reg (tp.coeff i))
+    (g : L) (hg : g′ = evalF sp tp g) {p : K[X]} (hp : ∀ i, Reg (p.coeff i)) :
+    (∀ i, Reg ((polyDer tp p).coeff i)) ∧ evalF sp (polyDer tp p) g = (evalF sp p g)′ := by
+  obtain ⟨P, rfl⟩ := h.lift hp
+  rw [h.evalF_eq]
+  exact h.polyDer_eval hδ htp g hg P
+
+/-- **One level commutes with the derivation** (`Frac.derivation tp`, `t′ = tp`), given the
+derivation on the coefficients commutes and `g′ = tp(g)`. -/
+theorem fracSp_deriv {Reg : K → Prop} {sp : K → L} (h : IsPHom Reg sp)
+    (hδ : ∀ c, Reg c → Reg c′ ∧ sp c′ = (sp c)′) (tp : Poly K)
+    (htp : ∀ i, Reg (tp.toPoly.coeff i)) (g : L) (hg : g′ = evalF sp tp.toPoly g) {z : Frac K}
+    (hz : fracReg Reg sp g z) :
+    fracReg Reg sp g (Frac.derivation tp z) ∧
+      fracSp Reg sp g (Frac.derivation tp z) = (fracSp Reg sp g z)′ := by
+  obtain ⟨p, q, hp, hq, h0, he, hv⟩ := hz.rep h
+  obtain ⟨hDp, eDp⟩ := h.polyDer_evalF hδ htp g hg hp
+  obtain ⟨hDq, eDq⟩ := h.polyDer_evalF hδ htp g hg hq
+  have hA := h.ne_zero_of h0
+  have hnum := h.regP_add (h.regP_mul hDp hq) (h.regP_neg (h.regP_mul hp hDq))
+  have hm := fracSp_eq h g (z := Frac.derivation tp z) hnum (h.regP_mul hq hq)
+    (by rw [h.evalF_mul g hq hq]; exact mul_ne_zero h0 h0)
+    (by
+      rw [Frac.toRF_derivation, he, ← RatFunc.mk_eq_div, monomialDeriv_mk, monomialDerivAux,
+        monomialPolyDeriv, monomialPolyDeriv, Frac.tpRF]
+      simp only [polyDer, map_add, map_mul, map_neg, sq]
+      ring)
+  refine ⟨hm.1, ?_⟩
+  rw [hm.2, hv, h.evalF_add g (h.regP_mul hDp hq) (h.regP_neg (h.regP_mul hp hDq)),
+    h.evalF_neg g (h.regP_mul hp hDq), h.evalF_mul g hDp hq, h.evalF_mul g hp hDq,
+    h.evalF_mul g hq hq, eDp, eDq, Derivation.leibniz_div]
+  simp only [smul_eq_mul]
+  field_simp
+  ring
+
+end DerivCore
+
 end Frac
 
 variable {k : ℕ} (a₀ : Fin (k + 1) → ℂ) (z₀ : ℂ)
@@ -254,22 +347,88 @@ def GensOK : {n : ℕ} → TowerK (FQ k) n → (Fin (n + 1) → M z₀) → Prop
       (specT a₀ z₀ T (Fin.init g)).2 u ≠ 0 ∧
       (g (Fin.last _))′ = ((specT a₀ z₀ T (Fin.init g)).2 u)′ / (specT a₀ z₀ T (Fin.init g)).2 u
 
-variable {a₀ z₀} {n : ℕ}
+variable {n : ℕ}
+
+/-- Level `0`'s constants: `RegAt a₀` with `evalAt a₀`, a partial ring hom into the germs. -/
+theorem base_isPHom : IsPHom (RegAt a₀) (fun c : FQ k => algebraMap ℂ (M z₀) (evalAt a₀ c)) := by
+  have e0 : evalAt a₀ (0 : FQ k) = 0 := by simpa using evalAt_intCast a₀ (k := k) 0
+  have e1 : evalAt a₀ (1 : FQ k) = 1 := by simpa using evalAt_intCast a₀ (k := k) 1
+  refine ⟨⟨by simpa using regAt_intCast a₀ (k := k) 0, by simp [e0]⟩,
+    ⟨by simpa using regAt_intCast a₀ (k := k) 1, by simp [e1]⟩, ?_, ?_, ?_, ?_⟩
+  · intro x y hx hy; exact ⟨hx.add hy, by rw [evalAt_add hx hy, map_add]⟩
+  · intro x y hx hy; exact ⟨hx.mul hy, by rw [evalAt_mul hx hy, map_mul]⟩
+  · intro x hx; exact ⟨hx.neg, by rw [evalAt_neg hx, map_neg]⟩
+  · intro x hx h0
+    have h0' : evalAt a₀ x ≠ 0 := fun e => h0 (by rw [e, map_zero])
+    exact ⟨hx.inv h0', by rw [evalAt_inv hx h0', map_inv₀]⟩
+
+variable {a₀ z₀}
 
 /-- **LOC-L2.** Every level's specialization is a partial ring hom, reading constants by `evalAt a₀`. -/
 theorem specT_isPHom (T : TowerK (FQ k) n) (g : Fin (n + 1) → M z₀) :
     IsPHom (specT a₀ z₀ T g).1 (specT a₀ z₀ T g).2 := by
-  sorry
+  induction T with
+  | base => exact fracSp_isPHom (base_isPHom a₀ z₀) (g 0)
+  | snoc T s ih => exact fracSp_isPHom (ih (Fin.init g)) _
 theorem specT_cst (T : TowerK (FQ k) n) (g : Fin (n + 1) → M z₀) {c : FQ k} (hc : RegAt a₀ c) :
     (specT a₀ z₀ T g).1 (LvlK.cst n c) ∧
       (specT a₀ z₀ T g).2 (LvlK.cst n c) = algebraMap ℂ (M z₀) (evalAt a₀ c) := by
-  sorry
+  induction T with
+  | base => exact fracSp_C (base_isPHom a₀ z₀) (g 0) hc
+  | snoc T s ih =>
+    obtain ⟨h1, h2⟩ := ih (Fin.init g)
+    have := fracSp_C (specT_isPHom T (Fin.init g)) (g (Fin.last _)) h1
+    rw [h2] at this
+    exact this
 
 /-- **LOC-L3. The specialization commutes with the derivation** on regular elements. -/
 theorem specT_D (T : TowerK (FQ k) n) (g : Fin (n + 1) → M z₀) (hg : GensOK a₀ z₀ T g)
     {z : LvlK (FQ k) n} (hz : (specT a₀ z₀ T g).1 z) :
     (specT a₀ z₀ T g).1 (T.D z) ∧ (specT a₀ z₀ T g).2 (T.D z) = ((specT a₀ z₀ T g).2 z)′ := by
-  sorry
+  induction T with
+  | base =>
+    let _ : Differential (FQ k) := ⟨0⟩
+    have hδ : ∀ c, RegAt a₀ c → RegAt a₀ c′ ∧
+        algebraMap ℂ (M z₀) (evalAt a₀ c′) = (algebraMap ℂ (M z₀) (evalAt a₀ c))′ := fun c _ => by
+      have h0 : (c′ : FQ k) = 0 := rfl
+      rw [h0, Risch.Analytic.const_deriv]
+      exact (base_isPHom a₀ z₀).zero
+    have hb := base_isPHom (k := k) a₀ z₀
+    have hg' : (g 0)′ = evalF (fun c : FQ k => algebraMap ℂ (M z₀) (evalAt a₀ c))
+        (CompPoly.CPolynomial.C (1 : FQ k)).toPoly (g 0) := by
+      rw [CompPoly.CPolynomial.C_toPoly, hb.evalF_C _ hb.one.1, hb.one.2]
+      exact (congrArg _ hg).trans (Risch.Analytic.X_deriv z₀)
+    exact fracSp_deriv hb hδ _ (by rw [CompPoly.CPolynomial.C_toPoly]; exact hb.regP_C hb.one.1)
+      (g 0) hg' hz
+  | snoc T s ih =>
+    let _ : Differential (LvlK (FQ k) _) := ⟨T.D⟩
+    have hP := specT_isPHom (a₀ := a₀) T (Fin.init g)
+    cases s with
+    | log u hu =>
+      obtain ⟨hgT, hu1, hu0, hgl⟩ := hg
+      have hδ := fun c (hc : (specT a₀ z₀ T (Fin.init g)).1 c) => ih (Fin.init g) hgT hc
+      obtain ⟨hDu1, hDu2⟩ := hδ u hu1
+      have hq := (hP.mul hDu1 (hP.inv hu1 hu0).1)
+      have hdiv : (specT a₀ z₀ T (Fin.init g)).1 (T.D u / u) ∧
+          (specT a₀ z₀ T (Fin.init g)).2 (T.D u / u) =
+            ((specT a₀ z₀ T (Fin.init g)).2 u)′ / (specT a₀ z₀ T (Fin.init g)).2 u := by
+        rw [div_eq_mul_inv]
+        refine ⟨hq.1, ?_⟩
+        rw [hq.2, (hP.inv hu1 hu0).2, hDu2, div_eq_mul_inv]
+      exact fracSp_deriv hP hδ _
+        (by rw [CompPoly.CPolynomial.C_toPoly]; exact hP.regP_C hdiv.1) _
+        (by rw [CompPoly.CPolynomial.C_toPoly, hP.evalF_C _ hdiv.1, hdiv.2]; exact hgl) hz
+    | exp b =>
+      obtain ⟨hgT, hb1, -, hgl⟩ := hg
+      have hδ := fun c (hc : (specT a₀ z₀ T (Fin.init g)).1 c) => ih (Fin.init g) hgT hc
+      obtain ⟨hDb1, hDb2⟩ := hδ b hb1
+      exact fracSp_deriv hP hδ _
+        (by rw [CompPoly.CPolynomial.toPoly_mul, CompPoly.CPolynomial.C_toPoly,
+              CompPoly.CPolynomial.X_toPoly]
+            exact hP.regP_mul (hP.regP_C hDb1) hP.regP_X) _
+        (by rw [CompPoly.CPolynomial.toPoly_mul, CompPoly.CPolynomial.C_toPoly,
+              CompPoly.CPolynomial.X_toPoly, hP.evalF_mul _ (hP.regP_C hDb1) hP.regP_X,
+              hP.evalF_C _ hDb1, hP.evalF_X, hDb2]; exact hgl) hz
 
 /-! # Layer C: the checked certificate at `a₀` -/
 
