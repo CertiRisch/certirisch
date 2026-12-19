@@ -202,8 +202,8 @@ def elemDef : String :=
 /-- The refusals, phrased around the part of the input that caused them (`part`, when found). -/
 def undefined (part : Option String) : String :=
   match part with
-  | some p => s!"The integrand is undefined for every x: {p} divides by 0 or takes the log of 0 everywhere."
-  | none => "The integrand is undefined for every x (it divides by 0 or takes the log of 0 everywhere)."
+  | some p => s!"The integrand is undefined for every x: {p} is not defined at any point."
+  | none => "The integrand is undefined for every x."
 def logConst (part : Option String) : String :=
   match part with
   | some p => s!"{p} brings in the logarithm of a number (a power with a numeric base other than e, such as " ++
@@ -392,6 +392,21 @@ def unknownName (n : String) : String :=
 /-- Working examples to type at the REPL's prompt (no shell quoting). -/
 def examplesRepl : String :=
   "Examples to try:  x*exp(x)    exp(x^2)    1/(x^2 - 1)    log(x)/x"
+
+/-- A constant root the tool does not read (the term as typed, in Unicode): a root of a negative number, a negative
+power of 0, or a root of a number that is not an exact power (exact ones, such as √4 = 2, are evaluated first). -/
+def constRoot (kind t : String) : String :=
+  match kind with
+  | "negative" => s!"{t} is a root of a negative number, which is not read as a real number here (u^(1/n) means the root for u > 0)."
+  | "zeroNeg" => s!"{t} is a negative power of 0, which divides by 0: the integrand is undefined everywhere."
+  | _ => s!"{t} is a root of a number that is not an exact power. This version cannot work with such constants yet; " ++
+      "exact roots such as √4 = 2, fractions and symbols such as c work."
+
+/-- Working examples as inputs, for the web pages (shown there as buttons that run them; the lead, 2026-12-19). -/
+def exampleInputs : List String := ["x*exp(x)", "exp(x^2)", "1/(x^2 - 1)", "log(x)/x"]
+
+/-- The label the web pages show above `exampleInputs`. -/
+def examplesWebLabel : String := "Examples that work:"
 
 /-- Working examples, printed after an input the tool cannot read (the one-shot command line's form). -/
 def examples : String :=

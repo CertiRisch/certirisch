@@ -18,6 +18,12 @@ version (`certirisch --version`, the REPL banner, `--json`'s `tool` field and th
 - **Share links** are written with `%20` for spaces; links with `+` still open correctly.
 - `certirisch --width N`: wrap the text answer at N columns (20 to 100).
 - The docs say that `sqrt(u)` and `u^(1/3)` mean the principal root, real only where u > 0.
+- **Constant roots are evaluated:** `√0 = 0`, `√4 = 2`, `8^(1/3) = 2`, `(9/4)^(1/2) = 3/2` (so `∫ √0 dx = C`, `∫ √4 dx = 2x`);
+  other constant roots (`√3`, `(−8)^(1/3)`) get a message about the root itself, not about a logarithm.
+- **Messages name what you typed:** a radical of an expression that is 0 everywhere is named as typed (`√(x − x)`),
+  never by an internal form such as `log(0)`.
+- **Web page:** when an input is not answered, the examples that work are buttons that run them, instead of
+  `certirisch '…'` commands.
 
 ## 3.0.0-preview.1 (2026-12-19)
 

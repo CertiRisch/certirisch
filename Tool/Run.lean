@@ -94,6 +94,12 @@ structure Outcome where
 
 instance : Inhabited Outcome := ⟨{ input := "", verdict := "" }⟩
 
+/-- "Read as": the input as typed (`parseRaw`, before constant radicands are evaluated), else `src`. -/
+def readText (s : String) (src : Src) : String :=
+  match parseRaw s with
+  | .ok r => srcText r
+  | .error _ => srcText src
+
 /-- The part of the input behind a report, found in the integrand (UT-1, E: refusals phrased in terms of the
 input). -/
 def culprit (k : ReportKind) (e : Expr) (v : String) : Option String :=
@@ -112,6 +118,11 @@ def culprit (k : ReportKind) (e : Expr) (v : String) : Option String :=
   | .expPair => (find fun a => match a with | .exp (.mul (.rat q) (.log (.exp _))) => q.den ≠ 1 | _ => false)
   | .logPair => find fun a => match a with | .log b => b.subterms.any fracPow | _ => false
   | .undefined =>
+    -- a root typed by the user (`√(x − x)`, read internally as `exp(½·log(x − x))`) is named as typed, never by its
+    -- internal `log` (the lead, 2026-12-19)
+    (find fun a => match a with
+      | .exp (.mul (.rat q) (.log b)) => q.den ≠ 1 && (ratFn b).any (·.1 == 0)
+      | _ => false) <|>
     find fun a => match a with
       | .inv b => (ratFn b).any (·.1 == 0)
       | .zpow b k => k < 0 && (ratFn b).any (·.1 == 0)
@@ -140,6 +151,7 @@ def unsupportedPlain (input : String) : Unsupported → String
   | .param n => Explain.param n
   | .needVar ls => Explain.needVar input ls
   | .reservedVar n => Explain.reservedVar n
+  | .constRoot k t => Explain.constRoot k (Display.uniMath t)
   | .fnVar n => Explain.fnVar n
   | .imag => Explain.imag
   | .pi => Explain.pi
@@ -437,7 +449,7 @@ rational `e_t` whose real form is certified on the whole line is printed as `H(t
 def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List String) : Outcome :=
   let base : Outcome :=
     { input := s
-      readAs := some (srcText src)
+      readAs := some (readText s src)
       readNotes := readClauses v params reserved
       route := "routeTrig3"
       verdict := ""
@@ -736,7 +748,7 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
   let k := ps.length - 1
   let ns : Param.ParamNames := ps.toArray
   let base : Outcome :=
-    { input := s, readAs := some (srcText src), readNotes := readClauses v ps reserved, route := "runE",
+    { input := s, readAs := some (readText s src), readNotes := readClauses v ps reserved, route := "runE",
       verdict := "", var := v, integrand := some (srcText src),
       varHint := if byRule then some (Explain.varHint v ps) else none }
   let notShown (why : String) : Outcome :=
@@ -1196,10 +1208,10 @@ partial def runCoreD (depth : ℕ) (s : String) : Outcome :=
   let srcOr (e : Expr) (v : String) : String :=
     -- "Read as" shows the input as parsed (implicit products and `**` made explicit), not its internal form
     -- (UT-1, D15); the internal form is under `--details` ("parsed as")
-    match parse s with
+    match parseRaw s with
     | .ok src => srcText src
     | .error _ => printFamiliar e v
-  match analyze s with
+  match analyze s (userInput := true) with
   | .error (_, .inr m) =>
     if m.startsWith "absolute values" then
       { input := s
@@ -1223,7 +1235,7 @@ partial def runCoreD (depth : ℕ) (s : String) : Outcome :=
     | .ok (src, _) => paramOutcome (runCoreD (depth + 1)) depth s src (pa.var.getD "x") pa.params pa.reserved pa.byRule
     | .error m => { input := s, verdict := "parseError", reason := some m, plainReason := some s!"I could not read that: {m}." }
   | .error (pa, .inl u) =>
-    let ra : Option (String × List String) := match pa, parse s with
+    let ra : Option (String × List String) := match pa, parseRaw s with
       | some p, .ok src => some (srcText src, readClauses (p.var.getD "x") p.params p.reserved)
       | _, _ => none
     let asks := match u with
@@ -1378,6 +1390,8 @@ status) are decided here. `front` is the front end the wording is for (`cli` or 
 differ. -/
 def Outcome.toResult (o : Outcome) (front : String := "cli") : Result :=
   let repl := front == "repl"
+  -- the web pages (front "web"): examples as inputs the page shows as buttons, no shell commands; no --time-limit hint
+  let web := front == "web"
   let cmd (s : String) : String := if repl then s.replace "--details" ":details" else s
   -- every answer states where it holds and its proof status (the lead, 2026-12-16); the builders always do (the holds
   -- audit, §27.4: 0 of 231 answers needed it), and these keep it so
@@ -1399,12 +1413,15 @@ def Outcome.toResult (o : Outcome) (front : String := "cli") : Result :=
     | _, "timeLimit" => { kind := "sentence", sentence := "Not answered (time limit)." }
     | _, _ => { kind := "sentence", sentence := "Not answered." }
   let examples := if repl then Explain.examplesRepl else Explain.examples
-  let limitHint := if o.kind != "timeLimit" then "" else
+  let limitHint := if o.kind != "timeLimit" || web then "" else
     if repl then s!" Some integrals take longer: start certirisch with --time-limit {o.limitSecs * 5}."
     else s!" Some integrals take longer: try --time-limit {o.limitSecs * 5}."
   let refusal : Option Refusal := if o.verdict == "integral" || o.verdict == "notElementary" then none else
+    let showEx := !(["needsInput", "timeLimit"].contains o.kind)
     some { message := cmd (o.plainReason.getD "") ++ limitHint,
-           examples := if ["needsInput", "timeLimit"].contains o.kind then "" else examples }
+           examples := if showEx && !web then examples else ""
+           inputs := if showEx && web then some Explain.exampleInputs else none
+           inputs_label := if showEx && web then some Explain.examplesWebLabel else none }
   let anti : Option ResultAnti := match o.answer with
     | some a =>
       some { text := o.display.getD a
