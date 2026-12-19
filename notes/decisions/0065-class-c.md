@@ -9662,3 +9662,53 @@ naming each row.
 finitely many primes **under its hypotheses** (`SuppFacts`, `checkMults`, `degWK = 0`, `hone`), so either these
 inputs violate a hypothesis or the bound is large. Under investigation before C6c-4b is packaged. The run reaches the
 gate only on genus ≥ 1, so this does not affect the C6c-3 + C6c-4 gate.
+
+### 28.27 The two bases at infinity: §28.23 Q2 is real (2026-12-19, for the lead's decision)
+
+**The investigation** (`~/scratch/adr65/c6c/g0gate/`: `G0.lean`, `G0b.lean`, outputs `out1.txt`, `out2.txt`).
+**Conclusion (a): S5's hypotheses fail for these supports.** Neither S5 nor the gate is wrong on its own terms;
+their interface uses one basis pair for two jobs.
+- **The run's support** (`C4.resDivC` → `resSuppC`) builds its fibre at infinity on `R2.finite C.atInf`'s pair; call
+  it `(Bs, mcs)`.
+- **The gate `redGateC` and S5** use the accepted pair `(Bi, mci)` from `absIrrDecide`, which Trager's
+  `decideFrom` has normalized, both for `checkAccept`/`goodRedCK` and for the support's fibre at infinity.
+- **When `Bi ≠ Bs`,** the uniformizer's coordinates (relative to `Bs`) are read against `Bi`. `checkPlaceK`'s
+  `sord nu == o + 1` then fails, over ℚ and at every prime alike. Everything else passes: the finite fibres, the
+  separators, the fibre sums, `goodRedCK`, `intSuppC`, `checkMults`, `degWK`.
+
+| input | genus | `checkAccept`, `checkSuppK … Bi mci s`, `checkMults`, `degWK = 0`, `hone` | `Bi = Bs`? | with `Bs` |
+|---|---|---|---|---|
+| `y⁴ = x + 2`, `dx/x` | 0 | T, **F**, T, T, T | no | the gate passes at 17, 101, 1009 |
+| `y⁴ = x + 2`, `y·dx/x` | 0 | T, **F**, T, T, T | no | passes |
+| `y⁴ = x`, `dx/(x − 1)` | 0 | T, **F**, T, T, T | no | passes at 13 |
+| `y⁴ = x³ + 2`, `dx/x` | 3 | all T | yes | – |
+| `y⁴ = x³ + x`, `dx/x` | 3 | all T | yes | the gate passes at 5, 13, 101 |
+| **`y⁴ = x² + 1`, `dx/x` and `dx/(x² + 1)`** | **1** | `checkSuppK … Bi` **F** | no | **the gate fails at 13, 101; with `Bs` it passes** |
+
+`y⁴ = x⁶ + 1` (genus 7) also has `Bi ≠ Bs`; `y³ = x² + 1` and `y² = x⁵ + x` do not.
+
+**The consequence.**
+- **Soundness is unaffected.** A refusing gate is never unsound, and the C6c-3/C6c-4 theorems are soundness
+  statements. `integrateMC0` (genus 0) never calls the gate.
+- **The genus ≥ 1 run is affected.** Calling `redGateC … Bi mci … s m` on `resDivC`'s support would refuse at every
+  prime on curves like `y⁴ = x² + 1`, so `completeOn_MC`'s totality would fail there.
+- **This is §28.23's Q2** ("S10 uses the accepted `Bi`, but C4's `resSuppC` builds its support on `R2.finite`'s basis
+  at infinity"), which the lead deferred to C6c-5's design, preferring one basis throughout. It reaches C6c-3's gate
+  and C6c-4b's S5 already.
+- **The rest of C6c already keeps the pairs apart:** `SoundRun`/`SemSound3` give `SuppFacts C4.S C B mc Bi' mci' s`
+  with the finite pair, and `PrinOrd`/`PrinLin`/`PrinRead` take `Bi mci` for `hA` and `Bs mcs` for `hs`.
+
+**Options:**
+- **(A) Recommended: two pairs in the gate,** as the rest of C6c does it.
+  - `redGateC` takes `(Bs, mcs)` beside `(Bi, mci)`. `checkAccept` and `goodRedCK` stay on `Bi mci`; `redAll` reduces
+    `Bs mcs` as well, and `checkSuppK irrZp` at infinity uses the reduced `Bs mcs`.
+  - S5 takes `hs : SuppFacts … Bs mcs s` and a good-reduction conjunct for `Bs mcs` (cofinite, as for `goodRedCK`).
+  - **Signed text that changes:** C6c-3's D3 (`redAll`, `redGateC`, and `redSuppC` if it reads the pair), the
+    statements naming them (C6c-3 S4–S7 and S10/S11's drafts, C6c-4 S1, C6c-4b S5/S6 and `GateAt`), and their pins.
+  - C4 is untouched.
+- **(B) One basis: build the run's fibre at infinity on the accepted `Bi`.** This changes C4's `resSuppC` (C4's
+  signed trust base) and everything downstream that reads C4's support at infinity: C4, C6a-4, C6c-1+2, C6c-6. It is
+  larger, and it touches four merged stages.
+
+**The gate running now** (C6c-3 + C6c-4, `adr65-c6c3`) carries the one-pair `redGateC`. It is sound as it stands.
+Under (A), `redGateC` and the pins that name it change afterwards through the usual rule-14 record.
