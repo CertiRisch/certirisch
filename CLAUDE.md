@@ -953,6 +953,19 @@ review, and include the results in the ADR:
     radicand meets `KHypsK` and flips the square root's sign, so the
     statement was false. It was found at the start of the build
     (ADR 0069 §22.11; lead, 2026-12-16).
+17. **No signed statement relies on a section hypothesis it does not
+    mention.** Lean includes a section `variable` in a theorem only if
+    the statement mentions it (or, for instance binders, if what they
+    depend on is included), so an unmentioned hypothesis is silently
+    dropped and the statement claims more. State every hypothesis in the
+    theorem itself, or put `include … in` before it. Run
+    `~/scratch/adr65/scan_omit.py <draft>` (a heuristic; it skips
+    instance binders and honours `include`) and record its output in the
+    checklist. Why: ADR 0065 C6c-4b's signed `checkPlaceK_red` never
+    mentioned `hR : R.Realizes σ`, so it held for any `DegOnePrime`, and a
+    fake prime sending everything to 0 refuted it; pin binder checks
+    compare two copies elaborated alike, so they cannot see this (ADR 0065
+    §28.25; lead, 2026-12-19).
 
 ## Lean conventions
 
