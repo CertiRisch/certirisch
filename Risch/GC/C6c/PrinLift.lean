@@ -30,7 +30,7 @@ verbatim, ADR 0065 §28.21). -/
 
 section LiftN
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W] {S : IrrCertSystem K W}
+variable {K : Type} [Field K] [DecidableEq K] {W : Type} [Inhabited W] {S : IrrCertSystem K W}
   {B : OrderBasis K} {π : Poly K}
 
 lemma liftSuppC_fins (C : Curve K) (s : Risch.GC.K.WSuppK K W) (N : ℕ) :
@@ -74,7 +74,7 @@ variable {K : Type} [Field K] [DecidableEq K] {W : Type} [Inhabited W]
 
 /-- **C6c-2-S7 `liftSuppC_spec`.** Lifting keeps `SuppFacts`, the shape, the named places (so `wdivFun`) and the
 fibres' `π`, and gives every place at least `N` coefficients. -/
-theorem liftSuppC_spec (S : IrrCertSystem K W) [CharZero K] (C : Curve K) [Fact (Irreducible C.toPolyK)]
+theorem liftSuppC_spec (S : IrrCertSystem K W) [PerfectField K] (C : Curve K) [Fact (Irreducible C.toPolyK)]
     [Algebra.IsSeparable (RatFunc K) (FF C)] {B : OrderBasis K} {mc : MaxCert K} {Bs : OrderBasis K}
     {mcs : MaxCert K} (s : Risch.GC.K.WSuppK K W) (hs : Risch.GC.K.SuppFacts S C B mc Bs mcs s) (N : ℕ) :
     Risch.GC.K.SuppFacts S C B mc Bs mcs (liftSuppC C s N) ∧

@@ -29,6 +29,7 @@ def prinMatK (C : Curve K) (s : Risch.GC.K.WSuppK K W) (mD : Mults) (us : List (
 /-- Extending a `Fin`-indexed vector by zero. -/
 def extVK {k : ℕ} (v : Fin k → K) : ℕ → K := fun c => if h : c < k then v ⟨c, h⟩ else 0
 
+omit [CharZero K] in
 lemma find_kernelF_isSomeK {m k : ℕ} (A : Matrix (Fin m) (Fin k) K) (x : Fin k → K) (hx : A *ᵥ x = 0)
     (hx0 : x ≠ 0) : ((kernelF m k A).find? fun v => decide (v ≠ 0)).isSome := by
   rw [List.find?_isSome]
@@ -41,6 +42,7 @@ lemma find_kernelF_isSomeK {m k : ℕ} (A : Matrix (Fin m) (Fin k) K) (x : Fin k
     simp [hall v hv]
   exact hx0 (by simpa using (Submodule.span_le.2 hsub) this)
 
+omit [CharZero K] in
 lemma combUK_congr (n : ℕ) (us : List (ℕ × ℕ)) (v v' : ℕ → K) (h : ∀ c < us.length, v c = v' c) :
     combUK n us v = combUK n us v' := by
   unfold combUK

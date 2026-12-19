@@ -90,6 +90,7 @@ def vpiAux (π : Poly K) : ℕ → Poly K → ℕ
 /-- **`v_π(P)`**: how many times `π` divides `P` (ADR 0065 amendment F, F1). -/
 def vpi (π P : Poly K) : ℕ := vpiAux π (P.natDegree + 1) P
 
+omit [CharZero K] in
 lemma toPoly_mod_eq_zero_iff {q π : Poly K} (hπ : π ≠ 0) : q % π = 0 ↔ tp π ∣ tp q := by
   have hlc : π.leadingCoeff ≠ 0 := by
     rw [CPolynomial.leadingCoeff_toPoly]
@@ -105,6 +106,7 @@ lemma toPoly_mod_eq_zero_iff {q π : Poly K} (hπ : π ≠ 0) : q % π = 0 ↔ t
     apply CPolynomial.toPoly_injective
     rw [show q % π = q.mod π from rfl, CPolynomial.mod_toPoly_eq_smul_mod, CPolynomial.toPoly_zero, h, smul_zero]
 
+omit [CharZero K] in
 lemma vpiAux_spec {π : Poly K} (hπ : 0 < (tp π).natDegree) :
     ∀ (f : ℕ) (q : Poly K), q ≠ 0 → (tp q).natDegree < f →
       ∃ R : K[X], tp q = tp π ^ vpiAux π f q * R ∧ ¬ tp π ∣ R := by
@@ -141,6 +143,7 @@ lemma vpiAux_spec {π : Poly K} (hπ : 0 < (tp π).natDegree) :
     · refine ⟨tp q, ?_, fun h => hd ((toPoly_mod_eq_zero_iff hπ0).2 h)⟩
       simp only [vpiAux, hd, and_false, ↓reduceIte, pow_zero, one_mul]
 
+omit [CharZero K] in
 /-- **`vpi_spec`** (F1): `P = π^(vpi π P)·R` with `π ∤ R`. -/
 lemma vpi_spec {π P : Poly K} (hπ : 0 < (tp π).natDegree) (hP : P ≠ 0) :
     ∃ R : K[X], tp P = tp π ^ vpi π P * R ∧ ¬ tp π ∣ R :=
