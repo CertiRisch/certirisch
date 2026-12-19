@@ -522,4 +522,96 @@ theorem realFormG_cross (κ : K₀ → ℂ) (roots : RootSumC K₀ (LvlK K₀ n)
 
 end Gen
 
+/-! ## R3: the real reading at a real parameter value -/
+
+section R3
+variable {a₀ : Fin (k + 1) → ℂ}
+
+/-- Integer polynomials at a real point are real. -/
+theorem evPoly_real (ha : ∀ i, (a₀ i).im = 0) (r : R k) : (evPoly a₀ r).im = 0 := by
+  have e : evPoly a₀ r = Complex.ofRealHom (MvPolynomial.eval₂ (Int.castRingHom ℝ) (fun i => (a₀ i).re) r) := by
+    rw [MvPolynomial.eval₂_comp_left, evPoly, MvPolynomial.coe_eval₂Hom]
+    congr 1
+    funext i; exact Complex.ext (by simp) (by simp [ha i])
+  rw [e]; exact Complex.ofReal_im _
+
+/-- **R3a.** At a real parameter value every evaluation is real. -/
+theorem evalAt_real (ha : ∀ i, (a₀ i).im = 0) (x : FQ k) : (evalAt a₀ x).im = 0 := by
+  by_cases hx : RegAt a₀ x
+  · obtain ⟨y, hy⟩ := hx
+    rw [evalAt_of a₀ y hy]
+    obtain ⟨r, s, -, e⟩ := rep a₀ y
+    have hs := evPoly_ne_zero s
+    have : evLoc a₀ y = evPoly a₀ r / evPoly a₀ s := by rw [← e, mul_div_assoc, div_self hs, mul_one]
+    rw [this, Complex.div_im, evPoly_real ha, evPoly_real ha]; simp
+  · simp only [evalAt, hx, ↓reduceDIte, Complex.zero_im]
+
+/-- Root-sum terms of coherent generators are coherent (`rootArgK_coherent` at `a₀`). -/
+theorem cohF_rootArgAt (T : TowerK (FQ k) n) (g : ∀ s : ℝ, s ∈ J → Fin (n + 1) → M (s : ℂ))
+    (hg : ∀ i, CohF J fun s hs => g s hs i) (rs : RootSumC (FQ k) (LvlK (FQ k) n))
+    (hS : ∀ (s : ℝ) (hs : s ∈ J) i, (specT a₀ (s : ℂ) T (g s hs)).1 ((CompPoly.CPolynomial.toPoly rs.S).coeff i))
+    (α : ℂ) : CohF J fun s hs => rootArgAt (a₀ := a₀) T (g s hs) rs α := by
+  let P := CompPoly.CPolynomial.toPoly rs.S
+  have hrw : ∀ s (hs : s ∈ J), rootArgAt (a₀ := a₀) T (g s hs) rs α =
+      ∑ i ∈ Finset.range (P.natDegree + 1),
+        (specT a₀ (s : ℂ) T (g s hs)).2 (P.coeff i) * algebraMap ℂ (M (s : ℂ)) α ^ i := fun s hs =>
+    (specT_isPHom (a₀ := a₀) (z₀ := (s : ℂ)) T (g s hs)).evalF_range _ (Nat.lt_succ_self _)
+  have := CohF.sum (I := J) (Finset.range (P.natDegree + 1))
+    (p := fun i s hs => (specT a₀ (s : ℂ) T (g s hs)).2 (P.coeff i) * algebraMap ℂ (M (s : ℂ)) α ^ i)
+    (fun i _ => (cohF_specT a₀ T g hg (fun s hs => hS s hs i)).mul ((CohF.const α).pow i))
+  intro r hr
+  obtain ⟨A, eA⟩ := this r hr
+  refine ⟨A, ?_⟩
+  filter_upwards [eA] with s e hs
+  rw [hrw s hs]; exact e hs
+
+/-- **D-R `realFormAt` (approved in principle).** The real form at `a₀`: AC-3c's `realFormK` with the
+coefficients read by `evalAt a₀` and the root sums over the roots of `R` read at `a₀`. -/
+def realFormAt (a₀ : Fin (k + 1) → ℂ) {T : TowerK (FQ k) n} {f : LvlK (FQ k) n}
+    (c : TowerIntegralCertK T f) (V : ℝ → ℂ) (U : LvlK (FQ k) n → ℝ → ℂ)
+    (S : RootSumC (FQ k) (LvlK (FQ k) n) → ℂ → ℝ → ℂ)
+    (θ : RootSumC (FQ k) (LvlK (FQ k) n) → ℂ → ℝ → ℝ) : ℝ → ℝ :=
+  realFormG (evalAt a₀) (rootsAt a₀) c V U S θ
+
+/-- **LOC-R (headline, for sign-off).** A checked parametric certificate with a checked `D`, at a
+real parameter value `a₀` outside `D`'s zeros, along an open preconnected `J` carrying generators
+that realize the tower at `a₀` at every point (coherently), for an integrand `Fc` analytic on `J`
+whose germs are the specialized `f`: there is a closed discrete `Z` in `J`, representatives and
+continuous arguments on `J \ Z`, and an antiderivative `F` of `Re Fc` on all of `J` such that
+`F − realFormAt` is locally constant on `J \ Z`. -/
+theorem loc_real {D : List (R k)} (T : TowerK (FQ k) n) {f : LvlK (FQ k) n}
+    (c : TowerIntegralCertK T f) (hc : checkTowerIntegralK T f c = true) (hDc : DAll D T f c)
+    (hreal : ∀ i, (a₀ i).im = 0) (hD : ∀ d ∈ D, evPoly a₀ d ≠ 0)
+    (J : Set ℝ) (hJo : IsOpen J) (hJc : IsPreconnected J)
+    (g : ∀ s : ℝ, s ∈ J → Fin (n + 1) → M (s : ℂ)) (hg : ∀ (s : ℝ) (hs : s ∈ J), GensOK a₀ (s : ℂ) T (g s hs))
+    (hcoh : ∀ i, CohF J fun s hs => g s hs i)
+    (Fc : ℂ → ℂ) (hF : ∀ s ∈ J, AnalyticAt ℂ Fc s)
+    (htop : ∀ (s : ℝ) (hs : s ∈ J), (specT a₀ (s : ℂ) T (g s hs)).2 f = mk (s : ℂ) Fc (hF s hs).meromorphicAt) :
+    ∃ Z : Set ℝ, (∀ x ∈ J, ∀ᶠ t in 𝓝[≠] x, t ∉ Z) ∧
+      ∃ (V : ℝ → ℂ) (U : LvlK (FQ k) n → ℝ → ℂ) (S : RootSumC (FQ k) (LvlK (FQ k) n) → ℂ → ℝ → ℂ)
+        (θ : RootSumC (FQ k) (LvlK (FQ k) n) → ℂ → ℝ → ℝ),
+        RealRep (J \ Z) (fun s hs => (specT a₀ (s : ℂ) T (g s hs.1)).2 c.v) V ∧
+        (∀ cu ∈ c.logs, RealRep (J \ Z) (fun s hs => (specT a₀ (s : ℂ) T (g s hs.1)).2 cu.2) (U cu.2)) ∧
+        (∀ rs ∈ c.roots, ∀ α ∈ rootsAt a₀ rs,
+          RealRep (J \ Z) (fun s hs => rootArgAt (a₀ := a₀) T (g s hs.1) rs α) (S rs α)) ∧
+        (∀ rs ∈ c.roots, ∀ α ∈ rootsAt a₀ rs, α.im ≠ 0 → ContArg (J \ Z) (S rs α) (θ rs α)) ∧
+        ∃ F : ℝ → ℝ, (∀ t ∈ J, HasDerivAt F (Fc t).re t) ∧
+          ∀ t ∈ J \ Z, ∀ᶠ y in 𝓝 t, F y - realFormAt a₀ c V U S θ y = F t - realFormAt a₀ c V U S θ t := by
+  have hr : ∀ (s : ℝ) (hs : s ∈ J), AllReg (a₀ := a₀) (z₀ := (s : ℂ)) T (g s hs) f c := fun s hs =>
+    dAll_sound hD T (g s hs) (hg s hs) c hDc
+  refine realFormG_cross (evalAt a₀) (rootsAt a₀) c (fun cu _ => evalAt_real hreal cu.1) J hJo hJc
+    (fun s hs => (specT a₀ (s : ℂ) T (g s hs)).2) (fun s hs => rootArgAt (a₀ := a₀) T (g s hs))
+    (cohF_specT a₀ T g hcoh fun s hs => (hr s hs).2.1)
+    (fun cu hcu => cohF_specT a₀ T g hcoh fun s hs => ((hr s hs).2.2.1 cu hcu).2.1)
+    (fun rs hrs α _ => cohF_rootArgAt T g hcoh rs (fun s hs => ((hr s hs).2.2.2 rs hrs).2.2.2.2.2.2.2.2.1) α)
+    (fun cu hcu s hs => ((hr s hs).2.2.1 cu hcu).2.2)
+    (fun rs hrs α hα s hs => by
+      obtain ⟨hR, -, -, hlc, -, -, hB, hB0, hS, hA, hQ, -, -⟩ := (hr s hs).2.2.2 rs hrs
+      exact rootArgAt_ne_zero T (g s hs) c hc hrs hR hlc hB hB0 hS hA hQ hα)
+    Fc hF (fun s hs ℓ ρ hℓ hρ => ?_)
+  rw [← htop s hs]
+  exact loc_germ T (g s hs) c hc (hg s hs) (hr s hs) ℓ ρ hℓ hρ
+
+end R3
+
 end Risch.Loc
