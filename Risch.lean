@@ -2282,6 +2282,7 @@ import Risch.C7a.SrcDef
 import Risch.C7a.Run
 import Risch.C7a.Bridge
 import Risch.C7a.Reads
+import Risch.C7a.NonVac
 
 /-!
 # Risch: a verified integration procedure
