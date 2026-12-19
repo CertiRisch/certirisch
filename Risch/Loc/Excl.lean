@@ -1,4 +1,5 @@
 import Risch.Loc.Spec
+import Risch.Analytic.Tau
 
 /-!
 # Localization route, layer T: the exclusion polynomials and the checker (draft)
@@ -49,16 +50,20 @@ classes 1–3 of the design:
 * level `n+1`, denominators `q` in `t` either (class 2) a monomial `c·tᵐ` with `c` certified nonzero,
   and for a log step `t = log u` with `m > 0`, `D u` certified nonzero (`u` nonconstant, so `t ≢ 0`);
   or (class 3) a polynomial with level-0 coefficients and a level-0 certified-nonzero leading
-  coefficient, over a step whose argument is level-0 and nonconstant (`D b`, resp. `u` and `D u`,
-  certified nonzero at level 0). -/
+  coefficient, over a step whose argument is level-0 and nonconstant (`b` certified and `D b`
+  certified nonzero, resp. `u` and `D u` certified nonzero, at level 0; `b`'s clause added while
+  proving LOC-T2, 2026-12-18: `D b` regular does not make `b` regular). -/
+noncomputable def DRegT0 (D : List (R k)) : (LvlK (FQ k) 0 → Prop) × (LvlK (FQ k) 0 → Prop) :=
+  let CQ : (FQ k)[X] → Prop := fun q => DNZQ D q.leadingCoeff
+  (fracD (DRegQ D) CQ, fracDNZ (DRegQ D) CQ)
+
+@[inherit_doc DRegT0]
 noncomputable def DRegT (D : List (R k)) : {n : ℕ} → TowerK (FQ k) n →
     (LvlK (FQ k) n → Prop) × (LvlK (FQ k) n → Prop)
-  | 0, .base =>
-    let CQ : (FQ k)[X] → Prop := fun q => DNZQ D q.leadingCoeff
-    (fracD (DRegQ D) CQ, fracDNZ (DRegQ D) CQ)
+  | 0, .base => DRegT0 D
   | n + 1, .snoc T s =>
     let P := DRegT D T
-    let P0 := DRegT D (n := 0) .base
+    let P0 := DRegT0 D
     let base : LvlK (FQ k) n → Prop := fun c => ∃ c₀, P0.1 c₀ ∧ c = Risch.TB.AI.upZ n c₀
     let baseNZ : LvlK (FQ k) n → Prop := fun c => ∃ c₀, P0.2 c₀ ∧ c = Risch.TB.AI.upZ n c₀
     let D0 : LvlK (FQ k) 0 → LvlK (FQ k) 0 := (TowerK.base (K := FQ k)).D
@@ -70,7 +75,7 @@ noncomputable def DRegT (D : List (R k)) : {n : ℕ} → TowerK (FQ k) n →
     let one : (LvlK (FQ k) n)[X] → Prop := fun q =>
       (∀ i, base (q.coeff i)) ∧ baseNZ q.leadingCoeff ∧
         match s with
-        | .exp b => ∃ b₀, b = Risch.TB.AI.upZ n b₀ ∧ P0.2 (D0 b₀)
+        | .exp b => ∃ b₀, b = Risch.TB.AI.upZ n b₀ ∧ P0.1 b₀ ∧ P0.2 (D0 b₀)
         | .log u _ => ∃ u₀, u = Risch.TB.AI.upZ n u₀ ∧ P0.2 u₀ ∧ P0.2 (D0 u₀)
     let CQ : (LvlK (FQ k) n)[X] → Prop := fun q => mono q ∨ one q
     (fracD P.1 CQ, fracDNZ P.1 CQ)
@@ -219,6 +224,113 @@ theorem gen_eval₂_ne_zero {L : Type} [Field L] [Differential L] (φ : LvlK ℂ
 
 end Gen
 
+/-! ### Class 3 at `a₀`: level-`0` germs lie in `φ(ℂ(x))`, and `upZ` specializes as level `0` -/
+
+section Bridge
+variable {k : ℕ} {a₀ : Fin (k + 1) → ℂ} {z₀ : ℂ}
+
+/-- The embedding `ℂ(x) → M z₀`, `x ↦ X`, commuting with the derivations. -/
+theorem exists_φ (z₀ : ℂ) : ∃ φ : LvlK ℂ 0 →+* M z₀,
+    (∀ a, φ ((TowerK.base (K := ℂ)).D a) = (φ a)′) ∧
+    (∀ c, φ (LvlK.const c) = algebraMap ℂ (M z₀) c) ∧ φ (LvlK.x 0) = X z₀ := by
+  letI : Differential ℂ := ⟨0⟩
+  haveI : DifferentialAlgebra ℂ (M z₀) := ⟨fun c => by
+    rw [Risch.Analytic.const_deriv]; exact (map_zero _).symm⟩
+  have htr := Risch.Route.transcendental_of_deriv_eq_one (fun c => Risch.Analytic.const_deriv z₀ c)
+    (Risch.Analytic.X_deriv z₀)
+  obtain ⟨φ, hD, hC, hX⟩ := Risch.Build.exists_fracLift (X z₀) htr (CompPoly.CPolynomial.C 1)
+    (by rw [CompPoly.CPolynomial.C_toPoly, Polynomial.aeval_C, map_one, Risch.Analytic.X_deriv])
+  exact ⟨φ, hD, hC, hX⟩
+
+/-- The level-`0` reading at `a₀` is a polynomial reading. -/
+theorem evalF_base (p : (FQ k)[X]) (y : M z₀) :
+    evalF (fun c : FQ k => algebraMap ℂ (M z₀) (evalAt a₀ c)) p y =
+      (specPoly a₀ p).eval₂ (algebraMap ℂ (M z₀)) y := by
+  have hb := base_isPHom (k := k) a₀ z₀
+  set N := max p.natDegree (specPoly a₀ p).natDegree + 1
+  rw [hb.evalF_range _ (show p.natDegree < N by omega),
+    eval₂_eq_sum_range' _ (show (specPoly a₀ p).natDegree < N by omega)]
+  exact Finset.sum_congr rfl fun i _ => by rw [specPoly_coeff]
+
+/-- A polynomial over `ℂ` as an element of `ℂ(x)`. -/
+noncomputable def liftC (P : ℂ[X]) : LvlK ℂ 0 := P.eval₂ LvlK.const (LvlK.x 0)
+
+theorem φ_liftC {φ : LvlK ℂ 0 →+* M z₀} (hC : ∀ c, φ (LvlK.const c) = algebraMap ℂ (M z₀) c)
+    (hX : φ (LvlK.x 0) = X z₀) (P : ℂ[X]) : φ (liftC P) = P.eval₂ (algebraMap ℂ (M z₀)) (X z₀) := by
+  rw [liftC, Polynomial.hom_eval₂, hX]
+  congr 1
+  exact RingHom.ext hC
+
+/-- A nonzero polynomial over `ℂ` at `X` is a nonzero germ. -/
+theorem eval₂_X_ne_zero {P : ℂ[X]} (hP : P ≠ 0) : P.eval₂ (algebraMap ℂ (M z₀)) (X z₀) ≠ 0 :=
+  Risch.Analytic.Tau.eval₂_ne_zero (Risch.Analytic.X_not_const z₀) hP
+
+theorem specPoly_ne_zero {p : (FQ k)[X]} (h : evalAt a₀ p.leadingCoeff ≠ 0) : specPoly a₀ p ≠ 0 :=
+  fun h0 => h (by rw [leadingCoeff, ← specPoly_coeff, h0, coeff_zero])
+
+/-- Level-`0` germs are in `φ(ℂ(x))`. -/
+theorem base_mem_range {φ : LvlK ℂ 0 →+* M z₀} (hC : ∀ c, φ (LvlK.const c) = algebraMap ℂ (M z₀) c)
+    (hX : φ (LvlK.x 0) = X z₀) {G : Fin 1 → M z₀} (hG : G 0 = X z₀) {c₀ : LvlK (FQ k) 0}
+    (hc : (specT a₀ z₀ TowerK.base G).1 c₀) : ∃ w, φ w = (specT a₀ z₀ TowerK.base G).2 c₀ := by
+  obtain ⟨p, q, -, -, -, -, hv⟩ := fracReg.rep (base_isPHom a₀ z₀) hc
+  refine ⟨liftC (specPoly a₀ p) / liftC (specPoly a₀ q), ?_⟩
+  change _ = fracSp _ _ (G 0) c₀
+  rw [hv, map_div₀, φ_liftC hC hX, φ_liftC hC hX, evalF_base, evalF_base, hG]
+
+/-- `GensOK` fixes `x`. -/
+theorem GensOK.x {n : ℕ} {T : TowerK (FQ k) n} {g : Fin (n + 1) → M z₀} (hg : GensOK a₀ z₀ T g) :
+    g 0 = X z₀ := by
+  induction T with
+  | base => exact hg
+  | snoc T s ih =>
+    cases s with
+    | exp b => exact ih hg.1
+    | log u hu => exact ih hg.1
+
+/-- `upZ` specializes as level `0`. -/
+theorem specT_upZ {n : ℕ} (T : TowerK (FQ k) n) (g : Fin (n + 1) → M z₀) {c₀ : LvlK (FQ k) 0}
+    (hc : (specT a₀ z₀ TowerK.base (fun _ => g 0)).1 c₀) :
+    (specT a₀ z₀ T g).1 (Risch.TB.AI.upZ n c₀) ∧
+      (specT a₀ z₀ T g).2 (Risch.TB.AI.upZ n c₀) = (specT a₀ z₀ TowerK.base (fun _ => g 0)).2 c₀ := by
+  induction T with
+  | base =>
+    have e : (fun _ : Fin 1 => g 0) = g := funext fun i => by rw [Fin.fin_one_eq_zero i]
+    rw [e] at hc ⊢; exact ⟨hc, rfl⟩
+  | snoc T s ih =>
+    obtain ⟨h1, h2⟩ := ih (Fin.init g) hc
+    have := fracSp_C (specT_isPHom T (Fin.init g)) (g (Fin.last _)) h1
+    rw [h2] at this
+    exact this
+
+end Bridge
+
+/-- One level's certification, given certified coefficients are regular and certified
+denominators nonzero at `g`. -/
+theorem fracD_sound {K : Type} [Field K] [DecidableEq K] {M : Type*} [Field M] {Reg : K → Prop}
+    {sp : K → M} (h : IsPHom Reg sp) (g : M) {Rg : K → Prop} {CQ : K[X] → Prop}
+    (hRg : ∀ c, Rg c → Reg c) (hCQ : ∀ q, (∀ i, Reg (q.coeff i)) → CQ q → evalF sp q g ≠ 0) :
+    (∀ z, fracD Rg CQ z → fracReg Reg sp g z) ∧
+      (∀ z, fracDNZ Rg CQ z → fracReg Reg sp g z ∧ fracSp Reg sp g z ≠ 0) := by
+  refine ⟨fun z ⟨p, q, hp, hq, hc, he⟩ => ?_, fun z ⟨p, q, hp, hq, hcp, hcq, he⟩ => ?_⟩
+  · exact (fracSp_eq h g (fun i => hRg _ (hp i)) (fun i => hRg _ (hq i))
+      (hCQ q (fun i => hRg _ (hq i)) hc) he).1
+  · have hm := fracSp_eq h g (fun i => hRg _ (hp i)) (fun i => hRg _ (hq i))
+      (hCQ q (fun i => hRg _ (hq i)) hcq) he
+    refine ⟨hm.1, ?_⟩
+    rw [hm.2]
+    exact div_ne_zero (hCQ p (fun i => hRg _ (hp i)) hcp) (hCQ q (fun i => hRg _ (hq i)) hcq)
+
+/-- LOC-T2 at level `0` (class 1). -/
+theorem dRegT0_sound {D : List (R k)} (hD : ∀ d ∈ D, evPoly a₀ d ≠ 0) (G : Fin 1 → M z₀)
+    (hG : G 0 = X z₀) :
+    (∀ z, (DRegT0 D).1 z → (specT a₀ z₀ TowerK.base G).1 z) ∧
+      (∀ z, (DRegT0 D).2 z →
+        (specT a₀ z₀ TowerK.base G).1 z ∧ (specT a₀ z₀ TowerK.base G).2 z ≠ 0) :=
+  fracD_sound (CQ := fun q : (FQ k)[X] => DNZQ D q.leadingCoeff) (base_isPHom a₀ z₀) (G 0)
+    (fun c hc => dRegQ_sound hD hc) fun q _ hc => by
+    rw [evalF_base, hG]
+    exact eval₂_X_ne_zero (specPoly_ne_zero (dNZQ_sound hD hc).2)
+
 /-- **LOC-T2. Certified elements are regular, and certified-nonzero ones have nonzero germs**, at every
 `a₀` where `D` is nonzero and for every realization of the generators (classes 1–3; class 3 by
 `stepLawK_transcendental` on the one-step tower over `ℂ`). -/
@@ -226,7 +338,91 @@ theorem dRegT_sound {D : List (R k)} (hD : ∀ d ∈ D, evPoly a₀ d ≠ 0) (T 
     (g : Fin (n + 1) → M z₀) (hg : GensOK a₀ z₀ T g) :
     (∀ z, (DRegT D T).1 z → (specT a₀ z₀ T g).1 z) ∧
       (∀ z, (DRegT D T).2 z → (specT a₀ z₀ T g).1 z ∧ (specT a₀ z₀ T g).2 z ≠ 0) := by
-  sorry
+  have hx := hg.x
+  induction T with
+  | base => exact dRegT0_sound hD g hx
+  | @snoc n T s ih =>
+    obtain ⟨φ, hφD, hφC, hφX⟩ := exists_φ z₀
+    have hgT : GensOK a₀ z₀ T (Fin.init g) := by cases s <;> exact hg.1
+    have IH := ih (Fin.init g) hgT hx
+    have hP := specT_isPHom (a₀ := a₀) T (Fin.init g)
+    set G0 : Fin 1 → M z₀ := fun _ => g 0
+    have L0 := dRegT0_sound hD G0 hx
+    have hG0 : GensOK a₀ z₀ TowerK.base G0 := hx
+    -- level-0 certified elements specialize into `φ(ℂ(x))`, through `upZ`
+    have up : ∀ c₀, (specT a₀ z₀ TowerK.base G0).1 c₀ →
+        (specT a₀ z₀ T (Fin.init g)).1 (Risch.TB.AI.upZ n c₀) ∧
+        ∃ w, φ w = (specT a₀ z₀ T (Fin.init g)).2 (Risch.TB.AI.upZ n c₀) ∧
+          φ ((TowerK.base (K := ℂ)).D w) =
+            (specT a₀ z₀ TowerK.base G0).2 ((TowerK.base (K := FQ k)).D c₀) := fun c₀ hc => by
+      obtain ⟨h1, h2⟩ := specT_upZ (a₀ := a₀) T (Fin.init g) hc
+      obtain ⟨w, hw⟩ := base_mem_range hφC hφX (G := G0) hx hc
+      refine ⟨h1, w, by rw [hw, h2]; rfl, ?_⟩
+      rw [hφD, hw, (specT_D TowerK.base G0 hG0 hc).2]
+    refine fracD_sound (specT_isPHom (a₀ := a₀) T (Fin.init g)) (g (Fin.last _)) IH.1 ?_
+    intro q hq hc
+    rcases hc with ⟨c, m, hc, rfl, hm⟩ | ⟨hcoef, hlc, hstep⟩
+    · -- class 2: a monomial
+      obtain ⟨hc1, hc0⟩ := IH.2 c hc
+      rw [Polynomial.C_mul_X_pow_eq_monomial, hP.evalF_monomial _ m hc1]
+      rcases Nat.eq_zero_or_pos m with rfl | hm0
+      · rw [pow_zero, mul_one]; exact hc0
+      · refine mul_ne_zero hc0 (pow_ne_zero _ ?_)
+        cases s with
+        | exp b => exact hg.2.2.1
+        | log u hu =>
+          obtain ⟨-, hu1, hu0, hgl⟩ := hg
+          obtain ⟨hDu1, hDu0⟩ := IH.2 _ (hm hm0)
+          rw [(specT_D T (Fin.init g) hgT hu1).2] at hDu0
+          intro h0
+          have : (g (Fin.last _))′ = 0 := by rw [h0, map_zero]
+          rw [hgl] at this
+          exact div_ne_zero hDu0 hu0 this
+    · -- class 3: level-0 coefficients over a step with a level-0 nonconstant argument
+      have hw : ∀ i, ∃ w, φ w = (specT a₀ z₀ T (Fin.init g)).2 (q.coeff i) := fun i => by
+        obtain ⟨c₀, hc₀, he⟩ := hcoef i
+        obtain ⟨-, w, hw, -⟩ := up c₀ (L0.1 _ hc₀)
+        exact ⟨w, by rw [hw, he]⟩
+      choose W hW using hw
+      set N := q.natDegree + 1
+      set Wp : (LvlK ℂ 0)[X] := ∑ i ∈ Finset.range N, Polynomial.monomial i (W i)
+      have hev : evalF (specT a₀ z₀ T (Fin.init g)).2 q (g (Fin.last _)) =
+          Wp.eval₂ φ (g (Fin.last _)) := by
+        rw [hP.evalF_range _ (show q.natDegree < N by omega), eval₂_finset_sum]
+        exact Finset.sum_congr rfl fun i _ => by rw [eval₂_monomial, hW]
+      have hWp : Wp ≠ 0 := by
+        intro h0
+        have hc := congrArg (fun p => p.coeff q.natDegree) h0
+        simp only [Wp, finset_sum_coeff, coeff_monomial, coeff_zero] at hc
+        rw [Finset.sum_ite_eq', if_pos (Finset.mem_range.2 (by omega))] at hc
+        obtain ⟨c₀, hc₀, he⟩ := hlc
+        obtain ⟨hr, h0'⟩ := L0.2 _ hc₀
+        obtain ⟨-, h2⟩ := specT_upZ (a₀ := a₀) T (Fin.init g) hr
+        change _ = (specT a₀ z₀ TowerK.base G0).2 c₀ at h2
+        apply h0'
+        rw [← h2, ← he, leadingCoeff, ← hW, hc, map_zero]
+      rw [hev]
+      cases s with
+      | exp b =>
+        obtain ⟨-, hb1, hg0, hgl⟩ := hg
+        obtain ⟨b₀, rfl, hb₀, hDb₀⟩ := hstep
+        obtain ⟨-, w, hw, hDw⟩ := up b₀ (L0.1 _ hb₀)
+        refine gen_eval₂_ne_zero φ hφD (.exp w) ?_ _ ⟨hg0, ?_⟩ hWp
+        · intro h0
+          apply (L0.2 _ hDb₀).2
+          rw [← hDw, h0, map_zero]
+        · rw [hgl, ← hw, hφD]
+      | log u hu =>
+        obtain ⟨-, hu1, hu0, hgl⟩ := hg
+        obtain ⟨u₀, rfl, hu₀, hDu₀⟩ := hstep
+        obtain ⟨-, w, hw, hDw⟩ := up u₀ (L0.2 _ hu₀).1
+        have hw0 : w ≠ 0 := fun h0 => hu0 (by rw [← hw, h0, map_zero])
+        refine gen_eval₂_ne_zero φ hφD (.log w hw0) ?_ _ ?_ hWp
+        · intro h0
+          apply (L0.2 _ hDu₀).2
+          rw [← hDw, h0, map_zero]
+        · show _ = φ ((TowerK.base (K := ℂ)).D w) / φ w
+          rw [hgl, hφD, hw]
 
 /-- **LOC-T3. `DAll` gives `AllReg`** at every `a₀` where `D` is nonzero (class 4 included). -/
 theorem dAll_sound {D : List (R k)} (hD : ∀ d ∈ D, evPoly a₀ d ≠ 0) (T : TowerK (FQ k) n)
@@ -309,16 +505,19 @@ def allCoeffs {K : Type} [Field K] [DecidableEq K] (chk : K → Bool) (p : CompP
 
 /-- **LOC-D19. The checker on a tower's levels** (`.1` regular, `.2` regular and nonzero), deciding
 `DRegT (w.D)`'s classes from the witness. -/
+def chkT0 (w : DWit k) : (LvlK (FQ k) 0 → Bool) × (LvlK (FQ k) 0 → Bool) :=
+  -- reduced fractions have monic denominators: class 1's leading coefficient is `1`
+  (fun z => allCoeffs (chkRegQ w) (asFrac0 z).1.num && allCoeffs (chkRegQ w) (asFrac0 z).1.den,
+   fun z => allCoeffs (chkRegQ w) (asFrac0 z).1.num && allCoeffs (chkRegQ w) (asFrac0 z).1.den &&
+     chkNZQ w (asFrac0 z).1.num.leadingCoeff)
+
+@[inherit_doc chkT0]
 def chkT (w : DWit k) : {n : ℕ} → TowerK (FQ k) n →
     (LvlK (FQ k) n → Bool) × (LvlK (FQ k) n → Bool)
-  | 0, .base =>
-    -- reduced fractions have monic denominators: class 1's leading coefficient is `1`
-    (fun z => allCoeffs (chkRegQ w) (asFrac0 z).1.num && allCoeffs (chkRegQ w) (asFrac0 z).1.den,
-     fun z => allCoeffs (chkRegQ w) (asFrac0 z).1.num && allCoeffs (chkRegQ w) (asFrac0 z).1.den &&
-       chkNZQ w (asFrac0 z).1.num.leadingCoeff)
+  | 0, .base => chkT0 w
   | n + 1, .snoc T s =>
     let P := chkT w T
-    let P0 := chkT w (n := 0) .base
+    let P0 := chkT0 w
     let D0 : LvlK (FQ k) 0 → LvlK (FQ k) 0 := (TowerK.base (K := FQ k)).D
     let mono : CompPoly.CPolynomial (LvlK (FQ k) n) → Bool := fun q =>
       (List.range q.natDegree).all (fun i => decide (q.coeff i = 0)) && P.2 q.leadingCoeff &&
@@ -330,7 +529,7 @@ def chkT (w : DWit k) : {n : ℕ} → TowerK (FQ k) n →
         | some c₀ => P0.1 c₀ | none => false) &&
       (match downZ n q.leadingCoeff with | some c₀ => P0.2 c₀ | none => false) &&
       match s with
-      | .exp b => match downZ n b with | some b₀ => P0.2 (D0 b₀) | none => false
+      | .exp b => match downZ n b with | some b₀ => P0.1 b₀ && P0.2 (D0 b₀) | none => false
       | .log u _ => match downZ n u with | some u₀ => P0.2 u₀ && P0.2 (D0 u₀) | none => false
     let CQ := fun q => mono q || one q
     (fun z => allCoeffs P.1 (asFrac z).1.num && allCoeffs P.1 (asFrac z).1.den && CQ (asFrac z).1.den,

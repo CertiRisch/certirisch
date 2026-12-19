@@ -239,15 +239,18 @@ noncomputable def polyDer (tp : K[X]) (p : K[X]) : K[X] :=
 theorem polyDer_add (tp p q : K[X]) : polyDer tp (p + q) = polyDer tp p + polyDer tp q := by
   simp only [polyDer, map_add]; ring
 
+omit [Differential K] [Differential L] in
 theorem IsPHom.regP_monomial {Reg : K → Prop} {sp : K → L} (h : IsPHom Reg sp) (n : ℕ) {c : K}
     (hc : Reg c) : ∀ i, Reg ((monomial n c).coeff i) :=
   fun i => by rw [coeff_monomial]; split_ifs; exacts [hc, h.zero.1]
 
+omit [Differential K] [Differential L] in
 theorem IsPHom.evalF_monomial {Reg : K → Prop} {sp : K → L} (h : IsPHom Reg sp) (g : L) (n : ℕ)
     {c : K} (hc : Reg c) : evalF sp (monomial n c) g = sp c * g ^ n := by
   rw [show monomial n c = (monomial n (⟨c, hc⟩ : h.sub)).map h.sub.subtype by
     rw [Polynomial.map_monomial]; rfl, h.evalF_eq, eval₂_monomial]; rfl
 
+omit [Differential K] [Differential L] in
 theorem IsPHom.reg_natCast {Reg : K → Prop} {sp : K → L} (h : IsPHom Reg sp) (n : ℕ) :
     Reg (n : K) ∧ sp (n : K) = n :=
   ⟨natCast_mem h.sub n, map_natCast h.hom n⟩
