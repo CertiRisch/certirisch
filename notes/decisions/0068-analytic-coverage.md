@@ -1873,3 +1873,9 @@ gate it. P3 after C7a.
 **Size:** library 189; tests 47; statement check 45 and script rows 30; lemma map 1 row (RISCH-0068-14). Part 2
 totals about 312, under its estimate of 430–800. **AC-4 so far: about 1,441** of the stop at 3,100. What remains is P3,
 after C7a.
+
+### 17.8 Part 2 merged
+
+Merge `8822b8d` (record `8822b8dd`, 2026-12-19; 25 m 34 s, not busy). AC-4 stands at about 1,441 lines of its stop at
+3,100. P3 (the read-back to the user's `y` through C7a's forms) waits for C7a's merge and its lemmas (a)–(c)
+(`~/scratch/c7a/HANDOVER.md` §7).
