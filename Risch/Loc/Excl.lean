@@ -57,6 +57,16 @@ noncomputable def DRegT0 (D : List (R k)) : (LvlK (FQ k) 0 → Prop) × (LvlK (F
   let CQ : (FQ k)[X] → Prop := fun q => DNZQ D q.leadingCoeff
   (fracD (DRegQ D) CQ, fracDNZ (DRegQ D) CQ)
 
+/-- Class 2: a monomial `c·tᵐ`, `c` certified nonzero, with the step's condition when `m > 0`. -/
+def DMono {K : Type} [Field K] (P2 : K → Prop) (stepP : Prop) (q : K[X]) : Prop :=
+  ∃ c m, P2 c ∧ q = Polynomial.C c * Polynomial.X ^ m ∧ (0 < m → stepP)
+
+/-- Class 3: level-`0` coefficients, a level-`0` certified-nonzero leading coefficient, and the
+step's condition. -/
+def DOne {n : ℕ} (P01 P02 : LvlK (FQ k) 0 → Prop) (stepP : Prop) (q : (LvlK (FQ k) n)[X]) : Prop :=
+  (∀ i, ∃ c₀, P01 c₀ ∧ q.coeff i = Risch.TB.AI.upZ n c₀) ∧
+    (∃ c₀, P02 c₀ ∧ q.leadingCoeff = Risch.TB.AI.upZ n c₀) ∧ stepP
+
 @[inherit_doc DRegT0]
 noncomputable def DRegT (D : List (R k)) : {n : ℕ} → TowerK (FQ k) n →
     (LvlK (FQ k) n → Prop) × (LvlK (FQ k) n → Prop)
@@ -64,20 +74,14 @@ noncomputable def DRegT (D : List (R k)) : {n : ℕ} → TowerK (FQ k) n →
   | n + 1, .snoc T s =>
     let P := DRegT D T
     let P0 := DRegT0 D
-    let base : LvlK (FQ k) n → Prop := fun c => ∃ c₀, P0.1 c₀ ∧ c = Risch.TB.AI.upZ n c₀
-    let baseNZ : LvlK (FQ k) n → Prop := fun c => ∃ c₀, P0.2 c₀ ∧ c = Risch.TB.AI.upZ n c₀
     let D0 : LvlK (FQ k) 0 → LvlK (FQ k) 0 := (TowerK.base (K := FQ k)).D
-    let mono : (LvlK (FQ k) n)[X] → Prop := fun q =>
-      ∃ c m, P.2 c ∧ q = Polynomial.C c * Polynomial.X ^ m ∧
-        (0 < m → match s with
-          | .exp _ => True
-          | .log u _ => P.2 (T.D u))
-    let one : (LvlK (FQ k) n)[X] → Prop := fun q =>
-      (∀ i, base (q.coeff i)) ∧ baseNZ q.leadingCoeff ∧
-        match s with
-        | .exp b => ∃ b₀, b = Risch.TB.AI.upZ n b₀ ∧ P0.1 b₀ ∧ P0.2 (D0 b₀)
-        | .log u _ => ∃ u₀, u = Risch.TB.AI.upZ n u₀ ∧ P0.2 u₀ ∧ P0.2 (D0 u₀)
-    let CQ : (LvlK (FQ k) n)[X] → Prop := fun q => mono q ∨ one q
+    let monoP : Prop := match s with
+      | .exp _ => True
+      | .log u _ => P.2 (T.D u)
+    let oneP : Prop := match s with
+      | .exp b => ∃ b₀, b = Risch.TB.AI.upZ n b₀ ∧ P0.1 b₀ ∧ P0.2 (D0 b₀)
+      | .log u _ => ∃ u₀, u = Risch.TB.AI.upZ n u₀ ∧ P0.2 u₀ ∧ P0.2 (D0 u₀)
+    let CQ : (LvlK (FQ k) n)[X] → Prop := fun q => DMono P.2 monoP q ∨ DOne P0.1 P0.2 oneP q
     (fracD P.1 CQ, fracDNZ P.1 CQ)
 
 /-- **LOC-D16. The tower's step data are certified** (what `GensOK` needs from `a₀`): each exp
@@ -520,6 +524,24 @@ def chkT0 (w : DWit k) : (LvlK (FQ k) 0 → Bool) × (LvlK (FQ k) 0 → Bool) :=
    fun z => allCoeffs (chkRegQ w) (asFrac0 z).1.num && allCoeffs (chkRegQ w) (asFrac0 z).1.den &&
      chkNZQ w (asFrac0 z).1.num.leadingCoeff)
 
+/-- `DMono`, decided. -/
+def chkMono {K : Type} [Field K] [DecidableEq K] (P2 : K → Bool) (stepOK : Bool)
+    (q : CompPoly.CPolynomial K) : Bool :=
+  (List.range q.natDegree).all (fun i => decide (q.coeff i = 0)) && P2 q.leadingCoeff &&
+    (decide (q.natDegree = 0) || stepOK)
+
+/-- A level-`0` element under `downZ`, checked. -/
+def chkDown {n : ℕ} (P : LvlK (FQ k) 0 → Bool) (z : LvlK (FQ k) n) : Bool :=
+  match downZ n z with
+  | some c₀ => P c₀
+  | none => false
+
+/-- `DOne`, decided. -/
+def chkOne {n : ℕ} (P01 P02 : LvlK (FQ k) 0 → Bool) (stepOK : Bool)
+    (q : CompPoly.CPolynomial (LvlK (FQ k) n)) : Bool :=
+  (List.range (q.natDegree + 1)).all (fun i => chkDown P01 (q.coeff i)) &&
+    chkDown P02 q.leadingCoeff && stepOK
+
 @[inherit_doc chkT0]
 def chkT (w : DWit k) : {n : ℕ} → TowerK (FQ k) n →
     (LvlK (FQ k) n → Bool) × (LvlK (FQ k) n → Bool)
@@ -528,19 +550,13 @@ def chkT (w : DWit k) : {n : ℕ} → TowerK (FQ k) n →
     let P := chkT w T
     let P0 := chkT0 w
     let D0 : LvlK (FQ k) 0 → LvlK (FQ k) 0 := (TowerK.base (K := FQ k)).D
-    let mono : CompPoly.CPolynomial (LvlK (FQ k) n) → Bool := fun q =>
-      (List.range q.natDegree).all (fun i => decide (q.coeff i = 0)) && P.2 q.leadingCoeff &&
-        (decide (q.natDegree = 0) || match s with
-          | .exp _ => true
-          | .log u _ => P.2 (T.D u))
-    let one : CompPoly.CPolynomial (LvlK (FQ k) n) → Bool := fun q =>
-      (List.range (q.natDegree + 1)).all (fun i => match downZ n (q.coeff i) with
-        | some c₀ => P0.1 c₀ | none => false) &&
-      (match downZ n q.leadingCoeff with | some c₀ => P0.2 c₀ | none => false) &&
-      match s with
-      | .exp b => match downZ n b with | some b₀ => P0.1 b₀ && P0.2 (D0 b₀) | none => false
-      | .log u _ => match downZ n u with | some u₀ => P0.2 u₀ && P0.2 (D0 u₀) | none => false
-    let CQ := fun q => mono q || one q
+    let monoOK : Bool := match s with
+      | .exp _ => true
+      | .log u _ => P.2 (T.D u)
+    let oneOK : Bool := match s with
+      | .exp b => chkDown (fun b₀ => P0.1 b₀ && P0.2 (D0 b₀)) b
+      | .log u _ => chkDown (fun u₀ => P0.2 u₀ && P0.2 (D0 u₀)) u
+    let CQ := fun q => chkMono P.2 monoOK q || chkOne P0.1 P0.2 oneOK q
     (fun z => allCoeffs P.1 (asFrac z).1.num && allCoeffs P.1 (asFrac z).1.den && CQ (asFrac z).1.den,
      fun z => allCoeffs P.1 (asFrac z).1.num && allCoeffs P.1 (asFrac z).1.den &&
        CQ (asFrac z).1.num && CQ (asFrac z).1.den)
@@ -734,9 +750,171 @@ theorem dRegT_basic (D : List (R k)) {n : ℕ} (T : TowerK (FQ k) n) :
 
 end T4b
 
+section T4c
+open Polynomial
+variable {k : ℕ}
+
+theorem chkDown_spec {n : ℕ} {P : LvlK (FQ k) 0 → Bool} {z : LvlK (FQ k) n}
+    (h : chkDown P z = true) : ∃ c₀, P c₀ = true ∧ z = Risch.TB.AI.upZ n c₀ := by
+  unfold chkDown at h
+  split at h
+  · rename_i c₀ hc; exact ⟨c₀, h, downZ_spec n z c₀ hc⟩
+  · exact absurd h (by simp)
+
+theorem toPoly_lc {K : Type} [Field K] [DecidableEq K] (q : CompPoly.CPolynomial K) :
+    (CompPoly.CPolynomial.toPoly q).leadingCoeff = q.leadingCoeff :=
+  (CompPoly.CPolynomial.leadingCoeff_toPoly q).symm
+
+theorem chkMono_sound {K : Type} [Field K] [DecidableEq K] {P2 : K → Bool} {Q2 : K → Prop}
+    (hP2 : ∀ x, P2 x = true → Q2 x) {ok : Bool} {stepP : Prop} (hok : ok = true → stepP)
+    {q : CompPoly.CPolynomial K} (h : chkMono P2 ok q = true) :
+    DMono Q2 stepP (CompPoly.CPolynomial.toPoly q) := by
+  simp only [chkMono, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, List.all_eq_true,
+    List.mem_range] at h
+  obtain ⟨⟨hz, hlc⟩, hdeg⟩ := h
+  have hnd : (CompPoly.CPolynomial.toPoly q).natDegree = q.natDegree :=
+    (CompPoly.CPolynomial.natDegree_toPoly _).symm
+  refine ⟨q.leadingCoeff, q.natDegree, hP2 _ hlc, ?_, fun hm => ?_⟩
+  · ext i
+    rw [coeff_C_mul_X_pow]
+    split_ifs with hi
+    · rw [hi, ← hnd, ← toPoly_lc]; rfl
+    · rcases Nat.lt_or_gt_of_ne hi with hi | hi
+      · rw [← CompPoly.CPolynomial.coeff_toPoly]; exact hz i hi
+      · exact coeff_eq_zero_of_natDegree_lt (by rw [hnd]; exact hi)
+  · rcases hdeg with h0 | h1
+    · omega
+    · exact hok h1
+
+theorem chkOne_sound {n : ℕ} {P01 P02 : LvlK (FQ k) 0 → Bool} {Q01 Q02 : LvlK (FQ k) 0 → Prop}
+    (h1 : ∀ x, P01 x = true → Q01 x) (h0 : Q01 0) (h2 : ∀ x, P02 x = true → Q02 x)
+    {ok : Bool} {stepP : Prop} (hok : ok = true → stepP) {q : CompPoly.CPolynomial (LvlK (FQ k) n)}
+    (h : chkOne P01 P02 ok q = true) : DOne Q01 Q02 stepP (CompPoly.CPolynomial.toPoly q) := by
+  simp only [chkOne, Bool.and_eq_true, List.all_eq_true, List.mem_range] at h
+  obtain ⟨⟨hc, hl⟩, hs⟩ := h
+  refine ⟨fun i => ?_, ?_, hok hs⟩
+  · rcases Nat.lt_or_ge q.natDegree i with hi | hi
+    · refine ⟨0, h0, ?_⟩
+      rw [map_zero]
+      exact coeff_eq_zero_of_natDegree_lt (by rw [← CompPoly.CPolynomial.natDegree_toPoly]; exact hi)
+    · obtain ⟨c₀, hc₀, he⟩ := chkDown_spec (hc i (by omega))
+      exact ⟨c₀, h1 _ hc₀, by rw [← CompPoly.CPolynomial.coeff_toPoly]; exact he⟩
+  · obtain ⟨c₀, hc₀, he⟩ := chkDown_spec hl
+    exact ⟨c₀, h2 _ hc₀, by rw [toPoly_lc]; exact he⟩
+
+theorem chkT0_sound {w : DWit k} (hz : w.D.all (fun d => !d.val.isZero) = true) :
+    (∀ z, (chkT0 w).1 z = true → (DRegT0 w.DR).1 z) ∧
+      (∀ z, (chkT0 w).2 z = true → (DRegT0 w.DR).2 z) := by
+  have hco : ∀ p : CompPoly.CPolynomial (FQ k), allCoeffs (chkRegQ w) p = true →
+      ∀ i, DRegQ w.DR ((CompPoly.CPolynomial.toPoly p).coeff i) := fun p hp =>
+    allCoeffs_spec hp (dRegQ_zero _) fun x hx => chkRegQ_sound hz hx
+  have hden : ∀ z : LvlK (FQ k) 0,
+      DNZQ w.DR (CompPoly.CPolynomial.toPoly (asFrac0 z).1.den).leadingCoeff := fun z => by
+    have hm := (asFrac0 z).2.1
+    rw [toPoly_lc, show (asFrac0 z).1.den.leadingCoeff = 1 from by
+      simpa [CompPoly.CPolynomial.monic] using hm]
+    exact dNZQ_one _
+  refine ⟨fun z h => ?_, fun z h => ?_⟩
+  · simp only [chkT0, Bool.and_eq_true] at h
+    exact ⟨_, _, hco _ h.1, hco _ h.2, hden z, rfl⟩
+  · simp only [chkT0, Bool.and_eq_true] at h
+    obtain ⟨⟨h1, h2⟩, h3⟩ := h
+    refine ⟨_, _, hco _ h1, hco _ h2, ?_, hden z, rfl⟩
+    show DNZQ w.DR (CompPoly.CPolynomial.toPoly (asFrac0 z).1.num).leadingCoeff
+    rw [toPoly_lc]; exact chkNZQ_sound hz h3
+
+theorem chkT_sound {w : DWit k} (hz : w.D.all (fun d => !d.val.isZero) = true) {n : ℕ}
+    (T : TowerK (FQ k) n) :
+    (∀ z, (chkT w T).1 z = true → (DRegT w.DR T).1 z) ∧
+      (∀ z, (chkT w T).2 z = true → (DRegT w.DR T).2 z) := by
+  have H0 := chkT0_sound hz
+  have B := fun {m : ℕ} (T : TowerK (FQ k) m) => dRegT_basic w.DR T
+  induction T with
+  | base => exact H0
+  | @snoc n T s ih =>
+    have hco : ∀ p : CompPoly.CPolynomial (LvlK (FQ k) n), allCoeffs (chkT w T).1 p = true →
+        ∀ i, (DRegT w.DR T).1 ((CompPoly.CPolynomial.toPoly p).coeff i) := fun p hp =>
+      allCoeffs_spec hp (B T).1 fun x hx => ih.1 x hx
+    have b0 : (DRegT0 w.DR).1 0 := (B TowerK.base).1
+    have hCQ : ∀ q : CompPoly.CPolynomial (LvlK (FQ k) n),
+        (chkMono (chkT w T).2 (match s with
+          | .exp _ => true
+          | .log u _ => (chkT w T).2 (T.D u)) q ||
+         chkOne (chkT0 w).1 (chkT0 w).2 (match s with
+          | .exp b => chkDown (fun b₀ => (chkT0 w).1 b₀ && (chkT0 w).2 ((TowerK.base (K := FQ k)).D b₀)) b
+          | .log u _ => chkDown (fun u₀ => (chkT0 w).2 u₀ && (chkT0 w).2 ((TowerK.base (K := FQ k)).D u₀)) u) q) = true →
+        DMono (DRegT w.DR T).2 (match s with
+          | .exp _ => True
+          | .log u _ => (DRegT w.DR T).2 (T.D u)) (CompPoly.CPolynomial.toPoly q) ∨
+        DOne (DRegT0 w.DR).1 (DRegT0 w.DR).2 (match s with
+          | .exp b => ∃ b₀, b = Risch.TB.AI.upZ n b₀ ∧ (DRegT0 w.DR).1 b₀ ∧
+              (DRegT0 w.DR).2 ((TowerK.base (K := FQ k)).D b₀)
+          | .log u _ => ∃ u₀, u = Risch.TB.AI.upZ n u₀ ∧ (DRegT0 w.DR).2 u₀ ∧
+              (DRegT0 w.DR).2 ((TowerK.base (K := FQ k)).D u₀)) (CompPoly.CPolynomial.toPoly q) := by
+      intro q h
+      rcases Bool.or_eq_true_iff.1 h with h | h
+      · refine Or.inl (chkMono_sound ih.2 ?_ h)
+        cases s with
+        | exp b => exact fun _ => trivial
+        | log u hu => exact ih.2 _
+      · refine Or.inr (chkOne_sound H0.1 b0 H0.2 ?_ h)
+        cases s with
+        | exp b =>
+          intro hb
+          obtain ⟨b₀, hb₀, rfl⟩ := chkDown_spec hb
+          simp only [Bool.and_eq_true] at hb₀
+          exact ⟨b₀, rfl, H0.1 _ hb₀.1, H0.2 _ hb₀.2⟩
+        | log u hu =>
+          intro hu'
+          obtain ⟨u₀, hu₀, rfl⟩ := chkDown_spec hu'
+          simp only [Bool.and_eq_true] at hu₀
+          exact ⟨u₀, rfl, H0.2 _ hu₀.1, H0.2 _ hu₀.2⟩
+    refine ⟨fun z h => ?_, fun z h => ?_⟩
+    · unfold chkT at h; simp only [Bool.and_eq_true] at h
+      obtain ⟨⟨h1, h2⟩, h3⟩ := h
+      exact ⟨_, _, hco _ h1, hco _ h2, hCQ _ h3, rfl⟩
+    · unfold chkT at h; simp only [Bool.and_eq_true] at h
+      obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := h
+      exact ⟨_, _, hco _ h1, hco _ h2, hCQ _ h3, hCQ _ h4, rfl⟩
+
+theorem chkTower_sound {w : DWit k} (hz : w.D.all (fun d => !d.val.isZero) = true) {n : ℕ}
+    (T : TowerK (FQ k) n) (h : chkTower w T = true) : DTower w.DR T := by
+  induction T with
+  | base => trivial
+  | snoc T s ih =>
+    cases s with
+    | exp b =>
+      simp only [chkTower, Bool.and_eq_true] at h
+      exact ⟨ih h.1, (chkT_sound hz T).1 _ h.2⟩
+    | log u hu =>
+      simp only [chkTower, Bool.and_eq_true] at h
+      exact ⟨ih h.1, (chkT_sound hz T).2 _ h.2⟩
+
+end T4c
+
 /-- **LOC-T4. The checker is sound**: any witness it accepts gives `DAll` for its `D` (rule 9c: the
 witness is checked, never trusted), and `D` has no zero factor. -/
 theorem checkDAll_sound (w : DWit k) {n : ℕ} (T : TowerK (FQ k) n) {f : LvlK (FQ k) n}
     (c : TowerIntegralCertK T f) (h : checkDAll w T f c = true) :
-    DAll (w.D.map fun d => denK k d.val) T f c ∧ ∀ d ∈ w.D, denK k d.val ≠ 0 := by
-  sorry
+    DAll w.DR T f c ∧ ∀ d ∈ w.D, denK k d.val ≠ 0 := by
+  have hz : w.D.all (fun d => !d.val.isZero) = true := by
+    have h' := h; simp only [checkDAll, Bool.and_eq_true] at h'; exact h'.1.1.1.1.1
+  have HT := chkT_sound hz T
+  have hq := fun x (hx : chkRegQ w x = true) => chkRegQ_sound hz hx
+  have hn := fun x (hx : chkNZQ w x = true) => chkNZQ_sound hz hx
+  have hcoQ : ∀ p : CompPoly.CPolynomial (FQ k), allCoeffs (chkRegQ w) p = true →
+      ∀ i, DRegQ w.DR ((CompPoly.CPolynomial.toPoly p).coeff i) := fun p hp =>
+    allCoeffs_spec hp (dRegQ_zero _) hq
+  have hcoL : ∀ p : CompPoly.CPolynomial (LvlK (FQ k) n), allCoeffs (chkT w T).1 p = true →
+      ∀ i, (DRegT w.DR T).1 ((CompPoly.CPolynomial.toPoly p).coeff i) := fun p hp =>
+    allCoeffs_spec hp (dRegT_basic w.DR T).1 HT.1
+  simp only [checkDAll, Bool.and_eq_true, List.all_eq_true] at h
+  obtain ⟨⟨⟨⟨⟨-, htw⟩, hf⟩, hv⟩, hlogs⟩, hroots⟩ := h
+  refine ⟨⟨chkTower_sound hz T htw, HT.1 _ hf, HT.1 _ hv, fun cu hcu => ?_, fun rs hrs => ?_⟩,
+    DWit.noZero hz⟩
+  · obtain ⟨h1, h2⟩ := hlogs cu hcu
+    exact ⟨hq _ h1, HT.2 _ h2⟩
+  · have := hroots rs hrs
+    obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hR, hu⟩, hv'⟩, hlc⟩, he⟩, hB⟩, hS⟩, hA⟩, hQ⟩, hg⟩, hH⟩ := this
+    exact ⟨hcoQ _ hR, hcoQ _ hu, hcoQ _ hv', by rw [toPoly_lc]; exact hn _ hlc, hn _ he, HT.2 _ hB,
+      hcoL _ hS, hcoL _ hA, hcoL _ hQ, hcoL _ hg, hcoL _ hH⟩
