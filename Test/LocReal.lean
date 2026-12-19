@@ -325,6 +325,8 @@ def dOf (e : ExprK (FQ 0)) : List String :=
 #guard (List.range 4).all fun i => withRun eAtan (fun w => dropFactor w i) == some false
 #guard withRun eExp (fun w => ⟨w.D.set 0 FQpair.pzero, w.tbl⟩) == some false
 #guard withRun eExp (fun w => ⟨w.D ++ [FQpair.pzero], w.tbl⟩) == some false
+-- `zn := 0` (a nonzero claim with a zero numerator witness) is refused where nonzero is needed
+#guard withRun eAtan (fun w => ⟨w.D, w.tbl.map fun e => (e.1, e.2.1, e.2.2.1, e.2.2.2.1, e.2.2.2.2.1, 0)⟩) == some false
 
 -- integer content: some entry has `zd ≠ 1`, accepted; `zd := 0` and `zd := 1` forgeries refused
 #guard (match runE (towerBuilderFQ 0) repT true eHalf with
@@ -385,6 +387,8 @@ def claimOf (e : ExprK (FQ 0)) : String := Print.claimText Print.defaultNames (d
 #guard (let (F, fs) := Print.factorD (dW eAtan)
   !Print.checkFactored (dW eAtan) F (fs.modifyHead fun fa => ⟨fa.content, fa.exps.map (· + 1)⟩))
 #guard (let (F, fs) := Print.factorD (dW eAtan); !Print.checkFactored (dW eAtan) (F.push FQpair.pzero) fs)
+#guard (let (F, fs) := Print.factorD (dW eAtan)
+  !Print.checkFactored (dW eAtan) F (fs.modifyHead fun fa => ⟨0, fa.exps⟩))
 -- `4a²` prints as `a ≠ 0` (content and power removed)
 #guard (dW eAtan).map (fun d => spStr d.val) == ["(4*c0^2)", "(4*c0^4)", "(2*c0^2)", "(8*c0^4)"]
 #guard (Print.conditionFactors (dW eAtan)).map (Print.spText Print.defaultNames) == ["a"]
