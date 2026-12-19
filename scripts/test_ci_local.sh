@@ -63,6 +63,7 @@ mkcommit() {
   printf '%s\n' "${T1I_STUB:-echo test_t1_interleave stub}" >"$T/test_t1_interleave.sh"
   printf '%s\n' "${CAPPED_STUB:-echo test_capped stub}" >"$T/test_capped.sh"
   printf '%s\n' "${BUILDRUN_STUB:-echo test_build_run stub}" >"$T/test_build_run.sh"
+  printf '%s\n' "${DEPS_STUB:-echo test_deps stub}" >"$T/test_deps.sh"
   printf '%s\n' "${KDCHECK_STUB:-print(\"test_check_known_debt stub\")}" >"$T/test_check_known_debt.py"
   GIT_INDEX_FILE=$idx git read-tree "${MK_PARENT:-HEAD}"
   GIT_INDEX_FILE=$idx git update-index --cacheinfo "100644,$(git hash-object -w "$T/ci.yml"),.github/workflows/ci.yml"
@@ -77,6 +78,7 @@ mkcommit() {
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100755,$(git hash-object -w "$T/test_t1_interleave.sh"),scripts/test_t1_interleave.sh"
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100755,$(git hash-object -w "$T/test_capped.sh"),scripts/test_capped.sh"
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100755,$(git hash-object -w "$T/test_build_run.sh"),scripts/test_build_run.sh"
+  GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100755,$(git hash-object -w "$T/test_deps.sh"),scripts/ci_local/test_deps.sh"
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100644,$(git hash-object -w "$T/test_check_known_debt.py"),scripts/test_check_known_debt.py"
   for e in "$@"; do
     case "$e" in
@@ -743,6 +745,20 @@ CAPPED_STUB='echo capped stub fails; exit 1' \
 expect host-rows-h8 0 '^\| H8 \| Host self-test: scripts/test_build_run.sh \| passed \| 0 \|'
 BUILDRUN_STUB='echo build_run stub fails; exit 1' \
   expect host-h8-fails 1 '^\| H8 \| Host self-test: scripts/test_build_run.sh \| FAILED \| 1 \|'
+expect host-rows-h10 0 '^\| H10 \| Host self-test: scripts/ci_local/test_deps.sh \| passed \| 0 \|'
+DEPS_STUB='echo deps stub fails; exit 1' \
+  expect host-h10-fails 1 '^\| H10 \| Host self-test: scripts/ci_local/test_deps.sh \| FAILED \| 1 \|'
+# the Lake dependencies (the lead, 2026-12-18): from the local mirror by default (the stub commits carry the real
+# lake-manifest.json, and the shared checkout's clones fill the mirror); fresh downloads with
+# CI_LOCAL_FRESH_DOWNLOADS=1 (caches off too); a bad value refused
+expect deps-mirror-default 0 "^- Lake dependencies: from the local mirror \([0-9]+ packages at the manifest's revisions\)$"
+expect deps-caches-kept 0 '^- Container: .*download caches: kept '
+expect deps-fresh 0 '^- Lake dependencies: fetched by lake \(CI_LOCAL_FRESH_DOWNLOADS=1\)$' CI_LOCAL_FRESH_DOWNLOADS=1
+expect deps-fresh-no-caches 0 '^- Container: .*download caches: none \(CI_LOCAL_FRESH_DOWNLOADS=1\)' CI_LOCAL_FRESH_DOWNLOADS=1
+expect deps-bad-value 2 '' CI_LOCAL_FRESH_DOWNLOADS=sometimes
+expect net-default 0 "^- Container: .*; podman's default network; out of memory"
+expect net-none 0 '^- Container: .*; no network \(CI_LOCAL_NETWORK=none\); out of memory' CI_LOCAL_NETWORK=none
+expect net-bad-value 2 '' CI_LOCAL_NETWORK=sometimes
 expect host-rows-h9 0 '^\| H9 \| Host self-test: scripts/test_check_known_debt.py \| passed \| 0 \|'
 KDCHECK_STUB='import sys; print("known-debt check stub fails"); sys.exit(1)' \
   expect host-h9-fails 1 '^\| H9 \| Host self-test: scripts/test_check_known_debt.py \| FAILED \| 1 \|'
@@ -777,7 +793,9 @@ expect host-beside-line 0 '^- Host self-tests: beside the container \(T4\): [0-9
 workflow '      - name: slow10
         run: sleep 10'
 s0=$(date +%s)
-PREFLIGHT_STUB='sleep 10' expect host-overlap 0 '^## Run .*: passed$'
+# (fresh downloads: the mirror's sync and copy, a few seconds before the container starts, would count
+# against the overlap; this case measures only the overlap)
+PREFLIGHT_STUB='sleep 10' expect host-overlap 0 '^## Run .*: passed$' CI_LOCAL_FRESH_DOWNLOADS=1
 el=$(( $(date +%s) - s0 ))
 if [ "$el" -lt 19 ]; then echo "ok   host-overlap-time ($el s < 19 s)"
 else echo "FAIL host-overlap-time: $el s, wanted < 19 s (not overlapped?)"; fails=$((fails + 1)); fi
