@@ -3,6 +3,7 @@ import Risch.Tower.Frac
 import Risch.Rational.FastDiv
 import Risch.Run.ToRat
 import Risch.Linear.ArrQ
+import Risch.Run.Memo
 
 /-!
 # The executable pipeline for one parametric RDE with `b = 0` (ADR 0005 P10b)
@@ -88,6 +89,44 @@ def stepsWit (η : Poly K) {m : ℕ} : ℕ → Poly K → Poly K → (Fin m → 
         let z : Fin m → Poly K := fun i => CPolynomial.divR (q i - b * r i) a
         .spde G.s G.t r z ::
           stepsWit η fuel a (b + Poly.polyDM η a) (fun i => z i - Poly.polyDM η (r i))
+
+/-- `stepsWit` with each level's coefficient functions stored in arrays (`Risch.Run.arrFn`), so that compiled code
+evaluates each level once per index (known debt 53). Equal to `stepsWit` (`stepsWit_eq_stepsWitM`),
+which the compiler uses in its place (`@[csimp]`). -/
+def stepsWitM (η : Poly K) {m : ℕ} : ℕ → Poly K → Poly K → (Fin m → Poly K) →
+    List (ChainStepX K m)
+  | 0, _, _, _ => []
+  | fuel + 1, a, b, q0 =>
+    let qa := Array.ofFn q0
+    let q : Fin m → Poly K := arrFn qa (by simp [qa])
+    if a = 1 then [] else
+      let G := gcdWit a b
+      if 0 < G.g.natDegree then
+        let sqa := Array.ofFn fun i : Fin m => CPolynomial.divR (q i) G.g
+        let sq : Fin m → Poly K := arrFn sqa (by simp [sqa])
+        let tqa := Array.ofFn fun i : Fin m => q i - G.g * sq i
+        let tq : Fin m → Poly K := arrFn tqa (by simp [tqa])
+        .div G sq tq :: stepsWitM η fuel G.qa G.qb sq
+      else
+        let ra := Array.ofFn fun i : Fin m => G.t * q i - a * CPolynomial.divR (G.t * q i) a
+        let r : Fin m → Poly K := arrFn ra (by simp [ra])
+        let za := Array.ofFn fun i : Fin m => CPolynomial.divR (q i - b * r i) a
+        let z : Fin m → Poly K := arrFn za (by simp [za])
+        .spde G.s G.t r z ::
+          stepsWitM η fuel a (b + Poly.polyDM η a) (fun i => z i - Poly.polyDM η (r i))
+
+theorem stepsWitM_eq (η : Poly K) {m : ℕ} (fuel : ℕ) (a b : Poly K) (q : Fin m → Poly K) :
+    stepsWitM η fuel a b q = stepsWit η fuel a b q := by
+  induction fuel generalizing a b q with
+  | zero => rfl
+  | succ fuel ih =>
+    simp only [stepsWitM, stepsWit, arrFn_ofFn]
+    split_ifs <;> simp [ih]
+
+/-- The compiler runs `stepsWitM` for `stepsWit` (known debt 53). -/
+@[csimp] theorem stepsWit_eq_stepsWitM : @stepsWit = @stepsWitM := by
+  funext K _ _ _ η m fuel a b q
+  exact (stepsWitM_eq η fuel a b q).symm
 
 /-- `polyRows`, executed. -/
 def polyRowsX {m : ℕ} (v : Fin m → Poly K) : List (Fin m → K) :=
