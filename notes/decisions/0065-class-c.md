@@ -9758,3 +9758,39 @@ type-checked against `main` (`lake env lean`, only `sorry` warnings; proofs are 
 Tool front end and dispatch 600–1,000; the transfer theorem and the bridge 600–1,500; printing of class-run answers
 800–1,500; tests 300–600: **2,300–4,600 lines**, stop at 6,000. Open: the 67 undecided entries; how many of the 258
 existence-only answers print.
+
+### 29.7 C7a draft v2 signed off (the lead, 2026-12-19), with two amendments
+
+**Signed off:** draft v2 (`~/scratch/c7a/draft/frozen-v2/DraftC7a.lean`, sha256
+`53b9188ed3b0c3700560f44dac3cf74a0b06f7ee647ee646c849398ee9f86079`): C7a-S0 `bridge3`, C7a-S1′ `reads_of_sound`, S1–S5
+and the reading sentences. The general-curves session reviewed `Reads`, S1–S4 and the citations, and confirmed the
+descent: `L = C(x, y)(log a)`, `K = C(x, y)`, by `gc_bridge`'s tower argument (`K ≠ ⊤`).
+
+**v2's changes against v1 (§29.4–§29.5):**
+- the statements at `Type` (`L C : Type`), as `completeOn_M3/M4` and `integrateMC0_sound` (review point 1, blocking);
+- S0 `bridge3`: `gc_bridge` for an `AlgReal`, without its degree part (`R.y = w = Q·y`), its own lemma, to be pinned
+  (point 2);
+- S1′ `reads_of_sound`: any answer that holds in every realization reads about `e`, so M3, M4 and `integrateMC0` each
+  run with their own time budget and a timeout in one does not stop the next (point 4); `runC7a_reads` its corollary;
+- S5 `monic_reads`: forms 1–2's read-back through `Y = a(x)·y` as a theorem (point 3); the tool still re-checks the
+  answer's read-back;
+- C7a-NV `nonvacuous13` on §13's integrand (the lead's point 2);
+- the reading sentences: an antiderivative is proved (near each point where defined), the formula shown is checked
+  numerically and by the round trip unless the display checker covers it; the genus ≥ 1 refusal names the decided
+  classes with a hedge ("among them yⁿ = p(x) with p(x) squarefree, and smooth plane curves in which y has the full
+  degree"); `(x²)^(1/2)` "is |x|" (its curve `y² = x²` factors), the permanent reducible control.
+
+**Amendments at sign-off (recorded here; in v2.1, sha256
+`58570372673a93b06b3dfa25b6c8963e776b78008015ffeb9248a225962fd19f`):**
+1. `nonvacuous13` states the full conjunction: `∃ F C S X` with every hypothesis of `reads_of_sound` (`hconst`, `hC`,
+   `X′ = 1`, `hgen` on the values subfield `F`, `hdef`), via `valField_germ`'s pinned statement (`Test/Adr46Statements.lean`).
+2. `Curve` has exactly the fields `n` and `low` (`Risch/GC/Defs.lean`, checked on `main` 2026-12-19), so `checkSrc3`'s
+   comparison of `n` and `low` compares the whole curve.
+
+**Pinning (point 5, checked):** `integrateMC0_refused`, `integrateMC0_sound` (`Test/Adr65Statements.lean`), `germ_holds`
+(`Test/Adr67Statements.lean`), `completeOn_M3` (`Test/Adr60Statements.lean`), `completeOn_M4`
+(`Test/ReleaseStatements.lean`) are text-pinned (each restated and its type compared with the library's).
+
+**The build** (the lead): with checklist items 7 (failure sites) and 8 (the mutation table from the shared harness), the
+rule-14 conservativity check (every radical input the routed path answers today keeps its verdict; a flip stops for the
+lead), and the stop at 6,000 lines.
