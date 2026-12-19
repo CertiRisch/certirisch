@@ -393,4 +393,43 @@ def claimOf (e : ExprK (FQ 0)) : String := Print.claimText Print.defaultNames (d
 #guard (dW eAtan).map (fun d => spStr d.val) == ["(4*c0^2)", "(4*c0^4)", "(2*c0^2)", "(8*c0^4)"]
 #guard (Print.conditionFactors (dW eAtan)).map (Print.spText Print.defaultNames) == ["a"]
 
+/-! ### Checker-level forgeries (each against a near-honest accepted control) -/
+
+def one0 : PolyK 0 := (repCanon (1 : FQ 0)).n
+def aP : PolyK 0 := (repCanon aF).n
+/-- The table certifying `1` (regular and nonzero) only, `D = []`. -/
+def w1 : DWit 0 := ⟨[], [(1, one0, [], [], 1, 1)]⟩
+
+-- `zd = 0` with `p = 0` (the identity `0 = 0` holds) is refused; `1/a` with `D = [a]` is accepted
+#guard !chkRegQ ⟨[], [(aF, FQpair.pzero, [], [], 0, 1)]⟩ aF
+#guard chkRegQ ⟨[aP], [(1 / aF, one0, [], [0], 1, 1)]⟩ (1 / aF)
+-- `0` certified nonzero through `zn = 0` is refused; `1` is certified nonzero
+#guard !chkNZQ (⟨[], [(0, FQpair.pzero, [], [], 1, 0)]⟩ : DWit 0) 0
+#guard chkNZQ w1 1
+-- an out-of-range index reads `1` (so `p = 0` cannot certify `a`), not `0`
+#guard !chkRegQ ⟨[], [(aF, FQpair.pzero, [], [7], 1, 1)]⟩ aF
+
+-- through `chkT` at level 1: `1/(t + 1)` over `t = e^{a x}` is certified (class 3, `b₀ = a x` regular, `D b₀ = a`
+-- nonzero); over `t = e^{b₀}` with `wB` it is refused (`b₀` not regular; `t + 1` is not a monomial)
+def wH : DWit 0 := ⟨[aP], [(aF, aP, [0], [], 1, 1), (1, one0, [], [], 1, 1)]⟩
+def bH : LvlK (FQ 0) 0 := LvlK.cst 0 aF * LvlK.x 0
+#guard (chkT wH (TowerK.snoc TowerK.base (.exp bH))).1 (1 / (LvlK.t 0 + 1))
+#guard !(chkT wB (TowerK.snoc TowerK.base (.exp b0))).1 (1 / (LvlK.t 0 + 1))
+
+-- `checkDAll` reads `f`: with `D = []`, `f = 1/a` is refused (the certificate is otherwise empty); `f = 1` accepted
+def cZ (f : LvlK (FQ 0) 0) : TowerIntegralCertK (TowerK.base (K := FQ 0)) f := ⟨0, [], []⟩
+#guard !checkDAll w1 .base (LvlK.cst 0 (1 / aF)) (cZ _)
+#guard checkDAll w1 .base 1 (cZ _)
+
+-- `checkDAll` reads `R`'s coefficients: a root sum with `R = X + 1/a` is refused with `D = []`; `R = X + 1` accepted
+def rsZ (r : FQ 0) : RootSumC (FQ 0) (LvlK (FQ 0) 0) :=
+  ⟨CompPoly.CPolynomial.X + CompPoly.CPolynomial.C r, 0, 0, 0, 0, 1, 0, 1, 0, 0⟩
+def cR (r : FQ 0) : TowerIntegralCertK (TowerK.base (K := FQ 0)) 1 := ⟨0, [], [rsZ r]⟩
+#guard !checkDAll w1 .base 1 (cR (1 / aF))
+#guard checkDAll w1 .base 1 (cR 1)
+
+-- the printer's re-check: a zero `d` with content `0` is refused; `1 = 1·(empty product)` accepted
+#guard !Print.checkFactored (k := 0) [FQpair.pzero] #[] [⟨0, []⟩]
+#guard Print.checkFactored [one0] #[] [⟨1, []⟩]
+
 end Risch.Loc.Prod
