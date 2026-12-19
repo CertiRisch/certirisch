@@ -769,11 +769,11 @@ theorem realization_dense {D : List (R k)} (hD : ∀ d ∈ D, evPoly a₀ d ≠ 
       rw [hexp, Differential.logDeriv] at hl
       exact hl.symm
 
-/-- **R4, non-vacuity of LOC-R.** For a checked certificate with a checked `D` and any `a₀` outside
+/-- **R4, at a given `a₀`.** For a checked certificate with a checked `D` and any `a₀` outside
 `D`'s zeros, every nonempty open interval contains a nonempty open interval `J` with generators
 realizing the tower at `a₀` at each point of `J` (coherently) and a function `Fc`, analytic on `J`,
 whose germs are the specialized integrand: every hypothesis of `loc_real` beyond `a₀` real holds. -/
-theorem loc_real_nonvacuous {D : List (R k)} (hD : ∀ d ∈ D, evPoly a₀ d ≠ 0) (T : TowerK (FQ k) n)
+theorem loc_real_nonvacuous_at {D : List (R k)} (hD : ∀ d ∈ D, evPoly a₀ d ≠ 0) (T : TowerK (FQ k) n)
     {f : LvlK (FQ k) n} (c : TowerIntegralCertK T f) (hDc : DAll D T f c) (a b : ℝ) (hab : a < b) :
     ∃ l u, Set.Ioo l u ⊆ Set.Ioo a b ∧ l < u ∧
       ∃ (g : ∀ s : ℝ, s ∈ Set.Ioo l u → Fin (n + 1) → M (s : ℂ))
@@ -800,6 +800,70 @@ theorem loc_real_nonvacuous {D : List (R k)} (hD : ∀ d ∈ D, evPoly a₀ d �
     exact ⟨B, hB.mono fun s h hs => h (hsub' hs)⟩
   · obtain ⟨hm, e⟩ := (hP s hs).1.2 (hsub' hs)
     exact e
+
+/-- `evPoly` at a real point, as a real evaluation. -/
+theorem evPoly_ofReal (x : Fin (k + 1) → ℝ) (r : R k) :
+    evPoly (fun i => (x i : ℂ)) r =
+      ((MvPolynomial.eval x (MvPolynomial.map (Int.castRingHom ℝ) r) : ℝ) : ℂ) := by
+  rw [MvPolynomial.eval_map, ← Complex.ofRealHom_eq_coe, MvPolynomial.eval₂_comp_left, evPoly,
+    MvPolynomial.coe_eval₂Hom]
+  congr 1
+
+/-- **R4a.** Finitely many nonzero integer polynomials have a common real non-zero. -/
+theorem exists_real_avoid (D : List (R k)) (hD : ∀ d ∈ D, d ≠ 0) :
+    ∃ a₀ : Fin (k + 1) → ℂ, (∀ i, (a₀ i).im = 0) ∧ ∀ d ∈ D, evPoly a₀ d ≠ 0 := by
+  classical
+  let P : MvPolynomial (Fin (k + 1)) ℝ := (D.map (MvPolynomial.map (Int.castRingHom ℝ))).prod
+  have hinj : Function.Injective (MvPolynomial.map (σ := Fin (k + 1)) (Int.castRingHom ℝ)) :=
+    MvPolynomial.map_injective _ Int.cast_injective
+  have hP : P ≠ 0 := by
+    refine List.prod_ne_zero fun h0 => ?_
+    obtain ⟨d, hd, e⟩ := List.mem_map.1 h0
+    exact hD d hd (hinj (e.trans (map_zero _).symm))
+  obtain ⟨x, hx⟩ : ∃ x : Fin (k + 1) → ℝ, MvPolynomial.eval x P ≠ 0 := by
+    by_contra hall
+    push Not at hall
+    exact hP (MvPolynomial.funext fun x => by rw [hall x, map_zero])
+  refine ⟨fun i => (x i : ℂ), fun i => Complex.ofReal_im _, fun d hd => ?_⟩
+  rw [evPoly_ofReal, Complex.ofReal_ne_zero]
+  intro h0
+  apply hx
+  rw [map_list_prod, List.prod_eq_zero_iff]
+  exact List.mem_map.2 ⟨_, List.mem_map.2 ⟨d, hd, rfl⟩, h0⟩
+
+/-- **R4, non-vacuity of LOC-R (all hypotheses).** For a checked certificate with a `D` accepted by
+`checkDAll` (so no factor of `D` is zero): there is a real `a₀` outside `D`'s zeros, and every nonempty
+open interval contains a nonempty open interval `J` with generators realizing the tower at `a₀` at
+each point of `J` (coherently) and a function `Fc`, analytic on `J`, whose germs are the specialized
+integrand: every hypothesis of `loc_real` holds. -/
+theorem loc_real_nonvacuous {D : List (R k)} (hD0 : ∀ d ∈ D, d ≠ 0) (T : TowerK (FQ k) n)
+    {f : LvlK (FQ k) n} (c : TowerIntegralCertK T f) (hDc : DAll D T f c) :
+    ∃ a₀ : Fin (k + 1) → ℂ, (∀ i, (a₀ i).im = 0) ∧ (∀ d ∈ D, evPoly a₀ d ≠ 0) ∧
+      ∀ a b : ℝ, a < b → ∃ l u, Set.Ioo l u ⊆ Set.Ioo a b ∧ l < u ∧
+        ∃ (g : ∀ s : ℝ, s ∈ Set.Ioo l u → Fin (n + 1) → M (s : ℂ))
+          (_ : ∀ (s : ℝ) (hs : s ∈ Set.Ioo l u), GensOK a₀ (s : ℂ) T (g s hs))
+          (_ : ∀ i, CohF (Set.Ioo l u) fun s hs => g s hs i)
+          (Fc : ℂ → ℂ) (hF : ∀ s ∈ Set.Ioo l u, AnalyticAt ℂ Fc s),
+          ∀ (s : ℝ) (hs : s ∈ Set.Ioo l u),
+            (specT a₀ (s : ℂ) T (g s hs)).2 f = mk (s : ℂ) Fc (hF s hs).meromorphicAt := by
+  obtain ⟨a₀, hre, hD⟩ := exists_real_avoid D hD0
+  exact ⟨a₀, hre, hD, fun a b hab => loc_real_nonvacuous_at hD T c hDc a b hab⟩
+
+/-- The same from the checker: `checkDAll`'s witness gives `D` with no zero factor. -/
+theorem loc_real_nonvacuous_of_check (w : DWit k) (T : TowerK (FQ k) n) {f : LvlK (FQ k) n}
+    (c : TowerIntegralCertK T f) (h : checkDAll w T f c = true) :
+    ∃ a₀ : Fin (k + 1) → ℂ, (∀ i, (a₀ i).im = 0) ∧ (∀ d ∈ w.DR, evPoly a₀ d ≠ 0) ∧
+      ∀ a b : ℝ, a < b → ∃ l u, Set.Ioo l u ⊆ Set.Ioo a b ∧ l < u ∧
+        ∃ (g : ∀ s : ℝ, s ∈ Set.Ioo l u → Fin (n + 1) → M (s : ℂ))
+          (_ : ∀ (s : ℝ) (hs : s ∈ Set.Ioo l u), GensOK a₀ (s : ℂ) T (g s hs))
+          (_ : ∀ i, CohF (Set.Ioo l u) fun s hs => g s hs i)
+          (Fc : ℂ → ℂ) (hF : ∀ s ∈ Set.Ioo l u, AnalyticAt ℂ Fc s),
+          ∀ (s : ℝ) (hs : s ∈ Set.Ioo l u),
+            (specT a₀ (s : ℂ) T (g s hs)).2 f = mk (s : ℂ) Fc (hF s hs).meromorphicAt := by
+  obtain ⟨hDc, hnz⟩ := checkDAll_sound w T c h
+  refine loc_real_nonvacuous (fun d hd => ?_) T c hDc
+  obtain ⟨d', hd', rfl⟩ := List.mem_map.1 hd
+  exact hnz d' hd'
 
 end R4
 
