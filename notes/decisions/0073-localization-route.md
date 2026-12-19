@@ -53,7 +53,7 @@ A parametric `integral` answer over `K₀ = FQ k` (`ℚ(c₀, …, c_k)`) is a c
 | T | `Risch/Loc/Excl.lean` | 920 | `DMon`, `DRegQ`, `DNZQ`, `DRegT` (classes 1–3), `DTower`, `DAll`, LOC-T1–T3; the checker `DWit`, `chkT`, `checkDAll` and LOC-T4 |
 | R | `Risch/Loc/Real.lean` | 870 | local coherence (R2), AC-3c's real form over germ data (R1), `realFormAt` and LOC-R (R3), non-vacuity (R4, R4a) |
 | print | `Risch/Loc/Print.lean` | 179 | untrusted: factoring pass, `checkFactored` (+ `checkFactored_sound`), `claimText` |
-| tests | `Test/LocReal.lean` | 396 | worked examples `ex_exp`, `ex_atan`; run links; probes |
+| tests | `Test/LocReal.lean` | 435 | worked examples `ex_exp`, `ex_atan`; run links; probes |
 | check | `Test/Adr73Statements.lean`, `scripts/test_adr73_statements.py` | 574 + 173 | rule 14 |
 
 `Coverage3c` (AC-3c) is unchanged: R1 restates its argument over data (`sp`, `rA`, `κ`, `roots`) because only
@@ -391,7 +391,7 @@ commit (`6dffb76c`). Rows in the established pattern; no script logic changed.
 
 ## 15. Size and stop rule
 
-Built: `Risch/Loc` 3,029 lines (E 188, L/C 872, T 920, R 870, print 179); tests 396; statement check 574 + 173.
+Built: `Risch/Loc` 3,029 lines (E 188, L/C 872, T 920, R 870, print 179); tests 435; statement check 574 + 173.
 The ADR 0070 §8.2 estimate was 1,500–2,900 for E–T; E–T came to 1,980, R to 870 against 600–950.
 
 Remaining to merge, estimated: lemma-map rows, the gate, and the tool's wiring of `claimText` (the main session's
