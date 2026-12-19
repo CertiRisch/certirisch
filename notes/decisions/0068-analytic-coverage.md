@@ -1712,3 +1712,164 @@ measurement (`~/scratch/c7a/harness/Entries.lean`) were run through a scratch ha
 - statement check 191 and script 53;
 - lemma map 1 row (RISCH-0068-13).
 - **Total 1,129**, against part 1's estimate of 870–1,750. AC-4 so far is at 1,129 of its stop at 3,100.
+
+### 17.5 Part 1 merged; part 2 (P5, the real form): frozen draft v1 (2026-12-19), for sign-off
+
+**Part 1 merged:** merge `840a3d0` (record `840a3d07`, 2026-12-19; 25 m 46 s, busy).
+
+**Part 2.** Draft: `notes/research/analytic-model/adr68/ac4/DraftAC4b.lean` and `TestsAC4b.lean`. It follows ADR 0073's
+`loc_real` (`realFormG`): along a real branch, the real form is
+`Re v(t, Y) + Σ_b Σ_{μ_b(ρ)=0} Σ_{(c,u)} (Re c(ρ)·log|u(ρ)(t, Y)| − Im c(ρ)·θ(t))`, with `θ` continuous arguments of the
+log arguments. A conjugate pair `ρ, ρ̄` gives twice one term: the `log` and `arctan` part of a printed formula.
+
+**Definitions (for sign-off).**
+- **D-CA `ContArgAlg a Y J Z θ`:** for every block, root and term, `θ` is continuous on `J \ Z` and
+  `u = |u|·e^{iθ}` there.
+- **D-RA `realAlgFn a Y θ t`:** the real form above.
+- **D-RJ `realJumpLattice a`:** `AddSubgroup.closure {−2π·Im c(ρ)}`, the real parts of `algJumpLattice`.
+
+**Pins, proved in the draft:**
+- `realAlgFn_eq_re`: the real form is `Re algAntiFn` with `ℓ = log|u| + iθ`;
+- `realAlgFn_nil` (`Re v`, with no blocks);
+- `realJumpLattice_nil` (`⊥`, with no blocks);
+- `re_mem_realJumpLattice` (complex jumps have real parts in the lattice);
+- `contArg_of_contLog` (`θ = Im ℓ`).
+
+**Statements (for sign-off).**
+- **AC4-RF `real_interval_gap`:** on a computed gap, along a branch real on the gap:
+  - the integrand `gFn inp Y` is real there;
+  - for an `integral` answer holding in every realization, there is one real `F` with `F′ = Re gFn` on the whole gap;
+  - for every continuous argument `θ`, `F − realAlgFn` is locally constant on `gap \ Z`, with jumps in
+    `realJumpLattice`.
+- **AC4-RA `args_exist_gap`:** continuous arguments exist along every branch continued along a gap. This is proved in
+  the draft: part 1's `logs_exist_gap`, then `contArg_of_contLog`.
+- **AC4-RM `real_interval_gap_runs`:** for C7a's three runs, through every real root at a gap's sample, a real branch
+  carrying AC4-RF's reading.
+
+**What a gap without a real root means.** AC4-RM needs a real root at the sample, and some gaps have none. On
+`y² = x³ − x`, for example, the gap `(0, 1)` has `x³ − x < 0`. There the integrand has no real branch, so no real
+reading exists. This is a fact, not a gap in the proof, and the tool must say so per gap: "y is not real on
+(0, 1)". The number of real roots at the sample is computable (Sturm on the fibre at a rational point); counting
+them is the tool's.
+
+**Rule 9c:** no witnesses beyond part 1's. `θ` is quantified (∀-choice), and `Y` is any real branch.
+
+**Failure sites (item 7).**
+
+| # | failure site | excluded by |
+|---|---|---|
+| F1 | a log argument vanishes in the gap (the logarithm of `‖u‖` undefined there) | `real_interval_gap` |
+| F2 | the branch is not real, so the real form is not an antiderivative of the integrand | `real_interval_gap`, `real_interval_gap_runs` |
+| F3 | the integrand is not real on the gap | `real_interval_gap` |
+| F4 | an argument jumps by 2π (θ not continuous) | `real_interval_gap`, `re_mem_realJumpLattice` |
+| F5 | no continuous argument exists (the reading vacuous) | `args_exist_gap`, `contArg_of_contLog` |
+| F6 | a conjugate pair's terms do not combine to a real value | `realAlgFn_eq_re` |
+| F7 | a complex jump's real part is missing from the real lattice | `re_mem_realJumpLattice` |
+| F8 | no realization: no real branch through the sample | `real_interval_gap_runs` |
+
+**Checklist.**
+- **Item 2, degenerate settings:**
+  - no log blocks: `realAlgFn_nil` and `realJumpLattice_nil`;
+  - a gap with no real root: AC4-RM's hypothesis cannot be met, and the tool says so;
+  - `c(ρ)` real (`Im c = 0`): `θ` drops out and the form is `log|u|` only.
+- **Item 3, honest inputs:** the path tests at the build are C5 on `ℝ` through `y = 1` with `realAlgFn = Re v`
+  (no blocks), and an answer with a log block. Candidates: from the 401 `integral` C7a entries, which have blocks.
+- **Item 10, non-vacuity:** `args_exist_gap` (proved), and `real_branch_exists` (part 1).
+- **Item 12:** the statement-check perturbations at the build will each be genuinely false:
+  - `+ Im c·θ`;
+  - without the real branch, the integrand is not real (C5 at the branch through `e^{2πi/3}`);
+  - with `Z = ∅`;
+  - with `F′ = 2·Re g`.
+- **Rule 14:** rows only, in `Test/Adr68Statements.lean` and `scripts/test_adr68_statements.py`.
+
+**Size (estimate):**
+- library 250–500 (AC4-RF's proof takes `Re` of part 1's `F`; the part-1 identity `realAlgFn_eq_re` relates the
+  forms; jumps go through `re_mem_realJumpLattice`);
+- tests 80–150;
+- statement check 100–150.
+- **Total 430–800.** With part 1's 1,129 that is 1,559–1,929, within AC-4's stop at 3,100.
+
+`python3 scripts/check_failure_sites.py notes/decisions/0068-analytic-coverage.md --section "17.5 Part 1 merged" --draft
+notes/research/analytic-model/adr68/ac4/DraftAC4b.lean`: "failure-site check passed (8 rows)".
+
+**Mutation table (item 8).** `scripts/heavy_run.sh --light python3 scripts/mutate_common.py
+notes/research/analytic-model/adr68/ac4/mutants-b.json --root . --strict-listings` (`mut-b.out`), **exit 0**. The
+definitions are Prop-valued or noncomputable, so there are no `#guard` mutants; all 8 run with proofs on (rule 8),
+caught through the proved pins:
+
+| mutant | result |
+|---|---|
+| P1 `realAlgFn` with `+ Im c·θ` | caught (proofs on) |
+| P2 `realAlgFn` with `Im v` | caught (proofs on) |
+| P3 `realAlgFn` without the log | caught (proofs on) |
+| P4 `realAlgFn` with `Im c` on the log | caught (proofs on) |
+| P5 `realJumpLattice` with `Re c` | caught (proofs on) |
+| P6 `ContArgAlg` with `e^θ` (no `i`) | caught (proofs on) |
+| P7 `ContArgAlg` without `|u|` | caught (proofs on) |
+| P8 `ContArgAlg` without continuity | caught (proofs on) |
+
+A first run listed P8 as an expected survivor. It was caught, through `contArg_of_contLog`'s proof, so the stale
+listing was removed and the run repeated (exit 0). The statement mutations of AC4-RF and AC4-RM run at the build,
+when their proofs exist.
+
+**Frozen:** `DraftAC4b.lean` sha256 `13c5735753daf22d3b88975fde370c4a1cf24d713347b086d6592f371bdc8c7f`. It type-checks against `main` (merge of `3d273b3d0`): no errors; the only
+`sorry`s are in AC4-RF and AC4-RM. The pins, `contArg_of_contLog` and AC4-RA are proved.
+
+### 17.6 Part 2 signed off (the lead, 2026-12-19), verbatim
+
+```
+Signed off: AC-4 part 2 as frozen (sha256 13c57357…, ADR 0068 §17.5,
+ba9ead1c2): D-CA, D-RA, D-RJ and AC4-RF, AC4-RA, AC4-RM. Build and
+gate it. P3 after C7a.
+```
+
+### 17.7 Part 2: build log (2026-12-19; branch `adr68-ac4`)
+
+**What was built:** `Risch/Analytic/Coverage4b.lean` (189 lines; imported from `Risch.lean`).
+- It holds D-CA, D-RA and D-RJ, the pins, and AC4-RF, AC4-RA and AC4-RM, verbatim from the frozen draft (sha256
+  `13c57357…`).
+- Everything is proved: no `sorry`, axioms `propext`, `Classical.choice`, `Quot.sound`.
+- **AC4-RF's proof:**
+  - `F = Re Fc`, where `Fc` is AC-2a-P-S's complex antiderivative (taken through part 1's `ac4Gaps_gap`); its
+    derivative comes from `Complex.reCLM`.
+  - The integrand is real by conjugate symmetry: rational coefficients, `polyFn_real`, and a real `Y`.
+  - For a continuous argument `θ`, the logarithms `ℓ = log|u| + iθ` are continuous on `gap \ Z`, because `u` is
+    analytic and nonzero off `exclAlg`.
+  - `realAlgFn_eq_re` makes `F − realAlgFn` the real part of `Fc − algAntiFn ℓ`, and `re_mem_realJumpLattice` maps
+    the jumps.
+- **AC4-RM:** `real_branch_exists` (part 1) gives the real branch, and the three runs' soundness gives the answer
+  hypothesis.
+
+**Tests** (`Test/Adr68.lean`, "Part 2"):
+- the draft's sanity checks;
+- path tests:
+  - `path_C5_real`: M4 on `C5`'s gap `ℝ` through the real root `y = 1`, giving a real branch, a real integrand and a
+    real antiderivative on all of `ℝ`;
+  - `path_cub_real`: `integrateMC0` on `y³ = x + 1`, through real roots at the samples;
+- the answers enter as `#guard`-pinned hypotheses (stand-ins, as in part 1);
+- no errors. All 61 `#print axioms` lines are standard, including the 6 new theorems and the 2 path tests.
+
+**Statement check** (rows only, reported):
+- `Adr68CheckAC4` gains pins of D-CA, D-RA and D-RJ, and copies of AC4-RF, AC4-RA and AC4-RM.
+- The script gains:
+  - 8 PERTURB rows: 3 body pins, and 4 false statements (AC4-RF without the real branch, AC4-RF with `F′ = 2·Re g`,
+    AC4-RA for `Z = ∅`, AC4-RM through a complex root);
+  - one binder change (AC4-RF with `Y` explicit);
+  - 2 path pins;
+  - one path control.
+- The printed path-control count goes from 7 to 8, the only change that is not a row.
+- Result: "2 positive, 74 negative controls; path-test statement check passed (56 statements and #guards), 8
+  negative controls" (`stmt2.out`).
+
+**Mutation at the build** (`mutants-b-build.json`, re-targeted to `Coverage4b.lean` with `Test/Adr68.lean`;
+`mut-b-build.out`), **exit 0**: **11 caught** with proofs on.
+- P1–P8 are the frozen table's definition mutants.
+- Statement mutations:
+  - P9 AC4-RF without the real branch;
+  - P10 AC4-RF with `F′ = 2·Re g`;
+  - P11 AC4-RM through a complex root.
+- One mutant was dropped before the run: a swap of a proof step, which tests nothing about a statement.
+
+**Size:** library 189; tests 47; statement check 45 and script rows 30; lemma map 1 row (RISCH-0068-14). Part 2
+totals about 312, under its estimate of 430–800. **AC-4 so far: about 1,441** of the stop at 3,100. What remains is P3,
+after C7a.

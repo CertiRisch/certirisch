@@ -1560,6 +1560,7 @@ import Risch.Analytic.Coverage2
 import Risch.Analytic.Coverage2P
 import Risch.Analytic.Coverage4
 import Risch.Analytic.SepWitProd
+import Risch.Analytic.Coverage4b
 import Risch.Analytic.Rioboo
 import Risch.Analytic.FloorForm
 import Risch.Analytic.Improper

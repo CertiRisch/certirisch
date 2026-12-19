@@ -41,6 +41,11 @@ perturbed; AC4-W without `D(z) ≠ 0`; AC4-G with the sample a zero of `E`, and 
 AC4-RX through a complex root; AC4-P without `T > 0`, and with the exponent `1/(n + 1)`; the AC-4 path tests
 (`path_C5_gap`, `path_ell_gap`, `path_cub_gap`, their inputs, witnesses and `#guard`s) in `Test/Adr68.lean`, and one
 path control (`path_C5_gap`'s answer hypothesis changed).
+
+**Stage AC-4 part 2** adds rows in the same pattern: body pins of `realAlgFn` (`+ Im c·θ`), `realJumpLattice` (`Re c`)
+and `ContArgAlg` (without continuity) perturbed; AC4-RF without the real branch, with `F′ = 2·Re g`, and with `Y`
+explicit; AC4-RA for `Z = ∅`; AC4-RM through a complex root; the part-2 path tests (`path_C5_real`, `path_cub_real`)
+in `Test/Adr68.lean`, and one path control (`path_C5_real`'s answer hypothesis changed).
 """
 
 import os
@@ -224,6 +229,29 @@ PERTURB = [
      '(hJc : IsPreconnected J) (hpos : ∀ t ∈ J, 0 < (toR T).eval t),', '(hJc : IsPreconnected J),', 'a false statement'),
     ('AC4-P with the exponent 1/(n + 1) (false: on y² = 4, 4^(1/3) is not a root)', 'positive_root_along',
      '((toR T).eval t) ^ ((1 : ℝ) / inp.C.n)', '((toR T).eval t) ^ ((1 : ℝ) / (inp.C.n + 1))', 'a false statement'),
+    ('AC-4 realAlgFn pin with + Im c·θ', None,
+     "      (b.2.map fun cu => (Risch.AlgC.cval ρ cu.1).re * Real.log ‖evalFn ρ cu.2 Y t‖ -\n        (Risch.AlgC.cval ρ cu.1).im * θ b ρ cu t).sum).sum := rfl",
+     "      (b.2.map fun cu => (Risch.AlgC.cval ρ cu.1).re * Real.log ‖evalFn ρ cu.2 Y t‖ +\n        (Risch.AlgC.cval ρ cu.1).im * θ b ρ cu t).sum).sum := rfl", 'a different body'),
+    ('AC-4 realJumpLattice pin with Re c', None,
+     "∃ ρ ∈ Risch.GCInt.rootsZ ℂ b.1, ∃ cu ∈ b.2, w = -(2 * Real.pi) * (Risch.AlgC.cval ρ cu.1).im} := rfl",
+     "∃ ρ ∈ Risch.GCInt.rootsZ ℂ b.1, ∃ cu ∈ b.2, w = -(2 * Real.pi) * (Risch.AlgC.cval ρ cu.1).re} := rfl",
+     'a different body'),
+    ('AC-4 ContArgAlg pin without continuity', None,
+     "      ContinuousOn (θ b ρ cu) (J \\ Z) ∧\n        ∀ t ∈ J \\ Z, evalFn ρ cu.2 Y t = ‖evalFn ρ cu.2 Y t‖ * Complex.exp (θ b ρ cu t * Complex.I) := rfl",
+     "      True ∧\n        ∀ t ∈ J \\ Z, evalFn ρ cu.2 Y t = ‖evalFn ρ cu.2 Y t‖ * Complex.exp (θ b ρ cu t * Complex.I) := rfl",
+     'a different body'),
+    ('AC4-RF without the real branch (false: on C5 the branch through e^{2πi/3} at 0 makes gFn inpY5 Y non-real)',
+     'real_interval_gap', ' (hre : ∀ t ∈ g.set E, (Y t).im = 0),', ',', 'a false statement'),
+    ('AC4-RF with F′ = 2·Re g (false on C5 over ℝ: no log blocks, so F − realAlgFn is constant)', 'real_interval_gap',
+     'HasDerivAt F (gFn inp Y t).re t', 'HasDerivAt F (2 * (gFn inp Y t).re) t', 'a false statement'),
+    ('AC4-RF with Y explicit', 'real_interval_gap', '{Y : ℂ → ℂ} (hY : BranchAlong', '(Y : ℂ → ℂ) (hY : BranchAlong',
+     'a binder change'),
+    ('AC4-RA for Z = ∅ (false: a log argument u = x on a gap through 0 has an argument jumping by π at 0)',
+     'args_exist_gap', 'ContArgAlg a Y (g.set E) (exclAlg a Y (g.set E)) θ', 'ContArgAlg a Y (g.set E) ∅ θ',
+     'a false statement'),
+    ('AC4-RM through a complex root (false: a real branch cannot take the value e^{2πi/3})', 'real_interval_gap_runs',
+     '{c : ℝ} (hc : (fibreC inp.C ((g.sample : ℚ) : ℝ)).IsRoot (c : ℂ)),',
+     '{c : ℂ} (hc : (fibreC inp.C ((g.sample : ℚ) : ℝ)).IsRoot c),', 'a false statement'),
 ]
 HONEST = [('unchanged', None, None),
           ('whitespace only', 'theorem integrateK_germ :', 'theorem  integrateK_germ :')]
@@ -236,6 +264,7 @@ PATHS += [(T, s) for s in ['theorem path_M4_C5 (a : AlgAntider2) (h4 : Risch.Alg
 T2 = 'Test/Adr68Routes.lean'
 PATHS += [(T2, s) for s in ['theorem path_sq (p : XYkProblem) (hp : toXYk e = some p) (s : SqStored) (c : SqCert)\n    (hc : checkIndep (p.toSq s).P c.indep && checkSrcQ (p.toSq s) && checkAllComps (p.toSq s) c = true)\n    (hr : routeExpr6 pr pr2 prF0 prG0 e = .base (.base (.base (.base (.sq p hp s (.integral c hc)))))) :\n    ∃ (F₀ : ℂ → ℂ) (hF₀ : AnalyticAt ℂ F₀ ((1 / 2 : ℝ) : ℂ)),\n      (∀ᶠ t : ℝ in 𝓝 (1 / 2), F₀ t = (realValAt t e : ℂ)) ∧\n      ∃ (K : Type) (_ : Field K) (_ : Differential K) (_ : Algebra ℂ K) (ι : K →ₐ[ℂ] M ((1 / 2 : ℝ) : ℂ)),\n        (∀ a : K, ι a′ = (ι a)′) ∧ ∃ R : SqRealization (p.toSq s) ℂ K,\n          ι R.srcVal = mk _ F₀ hF₀.meromorphicAt ∧\n          ∀ ℓ, LogBranchesK (sqTerms ι R c) ℓ →\n            (logFormGerm (sqValue ι R c) (sqTerms ι R c) ℓ)′ = mk _ F₀ hF₀.meromorphicAt := by', 'theorem path_g0k (p : XYProblem) (hp : toXY e = some p) (hk : p.kind = .g0) (o : G0KOffer)\n    (w : G0KWitness (QF o.d)) (hc : checkParamK (p.toG0K o.s) w = true) (hs : checkSrcK (p.toG0K o.s) w = true)\n    (ic : IntegralCert (QF o.d)) (hi : checkIntegral (show Frac (QF o.d) from gOfK (p.toG0K o.s) w).1 ic = true)\n    (hr : routeExpr6 pr pr2 prF0 prG0 e = .base (.base (.base (.base (.g0k p hp hk o (.integral w hc hs ic hi)))))) :\n    ∃ (F₀ : ℂ → ℂ) (hF₀ : AnalyticAt ℂ F₀ ((1 / 2 : ℝ) : ℂ)),\n      (∀ᶠ t : ℝ in 𝓝 (1 / 2), F₀ t = (realValAt t e : ℂ)) ∧\n      ∃ (K : Type) (_ : Field K) (_ : Differential K) (_ : Algebra ℂ K) (_ : CharZero K)\n        (ι : K →ₐ[ℂ] M ((1 / 2 : ℝ) : ℂ)), (∀ a : K, ι a′ = (ι a)′) ∧ ∃ R : OrigRealizationK (p.toG0K o.s) ℂ K,\n          ι (R.srcVal (p.toG0K o.s).src.f) = mk _ F₀ hF₀.meromorphicAt ∧\n          ∀ ℓ, LogBranchesK (g0kTerms ι R ic) ℓ →\n            (logFormGerm (ι (R.ρ (ofRatFnK ic.v))) (g0kTerms ι R ic) ℓ)′ = mk _ F₀ hF₀.meromorphicAt := by', 'theorem path_g0f (inp : G0FInput) (c : G0FCert) (hc : checkG0F inp c = true)\n    (ics : List (Σ fa : Factor, CheckedIC fa))\n    (hr : routeExpr6 pr0 pr20 prFA prG0 eA = .base (.g0f inp (.integral c hc ics))) :\n    ∃ (F₀ : ℂ → ℂ) (hF₀ : AnalyticAt ℂ F₀ ((0 : ℝ) : ℂ)),\n      (∀ᶠ t : ℝ in 𝓝 0, F₀ t = (realValAt t eA : ℂ)) ∧\n      ∃ (K : Type) (_ : Field K) (_ : Differential K) (_ : Algebra ℂ K) (ι : K →ₐ[ℂ] M ((0 : ℝ) : ℂ)),\n        (∀ a : K, ι a′ = (ι a)′) ∧ ∃ R : G0FRealization inp ℂ K,\n          ι R.srcVal = mk _ F₀ hF₀.meromorphicAt ∧ ι (R.ev (Lvl.x 0)) = Risch.Analytic.X ((0 : ℝ) : ℂ) ∧\n          ∃ q ∈ ics, ∃ ρ : Lvl 0 →+* K, ρ q.1.W = R.srcVal ∧\n            ∀ ℓ, LogBranchesK (certTerms (ι.toRingHom.comp ρ) q.2.1) ℓ →\n              (logFormGerm (ι (ρ q.2.1.v)) (certTerms (ι.toRingHom.comp ρ) q.2.1) ℓ)′ = mk _ F₀ hF₀.meromorphicAt := by', '#guard tag6 (routeExpr6 pr pr2 prF0 prG0 e) == "sq integral"', '#guard tag6 (routeExpr6 pr pr2 prF0 prG0 e) == "g0k integral"', '#guard tag6 (routeExpr6 pr0 pr20 prFA prG0 eA) == "g0f integral"']]
 PATHS += [(T, s) for s in ['theorem path_C5_gap (a : AlgAntider2) (h4 : Risch.AlgC.M4.P8.integrateM4 inpY5 = .integral a) {E : PQ}\n    {gs : List Gap} (hw : ac4Gaps inpY5 w5 = some (E, gs)) (hg : (⟨none, none⟩ : Gap) ∈ gs) :\n    ∃ Y : ℂ → ℂ, BranchAlong inpY5.C Set.univ Y ∧ Y (0 : ℝ) = 1 ∧\n      ∃ F : ℝ → ℂ, ∀ t : ℝ, HasDerivAt F (gFn inpY5 Y t) t := by', 'theorem path_ell_gap (h3 : Risch.AlgC.M3.integrateM3 inpEll = .notElementary) {E : PQ} {gs : List Gap}\n    (hw : ac4Gaps inpEll wEll = some (E, gs)) {g : Gap} (hg : g ∈ gs) {Y : ℂ → ℂ}\n    (hY : BranchAlong inpEll.C (g.set E) Y) :\n    ¬ ∃ F : ℂ → ℂ, ElementaryOn (g.set E) F ∧ ∀ t ∈ g.set E, ∀ᶠ z in 𝓝 (t : ℂ), deriv F z = gFn inpEll Y z :=', 'theorem path_cub_gap (a : AlgAntider2) (h0 : Risch.GC.C6c.integrateMC0 inpCub = .integral a) {E : PQ}\n    {gs : List Gap} (hw : ac4Gaps inpCub wCub = some (E, gs)) {g : Gap} (hg : g ∈ gs) {r : ℂ}\n    (hr : (fibreC inpCub.C (((g.sample : ℚ) : ℝ) : ℂ)).IsRoot r) :\n    ∃ Y : ℂ → ℂ, BranchAlong inpCub.C (g.set E) Y ∧ Y ((g.sample : ℚ) : ℝ) = r ∧\n      ∃ F : ℝ → ℂ, ∀ t ∈ g.set E, HasDerivAt F (gFn inpCub Y t) t := by', 'def wEll : SepWit := ⟨[c (-4)], [0, c 2]⟩', 'def wCub : SepWit := ⟨[c (-3)], [0, 1]⟩', 'def inpEll : AlgInput := ⟨Cell2, [0, 1], pX⟩', 'def inpCub : AlgInput := ⟨Ccub, [0, pX], 1⟩', '#guard checkSep C5 w5 = some D5', '#guard checkSep C5 ⟨[0], []⟩ = none', '#guard match Risch.AlgC.M3.integrateM3 inpEll with | .notElementary => true | _ => false', '#guard match Risch.GC.C6c.integrateMC0 inpCub with | .integral _ => true | _ => false', '#guard (ac4Gaps inpY5 w5).map (·.2) = some [⟨none, none⟩]', '#guard sepWitOf Crep = none']]
+PATHS += [(T, s) for s in ['theorem path_C5_real (a : AlgAntider2) (h4 : Risch.AlgC.M4.P8.integrateM4 inpY5 = .integral a) {E : PQ}\n    {gs : List Gap} (hw : ac4Gaps inpY5 w5 = some (E, gs)) (hg : (⟨none, none⟩ : Gap) ∈ gs) :\n    ∃ Y : ℂ → ℂ, BranchAlong inpY5.C Set.univ Y ∧ Y (0 : ℝ) = 1 ∧ (∀ t : ℝ, (Y t).im = 0) ∧\n      ∃ F : ℝ → ℝ, ∀ t : ℝ, HasDerivAt F (gFn inpY5 Y t).re t ∧ (gFn inpY5 Y t).im = 0 := by', 'theorem path_cub_real (a : AlgAntider2) (h0 : Risch.GC.C6c.integrateMC0 inpCub = .integral a) {E : PQ}\n    {gs : List Gap} (hw : ac4Gaps inpCub wCub = some (E, gs)) {g : Gap} (hg : g ∈ gs) {r : ℝ}\n    (hr : (fibreC inpCub.C (((g.sample : ℚ) : ℝ) : ℂ)).IsRoot (r : ℂ)) :\n    ∃ Y : ℂ → ℂ, BranchAlong inpCub.C (g.set E) Y ∧ (∀ t ∈ g.set E, (Y t).im = 0) ∧\n      ∃ F : ℝ → ℝ, ∀ t ∈ g.set E, HasDerivAt F (gFn inpCub Y t).re t ∧ (gFn inpCub Y t).im = 0 := by']]
 FILES = sorted({f for f, _ in PATHS})
 
 
@@ -271,6 +300,9 @@ def path_controls(texts):
         ("path_C5_gap's answer hypothesis changed (integrateM3 for integrateM4)",
          'theorem path_C5_gap (a : AlgAntider2) (h4 : Risch.AlgC.M4.P8.integrateM4 inpY5 = .integral a)',
          'theorem path_C5_gap (a : AlgAntider2) (h4 : Risch.AlgC.M3.integrateM3 inpY5 = .integral a)'),
+        ("path_C5_real's answer hypothesis changed (integrateM3 for integrateM4)",
+         'theorem path_C5_real (a : AlgAntider2) (h4 : Risch.AlgC.M4.P8.integrateM4 inpY5 = .integral a)',
+         'theorem path_C5_real (a : AlgAntider2) (h4 : Risch.AlgC.M3.integrateM3 inpY5 = .integral a)'),
         ("path_g0x_branch's branch changed", '        ι (ρ P.F) = mk ((0 : ℝ) : ℂ) Fpos Fpos_an.meromorphicAt ∧',
          '        ι (ρ P.F) = mk ((0 : ℝ) : ℂ) (fun z => -Fpos z) negFpos_an.meromorphicAt ∧'),
     ]
@@ -332,7 +364,7 @@ def main():
     shutil.rmtree(work, ignore_errors=True)
     print(f"Adr68Statements negative control passed ({len(HONEST)} positive, {len(PERTURB)} "
           f"negative controls; path-test statement check passed ({len(PATHS)} statements and "
-          f"#guards), 7 negative controls)")
+          f"#guards), 8 negative controls)")
     return 0
 
 
