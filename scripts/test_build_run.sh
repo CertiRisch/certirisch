@@ -22,7 +22,10 @@ ROOT=$(pwd)
 mkdir -p "$HOME/scratch"
 T=$(mktemp -d -p "$HOME/scratch" test_build_run-XXXXXXXX)
 export RISCH_BUILD_SLICE="rischbuildtest$$.slice" RISCH_TIMING_DIR="$T/timing.d" RISCH_BUILD_POLL=1
-CGB=/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup | sed 's#\(/user@[0-9]*\.service\)/.*#\1#')
+# The user manager's cgroup, where systemd --user puts the test's slice: a fixed path, as load_wait.sh's, not
+# derived from this process's own cgroup (under cron that is system.slice/cron.service, which has no user@ part,
+# so the slice's cpu.stat was not found and the load-wait case read 0.0; daily runs 66931aec, 61a07829).
+CGB=/sys/fs/cgroup/user.slice/user-$(id -u).slice/user@$(id -u).service
 FAILS=0 N=0 PIDS=()
 ok()  { N=$((N+1)); echo "ok   $1"; }
 bad() { N=$((N+1)); FAILS=$((FAILS+1)); echo "FAIL $1: $2"; }
@@ -146,11 +149,15 @@ w2=$!
 wait "$w1" "$w2"
 u1=$(awk '$1 == "usage_usec" { print $2 }' "$SLD/cpu.stat" 2>/dev/null)
 wait "$b"
+if [ -z "$u0" ] || [ -z "$u1" ]; then
+  bad "load wait subtraction" "cannot read $SLD/cpu.stat (u0='$u0' u1='$u1')"
+else
 d=$(awk -v a="$(cat "$T/without")" -v b="$(cat "$T/with")" 'BEGIN { printf "%.1f", a - b }')
 used=$(awk -v a="${u0:-0}" -v b="${u1:-0}" 'BEGIN { printf "%.1f", (b - a) / 1e6 / 6 }')
 awk -v d="$d" -v u="$used" 'BEGIN { exit !(u >= 0.5 && d - u < 0.8 && u - d < 0.8) }' \
   && ok "load wait: the slice's CPU is left out (difference $d cores; the slice used $used)" \
   || bad "load wait subtraction" "with $(cat "$T/with"), without $(cat "$T/without"), difference $d, slice used $used"
+fi
 
 kill "$holder" 2>/dev/null
 if [ "$FAILS" = 0 ]; then echo "test_build_run: all $N cases ok"; rm -rf "$T"; exit 0

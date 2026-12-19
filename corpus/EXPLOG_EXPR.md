@@ -8,10 +8,9 @@ Full record: `corpus/explog_expr_results.json`.
 
 | group | outcome | entries |
 |---|---|---|
-| accepted | integral | 120 |
+| accepted | integral | 121 |
 | accepted | notElementary | 50 |
 | accepted | report expPair | 2 |
-| accepted | timeout | 1 |
 | excluded | report expConst | 1 |
 | excluded | report expPair | 1 |
 | excluded | report logConst | 8 |
@@ -31,8 +30,3 @@ None.
 
 | id | group | outcome | build ms | check ms |
 |---|---|---|---|---|
-| R-exp-1054 | excluded | report rootOverLog | 10406 | 83 |
-| R-exp-1142 | excluded | report rootOverLog | 10467 | 86 |
-| R-exp-1234 | excluded | report rootOverLog | 7043 | 1 |
-| R-exp-1239 | excluded | report rootOverLog | 7082 | 1 |
-| R-log-457 | excluded | report rootOverLog | 21563 | 1 |

@@ -205,7 +205,13 @@ esac
 # shorter gates (lead, 2026-11-20): the Lean lanes and the statement checks, decided here in the
 # same way. Every file changed against the first parent goes to the container as
 # /out/changed_files.txt (scripts/run_selftests.py decides each statement script from it).
-LEAN_PATHS="Risch/ Test/ Scripts/ Examples/ Risch.lean Examples.lean lean-toolchain lakefile.toml lakefile.lean lake-manifest.json scripts/run_tests.py scripts/proclimit.py .github/workflows/ci.yml"
+# Tool/ and Tool.lean (the front end, which Test/Adr70*.lean and others exercise), the files Tool embeds
+# (lakefile.toml's input_file paths: coverage.json, docs/tutorial.md, Tool/assets/), and the scripts Test
+# files run (scripts/check_repl_tty.py, scripts/check_still_working.py) are Lean-lane inputs too (lead,
+# 2026-12-19): without them a Tool/-only merge (preview-version, 4037239a) ran no Test file and left
+# Test/Adr70Tty.lean failing on main. scripts/test_ci_local.sh checks that every scripts/ path a Test file
+# names is listed here.
+LEAN_PATHS="Risch/ Test/ Scripts/ Examples/ Tool/ Risch.lean Examples.lean Tool.lean coverage.json docs/tutorial.md lean-toolchain lakefile.toml lakefile.lean lake-manifest.json scripts/run_tests.py scripts/proclimit.py scripts/check_repl_tty.py scripts/check_still_working.py .github/workflows/ci.yml"
 STMT_STEP_PREFIX="Trust-base self-tests"
 parent_all=$(git -C "$REPO" rev-parse --verify --quiet "$SHA^1") || parent_all=""
 changed_all=""

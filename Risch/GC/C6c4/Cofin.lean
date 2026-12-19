@@ -225,30 +225,93 @@ theorem cofinite_intP (Dsys : DegOnePrimeSystem K) (k : ℕ) (L : List (Poly K))
   · rw [h0]; exact Subring.zero_mem _
   · exact ((RedData.ofPrime (Dsys.find b k) hR).isIn_iff r).1 (hb b hb' r hr h0).1
 
-/-- **L4-3 `gateAt_cofinite`. `GateAt` holds at almost every service prime** (items 0–3, 5): `p ≠ 2` and `p ∤ n`
-from `Dsys.gt`; `goodAt_cofinite`; `cofinite_intP` on the support's polynomials and on the `K`-witnesses that
-`exists_bez`, `exists_bez_sep`, `exists_bez_coprime` and `exists_span` give (finitely many, fixed over `K`), then
-L3-8, L3-9. -/
-theorem gateAt_cofinite (Dsys : DegOnePrimeSystem K) (k : ℕ) (S : IrrCertSystem K W) (C : Curve K)
-    [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {B Bi : OrderBasis K}
-    {mc mci : MaxCert K} {δ : List ℤ} (hA : AC.checkAccept C B mc Bi mci δ = true) (s : WSuppK K W)
-    (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s) :
+/-- **New (§28.27 (A)): `goodInfAt_cofinite`.** The support pair reduces well at almost every service prime (as
+C6-7a's `goodAt_cofinite` for the accepted pair: finitely many coefficients integral, finitely many leading
+coefficients and determinants units, then C5a's `checkMaxAt_red`). -/
+theorem goodInfAt_cofinite (Dsys : DegOnePrimeSystem K) (k : ℕ) {C : Curve K} {Bs : OrderBasis K}
+    {mcs : MaxCert K} (hBs : Risch.GC.checkMaxAt C.atInf Bs mcs = true) :
     ∃ b₀, ∀ b, b₀ ≤ b →
       (letI : Fact (Dsys.find b k).p.Prime := ⟨Dsys.prime b k⟩
-       GateAt (Dsys.find b k) C B mc Bi mci δ s) := by
+       goodInfCK (Dsys.find b k) C Bs mcs) = true := by
+  classical
+  set L : List K := Risch.GC.C6.coeffsLK C.low ++ Risch.GC.C6.coeffsLK Bs.num.flatten ++
+    Risch.GC.C6.coeffsLK Bs.den ++ Risch.GC.C6.coeffsMCK mcs ++
+    (Bs.den ++ [mcs.p] ++ C.low.filter (· != 0)).map (fun a => (tp a).leadingCoeff) ++
+    [(tp (mdet ((List.range C.n).map fun i => (List.range C.n).map fun j => lget (Bs.num.getD j []) i)
+      C.n)).leadingCoeff] with hL
+  obtain ⟨b₀, hb₀⟩ := Risch.G5.K.cofinite_listK Dsys k L
+  refine ⟨b₀, fun b hb => ?_⟩
+  have hgood := hb₀ b hb
+  letI : Fact (Dsys.find b k).p.Prime := ⟨Dsys.prime b k⟩
+  obtain ⟨σ, hR⟩ := Dsys.realizes b k
+  set R := Dsys.find b k
+  set q := RedData.ofPrime R hR
+  have hint : ∀ r ∈ L, r ∈ q.S := fun r hr => by
+    by_cases h0 : r = 0
+    · rw [h0]; exact q.S.zero_mem
+    · exact (q.isIn_iff r).1 (hgood r hr h0).1
+  have hsub : ∀ {l : List K}, (∀ r ∈ l, r ∈ L) → ∀ r ∈ l, r ∈ q.S := fun hs r hr => hint r (hs r hr)
+  have hC : IC q C := Risch.GC.C6.IL_of_coeffsLK q (hsub fun r hr => by simp [hL, hr])
+  have hB : IB q Bs := ⟨Risch.GC.C6.IM_of_flatK q (Risch.GC.C6.IL_of_coeffsLK q (hsub fun r hr => by simp [hL, hr])),
+    Risch.GC.C6.IL_of_coeffsLK q (hsub fun r hr => by simp [hL, hr])⟩
+  have hmc : IMC q mcs := Risch.GC.C6.IMC_of_coeffsK q (hsub fun r hr => by simp [hL, hr])
+  have hmem : ∀ a ∈ (Bs.den ++ [mcs.p] ++ C.low.filter (· != 0)), a ≠ 0 → R.res (tp a).leadingCoeff ≠ 0 :=
+    fun a ha ha0 => (hgood _ (List.mem_append_left _ (List.mem_append_right _ (List.mem_map.2 ⟨a, ha, rfl⟩)))
+      (Risch.GC.C6.lc_neK ha0)).2
+  have hlc : Risch.GC.C6.LcUnit q C := fun a ha ha0 => hmem a (by simp [ha, ha0]) ha0
+  have hden : ∀ j < C.n, rc q (lget Bs.den j) ≠ 0 := fun j hj => by
+    have h0 := Risch.GC.C6.den_ne_of_checkMaxAt (C := C.atInf) hBs hj
+    exact Risch.GC.C6.rc_ne_zero q (hmem _ (by simp [Risch.GC.C6.lget_mem_of_neK h0]) h0)
+  have hp0 : mcs.p ≠ 0 := Risch.GC.C6.p_ne_of_checkMaxAt hBs
+  have hdet : R.res (tp (mdet ((List.range C.n).map fun i => (List.range C.n).map fun j =>
+      lget (Bs.num.getD j []) i) C.n)).leadingCoeff ≠ 0 :=
+    (hgood _ (List.mem_append_right _ (List.mem_singleton.2 rfl)) (Risch.GC.C6.lc_neK
+      (Risch.GC.C6.det_ne_of_checkMaxAt (C := C.atInf) hBs))).2
+  have hred := Risch.GC.C6.checkMaxAt_red q (Risch.GC.C6.IC_atInf q hC) hB hmc hden
+    (Risch.GC.C6.rc_ne_zero q hdet) hp0 (hmem _ (by simp) hp0) hBs
+  rw [← Risch.GC.C6.atInf_rc q hlc] at hred
+  have hf : Risch.GC.C6.redRatK R = Risch.GC.C6.redRatG q := rfl
+  have hP : Risch.GC.C6.redPK R = Risch.GC.C6.redPG q := by
+    funext a; simp only [Risch.GC.C6.redPK, Risch.GC.C6.redPG, hf]
+  have hLL : Risch.GC.C6.redLK R = Risch.GC.C6.redLG q := by
+    funext l; simp only [Risch.GC.C6.redLK, Risch.GC.C6.redLG, hP]
+  have hM : Risch.GC.C6.redMK R = Risch.GC.C6.redMG q := by
+    funext m; simp only [Risch.GC.C6.redMK, Risch.GC.C6.redMG, hLL]
+  have hM3 : Risch.GC.C6.redM3K R = Risch.GC.C6.redM3G q := by
+    funext m; simp only [Risch.GC.C6.redM3K, Risch.GC.C6.redM3G, hM]
+  have hBK : Risch.GC.C6.redBK R Bs = some (rcB q Bs) := by
+    rw [← Risch.GC.C6.redB_eq q hB]; simp only [Risch.GC.C6.redBK, Risch.GC.C6.redBG, hLL, hM]
+  have hMCK : Risch.GC.C6.redMCK R mcs = some (rcMC q mcs) := by
+    rw [← Risch.GC.C6.redMC_eq q hmc]; simp only [Risch.GC.C6.redMCK, Risch.GC.C6.redMCG, hLL, hM, hM3, hP]
+  have hCK : Risch.GC.C6.redCK R C = some (rcC q C) := by
+    rw [Risch.GC.C6c.Gate.GateD.redCK_eq R hR, Risch.GC.C6.redC_eq _ hC]
+  show goodInfCK R C Bs mcs = true
+  unfold goodInfCK
+  rw [hCK, hBK, hMCK]
+  exact hred
+
+/-- **L4-3 `gateAt_cofinite` (amended, §28.27 (A)).** `hs` on the support's pair, and `hBs` (the support pair's
+`checkMaxAt` over `K`, from which `goodS` is cofinite by `goodInfAt_cofinite`). -/
+theorem gateAt_cofinite (Dsys : DegOnePrimeSystem K) (k : ℕ) (S : IrrCertSystem K W) (C : Curve K)
+    [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)] {B Bi Bs : OrderBasis K}
+    {mc mci mcs : MaxCert K} {δ : List ℤ} (hA : AC.checkAccept C B mc Bi mci δ = true) (s : Risch.GC.K.WSuppK K W)
+    (hs : Risch.GC.K.SuppFacts S C B mc Bs mcs s) (hBs : Risch.GC.checkMaxAt C.atInf Bs mcs = true) :
+    ∃ b₀, ∀ b, b₀ ≤ b →
+      (letI : Fact (Dsys.find b k).p.Prime := ⟨Dsys.prime b k⟩
+       GateAt (Dsys.find b k) C B mc Bi mci Bs mcs δ s) := by
   have hn := Risch.GC.C5b.OverK.n_pos_of_accept hA
   -- `π` of every finite fibre: monic irreducible (from one of its places)
   have hπ : ∀ fw ∈ s.fins, fw.π.leadingCoeff = 1 ∧ Irreducible (tp fw.π) := fun fw hfw => by
-    obtain ⟨w, -, hw⟩ := CofD.exists_place (hs.fibs fw hfw) hn
-    obtain ⟨h1, -, h2, -⟩ := CofD.place_facts hw
+    obtain ⟨w, -, hw⟩ := Risch.GC.C6c.Gate.CofD.exists_place (hs.fibs fw hfw) hn
+    obtain ⟨h1, -, h2, -⟩ := Risch.GC.C6c.Gate.CofD.place_facts hw
     exact ⟨h1, h2⟩
-  have t1 : ∀ fw ∈ s.fins, ∃ L, ∀ b, CofD.IA Dsys k b L → CofD.SqAt Dsys k fw.π b :=
-    fun fw hfw => CofD.exists_sqf Dsys k (hπ fw hfw).2
-  have t2 := CofD.exists_IA_all (α := FibreWK K W) Dsys k (fun fw b => CofD.SqAt Dsys k fw.π b) s.fins t1
+  have t1 : ∀ fw ∈ s.fins, ∃ L, ∀ b, Risch.GC.C6c.Gate.CofD.IA Dsys k b L → Risch.GC.C6c.Gate.CofD.SqAt Dsys k fw.π b :=
+    fun fw hfw => Risch.GC.C6c.Gate.CofD.exists_sqf Dsys k (hπ fw hfw).2
+  have t2 := Risch.GC.C6c.Gate.CofD.exists_IA_all (α := FibreWK K W) Dsys k (fun fw b => Risch.GC.C6c.Gate.CofD.SqAt Dsys k fw.π b) s.fins t1
   obtain ⟨Lsq, hsq⟩ := t2
   set n := s.fins.length
-  have t3 := CofD.exists_IA_all (α := ℕ × ℕ) Dsys k (fun ij b =>
-    ij.1 < ij.2 → ij.2 < n → CofD.CopAt Dsys k (s.fins.getD ij.1 default).π (s.fins.getD ij.2 default).π b)
+  have t3 := Risch.GC.C6c.Gate.CofD.exists_IA_all (α := ℕ × ℕ) Dsys k (fun ij b =>
+    ij.1 < ij.2 → ij.2 < n → Risch.GC.C6c.Gate.CofD.CopAt Dsys k (s.fins.getD ij.1 default).π (s.fins.getD ij.2 default).π b)
     ((List.range n).flatMap fun i => (List.range n).map (Prod.mk i)) fun ij _ => by
       by_cases hij : ij.1 < ij.2 ∧ ij.2 < n
       · have hi : ij.1 < n := by omega
@@ -260,29 +323,30 @@ theorem gateAt_cofinite (Dsys : DegOnePrimeSystem K) (k : ℕ) (S : IrrCertSyste
           have := hs.dist ij.1 ij.2 hi hij.2 (by omega)
           simpa [List.getElem?_eq_getElem hi, List.getElem?_eq_getElem hij.2, List.getD_eq_getElem _ _ hi,
             List.getD_eq_getElem _ _ hij.2] using this
-        obtain ⟨L, hL⟩ := CofD.exists_cop Dsys k (hπ _ hmi).2 (hπ _ hmj).2 (hπ _ hmi).1 (hπ _ hmj).1 hne
+        obtain ⟨L, hL⟩ := Risch.GC.C6c.Gate.CofD.exists_cop Dsys k (hπ _ hmi).2 (hπ _ hmj).2 (hπ _ hmi).1 (hπ _ hmj).1 hne
         exact ⟨L, fun b hb _ _ => hL b hb⟩
       · exact ⟨[], fun b _ h1 h2 => absurd ⟨h1, h2⟩ hij⟩
   obtain ⟨Lcp, hcp⟩ := t3
-  have t4 : ∀ fw ∈ s.fins, ∃ L, ∀ b, CofD.IA Dsys k b L → CofD.FibAt Dsys k C B fw b :=
-    fun fw hfw => CofD.fibre_wit Dsys k (hs.fibs fw hfw)
-  have t5 := CofD.exists_IA_all (α := FibreWK K W) Dsys k (fun fw b => CofD.FibAt Dsys k C B fw b) s.fins t4
+  have t4 : ∀ fw ∈ s.fins, ∃ L, ∀ b, Risch.GC.C6c.Gate.CofD.IA Dsys k b L → Risch.GC.C6c.Gate.CofD.FibAt Dsys k C B fw b :=
+    fun fw hfw => Risch.GC.C6c.Gate.CofD.fibre_wit Dsys k (hs.fibs fw hfw)
+  have t5 := Risch.GC.C6c.Gate.CofD.exists_IA_all (α := FibreWK K W) Dsys k (fun fw b => Risch.GC.C6c.Gate.CofD.FibAt Dsys k C B fw b) s.fins t4
   obtain ⟨Lf, hf⟩ := t5
-  obtain ⟨Li, hi⟩ := CofD.fibre_wit Dsys k (W := W) hs.fibInf
-  obtain ⟨b1, hb1⟩ := cofinite_intP Dsys k (CofD.suppPolys s ++ Lsq ++ Lcp ++ Lf ++ Li)
+  obtain ⟨Li, hi⟩ := Risch.GC.C6c.Gate.CofD.fibre_wit Dsys k (W := W) hs.fibInf
+  obtain ⟨b1, hb1⟩ := Risch.GC.C6c.Gate.cofinite_intP Dsys k (Risch.GC.C6c.Gate.CofD.suppPolys s ++ Lsq ++ Lcp ++ Lf ++ Li)
   obtain ⟨b2, hb2⟩ := Risch.GC.C6.goodAt_cofinite Dsys k hA
+  obtain ⟨b4, hb4⟩ := goodInfAt_cofinite Dsys k hBs
   obtain ⟨b3, hb3⟩ := Risch.G5.K.cofinite_listK Dsys k (C.low.map fun a => (tp a).leadingCoeff)
-  refine ⟨max (max b1 b2) (max b3 C.n), fun b hb => ?_⟩
-  have hIA : CofD.IA Dsys k b (CofD.suppPolys s ++ Lsq ++ Lcp ++ Lf ++ Li) := hb1 b (by omega)
-  simp only [CofD.IA_append] at hIA
+  refine ⟨max (max (max b1 b2) b4) (max b3 C.n), fun b hb => ?_⟩
+  have hIA : Risch.GC.C6c.Gate.CofD.IA Dsys k b (Risch.GC.C6c.Gate.CofD.suppPolys s ++ Lsq ++ Lcp ++ Lf ++ Li) := hb1 b (by omega)
+  simp only [Risch.GC.C6c.Gate.CofD.IA_append] at hIA
   obtain ⟨⟨⟨⟨hIs, hIsq⟩, hIcp⟩, hIf⟩, hIi⟩ := hIA
   have hg := hb2 b (by omega)
   let _ : Fact (Dsys.find b k).p.Prime := ⟨Dsys.prime b k⟩
   simp only [Risch.GC.C6.goodAt, Bool.and_eq_true, bne_iff_ne, ne_eq] at hg
-  show GateAt (Dsys.find b k) C B mc Bi mci δ s
+  show GateAt (Dsys.find b k) C B mc Bi mci Bs mcs δ s
   have hgt := Dsys.gt b k
-  refine ⟨hg.1, ?_, hg.2, fun a ha ha0 => (hb3 b (by omega) _ (List.mem_map.2 ⟨a, ha, rfl⟩)
-    (Risch.GC.C6.lc_neK ha0)).2, CofD.intSuppC_of_IA hIs, fun fw hfw => hsq b hIsq fw hfw,
+  refine ⟨hg.1, ?_, hg.2, hb4 b (by omega), fun a ha ha0 => (hb3 b (by omega) _ (List.mem_map.2 ⟨a, ha, rfl⟩)
+    (Risch.GC.C6.lc_neK ha0)).2, Risch.GC.C6c.Gate.CofD.intSuppC_of_IA hIs, fun fw hfw => hsq b hIsq fw hfw,
     fun i j hij hj => hcp b hIcp (i, j) (List.mem_flatMap.2 ⟨i, List.mem_range.2 (by omega),
       List.mem_map.2 ⟨j, List.mem_range.2 hj, rfl⟩⟩) hij hj, fun fw hfw => hf b hIf fw hfw, hi b hIi⟩
   rw [Nat.mod_eq_of_lt (by omega)]; omega

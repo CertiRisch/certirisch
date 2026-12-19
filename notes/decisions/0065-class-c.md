@@ -9662,3 +9662,135 @@ naming each row.
 finitely many primes **under its hypotheses** (`SuppFacts`, `checkMults`, `degWK = 0`, `hone`), so either these
 inputs violate a hypothesis or the bound is large. Under investigation before C6c-4b is packaged. The run reaches the
 gate only on genus ≥ 1, so this does not affect the C6c-3 + C6c-4 gate.
+
+## 29. Amendment C7a/C7b: C7 split; C7a's transfer theorem (frozen draft v1, 2026-12-19, for the lead's sign-off)
+
+**Decision (the lead, 2026-12-19, approved in principle; the general-curves session agreed the same day).** Stage C7
+(§7; decision (3) of §8) is split:
+- **C7a (the main session, now):** typed inputs that name the curve or carry one radical: (1) an explicit curve
+  `r(x, y) where F(x, y) = 0`; (2) `RootOf(F)`; (3) exactly one x-dependent radical `p(x)^(k/n)`, `k/n` in lowest terms,
+  `p ∈ ℚ(x)`. With the transfer theorem for these forms, the monicity map with its round trip, and ADR 0070 §13's
+  printing on the principal branch.
+- **C7b (the general-curves session, later):** the general translation (several or nested radicals to one plane model
+  by a checked birational map) and the reach measurement on the ~1,300 multi-radical entries. Systems stay in C8.
+
+C7a replaces those parts of C7 and does not duplicate them.
+
+### 29.1 Measured gain (untrusted measurement, 2026-12-19, `~/scratch/c7a/`)
+
+Universe: corpus entries with exactly one polynomial x-dependent radicand, 2,299 of the reach triage's 5,309. The tool
+(`f41956996f19`) answers 1,593 of them (1,181 integral, 412 notElementary). Of the 706 it does not answer, 629 convert to
+an `AlgInput` (77 have constant radicals such as √3, out of scope over ℚ); on `integrateMC0`, `integrateM2`, `integrateM3`
+and `integrateM4` (one process per run, 60 s), some run decides 562 (401 integral, 161 notElementary), with no two runs
+disagreeing. 304 of them move from refused or timed out to decided (161 new non-elementarity proofs); 258 the tool
+proves to exist but cannot print get an explicit antiderivative (printing not yet measured); 67 stay undecided. The
+fastest deciding run: median 0.8 s, 90th percentile 7.2 s, maximum 57.6 s. Hand examples: §13's
+`x⁶·y/((1 − x³)(1 + x³))` on `y³ = 1 − x³` integral (M3, M4); `y/x`, `1/y` on `y² = x³ − x` notElementary; three genus-0
+`RootOf` inputs integral (`integrateMC0`); `y⁴ + x⁴ = 1` undecided at 60 s; the reducible `y³ + y² − x³ − x²` refused by
+every run (a permanent control). Chebyshev's neighbours `x/√(x⁴ + 10x² − 96x + c)`: `integrateM3` decides each in
+30–1,747 ms (known debt 2026-12-19-chebyshev-pell).
+
+### 29.2 The general-curves session's points (2026-12-19, through the lead)
+
+1. **Q1, the run's order:** `integrateM3`, `integrateM4` where they do not refuse (their scope tests accept), then
+   `integrateMC0`: the order `integrateMC` will use. Optional: try `integrateMC0` when M3/M4 time out on a genus-0
+   curve.
+2. **Refusals:** `integrateMC0` refuses `.outOfScope` at genus ≥ 1 and on curves its check does not accept. The tool's
+   message says that genus ≥ 1 comes later, with no hint about elementarity.
+3. **The transfer theorem:** (i) the `AlgInput` is computed from `e` by the front end, never supplied (rule 9c, in
+   `checkSrcGC`'s style); (ii) the answer is read back through `Y = a·y`, and the round trip checks the answer as well
+   as the integrand; (iii) form 3 takes `k/n` in lowest terms and assumes no irreducibility: reducible curves are
+   refused, with `(x²)^(1/2)` as a control; (iv) the reading: "y any root of F; in particular the principal root".
+4. **Citations:** only pinned statements: `integrateMC0_sound`, `integrateMC0_refused` (this ADR), `completeOn_M3`
+   (ADR 0060), `completeOn_M4` (release statements), and for the germ reading `germ_holds` (ADR 0067). The
+   general-curves session checks this at review.
+
+### 29.3 Form 3 first: routed first, every producer bounded
+
+Order in the tool: `integrateExpr`; forms 1–2 go to the class runs only; form 3 tries the routed path (U6) first, then
+the class runs when the routed path does not answer; otherwise refused. **Every routed producer gives up fast when it
+cannot answer**, so the fallback never costs the time limit (the lead): `hypB`'s Pell search has Mazur's cap (degree 12 on
+quartics, applied on `web-width-cheb`); C7a lists each producer's bound with a timing test on an input it cannot answer.
+
+### 29.4 Frozen draft v1: definitions and statements
+
+`~/scratch/c7a/draft/frozen-v1/DraftC7a.lean`, sha256 `ab39195546a0620e2daf4a4b5e74e721cefd013ddaf7ac4fb4e441c494fb1560`,
+type-checked against `main` (`lake env lean`, only `sorry` warnings; proofs are the build's).
+
+- **C7a-D1 `inpOf3 : XYProblem → Option AlgInput`** (form 3): computed from `toXY e` (`kind = .g0`; `y = a^(1/n)`, `n` the
+  exponent's denominator in lowest terms): the curve ADR 0045's `curveOf p` (`wⁿ = T`, `w = Q·y`, `Q` the radicand's
+  denominator: the read-back `Y = a·y` of point 3(ii)), the coefficients by `fracGC` and reduction modulo `wⁿ − T`. An
+  untrusted, deterministic body; what is trusted is D2.
+- **C7a-D2 `checkSrc3 p inp`:** `inp.C = curveOf p` and `checkSrcGC p ⟨inp.num, inp.den, 0, …⟩` (the integrand equals
+  `toXY`'s source modulo `wⁿ − T`; `checkSrcGC` reads no Eisenstein field).
+- **C7a-D3 `runC7a inp`:** `integrateM3`; on a refusal `integrateM4`; on a refusal `integrateMC0` (point 1).
+- **C7a-D4 `Reads C S X e r`** (as ADR 0045's `gcReads`): `integral a`, a realization inside `L` whose integrand is
+  `e.eval S X`, and `a` holds in every realization; `notElementary`, `¬ HasElementaryIntegralAnyConstants L (e.eval S X)`;
+  `refused`, nothing.
+- **C7a-D5 `monicModel F r`** (forms 1–2): `Y = a(x)·y`, `F̃ = a^(n−1)·F(x, Y/a)`, `r` rewritten in `Y`, with the round
+  trip (the rewritten integrand at `Y := a·y` equals `r` modulo `F`; in the tool the answer read back through `Y = a·y`
+  is re-checked the same way).
+- **C7a-S1 `runC7a_reads`** (the transfer theorem, form 3): under `routeExpr6_sound`'s hypotheses, `toXY e = some p`,
+  `inpOf3 p = some inp`, `checkSrc3 p inp = true` ⟹ `Reads C S X e (runC7a inp)`.
+- **C7a-S2 `runC7a_sound`:** `(runC7a inp).Holds R` in every realization (from `completeOn_M3.sound`,
+  `completeOn_M4.sound`, `integrateMC0_sound`).
+- **C7a-S3 `runC7a_germ`:** `GermHolds hY (runC7a inp)` at every branch `Y` at every point (S2 and `germ_holds`).
+- **C7a-S4 `runC7a_refused`:** a refusal is `integrateMC0`'s, with `integrateMC0_refused`'s meaning (off
+  `SC ∧ genus = 0`).
+
+### 29.5 The reading sentences (the tool's status lines; frozen with the draft)
+
+- **Form 3, `integral`:** "Proved in Lean, for y any root of y³ = 1 − x³, in particular the principal root
+  (1 − x³)^(1/3): near each point where the integrand and the formula are defined, the formula's derivative is the
+  integrand (--details for the theorem)."
+- **Form 3, `notElementary`:** "No elementary formula has this derivative, for y any root of y³ = 1 − x³, in
+  particular the principal root (1 − x³)^(1/3): proved in Lean, not a failed search."
+- **Forms 1–2:** the same two sentences with "for y any root of F(x, y) = 0" (no principal root is named).
+- **Refused at genus ≥ 1:** "Not answered yet: this curve has genus 1 or more, and outside the classes decided so far
+  (yⁿ = p(x) and smooth plane curves) such curves come in a later version."
+- **Refused, curve not accepted:** "Not answered: y² = x² factors (y = ±x), so it is not a single curve; simplify the
+  radical first." (the control `(x²)^(1/2)`).
+- The real reading on intervals stays the germ reading (C7a-S3) until the analytic session's interval forms; the
+  printed formula is checked numerically and by the round trip (ADR 0070 §24.3).
+
+### 29.6 Estimate and stop
+
+Tool front end and dispatch 600–1,000; the transfer theorem and the bridge 600–1,500; printing of class-run answers
+800–1,500; tests 300–600: **2,300–4,600 lines**, stop at 6,000. Open: the 67 undecided entries; how many of the 258
+existence-only answers print.
+
+### 29.7 C7a draft v2 signed off (the lead, 2026-12-19), with two amendments
+
+**Signed off:** draft v2 (`~/scratch/c7a/draft/frozen-v2/DraftC7a.lean`, sha256
+`53b9188ed3b0c3700560f44dac3cf74a0b06f7ee647ee646c849398ee9f86079`): C7a-S0 `bridge3`, C7a-S1′ `reads_of_sound`, S1–S5
+and the reading sentences. The general-curves session reviewed `Reads`, S1–S4 and the citations, and confirmed the
+descent: `L = C(x, y)(log a)`, `K = C(x, y)`, by `gc_bridge`'s tower argument (`K ≠ ⊤`).
+
+**v2's changes against v1 (§29.4–§29.5):**
+- the statements at `Type` (`L C : Type`), as `completeOn_M3/M4` and `integrateMC0_sound` (review point 1, blocking);
+- S0 `bridge3`: `gc_bridge` for an `AlgReal`, without its degree part (`R.y = w = Q·y`), its own lemma, to be pinned
+  (point 2);
+- S1′ `reads_of_sound`: any answer that holds in every realization reads about `e`, so M3, M4 and `integrateMC0` each
+  run with their own time budget and a timeout in one does not stop the next (point 4); `runC7a_reads` its corollary;
+- S5 `monic_reads`: forms 1–2's read-back through `Y = a(x)·y` as a theorem (point 3); the tool still re-checks the
+  answer's read-back;
+- C7a-NV `nonvacuous13` on §13's integrand (the lead's point 2);
+- the reading sentences: an antiderivative is proved (near each point where defined), the formula shown is checked
+  numerically and by the round trip unless the display checker covers it; the genus ≥ 1 refusal names the decided
+  classes with a hedge ("among them yⁿ = p(x) with p(x) squarefree, and smooth plane curves in which y has the full
+  degree"); `(x²)^(1/2)` "is |x|" (its curve `y² = x²` factors), the permanent reducible control.
+
+**Amendments at sign-off (recorded here; in v2.1, sha256
+`58570372673a93b06b3dfa25b6c8963e776b78008015ffeb9248a225962fd19f`):**
+1. `nonvacuous13` states the full conjunction: `∃ F C S X` with every hypothesis of `reads_of_sound` (`hconst`, `hC`,
+   `X′ = 1`, `hgen` on the values subfield `F`, `hdef`), via `valField_germ`'s pinned statement (`Test/Adr46Statements.lean`).
+2. `Curve` has exactly the fields `n` and `low` (`Risch/GC/Defs.lean`, checked on `main` 2026-12-19), so `checkSrc3`'s
+   comparison of `n` and `low` compares the whole curve.
+
+**Pinning (point 5, checked):** `integrateMC0_refused`, `integrateMC0_sound` (`Test/Adr65Statements.lean`), `germ_holds`
+(`Test/Adr67Statements.lean`), `completeOn_M3` (`Test/Adr60Statements.lean`), `completeOn_M4`
+(`Test/ReleaseStatements.lean`) are text-pinned (each restated and its type compared with the library's).
+
+**The build** (the lead): with checklist items 7 (failure sites) and 8 (the mutation table from the shared harness), the
+rule-14 conservativity check (every radical input the routed path answers today keeps its verdict; a flip stops for the
+lead), and the stop at 6,000 lines.

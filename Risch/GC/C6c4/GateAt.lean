@@ -42,23 +42,22 @@ def FibreAt (R : DegOnePrime K) [Fact R.p.Prime] (C : Curve K) (B : OrderBasis K
       ((fw.places.getD ab.1.2 default).elemSeries C B
         (max ((fw.places.getD ab.1.2 default).M + 1) ((fw.places.getD ab.1.2 default).ys.length + 1)) ab.2).1
 
-/-- **L4-D2 `GateAt`. The per-prime hypotheses** of the gate: the conjuncts `redGateC` reads directly (`p ≠ 2`,
-`p ∤ n`, good reduction, integral support), the curve's leading coefficients units (`lcu`: C6's `LcUnit`, so that
-`(rcC C).atInf = rcC C.atInf`, `atInf_rc`; `goodRedCK` alone does not give it, and the fibre at infinity is checked
-against `C₀.atInf`), the squarefree and coprime reductions of the finite fibres' `π`, and `FibreAt` on every
-fibre. -/
+/-- **L4-D2 `GateAt` (amended, §28.27 (A)).** As signed, plus `goodS` (the support pair's good reduction,
+`goodInfCK`), and `inf` on the support's pair: `FibreAt R C.atInf Bs s.inf`. `good` stays on the accepted pair. -/
 structure GateAt (R : DegOnePrime K) [Fact R.p.Prime] (C : Curve K) (B : OrderBasis K) (mc : MaxCert K)
-    (Bi : OrderBasis K) (mci : MaxCert K) (δ : List ℤ) (s : WSuppK K W) : Prop where
+    (Bi : OrderBasis K) (mci : MaxCert K) (Bs : OrderBasis K) (mcs : MaxCert K) (δ : List ℤ) (s : WSuppK K W) :
+    Prop where
   p2 : R.p ≠ 2
   pn : C.n % R.p ≠ 0
   good : Risch.GC.C6.goodRedCK R C B mc Bi mci δ = true
+  goodS : goodInfCK R C Bs mcs = true
   lcu : ∀ a ∈ C.low, a ≠ 0 → R.res (tp a).leadingCoeff ≠ 0
   int : intSuppC R s = true
   sqπ : ∀ fw ∈ s.fins, Squarefree (tp (redP0 R fw.π))
   copπ : ∀ i j, i < j → j < s.fins.length →
     IsCoprime (tp (redP0 R (s.fins.getD i default).π)) (tp (redP0 R (s.fins.getD j default).π))
   fins : ∀ fw ∈ s.fins, FibreAt R C B fw
-  inf : FibreAt R C.atInf Bi s.inf
+  inf : FibreAt R C.atInf Bs s.inf
 
 /-! ### Helpers for `redGate_of_at` (fork D1; untrusted, proofs only) -/
 
@@ -563,19 +562,53 @@ end Good
 
 end GateD
 
-/-- **L4-1 `redGate_of_at`. The gate passes at any prime with `GateAt`** (items 4–17; deterministic, one prime):
-`redAll = some` from `good`; per reduced place `checkPlaceK_red`; `deg πj ∣ deg μk` (L3-4); the sum condition
-(L3-5 at `f = deg μ / deg π`, the spanning relation reduced by L3-7, factorizations by L3-1); the separators
-(L1-19, L1-20); the fibre at infinity (`πj = X`, `atInf_rc`); distinct `π̄`-factors across fibres (L3-1, `copπ`);
-`checkMults` (lengths); `degWK s̄ m̄ = degWK s m = 0` (each `μ̄` is partitioned by its `μk`, L3-3). -/
+/-- What the support pair's good reduction gives (helper for `redGate_of_at`): `Bs`, `mcs` reduce to their `rc`
+forms, and the reduced pair passes `checkMaxAt` on the reduced curve's `atInf`. -/
+theorem goodInf_eq (R : DegOnePrime K) [Fact R.p.Prime] {σ : K →+* ℚ_[R.p]} (hR : R.Realizes σ) {C : Curve K}
+    {Bs : OrderBasis K} {mcs : MaxCert K} (hIC : IC (RedData.ofPrime R hR) C)
+    (hg : goodInfCK R C Bs mcs = true) :
+    Risch.GC.C6.redBK R Bs = some (rcB (RedData.ofPrime R hR) Bs) ∧
+      Risch.GC.C6.redMCK R mcs = some (rcMC (RedData.ofPrime R hR) mcs) ∧
+      Risch.GC.checkMaxAt (rcC (RedData.ofPrime R hR) C).atInf (rcB (RedData.ofPrime R hR) Bs)
+        (rcMC (RedData.ofPrime R hR) mcs) = true := by
+  have hf : Risch.GC.C6.redRatK R = Risch.GC.C6.redRatG (RedData.ofPrime R hR) := rfl
+  have hP : Risch.GC.C6.redPK R = Risch.GC.C6.redPG (RedData.ofPrime R hR) := by
+    funext a; simp only [Risch.GC.C6.redPK, Risch.GC.C6.redPG, hf]
+  have hL : Risch.GC.C6.redLK R = Risch.GC.C6.redLG (RedData.ofPrime R hR) := by
+    funext l; simp only [Risch.GC.C6.redLK, Risch.GC.C6.redLG, hP]
+  have hM : Risch.GC.C6.redMK R = Risch.GC.C6.redMG (RedData.ofPrime R hR) := by
+    funext m; simp only [Risch.GC.C6.redMK, Risch.GC.C6.redMG, hL]
+  have hM3 : Risch.GC.C6.redM3K R = Risch.GC.C6.redM3G (RedData.ofPrime R hR) := by
+    funext m; simp only [Risch.GC.C6.redM3K, Risch.GC.C6.redM3G, hM]
+  have hB : ∀ B, Risch.GC.C6.redBK R B = Risch.GC.C6.redBG (RedData.ofPrime R hR) B := fun B => by
+    simp only [Risch.GC.C6.redBK, Risch.GC.C6.redBG, hL, hM]
+  have hMC : ∀ c, Risch.GC.C6.redMCK R c = Risch.GC.C6.redMCG (RedData.ofPrime R hR) c := fun c => by
+    simp only [Risch.GC.C6.redMCK, Risch.GC.C6.redMCG, hL, hM, hM3, hP]
+  have hC : Risch.GC.C6.redCK R C = some (rcC (RedData.ofPrime R hR) C) := by
+    rw [Risch.GC.C6c.Gate.GateD.redCK_eq R hR, Risch.GC.C6.redC_eq _ hIC]
+  unfold goodInfCK at hg
+  rw [hC, hB, hMC] at hg
+  rcases h4 : Risch.GC.C6.redBG (RedData.ofPrime R hR) Bs with _ | Bs0
+  · rw [h4] at hg; exact absurd hg (by simp)
+  rcases h5 : Risch.GC.C6.redMCG (RedData.ofPrime R hR) mcs with _ | mcs0
+  · rw [h4, h5] at hg; exact absurd hg (by simp)
+  rw [h4, h5] at hg
+  have e4 := (Risch.GC.C6.redB_eq _ (Risch.GC.C6.IB_of_redBG (RedData.ofPrime R hR) (by rw [h4]; rfl))).symm.trans h4
+  have e5 := (Risch.GC.C6.redMC_eq _ (Risch.GC.C6.IMC_of_redMCG (RedData.ofPrime R hR) (by rw [h5]; rfl))).symm.trans h5
+  rw [Option.some_inj] at e4 e5
+  subst e4 e5
+  exact ⟨by rw [hB, h4], by rw [hMC, h5], hg⟩
+
+/-- **L4-1 `redGate_of_at` (amended, §28.27 (A)).** `hs` on the support's pair. -/
 theorem redGate_of_at (R : DegOnePrime K) [Fact R.p.Prime] {σ : K →+* ℚ_[R.p]} (hR : R.Realizes σ)
     (S : IrrCertSystem K W) (C : Curve K) [Fact (Irreducible C.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF C)]
-    {B Bi : OrderBasis K} {mc mci : MaxCert K} {δ : List ℤ} (hA : AC.checkAccept C B mc Bi mci δ = true)
-    (s : WSuppK K W) (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s) (m : Mults)
+    {B Bi Bs : OrderBasis K} {mc mci mcs : MaxCert K} {δ : List ℤ} (hA : AC.checkAccept C B mc Bi mci δ = true)
+    (s : Risch.GC.K.WSuppK K W) (hs : Risch.GC.K.SuppFacts S C B mc Bs mcs s) (m : Mults)
     (hm : Risch.GC.K.checkMults s m = true) (hdeg : Risch.AlgC.M2.degWK s m = 0) (hone : mc.one.length ≤ C.n)
-    (hat : GateAt R C B mc Bi mci δ s) :
-    redGateC R C B mc Bi mci δ s m = true := by
-  obtain ⟨hIC, hC, hB, hmc, hBi, hmci, hacc⟩ := GateD.good_eq R hR hat.good
+    (hat : GateAt R C B mc Bi mci Bs mcs δ s) :
+    redGateC R C B mc Bi mci Bs mcs δ s m = true := by
+  obtain ⟨hIC, hC, hB, hmc, hBi, hmci, hacc⟩ := Risch.GC.C6c.Gate.GateD.good_eq R hR hat.good
+  obtain ⟨hBs, hmcs, hmaxi⟩ := goodInf_eq R hR hIC hat.goodS
   set q := RedData.ofPrime R hR with hq
   have hn : 0 < C.n := Risch.GC.C5b.OverK.n_pos_of_accept hA
   -- the support's integrality, the multiplicities' shape
@@ -588,19 +621,20 @@ theorem redGate_of_at (R : DegOnePrime K) [Fact R.p.Prime] {σ : K →+* ℚ_[R.
   -- the fibre at infinity's curve
   have hlcu : Risch.GC.C6.LcUnit q C := hat.lcu
   have hCinf : Risch.GC.C6.redCK R C.atInf = some (rcC q C).atInf := by
-    rw [GateD.redCK_eq R hR, Risch.GC.C6.atInf_rc q hlcu, Risch.GC.C6.redC_eq q (Risch.GC.C6.IC_atInf q hIC)]
-  have hredAll : redAll R C B mc Bi mci = some (rcC q C, rcB q B, rcMC q mc, rcB q Bi, rcMC q mci) := by
-    simp only [redAll, hC, hB, hmc, hBi, hmci]; rfl
+    rw [Risch.GC.C6c.Gate.GateD.redCK_eq R hR, Risch.GC.C6.atInf_rc q hlcu, Risch.GC.C6.redC_eq q (Risch.GC.C6.IC_atInf q hIC)]
+  have hredAll : redAll R C B mc Bi mci Bs mcs =
+      some (rcC q C, rcB q B, rcMC q mc, rcB q Bi, rcMC q mci, rcB q Bs, rcMC q mcs) := by
+    simp only [redAll, hC, hB, hmc, hBi, hmci, hBs, hmcs]; rfl
   -- facts per finite fibre
   have hfin : ∀ fw ∈ s.fins, IsFac (redP0 R fw.π) (facZp R.p (redP0 R fw.π)) := fun fw hfw => by
-    obtain ⟨hπ1, hπirr⟩ := GateD.fibre_pi (hs.fibs fw hfw) hn
+    obtain ⟨hπ1, hπirr⟩ := Risch.GC.C6c.Gate.GateD.fibre_pi (hs.fibs fw hfw) hn
     have hπ := (intP_iff R hR _).1 (hint fw (Or.inl hfw)).1.1
-    obtain ⟨h1, h2⟩ := GateD.red_monic R hR hπ hπ1
-    exact facZp_spec R.p _ h1 (by rw [h2]; exact GateD.natDegree_pos_of_irr hπirr) (hat.sqπ fw hfw)
+    obtain ⟨h1, h2⟩ := Risch.GC.C6c.Gate.GateD.red_monic R hR hπ hπ1
+    exact facZp_spec R.p _ h1 (by rw [h2]; exact Risch.GC.C6c.Gate.GateD.natDegree_pos_of_irr hπirr) (hat.sqπ fw hfw)
   have hpi : redP0 R s.inf.π = pXK := by
     rw [hs.piInf, redP0_eq R hR (by simpa using Risch.GC.C6.X_mem q 1)]
     simpa using Risch.GC.C6.rc_X q 1
-  have hLX : IsFac (redP0 R s.inf.π) [pXK] := by rw [hpi]; exact GateD.isFac_X
+  have hLX : IsFac (redP0 R s.inf.π) [pXK] := by rw [hpi]; exact Risch.GC.C6c.Gate.GateD.isFac_X
   have hcK : ∀ {Cc : Curve K} {Bc : OrderBasis K} {fw : FibreWK K W}, Risch.GC.K.checkFibreK S Cc Bc fw = true →
       ∀ w ∈ fw.places, checkPlaceK S Cc Bc fw.π w = true := fun {Cc Bc fw} h w hw => by
     rw [checkFibreK_eq] at h
@@ -612,12 +646,12 @@ theorem redGate_of_at (R : DegOnePrime K) [Fact R.p.Prime] {σ : K →+* ℚ_[R.
   refine ⟨⟨⟨⟨hat.p2, hat.pn⟩, hat.good⟩, hat.int⟩, ?_⟩
   set fs := (s.fins.zip m.fin).flatMap fun fm =>
     (facZp R.p (redP0 R fm.1.π)).map fun πj => redFibre R (rcC q C).n (rcMC q mc) fm.1 fm.2 πj with hfs
-  have hs1 : (redSuppC R (rcC q C).n (rcMC q mc) (rcMC q mci) s m).1.fins = fs.map Prod.fst := rfl
-  have hs2 : (redSuppC R (rcC q C).n (rcMC q mc) (rcMC q mci) s m).1.inf =
-      (redFibre R (rcC q C).n (rcMC q mci) s.inf m.inf pXK).1 := rfl
-  have hm1 : (redSuppC R (rcC q C).n (rcMC q mc) (rcMC q mci) s m).2.fin = fs.map Prod.snd := rfl
-  have hm2 : (redSuppC R (rcC q C).n (rcMC q mc) (rcMC q mci) s m).2.inf =
-      (redFibre R (rcC q C).n (rcMC q mci) s.inf m.inf pXK).2 := rfl
+  have hs1 : (redSuppC R (rcC q C).n (rcMC q mc) (rcMC q mcs) s m).1.fins = fs.map Prod.fst := rfl
+  have hs2 : (redSuppC R (rcC q C).n (rcMC q mc) (rcMC q mcs) s m).1.inf =
+      (redFibre R (rcC q C).n (rcMC q mcs) s.inf m.inf pXK).1 := rfl
+  have hm1 : (redSuppC R (rcC q C).n (rcMC q mc) (rcMC q mcs) s m).2.fin = fs.map Prod.snd := rfl
+  have hm2 : (redSuppC R (rcC q C).n (rcMC q mc) (rcMC q mcs) s m).2.inf =
+      (redFibre R (rcC q C).n (rcMC q mcs) s.inf m.inf pXK).2 := rfl
   have hmemfs : ∀ x ∈ fs, ∃ fm ∈ s.fins.zip m.fin, ∃ πj ∈ facZp R.p (redP0 R fm.1.π),
       x = redFibre R (rcC q C).n (rcMC q mc) fm.1 fm.2 πj := fun x hx => by
     rw [hfs, List.mem_flatMap] at hx
@@ -634,7 +668,7 @@ theorem redGate_of_at (R : DegOnePrime K) [Fact R.p.Prime] {σ : K →+* ℚ_[R.
     have hacc' := hacc
     unfold AC.checkAccept at hacc'
     simp only [Bool.and_eq_true] at hacc'
-    obtain ⟨⟨⟨⟨⟨⟨⟨⟨hmax, hmaxi⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩ := hacc'
+    obtain ⟨⟨⟨⟨⟨⟨⟨⟨hmax, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩, -⟩ := hacc'
     simp only [Risch.GC.K.checkSuppK, Bool.and_eq_true, List.all_eq_true, beq_iff_eq, Bool.or_eq_true,
       bne_iff_ne, ne_eq, List.mem_range]
     refine ⟨⟨⟨⟨⟨hmax, hmaxi⟩, ?_⟩, ?_⟩, ?_⟩, ?_⟩
@@ -645,18 +679,18 @@ theorem redGate_of_at (R : DegOnePrime K) [Fact R.p.Prime] {σ : K →+* ℚ_[R.
       obtain ⟨fm, hfm, πj, hπj, rfl⟩ := hmemfs y hy
       have hfw : fm.1 ∈ s.fins := (List.of_mem_zip hfm).1
       have hi := hint fm.1 (Or.inl hfw)
-      exact GateD.checkFibre_red R hR S C hs.fin hC hB hmc rfl fm.1 (hs.fibs _ hfw) hi.1.1
+      exact Risch.GC.C6c.Gate.GateD.checkFibre_red R hR S C hs.fin hC hB hmc rfl fm.1 (hs.fibs _ hfw) hi.1.1
         hi.1.2
         hi.2
         (hat.fins _ hfw) fm.2 (hfm_len fm hfm) (hfin _ hfw) hπj _ rfl
     · -- the fibre at infinity
       rw [hs2]
       have hi := hint s.inf (Or.inr rfl)
-      exact GateD.checkFibre_red R hR S C.atInf hs.inf hCinf hBi hmci rfl s.inf hs.fibInf hi.1.1
+      exact Risch.GC.C6c.Gate.GateD.checkFibre_red R hR S C.atInf hs.inf hCinf hBs hmcs rfl s.inf hs.fibInf hi.1.1
         hi.1.2
         hi.2
         hat.inf m.inf hminf.ge hLX (List.mem_singleton_self _) _ rfl
-    · rw [hs2, GateD.redFibre_eq]
+    · rw [hs2, Risch.GC.C6c.Gate.GateD.redFibre_eq]
     · -- distinct fibre polynomials
       have hps : (fs.map Prod.fst).map (·.π) = (s.fins.zip m.fin).flatMap fun fm => facZp R.p (redP0 R fm.1.π) := by
         rw [hfs, List.map_map, List.map_flatMap]
@@ -676,8 +710,8 @@ theorem redGate_of_at (R : DegOnePrime K) [Fact R.p.Prime] {σ : K →+* ℚ_[R.
         rw [List.getD_eq_getElem _ _ hil, List.getD_eq_getElem _ _ hjl] at hcop
         have hFi := hfin _ (List.getElem_mem hil)
         have hFj := hfin _ (List.getElem_mem hjl)
-        exact (hFi.2.2 g hgi).2.not_isUnit (hcop.isUnit_of_dvd' (GateD.tp_dvd (hFi.1 ▸ List.dvd_prod hgi))
-          (GateD.tp_dvd (hFj.1 ▸ List.dvd_prod hgj)))
+        exact (hFi.2.2 g hgi).2.not_isUnit (hcop.isUnit_of_dvd' (Risch.GC.C6c.Gate.GateD.tp_dvd (hFi.1 ▸ List.dvd_prod hgi))
+          (Risch.GC.C6c.Gate.GateD.tp_dvd (hFj.1 ▸ List.dvd_prod hgj)))
       rw [hs1, hps]
       intro i hi j hj
       by_cases hij : i = j
@@ -688,28 +722,28 @@ theorem redGate_of_at (R : DegOnePrime K) [Fact R.p.Prime] {σ : K →+* ℚ_[R.
         exact (hnd.getElem_inj_iff).1 he
   · -- the multiplicities are shaped
     simp only [Risch.GC.K.checkMults, Bool.and_eq_true, beq_iff_eq, List.all_eq_true]
-    refine ⟨⟨by rw [hs1, hm1]; simp, ?_⟩, by rw [hs2, hm2]; exact GateD.redFibre_len R _ _ _ _ _⟩
-    rw [hs1, hm1, GateD.zip_map_map]
+    refine ⟨⟨by rw [hs1, hm1]; simp, ?_⟩, by rw [hs2, hm2]; exact Risch.GC.C6c.Gate.GateD.redFibre_len R _ _ _ _ _⟩
+    rw [hs1, hm1, Risch.GC.C6c.Gate.GateD.zip_map_map]
     intro x hx
     rw [List.mem_map] at hx
     obtain ⟨y, hy, rfl⟩ := hx
     obtain ⟨fm, -, πj, -, rfl⟩ := hmemfs y hy
-    exact GateD.redFibre_len R _ _ _ _ _
+    exact Risch.GC.C6c.Gate.GateD.redFibre_len R _ _ _ _ _
   · -- `deg D̄ = deg D = 0`
     rw [← hdeg]
     unfold Risch.AlgC.M2.degWK Risch.GC.K.degEK
-    rw [hs1, hm1, hs2, hm2, GateD.zip_map_map, List.flatMap_map]
+    rw [hs1, hm1, hs2, hm2, Risch.GC.C6c.Gate.GateD.zip_map_map, List.flatMap_map]
     congr 1
-    · rw [GateD.sum_flatMap_id, GateD.sum_flatMap_id, hfs, GateD.sum_flatMap']
+    · rw [Risch.GC.C6c.Gate.GateD.sum_flatMap_id, Risch.GC.C6c.Gate.GateD.sum_flatMap_id, hfs, Risch.GC.C6c.Gate.GateD.sum_flatMap']
       congr 1
       refine List.map_congr_left fun fm hfm => ?_
       have hfw : fm.1 ∈ s.fins := (List.of_mem_zip hfm).1
       have hi := hint fm.1 (Or.inl hfw)
       rw [List.map_map]
-      exact GateD.deg_red_fibre R hR _ _ fm.1 fm.2 (hcK (hs.fibs _ hfw)) hi.1.2
+      exact Risch.GC.C6c.Gate.GateD.deg_red_fibre R hR _ _ fm.1 fm.2 (hcK (hs.fibs _ hfw)) hi.1.2
         hi.1.1 (fun w hw => ((hat.fins _ hfw).1 w hw).1) (hfin _ hfw)
     · have hi := hint s.inf (Or.inr rfl)
-      have := GateD.deg_red_fibre R hR (rcC q C).n (rcMC q mci) s.inf m.inf (hcK hs.fibInf)
+      have := Risch.GC.C6c.Gate.GateD.deg_red_fibre R hR (rcC q C).n (rcMC q mcs) s.inf m.inf (hcK hs.fibInf)
         hi.1.2 hi.1.1 (fun w hw => (hat.inf.1 w hw).1) hLX
       simpa using this
 
