@@ -69,9 +69,9 @@ theorem sturmSeqC_toPoly (p q : QP) :
     have hp' : p.toPoly ≠ 0 := (CPolynomial.toPoly_eq_zero_iff p).not.2 hp
     by_cases hq : q = 0
     · subst hq
-      rw [sturmSeqC, if_neg hp, List.map_cons, sturmSeqC]
+      rw [sturmSeqC, ite_eq_right hp, List.map_cons, sturmSeqC]
       simp [CPolynomial.toPoly_zero, hp']
-    · rw [sturmSeqC, if_neg hp, List.map_cons, ih, toPoly_step p hq, Polynomial.sturmSeq_cons hp']
+    · rw [sturmSeqC, ite_eq_right hp, List.map_cons, ih, toPoly_step p hq, Polynomial.sturmSeq_cons hp']
 
 /-- The Sturm sequence commutes with a map of fields. -/
 theorem map_sturmSeq {K L : Type*} [Field K] [DecidableEq K] [Field L] [DecidableEq L] (f : K →+* L)
