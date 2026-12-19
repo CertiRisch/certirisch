@@ -439,8 +439,13 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       and 2026-11-20). **Before every release tag**, run
       `CI_LOCAL_ROUTECHECK=always CI_LOCAL_MUTATE_SELFTEST=always
       CI_LOCAL_LEAN=always CI_LOCAL_STATEMENTS=always CI_LOCAL_COLD=1
-      scripts/ci_local.sh <commit>` on the tagged commit, so that everything
-      runs whatever changed, from a cold build. `scripts/ci_local/daily_full.sh` runs the same full set on
+      CI_LOCAL_FRESH_DOWNLOADS=1 scripts/ci_local.sh <commit>` on the tagged
+      commit, so that everything runs whatever changed, from a cold build,
+      with every dependency fetched as a fresh runner would. Every other
+      gate takes the Lake packages from the local mirror (`$CI_LOCAL_DIR/deps`,
+      `scripts/ci_local/deps.py`: the manifest's exact revisions, verified)
+      and keeps the toolchain and Mathlib-cache downloads (lead, 2026-12-18),
+      so it does not depend on GitHub being reachable. `scripts/ci_local/daily_full.sh` runs the same full set on
       `main` once a day when the machine is quiet, and pushes its record
       like a gate's; a daily record that is not `passed` is reported
       like a failed gate. It runs from the user crontab at 03:30
