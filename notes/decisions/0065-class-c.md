@@ -9968,3 +9968,22 @@ Branch `adr65-c6c3b` (contains C6c-4b), commits `5ce0602f` (pins), `3e53d2e4` (p
 **Recorded:** the constructor-type pin rule goes into CLAUDE.md's checklist (docs-only commit on main). The
 `allRows` probe follow-up (`Test/Adr65C6c4b.lean`, rows at infinity on `Bi`, to move to `Bs`) is tracked as its own
 item, with a rule-14 record if any expected value changes.
+
+### 28.31 C6c-5: design and statement draft v1 (2026-12-19, not yet for sign-off)
+
+Draft `~/scratch/adr65/c6c/d5/` (`DESIGN.md`, `Draft.lean` 532 lines, probes 23 `#guard`s pass, negative control 2
+errors; `SHA256SUMS`). A twin run `integrateMC1` (genus ≥ 1; `integrateMC0` untouched), `ordAtC` (one prime per
+coordinate, `N` the lcm), the basis pair fixed to the run's `R2.finite C.atInf` pair (by the `SuppFacts` term's type on
+the `Kᵢ` branch, by a `checkSuppK` re-check on the ℚ branch; probe: `y⁴ = x² + 1` gives `integral` with it, the
+accepted pair refuses), the bridge S8 `redDivK_divBCK`, S1–S3 for `integrateMC1`. Item 7: 24 rows, exit 0 (control
+exit 1). Item 17: clean. Item 8: not run while the gate held the lock; re-run by the lead session.
+Estimate as drafted: C6c-5 proper 640–1,350; S8 600–1,500; S1–S3 750–1,350; the signed 2,470 stop no longer fits.
+
+**The lead's conditions before sign-off (2026-12-19):**
+
+> Agreed on all points. Before the C6c-5 sign-off: (1) do the half-day design check of S8 (which of the two fixes for
+> conjugate places reducing to the same point actually works, verified with a probe file of statements), and bring a
+> realistic estimate; (2) send a revised envelope and stop rule for C6c-5 including S8 and S1–S3, since the signed
+> 2,470 no longer fits; (3) hbase_runK/hbase_runQ must appear as signed statements in this stage or C6c-7, since
+> totality depends on them; (4) native_decide replaced by kernel proofs at the build; (5) find a non-torsion
+> residue-field input reaching rbBranchC1's notElementary exit, before sign-off if possible.
