@@ -9763,7 +9763,7 @@ only `propext, Classical.choice, Quot.sound`, except S11 (through S10).
 1. **`hBs` is discharged by the run.** `~/scratch/adr65/c6c/d2p/qa/HBs.lean` proves (exit 0; axioms `propext,
    Classical.choice, Quot.sound`) `checkMaxAt_of_checkSuppK` (`checkSuppK`'s second conjunct) and
    `hBs_of_run`: under `resDivC_spec_hermC`'s hypotheses (the run's residue-divisor step), `∃ Bs mcs,
-   R2.finite C.atInf = some (Bs, mcs) ∧ checkMaxAt C.atInf Bs mcs = true`. Added to the build as a library lemma
+   R2.finite C.atInf = some (Bs, mcs) ∧ checkMaxAt C.atInf Bs mcs = true`. Proposed: add it to the build as a library lemma
    beside the amendment. Concretely (`qa/QA.lean`, Draft + Probes + 5 guards, 0 errors): `checkMaxAt` holds on the
    run's pair of `y⁴ = x² + 1` (both integrands), `y⁴ = x + 2`, `y⁴ = 2x² + 1`; a forged `mcs` fails it. The
    `#eval` (samePair, hBs, two-pair at 13, 101, one-pair at 13, 101) gives `(false, true, true, true, false, false)` on
