@@ -1,4 +1,5 @@
 import Risch.Loc.Real
+import Risch.Loc.Print
 import Risch.S2b.CompleteOn
 import Risch.TB.Instance
 import Risch.FF.Canon
@@ -14,6 +15,8 @@ import Risch.FF.Canon
   single-factor forgery of `D` (a factor replaced by `1`) and a zero factor are refused; integer
   content (`zd ≠ 1`) is accepted and its forgeries refused; the class-3 `b₀` clause (approved
   2026-12-18) refuses `b₀ = x/a + 1/(a(a−1))` where the clause without `P0.1 b₀` accepts it.
+* Printing `D`: the factoring pass's re-check (multiplying back) and its forgeries; the wording "not
+  covered by this proof".
 
 The producer is untrusted (only `checkDAll` decides); it is a copy of the corpus probe's.
 -/
@@ -354,5 +357,36 @@ def wB : DWit 0 :=
 #guard chkDown (k := 0) (fun b₀ => (chkT0 wB).2 ((TowerK.base (K := FQ 0)).D b₀)) (n := 0) b0
 #guard !chkDown (k := 0) (fun b₀ => (chkT0 wB).1 b₀ && (chkT0 wB).2 ((TowerK.base (K := FQ 0)).D b₀)) (n := 0) b0
 #guard !chkTower wB (TowerK.snoc TowerK.base (.exp b0))
+
+/-! ### Printing `D`: the factoring pass (re-checked) and the wording -/
+
+/-- `a/(x² + 1)`: its answer `a·arctan x` holds at `a = 0`, which `D` does not cover. -/
+def eA21 : ExprK (FQ 0) := .mul aE (.inv (.add (.zpow .x 2) (.cst 1)))
+
+def dW (e : ExprK (FQ 0)) : List (PolyK 0) :=
+  match runE (towerBuilderFQ 0) repT true e with
+  | .viaP _ o _ (.integral c _) => (produce o.T o.top c).D
+  | _ => []
+
+def claimOf (e : ExprK (FQ 0)) : String := Print.claimText Print.defaultNames (dW e)
+
+#guard claimOf eAtan == "Proved for all parameter values with a ≠ 0; values with a = 0 are not covered by this proof."
+#guard claimOf eExp == "Proved for all parameter values with a ≠ 0; values with a = 0 are not covered by this proof."
+#guard claimOf eA21 == "Proved for all parameter values with a ≠ 0; values with a = 0 are not covered by this proof."
+#guard claimOf eHalf == "Proved for all parameter values."
+-- the wording never says the answer fails or has exceptions
+#guard [eAtan, eExp, eA21, eHalf].all fun e =>
+  let s := claimOf e; (s.splitOn "fail").length == 1 && (s.splitOn "except").length == 1
+
+-- the re-check: honest factorization accepted; content, exponent and zero-factor forgeries refused
+#guard (let (F, fs) := Print.factorD (dW eAtan); Print.checkFactored (dW eAtan) F fs)
+#guard (let (F, fs) := Print.factorD (dW eAtan)
+  !Print.checkFactored (dW eAtan) F (fs.modifyHead fun fa => ⟨2 * fa.content, fa.exps⟩))
+#guard (let (F, fs) := Print.factorD (dW eAtan)
+  !Print.checkFactored (dW eAtan) F (fs.modifyHead fun fa => ⟨fa.content, fa.exps.map (· + 1)⟩))
+#guard (let (F, fs) := Print.factorD (dW eAtan); !Print.checkFactored (dW eAtan) (F.push FQpair.pzero) fs)
+-- `4a²` prints as `a ≠ 0` (content and power removed)
+#guard (dW eAtan).map (fun d => spStr d.val) == ["(4*c0^2)", "(4*c0^4)", "(2*c0^2)", "(8*c0^4)"]
+#guard (Print.conditionFactors (dW eAtan)).map (Print.spText Print.defaultNames) == ["a"]
 
 end Risch.Loc.Prod
