@@ -3550,3 +3550,27 @@ files the tests run, to the rule's path list in `scripts/ci_local.sh`.
   a width-40 text control.
 - **Docs:** `sqrt(u)`, `u^(1/3)`, √u and ∛u mean the principal root, defined only where u > 0 (F1-E2: `DExpr.log` and
   `rpow` need a positive argument); a real odd-root input is a later item (after the display ADR).
+
+### 28.9 Constant radicands, messages in the input's terms, the web pages' examples (the lead, 2026-12-19)
+
+- **Constant radicands are evaluated before any reading** (`Syntax.foldConst`, in `parseD`; "Read as" keeps the input
+  as typed through `parseRaw`): a root or fractional power of a constant whose value is an exact rational becomes that
+  rational. Old → new (rule 14; no `integral`/`notElementary` flip, only `notAnswered` → `integral`):
+  `√0`, `x·√0`, `0^(1/3)`, `(1 − 1)^(1/2)`: "Not answered. The integrand is undefined for every x: log(0) divides by 0 or
+  takes the log of 0 everywhere." → `C`; `√4` → `2x`, `x·4^(1/2)` → `x²`, `8^(1/3)` → `2x`, `(9/4)^(1/2)` → `(3/2)x`
+  (were "… brings in the logarithm of a number …").
+- **Other constant roots** are refused in the input's terms (`Unsupported.constRoot`, `Explain.constRoot`, the term in
+  Unicode): `√3` "is a root of a number that is not an exact power…"; `(−8)^(1/3)`, `√(−4)` "is a root of a negative
+  number, which is not read as a real number here (u^(1/n) means the root for u > 0)"; `0^(−1/2)` "is a negative power
+  of 0, which divides by 0". The lead's request that `√3` stay a constant is open: a claim proved for a symbol `s` is not
+  a claim about `√3` (which satisfies `s² = 3`), so it waits for the lead's decision on its wording.
+- **Undefined everywhere:** `culprit` names a radical as typed (`√(x − x)`), not its internal `log(x − x)`; the message
+  is "The integrand is undefined for every x: √(x − x) is not defined at any point." (was "… log(x − x) divides by 0 or
+  takes the log of 0 everywhere.").
+- **The web front** (`toResult "web"`, `web/Preview.lean`): a refusal carries `refusal.inputs` and `inputs_label`
+  (the page shows them as buttons that run them) and no `certirisch '…'` line, and no `--time-limit` hint; parity runs
+  the native side with `--internal-front web`, and checks the buttons, that a click runs its input, and that the text
+  has no shell command. The REPL page keeps its own plain-input examples.
+- **Tests:** `Test/Adr70ConstRoots.lean`: the evaluations, the refusals, "Read as", a scan of 22 refused inputs for
+  internal forms (`log(`, `exp(` unless typed; `θ`, `Lvl`, `FQ`, `κ`, `t1`, `logOdd`, `ExprK`, `QI`) with negative
+  controls, and the web front's examples with the command line's as control.

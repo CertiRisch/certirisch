@@ -56,6 +56,9 @@ structure Headline where
 structure Refusal where
   message : String
   examples : String := ""
+  /-- The web front's examples as inputs (buttons on the page), and their label; `none` for the other fronts. -/
+  inputs : Option (List String) := none
+  inputs_label : Option String := none
   deriving ToJson, FromJson, Repr, BEq, Inhabited
 
 /-- One `--details` line, worded by the core. -/
