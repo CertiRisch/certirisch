@@ -1616,3 +1616,99 @@ Summary line: "13 caught, 0 equivalent, 0 required by a statement, 0 unexplained
 
 **Frozen:** `DraftAC4.lean` sha256 `62c9d0437dba565d8a34938c321d7df7237fcc8eea9d18dd3fb8d9e308df4c93`. Type-checked against main's tree (`lake env lean -DautoImplicit=false`
 on the draft and tests concatenated: no errors; only `sorry` warnings).
+
+### 17.3 Part 1 signed off (the lead, 2026-12-19), verbatim
+
+```
+Signed off: AC-4 part 1 as frozen (sha256 62c9d043…, ADR 0068 §17,
+730d4497d): D-B, D-SW, D-GAP, D-IV and AC4-W/G/S/E/N/M/R/RX/P. Build
+it, with statement mutations at the build. One addition: either prove
+that a separability witness exists for every accepted curve (Bézout in
+ℚ(x)[y] after clearing denominators), or at least measure the
+producer's success on all C7a corpus inputs and report any failures;
+an input without a witness must say plainly that the interval reading
+is unavailable, not stay silent.
+```
+
+### 17.4 Part 1: build log (2026-12-19; branch `adr68-ac4`)
+
+**What was built.**
+- **`Risch/Analytic/Coverage4.lean`** (667 lines; imported from `Risch.lean`):
+  - the signed-off definitions D-B, D-SW, D-GAP and D-IV, verbatim, and the statements AC4-W/G/S/E/N/M/R/RX/P with their texts unchanged;
+  - proofs throughout: no `sorry`, axioms `propext`, `Classical.choice`, `Quot.sound`.
+- **Proof route:**
+  - `checkSep_sound` evaluates the lists at a point through a ring hom `PQ →+* ℂ` (`polyHom`, `bEval_add/_mul/_der`, `bEval_curveList`), giving a Bézout identity in `ℂ[y]`.
+  - `gaps_spec` combines the per-cell facts from `isolate_spec` with generic lemmas on lists whose roots increase strictly: `head_le`, `le_last`, `consec_split`, `cover_split`.
+  - `interval_gap` goes through `ac4Gaps_gap`, then `branch_along` and `algAnti_along`.
+  - `notElementary_gap` uses `germ_holds`, `germ_gVal` and `algC_notElementary_on`.
+  - `branchAlong_real` uses conjugate symmetry of the fibre at real points and `rootOn_unique`.
+  - `positive_root_along` uses `branchFn` with `c = T(t₀)^(1/n)` and `Real.mul_rpow`.
+- **`Risch/Analytic/SepWitProd.lean`** (90 lines; untrusted): the producer `sepWitOf` and `ac4GapsOf`.
+  - `sepWitOf` runs an extended pseudo-remainder sequence in `y` over `ℚ[x]` with cofactors and content removal.
+  - `ac4GapsOf` is the producer followed by `ac4Gaps`. `none` means the interval reading is unavailable for the input.
+
+**The lead's addition (§17.3): the producer measured on all C7a corpus inputs.** The 637 `AlgInput`s of C7a's
+measurement (`~/scratch/c7a/harness/Entries.lean`) were run through a scratch harness
+(`producer-harness-Main.lean`, output `producer-c7a-corpus.tsv`): `sepWitOf`, then `checkSep`, then `ac4Gaps`.
+- **Result: 637 of 637 `ok`.** Every input gets a witness that `checkSep` accepts and gaps: no `noWitness`, no
+  refusal, no `E = 0`.
+- **Degrees of `D`:** 1 (114), 2 (363), 3 (54), 4 (87), 5 (2), 6 (16), 8 (1).
+- **Gaps per input:** 1 (116), 2 (194), 3 (165), 4 (99), 5 (46), 6 (17).
+- **Time:** at most 20 ms per input, 565 ms in total.
+- **The proof alternative** (a witness exists for every curve accepted with `f` irreducible over `ℚ(x)`: separable in
+  characteristic 0, then Bézout in `ℚ(x)[y]`, then clearing denominators) is **not built**. The measurement found no
+  failure, and an input without a witness still gets the explicit "interval reading unavailable" outcome
+  (`ac4GapsOf = none`). The facts were sent to the main session, and copied into the C7a session's handover note
+  (`~/scratch/c7a/HANDOVER.md` §9), so the tool's wording says so.
+- **A permanent control:** `(y − x)²` has no witness, and the producer returns `none` (`#guard sepWitOf Crep = none`).
+
+**Tests** (`Test/Adr68.lean`, section "Stage AC-4 part 1"):
+- the frozen draft's 14 `#guard`s, verbatim;
+- producer `#guard`s: `C5`, `y² = x` and `y² = x²` get a witness; `(y − x)²` gets none;
+- three path tests:
+  - `path_C5_gap`: M4 on `C5`'s single gap `ℝ`, through `y = 1`;
+  - `path_ell_gap`: `y/x` on `y² = x³ − x`, `notElementary` on every gap, the gaps being `(−∞, −1), (−1, 0), (0, 1), (1, ∞)`;
+  - `path_cub_gap`: `x·y` on `y³ = x + 1` answered by `integrateMC0`, gaps `(−∞, −1), (−1, ∞)`.
+- **Stand-ins (checklist item 6):** the runs' answers enter as hypotheses pinned by `#guard`s, as in AC-2a-P, and so
+  do the `ac4Gaps` equations, which the kernel would otherwise have to evaluate through Sturm.
+- `lake env lean -DautoImplicit=false Test/Adr68.lean`: no errors. Its 53 `#print axioms` lines are all
+  `[propext, Classical.choice, Quot.sound]`, including the 12 AC-4 statements and the 3 path tests.
+
+**Statement check** (rows only, reported as the trust-base rule requires):
+- `Test/Adr68Statements.lean` gains a namespace `Adr68CheckAC4`, with body pins of every signed definition and
+  `∀`-form copies of the 12 statements (`type_of%` and `#same_binders`).
+- `scripts/test_adr68_statements.py` gains:
+  - 17 PERTURB rows: 6 body pins, 9 false statements and 2 binder changes, with the reasons in each row;
+  - 13 path pins;
+  - one path control (`path_C5_gap`'s answer hypothesis read through `integrateM3`).
+- The printed path-control count changes from 6 to 7. This literal in the summary line is the only change that is not
+  a row.
+- Result: "Adr68Statements negative control passed (2 positive, 66 negative controls; path-test statement check
+  passed (54 statements and #guards), 7 negative controls)" (`stmt.out`).
+
+**Mutation (item 8, at the build, with statement mutations as the lead asked):**
+- Command: `scripts/heavy_run.sh --light python3 scripts/mutate_common.py
+  notes/research/analytic-model/adr68/ac4/mutants-build.json --root . --strict-listings` (`mut-build.out`), **exit 0**.
+- The spec is re-targeted to the library (rule 10): the drafts are `Coverage4.lean` and `SepWitProd.lean`, and the
+  tests are `Test/Adr68.lean`.
+- **`#guard` mutants: 13 caught**, the frozen table's M1–M13. M3 and M7's patterns were widened to their definition
+  lines, because the library's lemmas quote the original text.
+- **Statements and meanings with proofs on: 8 caught:**
+  - P1 AC4-W without `D(z) ≠ 0`;
+  - P2 AC4-G with the sample a zero;
+  - P3 AC4-S with `Y(sample) = c + 1`;
+  - P4 AC4-E with `Z = ∅`;
+  - P5 AC4-R without the real point;
+  - P6 AC4-P with `1/(n + 1)`;
+  - P7 `Gap.set` with `≤`;
+  - P8 `cellRoot` always `0`.
+- 0 survivors.
+- One mutant was dropped before the run, P9: AC4-N for `.refused default`. It could fail for an elaboration reason
+  alone, and AC4-N is covered by the statement check's rows.
+
+**Size:**
+- library 757 (`Coverage4` 667, producer 90);
+- tests 127;
+- statement check 191 and script 53;
+- lemma map 1 row (RISCH-0068-13).
+- **Total 1,129**, against part 1's estimate of 870–1,750. AC-4 so far is at 1,129 of its stop at 3,100.
