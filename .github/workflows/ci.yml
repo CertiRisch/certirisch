@@ -147,6 +147,9 @@ jobs:
         # ADR 0073's test_adr73_statements.py (Test/Adr73Statements.lean: the localization route, layers E, L, C, T, R;
         # definitions pinned by their equations, 19 statements in forall-form; path check on Test/LocReal.lean); signed off
         # by the lead, 2026-12-19 (ADR 0073 §17).
+        # ADR 0075's test_adr75_statements.py (Test/Adr75Statements.lean: T0, the trig route's completeness on rational
+        # functions of the six trig functions; D-T0, D-IS, D-SN pinned, T0-Z (amended), T0-S, T0-T in forall-form; path
+        # check on Test/Adr75T0.lean); signed off by the lead, 2026-12-20 (ADR 0075).
         # test_schanuel_statement.py (Test/SchanuelStatement.lean: SchanuelConj's body pinned, OpenAI's statement
         # restated verbatim as equivalent, sanity tests); signed off by the lead, 2026-12-13.
         # Debt 21 S5-S8's test_k0g5_wrappers.py (Test/K0WrapperDeps.lean's G5 scope, G1-G4, on a copy narrowed
@@ -228,6 +231,7 @@ jobs:
             scripts/test_adr71_statements.py \
             scripts/test_adr72_statements.py \
             scripts/test_adr73_statements.py \
+            scripts/test_adr75_statements.py \
             scripts/test_adr65c7a_statements.py \
             scripts/test_schanuel_statement.py \
             scripts/test_release_statements.py \
