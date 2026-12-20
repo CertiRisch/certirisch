@@ -1709,6 +1709,9 @@ entry.
   - Then run the 20 entries again under the tool's budget.
 - **Found by:** ADR 0065 C7a, milestone B's conservativity run (§29.10); the lead, 2026-12-19, asked for this entry
   and the profile.
+- **Showcase when fixed** (the lead, 2026-12-20): once `1/((1 − x²)^(1/3)·(x² + 3))` answers within the budget, use it
+  as a showcase example (a classical pseudo-elliptic integral: elementary, through the class runs); today it ends at
+  the 45 s budget in the command-line tool and at the page's 60 s limit in the browser.
 ## 2026-12-19-trig-t0-slow. A small in-scope trig input runs for over an hour in the trig route (ADR 0075 T0's random test)
 
 - **What:** `(cot²(4x)·(cos x + csc x))⁻¹`, that is `tan²(4x)·sin x/(sin x·cos x + 1)`, which is in T0's scope

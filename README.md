@@ -67,6 +67,7 @@ lake build certirisch       # build the tool (and the parts of the library it ru
 ```bash
 .lake/build/bin/certirisch 'x*exp(x)'          # an antiderivative, with the theorem that covers it
 .lake/build/bin/certirisch 'exp(x^2)'          # proved: no elementary antiderivative (exit code 1)
+.lake/build/bin/certirisch '1/sqrt(1 - x^4)'   # the lemniscate integral: proved not elementary
 .lake/build/bin/certirisch '1/(2 + cos(x))'
 .lake/build/bin/certirisch 'sqrt(1 - x^2)'     # a square root: (1/2)·x·√(1 − x²) + (1/2)·arcsin(x)
 .lake/build/bin/certirisch --json '1/(x^2 - 1)'   # everything, as JSON

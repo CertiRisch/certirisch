@@ -1386,6 +1386,19 @@ def timeLimitOutcome (s : String) (secs : Nat) : Outcome :=
 /-- **ADR 0065 C7a's per-run budget** (the lead, 2026-12-19, option (a)): the answer when the class runs were tried
 on the input and did not finish within `budget` seconds (the child's budget, 3/4 of the time limit `secs`). Its kind is
 `timeLimit`, so the hint to raise `--time-limit` applies (the budget scales with it). -/
+/-- A typed curve's input `r where F` split at its first " where " (as C7a's parser reads it, `Tool/C7a.lean`):
+`(r, some F)`; anything else `(s, none)`. -/
+def whereSplit (s : String) : String × Option String :=
+  match s.splitOn " where " with
+  | [r, f] => (r, some f)
+  | _ => (s, none)
+
+/-- `r where F` written `r, where F` (the "Read as" line; the lead, 2026-12-20). -/
+def whereComma (s : String) : String :=
+  match whereSplit s with
+  | (r, some f) => s!"{r}, where {f}"
+  | (r, none) => r
+
 def c7aTimeOutcome (s : String) (secs budget : Nat) : Outcome :=
   { input := s
     verdict := "notAnswered"
@@ -1437,14 +1450,18 @@ def Outcome.toResult (o : Outcome) (front : String := "cli") : Result :=
     { o with notes := o.notes ++ [if o.verdict == "integral" && !o.checked then Explain.provedCompact else Explain.provedShort] }
     else o
   let integrand := o.integrand.getD o.input
+  -- a typed curve (`r where F`, ADR 0065 C7a): the clause after `dx` (the lead, 2026-12-20): "∫ y/x dx, where
+  -- y² = x³ − x, is not an elementary function."; an integral's clause after the formula
+  let (integrand, whereC) := whereSplit integrand
   let lhs := s!"∫ {integrand} d{o.var}"
   let headline : Headline := match o.verdict, o.kind with
     | "integral", _ =>
-      { kind := "formula", lhs := lhs, rhs := match o.display with
+      { kind := "formula", lhs := lhs, rhs := (match o.display with
           | some "0" | none => "C"
-          | some d => s!"{d} + C" }
+          | some d => s!"{d} + C") ++ (whereC.map (s!", where {·}")).getD "" }
     | "notElementary", _ =>
-      { kind := "notElementary", lhs := lhs, suffix := " is not an elementary function."
+      { kind := "notElementary", lhs := lhs ++ (whereC.map (s!", where {·},")).getD "",
+        suffix := " is not an elementary function."
         qualifier := if o.symbolic.isEmpty then none else some "symbolic"
         qualifier_text := if o.symbolic.isEmpty then none else some s!"For symbolic {Explain.nameList o.symbolic}" }
     | _, "timeLimit" => { kind := "sentence", sentence := "Not answered (time limit)." }
@@ -1495,7 +1512,8 @@ def Outcome.toResult (o : Outcome) (front : String := "cli") : Result :=
     o.caveats.map (dl "caveat") ++
     (if o.certificate.isNull then [] else [dl "certificate" o.certificate.compress])
   { tool := s!"certirisch {BuildInfo.version}", front := front, input := o.input,
-    read_as := o.readAs.map (withClauses · o.readNotes), read_formula := o.readAs, read_clauses := o.readNotes,
+    read_as := o.readAs.map (fun a => withClauses (whereComma a) o.readNotes), read_formula := o.readAs.map whereComma,
+    read_clauses := o.readNotes,
     parsed := o.exact, «variable» := o.var, variable_hint := o.varHint, integrand := o.integrand,
     holds := if o.holds = "" then none else some (cmd o.holds),
     assumed_positive := o.obligations.map fun a => s!"{a} > 0",
