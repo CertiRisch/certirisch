@@ -1720,6 +1720,9 @@ entry.
   - Then run the 20 entries again under the tool's budget.
 - **Found by:** ADR 0065 C7a, milestone B's conservativity run (§29.10); the lead, 2026-12-19, asked for this entry
   and the profile.
+- **Showcase when fixed** (the lead, 2026-12-20): once `1/((1 − x²)^(1/3)·(x² + 3))` answers within the budget, use it
+  as a showcase example (a classical pseudo-elliptic integral: elementary, through the class runs); today it ends at
+  the 45 s budget in the command-line tool and at the page's 60 s limit in the browser.
 ## 2026-12-19-trig-t0-slow. A small in-scope trig input runs for over an hour in the trig route (ADR 0075 T0's random test)
 
 - **What:** `(cot²(4x)·(cos x + csc x))⁻¹`, that is `tan²(4x)·sin x/(sin x·cos x + 1)`, which is in T0's scope
@@ -1753,6 +1756,26 @@ entry.
     `e_t` in `t` with an irreducible denominator factor of degree 4 or more (quartics twice, a degree-10 factor once),
     which points again at the log part's algebraic residues; the measurement (`~/scratch/adr75/EtDeg.lean`,
     `EtDeg2.lean`) is `toTrig` alone, the profile is still to be done.
+- **A fourth slow input, after T2-gcd** (added at the lead's request, 2026-12-20): `(cos 3x·sin 2x + 1/cos 2x)⁻¹`, input
+  167 of case multiples `{2, 3}`, depth 3, seed 99 (`~/scratch/adr75/randG_g1_3_99.log`), in scope with `q = 1` (the gcd
+  of 2 and 3, newly reachable since T2-gcd). No answer after 24 minutes (compiled), when the run was stopped to rerun
+  with a per-input time limit. `e_t`: one term, numerator degree 12, denominator degree 14, the denominator one
+  irreducible polynomial over ℚ of degree 14 (`t¹⁴ + 4t¹³ + 7t¹² − 88t¹¹ + 21t¹⁰ + 508t⁹ + 35t⁸ − 848t⁷ + 35t⁶ + 508t⁵ +
+  21t⁴ − 88t³ + 7t² + 4t + 1`; `~/scratch/adr75/EtDeg3.lean`). The same shape as the others: a reciprocal of a sum of
+  products, with a high-degree irreducible denominator in `t`.
+- **Inputs over 60 s in the depth-3 reruns with a per-input time limit** (the lead, 2026-12-20; `~/scratch/adr75/RandT.lean`,
+  logs `~/scratch/adr75/randT_*.log`). Each input runs on its own thread with a 60 s limit; a slow one is recorded and
+  skipped. Every input that finished answered `integral` (0 counterexamples). Ten inputs went past the limit, all in
+  scope, none answered:
+  - multiples `{2, 3}`, seed 99 (281 in scope): 167 `(cos 3x·sin 2x + 1/cos 2x)⁻¹` (above), 183
+    `(cos 2x·(cos 3x + csc 3x))⁻¹`, 235 `tan 2x/(cos 3x + csc 3x)`;
+  - multiples `{1/2, 1/3}`, seed 2024 (274 in scope): 253 `(cos(x/2) + cos(x/3) + cot(x/2))⁻¹`;
+  - multiples `{1, 2, 4}`, seed 99 (464 in scope; the run that stopped at input 158): 158 (the first entry above), 167
+    `(cos 2x·sin 4x + 1/cos 4x)⁻¹`, 183 `(cos 4x·(cos x + csc 2x))⁻¹`, 197 `(sec x + cos 4x)·(1 + cot 2x)·(sin x·csc 4x +
+    sec 4x)`, 210 `(sec 4x·sin x + sec x + 1)⁻¹`, 235 `tan x/(cos x + csc 4x)`.
+  Input 125 of the last case (70.3 s above) took 75.3 s here and finished, past the nominal limit: the limit is a timer
+  task, which the busy host delayed. The seed fixes the expression's shape, so seed 99 gives the same shapes for
+  `{2, 3}` and `{1, 2, 4}`. Every one is a reciprocal (or quotient) of a sum mixing different multiples.
 
 ## 2026-12-20-mc-dispatch-slow. `integrateMC` tries milestones 3 and 4 before class C's run, which can be much slower
 
@@ -1802,3 +1825,19 @@ entry.
   its own runs) or a measured peak plus margin, and keep `RSS_MB` only as `time_tests`' memory bound; or narrow the
   probe file's imports (CLAUDE.md, "New test files import only the Risch modules they use").
 - **Found by:** the T2-gcd build's rule-14 scan, 2026-12-20; recorded at the lead's request.
+
+## 2026-12-20-c7a-long-display. A C7a answer over a quadratic μ prints as a ten-line formula
+
+- **What:** `∫ 1/(x·(x³ + 1)^(1/3)) dx` is answered (C7a, form 3, μ = z² + z + 1) with a checked formula of about ten
+  lines at width 100: the real logarithm `(1/6)·log|A² + (3/4)·B²|` and the arctangent's argument repeat the
+  subexpressions `B = −(1/3)·x³ − 1 + (x³ + 1)^(1/3)` and `A = −(2/3)·x³ − 1 + ((x³ + 1)^(1/3))² − (1/2)·B` several
+  times, and `((x³ + 1)^(1/3))²` is not written `(x³ + 1)^(2/3)`. Correct (DispCheck and
+  the round trip pass); only long.
+- **Where:** `Tool/C7a.lean` (the form-3 printing of `runC7a`'s certificate: real logs and the half-angle arctangent
+  over a quadratic μ) and the shared printers it calls (`Routed.render`, `RootSums.expand`).
+- **Why it is debt:** a reader cannot check or reuse the answer; the same certificate has a short form.
+- **Suggested fix:** with the later display work (ADR 0074): print in `y` first (name `y = (x³ + 1)^(1/3)` once, as the
+  curve forms do), simplify `(a^(1/n))^k` to `a^(k/n)`, and give the arctangent the norm form `|A + B·ω|` instead of
+  repeating its square-root expansion; keep DispCheck and the round trip as the gate.
+- **Found by:** the Preview.2 C7a parity candidates (main session, 2026-12-20); the lead: fine for Preview.2, note it for
+  later display work.

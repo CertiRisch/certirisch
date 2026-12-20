@@ -77,6 +77,21 @@ example := @Risch.C7a.rOfXY_value
 #guard (run "y^3/x where y^2 = x^3 - x").verdict == (run "(x^2 - 1)*y where y^2 = x^3 - x").verdict
 #guard (run "y^3/x where y^2 = x^3 - x").verdict == "notElementary"
 
+/-! ## The typed curve's clause after `dx` (the lead, 2026-12-20) -/
+-- "∫ y/x dx, where y² = x³ − x, is not an elementary function.", and "Read as:  y/x, where y² = x³ − x"
+#guard (let r := (run "y/x where y^2 = x^3 - x").toResult "cli"
+  r.headline.lhs == "∫ y/x dx, where y^2 = x^3 - x," && r.read_formula == some "y/x, where y^2 = x^3 - x" &&
+  (r.toText).contains "∫ y/x dx, where y² = x³ − x, is not an elementary function." &&
+  (r.toText).contains "Read as:  y/x, where y² = x³ − x")
+-- the REPL's text too
+#guard ((run "y/x where y^2 = x^3 - x").toResult "repl").toText.contains "∫ y/x dx, where y² = x³ − x, is not"
+-- controls: no curve, no clause (an exp/log answer and a single radical keep their headline)
+#guard ((run "exp(x^2)").toResult "cli").headline.lhs == "∫ exp(x^2) dx"
+#guard (((run "x^2/(x^3+1)^(2/3)").toResult "cli").headline.lhs.splitOn ", where").length == 1
+-- an integral on a typed curve: the clause after the formula (the helper; typed-curve integrals are not printed yet)
+#guard whereSplit "x*y where y^3 = x + 1" == ("x*y", some "y^3 = x + 1") && whereSplit "x*y" == ("x*y", none)
+#guard whereComma "x*y where y^3 = x + 1" == "x*y, where y^3 = x + 1" && whereComma "exp(x)" == "exp(x)"
+
 /-! ## Conservativity (checklist item 11) -/
 
 -- answered today through producers: verdict and route unchanged
@@ -157,7 +172,13 @@ open CompPoly in
 #guard (let o := c7aTimeOutcome "1/((1-x^2)^(1/3)*(x^2+3))" 60 45
   o.kind == "timeLimit" && o.route == "runC7a" && o.limitSecs == 60 &&
   (o.plainReason.map fun r => r.contains "was tried" && r.contains "did not finish within 45 s") == some true)
-#guard ((c7aTimeOutcome "e" 60 45).toResult "cli").refusal.map (·.message.contains "try --time-limit 300") == some true
+-- the hint names no specific --time-limit (the lead, 2026-12-20: 5× need not suffice for the class runs); the other
+-- time limits keep theirs (control)
+#guard ((c7aTimeOutcome "e" 60 45).toResult "cli").refusal.map (fun r =>
+  r.message.contains "These runs can take several minutes; a longer --time-limit gives them more room." &&
+  !r.message.contains "--time-limit 300") == some true
+#guard ((c7aTimeOutcome "e" 60 45).toResult "repl").refusal.map (·.message.contains "start certirisch with a longer --time-limit") == some true
+#guard ((timeLimitOutcome "e" 60).toResult "cli").refusal.map (·.message.contains "try --time-limit 300") == some true
 
 /-! ## Negative controls -/
 

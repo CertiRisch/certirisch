@@ -157,4 +157,59 @@ example : type_of% @routeTrig_sound.{u} = type_of% @_root_.Risch.Trig.routeTrig_
 example : type_of% @routeTrig_no_flip.{u} = type_of% @_root_.Risch.Trig.routeTrig_no_flip.{u} := rfl
 #same_binders routeTrig_no_flip _root_.Risch.Trig.routeTrig_no_flip
 
+/-! ## Amendment T2-gcd (signed off 2026-12-19; frozen text sha256 `a8a4bfc9…f9e25b`)
+
+The new `chooseQ` body (with `ratGcd` and `leastAbs`) pinned by `rfl` against copies of the frozen text, and S-T2a
+(`chooseQ_spec`, replacing the signed text's `q ∈ rs`), S-T2b (`sigma_mul_mem_of_closure`) and its NLM twin
+(`ratCast_mul_mem_of_closure`) as above. S-T2c (`chooseQ_eq_old`) is stated about `chooseQOld`, which lives in
+`Test/Adr22T2gcd.lean` only; it is proved there, in the frozen text. -/
+
+section T2gcd
+open Risch Risch.Build Risch.Trig
+open scoped Differential
+
+def ratGcdBody (a b : ℚ) : ℚ :=
+  ((Int.gcd (a.num * b.den) (b.num * a.den) : ℕ) : ℚ) / ((a.den * b.den : ℕ) : ℚ)
+
+def leastAbsBody (rs : List ℚ) : Option ℚ :=
+  rs.foldl (fun acc q => match acc with
+    | none => some q
+    | some p => if |q| < |p| then some q else some p) none
+
+def chooseQBody (rs : List ℚ) : Option ℚ :=
+  let g := rs.foldl _root_.Risch.Trig.ratGcd 0
+  if g = 0 then none else
+    match _root_.Risch.Trig.leastAbs rs with
+    | none => none
+    | some m => some (if m < 0 then -g else g)
+
+example : @ratGcdBody = @_root_.Risch.Trig.ratGcd := rfl
+example : @leastAbsBody = @_root_.Risch.Trig.leastAbs := rfl
+example : @chooseQBody = @_root_.Risch.Trig.chooseQ := rfl
+
+theorem chooseQ_spec {rs : List ℚ} {q : ℚ} (h : _root_.Risch.Trig.chooseQ rs = some q) :
+    q ≠ 0 ∧ q ∈ AddSubgroup.closure {r : ℚ | r ∈ rs} ∧ ∀ r ∈ rs, (r / q).den = 1 :=
+  _root_.Risch.Trig.chooseQ_spec h
+
+theorem sigma_mul_mem_of_closure {L : Type*} [Field L] [Differential L] (σ : QI →+* L) (S : ExpLog L) (X : L)
+    {rs : List ℚ} (h : ∀ r ∈ rs, σ (ι * (r : QI)) * X ∈ S.A)
+    {q : ℚ} (hq : q ∈ AddSubgroup.closure {r : ℚ | r ∈ rs}) :
+    σ (ι * (q : QI)) * X ∈ S.A :=
+  _root_.Risch.Trig.sigma_mul_mem_of_closure σ S X h hq
+
+theorem ratCast_mul_mem_of_closure {L : Type*} [Field L] [CharZero L] [Differential L] (S : ExpLog L) (X : L)
+    {rs : List ℚ} (h : ∀ r ∈ rs, (r : L) * X ∈ S.A)
+    {q : ℚ} (hq : q ∈ AddSubgroup.closure {r : ℚ | r ∈ rs}) :
+    (q : L) * X ∈ S.A :=
+  _root_.Risch.Trig.ratCast_mul_mem_of_closure S X h hq
+
+end T2gcd
+
+example : type_of% @chooseQ_spec = type_of% @_root_.Risch.Trig.chooseQ_spec := rfl
+#same_binders chooseQ_spec _root_.Risch.Trig.chooseQ_spec
+example : type_of% @sigma_mul_mem_of_closure.{u} = type_of% @_root_.Risch.Trig.sigma_mul_mem_of_closure.{u} := rfl
+#same_binders sigma_mul_mem_of_closure _root_.Risch.Trig.sigma_mul_mem_of_closure
+example : type_of% @ratCast_mul_mem_of_closure.{u} = type_of% @_root_.Risch.Trig.ratCast_mul_mem_of_closure.{u} := rfl
+#same_binders ratCast_mul_mem_of_closure _root_.Risch.Trig.ratCast_mul_mem_of_closure
+
 end Risch.Trig.Adr22Statements

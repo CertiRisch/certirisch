@@ -15,6 +15,9 @@ refusals carry the example inputs (`refusal.inputs`, shown as buttons) instead o
 once, by the core, at the width it is shown (clamped to 20–100, as `certirisch --width`).
 -/
 
+/-- The stage note the worker forwards to the page (`worker.js`): the run has entered C7a's class runs. -/
+def stageC7a : String := "certirisch-stage: c7a"
+
 open Lean in
 def main : IO Unit := do
   let s ← Lasm.UI.Mount.flags String
@@ -23,6 +26,16 @@ def main : IO Unit := do
       | .ok i => (i, max 20 (min 100 ((j.getObjValAs? Nat "width").toOption.getD 100)))
       | .error _ => (s, 100)
     | .error _ => (s, 100)
-  let r := (Risch.Tool.run inp).toResult "web"
+  -- the class runs' stage note (the lead, 2026-12-20): C7a's budget (Tool/Main.lean `budgetedRun`) needs processes,
+  -- which the Web Worker has not. The probing run stops just before the class runs (verdict `pending`); then the worker
+  -- is told (`stageC7a` on stderr), so the page's 60 s stop can say the class runs were working. Every other input is
+  -- answered by the probing run itself, as in `budgetedRun`.
+  let o := Risch.Tool.run inp (probe := true)
+  let o ← if o.verdict == "pending" then do
+      IO.eprintln stageC7a
+      (← IO.getStderr).flush
+      pure (Risch.Tool.run inp)
+    else pure o
+  let r := o.toResult "web"
   IO.println (Json.mkObj [("result", ToJson.toJson r), ("text", Json.str (r.toText .unicode (width := width))),
     ("details", Json.str (r.toDetails .unicode (width := width)))]).compress

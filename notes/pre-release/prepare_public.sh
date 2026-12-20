@@ -12,7 +12,10 @@
 # Environment:
 #   SRC_URL      the private repository (default git@github.com:mctague434/risch.git)
 #   SRC_BRANCH   the private branch published as main (default main; another branch only for a dry run of
-#                changes not yet merged; recorded in source.txt)
+#                changes not yet merged, or with SRC_RELEASE=1 for a release branch; recorded in source.txt)
+#   SRC_RELEASE  1: SRC_BRANCH is a release branch the lead approved for publication (e.g. a release fix on a
+#                commit main has moved past; the lead, 2026-12-20, Preview.2), recorded in source.txt as
+#                `source_kind release`; otherwise a non-main branch is a dry run (`source_kind dry-run`)
 #   FILTER_REPO  the git-filter-repo executable (default: git-filter-repo on PATH), version a40bce548d2c
 #                (`python3 -m venv V && V/bin/pip install git-filter-repo==2.47.0`); another version is refused,
 #                since the rewritten ids must not depend on the tool
@@ -53,9 +56,14 @@ mkdir -p "$WORK"; WORK=$(cd "$WORK" && pwd); cd "$WORK"
 # P1. fresh clones; the public mirror keeps main only
 git clone -q --mirror "$SRC_URL" private.git
 git -C private.git remote remove origin
+SRC_KIND=main
 if [ "$SRC_BRANCH" != main ]; then
   git -C private.git update-ref refs/heads/main "refs/heads/$SRC_BRANCH" || die "no branch $SRC_BRANCH"
-  echo "P1 DRY RUN: the private branch $SRC_BRANCH stands in for main"
+  if [ "${SRC_RELEASE:-0}" = 1 ]; then SRC_KIND=release
+    echo "P1 RELEASE: the private release branch $SRC_BRANCH is published as main"
+  else SRC_KIND=dry-run
+    echo "P1 DRY RUN: the private branch $SRC_BRANCH stands in for main"; fi
+elif [ "${SRC_RELEASE:-0}" = 1 ]; then die "SRC_RELEASE=1 names a release branch: set SRC_BRANCH"
 fi
 SRC_MAIN=$(git -C private.git rev-parse refs/heads/main)
 git clone -q --mirror --no-local private.git risch-public.git
@@ -139,7 +147,8 @@ PUB_MAIN=$(git -C risch-public.git rev-parse main)
   git -C risch-public.git rev-list main > pubcommits.txt
   awk 'NR == FNR { pub[$1] = 1; next } ($2 in pub)' pubcommits.txt map.txt | sort; } > history-rewrite-map.txt
 rm -f pubcommits.txt
-{ echo "source_url $SRC_URL"; echo "source_branch $SRC_BRANCH"; echo "source_main $SRC_MAIN"; echo "public_main $PUB_MAIN"
+{ echo "source_url $SRC_URL"; echo "source_branch $SRC_BRANCH"; echo "source_kind $SRC_KIND"; echo "source_main $SRC_MAIN"
+  echo "public_main $PUB_MAIN"
   echo "filter_repo $FILTER_REPO_VERSION"; } > source.txt
 echo "prepare_public: done; public main $PUB_MAIN (from $SRC_MAIN) in $WORK/risch-public.git; nothing pushed"
 echo "next: notes/pre-release/verify_public.sh $WORK"
