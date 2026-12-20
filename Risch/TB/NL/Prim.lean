@@ -2,6 +2,7 @@ import Mathlib.FieldTheory.RatFunc.AsPolynomial
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 import Mathlib.RingTheory.Derivation.DifferentialRing
 import Mathlib.RingTheory.Algebraic.Basic
+import Risch.Lint.DroppedHyp
 
 /-!
 # A logarithmic derivative over a primitive extension (ADR 0063 step 2)

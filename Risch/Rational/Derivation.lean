@@ -1,6 +1,7 @@
 import Mathlib.FieldTheory.RatFunc.AsPolynomial
 import Mathlib.Algebra.Polynomial.Derivation
 import Mathlib.RingTheory.Derivation.DifferentialRing
+import Risch.Lint.DroppedHyp
 
 /-!
 # The standard derivation on `K(X)`

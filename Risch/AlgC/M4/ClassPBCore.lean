@@ -3,6 +3,7 @@ import Mathlib.LinearAlgebra.Matrix.Rank
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Algebra.Polynomial.FieldDivision
 import Mathlib.Data.List.Sublists
+import Risch.Lint.DroppedHyp
 
 /-!
 # ADR 0062 `classPB_iff`, the one-variable core

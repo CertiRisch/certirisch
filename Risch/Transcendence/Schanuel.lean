@@ -1,6 +1,7 @@
 import Mathlib.Analysis.Complex.Exponential
 import Mathlib.RingTheory.AlgebraicIndependent.Transcendental
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
+import Risch.Lint.DroppedHyp
 
 /-!
 # Schanuel's conjecture, as a proposition (not assumed)

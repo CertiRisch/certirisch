@@ -1,6 +1,7 @@
 import Mathlib.RingTheory.PowerSeries.Derivative
 import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.Algebra.Polynomial.AlgebraMap
+import Risch.Lint.DroppedHyp
 
 /-!
 # ADR 0027 K2/K3: residues are invariant under `t = S(w)`, `S = w·U` (characteristic 0)
