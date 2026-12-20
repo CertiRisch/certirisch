@@ -1783,9 +1783,8 @@ entry.
 - **What:** `∫ 1/(x·(x³ + 1)^(1/3)) dx` is answered (C7a, form 3, μ = z² + z + 1) with a checked formula of about ten
   lines at width 100: the real logarithm `(1/6)·log|A² + (3/4)·B²|` and the arctangent's argument repeat the
   subexpressions `B = −(1/3)·x³ − 1 + (x³ + 1)^(1/3)` and `A = −(2/3)·x³ − 1 + ((x³ + 1)^(1/3))² − (1/2)·B` several
-  times, and `((x³ + 1)^(1/3))²` is not written `(x³ + 1)^(2/3)`. A textbook form is
-  `(1/2)·log|((x³ + 1)^(1/3) − 1)² …|`-sized (a few terms in `y = (x³ + 1)^(1/3)`). Correct (DispCheck and the round trip
-  pass); only long.
+  times, and `((x³ + 1)^(1/3))²` is not written `(x³ + 1)^(2/3)`. Correct (DispCheck and
+  the round trip pass); only long.
 - **Where:** `Tool/C7a.lean` (the form-3 printing of `runC7a`'s certificate: real logs and the half-angle arctangent
   over a quadratic μ) and the shared printers it calls (`Routed.render`, `RootSums.expand`).
 - **Why it is debt:** a reader cannot check or reuse the answer; the same certificate has a short form.
