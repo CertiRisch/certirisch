@@ -189,4 +189,20 @@ open CompPoly in
 -- an irreducible curve's refusal prints no factorization (none is checked)
 #guard (C7a.linFactor? [CompPoly.CPolynomial.C (-1) * CompPoly.CPolynomial.X ^ 3 - 1, 0, 1]).isNone
 
+/-! ## C7a's switch to class C's full run (ADR 0065 §29.15; the lead, 2026-12-20) -/
+
+-- genus 1, outside milestones 3 and 4 (y³ − y = x²): refused before the switch (genus ≥ 1), now decided
+#guard (let o := run "1/(3*y^2 - 1) where y^3 - y = x^2"
+  o.verdict == "notElementary" && o.route == "runC7a")
+-- a singular genus-1 curve (y² = x²(x³ + 1)): proved integral, not printed (typed curve), no longer refused
+#guard (let o := run "1/y where y^2 = x^2*(x^3+1)"
+  o.verdict == "notAnswered" && o.kind == "unsupported" && o.route == "runC7a")
+-- where milestone 3 or 4 answers, the answer is unchanged (item 11): a smooth plane cubic through milestone 4
+#guard (let o := run "1/(3*y^2 + 1) where y^3 + y = x^3 + 1"
+  o.verdict == "notElementary" && o.route == "runC7a")
+-- outside class C: still refused, now with the scope text (y² + x² = 0 splits over ℂ); control: not the generic text
+#guard (let o := run "1/y where y^2 + x^2 = 0"
+  o.kind == "refused" && o.plainReason == some C7a.scopeRefusal && o.plainReason != some C7a.otherRefusal)
+#guard (run "1/(-x^2)^(1/2)").plainReason == some C7a.scopeRefusal
+
 end Risch.Tool.TestC7aTool

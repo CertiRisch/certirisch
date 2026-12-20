@@ -62,9 +62,12 @@ def rowQ : List String :=
 -- RD2's canonical conjugate with a rational norm, and the factored rational log (§14.12)
 #guard (r "1/(x*sqrt(x^4+1))").display == some "log|x| - (1/2)*log(1 + sqrt(x^4 + 1))"
 -- a genus ≥ 1 curve that fails milestone 3's scope check (T₁·T₂², class K2): changed by ADR 0065 C7a (rule 14 record
--- in §29). Old: notAnswered, the absent general-curve routes; new: notAnswered, C7a's genus ≥ 1 refusal (every class
--- run refuses it)
-#guard (r "1/((x^3+1)*(x^2+1)^2)^(1/3)").plainReason == some C7a.genusRefusal
+-- in §29). Before C7a: notAnswered, the absent general-curve routes; C7a: notAnswered, C7a's genus ≥ 1 refusal (every
+-- class run refused it); since C7a's switch to `integrateMCc` (§29.15): notElementary, decided by class C's genus ≥ 1
+-- run (refused → notElementary: not a flip; rule 14 record in §29.15)
+#guard (r "1/((x^3+1)*(x^2+1)^2)^(1/3)").verdict == "notElementary" && (r "1/((x^3+1)*(x^2+1)^2)^(1/3)").route == "runC7a"
+-- outside class C (y² = −x² splits over ℂ): still refused, with the scope text
+#guard (r "1/(-x^2)^(1/2)").plainReason == some C7a.scopeRefusal
 -- old: notAnswered (milestone 3, "a quadratic … an elliptic curve"); new: notElementary through C7a (not a flip; rule 14
 -- record in ADR 0065 §29)
 #guard (r "1/(x^2+1)^(1/3)").verdict == "notElementary" && (r "1/(x^2+1)^(1/3)").route == "runC7a"

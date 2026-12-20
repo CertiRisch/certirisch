@@ -10,7 +10,7 @@ import Tool.RealRoots
 # ADR 0065 C7a, milestone B: the tool's front end for one radical (form 3) and typed curves (forms 1–2)
 
 Signed off by the lead, 2026-12-19 (the milestone B proposal, with three conditions). An input that the routes do not
-answer goes to `runC7a` (milestone 3, then 4, then the genus-0 run):
+answer goes to `runC7a` (milestone 3, then 4, then class C's run `integrateMCc`, at every genus since §29.15):
 - **form 3** through `toXY`, `inpOf3` and `checkSrc3`;
 - **forms 1–2** through `rOfXY` and `monicModel`.
 The run's answer is read back by the signed transfer theorems (`runC7a_reads`, `runC7a_germ`; `monic_reads`,
@@ -93,9 +93,13 @@ def intSentenceF (curve : String) : String :=
   "formula's derivative is the integrand (--details for the theorem)."
 def neSentenceF (curve : String) : String :=
   s!"No elementary formula has this derivative, for y any root of {curve}: proved in Lean, not a failed search."
-def genusRefusal : String :=
-  "Not answered yet: this curve has genus 1 or more, and outside the classes decided so far (yⁿ = p(x) and smooth " ++
-  "plane curves) such curves come in a later version."
+/-- The text for an `outOfScope` refusal. Since C7a's switch to `integrateMCc` (ADR 0065 §29.15) the run refuses
+only inputs outside class C (`runC7a_refused_SC`), at every genus: the tool's inputs have a nonzero denominator and a
+valid curve, so the curve is not a single curve over `ℂ`. Before the switch this was a genus refusal. -/
+def scopeRefusal : String :=
+  "Not answered: this curve is not a single curve over the complex numbers (its polynomial factors over ℂ, as " ++
+  "y² + x² = (y + ix)(y − ix) does), and the library decides integrals on a single curve; give one factor's curve " ++
+  "instead."
 def otherRefusal : String :=
   "Not answered: the library's runs for algebraic integrands refused this input."
 def notPrinted : String :=
@@ -446,7 +450,7 @@ def form3? (src : Src) (e : Expr) (v : String) (probe : Bool := false) : Option 
   | .refused w =>
     let why := match reducibleText p.n p.a v with
       | some t => t
-      | none => if Risch.GC.C6c.genusMC inp ≥ 1 then genusRefusal else otherRefusal
+      | none => if w == .outOfScope then scopeRefusal else otherRefusal
     some { verdict := "refused", plainReason := some why, reason := some s!"runC7a: refused ({repr w})" }
 
 /-! ## Forms 1–2: `r where F = 0`, and `RootOf(F)` -/
@@ -581,7 +585,7 @@ def typedOutcome? (s : String) (probe : Bool := false) : Option Out := do
       | some (b, Q) =>
         let lin := pyText [-b, 1] "x"
         s!"Not answered: {curve} factors, {pyText F "x"} = ({lin})·({pyText Q "x"}), so it is not a single curve; give one factor's curve instead."
-      | none => if Risch.GC.C6c.genusMC inp ≥ 1 then genusRefusal else otherRefusal
+      | none => if w == .outOfScope then scopeRefusal else otherRefusal
     some { verdict := "refused", plainReason := some why, reason := some s!"runC7a (typed curve): refused ({repr w})" }
 
 end Risch.Tool.C7a
