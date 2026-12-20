@@ -54,6 +54,11 @@ CASES = [
      {**GOOD, "Risch/B.lean": "-- import Risch.Lint.DroppedHyp\n"}, 1, "Risch/B.lean does not reach"),
     ("the linter file deleted: every file rejected",
      {k: v for k, v in GOOD.items() if k != "Risch/Lint/DroppedHyp.lean"}, 1, "Risch/A.lean does not reach"),
+    # the linter's own import (its baseline) is exempt; a file the linter does not import, beside it, is not
+    ("linter-dep-exempt",
+     {**GOOD, "Risch/Lint/DroppedHyp.lean": "import Risch.Lint.Base\n", "Risch/Lint/Base.lean": ""}, 0, ""),
+    ("linter-sibling-not-exempt",
+     {**GOOD, "Risch/Lint/Other.lean": ""}, 1, "Risch/Lint/Other.lean does not reach"),
     ("exempt Risch/GC/K/ and Risch/GC/C5b/ pass",
      {**GOOD, "Risch.lean": "import Risch.A Risch.GC.K.Key Risch.GC.C5b.Tab\n", "Risch/GC/K/Key.lean": "",
       "Risch/GC/C5b/Tab.lean": ""}, 0, "import check passed"),

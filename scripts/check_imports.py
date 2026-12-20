@@ -65,7 +65,8 @@ LINT_EXEMPT = ("Risch/GC/K/", "Risch/GC/C5")
 
 
 def unlinted(root):
-    """Files under root/Risch/ that do not reach LINTER through their imports (exempt dirs aside)."""
+    """Files under root/Risch/ that do not reach LINTER through their imports (exempt dirs and the
+    linter's own imports aside)."""
     files = sorted((root / "Risch").rglob("*.lean"))
     mods = {".".join(f.relative_to(root).with_suffix("").parts): f for f in files}
     memo = {}
@@ -87,10 +88,18 @@ def unlinted(root):
                 stack.extend(x for x in imports(path) if x.startswith("Risch."))
         return False
 
+    # the linter's own Risch imports (its baseline) cannot import it back: exempt, and only those
+    deps, stack = set(), [LINTER] if present else []
+    while stack:
+        m = stack.pop()
+        for x in imports(module_path(root, m)) if module_path(root, m).is_file() else []:
+            if x.startswith("Risch.") and x not in deps:
+                deps.add(x); stack.append(x)
+
     out = []
     for mod, f in mods.items():
         rel = f.relative_to(root).as_posix()
-        if mod == LINTER or rel.startswith(LINT_EXEMPT):
+        if mod == LINTER or mod in deps or rel.startswith(LINT_EXEMPT):
             continue
         memo[mod] = reaches(mod)
         if not memo[mod]:
