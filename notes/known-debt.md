@@ -1676,3 +1676,25 @@ entry.
     for 2·m rows.
   - Then lower the bound, measured again on the corpus, so it fits the tool's per-run budget (C7a step 6).
 - **Found by:** ADR 0065 C7a, step 1 (producer bounds), approved by the lead 2026-12-19.
+
+## 2026-12-19-trig-t0-slow. A small in-scope trig input runs for over an hour in the trig route (ADR 0075 T0's random test)
+
+- **What:** `(cot²(4x)·(cos x + csc x))⁻¹`, that is `tan²(4x)·sin x/(sin x·cos x + 1)`, which is in T0's scope
+  (`InScopeT0`), had no answer after more than an hour (compiled, `lake env lean --run`), with `q = 1`. It is input 158 of
+  T0's random test, case multiples `{1, 2, 4}`, depth 3, seed 99 (`~/scratch/adr75/RandS.lean`). The other 157 inputs
+  of that case took at most 12 s each (most a few ms). **Not a wrong answer:** no verdict at all was produced.
+- **Where:** `Risch/Trig/Run3.lean` (`routeTrig3`): `toTrig` (`Risch/Trig/Defs.lean`) is fast here, and the time goes
+  into `routeExpr3` (`Risch/Route/Run3.lean`) on `e_t`. Measured cheaply (`toTrig` alone, `~/scratch/adr75/EtDeg.lean`):
+  `e_t` is a single rational function in `t = tan(x/2)` (one term, `γ = 0`), **numerator degree 15, denominator degree
+  20**, the denominator `Q₁·Q₂²·Q₃²` with three irreducible quartics over ℚ: `Q₁ = t⁴ − 2t³ + 2t² + 2t + 1` (from
+  `sin x·cos x + 1`), `Q₂ = t⁴ − 4t³ − 6t² + 4t + 1` and `Q₃ = t⁴ + 4t³ − 6t² − 4t + 1` (from `cos 4x`). So Hermite
+  reduction of the squares and a log part with residues over quartic algebraic numbers: likely integration cost in
+  `routeExpr3` on a high-degree rational function in `t` (not profiled).
+- **Why it is debt:** such inputs are what users type (`tan`, `cot`, `sec`, `csc` of a few multiples), and T0's
+  completeness theorem (`routeTrig3_complete_T0`, ADR 0075, in draft) claims an answer for every in-scope input; an
+  answer that takes over an hour is no answer in the tool. The test's other inputs show the route is otherwise fast.
+- **Suggested fix:** profile it first (the optimization session, the lead, 2026-12-19). Candidates once profiled: the
+  rational integrator's log part on quartic factors (Rothstein–Trager resultants, or Lazard–Rioboo–Trager), and
+  whether the denominator could be kept smaller by the choice of the Weierstrass substitution for `tan(4x)`.
+- **Found by:** ADR 0075's T0 random test (analytic-model session, 2026-12-19), at the lead's request to add
+  `tan`, `cot`, `sec` and `csc` to `T0Expr`; recorded at the lead's request (2026-12-19).
