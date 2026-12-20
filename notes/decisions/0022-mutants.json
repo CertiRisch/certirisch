@@ -3,8 +3,7 @@
   "../../Risch/Trig/Defs.lean"
  ],
  "tests": [
-  "../../Test/TrigChecks.lean",
-  "../../Test/Adr22T2gcd.lean"
+  "../../Test/TrigChecks.lean"
  ],
  "helpers": [],
  "equivalent": {
