@@ -10409,6 +10409,131 @@ classical pseudo-elliptic integrands, where milestones 3 and 4 run past the time
 
 The remedy is the lead's decision. It is open.
 
+### 29.11 Milestone B, continued: the per-run budget and the per-gap reading lines (2026-12-19)
+
+**The lead (2026-12-19), verbatim:**
+
+```
+(a): give C7a its own child budget of ~45 s, falling back to main's old
+refusal text on timeout; tell main first since it touches Tool/Run.lean.
+Also: (1) record a known-debt entry for the 20 (they're classical
+elementary pseudo-elliptic integrals, so the goal is answering them),
+and profile one (e.g. 1/((1−x²)^(1/3)·(x²+3))): which milestone and
+which step (prime search, order search, principal test, residues)
+takes the time; (2) the fallback text should say the input was tried
+and ran out of time, not imply it's out of scope. Then add the per-gap
+reading lines (P3 is on main), merge main, pre-flight, and the gate.
+```
+
+and, before it: "AC-4 P3 is on main (402158d): real_reading_form3, notElementary_form3, real_reading_form12. You can now
+add the per-gap reading lines to milestone B ("On (a, b): …" and "y is not real on (a, b)"), citing these theorems.
+Bring the final sentences with the build."
+
+#### 29.11 the per-run budget
+
+- **How it works** (`bbc994104`):
+  - The CLI's child first runs `run s (probe := true)`. That run stops just before `runC7a` and returns the verdict
+    `pending`.
+  - A pending input goes to a grandchild (`--internal-c7a`), which runs the whole `run s`. It gets at most 3/4 of
+    `--time-limit`, which is 45 s of the default 60 s.
+  - Past that budget, the answer is `c7aTimeOutcome`: kind `timeLimit`, route `runC7a`, and the hint to raise
+    `--time-limit` (the budget scales with it).
+  - The grandchild is in the child's process group, so the parent's `Child.kill` (on the time limit or Ctrl-C) ends
+    it too.
+  - Every input that does not reach the class runs is answered by the probing run itself. With `--time-limit 0` there
+    is no budget. Nested runs (the special answers at parameter values) are not probed: they stay under the overall
+    limit.
+- **The fallback text.** The lead's condition (2) says the text must not imply the input is out of scope. Main's old
+  refusal texts ("Not available from typed input yet … until the planned front end (C7) is built") are now false, so
+  they are not reused. The fallback is: "This integral was tried: CertiRisch's runs for algebraic integrands take this
+  input, but they did not finish within 45 s. Some integrals take longer: try --time-limit 300."
+- **Main was told first**, through the lead: `~/scratch/c7a/budget-for-main.md`. The note also records a fact about
+  the existing code: when the parent is killed from outside (SIGTERM), its `setsid` child is orphaned.
+- **Checks:**
+  - `Test/Adr65C7aTool.lean`: the probe on all three forms, honest controls (the probing run's answer equals the full
+    run's), and the timeout text with its hint;
+  - `scripts/check_still_working.py` on the new binary: all 7 cases and the negative control pass;
+  - by hand (`~/scratch/c7a/budget/ctrlc.py`), Ctrl-C during a budgeted run: exit 130, "Stopped.", and no process
+    left.
+
+#### 29.11 the per-gap reading lines (the final sentences)
+
+AC-4's P3 (ADR 0068 §17.9–§17.11, on main at `402158d`) ties the run's branch to the user's `y`. Each gap that
+`ac4GapsOf` computes gets one line, and the tool checks the cited theorem's hypotheses before it prints the line
+(`Tool/C7a.lean`: `gapLines3`, `gapLines12`). Each line cites its theorem as a reading under `--details`: `rP3Form3`,
+`rP3NE` or `rP3Form12`. In the sentences:
+- `(a, b)` is the gap. A rational end is printed exactly: a point cell, or a rational root with a small denominator
+  inside an open cell, checked to be a root of `E`. An irrational end is printed to four decimals, as the tool's
+  excluded points are (`−1.4142…`). An open end is `−∞` or `∞`.
+- `R` is the principal root, as in §29.5.
+- `C` is the curve as the user typed it.
+
+| when | the line | cites |
+|---|---|---|
+| form 3, `integral`, `a > 0` at the gap's sample, every `c(ρ)` real | "On (a, b), where y = R is real: proved in Lean that the answer, read with real logarithms log\|u\|, is an antiderivative of the integrand there, up to one constant, away from the points where the answer is undefined." | `real_reading_form3` (P3-3) |
+| the same, some `c(ρ)` possibly not real | "On (a, b), where y = R is real: proved in Lean that the answer, read with real logarithms log\|u\| and continuous arguments, is an antiderivative of the integrand there, up to a constant that can change only where the answer is undefined, and then only by a sum of integer multiples of 2π·Im c (c the logarithms' coefficients)." | P3-3 |
+| form 3, `notElementary`, `a > 0` at the sample | "On (a, b), where y = R is real: no function elementary on that interval has the integrand as its derivative there (proved in Lean)." | `notElementary_form3` (P3-3N) |
+| form 3, `a < 0` at the sample | "y is not real on (a, b)." | a fact (ADR 0068 §17.5; F10) |
+| forms 1–2, `integral`, `a_F ≠ 0` on the gap, `k ≥ 1` real roots of `F(sample, ·)` | "On (a, b), along the real branch y of C: …" (`k = 1`) or "On (a, b), along each of the k real branches y of C: …", then the same text as the two form-3 `integral` lines | `real_reading_form12` (P3-12) |
+| forms 1–2, `integral`, no real root at the sample | "y is not real on (a, b)." | a fact (§17.9 F13) |
+| forms 1–2, `a_F` not shown nonzero on the gap | "On (a, b): no interval reading (the leading coefficient of C in y vanishes there)." | none |
+| forms 1–2, `notElementary` | no per-gap line: the germ reading only. P3 has no theorem for this case. | none |
+| `ac4GapsOf` gives `none` | "The interval reading is unavailable for this input." (as before) | none |
+
+**The checked hypotheses:**
+- P3-3 and P3-3N's `hpos`: `a(sample) > 0`, exactly over `ℚ`.
+- P3-12's `haF`, that `a_F ≠ 0` on the gap: `lcNonzeroOn`. On an open rational interval `(L, U)` containing the gap,
+  the number of real roots of `a_F` must equal the number of real roots of `γ = gcd(a_F, E)` in the two end cells.
+  Each end cell holds exactly one root of `E`, and that root is not in the gap. So when the counts agree, every root
+  of `a_F` near the gap is an end root of the gap. When they differ, no reading is claimed.
+- P3-12's `hc`, a real root at the sample: Sturm counts the roots of `F(sample, ·)` (`RealRoots.countReal`).
+  Separability on the gap keeps the number of real branches constant there.
+- **"One constant":** `realCoeffs`. Every block's `μ` has only real roots (Sturm), or its `c`s are constant in `z`.
+  Then `realJumpLattice` is `0`, so `F − realAlgFn` is a single constant on the gap minus `exclAlg`. Otherwise the
+  sentence names the jumps.
+
+**What the user sees.** A `notElementary` or printed `integral` answer shows the lines in plain text. A "proved, not
+printed" answer (`unsupported`) shows main's refusal sentence in plain text; the lines are in `--details` and the JSON
+`notes`. This is main's rendering, unchanged.
+
+**Examples** (`Test/Adr65C7aTool.lean`, exact strings):
+- `1/(x^5+1)^(1/3)`: "y is not real on (−∞, −1)." and "On (−1, ∞), where y = (x⁵ + 1)^(1/3) is real: no function
+  elementary …";
+- `1/((x^2-2)*(x^2-2)^(1/3))`: "y is not real on (−1.4142…, 1.4142…).";
+- `y/x where x*y^2 = 1` (`a_F = x`, with `0` an end of the gap): "y is not real on (−∞, 0)." and "On (0, ∞), along
+  each of the 2 real branches y of x·y² = 1: proved in Lean …".
+
+**Negative controls:**
+- `lcNonzeroOn` with a root of `a_F` inside the gap `(0, ∞)` is refused, whether the gap's end is a point cell or an
+  open cell around 0. It is accepted for the same `a_F` on `(−∞, 0)`, and for `a_F = E = x`, which share their root.
+- `realCoeffs` on a block over `z² + 1` whose `c` depends on `z` is `false`. It is `true` over `z² − 2`, and for a `c`
+  constant in `z`.
+- Typed `notElementary` has no per-gap line.
+
+#### 29.11 the profile of the 20 (the lead's item (1))
+
+`1/((1 − x²)^(1/3)·(x² + 3))`, compiled (`~/scratch/c7a/prof`): `superM1` holds on `y³ = 1 − x²`, so milestone 3 runs
+milestone 2. `integrateM3` answers **integral** in 339 s. The residue polynomial `z⁶ + 1/27648` is irreducible: a
+residue field of degree 6.
+
+| step | time |
+|---|---|
+| `psiOf` | 2.9 s |
+| the residues: `resDivNFC`, six divisors over the degree-6 field | 5.2 s |
+| **the prime search** `primeRBS` (p = 31) | 17 ms |
+| **the order search** `ordRedK` (orders 1, 1, 1, 1, 3, 1) | 32 ms |
+| `supportNK` (4 places, precision 32) | 10.7 s |
+| **the principal tests** `prinOfK` (six divisors, all principal) | 4.9, 72.0, 5.7, 6.1, 37.2, 4.7 s: **130.5 s** |
+| `logBlocks` | 0.1 s |
+| **`remBlocks`** (the integrand minus the log terms' derivatives, traced over the field by `ldTr`) | **124.5 s** |
+| `bReduce`, `ratPart2`, `solveRest2` | < 0.1 s |
+
+The two steps that take the time are the principal tests and `remBlocks`. Both runs were diagnostics, outside the gate
+lock: the first's total was 339 s, the second's 264 s. Known debt `2026-12-19-c7a-pseudoelliptic-time` records this,
+with the suggested fixes:
+- share the linear algebra over the one support across the six principal tests;
+- compute each block's trace once per factor, or modulo primes.
+
 ## Note (2026-12-19): section hypotheses the proved statements leave out (`Risch.Lint.DroppedHyp`)
 
 - `Risch.GC.C5b.iota_vD` leaves out `hR`: none is among its binders, so the proved theorem is the signed text without them. It is more general than its text and implies it; it is proved, so nothing false is claimed.

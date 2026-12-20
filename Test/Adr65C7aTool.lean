@@ -1,5 +1,6 @@
 import Tool.Run
 import Risch.C7a.Reads
+import Risch.Analytic.Coverage4c
 
 /-!
 # ADR 0065 C7a, milestone B: the tool's front end for the class runs
@@ -17,6 +18,10 @@ import Risch.C7a.Reads
   - rule 9d: an unreduced integrand answers as the reduced one.
 - **Checklist item 11 (conservativity):** inputs answered today through a producer keep their verdict and route
   (stage 2a's notElementary, `hypK`'s integral), and an input `integrateExpr` answers never reaches C7a.
+- **The per-gap lines (ADR 0068 AC-4 P3):** form 3's `notElementary` and `integral` lines with "y is not real" where
+  the radicand is negative; forms 1–2's lines with the number of real branches; exact rational and approximate
+  irrational ends; typed `notElementary` keeps the germ reading only (P3 has no theorem for it).
+- **The per-run budget:** the probing run stops before the class runs; honest controls; the timeout's text.
 - **Negative controls:** not a typed curve (no `where`, no `RootOf`), a curve linear in `y`, and a refusal printing no
   factorization when no factor is checked.
 -/
@@ -28,6 +33,12 @@ namespace Risch.Tool.TestC7aTool
 -- the readings name library theorems
 example := @Risch.C7a.runC7a_reads
 example := @Risch.C7a.runC7a_germ
+example := @Risch.Analytic.AC4.P3.real_reading_form3
+example := @Risch.Analytic.AC4.P3.notElementary_form3
+example := @Risch.Analytic.AC4.P3.real_reading_form12
+#guard C7a.rP3Form3.thm == "Risch.Analytic.AC4.P3.real_reading_form3"
+#guard C7a.rP3NE.thm == "Risch.Analytic.AC4.P3.notElementary_form3"
+#guard C7a.rP3Form12.thm == "Risch.Analytic.AC4.P3.real_reading_form12"
 example := @Risch.C7a.toXY_g0_root
 example := @Risch.C7a.monic_reads
 example := @Risch.C7a.rOfXY_value
@@ -76,6 +87,56 @@ example := @Risch.C7a.rOfXY_value
 -- an input integrateExpr answers never reaches C7a
 #guard (let o := run "x^2 + 1/x"
   o.verdict == "integral" && o.route == "integrateExpr")
+
+/-! ## The per-gap lines (ADR 0068 AC-4 P3; the lead, 2026-12-19) -/
+
+-- form 3, notElementary (P3-3N): the radicand x⁵ + 1 is negative left of −1 (an exact end, from an open Sturm cell)
+#guard (let o := run "1/(x^5+1)^(1/3)"
+  o.notes.contains "y is not real on (−∞, −1)." &&
+  o.notes.contains ("On (−1, ∞), where y = (x⁵ + 1)^(1/3) is real: no function elementary on that interval has the " ++
+    "integrand as its derivative there (proved in Lean).") &&
+  (o.also.map (·.thm)).contains C7a.rP3NE.thm)
+-- irrational ends, to four decimals; the middle gap has a negative radicand
+#guard (let o := run "1/((x^2-2)*(x^2-2)^(1/3))"
+  o.notes.contains "y is not real on (−1.4142…, 1.4142…)." &&
+  o.notes.any (·.startsWith "On (1.4142…, ∞), where y = (x² − 2)^(1/3) is real: no function elementary"))
+-- form 3, integral (P3-3), proved, not printed: logarithm coefficients over a cubic μ, so the jumps are named
+#guard (let o := run "x^6/((1-x^3)^(2/3)*(1+x^3))"
+  o.notes.contains "y is not real on (1, ∞)." &&
+  o.notes.contains (C7a.gapIntSentence "On (−1, 1), where y = (1 − x³)^(1/3) is real" false) &&
+  (o.also.map (·.thm)).contains C7a.rP3Form3.thm)
+-- forms 1–2, integral (P3-12): one real branch on each gap, real coefficients (one constant)
+#guard (let o := run "x*y where y^3 = x + 1"
+  o.notes.contains (C7a.gapIntSentence "On (−∞, −1), along the real branch y of y³ = x + 1" true) &&
+  o.notes.contains (C7a.gapIntSentence "On (−1, ∞), along the real branch y of y³ = x + 1" true) &&
+  (o.also.map (·.thm)).contains C7a.rP3Form12.thm)
+-- a non-monic curve: a_F = x vanishes at the gap's end 0 only; no real y left of 0, two branches right of it
+#guard (let o := run "y/x where x*y^2 = 1"
+  o.notes.contains "y is not real on (−∞, 0)." &&
+  o.notes.any (·.startsWith "On (0, ∞), along each of the 2 real branches y of x·y² = 1: proved in Lean"))
+-- typed notElementary: no P3 theorem, so the germ reading only (no per-gap line)
+#guard (let o := run "y/x where y^2 = x^3 - x"
+  o.verdict == "notElementary" && o.notes.length == 1 && !(o.also.map (·.thm)).contains C7a.rP3Form12.thm)
+-- negative controls for P3-12's checked hypothesis `a_F ≠ 0` on the gap (E = x, a root in a cell around 0):
+-- a_F = x, the same root as E's: accepted; a_F = x − 1/2, a root inside the gap (0, ∞): refused, whether the gap's
+-- end is a point cell or an open cell around 0
+open CompPoly in
+#guard C7a.lcNonzeroOn CPolynomial.X CPolynomial.X ⟨some (.ivl (-1) 1), none⟩
+open CompPoly in
+#guard !C7a.lcNonzeroOn (CPolynomial.X - CPolynomial.C (1/2)) CPolynomial.X ⟨some (.ivl (-1) 1), none⟩
+open CompPoly in
+#guard !C7a.lcNonzeroOn (CPolynomial.X - CPolynomial.C (1/2)) CPolynomial.X ⟨some (.pt 0), none⟩
+-- … and accepted when that root is outside the gap (−∞, 0)
+open CompPoly in
+#guard C7a.lcNonzeroOn (CPolynomial.X - CPolynomial.C (1/2)) CPolynomial.X ⟨none, some (.pt 0)⟩
+-- `realCoeffs`: a block over z² + 1 with a coefficient depending on z has non-real c(ρ) (the jump lattice is not 0);
+-- over z² − 2 the roots are real; a coefficient constant in z is real
+open CompPoly in
+#guard !C7a.realCoeffs ⟨default, [(CPolynomial.X ^ 2 + 1, [(CPolynomial.X, default)])]⟩
+open CompPoly in
+#guard C7a.realCoeffs ⟨default, [(CPolynomial.X ^ 2 - 2, [(CPolynomial.X, default)])]⟩
+open CompPoly in
+#guard C7a.realCoeffs ⟨default, [(CPolynomial.X ^ 2 + 1, [(CPolynomial.C 3, default)])]⟩
 
 /-! ## The per-run budget (the lead, 2026-12-19, option (a); the CLI side is `Tool/Main.lean`'s `budgetedRun`) -/
 
