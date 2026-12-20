@@ -9969,6 +9969,109 @@ Branch `adr65-c6c3b` (contains C6c-4b), commits `5ce0602f` (pins), `3e53d2e4` (p
 `allRows` probe follow-up (`Test/Adr65C6c4b.lean`, rows at infinity on `Bi`, to move to `Bs`) is tracked as its own
 item, with a rule-14 record if any expected value changes.
 
+### 28.31 C6c-5: design and statement draft v1 (2026-12-19, not yet for sign-off)
+
+Draft `~/scratch/adr65/c6c/d5/` (`DESIGN.md`, `Draft.lean` 532 lines, probes 23 `#guard`s pass, negative control 2
+errors; `SHA256SUMS`). A twin run `integrateMC1` (genus ≥ 1; `integrateMC0` untouched), `ordAtC` (one prime per
+coordinate, `N` the lcm), the basis pair fixed to the run's `R2.finite C.atInf` pair (by the `SuppFacts` term's type on
+the `Kᵢ` branch, by a `checkSuppK` re-check on the ℚ branch; probe: `y⁴ = x² + 1` gives `integral` with it, the
+accepted pair refuses), the bridge S8 `redDivK_divBCK`, S1–S3 for `integrateMC1`. Item 7: 24 rows, exit 0 (control
+exit 1). Item 17: clean. Item 8: not run while the gate held the lock; re-run by the lead session.
+Estimate as drafted: C6c-5 proper 640–1,350; S8 600–1,500; S1–S3 750–1,350; the signed 2,470 stop no longer fits.
+
+**The lead's conditions before sign-off (2026-12-19):**
+
+> Agreed on all points. Before the C6c-5 sign-off: (1) do the half-day design check of S8 (which of the two fixes for
+> conjugate places reducing to the same point actually works, verified with a probe file of statements), and bring a
+> realistic estimate; (2) send a revised envelope and stop rule for C6c-5 including S8 and S1–S3, since the signed
+> 2,470 no longer fits; (3) hbase_runK/hbase_runQ must appear as signed statements in this stage or C6c-7, since
+> totality depends on them; (4) native_decide replaced by kernel proofs at the build; (5) find a non-torsion
+> residue-field input reaching rbBranchC1's notElementary exit, before sign-off if possible.
+
+#### 28.31 C6c-5 draft v2 (2026-12-19, for the lead's sign-off)
+
+Frozen in `~/scratch/adr65/c6c/d5/v2/` (`SHA256SUMS`). Definition bodies byte-identical to v1 (script).
+- **(1) S8, the design check** (`d5/s8/S8CHECK.md`; probe exit 0, 14 planned `sorry`s; S8′ and S6 proved from them):
+  neither fix works as worded. (c1): the gate separates reductions of distinct `K`-places, but a collision is two
+  `K′`-places over one `K`-place. (c2): S10's route over `K′` needs a `K′` support the run does not compute. **(c1′)**
+  works: S8 restricted to the gate's supports, in S10's pullback form (`redSuppC_pullback_divBCK`), proved from S10 at
+  `K` (black box), an inclusion (a) for places over `K′` (ideal theory), and the π-identity and the identity at
+  infinity over `K′`; disjointness is a consequence. Collision instance (`Collision.lean`): `y² = x³ + x − 25`, `dx/x`,
+  the degree-2 place over `x = 0` splits over ℚ(i) into `(0, ±5i)`, both reducing to `(0, 0)` at the prime over 5 with
+  `i ↦ 2`; the gate refuses there (`intSuppC`), passes at 13. Avoiding S8 (order search over `K′`) costs more. S8′
+  takes the support data and the gate, which the run holds; S7 and the draft's `hgood`s drop out. Estimate
+  1,200–2,600.
+- **Signed statements (v2):** S1–S3 `integrateMC1_holds/_sound/_refused`, S4 `ordAtC_spec`, S5 `ordAtC_isSome`, S6
+  `hred_ext'` (restated), S8′ `redSuppC_pullback_divBCK` (new, replaces S8), S9 `torsion_step`, S10a/b the basis-pair
+  pins, S11 `principal_dvd`, S12 `exists_algReal_C`, **S13 `hbase_runK`, S14 `hbase_runQ`** (condition (3): totality
+  depends on them); S7 retired (internal). Elaborates: exit 0, 25 planned `sorry`s (11 signed, 14 internal P-lemmas).
+- **(5) Non-torsion residue-field probe:** `y/(x − 1)·dx` on `y² = x³ − 2`; residues `±i` at `(1, ±i)`; the run takes
+  `rbBranchC1`'s `notPrin` exit and answers `notElementary` (coordinates of degree 0, orders 1 and 3, `N = 3`,
+  `prinOfC` none on one coordinate). Independent check: `P = (1, i)` has order 6 in `E(𝔽₅)` and 19 in `E(𝔽₁₃)`, both
+  good and split in ℚ(i), so `E(ℚ(i))_tors` is trivial. 25 s.
+- **Probes:** 34 `#guard`s pass (v1's 23, the non-torsion probe's 6, the collision's 5); negative control 2 errors.
+- **Item 7:** 28 rows, exit 0; control (2 rows broken) exit 1. **Item 8** (on v1; bodies unchanged; spec's 8 patterns
+  occur once in v2): `mutate_common.py --strict-listings`, 8 caught, 0 survivors, exit 0 (base 343 s). **Item 17:**
+  clean. **Item 18:** no `Prop` structure introduced.
+- **(4) `native_decide`:** two uses (`piQi_deg`, `Qi_irr`, ℚ(i)'s modulus), draft only; kernel proofs at the build.
+- **(2) Revised envelope:** C6c-5 proper 640–1,350; S8′ 1,200–2,600; S1–S3 750–1,350; tests 100–200; **total
+  2,690–5,500** (2,570–5,240 de-duplicated); **stop 7,150**. If S1–S3 go to C6c-7: 1,940–4,150, stop 5,395.
+- **Open:** Q1 S1–S3 here (recommended) or in C6c-7; Q3 one prime per coordinate (recommended); Q4 the run-time
+  base-point guard (its totality is S13/S14); Q5 a new `hBs_runK` (40–80 lines, the `Kᵢ` analogue of `hBs_of_run`).
+
+**Signed off (the lead, 2026-12-19):**
+
+> Signed off: C6c-5 draft v2 (ADR §28.31, 5a00a791): S1–S5, S6 hred_ext', S8′ redSuppC_pullback_divBCK, S9, S10a/b,
+> S11, S12, S13/S14 (hbase_runK/Q), S7 internal; envelope 2,690–5,500, stop at 7,150; S1–S3 built in this stage; one
+> prime per coordinate (N = lcm); the run-time base-point guard; add hBs_runK. Kernel proofs replace both native_decide
+> uses. Keep the collision case and the non-torsion probe as permanent tests. Build in the order S8′ first, since it's
+> the largest risk.
+
+#### 28.31 C6c-5 built (2026-12-19, `adr65-c6c5`)
+
+All signed statements proved in their signed (v2) texts, no extra hypothesis, no `sorry`; axioms the three
+(`check_axioms.sh` passed); no `native_decide`; each commit built green; preflight passed.
+- **Part 1, S8′ and S6** (`47df80e6`..`4cb21e0e`, `Risch/GC/C6c5/Bridge*.lean`, 1,470 lines against 1,200–2,600):
+  by (c1′); no disjointness used. Internal departures: the inclusion (a) stated in its zero form (what the core uses);
+  `exists_over_of_eq` (substitution along the proved curve equality) in place of going-up.
+- **Part 2** (`9aeb243d`..`61167ea6`, 818 library lines): D1–D5, S4, S5, S9, S10a/b, S11, S12, S13 `hbase_runK`, S14
+  `hbase_runQ`, `hBs_runK` (46 lines; needs no residue hypotheses: `round2_total` on `C.atInf` gives `checkMax`).
+  Script: 24 of 25 copied items identical; `Qi_irr`'s body differs, by kernel proofs replacing `native_decide`
+  (`irreducible_X_sq_add_one`: degree 2, no rational root), statement unchanged.
+- **Part 3, S1–S3** (`d5a6a5df`..`d123a8a9`, 1,307 lines against 750–1,350): as the genus-0 run's, with `N`.
+- **Tests:** the draft's 34 guards unchanged (sorted diff empty), including the collision case and the non-torsion
+  residue-field probe, over `Test/Adr65C6c5{,B,C,D}.lean`: 98, 96, 83, 86 s alone (load 5–11); 143, 133, 100, 94 s
+  during a gate (load ~26); each file's negative control gives exactly 2 errors.
+- **Size: about 4,220 library lines** (envelope 2,690–5,500, stop 7,150). Next: the trust-base package.
+
+### 28.32 C6c-5: the trust-base package (2026-12-19, for the lead's sign-off)
+
+Branch `adr65-c6c5`, commits `66b55293` (pins), `0735b7d0` (perturbations), `fd0dd27b` (lemma-map row
+`RISCH-0065-82`; 78–81 were taken by C7a). No library file changed.
+- **14 statement pins** (draft v2 texts verbatim; `exact`, `type_of%` `rfl`, `#same_binders`): S1–S6, S8′, S9, S10a,
+  S10b, S11–S14 (S7 internal). Namespace `Adr65Check.C6c5`.
+- **8 body pins** (`rfl`): D1 `ordAtC`, D2 `rbFactorC1`, D4 `rbAtC1`, `rbBranchC1`, D3 `ratBranchC1`, D5
+  `integrateMC1`, `piQi`, `Qi` (named by `ratBranchC1`'s body); the run bodies fix the run's `R2.finite C.atInf` pair at
+  the gate (§28.27's recommendation). **`Qi_irr`** (a `Prop`-valued `Fact`; its body a proof, the kernel proof in
+  `Risch/`): its type pinned, `type_of% @Qi_irr = Fact (Irreducible Qi.poly)`. One spelling departure:
+  `_root_.Risch.GC.C6c.Srch.primeSearchC_spec` in `ordAtC`'s body pin (unqualified it resolves to C5's pin copy).
+- **Not pinned:** S7 (retired); the helpers H1–H3, H6 (theorems used as proofs); the internal P1–P7 and `onesOf`;
+  other trust bases' definitions.
+- **25 perturbations**, each compiled alone: every one fails at the library comparison only (I re-checked the outputs:
+  no unknown identifier, parse error or timeout). Among them: `rbFactorC1_pair` with the gate on the accepted pair;
+  `rbFactorC1` and `ratBranchC1` bodies on the accepted pair (match scrutinee); both run bodies with `N` dropped;
+  `integrateMC1` without the genus guard; `ordAtC` answering `some 1` when `hone` fails. Three first attempts that timed
+  out were replaced (S13/S14 with `mci`, two accepted-pair forms).
+- **Checks:** statement script `Adr65Statements negative control passed (2 positive, 306 negative controls)`;
+  `check_lemma_map.py --text-only` passed, and fails on the 14 names without the row (control); `lake build` green;
+  preflight passed on the tip.
+
+**Signed off (the lead, 2026-12-19):**
+
+> Signed off: C6c-5's trust-base package (ADR §28.32, d1f50a07): 14 statement pins, 8 body pins, Qi_irr's type pin,
+> 25 perturbations, row RISCH-0065-82; the fully qualified primeSearchC_spec in ordAtC's body pin is fine. Gate
+> adr65-c6c5. Then C6c-7.
+
 ## 29. Amendment C7a/C7b: C7 split; C7a's transfer theorem (frozen draft v1, 2026-12-19, for the lead's sign-off)
 
 **Decision (the lead, 2026-12-19, approved in principle; the general-curves session agreed the same day).** Stage C7
