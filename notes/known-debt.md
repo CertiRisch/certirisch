@@ -1742,3 +1742,74 @@ entry.
     `e_t` in `t` with an irreducible denominator factor of degree 4 or more (quartics twice, a degree-10 factor once),
     which points again at the log part's algebraic residues; the measurement (`~/scratch/adr75/EtDeg.lean`,
     `EtDeg2.lean`) is `toTrig` alone, the profile is still to be done.
+- **A fourth slow input, after T2-gcd** (added at the lead's request, 2026-12-20): `(cos 3x·sin 2x + 1/cos 2x)⁻¹`, input
+  167 of case multiples `{2, 3}`, depth 3, seed 99 (`~/scratch/adr75/randG_g1_3_99.log`), in scope with `q = 1` (the gcd
+  of 2 and 3, newly reachable since T2-gcd). No answer after 24 minutes (compiled), when the run was stopped to rerun
+  with a per-input time limit. `e_t`: one term, numerator degree 12, denominator degree 14, the denominator one
+  irreducible polynomial over ℚ of degree 14 (`t¹⁴ + 4t¹³ + 7t¹² − 88t¹¹ + 21t¹⁰ + 508t⁹ + 35t⁸ − 848t⁷ + 35t⁶ + 508t⁵ +
+  21t⁴ − 88t³ + 7t² + 4t + 1`; `~/scratch/adr75/EtDeg3.lean`). The same shape as the others: a reciprocal of a sum of
+  products, with a high-degree irreducible denominator in `t`.
+- **Inputs over 60 s in the depth-3 reruns with a per-input time limit** (the lead, 2026-12-20; `~/scratch/adr75/RandT.lean`,
+  logs `~/scratch/adr75/randT_*.log`). Each input runs on its own thread with a 60 s limit; a slow one is recorded and
+  skipped. Every input that finished answered `integral` (0 counterexamples). Ten inputs went past the limit, all in
+  scope, none answered:
+  - multiples `{2, 3}`, seed 99 (281 in scope): 167 `(cos 3x·sin 2x + 1/cos 2x)⁻¹` (above), 183
+    `(cos 2x·(cos 3x + csc 3x))⁻¹`, 235 `tan 2x/(cos 3x + csc 3x)`;
+  - multiples `{1/2, 1/3}`, seed 2024 (274 in scope): 253 `(cos(x/2) + cos(x/3) + cot(x/2))⁻¹`;
+  - multiples `{1, 2, 4}`, seed 99 (464 in scope; the run that stopped at input 158): 158 (the first entry above), 167
+    `(cos 2x·sin 4x + 1/cos 4x)⁻¹`, 183 `(cos 4x·(cos x + csc 2x))⁻¹`, 197 `(sec x + cos 4x)·(1 + cot 2x)·(sin x·csc 4x +
+    sec 4x)`, 210 `(sec 4x·sin x + sec x + 1)⁻¹`, 235 `tan x/(cos x + csc 4x)`.
+  Input 125 of the last case (70.3 s above) took 75.3 s here and finished, past the nominal limit: the limit is a timer
+  task, which the busy host delayed. The seed fixes the expression's shape, so seed 99 gives the same shapes for
+  `{2, 3}` and `{1, 2, 4}`. Every one is a reciprocal (or quotient) of a sum mixing different multiples.
+
+## 2026-12-20-trig-negative-q. A trig answer whose substitution multiple `q` is negative is proved but not printed
+
+- **What:** the tool's trig display prints an answer only when the route's multiple `q` (the substitution
+  `t = tan(qx/2)`) is positive. When `q < 0`, the tool says "This integral has an elementary antiderivative (proved in
+  Lean), but this version cannot print it yet" for an answer the route has. On `main` this happens for
+  `sin(-x)*cos(2*x)` and `sin(-2*x)*cos(4*x)`; with ADR 0022's amendment T2-gcd (branch `adr22-t2gcd`, not yet merged)
+  also for `sin(-2*x)*cos(3*x)`, whose `chooseQ` is `-1` (the sign of the first argument of least `|r|`). The new
+  tests pin today's behaviour (`Test/Adr70TrigGcd.lean` on that branch), so a fix shows up as a deliberate change.
+- **Where:** `Tool/Run.lean` (`trigOutcome`: the guard `p.q ≤ 0` before the display, which falls back to its local
+  `notShown`); the display helpers it calls (`linText`, `TrigBack.text`, `TrigSinCos.rewrite`, `DispCheck.jumps`)
+  take `q` as given.
+- **Why it is debt:** `sin(-x)·cos(2x)` is as simple as its positive twin, which prints; the refusal is a display
+  limit, not a scope limit, and users will meet it.
+- **Suggested fix:** print through `q' = -q`: `tan(qx/2) = -tan(q'x/2)`, so substituting `t ↦ -t'` in the route's
+  answer in `t` gives the answer in `t' = tan(q'x/2)` with `q' > 0`; keep DispCheck and the round trip as the gate on
+  what is shown, and flip the pins above in the same change (rule 14 records it; no verdict changes).
+- **Found by:** the T2-gcd build's tool comparison (ADR 0022, "T2-gcd build record (2026-12-20)"), 2026-12-20;
+  recorded at the lead's request.
+
+## 2026-12-20-trig-corpus-rss-cap. The trig-route corpus runner's fixed 6,144 MB cap no longer fits its probe file
+
+- **What:** `scripts/run_trig_route_corpus.py` runs its probe file and its routed files under a fixed
+  `RSS_MB = 6144`. The probe file now peaks at 6,151 MB (measured 2026-12-20), over the cap, so the probe step
+  is stopped at the cap. For the T2-gcd scan (2026-12-20) the runner was run with the cap raised to 12,288 MB from outside
+  (`python3 -I -c` importing the module and setting `RSS_MB`), with the script unchanged; its results there
+  (107 entries, 0 verdict changes) are in ADR 0022's T2-gcd build record.
+- **Where:** `scripts/run_trig_route_corpus.py` (`RSS_MB`, `run_probe`, `run_routed`, `time_tests`; the probe text is
+  built by `probe_file`).
+- **Why it is debt:** the runner fails for a reason unrelated to the trig route as the library grows; `time_tests`
+  also uses the same constant as its pass bound, so raising it there would weaken that check.
+- **Suggested fix:** separate the two uses: a run cap from `proclimit.LEAN_RSS_MB` (as `time_tests` already uses for
+  its own runs) or a measured peak plus margin, and keep `RSS_MB` only as `time_tests`' memory bound; or narrow the
+  probe file's imports (CLAUDE.md, "New test files import only the Risch modules they use").
+- **Found by:** the T2-gcd build's rule-14 scan, 2026-12-20; recorded at the lead's request.
+
+## 2026-12-20-c7a-long-display. A C7a answer over a quadratic μ prints as a ten-line formula
+
+- **What:** `∫ 1/(x·(x³ + 1)^(1/3)) dx` is answered (C7a, form 3, μ = z² + z + 1) with a checked formula of about ten
+  lines at width 100: the real logarithm `(1/6)·log|A² + (3/4)·B²|` and the arctangent's argument repeat the
+  subexpressions `B = −(1/3)·x³ − 1 + (x³ + 1)^(1/3)` and `A = −(2/3)·x³ − 1 + ((x³ + 1)^(1/3))² − (1/2)·B` several
+  times, and `((x³ + 1)^(1/3))²` is not written `(x³ + 1)^(2/3)`. Correct (DispCheck and
+  the round trip pass); only long.
+- **Where:** `Tool/C7a.lean` (the form-3 printing of `runC7a`'s certificate: real logs and the half-angle arctangent
+  over a quadratic μ) and the shared printers it calls (`Routed.render`, `RootSums.expand`).
+- **Why it is debt:** a reader cannot check or reuse the answer; the same certificate has a short form.
+- **Suggested fix:** with the later display work (ADR 0074): print in `y` first (name `y = (x³ + 1)^(1/3)` once, as the
+  curve forms do), simplify `(a^(1/n))^k` to `a^(k/n)`, and give the arctangent the norm form `|A + B·ω|` instead of
+  repeating its square-root expansion; keep DispCheck and the round trip as the gate.
+- **Found by:** the Preview.2 C7a parity candidates (main session, 2026-12-20); the lead: fine for Preview.2, note it for
+  later display work.

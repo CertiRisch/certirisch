@@ -26,12 +26,12 @@ repository `CertiRisch/certirisch.github.io`. The full web page (transcript, sha
 ## Build, check, publish
 
 ```bash
+eval "$(web/web_tools.sh env)" && web/web_tools.sh link                   # the web toolchain, checked (below)
 C=$(git rev-parse origin/main); S=${C:0:12}; W=~/scratch/uwp
 scripts/build_run.sh 16384 -- web/build_web.sh $C                         # → $W/site-$S, $W/certirisch-$S
 python3 -I web/parity/compare.py inputs $W/inputs.json .                   # textbook (100) + tutorial (8)
 python3 -I web/parity/compare.py native $W/certirisch-$S $W/inputs.json $W/native-$S.json
 python3 -I web/parity/compare.py native-repl $W/certirisch-$S $W/inputs.json $W/native-repl-$S.json
-(cd web/parity && npm install)                                             # puppeteer-core; uses /usr/bin/google-chrome
 REPL_SESSION="$(python3 -I web/parity/compare.py session)" \
   node web/parity/parity.mjs $W/site-$S $W/inputs.json $W/wasm-$S.json     # headless Chrome, the site's own workers
 python3 -I web/parity/compare.py check $W/native-$S.json $W/wasm-$S.json $W/native-repl-$S.json   # "parity check: PASSED"
@@ -47,8 +47,21 @@ example button, Stop and the worker restarting; on the REPL page the banner, an 
 note, a changed rendered text, a removed answer, a changed REPL reply and a changed session output. Why: Lasm keeps 40 of about 17,000 module initializers;
 a change that came to depend on a skipped one would show only in the browser.
 
-**Requirements:** Node ≥ 24 and `@lasm/cli` 0.11.0 (`UWP_NODE`, `UWP_LASM`; the defaults are the web spike's
-downloads), about 3 GB in `~/.cache/lasm`, Google Chrome for the parity run. The deploy key is
+**Web toolchain** (the lead, 2026-12-20): exact versions in one stable location, `$WEB_TOOLS` (default
+`~/scratch/web-tools`), recorded with lockfile hashes in `$WEB_TOOLS/VERSIONS`: Node 24.24.0, `@lasm/cli` 0.11.0 (which
+brings its own Emscripten 6.0.9-lasm.1 and Lean 4.35.0-lasm.2 packages and caches about 3.5 GB in `~/.cache/lasm`),
+`puppeteer-core` 24.43.1, and the system's Google Chrome (`CHROME`, default `/usr/bin/google-chrome`). `build_web.sh` and
+the commands above run `web/web_tools.sh`, which stops with what is missing; `UWP_NODE` and `UWP_LASM` override Node and
+Lasm and are checked the same way. To install it on a new machine:
+
+```bash
+W=~/scratch/web-tools; mkdir -p $W/lasm $W/puppeteer && cd $W
+curl -LO https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-x64.tar.xz   # sha256 e18f625c…6dde17 (nodejs.org SHASUMS256)
+tar -xJf node-v24.24.0-linux-x64.tar.xz && ln -s node-v24.24.0-linux-x64 node
+PATH=$W/node/bin:$PATH npm install --prefix $W/lasm @lasm/cli@0.11.0
+PATH=$W/node/bin:$PATH npm install --prefix $W/puppeteer puppeteer-core@24.43.1
+web/web_tools.sh check                                                      # "web_tools: ok (…)"
+``` The deploy key is
 `~/.ssh/id_ed25519_certirisch_web` (alias `github-certirisch-web`, write access to the site repository only).
 
 **Known limits of the preview:** the wording is the command line's (`--details`, `certirisch '…'` examples), since
