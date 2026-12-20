@@ -62,6 +62,8 @@
 #                  default cgroup. Either way, the record's "CPU priority" line says which.
 #   CI_LOCAL_LOAD_WAIT  set by scripts/ci_local/gate_merge.sh: its CPU-load wait before the gate
 #                  (scripts/ci_local/load_wait.sh), written to the record's "Load wait" line
+#   CI_LOCAL_LOCK_WAIT  set by scripts/ci_local/gate_merge.sh: how long it waited for the gate lock,
+#                  written to the record's "Lock wait" line (lead, 2026-12-20)
 #   CI_LOCAL_ROUTECHECK  `auto` (default) or `always`. The compiled routed check (ADR 0017 T3;
 #                  lead, 2026-11-11) runs when the commit changes, against its first parent, a path
 #                  under ROUTECHECK_PATHS (for a merge made by gate_merge.sh: what the merge brings
@@ -122,7 +124,24 @@ light_usec() { if [ -r "$LIGHTDIR/cpu.stat" ]; then awk '$1 == "usage_usec" { pr
 . "$HERE/ci_local/timing_window.sh"
 build_line="not reached (the container did not start)"
 TW_ID=""; TWPID=""
-trap '[ -n "$TW_ID" ] && tw_leave "$TW_ID" >>"${LOG:-/dev/null}" 2>&1' EXIT
+# On every exit path (lead, 2026-12-20, standing cleanup rule 3): leave the timing window, and remove the
+# run's clones ($RUN/src, with its .lake, and $RUN/host) unless CI_LOCAL_KEEP=1, first removing the container
+# by name in case it still uses the clone. The normal end removes them itself (after the seed is kept), so
+# here it is a no-op then; it matters on die, a failed step before the end, and TERM/INT/HUP (which exit
+# through these traps, so the EXIT trap runs). Records and logs ($RUN/out) are kept.
+ci_cleanup() {
+  [ -n "$TW_ID" ] && tw_leave "$TW_ID" >>"${LOG:-/dev/null}" 2>&1
+  if [ -n "${RUN:-}" ] && [ "${CI_LOCAL_KEEP:-0}" != 1 ]; then
+    if [ -n "${NAME:-}" ]; then podman rm -f -t 10 "$NAME" >/dev/null 2>&1; fi
+    if [ -d "$RUN/src" ]; then podman unshare rm -rf "$RUN/src" 2>/dev/null || rm -rf "$RUN/src"; fi
+    rm -rf "$RUN/host"
+  fi
+  return 0
+}
+trap ci_cleanup EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
+trap 'exit 129' HUP
 BASE=${CI_LOCAL_DIR:-$HOME/scratch/ci-local}
 FRESH=${CI_LOCAL_FRESH_DOWNLOADS:-0}
 case $FRESH in 0|1) ;; *) echo "ci_local: CI_LOCAL_FRESH_DOWNLOADS must be 0 or 1, not '$FRESH'" >&2; exit 2 ;; esac
@@ -625,6 +644,7 @@ rec="${CI_LOCAL_RECORD_DIR:-$REPO/notes/ci-runs}/$SHA.md"
     echo "- Light jobs (scripts/heavy_run.sh --light, rischlight.slice; not in Busy): $light_line"
     echo "- Capped builds (scripts/build_run.sh, $TW_SLICE, frozen in the timing window; not in Busy): $build_line"
     echo "- Load wait (gate_merge.sh, before the gate): ${CI_LOCAL_LOAD_WAIT:-none (not started by gate_merge.sh)}"
+    echo "- Lock wait (gate_merge.sh, the gate lock): ${CI_LOCAL_LOCK_WAIT:-none (not started by gate_merge.sh)}"
     echo "- Lake dependencies: ${DEPS_LINE:-not reached}"
     echo "- Host clone's Lean packages: ${host_pkgs:-not reached}"
     echo "- Host self-tests: $host_phase; their CPU is host.tsv column host_tests_cores, not in Busy"

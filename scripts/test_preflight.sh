@@ -336,6 +336,24 @@ else
   echo "FAIL docsonly-incident-050ce8e5: setup (git worktree add)"; fails=$((fails + 1))
 fi
 
+# stale merged worktrees (lead, 2026-12-20; standing cleanup rule 1): with git, in a detached worktree of HEAD
+# (this checkout's pre-flight and scratch_report.py copied in): a threshold below any count warns and passes;
+# a huge one gives no warning
+WT="$T/stale-wt"
+if git -C "$ROOT" worktree add -q --detach "$WT" HEAD 2>/dev/null; then
+  cp "$ROOT/scripts/ci_local/preflight.sh" "$WT/scripts/ci_local/preflight.sh"
+  cp "$ROOT/scripts/scratch_report.py" "$WT/scripts/scratch_report.py"
+  D="$WT"
+  RISCH_PREFLIGHT_STALE_MAX=-1 expect stale-warn 0 'preflight: WARN [0-9]+ stale merged worktrees \(more than -1\)' bash $PF
+  RISCH_PREFLIGHT_STALE_MAX=1000000 expect stale-nowarn 0 'preflight: passed' bash $PF
+  o=$(cd "$D" && RISCH_PREFLIGHT_STALE_MAX=1000000 bash $PF 2>&1)
+  if ! grep -q 'stale merged worktrees' <<<"$o"; then echo "ok   stale-nowarn-line"
+  else echo "FAIL stale-nowarn-line: a stale-worktree warning under a huge threshold"; fails=$((fails + 1)); fi
+  git -C "$ROOT" worktree remove --force "$WT"
+else
+  echo "FAIL stale-warn: setup (git worktree add)"; fails=$((fails + 1))
+fi
+
 # 27. check 1t, the incident (gate of 81f886b3, 2026-12-10): 5c42b846's RISCH-0051-18 row, citing six
 #     declarations its branch had deleted, in today's map with today's Risch/: --text-only reports
 #     exactly those six, and pre-flight fails; with 3f400d4a's fixed row it passes. 5c42b846 and
@@ -370,6 +388,12 @@ RISCH_PREFLIGHT_AVAIL_KIB= RISCH_PREFLIGHT_MIN_FREE_GIB=0 expect disk-real 0 'Gi
 RISCH_PREFLIGHT_AVAIL_KIB= RISCH_PREFLIGHT_MIN_FREE_GIB=1000000 expect disk-real-low 1 'FAIL disk space' $PF
 RISCH_PREFLIGHT_AVAIL_KIB=12a expect disk-unreadable 1 "cannot read the free space of .*'12a'" $PF
 RISCH_PREFLIGHT_MIN_FREE_GIB=lots expect disk-bad-min 1 'is not a number' $PF
+# warnings (lead, 2026-12-20): above 85 % full warns but passes; at 85 % no warning
+RISCH_PREFLIGHT_USE_PCT=86 expect disk-warn-86 0 "WARN .*filesystem is 86 % full \\(above 85 %\\)" $PF
+RISCH_PREFLIGHT_USE_PCT=85 expect disk-nowarn-85 0 'preflight: passed' $PF
+o=$(cd "$D" && RISCH_PREFLIGHT_USE_PCT=85 bash $PF 2>&1)
+if ! grep -q 'WARN .*full' <<<"$o"; then echo "ok   disk-nowarn-85-line"
+else echo "FAIL disk-nowarn-85-line: a warning at 85 %"; fails=$((fails + 1)); fi
 
 if [ "$fails" -eq 0 ]; then
   echo "test_preflight: all cases ok"
