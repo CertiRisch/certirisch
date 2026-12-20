@@ -2333,6 +2333,11 @@ import Risch.C7a.Reads
 import Risch.C7a.NonVac
 import Risch.C7a.Monic
 import Risch.C7a.AC4
+import Risch.GC.C6c7.Run
+import Risch.GC.C6c7.Core
+import Risch.GC.C6c7.Main
+import Risch.GC.C6c7.Genus0
+import Risch.GC.C6c7.InSC
 
 /-!
 # Risch: a verified integration procedure
