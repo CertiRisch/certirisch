@@ -1698,3 +1698,15 @@ entry.
   whether the denominator could be kept smaller by the choice of the Weierstrass substitution for `tan(4x)`.
 - **Found by:** ADR 0075's T0 random test (analytic-model session, 2026-12-19), at the lead's request to add
   `tan`, `cot`, `sec` and `csc` to `T0Expr`; recorded at the lead's request (2026-12-19).
+- **Two more slow inputs that did finish** (added at the lead's request, 2026-12-20, so the three are profiled
+  together; both answered `integral`, compiled; times from the same random test, `~/scratch/adr75/randS_*.log`):
+  - **70.3 s:** input 125 of the same case (multiples `{1, 2, 4}`, depth 3, seed 99):
+    `(cos 2x + sec 4x + cos 2x + cos 4x)·(1/sec 2x + sec x + tan x)`, `q = 1`. `e_t`: one term, numerator degree 19,
+    denominator degree 22, denominator `(t² + 1)⁷·Q₂·Q₃` (the same two quartics `Q₂`, `Q₃` from `cos 4x` as above).
+  - **42.1 s:** input 373 of case multiples `{1, 3}`, depth 3, seed 2024: `(cot² x + 1/cos 3x)⁻¹`, `q = 1`. `e_t`: one
+    term, numerator degree 8, denominator degree 12, denominator `(t² + 1)·R` with `R = t¹⁰ − 21t⁸ + 34t⁶ − 58t⁴ + 13t²
+    − 1` irreducible over ℚ (degree 10).
+  - Every other input of the four cases took under 7 s (1,458 inputs finished in all: 500 + 158 + 400 + 400). What the three share: a single rational
+    `e_t` in `t` with an irreducible denominator factor of degree 4 or more (quartics twice, a degree-10 factor once),
+    which points again at the log part's algebraic residues; the measurement (`~/scratch/adr75/EtDeg.lean`,
+    `EtDeg2.lean`) is `toTrig` alone, the profile is still to be done.
