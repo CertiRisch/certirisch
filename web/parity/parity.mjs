@@ -82,6 +82,22 @@ try {
   await tab.waitForFunction(() => document.getElementById('status').textContent === 'Ready.', { timeout: 60000 });
   ui.readyAgain = true;
 
+  // 2a. the 60 s limit (the lead, 2026-12-20): during C7a's class runs the stop names them (the worker's stage note);
+  // the control is a slow input outside the class runs (sin(2x)²·cos(x), as the Stop test), which keeps the generic
+  // text. C7A_SLOW takes about 290 s natively (known debt 2026-12-19-c7a-pseudoelliptic-time).
+  const C7A_SLOW = '1/((1 - x^2)^(1/3)*(x^2 + 3))', OTHER_SLOW = 'sin(2*x)^2*cos(x)';
+  const limitStop = async (tb, s) => {
+    await tb.$eval('#input', (e, v) => { e.value = v; }, s);
+    await tb.click('#go');
+    await new Promise(r => setTimeout(r, 2000));
+    await tb.waitForFunction(() => !/^Running/.test(document.getElementById('status').textContent), { timeout: 90000 });
+    const st = await tb.$eval('#status', e => e.textContent);
+    await tb.waitForFunction(() => document.getElementById('status').textContent === 'Ready.', { timeout: 60000 })
+      .catch(() => {});
+    return { status: st, out: await tb.$eval('#out', e => e.textContent) };
+  };
+  const limitUi = { page: { c7a: await limitStop(tab, C7A_SLOW), other: await limitStop(tab, OTHER_SLOW) } };
+
   // 2b. the layout: the page at a desktop and a phone width, opened by Chebyshev's link in both encodings
   const CHEB = 'x/√(x⁴ + 10x² − 96x − 71)';
   const forms = { plus: '?q=' + new URLSearchParams({ q: CHEB }).toString().slice(2),
@@ -178,9 +194,17 @@ try {
   await rtab.keyboard.press('Escape');
   await rtab.waitForFunction(() => document.getElementById('busy').hidden, { timeout: 10000 });
   replUi.stopped = (await rtab.$$eval('.entry', es => es[es.length - 1].textContent)).includes('1/(x*log(x))');
+  // 2a on the REPL page: the 60 s limit during C7a's class runs, and the control
+  const replLimit = async s => {
+    await rtab.type('#line', s); await rtab.keyboard.press('Enter');
+    await new Promise(r => setTimeout(r, 2000));
+    await rtab.waitForFunction(() => document.getElementById('busy').hidden, { timeout: 90000 });
+    return await rtab.$$eval('.entry', es => es[es.length - 1].textContent);
+  };
+  limitUi.repl = { c7a: await replLimit(C7A_SLOW), other: await replLimit(OTHER_SLOW) };
   var repl = { lines: replLines, session: { lines: session, out: sessOut } };
   const site_commit = JSON.parse(fs.readFileSync(path.join(dir, 'build.json'), 'utf8')).commit;
-  fs.writeFileSync(outFile, JSON.stringify({ site_commit, base, answers, ui, layout, refusalUi, repl, replUi, errors }, null, 1));
+  fs.writeFileSync(outFile, JSON.stringify({ site_commit, base, answers, ui, layout, refusalUi, limitUi, repl, replUi, errors }, null, 1));
   console.log(JSON.stringify({ answered: answers.filter(a => a.ok).length, of: rows.length, ui,
     replAnswered: repl.lines.filter(a => a.ok).length, replUi: { ...replUi, transcript: undefined }, errors }));
 } finally {

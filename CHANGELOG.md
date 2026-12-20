@@ -31,6 +31,15 @@ version (`certirisch --version`, the REPL banner, `--json`'s `tool` field and th
 - **Messages name what you typed:** a radical of an expression that is 0 everywhere is named as typed (`√(x − x)`),
   never by an internal form such as `log(0)`.
 - **Web page:** when an input is not answered, the page shows the message only, without `certirisch '…'` commands.
+- **Algebraic integrands through the class runs** (ADR 0065 C7a): a single radical such as `x^2/(x^3+1)^(2/3)` or
+  `1/(x^2+1)^(1/3)`, an integrand on a curve you give (`y/x where y^2 = x^3 - x`), and `RootOf(…)` (`x*RootOf(y^3 - x - 1)`)
+  are now decided where the earlier routes did not answer: proved not elementary, or proved elementary, with the
+  formula shown only after it is checked (some answers need a sum over the roots of a polynomial and are not printed
+  yet). Where the root is not real on part of the line, the answer says on which intervals it holds. A curve that
+  factors is refused with the factorization, multiplied back to check it; other curves of genus 1 or more are refused
+  for now.
+- **A per-run budget for those runs:** in the command-line tool they get 3/4 of `--time-limit` (45 s of the default
+  60 s); a run that does not finish says so and suggests `--time-limit 300`. The web page has its own 60 s limit.
 - **Exponentials with different multiples print in x:** `∫ exp(2x)·exp(3x) dx = (1/5)·exp(x)⁵`, and likewise
   `exp(2x) + exp(3x)` and `exp(3x)/(1 + exp(2x))`, where the display wrote `exp(log(exp(x)))` for `exp(x)`.
 
