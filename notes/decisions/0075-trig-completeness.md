@@ -317,3 +317,28 @@ statement check (118) and its script (174) are trust-base files, not counted.
   option is a compiled round-trip test (random `T0Expr` → source text → `lowerK` → route answer, compared with
   `te.toK`'s), with no Lean claim.
 - The sentence makes its claim for the trig route, as changed at sign-off.
+
+## T0: gate approved past the stop; T0-F9's round-trip test (the lead, 2026-12-20), verbatim
+
+```
+Approved: gate adr75-t0 at 965 lines (15 over the stop; work complete,
+all checks pass); record the overrun in ADR 0075. For failure site
+T0-F9: add the compiled round-trip test now (random T0 expressions
+printed as source, lowered by the tool, route answer compared with
+te.toK's), with a control; the total lowerK + correspondence proof is
+deferred until the scope theorems need the tool-level claim.
+```
+
+**The overrun (recorded as asked):** library 884 and tests 81 make 965 at the build, 15 lines (1.6%) past the stop at
+950. The work was complete when the stop was reached, and all checks pass. The round-trip test below is the lead's
+addition after the stop and is counted separately.
+
+**T0-F9's round-trip test:** `Test/Adr75Lower.lean`.
+- Inputs: random T0 expressions at depth 2, 40 with multiples {1, 2, 1/2} and 20 with {2, 3}; the in-scope ones are
+  kept, and there must be at least 40.
+- Each is printed as source text (fully parenthesized), parsed by the tool, and lowered by its `lowerK`.
+- The lowered expression must agree with `te.toK` on the front end's `e_t` (the route's whole input; the verdict alone
+  is `integral` for every in-scope input, too coarse to compare) and on `routeTrig3`'s verdict.
+- **Control:** a printer that writes `cot` for `tan` must break the agreement.
+- This is a test, not a proof (`lowerK` is a `partial def`). The total `lowerK` with a correspondence proof is deferred
+  until the scope theorems need the tool-level claim.
