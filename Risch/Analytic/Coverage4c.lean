@@ -637,19 +637,17 @@ theorem notElementary_form3 {e : Expr} {p : XYProblem} (hp : toXY e = some p) {i
   exact ⟨Y, hY, hYeq, form3_value hp hi hs hw hg hapos hYeq,
     notElementary_gap (fun Ck L _ _ _ _ _ _ _ R => ha ▸ runC7a_sound inp Ck L R) hw hg hY⟩
 
-/-- **P3-12 (forms 1–2).** -/
-theorem real_reading_form12 {F rNum : List PQ} {rDen : PQ} {r : XYExpr} (hr : rOfXY F r = some (rNum, rDen))
-    {inp : AlgInput} {aF : PQ} (hm : monicModel F rNum rDen = some (inp, aF)) (a : AlgAntider2)
-    (ha : runC7a inp = .integral a) {w : SepWit} {E : PQ} {gs : List Gap} (hw : ac4Gaps inp w = some (E, gs))
-    {g : Gap} (hg : g ∈ gs) (haF : ∀ t ∈ g.set E, (toR aF).eval t ≠ 0) {c : ℝ}
+/-- **P3-12's branch and value (forms 1–2).** Through a real root `c` of `F` at a gap's sample: a continuous real `y`
+on the gap with `F(t, y t) = 0`, the continued branch `Y = a_F·y` of the monic model (real on the gap), and the
+integrand `r(t, y t)` along it wherever `r` is defined. No run answer is used. -/
+theorem form12_branch {F rNum : List PQ} {rDen : PQ} {r : XYExpr} (hr : rOfXY F r = some (rNum, rDen))
+    {inp : AlgInput} {aF : PQ} (hm : monicModel F rNum rDen = some (inp, aF)) {w : SepWit} {E : PQ} {gs : List Gap}
+    (hw : ac4Gaps inp w = some (E, gs)) {g : Gap} (hg : g ∈ gs) (haF : ∀ t ∈ g.set E, (toR aF).eval t ≠ 0) {c : ℝ}
     (hc : evalXY F ((g.sample : ℚ) : ℝ) c = 0) :
     ∃ y : ℝ → ℝ, ContinuousOn y (g.set E) ∧ y ((g.sample : ℚ) : ℝ) = c ∧ (∀ t ∈ g.set E, evalXY F t (y t) = 0) ∧
-    ∃ Y : ℂ → ℂ, BranchAlong inp.C (g.set E) Y ∧ (∀ t ∈ g.set E, Y t = (((toR aF).eval t * y t : ℝ) : ℂ)) ∧
-      ∃ Fn : ℝ → ℝ, (∀ t ∈ g.set E, HasDerivAt Fn (gFn inp Y t).re t) ∧
-        (∀ t ∈ g.set E, XYDef (t : ℝ) (y t) (fun _ => 0) r → (gFn inp Y t).re = r.eval (t : ℝ) (y t) (fun _ => 0)) ∧
-        ∀ θ, ContArgAlg a Y (g.set E) (exclAlg a Y (g.set E)) θ →
-          ∀ t₁ ∈ g.set E \ exclAlg a Y (g.set E), ∀ t₂ ∈ g.set E \ exclAlg a Y (g.set E),
-            (Fn t₂ - realAlgFn a Y θ t₂) - (Fn t₁ - realAlgFn a Y θ t₁) ∈ realJumpLattice a := by
+    ∃ Y : ℂ → ℂ, BranchAlong inp.C (g.set E) Y ∧ (∀ t ∈ g.set E, (Y t).im = 0) ∧
+      (∀ t ∈ g.set E, Y t = (((toR aF).eval t * y t : ℝ) : ℂ)) ∧
+      ∀ t ∈ g.set E, XYDef (t : ℝ) (y t) (fun _ => 0) r → (gFn inp Y t).re = r.eval (t : ℝ) (y t) (fun _ => 0) := by
   obtain ⟨h3, -, -, hC, -, hrDen0, hcv, -, -⟩ := monicModel_spec hm
   obtain ⟨ho, hcn, hs, hsep, hden⟩ := ac4Gaps_gap hw hg
   set J := g.set E
@@ -680,8 +678,7 @@ theorem real_reading_form12 {F rNum : List PQ} {rDen : PQ} {r : XYExpr} (hr : rO
     rw [hYre t ht, fibre_real, Complex.ofReal_eq_zero, ← haY t ht, hcurve] at h0
     exact (mul_eq_zero.1 h0).resolve_left (pow_ne_zero _ (haF t ht))
   have hYa : ∀ t ∈ J, Y t = (((toR aF).eval t * y t : ℝ) : ℂ) := fun t ht => by rw [haY t ht, ← hYre t ht]
-  obtain ⟨-, Fn, hFn, hθ⟩ := real_interval_gap a (fun Ck L _ _ _ _ _ _ _ R => ha ▸ runC7a_sound inp Ck L R) hw hg hY hre
-  refine ⟨y, hyc, hys, hyF, Y, hY, hYa, Fn, hFn, ?_, fun θ hθ' => (hθ θ hθ').2⟩
+  refine ⟨y, hyc, hys, hyF, Y, hY, hre, hYa, ?_⟩
   -- the value of `r`
   have hdenR : ∀ t ∈ J, (evR t) (τ inp.den) ≠ 0 := fun t ht h0 => hden t ht (by
     rw [polyFn_real, ← toR, evR_toR, h0, Complex.ofReal_zero])
@@ -705,5 +702,38 @@ theorem real_reading_form12 {F rNum : List PQ} {rDen : PQ} {r : XYExpr} (hr : rO
     exact tendsto_nhds_unique (hgc.tendsto.mono_left nhdsWithin_le_nhds)
       ((hrc.tendsto.mono_left nhdsWithin_le_nhds).congr' heq.symm)
   · exact key t ht hrt hd
+
+
+/-- **P3-12 (forms 1–2).** -/
+theorem real_reading_form12 {F rNum : List PQ} {rDen : PQ} {r : XYExpr} (hr : rOfXY F r = some (rNum, rDen))
+    {inp : AlgInput} {aF : PQ} (hm : monicModel F rNum rDen = some (inp, aF)) (a : AlgAntider2)
+    (ha : runC7a inp = .integral a) {w : SepWit} {E : PQ} {gs : List Gap} (hw : ac4Gaps inp w = some (E, gs))
+    {g : Gap} (hg : g ∈ gs) (haF : ∀ t ∈ g.set E, (toR aF).eval t ≠ 0) {c : ℝ}
+    (hc : evalXY F ((g.sample : ℚ) : ℝ) c = 0) :
+    ∃ y : ℝ → ℝ, ContinuousOn y (g.set E) ∧ y ((g.sample : ℚ) : ℝ) = c ∧ (∀ t ∈ g.set E, evalXY F t (y t) = 0) ∧
+    ∃ Y : ℂ → ℂ, BranchAlong inp.C (g.set E) Y ∧ (∀ t ∈ g.set E, Y t = (((toR aF).eval t * y t : ℝ) : ℂ)) ∧
+      ∃ Fn : ℝ → ℝ, (∀ t ∈ g.set E, HasDerivAt Fn (gFn inp Y t).re t) ∧
+        (∀ t ∈ g.set E, XYDef (t : ℝ) (y t) (fun _ => 0) r → (gFn inp Y t).re = r.eval (t : ℝ) (y t) (fun _ => 0)) ∧
+        ∀ θ, ContArgAlg a Y (g.set E) (exclAlg a Y (g.set E)) θ →
+          ∀ t₁ ∈ g.set E \ exclAlg a Y (g.set E), ∀ t₂ ∈ g.set E \ exclAlg a Y (g.set E),
+            (Fn t₂ - realAlgFn a Y θ t₂) - (Fn t₁ - realAlgFn a Y θ t₁) ∈ realJumpLattice a := by
+  obtain ⟨y, hyc, hys, hyF, Y, hY, hre, hYa, hv⟩ := form12_branch hr hm hw hg haF hc
+  obtain ⟨-, Fn, hFn, hθ⟩ := real_interval_gap a (fun Ck L _ _ _ _ _ _ _ R => ha ▸ runC7a_sound inp Ck L R) hw hg hY hre
+  exact ⟨y, hyc, hys, hyF, Y, hY, hYa, Fn, hFn, hv, fun θ hθ' => (hθ θ hθ').2⟩
+
+/-- **P3-12N (forms 1–2, `notElementary`).** Along the real branch through `c` on a gap, no function elementary on
+the gap is an antiderivative of the integrand. -/
+theorem notElementary_form12 {F rNum : List PQ} {rDen : PQ} {r : XYExpr} (hr : rOfXY F r = some (rNum, rDen))
+    {inp : AlgInput} {aF : PQ} (hm : monicModel F rNum rDen = some (inp, aF)) (ha : runC7a inp = .notElementary)
+    {w : SepWit} {E : PQ} {gs : List Gap} (hw : ac4Gaps inp w = some (E, gs)) {g : Gap} (hg : g ∈ gs)
+    (haF : ∀ t ∈ g.set E, (toR aF).eval t ≠ 0) {c : ℝ} (hc : evalXY F ((g.sample : ℚ) : ℝ) c = 0) :
+    ∃ y : ℝ → ℝ, ContinuousOn y (g.set E) ∧ y ((g.sample : ℚ) : ℝ) = c ∧ (∀ t ∈ g.set E, evalXY F t (y t) = 0) ∧
+    ∃ Y : ℂ → ℂ, BranchAlong inp.C (g.set E) Y ∧ (∀ t ∈ g.set E, Y t = (((toR aF).eval t * y t : ℝ) : ℂ)) ∧
+      (∀ t ∈ g.set E, XYDef (t : ℝ) (y t) (fun _ => 0) r → (gFn inp Y t).re = r.eval (t : ℝ) (y t) (fun _ => 0)) ∧
+      ¬ ∃ Fn : ℂ → ℂ, ElementaryOn (g.set E) Fn ∧
+        ∀ t ∈ g.set E, ∀ᶠ z in 𝓝 (t : ℂ), deriv Fn z = gFn inp Y z := by
+  obtain ⟨y, hyc, hys, hyF, Y, hY, -, hYa, hv⟩ := form12_branch hr hm hw hg haF hc
+  exact ⟨y, hyc, hys, hyF, Y, hY, hYa, hv,
+    notElementary_gap (fun Ck L _ _ _ _ _ _ _ R => ha ▸ runC7a_sound inp Ck L R) hw hg hY⟩
 
 end Risch.Analytic.AC4.P3

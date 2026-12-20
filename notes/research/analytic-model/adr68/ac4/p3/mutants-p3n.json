@@ -1,0 +1,52 @@
+{
+ "draft": [
+  "../../../../../../Risch/Analytic/Coverage4c.lean"
+ ],
+ "tests": [
+  "../../../../../../Test/Adr68P3.lean"
+ ],
+ "helpers": [],
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "N1 P3-12N without the negation",
+   "old": "      ¬ ∃ Fn : ℂ → ℂ, ElementaryOn (g.set E) Fn ∧",
+   "new": "      ∃ Fn : ℂ → ℂ, ElementaryOn (g.set E) Fn ∧"
+  },
+  {
+   "name": "N2 P3-12N without runC7a = notElementary",
+   "old": "(hm : monicModel F rNum rDen = some (inp, aF)) (ha : runC7a inp = .notElementary)",
+   "new": "(hm : monicModel F rNum rDen = some (inp, aF))"
+  },
+  {
+   "name": "N3 P3-12N without a_F ≠ 0",
+   "old": "    (haF : ∀ t ∈ g.set E, (toR aF).eval t ≠ 0) {c : ℝ} (hc : evalXY F ((g.sample : ℚ) : ℝ) c = 0) :",
+   "new": "    {c : ℝ} (hc : evalXY F ((g.sample : ℚ) : ℝ) c = 0) :"
+  },
+  {
+   "name": "N4 P3-12N Y = y (no a_F)",
+   "old": "Y t = (((toR aF).eval t * y t : ℝ) : ℂ)) ∧\n      (∀ t",
+   "new": "Y t = ((y t : ℝ) : ℂ)) ∧\n      (∀ t"
+  },
+  {
+   "name": "N5 P3-12N value 2·r",
+   "old": "(gFn inp Y t).re = r.eval (t : ℝ) (y t) (fun _ => 0)) ∧\n      ¬ ∃ Fn",
+   "new": "(gFn inp Y t).re = 2 * r.eval (t : ℝ) (y t) (fun _ => 0)) ∧\n      ¬ ∃ Fn"
+  },
+  {
+   "name": "N6 P3-12N y(sample) = c + 1",
+   "old": "{c : ℝ} (hc : evalXY F ((g.sample : ℚ) : ℝ) c = 0) :\n    ∃ y : ℝ → ℝ, ContinuousOn y (g.set E) ∧ y ((g.sample : ℚ) : ℝ) = c ∧",
+   "new": "{c : ℝ} (hc : evalXY F ((g.sample : ℚ) : ℝ) c = 0) :\n    ∃ y : ℝ → ℝ, ContinuousOn y (g.set E) ∧ y ((g.sample : ℚ) : ℝ) = c + 1 ∧"
+  },
+  {
+   "name": "N7 P3-12N F(t, y) = 0 dropped to y = 0",
+   "old": "(∀ t ∈ g.set E, evalXY F t (y t) = 0) ∧\n    ∃ Y : ℂ → ℂ, BranchAlong inp.C (g.set E) Y ∧ (∀ t ∈ g.set E, Y t = (((toR aF).eval t * y t : ℝ) : ℂ)) ∧\n      (∀ t",
+   "new": "(∀ t ∈ g.set E, y t = 0) ∧\n    ∃ Y : ℂ → ℂ, BranchAlong inp.C (g.set E) Y ∧ (∀ t ∈ g.set E, Y t = (((toR aF).eval t * y t : ℝ) : ℂ)) ∧\n      (∀ t"
+  },
+  {
+   "name": "N8 P3-12N value without XYDef",
+   "old": "(∀ t ∈ g.set E, XYDef (t : ℝ) (y t) (fun _ => 0) r → (gFn inp Y t).re = r.eval (t : ℝ) (y t) (fun _ => 0)) ∧\n      ¬",
+   "new": "(∀ t ∈ g.set E, (gFn inp Y t).re = r.eval (t : ℝ) (y t) (fun _ => 0)) ∧\n      ¬"
+  }
+ ]
+}
