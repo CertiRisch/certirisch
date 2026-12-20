@@ -89,14 +89,14 @@ Or run it with no arguments for the interactive prompt `∫`, with `:help`, `:tu
   hypothesis R2 (`integrateE_completeOn_N1_of_R2`; the signed theorem without R2 is open, [Known debt](#known-debt)).
 - Algebraic functions on superelliptic curves and smooth plane curves of genus ≥ 1 over `ℚ` (milestones 1–4,
   `completeOn_M1` … `completeOn_M4`).
-- Singular plane curves (class C, ADR 0065), **genus 0: complete and proved.** Every answer of the genus-0 run, an
-  antiderivative or a proof that none is elementary, holds in every realization (`integrateMC0_sound`), and the run
-  refuses only outside class C's genus-0 scope (`integrateMC0_refused`). **Genus ≥ 1, in progress:** the run with the
-  order search and the torsion decision (C6c-5) is merged, with its soundness (`integrateMC1_sound`) and the meaning of
-  its refusals (`integrateMC1_refused`); its completeness headline (C6c-7) is built and not yet merged. Its ingredients
-  are proved: the torsion criterion by reduction modulo primes, over `ℚ` and over every number field, at a prime of
-  degree one (`torsion_iff_red_C`, `torsion_iff_red_C_K`), and the places and residue divisors over number fields
-  (`suppFacts_bcSupp`, `resDivCK_spec`).
+- Plane curves (class C, singular ones included; ADR 0065), **genus 0: complete and proved.** Every answer of the
+  genus-0 run, an antiderivative or a proof that none is elementary, holds in every realization
+  (`integrateMC0_sound`), and the run refuses only outside class C's genus-0 scope (`integrateMC0_refused`). **Genus ≥
+  1, in progress:** the run with the order search and the torsion decision (C6c-5) is merged, with its soundness
+  (`integrateMC1_sound`) and the meaning of its refusals (`integrateMC1_refused`); its completeness headline (C6c-7)
+  is built and not yet merged. Its ingredients are proved: the torsion criterion by reduction modulo primes, over `ℚ`
+  and over every number field, at a prime of degree one (`torsion_iff_red_C`, `torsion_iff_red_C_K`), and the places
+  and residue divisors over number fields (`suppFacts_bcSupp`, `resDivCK_spec`).
 - **Typed algebraic input** (ADR 0065, C7a). One radical such as `x^2/(x^3+1)^(2/3)`, an integrand on a curve you give
   (`y/x where y^2 = x^3 - x`), or `RootOf(…)` goes to milestones 3 and 4 and to class C's genus-0 run. Each answer
   is read back as a claim about the typed expression (the transfer theorem `runC7a_reads`, with `monic_reads` and
@@ -115,8 +115,9 @@ Or run it with no arguments for the interactive prompt `∫`, with `:help`, `:tu
 
 **Conditional.** Some answers over parametric constants hold under the algebraic independence of constants such as
 `log 2` and `e^{√2}` (the hypothesis `ResultE.Hyp`; [Conditional answers](#conditional-answers)). Schanuel's
-conjecture has been claimed proved (OpenAI, December 2026); that proof is external and not imported, so here the
-conjecture is the proposition `Risch.Transcendence.SchanuelConj`, never an axiom, and no theorem assumes it.
+conjecture is never assumed: it is the proposition `Risch.Transcendence.SchanuelConj`, and no theorem in `Risch/`
+takes it as a hypothesis. A Lean proof published in December 2026 has been reported as passing independent machine
+checks; it is not imported here, and no theorem in this repository depends on it.
 
 **Answers as real functions.** A formula can differentiate correctly as algebra and still be wrong as a real
 function: `log` forms, and the `tan(x/2)` substitution behind trigonometric answers, can jump where the integrand is
@@ -144,17 +145,17 @@ to exist but is not printed. A single real semantics for printed formulas is now
 function on an interval, with the existence of continuous readings (`DForm.exists_readsOn`). It is the ground for
 proving printed formulas end to end (U12); no printed formula is proved yet.
 
-**In progress.** Singular plane curves of genus ≥ 1 (ADR 0065: the run is merged, its completeness headline C6c-7 is
-built and not yet merged); the tool's stages (ADR 0070): printing routed trigonometric answers, and the general-curve
-routes' producers, are not built.
+**In progress.** Plane curves (class C, singular ones included) of genus ≥ 1 (ADR 0065: the run is merged, its
+completeness headline C6c-7 is built and not yet merged); the tool's stages (ADR 0070): printing routed trigonometric
+answers, and the general-curve routes' producers, are not built.
 
 ## At a glance
 
 Covered (each with the exact class and theorem below):
 
 - **Algebraic functions** over `ℚ`: integrands on superelliptic curves `yⁿ = T(x)` (milestones 1–3)
-  and on smooth plane curves `F(x, y) = 0` (milestone 4), of genus at least 1; and singular plane curves of
-  genus 0 (class C). Typed as one radical, as `… where F(x, y) = 0`, or with `RootOf` (C7a).
+  and on smooth plane curves `F(x, y) = 0` (milestone 4), of genus at least 1; and plane curves (class C, singular ones
+  included) of genus 0. Typed as one radical, as `… where F(x, y) = 0`, or with `RootOf` (C7a).
 - **Rational functions of `sin x` and `cos x`:** every answer proved; many inputs answered, among them products whose
   multiples do not divide one another, such as `sin(2x)·cos(3x)` (T2-gcd).
 - **Exp/log towers** over the constants:
@@ -177,8 +178,9 @@ under the algebraic independence of constants such as `log 2` and `e^{√2}`
 
 - Several radicals in one integrand, such as `√x + ∛(x + 1)`, except where a route certifies an answer: they are not
   yet combined into one curve (known debt 46).
-- Singular plane curves of genus ≥ 1 (ADR 0065, class C, in progress: the run is merged, its completeness theorem is
-  not yet). Genus 0 is decided (see [Status](#status-december-2026)), from typed input too (C7a).
+- Plane curves (class C, singular ones included) of genus ≥ 1 (ADR 0065, in progress: the run is merged, its
+  completeness theorem is not yet). Genus 0 is decided (see [Status](#status-december-2026)), from typed input too
+  (C7a).
 - Mixed algebraic–transcendental towers, such as `√x` inside `exp` or `log`.
 - Trigonometric functions mixed with `exp`/`log` of `x`.
 - Radical constants beyond the proved part of N1: the signed completeness theorem for them is
@@ -329,9 +331,10 @@ hypotheses. The hypotheses are part of the theorems.
   - These hypotheses are discharged only at the analytic readings below (`hyp_real`,
     `hyp_real_indep`). Answers that bypass the ledger (`viaP`) are unconditional.
   - Schanuel's conjecture would supply much of this independence (for example for `log 2` and `e`, at almost every
-    parameter value). Schanuel's conjecture has been claimed proved (OpenAI, December 2026); that proof is
-    external and not imported, so here the conjecture is the proposition `Risch.Transcendence.SchanuelConj`, never
-    an axiom, and no theorem assumes it.
+    parameter value). Schanuel's conjecture is never assumed: it is the proposition
+    `Risch.Transcendence.SchanuelConj`, and no theorem in `Risch/` takes it as a hypothesis. A Lean proof
+    published in December 2026 has been reported as passing independent machine checks; it is not imported here,
+    and no theorem in this repository depends on it.
 - **Lawful representatives.** The parametric runs read constants through a representative
   `rep : FQ k → FQpair k`. The theorems assume it is lawful. `repCanon` is proved lawful, and
   `integrateE_completeOn_repCanon` has no hypothesis.
