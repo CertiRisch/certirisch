@@ -10026,3 +10026,20 @@ Frozen in `~/scratch/adr65/c6c/d5/v2/` (`SHA256SUMS`). Definition bodies byte-id
 > prime per coordinate (N = lcm); the run-time base-point guard; add hBs_runK. Kernel proofs replace both native_decide
 > uses. Keep the collision case and the non-torsion probe as permanent tests. Build in the order S8′ first, since it's
 > the largest risk.
+
+#### 28.31 C6c-5 built (2026-12-19, `adr65-c6c5`)
+
+All signed statements proved in their signed (v2) texts, no extra hypothesis, no `sorry`; axioms the three
+(`check_axioms.sh` passed); no `native_decide`; each commit built green; preflight passed.
+- **Part 1, S8′ and S6** (`47df80e6`..`4cb21e0e`, `Risch/GC/C6c5/Bridge*.lean`, 1,470 lines against 1,200–2,600):
+  by (c1′); no disjointness used. Internal departures: the inclusion (a) stated in its zero form (what the core uses);
+  `exists_over_of_eq` (substitution along the proved curve equality) in place of going-up.
+- **Part 2** (`9aeb243d`..`61167ea6`, 818 library lines): D1–D5, S4, S5, S9, S10a/b, S11, S12, S13 `hbase_runK`, S14
+  `hbase_runQ`, `hBs_runK` (46 lines; needs no residue hypotheses: `round2_total` on `C.atInf` gives `checkMax`).
+  Script: 24 of 25 copied items identical; `Qi_irr`'s body differs, by kernel proofs replacing `native_decide`
+  (`irreducible_X_sq_add_one`: degree 2, no rational root), statement unchanged.
+- **Part 3, S1–S3** (`d5a6a5df`..`d123a8a9`, 1,307 lines against 750–1,350): as the genus-0 run's, with `N`.
+- **Tests:** the draft's 34 guards unchanged (sorted diff empty), including the collision case and the non-torsion
+  residue-field probe, over `Test/Adr65C6c5{,B,C,D}.lean`: 98, 96, 83, 86 s alone (load 5–11); 143, 133, 100, 94 s
+  during a gate (load ~26); each file's negative control gives exactly 2 errors.
+- **Size: about 4,220 library lines** (envelope 2,690–5,500, stop 7,150). Next: the trust-base package.
