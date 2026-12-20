@@ -419,7 +419,8 @@ partial def layFactor (ns : List Node) (col w : Nat) : Out :=
         -- continuation lines just after the opening bracket, unless that leaves fewer than `minRoom` columns: then
         -- 2 past the factor's start
         let ind := if c1 + minRoom ≤ w then c1 else min c1 (col + 2)
-        let ins := laySum inner c1 ind (w - cl.length - min (w / 4) after.length)
+        -- the closing bracket and the text up to the next bracket share the inner sum's last line
+        let ins := laySum inner c1 ind w (cl.length + min (w / 4) tight.length)
         let ins := { ins with deep := ins.deep + (ins.lines.length - 1) }
         (o.append op).join ins |>.append cl) { lines := [""] })
 
@@ -446,41 +447,46 @@ partial def layTerm (t : Term) (col w : Nat) : Out :=
         { lines := o.lines ++ [spaces col ++ sep ++ fo.lines.headD ""] ++ fo.lines.tail, deep := o.deep + fo.deep + 1 }) first
 
 /-- A sum from column `col` (its first line), continuation lines at column `ind`. -/
-partial def laySum (ts : List Term) (col ind w : Nat) : Out := Id.run do
+partial def laySum (ts : List Term) (col ind w : Nat) (tail : Nat := 0) : Out := Id.run do
   let mut rows : Array Row := #[]
   let mut cur : List String := []
   let mut curCol := col
   let mut first := true
-  for t in ts do
+  let nTs := ts.length
+  for (t, ti) in ts.zipIdx do
+    -- the last term also carries `tail` (what follows the sum on its last line)
+    let tl := if ti + 1 = nTs then tail else 0
     let midOp := t.op
     let startOp := String.ofList (t.op.toList.dropWhile (· = ' '))   -- "+ " at a line start
     let body := t.body
-    if !cur.isEmpty && curCol + midOp.length + body.length ≤ w then
+    if !cur.isEmpty && curCol + midOp.length + body.length + tl ≤ w then
       cur := cur ++ [midOp ++ body]; curCol := curCol + midOp.length + body.length
     else
       let (c0, op0) := if first then (col, midOp) else (ind, startOp)
       if !cur.isEmpty then rows := rows.push (Row.flat cur)
       cur := []
-      if c0 + op0.length + body.length ≤ w then
+      if c0 + op0.length + body.length + tl ≤ w then
         cur := [op0 ++ body]; curCol := c0 + op0.length + body.length
       else
-        let o := layTerm t (c0 + op0.length) w
+        let o := layTerm t (c0 + op0.length) (w - tl)
         rows := rows.push (Row.block ({ lines := [op0 ++ o.lines.headD ""] ++ o.lines.tail, deep := o.deep }))
         curCol := c0 -- unused: the next term starts a new row
     first := false
   if !cur.isEmpty then rows := rows.push (Row.flat cur)
-  -- the lone-term rule: a row holding one short term takes the term before it, if that row keeps a term and the
-  -- joined row fits
+  -- the lone-term rule: a row holding one short term takes the term before it, if the joined row fits; from the
+  -- last row up, so a row left holding one short term takes its predecessor's last term in turn
   let mut rs := rows
-  for k in [1:rs.size] do
+  for j in [0:rs.size - 1] do
+    let k := rs.size - 1 - j
     match rs[k - 1]!, rs[k]! with
-    | Row.flat prev, Row.flat [lone] =>
-      if lone.length ≤ shortTerm && prev.length ≥ 2 then
+    | Row.flat prev, Row.flat (lone :: more) =>
+      let loneLen := lone.length + (if more.isEmpty then 0 else shortTerm + 1)
+      if loneLen ≤ shortTerm && prev.length ≥ 2 then
         let moved := prev.getLast!
         let movedStart := String.ofList (moved.toList.dropWhile (· = ' '))
-        let loneMid := " " ++ lone
-        if ind + movedStart.length + loneMid.length ≤ w then
-          rs := (rs.set! (k - 1) (Row.flat prev.dropLast)).set! k (Row.flat [movedStart, loneMid])
+        let loneMid := " " ++ String.ofList (lone.toList.dropWhile (· = ' '))
+        if ind + movedStart.length + loneMid.length + (String.join more).length + (if k + 1 = rs.size then tail else 0) ≤ w then
+          rs := (rs.set! (k - 1) (Row.flat prev.dropLast)).set! k (Row.flat ([movedStart, loneMid] ++ more))
     | _, _ => pure ()
   -- render
   let mut out : List String := []
@@ -503,14 +509,21 @@ def layoutAt (s : String) (col w : Nat) : Option Out :=
 has fewer lines, then fewer breaks inside brackets and products, then A. -/
 def formula (lhs rhs : String) (w : Nat) : Option (List String) := do
   let head := lhs ++ " = "
-  let lhsEq ← layoutAt (lhs ++ " =") 0 w
+  -- the left side: after `∫ `, continuation lines aligned under the integrand
+  let layoutLhs (s : String) : Option Out :=
+    if s.startsWith "∫ " || s.startsWith "int " then
+      let p := if s.startsWith "∫ " then "∫ " else "int "
+      (layoutAt (String.ofList (s.toList.drop p.length)) p.length w).map fun o =>
+        { o with lines := o.lines.mapIdx fun i l => if i = 0 then p ++ l else l }
+    else layoutAt s 0 w
+  let lhsEq ← layoutLhs (lhs ++ " =")
   let b : Out ← if lhsEq.lines.all (·.length ≤ w) then do
       let rB ← layoutAt rhs 4 w
       pure { lines := lhsEq.lines ++ (rB.lines.mapIdx fun i l => if i = 0 then spaces 4 ++ l else l),
              deep := lhsEq.deep + rB.deep }
     else do
       -- the left side alone, then `= ` and the right side on the next line
-      let lo ← layoutAt lhs 0 w
+      let lo ← layoutLhs lhs
       let rB ← layoutAt rhs 4 w
       pure { lines := lo.lines ++ (rB.lines.mapIdx fun i l => if i = 0 then "  = " ++ l else l), deep := lo.deep + rB.deep }
   let lhsO := lhsEq

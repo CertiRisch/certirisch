@@ -6,7 +6,7 @@ import Tool.Run
 `Display.LB` (a Wadler/Leijen-style printer on the parsed printed formula) and `Display.formulaLines` /
 `affixLines`, used by `Result.toText` for every front (the command line's `--width`, the REPL's terminal width, the web
 page's measured width).
-- **Pins:** Chebyshev's answer at 38, 60, 80 and 100 columns, exactly (the plan approved 2026-12-19, with the lone-term
+- **Pins:** Chebyshev's answer at 36 (a phone), 38, 60, 80 and 100 columns, exactly (the plan approved 2026-12-19, with the lone-term
   rule: at 60, `+ 3124x² + 10001` share a line; `+ C` after a multi-line term keeps its own line).
 - **Properties** on 21 corpus formulas (the 15 longest and the hard cases found while building) at widths 38, 40, 60,
   80, 100: the parse prints back exactly; no line is wider than the width; no character is lost or added (the text
@@ -45,6 +45,19 @@ def chebR : String :=
   "              + 3124x² + 10001",
   "              + (x⁶ + 15x⁴ − 80x³",
   "                 + 27x² − 528x + 781)",
+  "                ·√(x⁴ + 10x²",
+  "                   − 96x − 71)|",
+  "    + C"]
+-- the phone width: the lone-term rule cascades (a row left holding one short term takes its predecessor's term),
+-- so neither `+ 27x²` nor `+ 781)` stands alone
+#guard formulaLines chebL chebR 36 == [
+  "∫ x/√(x⁴ + 10x² − 96x − 71) dx =",
+  "    (1/8)·log|x⁸ + 20x⁶ − 128x⁵",
+  "              + 54x⁴ − 1408x³",
+  "              + 3124x² + 10001",
+  "              + (x⁶ + 15x⁴",
+  "                 − 80x³ + 27x²",
+  "                 − 528x + 781)",
   "                ·√(x⁴ + 10x²",
   "                   − 96x − 71)|",
   "    + C"]
