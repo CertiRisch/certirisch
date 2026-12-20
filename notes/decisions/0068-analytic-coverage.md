@@ -2020,3 +2020,39 @@ proofs on: 0 errors). The definitions are noncomputable, so there are no `#guard
 
 **Frozen:** `Risch/Analytic/Coverage4c.lean` sha256 `6ab081280b26d85dec926564dd000194b0211c98a2fb61098a8d74106b41fa69` (branch `adr68-ac4`), proofs complete, axioms `propext`,
 `Classical.choice`, `Quot.sound` only.
+
+### 17.10 P3 signed off (the lead, 2026-12-19), verbatim
+
+```
+Signed off: AC-4 P3 as frozen (Risch/Analytic/Coverage4c.lean, sha256
+6ab08128…fa69, ADR 0068 §17.9): D-P3a/q/f/r and P3-3, P3-3N, P3-12. The
+local zero-derivation instance is accepted (proof-local, precedent
+g0kReal_of); record that in §17.9. Add the statement-check and
+lemma-map rows and gate it. When it's on main, tell me, so the front-end
+session can add the per-gap reading lines. Report the slow T0 input when
+the random test finishes.
+```
+
+**The local zero-derivation instance (recorded as asked):** `realExpLog`'s zero derivation on `ℝ` is accepted by the
+lead as proof-local, with `g0kReal_of` (ADR 0069 §31, `let _ : Differential ℂ := ⟨0⟩`) as the precedent. It is never a
+global `instance`; §17.9's D-P3r and failure site F9 describe it.
+
+### 17.11 P3: build log (2026-12-19; branch `adr68-ac4`)
+
+- **Code:** `Risch/Analytic/Coverage4c.lean` exactly as frozen (sha256 `6ab08128…fa69`, unchanged since §17.9).
+- **Statement check (rule 14):** `Test/Adr68Statements.lean` gains the namespace `Adr68CheckAC4P3`: body pins of D-P3a
+  `aAt`, D-P3q `qAt`, D-P3f `evalXY` and D-P3r `realExpLog` (its `A`, `P`, `E`, `Lg`), and copies of P3-3, P3-3N and
+  P3-12, each with `type_of%` equality and `#same_binders`. `scripts/test_adr68_statements.py` gains 13 rows in its
+  established pattern (logic unchanged; reported): the four pins perturbed; P3-3 without `a > 0` at the sample, with
+  the branch `a^(1/n)`, with the value `2·realValAt`, and with `g` explicit; P3-3N without the negation; P3-12 without
+  `a_F ≠ 0`, with `y(sample) = c + 1`, with `Y = y`, and with `c` explicit. It also gains the P3 path tests of
+  `Test/Adr68P3.lean` (4 theorems, 4 `#guard`s) in its path list. Both already run in `ci.yml` and `fullsuite.sh`.
+- **Lemma map:** row `RISCH-0068-15`.
+- **Checks run on the branch:**
+  - `scripts/heavy_run.sh --light python3 scripts/test_adr68_statements.py`: "Adr68Statements negative control passed (2
+    positive, 87 negative controls; path-test statement check passed (64 statements and #guards), 8 negative
+    controls)", exit 0 (74 → 87 negative controls, 56 → 64 path entries);
+  - `python3 scripts/check_lemma_map.py` (full, after `lake build Risch`): "lemma-map check passed (522 proved rows, 24
+    superseded rows, 22 headlines checked, 1676 signed-off statements checked (2 exempt), 0 warnings, 4 external names
+    checked)";
+  - `Test/Adr68P3.lean`: compiles, 55 s; every `#print axioms` is `propext`, `Classical.choice`, `Quot.sound`.
