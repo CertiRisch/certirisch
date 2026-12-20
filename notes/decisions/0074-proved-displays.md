@@ -303,3 +303,14 @@ BASE is clean (0 errors). Summary: "16 caught, 1 equivalent, 0 unexplained survi
 | DC-F6 | a witness's denominator vanishes on the claimed interval | `checkR_antiderivOn`, `encR_sound` |
 | DC-F7 | `p ≤ 0` on the claimed interval (the radical undefined) | `encR_sound`, `checkR_antiderivOn` |
 | DC-F8 | the other branch of `y` (sign) | `encR_sound` |
+
+## 13. Frozen draft v1 signed off (the lead, 2026-12-20), verbatim
+
+```
+Signed off: ADR 0074 frozen draft v1 (Core.lean sha256 312cc7cf…eee3,
+Radical.lean sha256 0026b8ce…1276): D-1…D-5, D-S1, D-S2T/R, D-S3T/R,
+D-S4. Build part 1, then part 2, stop at 2,600. The reading theorems go
+to main for review now (via me). Status wording as proposed, provided
+main checks on every input that fD (printed) equals the "Read as" tree,
+in addition to the round-trip test, until the lowering link is proved.
+```
