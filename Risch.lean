@@ -2336,6 +2336,7 @@ import Risch.GC.C6c7.Run
 import Risch.GC.C6c7.Core
 import Risch.GC.C6c7.Main
 import Risch.GC.C6c7.Genus0
+import Risch.GC.C6c7.InSC
 
 /-!
 # Risch: a verified integration procedure
