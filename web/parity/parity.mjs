@@ -9,7 +9,11 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import puppeteer from 'puppeteer-core';
+// puppeteer-core from the web toolchain (web/web_tools.sh link; web/README.md, "Web toolchain")
+const puppeteer = await import('puppeteer-core').then(m => m.default, () => {
+  console.error('parity: puppeteer-core not found: run web/web_tools.sh link (web/README.md, "Web toolchain")');
+  process.exit(2);
+});
 
 const [dir0, inputsFile, outFile, perQuery = '300'] = process.argv.slice(2);
 const dir = path.resolve(dir0);
