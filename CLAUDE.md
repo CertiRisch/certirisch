@@ -702,6 +702,19 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
     `~/scratch`. Pre-flight refuses a gate below 100 GiB free
     (`preflight.sh`'s "disk space" check, signed off 2026-12-16, branch
     `preflight-disk`, merged with the next gate).
+    - **Standing cleanup rules** (lead, 2026-12-20, after the disk reached 91 %):
+      (1) after a passed push, `gate_merge.sh` names the merged branch's worktree to remove, and
+      pre-flight warns above 3 stale merged worktrees; (2) self-tests remove their `~/scratch/test_*`
+      work dirs on every exit, keeping them only when a run ends with failures, and
+      `scripts/scratch_sweep.sh` (run by the daily run) removes those older than 3 days; (3)
+      `ci_local.sh` removes its clones on every exit path; (4) the daily run writes a dry-run report
+      (`scripts/scratch_report.py`) once a week to `~/scratch/cleanup-logs/`, which the main session
+      brings to the lead before anything else is removed, and pre-flight warns above 85 % full.
+    - **Before removing anything, search for references to its path** (the repository and
+      `~/scratch`'s scripts and data files) and skip what is referenced; merged, clean and idle is
+      not enough (2026-12-20: a removed worktree's `node_modules` was in use by the web parity setup).
+      Uncommitted files go to a pushed `archive/<name>` branch first. Removals are logged in
+      `~/scratch/cleanup-logs/` (`recreate-index.tsv`; `notes/ci-local.md` §7 says how to recreate one).
 
 ## Definitions need human sign-off
 
