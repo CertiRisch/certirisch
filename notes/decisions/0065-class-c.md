@@ -10232,3 +10232,76 @@ The run was `python3 scripts/mutate_common.py ~/scratch/c7a/item8/mutants.json -
 | P1 | Reads: notElementary without the negation | 0 | 1 | caught (proofs on) |
 | P2 | Reads: a refusal reads False | 0 | 1 | caught (proofs on) |
 | P3 | XYDef: inv without the nonzero argument | 0 | 8 | caught (proofs on) |
+
+### 29.10 C7a's build: milestone B, the tool (2026-12-19)
+
+The lead approved milestone B on 2026-12-19 with three conditions:
+- until AC-4's P3 merges, a C7a answer prints only the germ reading, plus "The interval reading is unavailable" where
+  `ac4GapsOf` gives none;
+- the reducible refusal prints its factorization only after multiplying it back exactly;
+- the change to `Tool/Run.lean` and coverage is announced to the main session first. It was.
+
+Branch `c7a-b`, from `origin/main` `27a5f81e9`:
+- `c5afe15ee`: form 3 in the tool (`Tool/C7a.lean`), and its hook in `runCoreD`'s `.report` branch, before
+  `m3Refusal?`;
+- `56aa467fb`: forms 1–2 (`r where F = 0`, `RootOf`) in `run`, and the coverage entries.
+
+A printed integral passes `DispCheck`, `displayOk` and `unicodeOk` like every other displayed answer. μ of degree 1 or 2
+is printed. μ of degree ≥ 3, and any integral on a typed curve (forms 1–2, which have no display check yet), is reported
+as "proved, not printed" (§29.5).
+
+#### 29.10 rule 14: changed test expectations
+
+None of these changes is a flip between `integral` and `notElementary`. All four are in `Test/Adr70U6.lean`.
+
+| input | old answer | new answer | why |
+|---|---|---|---|
+| `x^6/((1-x^3)^(2/3)*(1+x^3))` | not answered: "Not available from typed input yet… (milestone 3)" (elliptic, `y³ = 1 − x³`) | not answered: proved, not printed (`C7a.notPrinted`, route `runC7a`) | C7a proves an integral, but its μ has degree 3 |
+| `1/(x^5+1)^(1/3)` | not answered: the same milestone-3 text (genus 4) | `notElementary`, route `runC7a` | `runC7a_reads` |
+| `1/(x^2+1)^(1/3)` | not answered: the same milestone-3 text (an elliptic curve) | `notElementary`, route `runC7a` | `runC7a_reads` |
+| `1/((x^3+1)*(x^2+1)^2)^(1/3)` | not answered: `Explain.absentRoute` (outside milestone 3's scope check) | not answered: `C7a.genusRefusal` (§29.5) | `genusMC ≥ 1`, and every class run refuses it |
+
+`Test/Adr70U6.lean` went from 10 s to 72–91 s. One of its milestone-3 runs is interpreted (87 s alone). It is below
+`run_tests.py`'s 300 s default.
+
+All tool tests pass: every `Test/Adr70*.lean` and `Test/Adr65C7a*.lean` file, 45 files, `fail=0`, 142 s on 8 jobs, peak
+6000 MB. New: `Test/Adr65C7aTool.lean` (21 s), which covers:
+- printed answers, and the `notElementary` and reducible sentences, for every form;
+- rule 9d's unreduced inputs;
+- negative controls;
+- checklist item 11.
+
+#### 29.10 rule 14: conservativity run
+
+The run compares the old CLI (`origin/main` `27a5f81e9`) with the new one (`c7a-b`) on every entry of the expression
+corpus. There are 2,299 entries, run with `certirisch --json --time-limit 60`. The data and the script are in
+`~/scratch/c7a/cons/` (`cons.py`, `cons.json`).
+- **No flip.**
+- **All 1,594 answered entries are unchanged** (1,182 integral, 412 `notElementary`): the same verdict, antiderivative
+  and route.
+
+The 705 entries main does not answer:
+
+| old | new | entries |
+|---|---|---|
+| refused | `notElementary` (route `runC7a`) | 157 |
+| refused | integral, printed (route `runC7a`) | 64 |
+| refused | proved, not printed (route `runC7a`) | 79 |
+| refused | C7a refusal (genus, reducible, other) | 38 |
+| refused (0.1 s) | **time limit (60 s)** | 20 |
+| unchanged: unsupported (`integrateExpr` 262, other 61), refused (`runE`) 14, time limit 8, needs input 2 | | 347 |
+
+So 221 entries are newly answered. On the 338 entries that take route `runC7a`, the time is median 1.1 s, p90 13.3 s and
+max 42.7 s.
+
+**The 20 new time limits** are a regression in kind: a fast refusal became a 60 s wait for no answer. They are mostly
+classical pseudo-elliptic integrands, where milestones 3 and 4 run past the time limit:
+- `1.1.2.3:241`, `:244`;
+- `1.1.2.4:1599–1603` and `:1614–1618` (the family of `1/((1 − x²)^(1/3)·(x² + 3))`);
+- `1.1.2.4:1637`, `:1638`, `:1691`, `:1692` (`(2 − 3x²)^(1/4 or 3/4)·(4 − 3x²)`);
+- `1.1.3.3:255` (`1/((x⁴ + 1)^(1/4)·(x⁴ + 2))`);
+- `1.1.3.4:423` (`x/(√(1 − x³)·(4 − x³))`);
+- `1.1.3.8:1229`;
+- `1.2.1.2:1153` (`1/((x + 1)·(x² + 1)^(1/6))`).
+
+The remedy is the lead's decision. It is open.
