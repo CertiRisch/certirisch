@@ -1,5 +1,6 @@
 import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 import Mathlib.Algebra.Polynomial.Taylor
+import Risch.Lint.DroppedHyp
 
 /-!
 # ADR 0065 C2, amendment A: A-S4, the fibre algebra is monogenic (the ideal-theoretic core)

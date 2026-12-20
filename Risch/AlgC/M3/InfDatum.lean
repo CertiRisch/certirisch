@@ -4,6 +4,7 @@ import Mathlib.FieldTheory.IsAlgClosed.Basic
 import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.AdicCompletion.Completeness
+import Risch.Lint.DroppedHyp
 
 /-!
 # ADR 0060 stage S4: the infinity datum (M3-D34, M3-D34b, M3-S13; §11b–§11d, signed off 2026-12-04)
