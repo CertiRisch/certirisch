@@ -314,3 +314,62 @@ to main for review now (via me). Status wording as proposed, provided
 main checks on every input that fD (printed) equals the "Read as" tree,
 in addition to the round-trip test, until the lowering link is proved.
 ```
+
+## 14. The reading theorems reviewed by the main session (the lead, 2026-12-20), verbatim
+
+```
+Main's review of ADR 0074's reading theorems: they fit. For your build,
+note its wiring plan: d is built from the displayed text read back, fD
+is the "Read as" tree translated into DExpr (a total translation of the
+supported fragment; parameters as .param i matching env), and the
+status renders defCond d.main ++ defCond fD (+ witConds) as text. Its
+points: checkR's witness conditions are listed in the status ("except
+at …"); displays with root sums keep today's wording; floor-term answers
+keep the stronger whole-line claim. It will add a run-time check that fD
+printed equals the "Read as" tree. No changes to your statements
+needed; proceed with the build.
+```
+
+## 15. Part 1 build log (2026-12-20; branch `adr74-display-core`)
+
+**Code** (`Risch/Display/Core.lean`, 862 lines, imported from `Risch.lean`). The signed definitions and statements
+are unchanged from the frozen v1, with the proofs added. The only change to the file outside the proofs is a set of
+Mathlib imports (the derivatives of `abs`, `log`, `rpow`, the trig, hyperbolic and inverse trig functions).
+`Risch/Display/Radical.lean` (part 2) is kept unchanged, as signed (sha256 `0026b8ce…1276`), at
+`notes/research/adr74/Radical.frozen.lean` until its own build, so that no `sorry` reaches `main`. Part 2's tests are
+kept at `notes/research/adr74/radical-tests.part`.
+- **D-S1 `derivD_hasDerivAt`:** by induction on the formula, with Mathlib's derivative of each function under
+  `defCond`. A few cases needed care:
+  - `zpow a 0` (constant);
+  - `log |b|`, whose derivative comes from the `abs` case's (`log` of `|b|`);
+  - `abs` (through `SignType.sign`);
+  - `coth = tanh⁻¹` and `tanh = sinh/cosh`;
+  - `floor`: locally constant off the integers, by continuity (`floor_eventually`).
+- **D-S2T `encT_sound`:** by induction. The invariant is that the reduced denominator is nonzero at `E = e^{iqt}` and
+  `RatFunc.eval` gives the value. Sums and products use `RatFunc.denom_add_dvd` and `denom_mul_dvd` with
+  `eval_add`/`eval_mul`. Inverses use `denom_div_dvd`, with a nonzero numerator from `ne0`. The leaves are Euler's
+  formulas (`good_sinE`, `good_cosE`, with `E^k = e^{irt}` for `r = k·q`). `linX_sound` is by functional induction.
+- **D-S3T `checkT_antiderivOn`:**
+  - `defCond a` gives `DefinedAt` (`conds_defined`) and `derivD a`'s conditions (`derivD_conds`, rule by rule);
+  - then D-S1 for the display, and D-S2T on both sides of the checked equality, equate the derivative with the
+    integrand's value at each point of `I`.
+
+**Tests** (`Test/Adr74Display.lean`, 84 lines):
+- frozen v1's part 1 `#guard`s;
+- **D-S4:** `tan_conds` (every condition holds on `(−π/2, π/2)`) and `tan_antiderivOn` (`−log|cos x|` is an
+  antiderivative of `tan x` there, through D-S3T, with `checkT` closed by `decide +kernel`);
+- `#print axioms` for the three statements and `tan_antiderivOn`: `propext`, `Classical.choice`, `Quot.sound` only.
+
+**Statement check (rule 14):** `Test/Adr74Statements.lean` pins D-1, D-2, D-3 and D-5T by `rfl` equations, and copies
+D-S1, D-S2T and D-S3T in `∀`-form with `type_of%` and `#same_binders`. `scripts/test_adr74_statements.py`: "Adr74Statements negative control passed (2 positive, 19 negative controls; path-test statement check passed (8 statements and #guards), 2 negative controls)". It is
+added to `ci.yml`'s statement step and to `fullsuite.sh` in this merge. This is a new script in the established
+pattern; no existing logic changed.
+
+**Mutation (item 8):** `scripts/heavy_run.sh --light python3 scripts/mutate_common.py
+notes/research/adr74/mutants-adr74-p1.json --root . --strict-listings` (`mut-adr74-p1.out`), **exit 0**: 11 definition mutants caught by `#guard`s, 1 argued equivalent (M17, as frozen), and 6 of 6 with proofs on (P1–P5 the statements; P6 is frozen v1's M4, `derivD`'s `rpow` rule, which no part 1 `#guard` can reach because `rpow` is outside the trig encoding — Chebyshev's tests, which caught it in v1, move to part 2 — and D-S1's proof needs it)
+(part 2's mutants M13 to M16 run at part 2's build).
+
+**Lemma map:** row `RISCH-0074-1`.
+
+**Size:** part 1: library 862 and tests 84. With part 2's frozen 134 lines and its estimated proofs (about 400),
+the ADR stands at about 1600 of its stop at 2,600.
