@@ -146,4 +146,38 @@ theorem anonSectionInclude : n + 0 = n := rfl
 
 end AnonSectionInclude
 
+section Shadow
+-- the theorem declares its own `n` and `h` (as `trager_step_odd` its own `inp`, `hc`, `R`): the section's are
+-- not included, and the section's `h` is about the section's `n`, not flagged (census false positive)
+variable {n : Nat} (h : 0 < n)
+
+#guard_msgs in
+theorem shadow {n : Nat} (h : n = n) : n = n := h
+
+end Shadow
+
+section AnonOwn
+-- the theorem's only own binder is anonymous (`[NeZero n]`): it fits at every position, and the section's
+-- `n` must still count as included (a first-fit search put the theorem's binders at position 0, so nothing
+-- was included and `h` was missed)
+variable (n : Nat) (σ : Fin n) (h : σ.val = 0)
+
+/-- error: section hypothesis(es) dropped from theorem `Risch.Lint.Test.anonOwn`: h (with σ, also dropped). Each one's type mentions a variable the theorem includes (directly or through other dropped variables), but the statement does not mention it, so Lean leaves it out and the theorem claims more than its text. Keep it with `include … in`, or drop it on purpose with `omit … in` (Risch.Lint.DroppedHyp; set_option risch.linter.droppedHyp false to disable). -/
+#guard_msgs in
+theorem anonOwn [NeZero n] : n + 0 = n := rfl
+
+end AnonOwn
+
+section ShadowHyp
+-- the theorem restates a section hypothesis under the same name (as `eq_dA_of_linEqσ3`'s `hR`): the
+-- section's `h` is dropped and its type mentions `n`, included, so the rule flags it (21 census-5 flags,
+-- e.g. `Risch.Run.mapRingHom_dz`, `Risch.G5.K.exists_checked_of_resMapK`; reported to the lead)
+variable (n : Nat) (h : 0 < n)
+
+/-- error: section hypothesis(es) dropped from theorem `Risch.Lint.Test.shadowHyp`: h. Each one's type mentions a variable the theorem includes (directly or through other dropped variables), but the statement does not mention it, so Lean leaves it out and the theorem claims more than its text. Keep it with `include … in`, or drop it on purpose with `omit … in` (Risch.Lint.DroppedHyp; set_option risch.linter.droppedHyp false to disable). -/
+#guard_msgs in
+theorem shadowHyp (h : 0 < n) : 0 < n + 0 := h
+
+end ShadowHyp
+
 end Risch.Lint.Test

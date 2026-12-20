@@ -98,6 +98,8 @@ LM="python3 scripts/check_lemma_map.py --text-only"
 : >"$T/nochange.txt"
 export RISCH_PREFLIGHT_CHANGED="$T/nochange.txt"
 export RISCH_PREFLIGHT_AVAIL_KIB=$((10 * 1024 * 1048576))
+# the copies have no git: the lint-baseline check is skipped except in its own cases (lint-baseline-*)
+export RISCH_PREFLIGHT_LINT_SKIP=1
 
 # 1. uncommitted sorry
 D=$(fresh sorry)
@@ -319,6 +321,23 @@ RISCH_PREFLIGHT_CHANGED="$T/notes_changed.txt" expect docsonly-skip 0 \
 D=$(fresh docsonly-unknown); printf 'echo "stub test_docs_only: FAIL"; exit 1\n' >"$D/scripts/test_docs_only.sh"
 RISCH_PREFLIGHT_CHANGED= expect docsonly-unknown-runs 1 \
   'preflight: running test_docs_only.sh \(changes unknown \(no git or no origin/main\)' bash $PF
+
+# lint baseline (lead, 2026-12-19): in a detached worktree of HEAD, against HEAD's baseline, unchanged passes
+# and an added entry fails
+WT="$T/lintbase-wt"
+if git -C "$ROOT" worktree add -q --detach "$WT" HEAD 2>/dev/null; then
+  cp "$ROOT/scripts/check_lint_baseline.py" "$WT/scripts/"
+  cp "$ROOT/scripts/ci_local/preflight.sh" "$WT/scripts/ci_local/preflight.sh"
+  D="$WT"
+  RISCH_PREFLIGHT_LINT_SKIP= RISCH_PREFLIGHT_LINT_BASE=HEAD expect lint-baseline-unchanged 0 \
+    'preflight: ok   lint baseline only shrinks' bash $PF
+  sed -i 's/^\]$/  (`Risch.PreflightSelftest.t, [`h]),\n]/' "$WT/Risch/Lint/DroppedHypBaseline.lean"
+  RISCH_PREFLIGHT_LINT_SKIP= RISCH_PREFLIGHT_LINT_BASE=HEAD expect lint-baseline-grows 1 \
+    'preflight: FAIL lint baseline only shrinks' bash $PF
+  git -C "$ROOT" worktree remove --force "$WT"
+else
+  echo "FAIL lint-baseline: cannot create a worktree of HEAD"; fails=$((fails + 1))
+fi
 
 # 26. the incident (gate of 050ce8e5), with git and the real test_docs_only.sh: a detached worktree of HEAD
 WT="$T/incident-wt"

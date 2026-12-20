@@ -1,4 +1,5 @@
 import Lean
+import Risch.Lint.DroppedHypBaseline
 
 /-!
 # `Risch.Lint.DroppedHyp`: section hypotheses silently dropped from a theorem
@@ -20,7 +21,9 @@ A hypothesis about variables the theorem does not use at all is not flagged.
 
 **Opt-out:** `omit h in` before the theorem (a deliberate generalization, written in the source); or
 `include h in` to keep it. The check is an error, under the option `risch.linter.droppedHyp` (default
-`true`). Imported at the bottom of `Risch/`'s import graph, so every `Risch/` file runs it
+`true`). **Baseline** (the lead, 2026-12-19): the flags present when the linter landed are listed in
+`Risch.Lint.droppedHypBaseline` and not reported; the list can only shrink (`scripts/check_lint_baseline.py`).
+**Exempt:** modules under `Risch.GC.K` and `Risch.GC.C5*` (never edited, so their flags cannot be fixed). Imported at the bottom of `Risch/`'s import graph, so every `Risch/` file runs it
 (`scripts/check_imports.py` checks that each file reaches this module).
 
 Which variables were included is read from the theorem's leading binders: Lean abstracts the included
@@ -45,12 +48,53 @@ partial def identNames (stx : Syntax) : Array Name :=
   | .node _ _ args => args.foldl (fun acc a => acc ++ identNames a) #[]
   | _ => #[]
 
-/-- The `declId` of a `theorem` or Mathlib `lemma` command, if it is one. -/
-def theoremDeclId? (stx : Syntax) : Option Syntax :=
+/-- The `declId` and `declSig` of a `theorem` or Mathlib `lemma` command, if it is one. -/
+def theoremDecl? (stx : Syntax) : Option (Syntax × Syntax) :=
   if stx.isOfKind ``Lean.Parser.Command.declaration && stx[1].isOfKind ``Lean.Parser.Command.theorem then
-    some stx[1][1]
-  else if stx.getKind == `lemma then some stx[1][1]
+    some (stx[1][1], stx[1][2])
+  else if stx.getKind == `lemma then some (stx[1][1], stx[1][2])
   else none
+
+/-- The theorem's own binders, from its signature `declSig` (`none`: an anonymous binder, `[C]` or `_`). -/
+def ownBinders (declSig : Syntax) : Array (Option Name) := Id.run do
+  let mut out := #[]
+  for b in declSig[0].getArgs do
+    if b.isOfKind ``Lean.Parser.Term.instBinder then
+      let oi := b[1]
+      out := out.push (if oi.getNumArgs > 0 && oi[0].isIdent then some oi[0].getId else none)
+    else if b.isOfKind ``Lean.Parser.Term.explicitBinder || b.isOfKind ``Lean.Parser.Term.implicitBinder ||
+        b.isOfKind ``Lean.Parser.Term.strictImplicitBinder then
+      for x in b[1].getArgs do out := out.push (if x.isIdent then some x.getId else none)
+    else if b.isIdent then out := out.push (some b.getId)
+    else out := out.push none
+  return out
+
+/-- Where the theorem's own binders start among `ty`'s leading binders: the last position, at most `g`,
+from which the binder names follow `own` (an anonymous entry matches any name). `g` is the number of
+section variables matched greedily (`includedVars` with no limit); section variables can only be before
+the theorem's own binders, so a greedy match past that position was the theorem's own binder with a
+section variable's name (`{inp}` again), and the last fitting position at most `g` undoes exactly those.
+(The first fitting position would be wrong: with only anonymous own binders, `[NeZero n]`, it is `0`, and
+no section variable would count as included.) `none` if no position fits. Used only when the theorem has
+binders of its own. -/
+def ownStart (own : Array (Option Name)) (ty : Expr) (g : Nat) : Option Nat := Id.run do
+  let mut names : Array Name := #[]
+  let mut t := ty
+  while true do
+    match t with
+    | .forallE n _ body _ => names := names.push n; t := body
+    | _ => break
+  if own.size > names.size then return none
+  let top := min g (names.size - own.size)
+  for k in [0:top + 1] do
+    let i := top - k
+    let mut ok := true
+    for j in [0:own.size] do
+      match own[j]! with
+      | some x => if names[i + j]! != x then ok := false
+      | none => pure ()
+    if ok then return some i
+  return none
 
 /-- The constant a `declId` declared, if it can be found. -/
 def declaredConst? (declId : Syntax) : CommandElabM (Option Name) := do
@@ -75,11 +119,12 @@ def eraseLevels (e : Expr) : Expr :=
 /-- For each section variable, whether `ty`'s leading binders include it: an included variable is the
 next binder, with its user name (any hygienic name for an anonymous one) and, up to universe levels,
 its type. -/
-def includedVars (vars : Array Expr) (ty : Expr) : MetaM (Array Bool) := do
+def includedVars (vars : Array Expr) (ty : Expr) (limit : Nat) : MetaM (Array Bool) := do
   let mut inc : Array Bool := #[]
   let mut t := ty
   let mut matched : Array Expr := #[]
   for v in vars do
+    if matched.size ≥ limit then inc := inc.push false; continue
     let d ← v.fvarId!.getDecl
     let dty ← instantiateMVars d.type
     match t with
@@ -92,6 +137,16 @@ def includedVars (vars : Array Expr) (ty : Expr) : MetaM (Array Bool) := do
       else inc := inc.push false
     | _ => inc := inc.push false
   return inc
+
+/-- The baseline as a map (built once). -/
+def baselineMap : Std.HashMap Name (List Name) := Std.HashMap.ofList droppedHypBaseline
+
+/-- Modules exempt from the linter: `Risch.GC.K.*` and `Risch.GC.C5*.*` (never edited; CLAUDE.md), as
+`scripts/check_imports.py` exempts them from importing it. -/
+def exemptModule (m : Name) : Bool :=
+  match m.components with
+  | r :: g :: x :: _ => r == `Risch && g == `GC && (x == `K || x.toString.startsWith "C5")
+  | _ => false
 
 /-- Check one command (looking through `… in` wrappers). -/
 partial def checkCmd (stx : Syntax) (omitted : Array Name) : CommandElabM Unit := do
@@ -106,12 +161,18 @@ partial def checkCmd (stx : Syntax) (omitted : Array Name) : CommandElabM Unit :
     else checkCmd stx[2] omitted
     return
   unless risch.linter.droppedHyp.get (← getOptions) do return
+  if exemptModule (← getMainModule) then return
   let cmd := stx
-  let some declId := theoremDeclId? cmd | return
+  let some (declId, declSig) := theoremDecl? cmd | return
   let some c ← declaredConst? declId | return
   let some info := (← getEnv).find? c | return
   let flagged ← runTermElabM fun vars => do
-    let inc ← includedVars vars info.type
+    -- with no binders of its own, any leading binder may be a section variable's
+    let own := ownBinders declSig
+    let greedy ← includedVars vars info.type vars.size
+    let g := (greedy.filter id).size
+    let limit := if own.isEmpty then g else (ownStart own info.type g).getD g
+    let inc ← if limit == g then pure greedy else includedVars vars info.type limit
     let decls ← vars.mapM (·.fvarId!.getDecl)
     -- dropped variables reachable from each dropped one through types (fvar ids)
     let droppedIds := (vars.zip inc).filterMap fun (v, b) => if b then none else some v.fvarId!
@@ -134,16 +195,26 @@ partial def checkCmd (stx : Syntax) (omitted : Array Name) : CommandElabM Unit :
             seen := seen.push y; todo := todo.push y
       return false
     -- each flagged hypothesis, with the dropped variables its type mentions, if any (`hR (with σ)`)
-    let mut out : Array MessageData := #[]
+    let mut out : Array (Name × MessageData) := #[]
     for d in decls, b in inc, ty in types do
       if b || omitted.contains d.userName || d.binderInfo.isInstImplicit then continue
       unless ← Meta.isProp d.type do continue
       if reachesIncluded d.fvarId then
-        let with_ := (decls.zip inc).filterMap fun (e, b') =>
-          if !b' && e.fvarId != d.fvarId && ty.containsFVar e.fvarId then some m!"{e.userName}" else none
-        if with_.isEmpty then out := out.push m!"{d.userName}"
-        else out := out.push m!"{d.userName} (with {MessageData.joinSep with_.toList ", "}, also dropped)"
+        -- printed here, in the variables' context (a `MessageData` printed later shows `_fvar.…`)
+        let mut with_ : Array MessageData := #[]
+        for e in decls, b' in inc do
+          if !b' && e.fvarId != d.fvarId && ty.containsFVar e.fvarId then
+            if e.userName.hasMacroScopes then
+              let s ← ppExpr (← instantiateMVars e.type)
+              with_ := with_.push m!"[{s}]"
+            else with_ := with_.push m!"{e.userName}"
+        if with_.isEmpty then out := out.push (d.userName, m!"{d.userName}")
+        else out := out.push (d.userName,
+          m!"{d.userName} (with {MessageData.joinSep with_.toList ", "}, also dropped)")
     return out
+  -- the baseline's allowance for this theorem
+  let allowed := baselineMap.getD c []
+  let flagged := (flagged.filter fun (n, _) => !allowed.contains n).map (·.2)
   unless flagged.isEmpty do
     logErrorAt declId m!"section hypothesis(es) dropped from theorem `{c}`: \
       {MessageData.joinSep flagged.toList ", "}. Each one's type mentions a variable the theorem \
