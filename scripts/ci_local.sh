@@ -318,7 +318,15 @@ cp "$HERE/ci_local/run_steps.py" "$RUN/run_steps.py"   # the runner of this chec
 # runs here: it needs `systemctl --user` (a slice of its own, never the real rischbuild.slice).
 # scripts/test_check_known_debt.py (known-debt entry IDs, pre-flight's check, and the union merge of
 # that file; lead, 2026-12-17) runs here: git in a scratch repository, a few seconds.
-HOST_TESTS="scripts/test_preflight.sh scripts/test_docs_only.sh scripts/ci_local/test_run_steps.py scripts/ci_local/test_host_packages.sh scripts/test_lean_caps.py scripts/test_t1_interleave.sh scripts/test_capped.sh scripts/test_build_run.sh scripts/test_check_known_debt.py scripts/ci_local/test_deps.sh"
+# The producers' front-end self-tests (test_g0k_frontend.py, test_hyp_frontend.py, test_g0q_frontend.py,
+# test_g0q_sub_frontend.py, test_sup_frontend.py) and test_rubi_no_result.py (the corpus runners' Rubi "0 = no
+# result" rule) run here: they need sympy, which the host's python3 has and the image does not (lead,
+# 2026-12-20, after the general-curves audit found them run nowhere); ~1-2 s each.
+# scripts/test_sync_build.sh (ci_local/sync_build.sh: refusal on live readers/writers; fake processes marked
+# TEST_SYNC_BUILD_FAKE, cwd under its temp dir) and scripts/test_new_worktree.sh (scripts/new_worktree.sh,
+# CLAUDE.md rule 13; one detached worktree of the shared checkout, removed) run here: host tools (lead,
+# 2026-12-20).
+HOST_TESTS="scripts/test_preflight.sh scripts/test_docs_only.sh scripts/ci_local/test_run_steps.py scripts/ci_local/test_host_packages.sh scripts/test_lean_caps.py scripts/test_t1_interleave.sh scripts/test_capped.sh scripts/test_build_run.sh scripts/test_check_known_debt.py scripts/ci_local/test_deps.sh scripts/test_g0k_frontend.py scripts/test_hyp_frontend.py scripts/test_g0q_frontend.py scripts/test_g0q_sub_frontend.py scripts/test_sup_frontend.py scripts/test_rubi_no_result.py scripts/test_sync_build.sh scripts/test_new_worktree.sh"
 HOST_SECS=600
 NAME="risch-ci-local-${SHA:0:12}-$STAMP"
 HOSTTSV="$OUT/host_selftests.tsv"
