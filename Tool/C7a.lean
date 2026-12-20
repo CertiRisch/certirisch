@@ -4,6 +4,7 @@ import Tool.Theorems
 import Risch.C7a.AC4
 import Risch.C7a.Run
 import Risch.Analytic.SepWitProd
+import Tool.RealRoots
 
 /-!
 # ADR 0065 C7a, milestone B: the tool's front end for one radical (form 3) and typed curves (forms 1–2)
@@ -16,8 +17,11 @@ The run's answer is read back by the signed transfer theorems (`runC7a_reads`, `
 `rOfXY_value`).
 
 **What is printed** (condition 1): the verdict sentence of ADR 0065 §29.5 and the germ reading. Where AC-4's
-`ac4GapsOf` gives `none`, also "The interval reading is unavailable for this input." No per-gap lines until AC-4's P3
-ties the model's branch to the user's `y`.
+`ac4GapsOf` gives `none`, also "The interval reading is unavailable for this input." Otherwise, since AC-4's P3 merged
+(402158d; the lead, 2026-12-19), one line per computed gap (`gapLines3`, `gapLines12`), each under the hypotheses of the
+theorem it cites, checked here: P3-3 `real_reading_form3` and P3-3N `notElementary_form3` (form 3, the radicand
+positive at the gap's sample), P3-12 `real_reading_form12` (forms 1–2, `integral`: the leading coefficient nonzero on
+the gap, a real root at the sample). "y is not real on (a, b)" where there is none (ADR 0068 §17.5, F13).
 
 **The reducible refusal** (condition 2) prints a factorization only after multiplying it back exactly.
 
@@ -63,6 +67,19 @@ def rC7aValue : Reading :=
   ⟨"pointwise integrand", "Risch.C7a.rOfXY_value", "Risch/C7a/AC4.lean",
    "at every point where F(x, y) = 0, r is defined and the denominator is nonzero, the run's integrand equals r(x, y)", true, ""⟩
 
+def rP3Form3 : Reading :=
+  ⟨"interval (form 3)", "Risch.Analytic.AC4.P3.real_reading_form3", "Risch/Analytic/Coverage4c.lean",
+   "on each computed interval where the radicand is positive, y is the principal root (real there); the integrand has a real antiderivative F on the interval, and F minus the answer's real form (log|u|, continuous arguments) is constant except where the answer is undefined, where it can change only by a sum of integer multiples of 2π·Im c", true,
+   "the radicand is positive at the interval's sample point"⟩
+def rP3NE : Reading :=
+  ⟨"interval (form 3)", "Risch.Analytic.AC4.P3.notElementary_form3", "Risch/Analytic/Coverage4c.lean",
+   "on each computed interval where the radicand is positive, with y the principal root (real there), no function elementary on the interval is an antiderivative of the integrand", true,
+   "the radicand is positive at the interval's sample point"⟩
+def rP3Form12 : Reading :=
+  ⟨"interval (typed curve)", "Risch.Analytic.AC4.P3.real_reading_form12", "Risch/Analytic/Coverage4c.lean",
+   "on each computed interval where the curve's leading coefficient does not vanish, through each real root of F at the interval's sample point, a continuous real branch y of F = 0, along which the integrand r(x, y) has a real antiderivative F, and F minus the answer's real form is constant except where the answer is undefined, where it can change only by a sum of integer multiples of 2π·Im c", true,
+   "the leading coefficient of F in y is nonzero on the interval, and F(sample, y) = 0 has a real root"⟩
+
 /-! ## The sentences (ADR 0065 §29.5) -/
 
 def intSentence (curve root : String) : String :=
@@ -89,6 +106,115 @@ def intervalUnavailable : String := "The interval reading is unavailable for thi
 /-- **The per-run budget** (the lead, 2026-12-19, option (a)): with `probe`, the front end stops just before
 `runC7a` and returns this marker; the CLI's child then runs the class runs in a grandchild under the budget. -/
 def pending : Out := { verdict := "pending", reason := some "runC7a: pending (run under the budget)" }
+
+/-- A polynomial in `x` (`PQ`) at a rational point. -/
+def evalPQ (p : PQ) (t : ℚ) : ℚ := ((List.range (p.natDegree + 1)).map fun j => p.coeff j * t ^ j).sum
+
+/-! ## The per-gap lines (ADR 0068 AC-4 P3; untrusted display around the signed theorems) -/
+
+open Risch.Analytic.AC4 Risch.Sturm in
+/-- A gap's end: a rational root exactly, an irrational one to four decimals (`RealRoots.approx`, as the tool's
+excluded points). -/
+def endText (E : PQ) : Cell → String
+  | .pt r => Display.uniMath (if r.den = 1 then toString r.num else s!"{r.num}/{r.den}")
+  | .ivl l u =>
+    let r := ((RealRoots.realRoots E).find? fun r => l < r && r < u).getD ((l + u) / 2)
+    -- a rational root inside an open cell (Sturm isolation does not always land on it): exactly, when one with a small
+    -- denominator is a root of `E` in the cell (`E` has one root there, so it is that root)
+    let exact := (List.range 12).findSome? fun k =>
+      let d : ℚ := (k + 1 : ℕ)
+      let q : ℚ := ((r * d + 1 / 2).floor : ℚ) / d
+      if l < q && q < u && RealRoots.evalQ E q = 0 then some q else none
+    match exact with
+    | some q => Display.uniMath (if q.den = 1 then toString q.num else s!"{q.num}/{q.den}")
+    | none => Display.uniMath (RealRoots.approx r)
+
+open Risch.Analytic.AC4 in
+/-- A gap as text: `(a, b)`, with `−∞` and `∞` for its open ends. -/
+def gapText (E : PQ) (g : Gap) : String :=
+  s!"({match g.lo with | none => "−∞" | some c => endText E c}, {match g.hi with | none => "∞" | some c => endText E c})"
+
+/-- `true` when every log coefficient `c(ρ)` is real (each block's `μ` has only real roots, or its `c`s are constant
+in `z`): then `realJumpLattice` is `0`, and the answer's real form is the antiderivative up to one constant. -/
+def realCoeffs (a : AlgAntider2) : Bool :=
+  a.blocks.all fun b => RealRoots.countReal b.1 == b.1.natDegree || b.2.all (·.1.natDegree == 0)
+
+/-- **The `integral` line** on a gap (P3-3 or P3-12). `pre`: where and along which `y`. -/
+def gapIntSentence (pre : String) (oneConst : Bool) : String :=
+  if oneConst then
+    s!"{pre}: proved in Lean that the answer, read with real logarithms log|u|, is an antiderivative of the " ++
+    "integrand there, up to one constant, away from the points where the answer is undefined."
+  else
+    s!"{pre}: proved in Lean that the answer, read with real logarithms log|u| and continuous arguments, is an " ++
+    "antiderivative of the integrand there, up to a constant that can change only where the answer is undefined, " ++
+    "and then only by a sum of integer multiples of 2π·Im c (c the logarithms' coefficients)."
+
+/-- **The `notElementary` line** on a gap (P3-3N). -/
+def gapNeSentence (pre : String) : String :=
+  s!"{pre}: no function elementary on that interval has the integrand as its derivative there (proved in Lean)."
+
+/-- **No real branch** on a gap (ADR 0068 §17.5: a fact, not a gap in the proof). -/
+def notRealSentence (gap : String) : String := s!"y is not real on {gap}."
+
+/-- **Form 3's lines** (P3-3, P3-3N): on a gap where `a` is positive at the sample, the reading; where it is negative,
+`y` (the principal root) is not real. `oneConst`: `some b` for `integral` (`b`: `realCoeffs`), `none` for
+`notElementary`. -/
+def gapLines3 (inp : AlgInput) (p : XYProblem) (root : String) (oneConst : Option Bool) : List String :=
+  match Risch.Analytic.AC4.ac4GapsOf inp with
+  | none => [intervalUnavailable]
+  | some (E, gs) => gs.filterMap fun g =>
+    let t := g.sample
+    let aq := evalPQ p.a.1.num t / evalPQ p.a.1.den t
+    let gt := gapText E g
+    if aq > 0 then
+      let pre := s!"On {gt}, where y = {root} is real"
+      some (match oneConst with | some b => gapIntSentence pre b | none => gapNeSentence pre)
+    else if aq < 0 then some (notRealSentence gt)
+    else none
+
+/-- The number of distinct real roots of `p` in the open interval `(a, b)` (`0` for a constant). -/
+def rootsOpen (p : PQ) (a b : ℚ) : ℕ :=
+  if p.natDegree = 0 || b ≤ a then 0 else
+  -- `countIn` counts `(a, b]`: leave out a root at `b`
+  RealRoots.countIn (RealRoots.sturmA p) a b - (if RealRoots.evalQ p b = 0 then 1 else 0)
+
+open Risch.Analytic.AC4 Risch.Sturm in
+/-- P3-12's `a_F ≠ 0` on the gap, checked. Let `(L, U)` be an open rational interval containing the gap: the end
+cells' outer bounds (a point cell's point), or past `a_F`'s root bound for an open end. `E` has exactly one root in
+each end cell, and it is not in the gap; so when every root of `a_F` in `(L, U)` is a root of `γ = gcd(a_F, E)` in an
+end cell (the counts agree), `a_F` has no root in the gap. Otherwise `false` (no line is claimed). -/
+def lcNonzeroOn (aF E : PQ) (g : Gap) : Bool :=
+  if aF.natDegree = 0 then aF.coeff 0 != 0 else
+  let B := RealRoots.rootBound aF + 1
+  let U := match g.hi with | none => B | some (.pt r) => r | some (.ivl _ u) => u
+  let L := match g.lo with | none => min (-B) (U - 1) | some (.pt r) => r | some (.ivl l _) => l
+  if U ≤ L then false else
+  let γ := (CompPoly.CPolynomial.normXgcd aF E).1
+  let inCell : Option Cell → ℕ
+    | some (.ivl l u) => rootsOpen γ l u
+    | _ => 0
+  rootsOpen aF L U == inCell g.lo + inCell g.hi
+
+/-- `F(t, ·)`, a polynomial in `y`. -/
+def fibreAt (F : List PQ) (t : ℚ) : PQ :=
+  ((List.range F.length).map fun i => CompPoly.CPolynomial.C (evalPQ (F.getD i 0) t) * CompPoly.CPolynomial.X ^ i).sum
+
+/-- **Forms 1–2's lines** (P3-12, `integral`): on a gap where `a_F ≠ 0`, the number of real branches through the
+sample (Sturm), and the reading along each; none: `y` is not real there. -/
+def gapLines12 (inp : AlgInput) (F : List PQ) (aF : PQ) (curve : String) (oneConst : Bool) : List String :=
+  match Risch.Analytic.AC4.ac4GapsOf inp with
+  | none => [intervalUnavailable]
+  | some (E, gs) => gs.map fun g =>
+    let gt := gapText E g
+    if !lcNonzeroOn aF E g then
+      s!"On {gt}: no interval reading (the leading coefficient of {curve} in y vanishes there)."
+    else
+      let k := RealRoots.countReal (fibreAt F g.sample)
+      if k = 0 then notRealSentence gt
+      else
+        let pre := if k = 1 then s!"On {gt}, along the real branch y of {curve}"
+          else s!"On {gt}, along each of the {k} real branches y of {curve}"
+        gapIntSentence pre oneConst
 
 /-! ## Rational roots -/
 
@@ -298,7 +424,6 @@ def form3? (src : Src) (e : Expr) (v : String) (probe : Bool := false) : Option 
   let aE := toExpr 0 #[] p.a
   let curve := s!"{Display.uniMath s!"y^{p.n}"} = {Display.uniMath (printFamiliar aE v)}"
   let root := Display.uniMath (printFamiliar (Routed.rootE p.n aE) v)
-  let interval := if (Risch.Analytic.AC4.ac4GapsOf inp).isNone then [intervalUnavailable] else []
   -- the run's `y` is `w = Q·y`
   let wE : Expr := .mul (toExpr 0 #[] (Frac.ofP p.a.1.den)) (Routed.rootE p.n aE)
   if probe then return pending
@@ -307,15 +432,17 @@ def form3? (src : Src) (e : Expr) (v : String) (probe : Bool := false) : Option 
     match printChecked a wE src v with
     | some (shown, exact, ascii) =>
       some { verdict := "integral", display := some shown, answer := some exact, asciiForm := some ascii,
-             notes := [intSentence curve root] ++ interval, main := some rC7aGerm, also := [rC7aReads, rC7aRoot],
+             notes := [intSentence curve root] ++ gapLines3 inp p root (some (realCoeffs a)), main := some rC7aGerm,
+             also := [rC7aReads, rC7aRoot, rP3Form3],
              holds := "Holds near each point where the integrand and the formula are defined (C may differ on each interval)." }
     | none =>
       some { verdict := "unsupported", plainReason := some notPrinted,
              reason := some "runC7a: integral, not printed (a root sum, or no printed form passed DispCheck and the round trip)",
-             notes := [intSentence curve root] ++ interval, main := some rC7aGerm, also := [rC7aReads, rC7aRoot] }
+             notes := [intSentence curve root] ++ gapLines3 inp p root (some (realCoeffs a)), main := some rC7aGerm,
+             also := [rC7aReads, rC7aRoot, rP3Form3] }
   | .notElementary =>
-    some { verdict := "notElementary", notes := [neSentence curve root] ++ interval,
-           main := some rC7aReads, also := [rC7aGerm, rC7aRoot] }
+    some { verdict := "notElementary", notes := [neSentence curve root] ++ gapLines3 inp p root none,
+           main := some rC7aReads, also := [rC7aGerm, rC7aRoot, rP3NE] }
   | .refused w =>
     let why := match reducibleText p.n p.a v with
       | some t => t
@@ -371,8 +498,6 @@ def curveOfXY? (f : XYExpr) : Option (List PQ) := do
   pure A
 
 
-/-- A polynomial in `x` (`PQ`) at a rational point. -/
-def evalPQ (p : PQ) (t : ℚ) : ℚ := ((List.range (p.natDegree + 1)).map fun j => p.coeff j * t ^ j).sum
 
 /-- The rational roots of `Σ Fᵢ(x₀)·yⁱ` (its linear factors over `ℚ`). -/
 def ratRootsAt (F : List PQ) (t : ℚ) : List ℚ :=
@@ -437,16 +562,17 @@ def typedOutcome? (s : String) (probe : Bool := false) : Option Out := do
   let some (rNum, rDen) := rOfXY F r
     | some { verdict := "refused", plainReason := some s!"Not answered: the integrand could not be written over {curve} (a denominator vanishes on the curve, or the curve is not a polynomial in y).",
              reason := some "rOfXY: none" }
-  let some (inp, _) := monicModel F rNum rDen
+  let some (inp, aF) := monicModel F rNum rDen
     | some { verdict := "refused", plainReason := some s!"Not answered: {curve} is not a curve the runs take (y must appear with degree 2 or more).",
              reason := some "monicModel: none" }
   let interval := if (Risch.Analytic.AC4.ac4GapsOf inp).isNone then [intervalUnavailable] else []
   if probe then return pending
   match runC7a inp with
-  | .integral _ =>
+  | .integral a =>
     some { verdict := "unsupported", plainReason := some notPrinted,
            reason := some "runC7a (typed curve): integral, not printed (the display check for a typed curve is not built yet)",
-           notes := [intSentenceF curve] ++ interval, main := some rC7aGerm, also := [rC7aReads, rC7aMonic, rC7aValue] }
+           notes := [intSentenceF curve] ++ gapLines12 inp F aF curve (realCoeffs a), main := some rC7aGerm,
+           also := [rC7aReads, rC7aMonic, rC7aValue, rP3Form12] }
   | .notElementary =>
     some { verdict := "notElementary", notes := [neSentenceF curve] ++ interval, main := some rC7aReads,
            also := [rC7aGerm, rC7aMonic, rC7aValue] }
