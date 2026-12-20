@@ -1383,9 +1383,6 @@ def timeLimitOutcome (s : String) (secs : Nat) : Outcome :=
     limitSecs := secs
     reason := some s!"time limit ({secs} s)" }
 
-/-- **ADR 0065 C7a's per-run budget** (the lead, 2026-12-19, option (a)): the answer when the class runs were tried
-on the input and did not finish within `budget` seconds (the child's budget, 3/4 of the time limit `secs`). Its kind is
-`timeLimit`, so the hint to raise `--time-limit` applies (the budget scales with it). -/
 /-- A typed curve's input `r where F` split at its first " where " (as C7a's parser reads it, `Tool/C7a.lean`):
 `(r, some F)`; anything else `(s, none)`. -/
 def whereSplit (s : String) : String × Option String :=
@@ -1399,6 +1396,9 @@ def whereComma (s : String) : String :=
   | (r, some f) => s!"{r}, where {f}"
   | (r, none) => r
 
+/-- **ADR 0065 C7a's per-run budget** (the lead, 2026-12-19, option (a)): the answer when the class runs were tried
+on the input and did not finish within `budget` seconds (the child's budget, 3/4 of the time limit `secs`). Its kind is
+`timeLimit`, so the hint to raise `--time-limit` applies (the budget scales with it). -/
 def c7aTimeOutcome (s : String) (secs budget : Nat) : Outcome :=
   { input := s
     verdict := "notAnswered"
