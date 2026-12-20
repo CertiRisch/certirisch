@@ -36,8 +36,13 @@
 #                  across runs. (CI_LOCAL_WARM, which kept only the caches, is gone.)
 #   CI_LOCAL_KEEP  1: keep the clone (with its .lake, several GB) after the run. Default 0.
 #   CI_LOCAL_NETWORK  `none`: the container runs without network (`podman run --network=none`), proving the
-#                  build fetches nothing (the mirror and caches provide everything). Default: podman's
-#                  default network. The record's "Container" line says which.
+#                  build fetches nothing (the mirror and caches provide everything). Default (unset, or
+#                  `default`): podman's default network. The record's "Container" line says which.
+#                  Gates and the daily run pass `none` (scripts/ci_local/gate_merge.sh, daily_full.sh;
+#                  the lead, 2026-12-19); release-tag runs keep the network. `none` with
+#                  CI_LOCAL_FRESH_DOWNLOADS=1 is refused (exit 2): fresh downloads need the network.
+#   CI_LOCAL_NETWORK_REASON  why a run that would otherwise be offline has the network (set by
+#                  gate_merge.sh); written on the record's "Container" line.
 #   CI_LOCAL_SEED  T1 (lead, 2026-12-17; scripts/ci_local/seed.sh): `use` copies the current seed (the
 #                  container build of the last passed, pushed gate) into the clone before the build,
 #                  unless CI_LOCAL_COLD=1, the image or lean-toolchain/lakefile/lake-manifest differ
@@ -121,9 +126,13 @@ trap '[ -n "$TW_ID" ] && tw_leave "$TW_ID" >>"${LOG:-/dev/null}" 2>&1' EXIT
 BASE=${CI_LOCAL_DIR:-$HOME/scratch/ci-local}
 FRESH=${CI_LOCAL_FRESH_DOWNLOADS:-0}
 case $FRESH in 0|1) ;; *) echo "ci_local: CI_LOCAL_FRESH_DOWNLOADS must be 0 or 1, not '$FRESH'" >&2; exit 2 ;; esac
-case ${CI_LOCAL_NETWORK:-default} in default) netargs=(); netline="podman's default network" ;;
+case ${CI_LOCAL_NETWORK:-default} in
+  default) netargs=(); netline="podman's default network${CI_LOCAL_NETWORK_REASON:+ ($CI_LOCAL_NETWORK_REASON)}" ;;
   none) netargs=(--network=none); netline="no network (CI_LOCAL_NETWORK=none)" ;;
-  *) echo "ci_local: CI_LOCAL_NETWORK must be none or unset, not '${CI_LOCAL_NETWORK}'" >&2; exit 2 ;; esac
+  *) echo "ci_local: CI_LOCAL_NETWORK must be none, default or unset, not '${CI_LOCAL_NETWORK}'" >&2; exit 2 ;; esac
+if [ "$FRESH" = 1 ] && [ "${CI_LOCAL_NETWORK:-default}" = none ]; then
+  echo "ci_local: CI_LOCAL_FRESH_DOWNLOADS=1 needs the network; it cannot be combined with CI_LOCAL_NETWORK=none" >&2; exit 2
+fi
 case ${CI_LOCAL_SEED:-use} in use|off) ;; *) echo "ci_local: CI_LOCAL_SEED must be use or off, not '${CI_LOCAL_SEED}'" >&2; exit 2 ;; esac
 IMAGE=localhost/risch-ci-local:latest
 

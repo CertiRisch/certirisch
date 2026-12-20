@@ -249,6 +249,11 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       Why: gate `a7f011e9` (adr69-f3) failed at the lemma-map step on a row
       that `--text-only` accepted (2026-12-17; lead). The wrapper stops code moves only if every session that
       merges code uses it.
+    - **Gates and the daily run have no network** (lead, 2026-12-19): `gate_merge.sh` and
+      `daily_full.sh` run `ci_local.sh` with `CI_LOCAL_NETWORK=none` (the Lake packages come from the
+      local mirror, the toolchain and Mathlib cache from the kept caches), so a step that fetches fails
+      visibly. A gate whose merge changes `lake-manifest.json` runs with the network, and its record
+      says why; release-tag runs (`CI_LOCAL_FRESH_DOWNLOADS=1`) keep the network.
     - Documentation-only changes need no record and do not use the
       wrapper:
       `scripts/ci_local/docs_only.sh origin/main HEAD` must print
@@ -971,6 +976,15 @@ review, and include the results in the ADR:
     fake prime sending everything to 0 refuted it; pin binder checks
     compare two copies elaborated alike, so they cannot see this (ADR 0065
     §28.25; lead, 2026-12-19).
+18. **A `Prop` structure named by a signed statement is body-pinned by its
+    constructor's type**: `example : type_of% @S.mk = ∀ …, (field₁) → … →
+    S … := rfl`, listing every field's type in order (field names are not
+    compared). Its perturbation removes or weakens one field. When a
+    perturbation's removed binder also takes an implicit argument out of
+    the statement, pass that argument as `sorry` by name
+    (`f (σ := sorry) sorry …`). Why: a structure has no body for `rfl`, and
+    a field dropped from it weakens every statement that takes it (ADR
+    0065 §28.30, `ModRed` and `GateAt`; lead, 2026-12-19).
 
 ## Lean conventions
 

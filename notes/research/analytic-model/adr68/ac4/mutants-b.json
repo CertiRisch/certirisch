@@ -1,0 +1,50 @@
+{
+ "draft": "DraftAC4b.lean",
+ "tests": [
+  "TestsAC4b.lean"
+ ],
+ "helpers": [],
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "P1 realAlgFn with + Im c·θ",
+   "old": "      (Risch.AlgC.cval ρ cu.1).im * θ b ρ cu t).sum).sum",
+   "new": "      -((Risch.AlgC.cval ρ cu.1).im * θ b ρ cu t)).sum).sum"
+  },
+  {
+   "name": "P2 realAlgFn with Im v",
+   "old": "  (evalFn 0 a.v Y t).re + (a.blocks.map fun b => ∑ ρ ∈ rootsZ ℂ b.1,\n    (b.2.map fun cu => (Risch.AlgC.cval ρ cu.1).re",
+   "new": "  (evalFn 0 a.v Y t).im + (a.blocks.map fun b => ∑ ρ ∈ rootsZ ℂ b.1,\n    (b.2.map fun cu => (Risch.AlgC.cval ρ cu.1).re"
+  },
+  {
+   "name": "P3 realAlgFn without the log",
+   "old": "* Real.log ‖evalFn ρ cu.2 Y t‖ -",
+   "new": "* ‖evalFn ρ cu.2 Y t‖ -"
+  },
+  {
+   "name": "P4 realAlgFn with Im c on the log",
+   "old": "    (b.2.map fun cu => (Risch.AlgC.cval ρ cu.1).re * Real.log",
+   "new": "    (b.2.map fun cu => (Risch.AlgC.cval ρ cu.1).im * Real.log"
+  },
+  {
+   "name": "P5 realJumpLattice with Re c",
+   "old": "    w = -(2 * Real.pi) * (Risch.AlgC.cval ρ cu.1).im}",
+   "new": "    w = -(2 * Real.pi) * (Risch.AlgC.cval ρ cu.1).re}"
+  },
+  {
+   "name": "P6 ContArgAlg with e^θ (no i)",
+   "old": "‖evalFn ρ cu.2 Y t‖ * Complex.exp (θ b ρ cu t * Complex.I)",
+   "new": "‖evalFn ρ cu.2 Y t‖ * Complex.exp (θ b ρ cu t)"
+  },
+  {
+   "name": "P7 ContArgAlg without |u|",
+   "old": "evalFn ρ cu.2 Y t = ‖evalFn ρ cu.2 Y t‖ * Complex.exp",
+   "new": "evalFn ρ cu.2 Y t = Complex.exp"
+  },
+  {
+   "name": "P8 ContArgAlg without continuity",
+   "old": "    ContinuousOn (θ b ρ cu) (J \\ Z) ∧\n      ∀ t ∈ J \\ Z, evalFn ρ cu.2 Y t",
+   "new": "    True ∧\n      ∀ t ∈ J \\ Z, evalFn ρ cu.2 Y t"
+  }
+ ]
+}
