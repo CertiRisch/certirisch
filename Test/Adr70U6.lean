@@ -45,14 +45,14 @@ def rowQ : List String :=
   ((r "1/sqrt(x^3+1)").main.map (·.thm)) == some rRouteNE.thm
 -- a radical still refused: with an exponential (no routed producer answers it)
 #guard (r "exp(x)*sqrt(x^3+1)").verdict == "notAnswered"
--- §13.1 (U6 item 7): the milestone-3 refusal, the lead's text with the curve filled in from the scope check `kumIn`
-#guard (r "x^6/((1-x^3)^(2/3)*(1+x^3))").verdict == "notAnswered"
-#guard (r "x^6/((1-x^3)^(2/3)*(1+x^3))").plainReason == some ("Not available from typed input yet. This integral " ++
-  "involves the cube root of a cubic, which leads to an elliptic curve (y³ = 1 − x³), where integrals usually " ++
-  "aren't elementary. CertiRisch's library decides such integrals (milestone 3), but the tool can't reach that part " ++
-  "from a typed formula until the planned front end (C7) is built.")
-#guard (r "1/(x^5+1)^(1/3)").plainReason.map (·.startsWith
-  "Not available from typed input yet. This integral involves the cube root of a quintic, which leads to a curve of genus 4 (y³ = x⁵ + 1)") == some true
+-- §13.1 (U6 item 7), changed by ADR 0065 C7a (milestone B; rule 14 record in ADR 0065 §29): the milestone-3 refusal
+-- is now C7a's answer. Old: notAnswered with the milestone-3 text; new: the class run proves an antiderivative (its
+-- display needs a sum over the roots of a cubic: proved, not printed), with §29.5's sentence.
+-- (one evaluation: milestone 3 takes about 10 s compiled on this input, much longer interpreted)
+#guard (let o := r "x^6/((1-x^3)^(2/3)*(1+x^3))"
+  o.verdict == "notAnswered" && o.plainReason == some C7a.notPrinted && o.route == "runC7a")
+-- old: notAnswered (milestone 3, "genus 4"); new: notElementary by milestone 3 through C7a (not a flip)
+#guard (r "1/(x^5+1)^(1/3)").verdict == "notElementary" && (r "1/(x^5+1)^(1/3)").route == "runC7a"
 -- negative control: the same shape on a genus-0 curve does not claim milestone 3 (the route proves an antiderivative
 -- there; a cube root has no textbook display yet, so it is "proved, not printed": §14.12)
 #guard (r "x^6/((1-x)^(2/3)*(1+x))").plainReason == some Explain.routedNotShown
@@ -61,12 +61,13 @@ def rowQ : List String :=
 #guard ((r "x^5*sqrt(-4*x^2 - 9)").main.map (·.thm)) == some rRoute6.thm
 -- RD2's canonical conjugate with a rational norm, and the factored rational log (§14.12)
 #guard (r "1/(x*sqrt(x^4+1))").display == some "log|x| - (1/2)*log(1 + sqrt(x^4 + 1))"
--- honest control: a genus ≥ 1 curve that fails the scope check (T₁·T₂², class K2) does not claim milestone 3; it
--- would go on to the general-curve routes (G0-F/GC, no producer in this version: §14.5 item 8)
-#guard (r "1/((x^3+1)*(x^2+1)^2)^(1/3)").plainReason == some Explain.absentRoute
--- the radicand's kind in words: a quadratic
-#guard (r "1/(x^2+1)^(1/3)").plainReason.map (·.startsWith
-  "Not available from typed input yet. This integral involves the cube root of a quadratic, which leads to an elliptic curve") == some true
+-- a genus ≥ 1 curve that fails milestone 3's scope check (T₁·T₂², class K2): changed by ADR 0065 C7a (rule 14 record
+-- in §29). Old: notAnswered, the absent general-curve routes; new: notAnswered, C7a's genus ≥ 1 refusal (every class
+-- run refuses it)
+#guard (r "1/((x^3+1)*(x^2+1)^2)^(1/3)").plainReason == some C7a.genusRefusal
+-- old: notAnswered (milestone 3, "a quadratic … an elliptic curve"); new: notElementary through C7a (not a flip; rule 14
+-- record in ADR 0065 §29)
+#guard (r "1/(x^2+1)^(1/3)").verdict == "notElementary" && (r "1/(x^2+1)^(1/3)").route == "runC7a"
 -- and a radical with an exponential (not purely algebraic) never claims it
 #guard (r "exp(x)*sqrt(x^3+1)").plainReason.map (·.startsWith "The integrand contains") == some true
 -- §14.5 item 9: the trig route with the producers; a radical of a trig expression is read as `exp(c·log u)` and routed

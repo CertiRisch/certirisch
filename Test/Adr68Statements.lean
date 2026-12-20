@@ -2,6 +2,7 @@ import Risch.Analytic.Coverage2b
 import Risch.Analytic.Coverage2P
 import Risch.Analytic.Coverage4
 import Risch.Analytic.Coverage4b
+import Risch.Analytic.Coverage4c
 import Risch.Analytic.Coverage3c
 
 /-!
@@ -36,6 +37,8 @@ copies of AC-3a-S/C/U/I/N1, AC-3b-S/U/I and AC-3c-S.
 `cellLower`, `Gap.sample`, `Gap.set`) and D-IV `ac4Gaps`; copies of AC4-W, -G, -S, -E, -N, -M (four), -R, -RX, -P.
 Part 2 (signed off 2026-12-19, §17.6): body pins of D-CA `ContArgAlg`, D-RA `realAlgFn`, D-RJ `realJumpLattice`;
 copies of AC4-RF, -RA, -RM.
+P3 (signed off 2026-12-19, §17.10; namespace `Adr68CheckAC4P3`): body pins of D-P3a `aAt`, D-P3q `qAt`, D-P3f
+`evalXY`, D-P3r `realExpLog`; copies of P3-3, P3-3N, P3-12.
 -/
 
 open Lean Elab Command in
@@ -1189,3 +1192,75 @@ example : type_of% @real_interval_gap_runs = type_of% @_root_.Risch.Analytic.AC4
 #same_binders real_interval_gap_runs _root_.Risch.Analytic.AC4.real_interval_gap_runs
 
 end Adr68CheckAC4
+
+namespace Adr68CheckAC4P3
+
+open Risch Risch.G0 Risch.Build Risch.Route Risch.GC Risch.AlgC Risch.AlgC.M2 Risch.Analytic Risch.Analytic.AC2
+  Risch.Analytic.AC4 Risch.Analytic.A8 Risch.Analytic.AC1 Risch.C7a Risch.Sturm Risch.Interval Risch.GCRoute
+  Risch.Analytic.AC4.P3 Polynomial Filter Topology
+open scoped Differential
+
+-- D-P3a, D-P3q, D-P3f: `aAt`, `qAt`, `evalXY`
+example (p : XYProblem) (t : ℝ) : aAt p t = (toR p.a.1.num).eval t / (toR p.a.1.den).eval t := rfl
+example (p : XYProblem) (t : ℝ) : qAt p t = (toR p.a.1.den).eval t := rfl
+example (F : List PQ) (t c : ℝ) :
+    evalXY F t c = ((List.range F.length).map fun i => (toR (F.getD i 0)).eval t * c ^ i).sum := rfl
+-- D-P3r: `realExpLog` (the zero derivation, as a local instance)
+example : (letI : Differential ℝ := ⟨0⟩; realExpLog.A) = ⊤ := rfl
+example : (letI : Differential ℝ := ⟨0⟩; realExpLog.P) = Set.Ioi 0 := rfl
+example : (letI : Differential ℝ := ⟨0⟩; realExpLog.E) = Real.exp := rfl
+example : (letI : Differential ℝ := ⟨0⟩; realExpLog.Lg) = Real.log := rfl
+
+-- real_reading_form3
+theorem real_reading_form3 :
+    ∀ {e : Expr} {p : XYProblem} (hp : toXY e = some p) {inp : AlgInput}
+    (hi : inpOf3 p = some inp) (hs : checkSrc3 p inp = true) (a : AlgAntider2) (ha : runC7a inp = .integral a)
+    {w : SepWit} {E : PQ} {gs : List Gap} (hw : ac4Gaps inp w = some (E, gs)) {g : Gap} (hg : g ∈ gs)
+    (hpos : 0 < aAt p ((g.sample : ℚ) : ℝ)),
+    (∀ t ∈ g.set E, 0 < aAt p t) ∧
+    ∃ Y : ℂ → ℂ, BranchAlong inp.C (g.set E) Y ∧
+      (∀ t ∈ g.set E, Y t = ((qAt p t * aAt p t ^ ((1 : ℝ) / p.n) : ℝ) : ℂ)) ∧
+      ∃ F : ℝ → ℝ, (∀ t ∈ g.set E, HasDerivAt F (gFn inp Y t).re t) ∧
+        (∀ t ∈ g.set E, (Risch.Printed.DExpr.ofExpr e).DefinedAt (fun _ => 0) t →
+          (gFn inp Y t).re = realValAt t e) ∧
+        ∀ θ, ContArgAlg a Y (g.set E) (exclAlg a Y (g.set E)) θ →
+          ∀ t₁ ∈ g.set E \ exclAlg a Y (g.set E), ∀ t₂ ∈ g.set E \ exclAlg a Y (g.set E),
+            (F t₂ - realAlgFn a Y θ t₂) - (F t₁ - realAlgFn a Y θ t₁) ∈ realJumpLattice a :=
+  @_root_.Risch.Analytic.AC4.P3.real_reading_form3
+example : type_of% @real_reading_form3 = type_of% @_root_.Risch.Analytic.AC4.P3.real_reading_form3 := rfl
+#same_binders real_reading_form3 _root_.Risch.Analytic.AC4.P3.real_reading_form3
+
+-- notElementary_form3
+theorem notElementary_form3 :
+    ∀ {e : Expr} {p : XYProblem} (hp : toXY e = some p) {inp : AlgInput}
+    (hi : inpOf3 p = some inp) (hs : checkSrc3 p inp = true) (ha : runC7a inp = .notElementary)
+    {w : SepWit} {E : PQ} {gs : List Gap} (hw : ac4Gaps inp w = some (E, gs)) {g : Gap} (hg : g ∈ gs)
+    (hpos : 0 < aAt p ((g.sample : ℚ) : ℝ)),
+    ∃ Y : ℂ → ℂ, BranchAlong inp.C (g.set E) Y ∧
+      (∀ t ∈ g.set E, Y t = ((qAt p t * aAt p t ^ ((1 : ℝ) / p.n) : ℝ) : ℂ)) ∧
+      (∀ t ∈ g.set E, (Risch.Printed.DExpr.ofExpr e).DefinedAt (fun _ => 0) t →
+          (gFn inp Y t).re = realValAt t e) ∧
+      ¬ ∃ F : ℂ → ℂ, ElementaryOn (g.set E) F ∧ ∀ t ∈ g.set E, ∀ᶠ z in 𝓝 (t : ℂ), deriv F z = gFn inp Y z :=
+  @_root_.Risch.Analytic.AC4.P3.notElementary_form3
+example : type_of% @notElementary_form3 = type_of% @_root_.Risch.Analytic.AC4.P3.notElementary_form3 := rfl
+#same_binders notElementary_form3 _root_.Risch.Analytic.AC4.P3.notElementary_form3
+
+-- real_reading_form12
+theorem real_reading_form12 :
+    ∀ {F rNum : List PQ} {rDen : PQ} {r : XYExpr} (hr : rOfXY F r = some (rNum, rDen))
+    {inp : AlgInput} {aF : PQ} (hm : monicModel F rNum rDen = some (inp, aF)) (a : AlgAntider2)
+    (ha : runC7a inp = .integral a) {w : SepWit} {E : PQ} {gs : List Gap} (hw : ac4Gaps inp w = some (E, gs))
+    {g : Gap} (hg : g ∈ gs) (haF : ∀ t ∈ g.set E, (toR aF).eval t ≠ 0) {c : ℝ}
+    (hc : evalXY F ((g.sample : ℚ) : ℝ) c = 0),
+    ∃ y : ℝ → ℝ, ContinuousOn y (g.set E) ∧ y ((g.sample : ℚ) : ℝ) = c ∧ (∀ t ∈ g.set E, evalXY F t (y t) = 0) ∧
+    ∃ Y : ℂ → ℂ, BranchAlong inp.C (g.set E) Y ∧ (∀ t ∈ g.set E, Y t = (((toR aF).eval t * y t : ℝ) : ℂ)) ∧
+      ∃ Fn : ℝ → ℝ, (∀ t ∈ g.set E, HasDerivAt Fn (gFn inp Y t).re t) ∧
+        (∀ t ∈ g.set E, XYDef (t : ℝ) (y t) (fun _ => 0) r → (gFn inp Y t).re = r.eval (t : ℝ) (y t) (fun _ => 0)) ∧
+        ∀ θ, ContArgAlg a Y (g.set E) (exclAlg a Y (g.set E)) θ →
+          ∀ t₁ ∈ g.set E \ exclAlg a Y (g.set E), ∀ t₂ ∈ g.set E \ exclAlg a Y (g.set E),
+            (Fn t₂ - realAlgFn a Y θ t₂) - (Fn t₁ - realAlgFn a Y θ t₁) ∈ realJumpLattice a :=
+  @_root_.Risch.Analytic.AC4.P3.real_reading_form12
+example : type_of% @real_reading_form12 = type_of% @_root_.Risch.Analytic.AC4.P3.real_reading_form12 := rfl
+#same_binders real_reading_form12 _root_.Risch.Analytic.AC4.P3.real_reading_form12
+
+end Adr68CheckAC4P3

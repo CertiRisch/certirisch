@@ -9969,6 +9969,109 @@ Branch `adr65-c6c3b` (contains C6c-4b), commits `5ce0602f` (pins), `3e53d2e4` (p
 `allRows` probe follow-up (`Test/Adr65C6c4b.lean`, rows at infinity on `Bi`, to move to `Bs`) is tracked as its own
 item, with a rule-14 record if any expected value changes.
 
+### 28.31 C6c-5: design and statement draft v1 (2026-12-19, not yet for sign-off)
+
+Draft `~/scratch/adr65/c6c/d5/` (`DESIGN.md`, `Draft.lean` 532 lines, probes 23 `#guard`s pass, negative control 2
+errors; `SHA256SUMS`). A twin run `integrateMC1` (genus ≥ 1; `integrateMC0` untouched), `ordAtC` (one prime per
+coordinate, `N` the lcm), the basis pair fixed to the run's `R2.finite C.atInf` pair (by the `SuppFacts` term's type on
+the `Kᵢ` branch, by a `checkSuppK` re-check on the ℚ branch; probe: `y⁴ = x² + 1` gives `integral` with it, the
+accepted pair refuses), the bridge S8 `redDivK_divBCK`, S1–S3 for `integrateMC1`. Item 7: 24 rows, exit 0 (control
+exit 1). Item 17: clean. Item 8: not run while the gate held the lock; re-run by the lead session.
+Estimate as drafted: C6c-5 proper 640–1,350; S8 600–1,500; S1–S3 750–1,350; the signed 2,470 stop no longer fits.
+
+**The lead's conditions before sign-off (2026-12-19):**
+
+> Agreed on all points. Before the C6c-5 sign-off: (1) do the half-day design check of S8 (which of the two fixes for
+> conjugate places reducing to the same point actually works, verified with a probe file of statements), and bring a
+> realistic estimate; (2) send a revised envelope and stop rule for C6c-5 including S8 and S1–S3, since the signed
+> 2,470 no longer fits; (3) hbase_runK/hbase_runQ must appear as signed statements in this stage or C6c-7, since
+> totality depends on them; (4) native_decide replaced by kernel proofs at the build; (5) find a non-torsion
+> residue-field input reaching rbBranchC1's notElementary exit, before sign-off if possible.
+
+#### 28.31 C6c-5 draft v2 (2026-12-19, for the lead's sign-off)
+
+Frozen in `~/scratch/adr65/c6c/d5/v2/` (`SHA256SUMS`). Definition bodies byte-identical to v1 (script).
+- **(1) S8, the design check** (`d5/s8/S8CHECK.md`; probe exit 0, 14 planned `sorry`s; S8′ and S6 proved from them):
+  neither fix works as worded. (c1): the gate separates reductions of distinct `K`-places, but a collision is two
+  `K′`-places over one `K`-place. (c2): S10's route over `K′` needs a `K′` support the run does not compute. **(c1′)**
+  works: S8 restricted to the gate's supports, in S10's pullback form (`redSuppC_pullback_divBCK`), proved from S10 at
+  `K` (black box), an inclusion (a) for places over `K′` (ideal theory), and the π-identity and the identity at
+  infinity over `K′`; disjointness is a consequence. Collision instance (`Collision.lean`): `y² = x³ + x − 25`, `dx/x`,
+  the degree-2 place over `x = 0` splits over ℚ(i) into `(0, ±5i)`, both reducing to `(0, 0)` at the prime over 5 with
+  `i ↦ 2`; the gate refuses there (`intSuppC`), passes at 13. Avoiding S8 (order search over `K′`) costs more. S8′
+  takes the support data and the gate, which the run holds; S7 and the draft's `hgood`s drop out. Estimate
+  1,200–2,600.
+- **Signed statements (v2):** S1–S3 `integrateMC1_holds/_sound/_refused`, S4 `ordAtC_spec`, S5 `ordAtC_isSome`, S6
+  `hred_ext'` (restated), S8′ `redSuppC_pullback_divBCK` (new, replaces S8), S9 `torsion_step`, S10a/b the basis-pair
+  pins, S11 `principal_dvd`, S12 `exists_algReal_C`, **S13 `hbase_runK`, S14 `hbase_runQ`** (condition (3): totality
+  depends on them); S7 retired (internal). Elaborates: exit 0, 25 planned `sorry`s (11 signed, 14 internal P-lemmas).
+- **(5) Non-torsion residue-field probe:** `y/(x − 1)·dx` on `y² = x³ − 2`; residues `±i` at `(1, ±i)`; the run takes
+  `rbBranchC1`'s `notPrin` exit and answers `notElementary` (coordinates of degree 0, orders 1 and 3, `N = 3`,
+  `prinOfC` none on one coordinate). Independent check: `P = (1, i)` has order 6 in `E(𝔽₅)` and 19 in `E(𝔽₁₃)`, both
+  good and split in ℚ(i), so `E(ℚ(i))_tors` is trivial. 25 s.
+- **Probes:** 34 `#guard`s pass (v1's 23, the non-torsion probe's 6, the collision's 5); negative control 2 errors.
+- **Item 7:** 28 rows, exit 0; control (2 rows broken) exit 1. **Item 8** (on v1; bodies unchanged; spec's 8 patterns
+  occur once in v2): `mutate_common.py --strict-listings`, 8 caught, 0 survivors, exit 0 (base 343 s). **Item 17:**
+  clean. **Item 18:** no `Prop` structure introduced.
+- **(4) `native_decide`:** two uses (`piQi_deg`, `Qi_irr`, ℚ(i)'s modulus), draft only; kernel proofs at the build.
+- **(2) Revised envelope:** C6c-5 proper 640–1,350; S8′ 1,200–2,600; S1–S3 750–1,350; tests 100–200; **total
+  2,690–5,500** (2,570–5,240 de-duplicated); **stop 7,150**. If S1–S3 go to C6c-7: 1,940–4,150, stop 5,395.
+- **Open:** Q1 S1–S3 here (recommended) or in C6c-7; Q3 one prime per coordinate (recommended); Q4 the run-time
+  base-point guard (its totality is S13/S14); Q5 a new `hBs_runK` (40–80 lines, the `Kᵢ` analogue of `hBs_of_run`).
+
+**Signed off (the lead, 2026-12-19):**
+
+> Signed off: C6c-5 draft v2 (ADR §28.31, 5a00a791): S1–S5, S6 hred_ext', S8′ redSuppC_pullback_divBCK, S9, S10a/b,
+> S11, S12, S13/S14 (hbase_runK/Q), S7 internal; envelope 2,690–5,500, stop at 7,150; S1–S3 built in this stage; one
+> prime per coordinate (N = lcm); the run-time base-point guard; add hBs_runK. Kernel proofs replace both native_decide
+> uses. Keep the collision case and the non-torsion probe as permanent tests. Build in the order S8′ first, since it's
+> the largest risk.
+
+#### 28.31 C6c-5 built (2026-12-19, `adr65-c6c5`)
+
+All signed statements proved in their signed (v2) texts, no extra hypothesis, no `sorry`; axioms the three
+(`check_axioms.sh` passed); no `native_decide`; each commit built green; preflight passed.
+- **Part 1, S8′ and S6** (`47df80e6`..`4cb21e0e`, `Risch/GC/C6c5/Bridge*.lean`, 1,470 lines against 1,200–2,600):
+  by (c1′); no disjointness used. Internal departures: the inclusion (a) stated in its zero form (what the core uses);
+  `exists_over_of_eq` (substitution along the proved curve equality) in place of going-up.
+- **Part 2** (`9aeb243d`..`61167ea6`, 818 library lines): D1–D5, S4, S5, S9, S10a/b, S11, S12, S13 `hbase_runK`, S14
+  `hbase_runQ`, `hBs_runK` (46 lines; needs no residue hypotheses: `round2_total` on `C.atInf` gives `checkMax`).
+  Script: 24 of 25 copied items identical; `Qi_irr`'s body differs, by kernel proofs replacing `native_decide`
+  (`irreducible_X_sq_add_one`: degree 2, no rational root), statement unchanged.
+- **Part 3, S1–S3** (`d5a6a5df`..`d123a8a9`, 1,307 lines against 750–1,350): as the genus-0 run's, with `N`.
+- **Tests:** the draft's 34 guards unchanged (sorted diff empty), including the collision case and the non-torsion
+  residue-field probe, over `Test/Adr65C6c5{,B,C,D}.lean`: 98, 96, 83, 86 s alone (load 5–11); 143, 133, 100, 94 s
+  during a gate (load ~26); each file's negative control gives exactly 2 errors.
+- **Size: about 4,220 library lines** (envelope 2,690–5,500, stop 7,150). Next: the trust-base package.
+
+### 28.32 C6c-5: the trust-base package (2026-12-19, for the lead's sign-off)
+
+Branch `adr65-c6c5`, commits `66b55293` (pins), `0735b7d0` (perturbations), `fd0dd27b` (lemma-map row
+`RISCH-0065-82`; 78–81 were taken by C7a). No library file changed.
+- **14 statement pins** (draft v2 texts verbatim; `exact`, `type_of%` `rfl`, `#same_binders`): S1–S6, S8′, S9, S10a,
+  S10b, S11–S14 (S7 internal). Namespace `Adr65Check.C6c5`.
+- **8 body pins** (`rfl`): D1 `ordAtC`, D2 `rbFactorC1`, D4 `rbAtC1`, `rbBranchC1`, D3 `ratBranchC1`, D5
+  `integrateMC1`, `piQi`, `Qi` (named by `ratBranchC1`'s body); the run bodies fix the run's `R2.finite C.atInf` pair at
+  the gate (§28.27's recommendation). **`Qi_irr`** (a `Prop`-valued `Fact`; its body a proof, the kernel proof in
+  `Risch/`): its type pinned, `type_of% @Qi_irr = Fact (Irreducible Qi.poly)`. One spelling departure:
+  `_root_.Risch.GC.C6c.Srch.primeSearchC_spec` in `ordAtC`'s body pin (unqualified it resolves to C5's pin copy).
+- **Not pinned:** S7 (retired); the helpers H1–H3, H6 (theorems used as proofs); the internal P1–P7 and `onesOf`;
+  other trust bases' definitions.
+- **25 perturbations**, each compiled alone: every one fails at the library comparison only (I re-checked the outputs:
+  no unknown identifier, parse error or timeout). Among them: `rbFactorC1_pair` with the gate on the accepted pair;
+  `rbFactorC1` and `ratBranchC1` bodies on the accepted pair (match scrutinee); both run bodies with `N` dropped;
+  `integrateMC1` without the genus guard; `ordAtC` answering `some 1` when `hone` fails. Three first attempts that timed
+  out were replaced (S13/S14 with `mci`, two accepted-pair forms).
+- **Checks:** statement script `Adr65Statements negative control passed (2 positive, 306 negative controls)`;
+  `check_lemma_map.py --text-only` passed, and fails on the 14 names without the row (control); `lake build` green;
+  preflight passed on the tip.
+
+**Signed off (the lead, 2026-12-19):**
+
+> Signed off: C6c-5's trust-base package (ADR §28.32, d1f50a07): 14 statement pins, 8 body pins, Qi_irr's type pin,
+> 25 perturbations, row RISCH-0065-82; the fully qualified primeSearchC_spec in ordAtC's body pin is fine. Gate
+> adr65-c6c5. Then C6c-7.
+
 ## 29. Amendment C7a/C7b: C7 split; C7a's transfer theorem (frozen draft v1, 2026-12-19, for the lead's sign-off)
 
 **Decision (the lead, 2026-12-19, approved in principle; the general-curves session agreed the same day).** Stage C7
@@ -10232,6 +10335,213 @@ The run was `python3 scripts/mutate_common.py ~/scratch/c7a/item8/mutants.json -
 | P1 | Reads: notElementary without the negation | 0 | 1 | caught (proofs on) |
 | P2 | Reads: a refusal reads False | 0 | 1 | caught (proofs on) |
 | P3 | XYDef: inv without the nonzero argument | 0 | 8 | caught (proofs on) |
+
+### 29.10 C7a's build: milestone B, the tool (2026-12-19)
+
+The lead approved milestone B on 2026-12-19 with three conditions:
+- until AC-4's P3 merges, a C7a answer prints only the germ reading, plus "The interval reading is unavailable" where
+  `ac4GapsOf` gives none;
+- the reducible refusal prints its factorization only after multiplying it back exactly;
+- the change to `Tool/Run.lean` and coverage is announced to the main session first. It was.
+
+Branch `c7a-b`, from `origin/main` `27a5f81e9`:
+- `c5afe15ee`: form 3 in the tool (`Tool/C7a.lean`), and its hook in `runCoreD`'s `.report` branch, before
+  `m3Refusal?`;
+- `56aa467fb`: forms 1–2 (`r where F = 0`, `RootOf`) in `run`, and the coverage entries.
+
+A printed integral passes `DispCheck`, `displayOk` and `unicodeOk` like every other displayed answer. μ of degree 1 or 2
+is printed. μ of degree ≥ 3, and any integral on a typed curve (forms 1–2, which have no display check yet), is reported
+as "proved, not printed" (§29.5).
+
+#### 29.10 rule 14: changed test expectations
+
+None of these changes is a flip between `integral` and `notElementary`. All four are in `Test/Adr70U6.lean`.
+
+| input | old answer | new answer | why |
+|---|---|---|---|
+| `x^6/((1-x^3)^(2/3)*(1+x^3))` | not answered: "Not available from typed input yet… (milestone 3)" (elliptic, `y³ = 1 − x³`) | not answered: proved, not printed (`C7a.notPrinted`, route `runC7a`) | C7a proves an integral, but its μ has degree 3 |
+| `1/(x^5+1)^(1/3)` | not answered: the same milestone-3 text (genus 4) | `notElementary`, route `runC7a` | `runC7a_reads` |
+| `1/(x^2+1)^(1/3)` | not answered: the same milestone-3 text (an elliptic curve) | `notElementary`, route `runC7a` | `runC7a_reads` |
+| `1/((x^3+1)*(x^2+1)^2)^(1/3)` | not answered: `Explain.absentRoute` (outside milestone 3's scope check) | not answered: `C7a.genusRefusal` (§29.5) | `genusMC ≥ 1`, and every class run refuses it |
+
+`Test/Adr70U6.lean` went from 10 s to 72–91 s. One of its milestone-3 runs is interpreted (87 s alone). It is below
+`run_tests.py`'s 300 s default.
+
+All tool tests pass: every `Test/Adr70*.lean` and `Test/Adr65C7a*.lean` file, 45 files, `fail=0`, 142 s on 8 jobs, peak
+6000 MB. New: `Test/Adr65C7aTool.lean` (21 s), which covers:
+- printed answers, and the `notElementary` and reducible sentences, for every form;
+- rule 9d's unreduced inputs;
+- negative controls;
+- checklist item 11.
+
+#### 29.10 rule 14: conservativity run
+
+The run compares the old CLI (`origin/main` `27a5f81e9`) with the new one (`c7a-b`) on every entry of the expression
+corpus. There are 2,299 entries, run with `certirisch --json --time-limit 60`. The data and the script are in
+`~/scratch/c7a/cons/` (`cons.py`, `cons.json`).
+- **No flip.**
+- **All 1,594 answered entries are unchanged** (1,182 integral, 412 `notElementary`): the same verdict, antiderivative
+  and route.
+
+The 705 entries main does not answer:
+
+| old | new | entries |
+|---|---|---|
+| refused | `notElementary` (route `runC7a`) | 157 |
+| refused | integral, printed (route `runC7a`) | 64 |
+| refused | proved, not printed (route `runC7a`) | 79 |
+| refused | C7a refusal (genus, reducible, other) | 38 |
+| refused (0.1 s) | **time limit (60 s)** | 20 |
+| unchanged: unsupported (`integrateExpr` 262, other 61), refused (`runE`) 14, time limit 8, needs input 2 | | 347 |
+
+So 221 entries are newly answered. On the 338 entries that take route `runC7a`, the time is median 1.1 s, p90 13.3 s and
+max 42.7 s.
+
+**The 20 new time limits** are a regression in kind: a fast refusal became a 60 s wait for no answer. They are mostly
+classical pseudo-elliptic integrands, where milestones 3 and 4 run past the time limit:
+- `1.1.2.3:241`, `:244`;
+- `1.1.2.4:1599–1603` and `:1614–1618` (the family of `1/((1 − x²)^(1/3)·(x² + 3))`);
+- `1.1.2.4:1637`, `:1638`, `:1691`, `:1692` (`(2 − 3x²)^(1/4 or 3/4)·(4 − 3x²)`);
+- `1.1.3.3:255` (`1/((x⁴ + 1)^(1/4)·(x⁴ + 2))`);
+- `1.1.3.4:423` (`x/(√(1 − x³)·(4 − x³))`);
+- `1.1.3.8:1229`;
+- `1.2.1.2:1153` (`1/((x + 1)·(x² + 1)^(1/6))`).
+
+The remedy is the lead's decision. It is open.
+
+### 29.11 Milestone B, continued: the per-run budget and the per-gap reading lines (2026-12-19)
+
+**The lead (2026-12-19), verbatim:**
+
+```
+(a): give C7a its own child budget of ~45 s, falling back to main's old
+refusal text on timeout; tell main first since it touches Tool/Run.lean.
+Also: (1) record a known-debt entry for the 20 (they're classical
+elementary pseudo-elliptic integrals, so the goal is answering them),
+and profile one (e.g. 1/((1−x²)^(1/3)·(x²+3))): which milestone and
+which step (prime search, order search, principal test, residues)
+takes the time; (2) the fallback text should say the input was tried
+and ran out of time, not imply it's out of scope. Then add the per-gap
+reading lines (P3 is on main), merge main, pre-flight, and the gate.
+```
+
+and, before it: "AC-4 P3 is on main (402158d): real_reading_form3, notElementary_form3, real_reading_form12. You can now
+add the per-gap reading lines to milestone B ("On (a, b): …" and "y is not real on (a, b)"), citing these theorems.
+Bring the final sentences with the build."
+
+#### 29.11 the per-run budget
+
+- **How it works** (`bbc994104`):
+  - The CLI's child first runs `run s (probe := true)`. That run stops just before `runC7a` and returns the verdict
+    `pending`.
+  - A pending input goes to a grandchild (`--internal-c7a`), which runs the whole `run s`. It gets at most 3/4 of
+    `--time-limit`, which is 45 s of the default 60 s.
+  - Past that budget, the answer is `c7aTimeOutcome`: kind `timeLimit`, route `runC7a`, and the hint to raise
+    `--time-limit` (the budget scales with it).
+  - The grandchild is in the child's process group, so the parent's `Child.kill` (on the time limit or Ctrl-C) ends
+    it too.
+  - Every input that does not reach the class runs is answered by the probing run itself. With `--time-limit 0` there
+    is no budget. Nested runs (the special answers at parameter values) are not probed: they stay under the overall
+    limit.
+- **The fallback text.** The lead's condition (2) says the text must not imply the input is out of scope. Main's old
+  refusal texts ("Not available from typed input yet … until the planned front end (C7) is built") are now false, so
+  they are not reused. The fallback is: "This integral was tried: CertiRisch's runs for algebraic integrands take this
+  input, but they did not finish within 45 s. Some integrals take longer: try --time-limit 300."
+- **Main was told first**, through the lead: `~/scratch/c7a/budget-for-main.md`. The note also records a fact about
+  the existing code: when the parent is killed from outside (SIGTERM), its `setsid` child is orphaned.
+- **Checks:**
+  - `Test/Adr65C7aTool.lean`: the probe on all three forms, honest controls (the probing run's answer equals the full
+    run's), and the timeout text with its hint;
+  - `scripts/check_still_working.py` on the new binary: all 7 cases and the negative control pass;
+  - by hand (`~/scratch/c7a/budget/ctrlc.py`), Ctrl-C during a budgeted run: exit 130, "Stopped.", and no process
+    left.
+
+**Rule 14 again, after the budget** (`~/scratch/c7a/cons/cons2.py`, `cons2.json`; built from the merge with `main`).
+The 358 entries that took route `runC7a` or newly timed out in §29.10's run were run again with the new CLI, with
+`--time-limit 60` (budget 45 s) and 8 jobs.
+- No verdict, antiderivative or route changed, and there was no flip:
+  - 157 `notElementary`, 64 integrals, 79 proved but not printed, and 38 refusals, as before;
+  - the 20 slow entries now end at 45.1 s with the new text, instead of 60 s.
+- The slowest answer kept took 43.8 s. That is close to the budget, so a slower or busier host could turn it into a
+  time limit. Such a change is not a flip, and the hint to raise `--time-limit` applies to it.
+
+#### 29.11 the per-gap reading lines (the final sentences)
+
+AC-4's P3 (ADR 0068 §17.9–§17.11, on main at `402158d`) ties the run's branch to the user's `y`. Each gap that
+`ac4GapsOf` computes gets one line, and the tool checks the cited theorem's hypotheses before it prints the line
+(`Tool/C7a.lean`: `gapLines3`, `gapLines12`). Each line cites its theorem as a reading under `--details`: `rP3Form3`,
+`rP3NE` or `rP3Form12`. In the sentences:
+- `(a, b)` is the gap. A rational end is printed exactly: a point cell, or a rational root with a small denominator
+  inside an open cell, checked to be a root of `E`. An irrational end is printed to four decimals, as the tool's
+  excluded points are (`−1.4142…`). An open end is `−∞` or `∞`.
+- `R` is the principal root, as in §29.5.
+- `C` is the curve as the user typed it.
+
+| when | the line | cites |
+|---|---|---|
+| form 3, `integral`, `a > 0` at the gap's sample, every `c(ρ)` real | "On (a, b), where y = R is real: proved in Lean that the answer, read with real logarithms log\|u\|, is an antiderivative of the integrand there, up to one constant, away from the points where the answer is undefined." | `real_reading_form3` (P3-3) |
+| the same, some `c(ρ)` possibly not real | "On (a, b), where y = R is real: proved in Lean that the answer, read with real logarithms log\|u\| and continuous arguments, is an antiderivative of the integrand there, up to a constant that can change only where the answer is undefined, and then only by a sum of integer multiples of 2π·Im c (c the logarithms' coefficients)." | P3-3 |
+| form 3, `notElementary`, `a > 0` at the sample | "On (a, b), where y = R is real: no function elementary on that interval has the integrand as its derivative there (proved in Lean)." | `notElementary_form3` (P3-3N) |
+| form 3, `a < 0` at the sample | "y is not real on (a, b)." | a fact (ADR 0068 §17.5; F10) |
+| forms 1–2, `integral`, `a_F ≠ 0` on the gap, `k ≥ 1` real roots of `F(sample, ·)` | "On (a, b), along the real branch y of C: …" (`k = 1`) or "On (a, b), along each of the k real branches y of C: …", then the same text as the two form-3 `integral` lines | `real_reading_form12` (P3-12) |
+| forms 1–2, `integral`, no real root at the sample | "y is not real on (a, b)." | a fact (§17.9 F13) |
+| forms 1–2, `a_F` not shown nonzero on the gap | "On (a, b): no interval reading (the leading coefficient of C in y vanishes there)." | none |
+| forms 1–2, `notElementary` | no per-gap line: the germ reading only. P3 has no theorem for this case. | none |
+| `ac4GapsOf` gives `none` | "The interval reading is unavailable for this input." (as before) | none |
+
+**The checked hypotheses:**
+- P3-3 and P3-3N's `hpos`: `a(sample) > 0`, exactly over `ℚ`.
+- P3-12's `haF`, that `a_F ≠ 0` on the gap: `lcNonzeroOn`. On an open rational interval `(L, U)` containing the gap,
+  the number of real roots of `a_F` must equal the number of real roots of `γ = gcd(a_F, E)` in the two end cells.
+  Each end cell holds exactly one root of `E`, and that root is not in the gap. So when the counts agree, every root
+  of `a_F` near the gap is an end root of the gap. When they differ, no reading is claimed.
+- P3-12's `hc`, a real root at the sample: Sturm counts the roots of `F(sample, ·)` (`RealRoots.countReal`).
+  Separability on the gap keeps the number of real branches constant there.
+- **"One constant":** `realCoeffs`. Every block's `μ` has only real roots (Sturm), or its `c`s are constant in `z`.
+  Then `realJumpLattice` is `0`, so `F − realAlgFn` is a single constant on the gap minus `exclAlg`. Otherwise the
+  sentence names the jumps.
+
+**What the user sees.** A `notElementary` or printed `integral` answer shows the lines in plain text. A "proved, not
+printed" answer (`unsupported`) shows main's refusal sentence in plain text; the lines are in `--details` and the JSON
+`notes`. This is main's rendering, unchanged.
+
+**Examples** (`Test/Adr65C7aTool.lean`, exact strings):
+- `1/(x^5+1)^(1/3)`: "y is not real on (−∞, −1)." and "On (−1, ∞), where y = (x⁵ + 1)^(1/3) is real: no function
+  elementary …";
+- `1/((x^2-2)*(x^2-2)^(1/3))`: "y is not real on (−1.4142…, 1.4142…).";
+- `y/x where x*y^2 = 1` (`a_F = x`, with `0` an end of the gap): "y is not real on (−∞, 0)." and "On (0, ∞), along
+  each of the 2 real branches y of x·y² = 1: proved in Lean …".
+
+**Negative controls:**
+- `lcNonzeroOn` with a root of `a_F` inside the gap `(0, ∞)` is refused, whether the gap's end is a point cell or an
+  open cell around 0. It is accepted for the same `a_F` on `(−∞, 0)`, and for `a_F = E = x`, which share their root.
+- `realCoeffs` on a block over `z² + 1` whose `c` depends on `z` is `false`. It is `true` over `z² − 2`, and for a `c`
+  constant in `z`.
+- Typed `notElementary` has no per-gap line.
+
+#### 29.11 the profile of the 20 (the lead's item (1))
+
+`1/((1 − x²)^(1/3)·(x² + 3))`, compiled (`~/scratch/c7a/prof`): `superM1` holds on `y³ = 1 − x²`, so milestone 3 runs
+milestone 2. `integrateM3` answers **integral** in 339 s. The residue polynomial `z⁶ + 1/27648` is irreducible: a
+residue field of degree 6.
+
+| step | time |
+|---|---|
+| `psiOf` | 2.9 s |
+| the residues: `resDivNFC`, six divisors over the degree-6 field | 5.2 s |
+| **the prime search** `primeRBS` (p = 31) | 17 ms |
+| **the order search** `ordRedK` (orders 1, 1, 1, 1, 3, 1) | 32 ms |
+| `supportNK` (4 places, precision 32) | 10.7 s |
+| **the principal tests** `prinOfK` (six divisors, all principal) | 4.9, 72.0, 5.7, 6.1, 37.2, 4.7 s: **130.5 s** |
+| `logBlocks` | 0.1 s |
+| **`remBlocks`** (the integrand minus the log terms' derivatives, traced over the field by `ldTr`) | **124.5 s** |
+| `bReduce`, `ratPart2`, `solveRest2` | < 0.1 s |
+
+The two steps that take the time are the principal tests and `remBlocks`. Both runs were diagnostics, outside the gate
+lock: the first's total was 339 s, the second's 264 s. Known debt `2026-12-19-c7a-pseudoelliptic-time` records this,
+with the suggested fixes:
+- share the linear algebra over the one support across the six principal tests;
+- compute each block's trace once per factor, or modulo primes.
 
 ## Note (2026-12-19): section hypotheses the proved statements leave out (`Risch.Lint.DroppedHyp`)
 
