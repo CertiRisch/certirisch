@@ -10456,6 +10456,15 @@ Bring the final sentences with the build."
   - by hand (`~/scratch/c7a/budget/ctrlc.py`), Ctrl-C during a budgeted run: exit 130, "Stopped.", and no process
     left.
 
+**Rule 14 again, after the budget** (`~/scratch/c7a/cons/cons2.py`, `cons2.json`; built from the merge with `main`).
+The 358 entries that took route `runC7a` or newly timed out in §29.10's run were run again with the new CLI, with
+`--time-limit 60` (budget 45 s) and 8 jobs.
+- No verdict, antiderivative or route changed, and there was no flip:
+  - 157 `notElementary`, 64 integrals, 79 proved but not printed, and 38 refusals, as before;
+  - the 20 slow entries now end at 45.1 s with the new text, instead of 60 s.
+- The slowest answer kept took 43.8 s. That is close to the budget, so a slower or busier host could turn it into a
+  time limit. Such a change is not a flip, and the hint to raise `--time-limit` applies to it.
+
 #### 29.11 the per-gap reading lines (the final sentences)
 
 AC-4's P3 (ADR 0068 §17.9–§17.11, on main at `402158d`) ties the run's branch to the user's `y`. Each gap that
