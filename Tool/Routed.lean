@@ -28,8 +28,10 @@ def substX (r : Expr) : Expr → Expr
   | .exp a => .exp (substX r a)
   | .log a => .log (substX r a)
 
-/-- The principal `n`-th root `a^(1/n)` as an expression (`exp((1/n)·log a)`, printed `sqrt(a)` or `a^(1/n)`). -/
-def rootE (n : ℕ) (a : Expr) : Expr := .exp (.mul (.rat ((1 : ℚ) / n)) (.log a))
+/-- The principal `n`-th root `a^(1/n)` as an expression (`exp((1/n)·log a)`, printed `sqrt(a)` or `a^(1/n)`); for
+`n = 1`, `a` itself (G0.Sub's trivial curve `y = θ₀`, as for `exp(2x)·exp(3x)`: before this case the display printed
+`exp(log(exp(x)))`). -/
+def rootE (n : ℕ) (a : Expr) : Expr := if n = 1 then a else .exp (.mul (.rat ((1 : ℚ) / n)) (.log a))
 
 /-- `t = Σ coordᵢ(u)·yⁱ`, the coordinate in `u` (`x` for G0; `θ₀ = exp(q·x)` or `log x` for G0.Sub) and `y`. -/
 def coordE (coord : List (Lvl 0)) (u y : Expr) : Expr :=
