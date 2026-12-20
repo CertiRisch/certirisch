@@ -10072,6 +10072,75 @@ Branch `adr65-c6c5`, commits `66b55293` (pins), `0735b7d0` (perturbations), `fd0
 > 25 perturbations, row RISCH-0065-82; the fully qualified primeSearchC_spec in ordAtC's body pin is fine. Gate
 > adr65-c6c5. Then C6c-7.
 
+### 28.33 C6c-7: design and statement draft v1 (2026-12-20, for the lead's sign-off)
+
+Files: `~/scratch/adr65/c6c/d7/` (`DESIGN.md`, `CHECKLIST.md`, `Draft.lean`, `ProofCheck.lean`, probes, `mutants.json`,
+`section.md`; checksums in `SHA256SUMS`, `sha256sum -c` all OK). Base: `adr65-c6c5` at `54b3cd54d`; `git diff HEAD
+origin/main -- Risch/C7a Risch/GC Risch/AlgC` is empty (C7a milestone B changed none of the cited files).
+
+**Definitions (bodies pinned at the build).**
+- D1 `integrateMCc inp := if genusMC inp = 0 then integrateMC0 inp else integrateMC1 inp`.
+- D2 `integrateMC`: `integrateM3`; if it refuses, `integrateM4`; if that refuses, `integrateMCc` (§29.2 Q1's order,
+  i.e. `runC7a`'s body with `integrateMC0` replaced by `integrateMCc`).
+
+**Statements.**
+- T `completeOn_MC : CompleteOn2 SC integrateMC`: the headline, unconditional (no `CG5C`, no `ResThmC`). Pinned alone,
+  with the two bodies.
+- S1–S4 `integrateMCc_{sound,refused,total,refused_of_invalid}`, S5 `completeOn_MCc` (the class C run alone is
+  `CompleteOn2 SC`; milestones 3/4 are not needed for totality).
+- S6 `integrateMC_eq_runC7a`: wherever `runC7a` answers, `integrateMC` gives the same answer (item 11; C7a's later
+  switch to `integrateMC` changes no answer, so rule 14 cannot fire).
+- S7 `AlgResult2.elementary_of_holds`; S8 `integral_of_genus0_resZero` (unpinned, `CG5C` only); S10 `SC_of_inSCB`
+  (R1 probes).
+- S9 `integral_of_genus0` (full genus-0 corollary with `CG5C` and `ResThmC`): stated, **deferred, not built**. This
+  departs from §28.3's C6c-7 row; it needs C6-9 (debt 51), C6-RT (`2026-12-17-curve-residue-thm`) and the class C
+  residue calculus (`2026-12-17-residue-calculus-c`).
+
+**Dispatch order: departure from §5.** §5 puts class P before K1. On inputs both K1 and class P the two orders give
+different answer forms (probe `y³ + x³ = 1`), so with §5's order S6 fails. The draft keeps §29.2 Q1's order (M3, M4,
+class C). Cost: M3 first can be slow where `integrateMC1` is fast (C6c-5's `y² = x³ − 2`, `y/(x − 3)`: M3 did not
+finish in 400 s; `integrateMC1` decides it inside a 98 s test file). Speed only; no verdict changes.
+
+**Verification (mine, 2026-12-20, in `wt-adr65c6c5`).** `timeout 1800 scripts/heavy_run.sh --light scripts/capped.sh
+16384 -- lake env lean -DautoImplicit=false`:
+- `Draft.lean`: exit 0, 11 `declaration uses sorry` (T, S1–S10), no error.
+- `ProofCheck.lean`: exit 0, one `sorry` (line 292, S9); `#print axioms` of `completeOn_MC`, `integrateMC_eq_runC7a`,
+  `integral_of_genus0_resZero`: `[propext, Classical.choice, Quot.sound]`.
+
+**Checklist (agent's runs; outputs in `CHECKLIST.md`).**
+- Probes: `Probes.lean` 36 `#guard`s, exit 0, 61.6 s; `ProbesB.lean` 3, exit 0, 72.3 s; `ProbesC.lean` 1, exit 0,
+  88.5 s (load 18.7; not measured under a gate); negative control `ProbesNeg.lean` (2 guards flipped) exit 1 with
+  exactly 2 `#guard` failures.
+- Item 7: `check_failure_sites.py … --section "28.33 item 7"`: 16 rows, exit 0; control (2 rows broken) exit 1.
+- Item 8: `mutate_common.py --strict-listings` (spec first), tries 1–3 exit 75 (lock), try 4 exit 0: 7 caught, 2
+  equivalent (M5, M8: milestone 4 skipped/ignored; listed before the run, reason in the spec), 0 unexplained, 0 stale.
+- Item 17: `scan_omit.py` flags nothing, exit 0; control flags `hX`.
+- Item 18: no new `Prop` structure (`CompleteOn2.mk`, `SC`, `genusMC`, `AlgRefuse.Meaning` already pinned).
+- Items 1–6, 9–16: `CHECKLIST.md`; 6, 13, 15 not applicable.
+
+**Item-14 finding (trust base, not fixed).** `scripts/test_adr65_statements.py` (306 negative controls) is in neither
+`ci.yml`'s trust-base step nor `scripts/fullsuite.sh`, on `origin/main` (`grep` finds only
+`test_adr65c7a_statements.py`). `scripts/run_selftests.py` takes its list from `ci.yml`, so the script has run in no
+gate since it was added (5fae1822d, 2026-12-13); the C6c-5 record `bf8b4e22…md` lists 89 statement scripts and not
+this one. `Test/Adr65Statements.lean` compiles as a test, so the positive pins are gated; the perturbations were run
+only locally at each package. Wiring it in is a change to `ci.yml` and `fullsuite.sh` (trust base: sign-off), and may
+need a `LIMITS` entry in `run_selftests.py` (its gate runtime is not yet measured).
+
+**Debt review.** The headline uses no debt-gated statement.
+- 51 (CG-5): keep open; update "Where" (D-CG-3 (iii)'s narrowed corollary is stale). Unconditional genus-0 corollary
+  needs C6-9 (2,000–4,000 lines), C6-RT (2,500–5,000) and the rest of residue-calculus-c (> 1,000). Recommend not
+  building C6-9 now.
+- `2026-12-17-curve-residue-thm`: keep open; its "Where" cites `integral_of_genus0_MC0`, which does not exist (only
+  `_resZero`, which does not take `ResThmC`). Recommend not building C6-RT now.
+- Cross-reference both to `2026-12-17-residue-calculus-c`.
+
+**Estimate.** Library 280–400, tests 200–350, trust-base package 80–200: 560–950 lines (inside §28.3's 500–1,200).
+Stop at 1,235.
+
+**Unverified.** Which of `m`, `N` gives the torsion probe's constant 1/2; whether MC1's `notPrin` on the non-torsion
+probe comes from the degree gate or `prinOfC`; the genus split of C7a's measurement; whether milestone 2's class
+refuses every genus-0 input.
+
 ## 29. Amendment C7a/C7b: C7 split; C7a's transfer theorem (frozen draft v1, 2026-12-19, for the lead's sign-off)
 
 **Decision (the lead, 2026-12-19, approved in principle; the general-curves session agreed the same day).** Stage C7
