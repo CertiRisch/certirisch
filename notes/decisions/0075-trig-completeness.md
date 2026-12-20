@@ -200,3 +200,22 @@ on at the build.
 
 **Frozen:** `Risch/Trig/T0.lean` sha256 `91eb74e52d452586492e59abb3870a5169093d8d8f5259b2fde15de758e30a86` (branch
 `adr75-t0`); `Test/Adr75T0.lean` as committed.
+
+## T0 signed off (the lead, 2026-12-20), verbatim
+
+```
+T0: signed off as frozen (Risch/Trig/T0.lean, sha256 91eb74e5…0a86):
+T0Expr, toK, invArgs, InScopeT0, T0-Z, T0-S, T0-T, with one change to
+sentenceT0: it must not say "the tool finds it". Say instead "…has an
+elementary antiderivative, and CertiRisch's trig route always finds
+one (proved in Lean: routeTrig3_complete_T0); some inputs can take
+longer than the time limit." Claiming it for the tool needs a lemma
+that the tool's lowering equals toK (failure site T0-F8): propose that
+separately if it's cheap. Build, stop at 950.
+```
+
+**The change, made:** `sentenceT0` now reads "Every rational function with rational coefficients of sin(r·x), cos(r·x),
+tan(r·x), cot(r·x), sec(r·x) and csc(r·x), for nonzero rational r, that uses at least one of them and never divides by
+an expression that is identically zero, has an elementary antiderivative, and CertiRisch's trig route always finds one
+(proved in Lean: routeTrig3_complete_T0); some inputs can take longer than the time limit." The lowering lemma is the
+frozen table's row T0-F9 (the lead's message says T0-F8); it is proposed separately below if cheap.

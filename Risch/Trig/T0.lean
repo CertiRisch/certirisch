@@ -110,8 +110,8 @@ instance (te : T0Expr) : Decidable (InScopeT0 te) := by
 def sentenceT0 : String :=
   "Every rational function with rational coefficients of sin(r·x), cos(r·x), tan(r·x), cot(r·x), sec(r·x) and " ++
   "csc(r·x), for nonzero rational r, that uses at least one of them and never divides by an expression that is " ++
-  "identically zero, has an antiderivative in elementary terms, and the tool finds it (proved in Lean: " ++
-  "routeTrig3_complete_T0)."
+  "identically zero, has an elementary antiderivative, and CertiRisch's trig route always finds one (proved in " ++
+  "Lean: routeTrig3_complete_T0); some inputs can take longer than the time limit."
 
 /-! ## Statements -/
 
