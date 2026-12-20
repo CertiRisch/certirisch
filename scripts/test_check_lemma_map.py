@@ -302,6 +302,33 @@ def check_1t(d, src, ex, stmts, decisions):
     return fail
 
 
+def glob_misses(pattern):
+    """Statements files under Test/ (a name containing `Statements`, ending `.lean`) that
+    `pattern` does not match: check 3b reads only the files its glob matches."""
+    root = SCRIPT.resolve().parent.parent
+    files = {f for f in (root / "Test").glob("*.lean") if "Statements" in f.name}
+    return sorted(str(f.relative_to(root)) for f in files - set(root.glob(pattern)))
+
+
+def check_glob():
+    """Check 3b's default glob covers every statements file (lead, 2026-12-20: the old
+    `Test/*Statements.lean` missed `Test/Adr69StatementsB.lean` and `Adr69StatementsC.lean`)."""
+    m = re.search(r'^STATEMENTS_GLOB = "([^"]+)"', SCRIPT.read_text(encoding="utf-8"), re.M)
+    if not m:
+        print("FAIL STATEMENTS_GLOB not found in check_lemma_map.py")
+        return 1
+    missed = glob_misses(m.group(1))
+    if missed:
+        print(f"FAIL check 3b's glob {m.group(1)} misses statements files: {missed}")
+        return 1
+    # negative control: the old glob is reported as missing the Adr69 pieces
+    if "Test/Adr69StatementsB.lean" not in glob_misses("Test/*Statements.lean"):
+        print("FAIL glob control: the old glob Test/*Statements.lean is not reported as missing "
+              "Test/Adr69StatementsB.lean")
+        return 1
+    return 0
+
+
 def run(args):
     r = subprocess.run([sys.executable, "-I", str(SCRIPT)] + args, capture_output=True,
                        text=True)
@@ -413,6 +440,7 @@ def main():
                 print(f"FAIL warning control '{name}' (exit {code}, or no warning):\n{out}")
                 fail = 1
         fail |= check_1t(d, src, ex, stmts, decisions)
+        fail |= check_glob()
         code, out = run([])
         if code != 0:
             print("FAIL the repository's lemma map does not pass:\n" + out)
@@ -428,7 +456,8 @@ def main():
     print(f"check_lemma_map.py self-test passed (3 positive, {len(BAD) + len(STMT_BAD)} "
           "negative controls, "
           f"{len(WARN)} warning controls, check 1t: 2 negative and 2 positive controls, "
-          "repository map passes in full and --text-only)")
+          "repository map passes in full and --text-only; check 3b's glob covers every statements "
+          "file, 1 negative control)")
 
 
 if __name__ == "__main__":
