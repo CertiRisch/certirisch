@@ -257,3 +257,63 @@ theorem invArg_zero_exact (te : T0Expr) (hr : ∀ r ∈ te.rs, r ≠ 0) {q : ℚ
 **Checklist note.** Item 2 (degenerate settings) applies to **every** signed statement, not only the headline. The
 frozen draft's item 2 tested `r = 0` against `InScopeT0` and T0-S only. T0-Z, a supporting statement, was not
 checked against it, and was false there.
+
+## T0: build log (2026-12-20; branch `adr75-t0`)
+
+**Code** (`Risch/Trig/T0.lean`, 884 lines, imported from `Risch.lean`). The signed definitions and statements are
+unchanged, apart from the sentence change and T0-Z's `hr`, both above. The proofs are in four parts:
+- **Rational `e_t` is answered `integral`** (`integrateExpr_noEL`, `routeExpr3_noEL`). On an expression with no
+  `exp`/`log` (`NoEL`) that is defined somewhere:
+  - the checker's walk adds no tower step (`walk_n_zero`, through `Visited`);
+  - `risch` on the base tower answers `integral` (`risch_base`: `baseRun` is always `int`, `Exp.baseRun_eq_int`, and
+    `risch` is never `unknown`, `QLog.risch_ne_unknown`);
+  - a report must be `undefined`, which `report_undefined` excludes at the defined point; the other kinds need an
+    `exp`/`log` node;
+  - `routable` is false on `ran`, so `routeExpr`, `routeExpr2` and `routeExpr3` return `integrateExpr`'s answer.
+- **The normal form** (`nf_T0`). For a T0 expression with nonzero multiples dividing by `q` and no inverse of an empty
+  normal form, `nf q 1 te.toK = some (mono c)`: one term `(0, c)`, or none. The values `sinV` and `cosV` are
+  `(u^k ∓ u^{−k})/(2i or 2)`. `c` lies in `Sym`, the subfield where conjugation on coefficients agrees with
+  `u ↦ 1/u` (`eqLocusField`, so closed under every field operation). The leaves are checked by `ring`.
+- **Realness** (`toT_fixed`, `realQ_of_fixed`). For `c ∈ Sym`, `c(u(t))` with `u = (1 + it)/(1 − it)` is fixed by
+  conjugation on coefficients, because conjugation sends `u(t)` to `1/u(t)` (`κ_M`). Its reduced form maps to itself
+  (`Frac.mapF_num_den`), so every coefficient is real and `realQ` succeeds. `1 ≤ degXK mobU` is closed by
+  `decide +kernel` (2 s), which adds no axiom.
+- **Assembly.** `toTrig_T0_form`: `chooseQ` succeeds (a nonzero multiple occurs among the route's own, `argK_mem`);
+  there is no radicand (`radNode_toK`); the terms are `[]` or `[(0, g)]`. Then T0-T, and T0-S through `routeTrig3_eq`
+  and `et_routes`, in the tower model of `ℚ(x)`, where `x` is transcendental over `ℚ` (`x_transcendental`). T0-Z:
+  `nf_sound` for the first half; for the second, `nf_T0` on `a` (its multiples and inverses are `te`'s,
+  `invArgs_sub`; nested inverses are nonzero where defined, `invArgs_defined`) and `φ` injective.
+
+**Tests:** `Test/Adr75T0.lean` (81 lines, 3 s):
+- the frozen draft's 24 `#guard`s;
+- the T0-Z negative control `sin x · (sin 0x)⁻¹`: four `#guard`s, `sin0_eval` (`sin(0·x)` is `0` in every
+  structure) and `teZ_not_hr`;
+- `#print axioms` for the three statements: `propext`, `Classical.choice`, `Quot.sound` only.
+
+**Statement check (rule 14):** `Test/Adr75Statements.lean` pins D-T0, D-IS and D-SN by `rfl` equations, case by case,
+and copies T0-Z (amended), T0-S and T0-T in `∀`-form with `type_of%` and `#same_binders`.
+`scripts/test_adr75_statements.py`: "Adr75Statements negative control passed (2 positive, 17 negative controls;
+path-test statement check passed (12 statements and #guards), 2 negative controls)". The negative controls include T0-Z
+without `hr`, and `sentenceT0` saying "the tool finds it". The check is added to `ci.yml`'s statement step and to
+`fullsuite.sh` in this merge. This is a new script in the established pattern; no existing logic changed.
+
+**Mutation (item 8):** `scripts/heavy_run.sh --light python3 scripts/mutate_common.py notes/research/adr75/mutants-t0.json
+--root . --strict-listings` (`mut-t0-build.out`), **exit 0**:
+- definition mutants: 14 caught by `#guard`s and 2 argued equivalent (M11, M16, as frozen);
+- statement and definition mutants with proofs on: 6 of 6 caught (P1 T0-Z without `hr`, P2 without `φ` injective, P3
+  T0-S `false`, P4 T0-T exponent 1, P5 and P6 `InScopeT0` without a clause).
+
+**Lemma map:** row `RISCH-0075-1`.
+
+**Size:** library 884 (the frozen 140 plus 744 of proofs) and tests 81: **965, past the stop at 950 by 15**. The
+statement check (118) and its script (174) are trust-base files, not counted.
+
+**The lowering lemma (failure site T0-F9), assessed and not cheap.**
+- The tool's `lowerK` (`Tool/Trig.lean`) is a `partial def`, so Lean can prove nothing about it until it is rewritten
+  by structural recursion.
+- Its output differs from `toK` in syntax: `sin(x)` lowers to `exp(i·x)`, not `exp(i·(1·x))`, and constants are
+  written `ofQ 2`. The true statement is "same normal form and same route answer", not equality.
+- Estimate: a total `lowerK` (a `Tool/` change) plus a correspondence proof through `nf`, about 200–350 lines. A cheaper
+  option is a compiled round-trip test (random `T0Expr` → source text → `lowerK` → route answer, compared with
+  `te.toK`'s), with no Lean claim.
+- The sentence makes its claim for the trig route, as changed at sign-off.

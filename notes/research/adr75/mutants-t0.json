@@ -78,8 +78,8 @@
   },
   {
    "name": "M14 InvsNonzero: ≠ none for ≠ some []",
-   "old": "∀ a ∈ te.invArgs, nf q (.cst 1) a.toK ≠ some []",
-   "new": "∀ a ∈ te.invArgs, nf q (.cst 1) a.toK ≠ none"
+   "old": "  | some q => ∀ a ∈ te.invArgs, nf q (.cst 1) a.toK ≠ some []",
+   "new": "  | some q => ∀ a ∈ te.invArgs, nf q (.cst 1) a.toK ≠ none"
   },
   {
    "name": "M15 rs: tan's multiple not listed",
@@ -90,6 +90,38 @@
    "name": "M16 InvsNonzero: False when chooseQ = none",
    "old": "  | none => True\n  | some q => ∀ a ∈ te.invArgs",
    "new": "  | none => False\n  | some q => ∀ a ∈ te.invArgs"
+  }
+ ],
+ "prop_mutants": [
+  {
+   "name": "P1 T0-Z without hr",
+   "old": "theorem invArg_zero_exact (te : T0Expr) (hr : ∀ r ∈ te.rs, r ≠ 0) {q : ℚ}",
+   "new": "theorem invArg_zero_exact (te : T0Expr) {q : ℚ}"
+  },
+  {
+   "name": "P2 T0-Z second half without φ injective",
+   "old": "    (Function.Injective φ → nf q (.cst 1) a.toK ≠ some [] → a.toK.eval σ S X ≠ 0) :=\n  invArg_zero_exact'",
+   "new": "    (nf q (.cst 1) a.toK ≠ some [] → a.toK.eval σ S X ≠ 0) :=\n  invArg_zero_exact'"
+  },
+  {
+   "name": "P3 T0-S answering notElementary",
+   "old": "    (routeTrig3 pr pr2 te.toK).verdict = some true :=\n  routeTrig3_complete_T0'",
+   "new": "    (routeTrig3 pr pr2 te.toK).verdict = some false :=\n  routeTrig3_complete_T0'"
+  },
+  {
+   "name": "P4 T0-T with exponent 1",
+   "old": "    ∃ p, toTrig te.toK = some p ∧ p.terms.all (fun t => t.1 = 0) = true :=\n  toTrig_T0'",
+   "new": "    ∃ p, toTrig te.toK = some p ∧ p.terms.all (fun t => t.1 = 1) = true :=\n  toTrig_T0'"
+  },
+  {
+   "name": "P5 InScopeT0 without r ≠ 0",
+   "old": "  te.rs ≠ [] ∧ (∀ r ∈ te.rs, r ≠ 0) ∧ InvsNonzero te",
+   "new": "  te.rs ≠ [] ∧ InvsNonzero te"
+  },
+  {
+   "name": "P6 InScopeT0 without InvsNonzero",
+   "old": "  te.rs ≠ [] ∧ (∀ r ∈ te.rs, r ≠ 0) ∧ InvsNonzero te",
+   "new": "  te.rs ≠ [] ∧ (∀ r ∈ te.rs, r ≠ 0)"
   }
  ]
 }
