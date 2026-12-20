@@ -1644,3 +1644,35 @@ entry.
 - **Suggested fix:** revisit if a faster distinguishing input turns up (a smaller curve with `Bi ≠ Bs` and a
   non-principal reduced divisor, or a faster `prinOfC`); add it as a `#guard` and drop the `required` listing.
 - **Found by:** ADR 0065 §28.27 (A)'s item 8 (2026-12-19); recorded at the lead's decision, 2026-12-19.
+
+## 2026-12-19-hypk-row-bound. The `hypK` producer's give-up bound: 56 rows (`findUKMaxRows`), and the multiplicities it leaves too large
+
+- **What:** `Tool/Prod/HypK.lean`'s `findUK` and `componentU` now give no offer when the divisor's linear system
+  would have more than `findUKMaxRows = 56` rows (`Σ deg q·m·k + m·Kinf`). Before the bound there was no limit:
+  - `componentU` built `target = Π q^(m·k)`;
+  - `findUK` row-reduced a system of that size over `ℚ(√d)`, for `m = 1..12` and three extra degrees each.
+- **Where:** `Tool/Prod/HypK.lean`, `findUKMaxRows`, `findUK`, `componentU`; test `Test/Adr65C7aHypKCap.lean`.
+- **The measurement** (C7a step 1, 2026-12-19; compiled, the 2-CPU light slice; `~/scratch/c7a/hypkm`,
+  `~/scratch/c7a/hypkcap`):
+  - **Corpus (`corpus/route2_hypK_results.json`, 45 entries):** the answers use at most 52 rows (`m = 4`, `k = 13`).
+    44 of 45 answer before and after the bound. The one without an offer,
+    `x^2/(sqrt(x^4 - 1)*(x^4 + 1))`, has none either way. The slowest entry takes 2.5 s with the bound.
+  - **Rubi 1.2.2.3 #643, `sqrt(x^4 + 3*x^2 + 2)/(5*x^2 + 7)^3`:**
+    - The residue `1201/4939200` at one place over `ℚ(√210)` gives `M = 4939200`, `k = 1201`, so `2402·m` rows.
+    - Before: `componentU`'s power `q^(m·k)` never finished.
+    - After: no offer in 0.2 s.
+  - **Rubi 1.2.2.4 #639, `x^4/((2*x^2 + 3)*sqrt(2*x^4 + 2*x^2 + 1))`:**
+    - `k = 3` with `deg q = 2`: 6·m rows, with a cost of about m³ per call.
+    - Before: about 35 s over `m ≤ 12`.
+    - After: no offer in 10–14 s (`m ≤ 9`).
+  - The 49 tool timeouts (`~/scratch/c7a/timeouts.json`): 41 stalled in `hypK`.
+- **Why it is debt:**
+  - The bound is a count, not a cost. 56 rows over `ℚ(√d)` still take seconds: #639 takes 10–14 s.
+  - The bound also hides the real cause of #643. Its one component's multiplicity is `|r|·M` with
+    `M = lcm` of the residues' denominators. With a single component (or residues with a common factor), the divisor
+    only needs the residues' ratios, here `k = 1`. That is the Python producer's normalization, ported as is.
+- **Suggested fix:**
+  - Normalize the multiplicities by the residues' rational gcd (`kᵢ = |rᵢ|/g`; `c` scaled by `g`). #643 then asks
+    for 2·m rows.
+  - Then lower the bound, measured again on the corpus, so it fits the tool's per-run budget (C7a step 6).
+- **Found by:** ADR 0065 C7a, step 1 (producer bounds), approved by the lead 2026-12-19.
