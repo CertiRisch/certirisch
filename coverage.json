@@ -110,10 +110,10 @@
       },
       "tool": {
         "status": "answers-some",
-        "note": "since U6: roots of x answered where a change of variables removes the root, and square roots of polynomials of degree 3 or more through their logarithm terms; since C7a: one radical, or a typed curve, decided by the library's milestones (integral or not elementary, both proved), the formula printed when it passes the numeric check; other curves of genus 1 or more are refused"
+        "note": "since U6: roots of x answered where a change of variables removes the root, and square roots of polynomials of degree 3 or more through their logarithm terms; since C7a: one radical, or a typed curve, decided by the library's runs (milestones 3 and 4, then class C's run at every genus; integral or not elementary, both proved), the formula printed when it passes the numeric check; only a curve that is not a single curve over the complex numbers is refused"
       },
       "conditions": [
-        "typed forms (one radical, r(x, y) where F(x, y) = 0, RootOf) are decided within the time limit when the curve is one the milestones cover (some proved integrals are not printed yet); other inputs with roots are answered where a route certifies them",
+        "typed forms (one radical, r(x, y) where F(x, y) = 0, RootOf) are decided within the time limit when the curve is a single curve over the complex numbers (some proved integrals are not printed yet); other inputs with roots are answered where a route certifies them",
         "principal branches of roots (the usual real value of each root)"
       ],
       "read_more": [
@@ -128,23 +128,21 @@
       "library": {
         "status": "decides",
         "theorems": [
-          "Risch.GC.C6c.integrateMC0_sound",
-          "Risch.GC.C6c.integrateMC0_refused"
+          "Risch.GC.C6c7.completeOn_MC"
         ],
-        "note": "genus 0 only, for an input given as the curve and its coefficients, and since C7a from a typed curve or one radical; genus 1 and higher in progress (the run is merged, its completeness theorem not yet)"
+        "note": "every genus (C6c-7's run, sound and complete on class C), for an input given as the curve and its coefficients, and since C7a from a typed curve or one radical"
       },
       "tool": {
-        "status": "decides-conditional",
-        "note": "since C7a: from a typed curve (r(x, y) where F(x, y) = 0, or RootOf(F)) or one radical"
+        "status": "decides",
+        "note": "since C7a: from a typed curve (r(x, y) where F(x, y) = 0, or RootOf(F)) or one radical; every genus since C7a's switch to class C's full run"
       },
       "conditions": [
-        "genus 0 only (genus 1 and higher in progress)"
+        "within the time limit; some proved integrals are not printed yet (a typed curve's, or one needing a sum over the roots of a polynomial)"
       ],
       "read_more": [
         "README: Not covered"
       ],
-      "banner": "class C curves",
-      "banner_condition": "genus 0"
+      "banner": "class C curves"
     },
     {
       "id": "mixed",

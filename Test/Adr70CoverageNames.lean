@@ -6,8 +6,7 @@ import Risch.AlgC.M1.RunNEMain
 import Risch.AlgC.M2.RB.Run2Total
 import Risch.AlgC.M3.CompleteM3
 import Risch.AlgC.M4.P8.CompleteM4
-import Risch.GC.C6c.SemSound5
-import Risch.GC.C6c.RunARef
+import Risch.GC.C6c7.Main
 import Risch.Loc.Real
 
 /-!
