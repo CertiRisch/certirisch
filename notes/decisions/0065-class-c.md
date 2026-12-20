@@ -10043,3 +10043,25 @@ All signed statements proved in their signed (v2) texts, no extra hypothesis, no
   residue-field probe, over `Test/Adr65C6c5{,B,C,D}.lean`: 98, 96, 83, 86 s alone (load 5–11); 143, 133, 100, 94 s
   during a gate (load ~26); each file's negative control gives exactly 2 errors.
 - **Size: about 4,220 library lines** (envelope 2,690–5,500, stop 7,150). Next: the trust-base package.
+
+### 28.32 C6c-5: the trust-base package (2026-12-19, for the lead's sign-off)
+
+Branch `adr65-c6c5`, commits `66b55293` (pins), `0735b7d0` (perturbations), `fd0dd27b` (lemma-map row
+`RISCH-0065-82`; 78–81 were taken by C7a). No library file changed.
+- **14 statement pins** (draft v2 texts verbatim; `exact`, `type_of%` `rfl`, `#same_binders`): S1–S6, S8′, S9, S10a,
+  S10b, S11–S14 (S7 internal). Namespace `Adr65Check.C6c5`.
+- **8 body pins** (`rfl`): D1 `ordAtC`, D2 `rbFactorC1`, D4 `rbAtC1`, `rbBranchC1`, D3 `ratBranchC1`, D5
+  `integrateMC1`, `piQi`, `Qi` (named by `ratBranchC1`'s body); the run bodies fix the run's `R2.finite C.atInf` pair at
+  the gate (§28.27's recommendation). **`Qi_irr`** (a `Prop`-valued `Fact`; its body a proof, the kernel proof in
+  `Risch/`): its type pinned, `type_of% @Qi_irr = Fact (Irreducible Qi.poly)`. One spelling departure:
+  `_root_.Risch.GC.C6c.Srch.primeSearchC_spec` in `ordAtC`'s body pin (unqualified it resolves to C5's pin copy).
+- **Not pinned:** S7 (retired); the helpers H1–H3, H6 (theorems used as proofs); the internal P1–P7 and `onesOf`;
+  other trust bases' definitions.
+- **25 perturbations**, each compiled alone: every one fails at the library comparison only (I re-checked the outputs:
+  no unknown identifier, parse error or timeout). Among them: `rbFactorC1_pair` with the gate on the accepted pair;
+  `rbFactorC1` and `ratBranchC1` bodies on the accepted pair (match scrutinee); both run bodies with `N` dropped;
+  `integrateMC1` without the genus guard; `ordAtC` answering `some 1` when `hone` fails. Three first attempts that timed
+  out were replaced (S13/S14 with `mci`, two accepted-pair forms).
+- **Checks:** statement script `Adr65Statements negative control passed (2 positive, 306 negative controls)`;
+  `check_lemma_map.py --text-only` passed, and fails on the 14 names without the row (control); `lake build` green;
+  preflight passed on the tip.
