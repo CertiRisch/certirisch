@@ -573,7 +573,7 @@ stages, so it reaches less than the library decides:
 | rational functions of sin, cos | answers many inputs, not yet as a decision | answers many inputs, not yet as a decision |  |
 | exp/log with symbolic constants | decides, under the conditions below | answers many inputs, not yet as a decision | integral answers: for every value of the constants off the listed exclusions (ADR 0073), else for generic values; notElementary answers: for generic values; some answers assume constants such as log 2 and e algebraically independent (the Schanuel boundary) |
 | roots on curves yⁿ = T(x) and smooth plane curves | decides | answers many inputs, not yet as a decision | principal branches of roots (the usual real value of each root) |
-| singular curves | decides | not yet from typed input | the library: genus 0 only (genus 1 and higher in progress); not reachable from a typed formula before the planned front end (C7) |
+| singular curves | decides | decides, under the conditions below | genus 0 only (genus 1 and higher in progress) |
 | roots inside exp/log | not yet | not yet from typed input |  |
 <!-- coverage:end -->
 
