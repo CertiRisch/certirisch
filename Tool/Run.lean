@@ -20,6 +20,7 @@ import Tool.Result
 import Tool.Param
 import Tool.RoundTrip
 import Tool.Routed
+import Tool.C7a
 import Tool.RadDisplay
 import Tool.Prod.Sq
 import Tool.Prod.G0K
@@ -1206,6 +1207,12 @@ def absentRoute? (e : Expr) : Option String := do
   if !GCRoute.gcTrigger (G0F.Route.routeExpr5 pr pr2 (fun _ => none) e) then none
   pure Explain.absentRoute
 
+/-- ADR 0065 C7a: C7a's answer as an outcome (route `runC7a`; untrusted text around the signed readings). -/
+def c7aOutcome (base : Outcome) (o : C7a.Out) : Outcome :=
+  { base with verdict := o.verdict, route := "runC7a", display := o.display, answer := o.answer,
+              asciiForm := o.asciiForm, notes := o.notes, plainReason := o.plainReason, reason := o.reason,
+              main := o.main, also := o.also, holds := if o.holds = "" then base.holds else o.holds }
+
 /-- The run, before the refusals are folded into one verdict (`depth`: U5's special answers nest). -/
 partial def runCoreD (depth : ℕ) (s : String) : Outcome :=
   let srcOr (e : Expr) (v : String) : String :=
@@ -1308,6 +1315,10 @@ partial def runCoreD (depth : ℕ) (s : String) : Outcome :=
                 reason := some "routeExpr6: integral, not printed (no printed form passed DispCheck and the round trip)"
                 main := some rRoute6 }
             else
+            -- ADR 0065 C7a (milestone B): the class runs through the signed transfer theorem, before the refusals
+            match C7a.form3? src e v with
+            | some o => c7aOutcome base o
+            | none =>
             match m3Refusal? e v with
             | some m =>
               let why := "milestone 3 (ADR 0060) decides this curve's integrals; typed input reaches them with C7 (ADR 0065)"
