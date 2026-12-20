@@ -10231,6 +10231,60 @@ self-tests pass. (2) The statement-check split (§28.35), including the 1,200 s 
 `Test/*Statements*.lean`), with a control showing a row missing from one of them is now caught; a small separate
 change for sign-off.
 
+### 28.36 C7b: the plan, approved in principle (2026-12-20)
+
+The plan as put to the lead (verbatim apart from the title line):
+
+**Goal.** An integrand in `x` and several radicals `rᵢ = aᵢ^(1/nᵢ)`, nested ones included (`aⱼ` may contain `r₁…rⱼ₋₁`), is answered by `integrateMC` on one plane curve `F(x, y) = 0`, with a transfer theorem: the answer reads as an answer about `e`.
+
+**Translation (witnesses only, rule 9c).**
+- Untrusted producer: an integral primitive element `y = Σ cᵢ·dᵢ·rᵢ` (the `dᵢ` clear the radicands' denominators, so `F` is monic as `Curve` needs). `F` comes from linear dependency of the powers of `y` over the monomials `r^α`, and each `rᵢ = gᵢ(x, y)` from linear solves.
+- Trusted check `checkSrcM`: reduce modulo the triangular relations `rⱼ^nⱼ = aⱼ(x, r<j)`, each monic in `rⱼ`, and confirm two identities: `F(x, Σ cᵢdᵢrᵢ) ≡ 0` and `gᵢ(x, Σ cᵢdᵢrᵢ) ≡ rᵢ`. Then confirm the integrand rewritten by `rᵢ ↦ gᵢ(y)` equals `AlgInput`'s `num/den` modulo `F`.
+- Why that is enough: the identities hold in the quotient ring, so they hold for every choice of values satisfying the relations, so for every branch. `y` is then a root of `F`, and `F` absolutely irreducible (the run's own acceptance) gives the realization. No independence or degree check is needed for soundness.
+- Dependent radicals (`√x`, `√(4x)`) give a reducible `F`, which the run refuses. The proposed message is "simplify first". Constant radicals (`√2`) give `F` that is not absolutely irreducible, also refused (constants stay ℚ).
+
+**How it builds on C7a.**
+- `Reads` and `reads_of_sound` are reused unchanged, and the run is `integrateMC`, now on main.
+- `bridge3`'s signed statement stays. Its descent part (L generated over `K = C(x, y)` by the other subterms' values, `gc_bridge`'s tower argument) is factored into a lemma that takes any root `y ∈ L` of the curve with `e.eval = r(x, y)`. The new `bridgeM` is that lemma plus the identities lemma.
+- New front end `toXYm` with its semantic lemma, the multi-radical analogue of `toXY`/`assemble_spec`: atoms `exp(c·log aᵢ) ↦ rᵢ^(nᵢc)`, nested radicands included.
+- Transfer theorem `integrateMC_readsM`: `toXYm e = some q`, `checkSrcM q cert inp = true` ⟹ `Reads C S X e (integrateMC inp)`.
+- Reading sentence: "for any choice of each radical's root, in particular the principal roots".
+
+**Stages.**
+1. C7b-0, an untrusted spike on the ~1,300 multi-radical corpus entries. It measures how many convert, the primitive-element degrees, curve sizes, how many runs decide within 60 s, and how many radicals are dependent, constant or nested. It reports before any statement draft (about 1–2 days).
+2. C7b-1, design and statement draft, with the checklist (items 1–18) and sign-off.
+3. C7b-2, `toXYm` and its spec.
+4. C7b-3, the certificate check and the identities lemma.
+5. C7b-4, the `bridge3` refactor, `bridgeM` and the transfer theorem.
+6. C7b-5, the producer, tool wiring (via the lead, with main's C7a stage), printing through `rᵢ = gᵢ(y)`, the reading sentences and the reach report.
+7. The trust-base package (a separate statement file and script), then the gate.
+
+**Size (Lean, excluding the spike).**
+- Front end and spec: 800–1,500 lines.
+- Check and identities: 600–1,200.
+- Bridge and transfer: 500–1,200.
+- Producer: 500–1,000.
+- Tool and printing: 400–800.
+- Tests: 300–600.
+- Trust-base package: 150–300.
+- Total 3,250–6,600; stop at 8,600.
+
+**Risks.** Degree blow-up (three square roots give degree 8, and genus and the runs' time grow fast), so the spike decides whether C7b pays. Nested radicals may be cut to a later step if `toXYm`'s spec costs too much.
+
+**Decisions put to the lead.**
+- (a) Dependent radicals: refused for now, or split by branch later?
+- (b) Nested radicals: in C7b's first cut, or later?
+- (c) Run the spike before the statement draft, as proposed?
+
+**Lead (2026-12-20).** "C7b plan approved in principle. (a) Refuse dependent radicals for now ("simplify first");
+branch-splitting later if common. (b) Decide nested radicals by the spike's count. (c) Yes, spike C7b-0 first: report
+conversions, primitive-element degrees, curve sizes, how many runs decide within 60 s (and within 300 s), and the
+dependent/constant/nested counts, before any statement draft. Run it as a light/heavy job under the usual rules."
+
+Status at this entry: C6c-7 merged (9c8b7d6, record cbe06abd); the `check_lemma_map.py` glob merged (6799d0e, record
+ec4eae2a); the statement-check split (`adr65-stmt-ci`) awaiting its gate; the C7b-0 spike running
+(`~/scratch/adr65/c7b/spike/`).
+
 ## 29. Amendment C7a/C7b: C7 split; C7a's transfer theorem (frozen draft v1, 2026-12-19, for the lead's sign-off)
 
 **Decision (the lead, 2026-12-19, approved in principle; the general-curves session agreed the same day).** Stage C7
