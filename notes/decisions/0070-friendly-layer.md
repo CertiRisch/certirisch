@@ -3729,3 +3729,31 @@ files the tests run, to the rule's path list in `scripts/ci_local.sh`.
 - **Changed test expectations** (rule 14; layout only, no answer changed): `docs/tutorial.md`'s Chebyshev example
   (checked by `Test/Adr70Tutorial.lean`) now shows the new layout at 100 columns; its former second line ran to 104
   columns, past the width.
+
+## 29. Standing goal for the scope theorems: the guarantee starts at "Read as" (the lead, 2026-12-20)
+
+**The lead (2026-12-20), verbatim:**
+
+```
+Standing goal for the scope theorems (record in ADR 0070): the
+guarantee starts at the "Read as" line. Everything from the parsed tree
+onward must be proved (lowering included: make the partial defs on the
+refusal/answer path total, with correspondence lemmas); parsing from
+text stays untrusted, covered by "Read as" and a round-trip check that
+parsing the printed "Read as" line gives back the same tree (as a test,
+and ideally a run-time check on every input).
+```
+
+**What it means for the tool.**
+- **Proved, from the parsed tree onward.** This covers the lowering from the parsed tree (`Src`) to the library's input
+  (`Tool/Trig.lean`'s `lowerK`, and the ordinary lowering), then the route and the printed answer. Every `partial def`
+  on the path to a refusal or an answer is made total (structural or well-founded recursion), with a correspondence
+  lemma tying its output to the expression the scope theorem is about. For the trig route, that expression is ADR
+  0075's `T0Expr.toK`.
+- **Untrusted: parsing from text.** The user checks the "Read as" line. A round-trip check covers the parser: printing
+  the parsed tree as the "Read as" line and parsing that line again must give back the same tree. It runs as a test,
+  and ideally as a run-time check on every input.
+- **First instance.** ADR 0075 T0's failure site T0-F9 (the tool's lowering against `toK`) is covered for now by a
+  round-trip test, `Test/Adr75Lower.lean`, which is not a proof. The total `lowerK` with its correspondence lemmas is
+  the first piece of this goal. It is due when the scope theorems need the tool-level claim (ADR 0075, the lead's
+  decision of 2026-12-20).

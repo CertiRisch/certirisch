@@ -479,3 +479,7 @@ error.
 - line-based parsing (2 cases; it fails safe, but is caught);
 - turning rename detection on (1 case);
 - a new `notes/` string in `check_lemma_map.py` (tripwire).
+
+## 7. Scratch cleanup logs
+
+Removed worktrees and scratch directories are logged in `~/scratch/cleanup-logs/` (first cleanup 2026-12-20: `recreate-index.tsv` gives each removed worktree's path, branch, full commit and where that commit is pushed, `origin/main` or an `archive/<name>` branch holding its uncommitted files; `removed-*.log` and `tier2-archive.log` are the raw logs); recreate one on demand with `scripts/new_worktree.sh ~/scratch/<name> --detach <commit>` (then copy a `.lake/build` and rebuild, rule 13).
