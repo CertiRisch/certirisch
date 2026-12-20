@@ -10153,6 +10153,16 @@ limit after measuring it under load), as a trust-base change for the lead's sign
 `fullsuite.sh`; the only one missing from both is `test_adr65_statements.py`. Cross-check: the C6c-5 record has 71
 statement-script rows (the record's 89 = these 71 + 18 other self-tests).
 
+**Wiring `test_adr65_statements.py`: measurement (2026-12-20, `wt-adr65c6c5`, files identical to `origin/main`).**
+The driver compiles 308 copies of `Test/Adr65Statements.lean` (4,059 lines) one after another (2 honest, 306
+perturbed). One compile, under the gate lock, load 1.6: 11.6 s wall, peak 5.75 GB (`/usr/bin/time`); an
+imports-only file (`import Risch`): 2.2 s, 5.5 GB. So a run is about 308 × 11.6 ≈ 3,570 s solo (≈ 60 min), about
+twice that under a gate's load. The largest existing limit is `test_s2b_statements.py`'s 2,400 s (≈ 2.3× its solo
+time); the default is 900 s. A limit alone does not fit: proposed instead (for the lead's decision) to split the Lean
+file by stage and the script to match (precedent `test_adr69{,b,c}_statements.py`), so that each compile elaborates
+only its own part, with a check that the split files restate exactly the old file's declarations; then measure each
+piece under load and set limits.
+
 ## 29. Amendment C7a/C7b: C7 split; C7a's transfer theorem (frozen draft v1, 2026-12-19, for the lead's sign-off)
 
 **Decision (the lead, 2026-12-19, approved in principle; the general-curves session agreed the same day).** Stage C7
