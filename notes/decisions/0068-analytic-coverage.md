@@ -2172,3 +2172,33 @@ survivors, 0 unexplained survivors".
 
 **Frozen:** `Risch/Analytic/Coverage4c.lean` sha256 `3709620c2e10cc83b1eb6d6f107e65e85f958f5cded194fe190a59ff5ce4e714` (branch `adr68-ac4-p3n`), proofs complete, axioms
 `propext`, `Classical.choice`, `Quot.sound` only.
+
+### 17.13 P3-12N signed off (the lead, 2026-12-20), verbatim; build log
+
+```
+Signed off: P3-12N notElementary_form12 as frozen (Coverage4c.lean,
+sha256 3709620c…e714, ADR 0068 §17.12), with P3-12's proof refactored
+through form12_branch (statement unchanged; confirm via the statement
+check). Add the statement-check rows and path entries, gate it, and
+tell the front-end session when it's on main so typed curves answered
+notElementary get their interval lines.
+```
+
+- **Code:** `Risch/Analytic/Coverage4c.lean` exactly as frozen (sha256 `3709620c…e714`); main merged into the branch
+  (`f8300f962`, T2-gcd and later; no conflict).
+- **P3-12's statement unchanged (confirmed):** `Test/Adr68Statements.lean`'s copy of `real_reading_form12`, unchanged
+  since §17.11, still passes its `type_of%` equality and `#same_binders` against the refactored library.
+- **Statement check (rule 14):** `Adr68CheckAC4P3` gains a copy of P3-12N with `type_of%` and `#same_binders`.
+  `scripts/test_adr68_statements.py` gains 6 rows in its established pattern (logic unchanged; reported): P3-12N
+  without the negation, without `runC7a = notElementary`, without `a_F ≠ 0`, with `Y = y`, with the value `2·r`, and
+  with `c` explicit. Its path list gains `path_ell`, `path_nm3` and their four `#guard`s. Both already run in `ci.yml`
+  and `fullsuite.sh`.
+- **Lemma map:** row `RISCH-0068-16`.
+- **Checks run on the branch:**
+  - `scripts/heavy_run.sh --light python3 scripts/test_adr68_statements.py`: "Adr68Statements negative control passed (2
+    positive, 93 negative controls; path-test statement check passed (70 statements and #guards), 8 negative
+    controls)", exit 0 (87 → 93, 64 → 70);
+  - `python3 scripts/check_lemma_map.py` (full, after `lake build Risch`): "lemma-map check passed (525 proved rows, 24
+    superseded rows, 22 headlines checked, 1694 signed-off statements checked (2 exempt), 0 warnings, 4 external names
+    checked)";
+  - `scripts/ci_local/preflight.sh`: passed.
