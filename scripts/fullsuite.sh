@@ -123,6 +123,8 @@ case "${FULLSUITE_STEPS:-real}" in
     step "memory headroom selftest" 1 python3 scripts/test_check_memory_headroom.py
     step "sync_build selftest" 1 bash scripts/test_sync_build.sh
     step "new_worktree selftest" 1 bash scripts/test_new_worktree.sh
+    step "scratch sweep selftest" 1 bash scripts/test_scratch_sweep.sh
+    step "scratch report selftest" 1 bash scripts/test_scratch_report.sh
     step "adr36 statements negative control" 1 python3 scripts/test_adr36_statements.py
     step "adr38 statements negative control" 1 python3 scripts/test_adr38_statements.py
     step "adr39 statements negative control" 1 python3 scripts/test_adr39_statements.py

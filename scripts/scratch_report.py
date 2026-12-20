@@ -109,7 +109,7 @@ def main():
         for w, b in stale: print(f"  {w} [{b}]")
         if a.warn_above is not None and len(stale) > a.warn_above:
             print(f"WARNING: {len(stale)} stale merged worktrees (more than {a.warn_above}): remove each with "
-                  "`git worktree remove PATH` once nothing references it (CLAUDE.md rule 23)")
+                  "`git worktree remove PATH` once nothing references it (rule 23)")
         return 0
     st = os.statvfs(a.scratch); used = 1 - st.f_bavail / st.f_blocks
     print(f"# Scratch cleanup report (dry run), {time.strftime('%Y-%m-%d %H:%M')}")

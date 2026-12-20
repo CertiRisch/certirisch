@@ -326,7 +326,10 @@ cp "$HERE/ci_local/run_steps.py" "$RUN/run_steps.py"   # the runner of this chec
 # TEST_SYNC_BUILD_FAKE, cwd under its temp dir) and scripts/test_new_worktree.sh (scripts/new_worktree.sh,
 # CLAUDE.md rule 13; one detached worktree of the shared checkout, removed) run here: host tools (lead,
 # 2026-12-20).
-HOST_TESTS="scripts/test_preflight.sh scripts/test_docs_only.sh scripts/ci_local/test_run_steps.py scripts/ci_local/test_host_packages.sh scripts/test_lean_caps.py scripts/test_t1_interleave.sh scripts/test_capped.sh scripts/test_build_run.sh scripts/test_check_known_debt.py scripts/ci_local/test_deps.sh scripts/test_g0k_frontend.py scripts/test_hyp_frontend.py scripts/test_g0q_frontend.py scripts/test_g0q_sub_frontend.py scripts/test_sup_frontend.py scripts/test_rubi_no_result.py scripts/test_sync_build.sh scripts/test_new_worktree.sh"
+# scripts/test_scratch_sweep.sh and scripts/test_scratch_report.sh (standing cleanup rules 2 and 4: the sweep
+# of old self-test dirs and the dry-run report; lead, 2026-12-20) run here: process checks and git worktrees
+# in their own temp roots under ~/scratch.
+HOST_TESTS="scripts/test_preflight.sh scripts/test_docs_only.sh scripts/ci_local/test_run_steps.py scripts/ci_local/test_host_packages.sh scripts/test_lean_caps.py scripts/test_t1_interleave.sh scripts/test_capped.sh scripts/test_build_run.sh scripts/test_check_known_debt.py scripts/ci_local/test_deps.sh scripts/test_g0k_frontend.py scripts/test_hyp_frontend.py scripts/test_g0q_frontend.py scripts/test_g0q_sub_frontend.py scripts/test_sup_frontend.py scripts/test_rubi_no_result.py scripts/test_sync_build.sh scripts/test_new_worktree.sh scripts/test_scratch_sweep.sh scripts/test_scratch_report.sh"
 HOST_SECS=600
 NAME="risch-ci-local-${SHA:0:12}-$STAMP"
 HOSTTSV="$OUT/host_selftests.tsv"

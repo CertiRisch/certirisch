@@ -12,6 +12,15 @@ set -u
 H="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 D="$H/deps.py"
 T=$(mktemp -d "$HOME/scratch/test_deps.XXXXXX")
+# standing cleanup rule 2 (lead, 2026-12-20): the work dir goes on every exit, an interrupt included,
+# unless the run ends with failures (T_KEEP=1), which keep it for diagnosis (scripts/scratch_sweep.sh
+# removes it after 3 days)
+T_KEEP=0
+t_cleanup() { [ "${T_KEEP:-0}" = 1 ] || rm -rf "$T"; }
+trap t_cleanup EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
+trap 'exit 129' HUP
 fails=0
 ok() { echo "ok   $1"; }; bad() { echo "FAIL $1"; fails=$((fails + 1)); }
 G=(git -c user.name=t -c user.email=t@t -c init.defaultBranch=main)

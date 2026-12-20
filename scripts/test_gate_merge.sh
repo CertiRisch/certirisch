@@ -56,6 +56,15 @@ cd "$(dirname "$(readlink -f "$0")")/.."
 REPO=$PWD
 mkdir -p "$HOME/scratch"
 T=$(mktemp -d "$HOME/scratch/test_gate_merge.XXXXXX")
+# standing cleanup rule 2 (lead, 2026-12-20): the work dir goes on every exit, an interrupt included,
+# unless the run ends with failures (T_KEEP=1), which keep it for diagnosis (scripts/scratch_sweep.sh
+# removes it after 3 days)
+T_KEEP=0
+t_cleanup() { [ "${T_KEEP:-0}" = 1 ] || rm -rf "$T"; }
+trap t_cleanup EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
+trap 'exit 129' HUP
 # the user-level hook check (pre-flight): a valid fake install under $T, never the real ~/.claude
 # copy (lead, 2026-12-12); case 6b makes it stale
 export RISCH_HOOK_HOME="$T/home" RISCH_HOOK_REF="$T/hook-ref.py"
@@ -444,6 +453,6 @@ if [ "$fails" -eq 0 ]; then
   chmod -R u+w "$T/ci/seed" 2>/dev/null  # T1 seeds are read-only by design
   rm -rf "$T"
 else
-  echo "test_gate_merge: $fails case(s) failed; work files in $T"
+  T_KEEP=1; echo "test_gate_merge: $fails case(s) failed; work files in $T"
   exit 1
 fi

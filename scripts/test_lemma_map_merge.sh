@@ -20,6 +20,15 @@ M=notes/lemma-map.md  # the map's path, here and inside the scratch repositories
 ROOT=$PWD
 mkdir -p "$HOME/scratch"
 T=$(mktemp -d "$HOME/scratch/test_lemma_map_merge.XXXXXX")
+# standing cleanup rule 2 (lead, 2026-12-20): the work dir goes on every exit, an interrupt included,
+# unless the run ends with failures (T_KEEP=1), which keep it for diagnosis (scripts/scratch_sweep.sh
+# removes it after 3 days)
+T_KEEP=0
+t_cleanup() { [ "${T_KEEP:-0}" = 1 ] || rm -rf "$T"; }
+trap t_cleanup EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
+trap 'exit 129' HUP
 fails=0
 ok() { echo "ok   $1"; }
 bad() { echo "FAIL $1"; fails=$((fails + 1)); }
@@ -97,6 +106,6 @@ if [ "$fails" -eq 0 ]; then
   echo "test_lemma_map_merge: all cases ok"
   rm -rf "$T"
 else
-  echo "test_lemma_map_merge: $fails case(s) failed; work files in $T"
+  T_KEEP=1; echo "test_lemma_map_merge: $fails case(s) failed; work files in $T"
   exit 1
 fi

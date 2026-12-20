@@ -63,6 +63,15 @@ cd "$(dirname "$(readlink -f "$0")")/.."
 ROOT=$PWD
 mkdir -p "$HOME/scratch"
 T=$(mktemp -d "$HOME/scratch/test_preflight.XXXXXX")
+# standing cleanup rule 2 (lead, 2026-12-20): the work dir goes on every exit, an interrupt included,
+# unless the run ends with failures (T_KEEP=1), which keep it for diagnosis (scripts/scratch_sweep.sh
+# removes it after 3 days)
+T_KEEP=0
+t_cleanup() { [ "${T_KEEP:-0}" = 1 ] || rm -rf "$T"; }
+trap t_cleanup EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
+trap 'exit 129' HUP
 fails=0
 
 fresh() {  # fresh NAME: a copy of what tier 0 reads, in $T/NAME
@@ -399,6 +408,6 @@ if [ "$fails" -eq 0 ]; then
   echo "test_preflight: all cases ok"
   rm -rf "$T"
 else
-  echo "test_preflight: $fails case(s) failed; work files in $T"
+  T_KEEP=1; echo "test_preflight: $fails case(s) failed; work files in $T"
   exit 1
 fi

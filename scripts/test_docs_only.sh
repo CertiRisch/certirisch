@@ -18,6 +18,15 @@ set -u
 cd "$(dirname "$(readlink -f "$0")")/.."
 mkdir -p "$HOME/scratch"
 T=$(mktemp -d "$HOME/scratch/test_docs_only.XXXXXX")
+# standing cleanup rule 2 (lead, 2026-12-20): the work dir goes on every exit, an interrupt included,
+# unless the run ends with failures (T_KEEP=1), which keep it for diagnosis (scripts/scratch_sweep.sh
+# removes it after 3 days)
+T_KEEP=0
+t_cleanup() { [ "${T_KEEP:-0}" = 1 ] || rm -rf "$T"; }
+trap t_cleanup EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
+trap 'exit 129' HUP
 fails=0
 D=scripts/ci_local/docs_only.sh
 

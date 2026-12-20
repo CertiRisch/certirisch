@@ -16,6 +16,15 @@ cd "$(dirname "$(readlink -f "$0")")/.."
 REPO=$PWD
 mkdir -p "$HOME/scratch"
 T=$(mktemp -d "$HOME/scratch/test_ci_local.XXXXXX")
+# standing cleanup rule 2 (lead, 2026-12-20): the work dir goes on every exit, an interrupt included,
+# unless the run ends with failures (T_KEEP=1), which keep it for diagnosis (scripts/scratch_sweep.sh
+# removes it after 3 days)
+T_KEEP=0
+t_cleanup() { [ "${T_KEEP:-0}" = 1 ] || rm -rf "$T"; }
+trap t_cleanup EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
+trap 'exit 129' HUP
 export CI_LOCAL_DIR="$T/ci" CI_LOCAL_RECORD_DIR="$T/records" CI_LOCAL_CPUS=2
 # no memory wait here (its cases are in test_gate_merge.sh and test_gate_lock.py): a busy machine
 # must not make these cases wait
@@ -24,7 +33,7 @@ export RISCH_MEM_WAIT_GB=0
 # $T, never the real rischbuild.slice or ~/scratch/ci-local/timing.d (no "-": systemd reads a dash in
 # a slice name as nesting)
 export RISCH_BUILD_SLICE="rischbuildcitest$$.slice" RISCH_TIMING_DIR="$T/timing.d"
-trap 'systemctl --user thaw "$RISCH_BUILD_SLICE" 2>/dev/null; systemctl --user stop "$RISCH_BUILD_SLICE" 2>/dev/null' EXIT
+trap 'systemctl --user thaw "$RISCH_BUILD_SLICE" 2>/dev/null; systemctl --user stop "$RISCH_BUILD_SLICE" 2>/dev/null; t_cleanup' EXIT
 fails=0
 
 # mkcommit FILE...: commit = HEAD's tree with ci.yml := $T/ci.yml and the given edits.
@@ -69,7 +78,8 @@ mkcommit() {
   printf '%s\n' "${KDCHECK_STUB:-print(\"test_check_known_debt stub\")}" >"$T/test_check_known_debt.py"
   # the eight host self-tests wired on 2026-12-20 (lead): stubs too, $NEWHOST_FAIL naming one to fail
   for nh in test_g0k_frontend.py test_hyp_frontend.py test_g0q_frontend.py test_g0q_sub_frontend.py \
-            test_sup_frontend.py test_rubi_no_result.py test_sync_build.sh test_new_worktree.sh; do
+            test_sup_frontend.py test_rubi_no_result.py test_sync_build.sh test_new_worktree.sh \
+            test_scratch_sweep.sh test_scratch_report.sh; do
     if [ "${NEWHOST_FAIL:-}" = "$nh" ]; then
       case $nh in *.py) printf 'import sys; print("%s stub fails"); sys.exit(1)\n' "$nh" ;; *) printf 'echo %s stub fails; exit 1\n' "$nh" ;; esac
     else
@@ -92,7 +102,8 @@ mkcommit() {
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100755,$(git hash-object -w "$T/test_deps.sh"),scripts/ci_local/test_deps.sh"
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100644,$(git hash-object -w "$T/test_check_known_debt.py"),scripts/test_check_known_debt.py"
   for nh in test_g0k_frontend.py test_hyp_frontend.py test_g0q_frontend.py test_g0q_sub_frontend.py \
-            test_sup_frontend.py test_rubi_no_result.py test_sync_build.sh test_new_worktree.sh; do
+            test_sup_frontend.py test_rubi_no_result.py test_sync_build.sh test_new_worktree.sh \
+            test_scratch_sweep.sh test_scratch_report.sh; do
     case $nh in *.py) m=100644 ;; *) m=100755 ;; esac
     GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "$m,$(git hash-object -w "$T/$nh"),scripts/$nh"
   done
@@ -862,6 +873,9 @@ expect host-rows-h9 0 '^\| H9 \| Host self-test: scripts/test_check_known_debt.p
 # the eight host self-tests wired on 2026-12-20 (lead): rows H11-H18, and a failing one fails the run
 expect host-rows-h11 0 '^\| H11 \| Host self-test: scripts/test_g0k_frontend.py \| passed \| 0 \|'
 expect host-rows-h18 0 '^\| H18 \| Host self-test: scripts/test_new_worktree.sh \| passed \| 0 \|'
+expect host-rows-h20 0 '^\| H20 \| Host self-test: scripts/test_scratch_report.sh \| passed \| 0 \|'
+NEWHOST_FAIL=test_scratch_sweep.sh \
+  expect host-h19-fails 1 '^\| H19 \| Host self-test: scripts/test_scratch_sweep.sh \| FAILED \| 1 \|'
 NEWHOST_FAIL=test_sync_build.sh \
   expect host-h17-fails 1 '^\| H17 \| Host self-test: scripts/test_sync_build.sh \| FAILED \| 1 \|'
 NEWHOST_FAIL=test_rubi_no_result.py \
@@ -1003,6 +1017,6 @@ if [ "$fails" -eq 0 ]; then
   echo "test_ci_local: all cases ok"
   rm -rf "$T"
 else
-  echo "test_ci_local: $fails case(s) failed; work files in $T"
+  T_KEEP=1; echo "test_ci_local: $fails case(s) failed; work files in $T"
   exit 1
 fi
