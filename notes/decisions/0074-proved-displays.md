@@ -3,8 +3,9 @@
 **Status:** draft v0 (2026-12-19), for the lead's sign-off; the analytic-model session reviews the reading theorem's
 statement before sign-off (through the lead). Approved in principle: the trig part and the algebraic part (the lead,
 2026-12-19). One ADR, built and gated in two parts: trig first, then algebraic.
-**Branch:** `adr74-display` (`~/scratch/wt-adr74`). **Owner:** the main session. **Module:** a new `Risch/Display`
-(or `Risch/Printed` if the analytic session prefers; its decision).
+**Branch:** `adr74-display` (draft v0, `~/scratch/wt-adr74`); the library core on `adr74-display-core`
+(`~/scratch/wt-display`). **Owner:** the library core (`Risch/Display`) is the analytic-model session's; the tool
+wiring and the status lines stay with the main session (the lead, 2026-12-20, §10).
 
 ## 1. The problem and the decisions
 
@@ -117,3 +118,181 @@ and 2 together.
 1. `Risch/Display` or `Risch/Printed` (the analytic session's preference)?
 2. The trig fallback sentence (§5): fine as drafted?
 3. The 38 `arcsin` answers that need `√d` constants: a part 3 (constants `ℚ(√d)`), or leave them on the fallback line?
+
+## 10. The library core: plan approved (the lead, 2026-12-20), verbatim
+
+```
+ADR 0074 plan approved: the library core (Risch/Display) is yours,
+tool wiring and status lines stay with main; parts 1 (trig) and 2
+(Chebyshev-style radical logs) as planned; stop at 2,600. Send the
+frozen draft with items 7/8; I'll pass the reading theorem to main for
+review. Note for the draft: D-S3 is about fD; until main proves fD
+matches the "Read as" tree (the lowering link, as for T0), the status
+wording must claim only what's proved, backed by a round-trip test.
+Keep the forged "only the encoding's denominator vanishes" test.
+```
+
+## 11. Frozen draft v1 (2026-12-20), for sign-off
+
+**Files** (branch `adr74-display-core`; statements `sorry`, which this sign-off precedes):
+- `Risch/Display/Core.lean` (198 lines): part 1 and the shared definitions;
+- `Risch/Display/Radical.lean` (134 lines): part 2;
+- `Test/Adr74Display.lean` (90 lines, 3 s).
+
+**Definitions (for sign-off).**
+- **D-1 `derivD : DExpr → DExpr`:** total, with the chain rule throughout. `(c·a)′ = c·a′` for a rational `c`, so no
+  `0·x` is left, which the trig encoding could not read. `log |a| ↦ a′/a`, so no `abs` is left. `zpow a 0 ↦ 0`, with no
+  `a⁻¹`. `floor`, constants, `π`, parameters and `algRoot` go to `0`. The trig, hyperbolic, `arctan`, `arcsin` and
+  `rpow` rules use F1's readings (`tan = sin/cos`, `sec = cos⁻¹`, `coth = tanh⁻¹`, …).
+- **D-2 `Cond`, `Cond.Holds`, `defCond`:** the conditions at a point, collected from every subterm:
+  - divisors and negative powers' bases are nonzero;
+  - `log` and `rpow` bases are positive;
+  - `abs` arguments are nonzero (`|·|` is not differentiable at `0`);
+  - `tan`, `sec` avoid the zeros of `cos`; `cot`, `csc` avoid those of `sin`; `coth`, `csch` avoid `0`;
+  - `arcsin` arguments lie in `(−1, 1)`;
+  - `floor` arguments avoid the integers;
+  - an `algRoot`'s root exists;
+  - `denNe0 c`: an element of `ℚ(x)` that part 2's witnesses introduce has a nonzero reduced denominator.
+
+  They imply F1's `DefinedAt`, and they are stricter: `abs`, `floor`.
+- **D-3 `linX`, `trigMults`, `okMult`, `sinE`, `cosE`, `encT`:** the trig encoding into `ℚ(i)(E)`, `E = e^{iqx}`.
+  `sinE` and `cosE` are computable copies of ADR 0075's `sinV` and `cosV`, equal by `rfl` (`sinE_eq`, `cosE_eq`), so
+  T0's lemmas apply. A trig function of `r·x` is encoded when `r ≠ 0` and `r/q ∈ ℤ`. `encT` gives `none` for `x`
+  outside a trig function, and for `π`, `exp`, `log`, `abs`, `rpow` and parameters.
+- **D-5T `checkT d fD`:** no root sums, `q` = `chooseQ` (ADR 0022 T2-gcd) of the multiples of `derivD d.main` and
+  `fD`, and `encT q (derivD d.main) = encT q fD`.
+- **D-4 `RElt`, `RElt.add`/`neg`/`mul`/`pow`/`eqR`/`yFree`, `encQ`, `radOf`, `encR`, `witConds`:** part 2's encoding.
+  - `ℚ(x)[y]/(yⁿ − p)` as coefficient lists, multiplied with `yⁿ = p`.
+  - `p^(m/n)` is encoded as `p^⌊m/n⌋·y^(m mod n)`.
+  - The inverse of a `y`-free element is taken in `ℚ(x)`; the inverse of any other element is a witness from `wit`
+    whose product with it is `1` (checked by multiplying; `find?` skips a wrong candidate).
+  - `witConds wit` lists the witnesses' denominators as conditions (decision 2).
+- **D-5R `checkR d fD wit`:** no root sums, a radical `(p, n)` with `n ≥ 2` and `p ≠ 0` (the first `rpow` with a
+  non-integer exponent in the display's derivative or the integrand), and equal encodings.
+- **Evaluations, used by D-S2:**
+  - `evalE q t c` is the reduced numerator over the reduced denominator at `E = e^{iqt}`, with `i ↦ i` (`σI`);
+  - `evalQ c t` is the same over `ℝ`;
+  - `evalR n p t v` sums `cᵢ(t)·(p(t)^(1/n))ⁱ`.
+
+**Statements (for sign-off; the lead passes D-S3T and D-S3R to the main session for review).**
+
+```lean
+theorem derivD_hasDerivAt (env : ℕ → ℝ) (t : ℝ) (a : DExpr) (h : CondsAt env t (defCond a)) :
+    HasDerivAt (fun s => a.val env s) ((derivD a).val env t) t
+theorem encT_sound (env : ℕ → ℝ) {q : ℚ} (hq : q ≠ 0) {a : DExpr} {v : LvlK QI 0} (h : encT q a = some v) (t : ℝ)
+    (hd : CondsAt env t (defCond a)) : evalE q t v = (a.val env t : ℂ)
+theorem checkT_antiderivOn (env : ℕ → ℝ) {d : DForm} {fD : DExpr} (h : checkT d fD = true) {I : Set ℝ}
+    (hI : ∀ t ∈ I, CondsAt env t (defCond d.main) ∧ CondsAt env t (defCond fD)) :
+    d.AntiderivOn env (fun t => fD.val env t) I
+theorem encR_sound (env : ℕ → ℝ) {n : ℕ} (hn : 2 ≤ n) {p : Lvl 0} {wit : List RElt} {a : DExpr} {v : RElt}
+    (h : encR n p wit a = some v) (t : ℝ) (hd : CondsAt env t (defCond a)) (hw : CondsAt env t (witConds wit))
+    (hp : 0 < evalQ p t) (hpd : Cond.Holds env t (.denNe0 p)) : evalR n p t v = a.val env t
+theorem checkR_antiderivOn (env : ℕ → ℝ) {d : DForm} {fD : DExpr} {wit : List RElt} (h : checkR d fD wit = true)
+    {I : Set ℝ} (hI : ∀ t ∈ I, CondsAt env t (defCond d.main) ∧ CondsAt env t (defCond fD) ∧
+      CondsAt env t (witConds wit)) :
+    d.AntiderivOn env (fun t => fD.val env t) I
+```
+
+- **The readings (D-S3T, D-S3R) are pointwise.** `AntiderivOn` asks, at each point of `I`, that the display be defined
+  and have the integrand as derivative. So the hypotheses are the conditions at each point of `I`; `I` need be neither
+  open nor convex, and the constant may differ between components.
+- **D-S4 (non-vacuity, at the build):** `tan` on `(−π/2, π/2)`, and Chebyshev's answer on `(5, ∞)`, where `p > 0` and
+  `A + B·y > 0`, each satisfy every condition.
+- **About `fD`** (the lead's note). D-S3 is about the integrand `fD : DExpr`. Until the main session proves that `fD` is
+  the "Read as" tree (the lowering link, as for T0; ADR 0070 §29), the status line claims only what is proved. Proposed
+  wording, for the main session to adopt or adjust: "Proved in Lean: this formula is an antiderivative of the integrand
+  shown in "Read as" on each interval where cos(x) ≠ 0 (--details for the theorem)." It goes with a round-trip test
+  that the integrand the tool checks is the "Read as" tree.
+
+**How the proofs will go** (the build):
+- D-S1: by constructor, with Mathlib's derivative of each function, under `defCond`. The `floor` case: locally constant
+  off the integers, by continuity.
+- D-S2T: by induction. The reduced form of a sum, product or inverse has a denominator dividing the product of the
+  children's (as for T0's `nf_sound`), so `defCond` keeps it nonzero at `e^{iqt}`; the leaves are Euler's formulas
+  (`sinE`, `cosE`).
+- D-S3T: `derivD`'s conditions follow from `defCond`, rule by rule. Then D-S1 gives `F′ = val (derivD d.main)`, and
+  D-S2T on both sides equates it with `val fD`.
+- D-S2R: the same, with `y(t) = p(t)^(1/n) > 0`, so `y(t)ⁿ = p(t)` and `y(t)^(m) = p(t)^⌊m/n⌋·y(t)^(m mod n)`. A witness
+  `v·w = 1` gives value `1` wherever `witConds` holds.
+
+**Rule 9c.** The display `d` and the inverse witnesses `wit` are witnesses; the integrand `fD` is problem data. Every
+sub-problem is computed by the check: `q` by `chooseQ`, `(p, n)` by `radOf`, the encodings and the comparison. D-S3
+holds for any witness that passes.
+
+**Failure sites (item 7).**
+
+| # | failure site | excluded by |
+|---|---|---|
+| DC-F1 | a display whose derivative is not the integrand passes | `checkT_antiderivOn`, `encT_sound`, `checkR_antiderivOn` |
+| DC-F2 | the claim reaches a point where the display is not differentiable (`abs` at `0`, a `floor` jump) | `derivD_hasDerivAt` |
+| DC-F3 | only the encoding's denominator vanishes where the display is defined (decision 2: `tan x·cos x`) | `encT_sound`, `checkT_antiderivOn` |
+| DC-F4 | a missing `abs`: the claim reaches a `log` of a negative argument | `derivD_hasDerivAt` |
+| DC-F5 | a forged inverse witness | `encR_sound` |
+| DC-F6 | a witness's denominator vanishes on the claimed interval | `checkR_antiderivOn`, `encR_sound` |
+| DC-F7 | `p ≤ 0` on the claimed interval (the radical undefined) | `encR_sound`, `checkR_antiderivOn` |
+| DC-F8 | the other branch of `y` (sign) | `encR_sound` |
+| DC-F9 | a root sum (not checked here) | `checkT_antiderivOn`, `checkR_antiderivOn` |
+| DC-F10 | a multiple `r` with `r/q ∉ ℤ`, or `r = 0` | `encT_sound` |
+| DC-F11 | the checked integrand differs from the one the user typed (the lowering link, the main session's) | `checkT_antiderivOn` (stated about the checked integrand; the status wording above) |
+| DC-F12 | no realization: no interval where the conditions hold (non-vacuity, item 10) | `checkT_antiderivOn`, `checkR_antiderivOn` (D-S4 at the build) |
+
+**Checklist.**
+- **Item 2, degenerate settings, on every statement:**
+  - `f = 0` with a constant display (`chooseQ` gives `none`, the check fails);
+  - the multiple `0` (`okMult`);
+  - `n = 1` and `p = 0` are refused by `checkR`;
+  - `zpow a 0` (D-1's case);
+  - a constant integrand.
+
+  The forgeries:
+  - a wrong constant, the wrong integrand, a sign: refused;
+  - a missing `abs`: passes, with `pos (cos x)` in the conditions;
+  - only the encoding's denominator vanishing: passes, with `cosNe0` in the conditions (decision 2);
+  - a forged witness, the wrong sign of `y`, no witnesses: refused;
+  - a root sum: refused.
+
+  Each is pinned in the tests.
+- **Item 3, honest inputs:** `tan`, `cot`, `sec`, `csc`, `tan(2x)` and Chebyshev pass; a wrong witness listed before
+  the right one is skipped.
+- **Items 5 and 9:**
+  - the targets flow through `derivD`, the encodings and the checks;
+  - corpus reach (draft v0's baseline: trig 10 textbook rows, radicals 1,141 of 1,181 by the prototype) is measured
+    through the Lean checks at the build.
+- **Item 10:** D-S4 at the build.
+- **Rule 14:** the statement check, in `ci.yml` and `fullsuite.sh`, comes with the build.
+
+**Size:** draft 422 lines so far. The proofs (D-S1 about 350, D-S2T about 350, D-S3T about 150, D-S2R and D-S3R
+about 400) bring it to about 1,700–1,900, within the stop at 2,600.
+
+`python3 scripts/check_failure_sites.py notes/decisions/0074-proved-displays.md --section "11. Frozen draft v1"
+--draft Risch/Display/Core.lean`: "failure-site check passed (12 rows, draft Risch/Display/Core.lean)", exit 0.
+
+**Mutation table (item 8).** `scripts/heavy_run.sh --light python3 scripts/mutate_common.py
+notes/research/adr74/mutants-adr74.json --root . --strict-listings` (`mut-adr74.out`), **exit 0**. These are
+definition mutants, caught by `#guard`s. The statements' mutants run with proofs on at the build.
+
+| mutant | result |
+|---|---|
+| M1 derivD sin | caught |
+| M2 derivD tan | caught |
+| M3 derivD log|a| | caught |
+| M4 derivD rpow | caught |
+| M5 derivD c·a | caught |
+| M6 derivD product rule | caught |
+| M7 defCond abs | caught |
+| M8 defCond tan | caught |
+| M9 defCond log | caught |
+| M10 sinE | caught |
+| M11 encT tan = cos/sin | caught |
+| M12 linX | caught |
+| M13 RElt.mul | caught |
+| M14 encR rpow | caught |
+| M15 encR inverse | caught |
+| M16 witConds empty | caught |
+| M17 checkT without the sums test | equivalent: no `#guard` can build a root sum (`RootSum.A : ℚ[X]` is noncomputable); pinned by the tests' theorem and by D-S3T |
+
+BASE is clean (0 errors). Summary: "16 caught, 1 equivalent, 0 unexplained survivors". M12 (`linX` reading `c·a` as
+`a`) survived the first run; the test "`−log|cos x|` is not an antiderivative of `tan(2x)`" was added and catches it.
+
+**Frozen:** `Risch/Display/Core.lean` sha256 `312cc7cfff04fc096bf4e8fd0aa176a101e320e4667fb71ad22afbbe652feee3`, `Risch/Display/Radical.lean` sha256 `0026b8ce406020a64f28a5d6f11233b4b62c66734072b9b7adce68457bfe1276` (branch
+`adr74-display-core`).

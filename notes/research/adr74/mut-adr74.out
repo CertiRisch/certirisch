@@ -1,0 +1,22 @@
+proofs sorried (rule 12): 7; kept: []
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (12.4 s, peak 5336 MB)
+M1 derivD sin: −cos: 1 #guard failures, 0 other errors -> caught
+M2 derivD tan: sec (no square): 2 #guard failures, 0 other errors -> caught
+M3 derivD log|a|: a′·a: 7 #guard failures, 0 other errors -> caught
+M4 derivD rpow: exponent q: 2 #guard failures, 0 other errors -> caught
+M5 derivD c·a: drops c: 4 #guard failures, 0 other errors -> caught
+M6 derivD product rule: drops a·b′: 3 #guard failures, 0 other errors -> caught
+M7 defCond abs: no a ≠ 0: 2 #guard failures, 0 other errors -> caught
+M8 defCond tan: no cos ≠ 0: 1 #guard failures, 0 other errors -> caught
+M9 defCond log: no a > 0: 3 #guard failures, 0 other errors -> caught
+M10 sinE: + for −: 2 #guard failures, 0 other errors -> caught
+M11 encT tan = cos/sin: 4 #guard failures, 0 other errors -> caught
+M12 linX: c·a read as a: 1 #guard failures, 0 other errors -> caught
+M13 RElt.mul: no p at wrap-around: 2 #guard failures, 0 other errors -> caught
+M14 encR rpow: p^(m/n + 1): 2 #guard failures, 0 other errors -> caught
+M15 encR inverse: first witness, unchecked: 2 #guard failures, 0 other errors -> caught
+M16 witConds empty: 1 #guard failures, 0 other errors -> caught
+M17 checkT without the sums test: 0 #guard failures, 1 other errors -> survives (equivalent: no #guard can build a root sum (RootSum.A : ℚ[X] is noncomputable); the sums test is pinned by the theorem `example (r : RootSum) : checkT ⟨_, [r]⟩ _ = false` in the tests (a proof, run with proofs on at the build) and by D-S3T's statement)
+summary: 16 caught, 1 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+exit 0
