@@ -1252,8 +1252,11 @@ entry.
 - **What:** on an accepted curve of genus 0, an integrand whose Hermite remainder `r` has every residue zero always has
   an algebraic antiderivative (second-kind differentials on genus 0 are exact). Nothing in the library proves it, so
   C4b's `notElementary` exit (sound through C6-6) is not proved never to fire on genus 0.
-- **Where:** ADR 0065 §20.4 (CG-5); the corollary `integral_of_genus0` (to be drafted at C6) is stated, per D-CG-3
-  (iii), only for genus-0 inputs with a nonzero residue or with C4b's system consistent.
+- **Where:** ADR 0065 §20.4 (CG-5), §28.33. The full genus-0 corollary, C6c-7's S9 `integral_of_genus0` (hypotheses
+  `CG5C` and `ResThmC`), is stated in the ADR, deferred, and not in `Risch/`. The library has only the zero-residue case:
+  `Risch.GC.C6c7.integral_of_genus0_resZero` (`Risch/GC/C6c7/Genus0.lean`, through `integrateMC`) and
+  `Risch.GC.C6c.integral_of_genus0_MC0_resZero` (`Risch/GC/C6c/CompRun.lean`), both under `CG5C` only. (Corrected
+  2026-12-20: the earlier text cited D-CG-3 (iii)'s narrowed corollary, superseded by §20.5 and §28.12.)
 - **Why it is debt:** the headline claim of §13.3 (never `notElementary` on genus 0) is narrowed until CG-5 is proved.
   The run's answers are sound either way.
 - **Suggested fix:** the different and the canonical divisor (holomorphic at the finite places ⇔ `r ∈ span wᵢ*`,
@@ -1266,6 +1269,10 @@ entry.
   `integral` at genus 0") depends on CG-5. It is kept as an **unpinned** lemma with the hypotheses `CG5C` and `ResThmC`,
   and is pinned only when both are discharged (C6-9 and C6-RT; see known debt 2026-12-17-curve-residue-thm). The text
   of D-CG-3 (iii) is corrected in §20.5: its nonzero-residue case needs CG-5 too.
+- **Status (2026-12-20, ADR 0065 §28.33, the lead's sign-off of C6c-7):** `completeOn_MC` is built with no extra
+  hypothesis. Making the genus-0 corollary unconditional needs three pieces: C6-9 (CG-5, 2,000–4,000 lines), C6-RT
+  (known debt 2026-12-17-curve-residue-thm, 2,500–5,000) and the rest of the class C residue calculus (known debt
+  2026-12-17-residue-calculus-c, well over 1,000). None is being built now. The corollary changes no answer of the run.
 
 
 ## 52. ADR 0065 C6-7: C5's ℚ chains are duplicated by their `K`-copies
@@ -1516,8 +1523,12 @@ entry.
   `ResThmC` (`Risch/GC/C6c/Defs.lean`), stated in C4's residue readings over the run's residue support. Nothing in the
   library proves it for general curves; only the Kummer cases (M1/M2/M3) are proved, where the sums vanish fibre by
   fibre.
-- **Where:** `Risch.GC.C6c.ResThmC`. It is a hypothesis of S9 `degWK_resDiv_eq_zero` (R-C6c-2) and of the unpinned
-  genus-0 corollary `integral_of_genus0_MC0` (ADR 0065 §28.10–§28.12).
+- **Where:** `Risch.GC.C6c.ResThmC`. It is a hypothesis of `Risch.GC.C6c.degWK_resDiv_eq_zero` (C6c-1+2's S9,
+  R-C6c-2) and of C6c-7's deferred full genus-0 corollary S9 `integral_of_genus0` (ADR 0065 §28.33; stated in the ADR,
+  not in `Risch/`). (Corrected 2026-12-20: the earlier text cited `integral_of_genus0_MC0`, which does not exist; the
+  library's zero-residue corollaries `integral_of_genus0_MC0_resZero` and `Risch.GC.C6c7.integral_of_genus0_resZero` do
+  not take `ResThmC`.) See also known debt 51 and 2026-12-17-residue-calculus-c, the other two pieces the corollary
+  needs.
 - **Why it is debt:** without it the library cannot prove that the residue divisor's degree gate never fails, so the
   strong genus-0 corollary ("always `integral` at genus 0") stays a hypothesised, unpinned lemma. `completeOn_MC` does
   not need it: a failed gate answers `notElementary`, proved through `deg_divOf` (a principal divisor has degree 0) and
@@ -1742,3 +1753,18 @@ entry.
     `e_t` in `t` with an irreducible denominator factor of degree 4 or more (quartics twice, a degree-10 factor once),
     which points again at the log part's algebraic residues; the measurement (`~/scratch/adr75/EtDeg.lean`,
     `EtDeg2.lean`) is `toTrig` alone, the profile is still to be done.
+
+## 2026-12-20-mc-dispatch-slow. `integrateMC` tries milestones 3 and 4 before class C's run, which can be much slower
+
+- **What:** ADR 0065 C6c-7's `integrateMC` runs `integrateM3`, then `integrateM4`, then class C's own run
+  `integrateMCc`, taking the first that does not refuse. Milestones 3 and 4 can be far slower than `integrateMCc` on the
+  same input: on `y² = x³ − 2` with `y/(x − 3)·dx`, `integrateM3` did not finish within 400 s, while `integrateMC1`
+  decides it inside a 98 s test file (`Test/Adr65C6c5*.lean`). One class P candidate took 111 s in `integrateM4`.
+- **Where:** `Risch.GC.C6c7.integrateMC` (`Risch/GC/C6c7/Run.lean`); ADR 0065 §28.33.
+- **Why it is debt:** the order is kept so that `integrateMC` gives the same answer as `runC7a` wherever `runC7a`
+  answers (S6 `integrateMC_eq_runC7a`), and `integrateMCc` alone is complete on `SC` (S5 `completeOn_MCc`), so the
+  milestones cost time without being needed for any verdict.
+- **Suggested fix:** at the tool level, run `integrateMCc` in parallel with the milestone chain and take the first
+  answer (both are sound, so either answer is correct; only the answer's form can differ). The run's statements need
+  no change.
+- **Found by:** ADR 0065 C6c-7's design (2026-12-20); recorded at the lead's sign-off, 2026-12-20.
