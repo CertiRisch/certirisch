@@ -155,7 +155,16 @@ normal form is computed by `nf`. T0-S holds for every `pr`, `pr2`.
   - after T2-gcd, {2, 3} depth 2 (seed 7): 400 inputs, 378 in scope, 3 excluded for a zero divisor, **0
     counterexamples**;
   - after T2-gcd, {1/2, 1/3} depth 2 (seed 12345): 400 inputs, 375 in scope, 1 excluded, **0 counterexamples**;
-  - depth 3 (@@D3@@).
+  - depth 3, rerun with a 60 s limit per input (the lead, 2026-12-20: each input on its own thread; a slow one is
+    recorded and skipped; `notes/research/adr75/RandT.lean`):
+    - {2, 3}, seed 99: 300 inputs, 281 in scope, 6 excluded for a zero divisor, **0 counterexamples**, 3 over 60 s;
+    - {1/2, 1/3}, seed 2024: 300 inputs, 274 in scope, 7 excluded, **0 counterexamples**, 1 over 60 s;
+    - {1, 2, 4}, seed 99 (the run that had stopped at input 158): 500 inputs, 464 in scope, 9 excluded, **0
+      counterexamples**, 6 over 60 s.
+    The 10 slow inputs are in known debt `2026-12-19-trig-t0-slow`, as are `(cos 3x·sin 2x + 1/cos 2x)⁻¹` and the
+    three earlier inputs. T0-S claims an answer, not a time; these are a speed debt and do not contradict it. Every one
+    is a reciprocal (or quotient) of a sum mixing multiples, with a high-degree irreducible denominator in `t` where
+    measured.
 - **Rule 14:** the statement check (`Test/Adr75Statements.lean`, a negative-control script, in `ci.yml` and
   `fullsuite.sh`) comes with the build.
 
