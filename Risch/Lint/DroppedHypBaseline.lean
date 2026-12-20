@@ -4,7 +4,7 @@
 Each entry is a theorem and the section hypotheses it was allowed to drop when the linter landed
 (2026-12-19: 485 theorems, 715 hypotheses; the lead: a checked-in baseline that can only shrink). The linter reports a flag only if it
 is not listed here, so a new theorem, or a further hypothesis dropped from a listed one, is an error.
-Every listed theorem is proved (no `sorry` on `main`), so it is true; it is only more general than its
+Every listed theorem is proved (rule 2: nothing unproved on `main`), so it is true; it is only more general than its
 text suggests. Fixing an entry (`include … in` or `omit … in` before the theorem) removes it.
 
 `scripts/check_lint_baseline.py` (pre-flight) fails if this list gains an entry or a hypothesis against
