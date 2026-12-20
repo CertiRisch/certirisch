@@ -38,7 +38,7 @@ copies of AC-3a-S/C/U/I/N1, AC-3b-S/U/I and AC-3c-S.
 Part 2 (signed off 2026-12-19, §17.6): body pins of D-CA `ContArgAlg`, D-RA `realAlgFn`, D-RJ `realJumpLattice`;
 copies of AC4-RF, -RA, -RM.
 P3 (signed off 2026-12-19, §17.10; namespace `Adr68CheckAC4P3`): body pins of D-P3a `aAt`, D-P3q `qAt`, D-P3f
-`evalXY`, D-P3r `realExpLog`; copies of P3-3, P3-3N, P3-12.
+`evalXY`, D-P3r `realExpLog`; copies of P3-3, P3-3N, P3-12, P3-12N (§17.12).
 -/
 
 open Lean Elab Command in
@@ -1262,5 +1262,20 @@ theorem real_reading_form12 :
   @_root_.Risch.Analytic.AC4.P3.real_reading_form12
 example : type_of% @real_reading_form12 = type_of% @_root_.Risch.Analytic.AC4.P3.real_reading_form12 := rfl
 #same_binders real_reading_form12 _root_.Risch.Analytic.AC4.P3.real_reading_form12
+
+-- notElementary_form12
+theorem notElementary_form12 :
+    ∀ {F rNum : List PQ} {rDen : PQ} {r : XYExpr} (hr : rOfXY F r = some (rNum, rDen))
+    {inp : AlgInput} {aF : PQ} (hm : monicModel F rNum rDen = some (inp, aF)) (ha : runC7a inp = .notElementary)
+    {w : SepWit} {E : PQ} {gs : List Gap} (hw : ac4Gaps inp w = some (E, gs)) {g : Gap} (hg : g ∈ gs)
+    (haF : ∀ t ∈ g.set E, (toR aF).eval t ≠ 0) {c : ℝ} (hc : evalXY F ((g.sample : ℚ) : ℝ) c = 0),
+    ∃ y : ℝ → ℝ, ContinuousOn y (g.set E) ∧ y ((g.sample : ℚ) : ℝ) = c ∧ (∀ t ∈ g.set E, evalXY F t (y t) = 0) ∧
+    ∃ Y : ℂ → ℂ, BranchAlong inp.C (g.set E) Y ∧ (∀ t ∈ g.set E, Y t = (((toR aF).eval t * y t : ℝ) : ℂ)) ∧
+      (∀ t ∈ g.set E, XYDef (t : ℝ) (y t) (fun _ => 0) r → (gFn inp Y t).re = r.eval (t : ℝ) (y t) (fun _ => 0)) ∧
+      ¬ ∃ Fn : ℂ → ℂ, ElementaryOn (g.set E) Fn ∧
+        ∀ t ∈ g.set E, ∀ᶠ z in 𝓝 (t : ℂ), deriv Fn z = gFn inp Y z :=
+  @_root_.Risch.Analytic.AC4.P3.notElementary_form12
+example : type_of% @notElementary_form12 = type_of% @_root_.Risch.Analytic.AC4.P3.notElementary_form12 := rfl
+#same_binders notElementary_form12 _root_.Risch.Analytic.AC4.P3.notElementary_form12
 
 end Adr68CheckAC4P3
