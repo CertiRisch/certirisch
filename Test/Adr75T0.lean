@@ -51,3 +51,31 @@ def pyth : T0Expr := sub (.add (sq (.sin 1)) (sq (.cos 1))) (.rat 1)
 #guard verdict (.mul (.sec (1/2)) (.csc (1/3))) = some true
 
 end Risch.Trig.T0.Tests
+
+/-! ## T0-Z needs `hr` (the lead, 2026-12-20): negative control -/
+
+namespace Risch.Trig.T0.Tests
+open Risch Risch.Build Risch.M2I Risch.Trig Risch.Trig.T0 Risch.Trig.T0.T0Expr
+
+/-- `sin x · (sin 0x)⁻¹`: a multiple `0`. -/
+def teZ : T0Expr := .mul (.sin 1) (.inv (.sin 0))
+
+#guard chooseQ (trigRs teZ.toK) = some 1
+#guard teZ.invArgs = [.sin 0]
+#guard (nf 1 (.cst 1) (T0Expr.sin 0).toK).isNone
+#guard !inS teZ
+
+/-- `sin(0·x)` is `0` in every structure: so T0-Z's second half, without `hr`, would claim `0 ≠ 0` (its normal
+form is `none`, not `[]`). -/
+theorem sin0_eval {L : Type} [Field L] [Differential L] (σ : QI →+* L) (S : ExpLog L) (X : L) :
+    (T0Expr.sin 0).toK.eval σ S X = 0 := by
+  simp [T0Expr.toK, T0Expr.sinK, T0Expr.argK, ExprK.eval]
+
+/-- And `hr` fails on it. -/
+theorem teZ_not_hr : ¬ ∀ r ∈ teZ.rs, r ≠ 0 := fun h => h 0 (by simp [teZ, T0Expr.rs]) rfl
+
+end Risch.Trig.T0.Tests
+
+#print axioms Risch.Trig.T0.invArg_zero_exact
+#print axioms Risch.Trig.T0.routeTrig3_complete_T0
+#print axioms Risch.Trig.T0.toTrig_T0
