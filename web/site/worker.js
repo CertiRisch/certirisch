@@ -13,7 +13,8 @@ self.onmessage = async ({ data }) => {
   try {
     // the class runs' stage note (web/Preview.lean, web/ReplPage.lean `stageC7a`): told to the page at once, so its
     // 60 s stop can say which stage it stopped (the lead, 2026-12-20)
-    const stderr = l => { if (l.trim() === STAGE_C7A) self.postMessage({ id: data.id, stage: 'c7a' }); else err.push(l); };
+    // only to a page that asks (wantStage): a previous release's page, still cached, would take it for the answer
+    const stderr = l => { if (data.wantStage && l.trim() === STAGE_C7A) self.postMessage({ id: data.id, stage: 'c7a' }); else err.push(l); };
     const app = await mount(standIn, { flags: data.input, stdout: l => out.push(l), stderr });
     app.unmount({ clear: false });
     self.postMessage({ id: data.id, ok: true, line: out.join('\n'), stderr: err.join('\n'), ms: performance.now() - t0 });
