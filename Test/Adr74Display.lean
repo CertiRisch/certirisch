@@ -1,4 +1,4 @@
-import Risch.Display.Radical
+import Risch.Display.Core
 
 /-!
 # ADR 0074: the display checker's tests (frozen draft)
@@ -7,8 +7,8 @@ Part 1 (trig): `∫ tan x = −log|cos x|`, `∫ cot x = log|sin x|`, `∫ sec x
 `∫ csc x = −log|csc x + cot x|` pass `checkT`; forgeries fail (a wrong constant; another integrand), and where a
 forgery passes the check its conditions narrow the claim (a missing `abs` adds `cos x > 0`; a display whose only
 vanishing denominator is the encoding's, `tan x · cos x` for `∫ cos x`, adds `cos x ≠ 0`, decision 2).
-Part 2 (radicals): Chebyshev's `∫ x/√(x⁴ + 10x² − 96x − 71) = (1/8)·log|A + B·√p|` passes `checkR` with the witnesses
-`(A − B·y)/N` (`N = A² − B²·p`) and `y/p`; a forged witness and the wrong sign of `y` fail.
+Part 2's tests (radicals, Chebyshev's integral) come with part 2. D-S4 on `tan`: the conditions hold on `(−π/2, π/2)`,
+and the reading gives `AntiderivOn` there.
 -/
 
 namespace Risch.Display.Tests
@@ -53,38 +53,32 @@ example (r : RootSum) : checkT ⟨.neg (.log (.abs (.cos x))), [r]⟩ (.tan x) =
 #guard !checkT (form (.mul x (.sin x))) (.add (.sin x) (.mul x (.cos x)))
 #guard !checkT (form (.add (.sin x) (.mul .pi (.floor x)))) (.cos x)
 
-/-! ## Part 2: Chebyshev's integral -/
+/-! ## D-S4: non-vacuity (`tan` on `(−π/2, π/2)`) -/
 
-/-- `Σ cᵢ·xⁱ` (coefficients lowest first). -/
-def poly (cs : List ℚ) : DExpr :=
-  ((List.range cs.length).map fun i => DExpr.mul (.rat (cs.getD i 0)) (.zpow x i)).foldl .add (.rat 0)
-def P : DExpr := poly [-71, -96, 10, 0, 1]
-def y : DExpr := .rpow P (1 / 2)
-def A : DExpr := poly [10001, 0, 3124, -1408, 54, -128, 20, 0, 1]
-def B : DExpr := poly [781, -528, 27, -80, 15, 0, 1]
-def cheb : DExpr := .mul (.rat (1 / 8)) (.log (.abs (.add A (.mul B y))))
-def chebF : DExpr := .mul x (.inv y)
+open Real in
+theorem tan_conds : ∀ t ∈ Set.Ioo (-(π / 2)) (π / 2),
+    CondsAt (fun _ => 0) t (defCond (.neg (.log (.abs (.cos x))))) ∧ CondsAt (fun _ => 0) t (defCond (.tan x)) := by
+  intro t ht
+  have hc : 0 < Real.cos t := Real.cos_pos_of_mem_Ioo ht
+  refine ⟨?_, ?_⟩
+  · intro c hc'
+    simp only [defCond, x, List.mem_cons, List.not_mem_nil, or_false] at hc'
+    rcases hc' with rfl | rfl
+    · show 0 < |Real.cos t|; simp [DExpr.val, x]; exact hc.ne'
+    · show Real.cos t ≠ 0; simp [DExpr.val, x]; exact hc.ne'
+  · intro c hc'
+    simp only [defCond, x, List.mem_cons, List.not_mem_nil, or_false] at hc'
+    subst hc'; show Real.cos t ≠ 0; simp [DExpr.val, x]; exact hc.ne'
 
-def pQ : Lvl 0 := (encQ P).getD 0
-def aQ : Lvl 0 := (encQ A).getD 0
-def bQ : Lvl 0 := (encQ B).getD 0
-def nQ : Lvl 0 := aQ ^ 2 - bQ ^ 2 * pQ
-/-- The witnesses (untrusted, computed here): `(A + B·y)⁻¹ = (A − B·y)/N`, `y⁻¹ = y/p`. -/
-def wit : List RElt := [[aQ * nQ⁻¹, -bQ * nQ⁻¹], [0, pQ⁻¹]]
-
--- the unit's norm `N = A² − B²·p` is a constant (so `witConds` asks nothing)
-#eval ((show Frac ℚ from nQ).1.num.natDegree, (show Frac ℚ from nQ).1.den.natDegree, (show Frac ℚ from nQ).1.num.coeff 0)
-#guard radOf (derivD cheb) == some (pQ, 2)
-#guard checkR (form cheb) chebF wit
--- forged witness (sign), the wrong sign of y, no witnesses
-#guard !checkR (form cheb) chebF [[aQ * nQ⁻¹, bQ * nQ⁻¹], [0, pQ⁻¹]]
-#guard !checkR (form (.mul (.rat (1 / 8)) (.log (.abs (.add A (.neg (.mul B y))))))) chebF wit
-#guard !checkR (form cheb) chebF []
--- the witness check is what picks the inverse: a wrong candidate before the right ones is skipped
-#guard checkR (form cheb) chebF ([[1, 1]] ++ wit)
--- the witnesses' denominators are conditions (decision 2): one per coefficient
-#guard (witConds wit).length = 4
--- the claim needs p > 0 (the radical's base) and A + B·y ≠ 0
-#guard (tags cheb).contains "pos" && (tags cheb).contains "ne0"
+/-- **The reading, on `tan`:** `−log|cos x|` is an antiderivative of `tan x` on `(−π/2, π/2)`. -/
+theorem tan_antiderivOn :
+    (form (.neg (.log (.abs (.cos x))))).AntiderivOn (fun _ => 0) (fun t => (DExpr.tan x).val (fun _ => 0) t)
+      (Set.Ioo (-(Real.pi / 2)) (Real.pi / 2)) :=
+  checkT_antiderivOn _ (by decide +kernel) tan_conds
 
 end Risch.Display.Tests
+
+#print axioms Risch.Display.derivD_hasDerivAt
+#print axioms Risch.Display.encT_sound
+#print axioms Risch.Display.checkT_antiderivOn
+#print axioms Risch.Display.Tests.tan_antiderivOn
