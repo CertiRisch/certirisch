@@ -143,7 +143,8 @@
       "read_more": [
         "README: Not covered"
       ],
-      "banner": "class C curves"
+      "banner": "class C curves",
+      "banner_condition": "genus 0"
     },
     {
       "id": "mixed",
