@@ -1,0 +1,95 @@
+{
+ "draft": [
+  "../../../Risch/Trig/T0.lean"
+ ],
+ "tests": [
+  "../../../Test/Adr75T0.lean"
+ ],
+ "helpers": [],
+ "equivalent": {
+  "M11": "tan(rx) and sec(rx) divide by cos(rx), r ≠ 0 (InScopeT0's second clause): never identically zero, so listing it changes no decision",
+  "M16": "unreachable on InScopeT0: its first two clauses (a multiple, all nonzero) make chooseQ return some q (S-T2a chooseQ_spec: gcd ≠ 0)"
+ },
+ "mutants": [
+  {
+   "name": "M1 sinK: e^{ia} + e^{-ia} (sign)",
+   "old": ".mul (.add (.exp (argK r)) (.neg (.exp (.neg (argK r))))) (.inv",
+   "new": ".mul (.add (.exp (argK r)) (.exp (.neg (argK r)))) (.inv"
+  },
+  {
+   "name": "M2 cosK: factor 1 for 1/2",
+   "old": "(.cst ((1 / 2 : ℚ) : QI))",
+   "new": "(.cst ((1 : ℚ) : QI))"
+  },
+  {
+   "name": "M3 argK without i",
+   "old": "def argK (r : ℚ) : ExprK QI := .mul (.cst ι) (.mul (.cst (r : QI)) .x)",
+   "new": "def argK (r : ℚ) : ExprK QI := .mul (.cst (r : QI)) .x"
+  },
+  {
+   "name": "M4 tan = cos/sin",
+   "old": "  | .tan r => .mul (sinK r) (.inv (cosK r))",
+   "new": "  | .tan r => .mul (cosK r) (.inv (sinK r))"
+  },
+  {
+   "name": "M5 cot = sin/cos",
+   "old": "  | .cot r => .mul (cosK r) (.inv (sinK r))",
+   "new": "  | .cot r => .mul (sinK r) (.inv (cosK r))"
+  },
+  {
+   "name": "M6 sec = 1/sin",
+   "old": "  | .sec r => .inv (cosK r)",
+   "new": "  | .sec r => .inv (sinK r)"
+  },
+  {
+   "name": "M7 csc = 1/cos",
+   "old": "  | .csc r => .inv (sinK r)",
+   "new": "  | .csc r => .inv (cosK r)"
+  },
+  {
+   "name": "M8 invArgs: inv a not listed",
+   "old": "  | .inv a => a :: a.invArgs",
+   "new": "  | .inv a => a.invArgs"
+  },
+  {
+   "name": "M9 invArgs: zpow with k ≤ 0",
+   "old": "(if k < 0 then [a] else [])",
+   "new": "(if k ≤ 0 then [a] else [])"
+  },
+  {
+   "name": "M10 invArgs: zpow never listed",
+   "old": "  | .zpow a k => (if k < 0 then [a] else []) ++ a.invArgs",
+   "new": "  | .zpow a k => a.invArgs"
+  },
+  {
+   "name": "M11 invArgs: tan, sec list nothing",
+   "old": "  | .tan r | .sec r => [.cos r]",
+   "new": "  | .tan r | .sec r => []"
+  },
+  {
+   "name": "M12 InScopeT0 without r ≠ 0",
+   "old": "te.rs ≠ [] ∧ (∀ r ∈ te.rs, r ≠ 0) ∧ InvsNonzero te",
+   "new": "te.rs ≠ [] ∧ InvsNonzero te"
+  },
+  {
+   "name": "M13 InScopeT0 without a trig function",
+   "old": "te.rs ≠ [] ∧ (∀ r ∈ te.rs, r ≠ 0) ∧ InvsNonzero te",
+   "new": "(∀ r ∈ te.rs, r ≠ 0) ∧ InvsNonzero te"
+  },
+  {
+   "name": "M14 InvsNonzero: ≠ none for ≠ some []",
+   "old": "∀ a ∈ te.invArgs, nf q (.cst 1) a.toK ≠ some []",
+   "new": "∀ a ∈ te.invArgs, nf q (.cst 1) a.toK ≠ none"
+  },
+  {
+   "name": "M15 rs: tan's multiple not listed",
+   "old": "  | .sin r | .cos r | .tan r | .cot r | .sec r | .csc r => [r]",
+   "new": "  | .sin r | .cos r | .cot r | .sec r | .csc r => [r]\n  | .tan _ => []"
+  },
+  {
+   "name": "M16 InvsNonzero: False when chooseQ = none",
+   "old": "  | none => True\n  | some q => ∀ a ∈ te.invArgs",
+   "new": "  | none => False\n  | some q => ∀ a ∈ te.invArgs"
+  }
+ ]
+}

@@ -47,3 +47,147 @@ Send main the scope-row facts.
 - the class is `x` mixed with trig;
 - it would rest on exp/log completeness over `ℚ(i)` through `u`, i.e. the tower `ℚ(i)(x)(u)`;
 - it waits for the main session's survey of `ℚ(α)` constants for the transcendental integrator.
+
+## T0: frozen draft (2026-12-20), for sign-off
+
+**The lead (2026-12-20), verbatim:**
+
+```
+T2-gcd is on main (230ce092a). You can freeze T0 now: re-check against
+the gcd chooseQ, re-run the random test with {2, 3} and {1/2, 1/3},
+then send the frozen draft with items 7/8 (after P3-12N, or alongside,
+as you prefer).
+```
+
+**Re-check against the gcd `chooseQ`.** The draft compiles unchanged on main after T2-gcd (`230ce092a`). Its only
+contact with `chooseQ` is `InvsNonzero`'s `match`. Under the gcd `chooseQ`, `none` occurs only when every multiple is
+`0` (S-T2a `chooseQ_spec`), and `InScopeT0`'s first two clauses exclude that. On the scope, `q` is now the signed gcd of
+the multiples, so the zero test and the theorem run in `u = e^{iqx}` for that `q`. The `#guard`s below include
+identities that need the gcd (`q = 1` for {2, 3} and `q = 1/6` for {1/2, 1/3}).
+
+**What is drafted** (branch `adr75-t0`, not merged; the proofs are `sorry`, which this sign-off precedes):
+- `Risch/Trig/T0.lean` (140 lines): the definitions and the three statements;
+- `Test/Adr75T0.lean` (53 lines, 5 s): 19 `#guard`s on the scope and 5 on the route's answers (T0-N).
+
+**Definitions (for sign-off).**
+- **D-T0 `T0Expr`:** `rat q`, `sin r`, `cos r`, `tan r`, `cot r`, `sec r`, `csc r` (`r : ℚ`, the multiple of `x`),
+  `add`, `mul`, `neg`, `inv`, `zpow a (k : ℤ)`.
+- **D-T0 `T0Expr.toK`:** the tool's encoding over `ℚ(i)`, as `Tool/Trig.lean`'s `lowerK`:
+  - `sin(rx) = (e^{irx} − e^{−irx})/(2i)` and `cos(rx) = (e^{irx} + e^{−irx})/2`;
+  - `tan = sin/cos`, `cot = cos/sin`, `sec = 1/cos`, `csc = 1/sin`, as quotients.
+- **`T0Expr.rs`** gives the multiples. **`T0Expr.invArgs`** gives the arguments of every inverse: each `inv a`, each
+  `zpow a k` with `k < 0`, and the denominators `toK` writes for `tan`, `cot`, `sec` and `csc`.
+- **D-IS `InScopeT0 te`:** `rs ≠ []` (at least one trig function), every `r ≠ 0`, and `InvsNonzero`.
+  - `InvsNonzero`: no argument in `invArgs` has the empty normal form `nf q (.cst 1) a.toK = some []` in `ℚ(i)(u)`,
+    with `q = chooseQ` of the route's own multiples.
+  - It is decidable (two `instance`s of `Decidable`, not of `Differential`).
+- **D-SN `sentenceT0`:** the scope-test row. "Every rational function with rational coefficients of sin(r·x), cos(r·x),
+  tan(r·x), cot(r·x), sec(r·x) and csc(r·x), for nonzero rational r, that uses at least one of them and never divides
+  by an expression that is identically zero, has an antiderivative in elementary terms, and the tool finds it (proved
+  in Lean: routeTrig3_complete_T0)."
+
+**Statements (for sign-off).**
+
+```lean
+theorem invArg_zero_exact (te : T0Expr) {q : ℚ} (hq : chooseQ (trigRs te.toK) = some q) (a : T0Expr)
+    (ha : a ∈ te.invArgs) {L : Type} [Field L] [Differential L] (σ : QI →+* L) (S : ExpLog L) (X : L)
+    (hσ : ∀ c : QI, (σ c)′ = 0) (hX : X′ = 1) (hA : σ (ι * (q : QI)) * X ∈ S.A)
+    (φ : LvlK QI 0 →+* L) (hφx : φ (LvlK.x 0) = uOf σ S X q) (hφc : ∀ c, φ (LvlK.const c) = σ c)
+    (hdef : a.toK.Defined σ S X) :
+    (nf q (.cst 1) a.toK = some [] → a.toK.eval σ S X = 0) ∧
+    (Function.Injective φ → nf q (.cst 1) a.toK ≠ some [] → a.toK.eval σ S X ≠ 0)
+
+theorem routeTrig3_complete_T0 (te : T0Expr) (h : InScopeT0 te) (pr : Producers) (pr2 : Producers2) :
+    (routeTrig3 pr pr2 te.toK).verdict = some true
+
+theorem toTrig_T0 (te : T0Expr) (h : InScopeT0 te) :
+    ∃ p, toTrig te.toK = some p ∧ p.terms.all (fun t => t.1 = 0) = true
+```
+
+- **T0-Z `invArg_zero_exact` (the zero test is exact).**
+  - An empty normal form means the argument is `0` in every realization where it is defined.
+  - A non-empty one means it is nonzero in every realization where `u = e^{iqx}` is transcendental over the
+    constants (`φ` injective), e.g. the functions of a real `x`.
+  - So `InScopeT0` excludes exactly the divisions by an identically zero expression.
+- **T0-S `routeTrig3_complete_T0`.** On the scope, the trig route answers `integral`, for every producer.
+- **T0-T `toTrig_T0`.** The front end accepts every member with no radicand (every term's exponent `γ` is `0`), so the
+  answer is the rational route's on `e_t ∈ ℚ(t)`.
+
+**How the proofs will go** (the build, after sign-off).
+- T0-T: `toTrig`'s steps on `toK`'s shape. Every leaf is `e^{±irx}` with `r/q ∈ ℤ` (S-T2a), so it is `u^k`. The sum
+  has one term with `γ = 0`, and realness holds because `toK`'s coefficients are conjugation-symmetric.
+- T0-S: by T0-T, `routeExpr3` gets `e_t` with no radical, and `direct` reaches rational integration. The proof shows
+  that path does not refuse and that rational integration is total. Producers play no part: there is no radical.
+- T0-Z: `nf_sound` gives the first half. For the second, `nf`'s output is a reduced `Frac` (`Frac.toRF_injective`),
+  and `φ` is injective.
+
+**Rule 9c.** There are no witnesses and no producers. `q` is computed (`chooseQ` of `te`'s own multiples), and the
+normal form is computed by `nf`. T0-S holds for every `pr`, `pr2`.
+
+**Failure sites (item 7).**
+
+| # | failure site | excluded by |
+|---|---|---|
+| T0-F1 | a division by an identically zero expression (e.g. `1/(sin²x + cos²x − 1)`) is in scope, where no antiderivative exists | `invArg_zero_exact`, `routeTrig3_complete_T0` |
+| T0-F2 | the zero test is not exact: a nonzero divisor declared zero (scope too small), or a zero one missed | `invArg_zero_exact` |
+| T0-F3 | a multiple `r = 0` (`sin(0·x) = 0`, `cot(0·x)` undefined) | `routeTrig3_complete_T0` |
+| T0-F4 | no trig function at all (a constant: `toTrig` refuses an input without `exp(irx)`) | `routeTrig3_complete_T0`, `toTrig_T0` |
+| T0-F5 | multiples whose `q` needs the gcd ({2, 3}, {1/2, 1/3}; the old `chooseQ` refused them) | `toTrig_T0`, `chooseQ_spec` |
+| T0-F6 | the front end produces a radicand or non-real coefficients on a member | `toTrig_T0` |
+| T0-F7 | a producer that finds nothing makes the route fall back and refuse | `routeTrig3_complete_T0` |
+| T0-F8 | rational integration of `e_t` refuses or is partial | `routeTrig3_complete_T0` |
+| T0-F9 | the encoding of `tan`, `cot`, `sec`, `csc` differs from the tool's lowering (in Tool/Trig.lean) | `routeTrig3_complete_T0` (stated on `toK`; the build adds a test that the tool's lowering gives `toK`) |
+| T0-F10 | the sentence claims more than the theorem (e.g. `x` outside the trig functions) | `routeTrig3_complete_T0` (the sentence names it; `sentenceT0` pinned by the statement check) |
+| T0-F11 | no realization: the scope is empty (non-vacuity, item 10) | `routeTrig3_complete_T0` (T0-N `#guard`s: five members answered) |
+
+**Checklist.**
+- **Item 2, degenerate settings:** a zero divisor for each of the six functions' encodings, `zpow` with `k = −1`, `0`
+  and `2`, a zero multiple (`sin 0`, `tan 0` beside `sin 1`), a constant (`rat 3`), and gcd-needing identities, each
+  pinned by `#guard`. The zero derivation and characteristic `p` are not settings of T0-S, which is about the run.
+  T0-Z assumes `X′ = 1` and constants with derivative `0`, as ADR 0022's statements do.
+- **Item 3, honest inputs:** each out-of-scope identity has an in-scope twin with a nonzero denominator (e.g.
+  `sin²x + cos²x − 2`, `tan x·cos x − cos x`, `sin 3x − sin 2x`).
+- **Item 5, path coverage, and item 10, non-vacuity:** `sin x`, `tan x`, `sin 2x·cos 3x`, `1/(2 + cos x)`,
+  `sec(x/2)·csc(x/3)` are answered `integral` by `routeTrig3` with the tool's producers (`#guard`).
+- **Random test** (compiled, `~/scratch/adr75/RandS.lean`; depth = nesting depth of the generated expression):
+  - before T2-gcd: {1, 2, 4}, {1, 1/2, 3}, {1, 3} at depths 2–3: 1,458 inputs finished, 0 counterexamples (one input
+    over 1 h, known debt `2026-12-19-trig-t0-slow`);
+  - after T2-gcd, {2, 3} depth 2 (seed 7): 400 inputs, 378 in scope, 3 excluded for a zero divisor, **0
+    counterexamples**;
+  - after T2-gcd, {1/2, 1/3} depth 2 (seed 12345): 400 inputs, 375 in scope, 1 excluded, **0 counterexamples**;
+  - depth 3 (@@D3@@).
+- **Rule 14:** the statement check (`Test/Adr75Statements.lean`, a negative-control script, in `ci.yml` and
+  `fullsuite.sh`) comes with the build.
+
+**Size:** draft 140 lines and tests 53 so far. The proofs of T0-T and T0-S (through `toTrig` and `direct` on
+`ℚ(t)`) and T0-Z are estimated at 500–750 more, which fits under the stop at 950.
+
+`python3 scripts/check_failure_sites.py notes/decisions/0075-trig-completeness.md --section "T0: frozen draft"
+--draft Risch/Trig/T0.lean`: "failure-site check passed (11 rows, draft Risch/Trig/T0.lean)", exit 0.
+
+**Mutation table (item 8).** `scripts/heavy_run.sh --light python3 scripts/mutate_common.py
+notes/research/adr75/mutants-t0.json --root . --strict-listings` (`mut-t0.out`), **exit 0**. BASE is clean (0
+errors, 4.4 s). The mutants are definition mutants caught by `#guard`s. The statements' `prop_mutants` run with proofs
+on at the build.
+
+| mutant | result |
+|---|---|
+| M1 sinK: e^{ia} + e^{-ia} (sign) | caught (6 guards) |
+| M2 cosK: factor 1 for 1/2 | caught (4) |
+| M3 argK without i | caught (13) |
+| M4 tan = cos/sin | caught (1) |
+| M5 cot = sin/cos | caught (1) |
+| M6 sec = 1/sin | caught (1) |
+| M7 csc = 1/cos | caught (1) |
+| M8 invArgs: inv a not listed | caught (7) |
+| M9 invArgs: zpow with k ≤ 0 | caught (1) |
+| M10 invArgs: zpow never listed | caught (1) |
+| M11 invArgs: tan, sec list nothing | equivalent: they divide by `cos(rx)`, `r ≠ 0`, never identically zero |
+| M12 InScopeT0 without r ≠ 0 | caught (2) |
+| M13 InScopeT0 without a trig function | caught (1) |
+| M14 InvsNonzero: ≠ none for ≠ some [] | caught (8) |
+| M15 rs: tan's multiple not listed | caught (2) |
+| M16 InvsNonzero: False when chooseQ = none | equivalent: unreachable on the scope (`chooseQ_spec`) |
+
+**Frozen:** `Risch/Trig/T0.lean` sha256 `91eb74e52d452586492e59abb3870a5169093d8d8f5259b2fde15de758e30a86` (branch
+`adr75-t0`); `Test/Adr75T0.lean` as committed.

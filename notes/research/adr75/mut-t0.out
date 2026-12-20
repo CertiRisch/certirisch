@@ -1,0 +1,21 @@
+proofs sorried (rule 12): 3; kept: []
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (4.4 s, peak 6038 MB)
+M1 sinK: e^{ia} + e^{-ia} (sign): 6 #guard failures, 0 other errors -> caught
+M2 cosK: factor 1 for 1/2: 4 #guard failures, 0 other errors -> caught
+M3 argK without i: 13 #guard failures, 0 other errors -> caught
+M4 tan = cos/sin: 1 #guard failures, 0 other errors -> caught
+M5 cot = sin/cos: 1 #guard failures, 0 other errors -> caught
+M6 sec = 1/sin: 1 #guard failures, 0 other errors -> caught
+M7 csc = 1/cos: 1 #guard failures, 0 other errors -> caught
+M8 invArgs: inv a not listed: 7 #guard failures, 0 other errors -> caught
+M9 invArgs: zpow with k ≤ 0: 1 #guard failures, 0 other errors -> caught
+M10 invArgs: zpow never listed: 1 #guard failures, 0 other errors -> caught
+M11 invArgs: tan, sec list nothing: 0 #guard failures, 0 other errors -> survives (equivalent: tan(rx) and sec(rx) divide by cos(rx), r ≠ 0 (InScopeT0's second clause): never identically zero, so listing it changes no decision)
+M12 InScopeT0 without r ≠ 0: 2 #guard failures, 0 other errors -> caught
+M13 InScopeT0 without a trig function: 1 #guard failures, 0 other errors -> caught
+M14 InvsNonzero: ≠ none for ≠ some []: 8 #guard failures, 0 other errors -> caught
+M15 rs: tan's multiple not listed: 2 #guard failures, 0 other errors -> caught
+M16 InvsNonzero: False when chooseQ = none: 0 #guard failures, 0 other errors -> survives (equivalent: unreachable on InScopeT0: its first two clauses (a multiple, all nonzero) make chooseQ return some q (S-T2a chooseQ_spec: gcd ≠ 0))
+summary: 14 caught, 2 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+exit 0
