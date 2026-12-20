@@ -10141,6 +10141,18 @@ Stop at 1,235.
 probe comes from the degree gate or `prinOfC`; the genus split of C7a's measurement; whether milestone 2's class
 refuses every genus-0 input.
 
+**Sign-off (lead, 2026-12-20).** Signed off: C6c-7 draft v1 (this section, 42f6d751): `integrateMCc`, `integrateMC`
+with dispatch M3 → M4 → class C (to keep S6), the headline `completeOn_MC` with no extra hypotheses, S1–S8 and S10;
+S9 stated and deferred; stop at 1,235. Known debt: record that milestones 3/4's slowness means a tool-level parallel
+run of `integrateMCc` (first answer wins) could help later; correct debt 51's and `2026-12-17-curve-residue-thm`'s
+"Where". Approved: add `test_adr65_statements.py` to `ci.yml` and `fullsuite.sh` (with a `run_selftests.py` time
+limit after measuring it under load), as a trust-base change for the lead's sign-off; audit every
+`scripts/test_*statements*` script against `ci.yml` and `fullsuite.sh`.
+
+**Audit (2026-12-20, `origin/main` 8cc8bf0a).** 72 statement scripts in the tree; 71 are in both `ci.yml` and
+`fullsuite.sh`; the only one missing from both is `test_adr65_statements.py`. Cross-check: the C6c-5 record has 71
+statement-script rows (the record's 89 = these 71 + 18 other self-tests).
+
 ## 29. Amendment C7a/C7b: C7 split; C7a's transfer theorem (frozen draft v1, 2026-12-19, for the lead's sign-off)
 
 **Decision (the lead, 2026-12-19, approved in principle; the general-curves session agreed the same day).** Stage C7
