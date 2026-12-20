@@ -8,7 +8,7 @@ import Risch.Analytic.SepWitProd
 /-!
 # ADR 0065 C7a, milestone B: the tool's front end for one radical (form 3) and typed curves (forms 1–2)
 
-Signed off by the lead, 2026-12-20 (the milestone B proposal, with three conditions). An input that the routes do not
+Signed off by the lead, 2026-12-19 (the milestone B proposal, with three conditions). An input that the routes do not
 answer goes to `runC7a` (milestone 3, then 4, then the genus-0 run):
 - **form 3** through `toXY`, `inpOf3` and `checkSrc3`;
 - **forms 1–2** through `rOfXY` and `monicModel`.
@@ -85,6 +85,10 @@ def notPrinted : String :=
   "An elementary antiderivative is proved (see the reading), but this version cannot print it yet: it needs a sum " ++
   "over the roots of a polynomial, or the printed form did not pass the numeric check and the round trip."
 def intervalUnavailable : String := "The interval reading is unavailable for this input."
+
+/-- **The per-run budget** (the lead, 2026-12-19, option (a)): with `probe`, the front end stops just before
+`runC7a` and returns this marker; the CLI's child then runs the class runs in a grandchild under the budget. -/
+def pending : Out := { verdict := "pending", reason := some "runC7a: pending (run under the budget)" }
 
 /-! ## Rational roots -/
 
@@ -286,7 +290,7 @@ def reducibleText (n : ℕ) (a : Lvl 0) (v : String) : Option String := do
 /-! ## Form 3 -/
 
 /-- **Form 3: one radical.** `none` when C7a does not apply (no `g0` problem, or the source check fails). -/
-def form3? (src : Src) (e : Expr) (v : String) : Option Out := do
+def form3? (src : Src) (e : Expr) (v : String) (probe : Bool := false) : Option Out := do
   let p ← toXY e
   if p.kind != .g0 || p.n < 2 then none
   let inp ← inpOf3 p
@@ -297,6 +301,7 @@ def form3? (src : Src) (e : Expr) (v : String) : Option Out := do
   let interval := if (Risch.Analytic.AC4.ac4GapsOf inp).isNone then [intervalUnavailable] else []
   -- the run's `y` is `w = Q·y`
   let wE : Expr := .mul (toExpr 0 #[] (Frac.ofP p.a.1.den)) (Routed.rootE p.n aE)
+  if probe then return pending
   match runC7a inp with
   | .integral a =>
     match printChecked a wE src v with
@@ -408,7 +413,7 @@ def curveText (Fsrc : String) : String := s!"{Display.uniMath Fsrc} = 0"
 
 /-- **Forms 1–2**: `r where F = 0` (or `r where L = R`, read as `L − R = 0`), or `r` with `RootOf(F)` standing for
 `y`. `none` when the input is neither (the usual run then reads it). -/
-def typedOutcome? (s : String) : Option Out := do
+def typedOutcome? (s : String) (probe : Bool := false) : Option Out := do
   let (rS, FS) ← match s.splitOn " where " with
     | [r, f] =>
       match f.splitOn "=" with
@@ -436,6 +441,7 @@ def typedOutcome? (s : String) : Option Out := do
     | some { verdict := "refused", plainReason := some s!"Not answered: {curve} is not a curve the runs take (y must appear with degree 2 or more).",
              reason := some "monicModel: none" }
   let interval := if (Risch.Analytic.AC4.ac4GapsOf inp).isNone then [intervalUnavailable] else []
+  if probe then return pending
   match runC7a inp with
   | .integral _ =>
     some { verdict := "unsupported", plainReason := some notPrinted,

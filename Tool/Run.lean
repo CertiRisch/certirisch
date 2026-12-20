@@ -1213,8 +1213,10 @@ def c7aOutcome (base : Outcome) (o : C7a.Out) : Outcome :=
               asciiForm := o.asciiForm, notes := o.notes, plainReason := o.plainReason, reason := o.reason,
               main := o.main, also := o.also, holds := if o.holds = "" then base.holds else o.holds }
 
-/-- The run, before the refusals are folded into one verdict (`depth`: U5's special answers nest). -/
-partial def runCoreD (depth : ℕ) (s : String) : Outcome :=
+/-- The run, before the refusals are folded into one verdict (`depth`: U5's special answers nest). `probe`: the per-run
+budget's marker (see `run`); nested runs (the special answers) are not probed, so they stay under the overall time
+limit. -/
+partial def runCoreD (depth : ℕ) (s : String) (probe : Bool := false) : Outcome :=
   let srcOr (e : Expr) (v : String) : String :=
     -- "Read as" shows the input as parsed (implicit products and `**` made explicit), not its internal form
     -- (UT-1, D15); the internal form is under `--details` ("parsed as")
@@ -1316,7 +1318,7 @@ partial def runCoreD (depth : ℕ) (s : String) : Outcome :=
                 main := some rRoute6 }
             else
             -- ADR 0065 C7a (milestone B): the class runs through the signed transfer theorem, before the refusals
-            match C7a.form3? src e v with
+            match C7a.form3? src e v probe with
             | some o => c7aOutcome base o
             | none =>
             match m3Refusal? e v with
@@ -1339,7 +1341,7 @@ partial def runCoreD (depth : ℕ) (s : String) : Outcome :=
 
 /-- **The run** (U1: `integrateExpr`). Every way of not answering is the one verdict `notAnswered` (UT-1, E),
 with its `kind`. -/
-def runCore (s : String) : Outcome := runCoreD 0 s
+def runCore (s : String) (probe : Bool := false) : Outcome := runCoreD 0 s probe
 
 /-- **§24.3: the round trip**, on every answer and every echo. The exact form of a U1 answer must read back to the
 same tree, its display must agree with it numerically and read back from Unicode to the same tree; otherwise the exact
@@ -1359,11 +1361,13 @@ def roundTrip (o : Outcome) : Outcome :=
     else o
   | _, _, _ => o
 
-def run (s : String) : Outcome :=
+/-- The run. With `probe` (ADR 0065 C7a's per-run budget, `Tool/Main.lean`), an input that would go to the class runs
+stops just before them, with verdict `pending`. -/
+def run (s : String) (probe : Bool := false) : Outcome :=
   -- ADR 0065 C7a (milestone B): typed curves (`r where F = 0`, `RootOf(F)`) go to the class runs
-  let o := match C7a.typedOutcome? s with
+  let o := match C7a.typedOutcome? s probe with
     | some c => c7aOutcome { input := s, verdict := "", readAs := some s } c
-    | none => roundTrip (runCore s)
+    | none => roundTrip (runCore s probe)
   if ["refused", "unsupported", "needsInput", "parseError"].contains o.verdict then
     { o with kind := o.verdict, verdict := "notAnswered" }
   else o
@@ -1378,6 +1382,19 @@ def timeLimitOutcome (s : String) (secs : Nat) : Outcome :=
     plainReason := some s!"The run did not finish within {secs} s."
     limitSecs := secs
     reason := some s!"time limit ({secs} s)" }
+
+/-- **ADR 0065 C7a's per-run budget** (the lead, 2026-12-19, option (a)): the answer when the class runs were tried
+on the input and did not finish within `budget` seconds (the child's budget, 3/4 of the time limit `secs`). Its kind is
+`timeLimit`, so the hint to raise `--time-limit` applies (the budget scales with it). -/
+def c7aTimeOutcome (s : String) (secs budget : Nat) : Outcome :=
+  { input := s
+    verdict := "notAnswered"
+    kind := "timeLimit"
+    route := "runC7a"
+    plainReason := some (s!"This integral was tried: CertiRisch's runs for algebraic integrands take this input, but " ++
+      s!"they did not finish within {budget} s.")
+    limitSecs := secs
+    reason := some s!"runC7a: time budget ({budget} s of the {secs} s limit)" }
 
 /-- The kind of a refusal, in the JSON's words. -/
 def kindWords : String → String

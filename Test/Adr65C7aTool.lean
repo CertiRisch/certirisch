@@ -77,6 +77,27 @@ example := @Risch.C7a.rOfXY_value
 #guard (let o := run "x^2 + 1/x"
   o.verdict == "integral" && o.route == "integrateExpr")
 
+/-! ## The per-run budget (the lead, 2026-12-19, option (a); the CLI side is `Tool/Main.lean`'s `budgetedRun`) -/
+
+-- the probing run stops before the class runs on every form (no run is made, so these are fast)
+#guard (let o := run "1/((1-x^2)^(1/3)*(x^2+3))" (probe := true); o.verdict == "pending" && o.route == "runC7a")
+#guard (let o := run "y/x where y^2 = x^3 - x" (probe := true); o.verdict == "pending" && o.route == "runC7a")
+#guard (let o := run "x*RootOf(y^3 - x - 1)" (probe := true); o.verdict == "pending")
+-- honest controls: an input that never reaches the class runs is answered by the probing run, as by the full run
+#guard (let a := run "1/sqrt(x^3+1)" (probe := true); let b := run "1/sqrt(x^3+1)"
+  a.verdict == b.verdict && a.route == b.route && a.display == b.display)
+#guard (let a := run "x*sqrt(2*x^4+3)" (probe := true); let b := run "x*sqrt(2*x^4+3)"
+  a.verdict == "integral" && a.verdict == b.verdict && a.route == b.route && a.display == b.display)
+#guard (run "x^2 + 1/x" (probe := true)).verdict == "integral"
+-- the reducible refusal is `runC7a`'s own (`refused`), so the probe sends it on; the full run refuses it
+#guard (run "(x^2)^(1/2)" (probe := true)).verdict == "pending"
+#guard (run "(x^2)^(1/2)").kind == "refused"
+-- the timeout's answer says the input was tried and ran out of time (not that it is out of scope), with the hint
+#guard (let o := c7aTimeOutcome "1/((1-x^2)^(1/3)*(x^2+3))" 60 45
+  o.kind == "timeLimit" && o.route == "runC7a" && o.limitSecs == 60 &&
+  (o.plainReason.map fun r => r.contains "was tried" && r.contains "did not finish within 45 s") == some true)
+#guard ((c7aTimeOutcome "e" 60 45).toResult "cli").refusal.map (·.message.contains "try --time-limit 300") == some true
+
 /-! ## Negative controls -/
 
 -- not a typed curve: the usual run reads it
