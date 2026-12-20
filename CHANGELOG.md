@@ -31,6 +31,8 @@ version (`certirisch --version`, the REPL banner, `--json`'s `tool` field and th
 - **Messages name what you typed:** a radical of an expression that is 0 everywhere is named as typed (`√(x − x)`),
   never by an internal form such as `log(0)`.
 - **Web page:** when an input is not answered, the page shows the message only, without `certirisch '…'` commands.
+- **Exponentials with different multiples print in x:** `∫ exp(2x)·exp(3x) dx = (1/5)·exp(x)⁵`, and likewise
+  `exp(2x) + exp(3x)` and `exp(3x)/(1 + exp(2x))`, where the display wrote `exp(log(exp(x)))` for `exp(x)`.
 
 ## 3.0.0-preview.1 (2026-12-19)
 
