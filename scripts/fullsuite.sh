@@ -71,6 +71,7 @@ case "${FULLSUITE_STEPS:-real}" in
     step sorry 20 no_sorry
     step "imports selftest" 1 python3 scripts/test_check_imports.py
     step imports 1 python3 scripts/check_imports.py
+    step "lint baseline selftest" 1 python3 scripts/test_check_lint_baseline.py
     step "axioms selftest" 1 ./scripts/test_check_axioms.sh
     step axioms 1 ./scripts/check_axioms.sh
     # no @[implemented_by]/@[extern] on a Risch declaration, read from the environment (ADR 0052 rule R2;

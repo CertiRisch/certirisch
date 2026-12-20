@@ -3,6 +3,7 @@ import Mathlib.RingTheory.Localization.Integral
 import Mathlib.RingTheory.Polynomial.GaussLemma
 import Mathlib.RingTheory.PrincipalIdealDomain
 import Mathlib.Algebra.Polynomial.FieldDivision
+import Risch.Lint.DroppedHyp
 
 /-!
 # ADR 0051 route A (A2-S3): Bézout to a nonzero constant over a UFD

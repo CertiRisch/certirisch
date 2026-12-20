@@ -1,4 +1,5 @@
 import Mathlib.RingTheory.DedekindDomain.AdicValuation
+import Risch.Lint.DroppedHyp
 
 /-!
 # ADR 0058 part A, S3: valuations dominating a height-one prime (for M2-S7a)

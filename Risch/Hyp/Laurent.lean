@@ -1,6 +1,7 @@
 import Mathlib.RingTheory.LaurentSeries
 import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.RingTheory.PowerSeries.Derivative
+import Risch.Lint.DroppedHyp
 
 /-!
 # ADR 0011 S2: Laurent-series calculus over a field

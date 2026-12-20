@@ -3,6 +3,7 @@ import Mathlib.RingTheory.PowerSeries.Trunc
 import Mathlib.Algebra.CharZero.Defs
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Algebra.Ring.GeomSum
+import Risch.Lint.DroppedHyp
 
 /-!
 # ADR 0027 K3 (M-1): N-th roots of power series descend (characteristic 0)

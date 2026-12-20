@@ -3,6 +3,7 @@ import Mathlib.RingTheory.Discriminant
 import Mathlib.RingTheory.Trace.Basic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import Risch.GC.K.TraceIntegral
+import Risch.Lint.DroppedHyp
 
 /-!
 # General curves: the abstract Round-2 maximality theory (ADR 0025, stage G1b)

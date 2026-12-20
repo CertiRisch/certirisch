@@ -1,5 +1,6 @@
 import Mathlib.RingTheory.Polynomial.Resultant.Basic
 import Mathlib.Data.List.GetD
+import Risch.Lint.DroppedHyp
 
 /-!
 # ADR 0062 §2.26 (P4-D2a, signed off 2026-12-10): a Gaussian-elimination determinant over any field

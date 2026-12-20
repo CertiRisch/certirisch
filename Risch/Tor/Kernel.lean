@@ -1,6 +1,7 @@
 import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point
 import Mathlib.NumberTheory.Padics.PadicNumbers
 import Mathlib.Analysis.Normed.Group.Ultra
+import Risch.Lint.DroppedHyp
 
 /-!
 # The kernel of reduction has no torsion (ADR 0020, U3)

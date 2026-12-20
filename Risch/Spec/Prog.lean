@@ -1,4 +1,5 @@
 import Mathlib.Data.List.Basic
+import Risch.Lint.DroppedHyp
 
 /-!
 # The integrator's specification layer (S0): Prog
