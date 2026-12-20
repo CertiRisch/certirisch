@@ -10065,3 +10065,9 @@ Branch `adr65-c6c5`, commits `66b55293` (pins), `0735b7d0` (perturbations), `fd0
 - **Checks:** statement script `Adr65Statements negative control passed (2 positive, 306 negative controls)`;
   `check_lemma_map.py --text-only` passed, and fails on the 14 names without the row (control); `lake build` green;
   preflight passed on the tip.
+
+**Signed off (the lead, 2026-12-19):**
+
+> Signed off: C6c-5's trust-base package (ADR §28.32, d1f50a07): 14 statement pins, 8 body pins, Qi_irr's type pin,
+> 25 perturbations, row RISCH-0065-82; the fully qualified primeSearchC_spec in ordAtC's body pin is fine. Gate
+> adr65-c6c5. Then C6c-7.
