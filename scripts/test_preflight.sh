@@ -277,7 +277,7 @@ for sub in AlgC/M2/RB AlgC/M3 AlgC/M4 G5/K; do
   D=$(fresh "t8-scope-${sub//\//-}")
   mod="Risch.${sub//\//.}.PreflightT8Orphan"
   mkdir -p "$D/Risch/$sub"  # Risch/AlgC/M4/ has no module on main yet
-  printf 'theorem preflightT8Orphan : True := trivial\n' >"$D/Risch/$sub/PreflightT8Orphan.lean"
+  printf 'import Risch.Lint.DroppedHyp\ntheorem preflightT8Orphan : True := trivial\n' >"$D/Risch/$sub/PreflightT8Orphan.lean"
   printf 'import %s\n' "$mod" >>"$D/Risch.lean"
   expect "t8-scope-${sub//\//-}" 1 'FAIL T8 binder scan scope' $PF
   expect "t8-scope-${sub//\//-}-names-it" 1 "Risch/$sub/PreflightT8Orphan.lean" python3 scripts/check_t8_scope.py
@@ -285,7 +285,7 @@ done
 
 # 19. outside the scope: not the scan's business
 D=$(fresh t8-scope-outside)
-printf 'theorem preflightT8Outside : True := trivial\n' >"$D/Risch/AlgC/M1/PreflightT8Outside.lean"
+printf 'import Risch.Lint.DroppedHyp\ntheorem preflightT8Outside : True := trivial\n' >"$D/Risch/AlgC/M1/PreflightT8Outside.lean"
 printf 'import Risch.AlgC.M1.PreflightT8Outside\n' >>"$D/Risch.lean"
 expect t8-scope-outside 0 'preflight: passed' $PF
 
