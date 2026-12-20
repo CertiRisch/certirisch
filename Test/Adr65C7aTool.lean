@@ -77,6 +77,21 @@ example := @Risch.C7a.rOfXY_value
 #guard (run "y^3/x where y^2 = x^3 - x").verdict == (run "(x^2 - 1)*y where y^2 = x^3 - x").verdict
 #guard (run "y^3/x where y^2 = x^3 - x").verdict == "notElementary"
 
+/-! ## The typed curve's clause after `dx` (the lead, 2026-12-20) -/
+-- "∫ y/x dx, where y² = x³ − x, is not an elementary function.", and "Read as:  y/x, where y² = x³ − x"
+#guard (let r := (run "y/x where y^2 = x^3 - x").toResult "cli"
+  r.headline.lhs == "∫ y/x dx, where y^2 = x^3 - x," && r.read_formula == some "y/x, where y^2 = x^3 - x" &&
+  (r.toText).contains "∫ y/x dx, where y² = x³ − x, is not an elementary function." &&
+  (r.toText).contains "Read as:  y/x, where y² = x³ − x")
+-- the REPL's text too
+#guard ((run "y/x where y^2 = x^3 - x").toResult "repl").toText.contains "∫ y/x dx, where y² = x³ − x, is not"
+-- controls: no curve, no clause (an exp/log answer and a single radical keep their headline)
+#guard ((run "exp(x^2)").toResult "cli").headline.lhs == "∫ exp(x^2) dx"
+#guard (((run "x^2/(x^3+1)^(2/3)").toResult "cli").headline.lhs.splitOn ", where").length == 1
+-- an integral on a typed curve: the clause after the formula (the helper; typed-curve integrals are not printed yet)
+#guard whereSplit "x*y where y^3 = x + 1" == ("x*y", some "y^3 = x + 1") && whereSplit "x*y" == ("x*y", none)
+#guard whereComma "x*y where y^3 = x + 1" == "x*y, where y^3 = x + 1" && whereComma "exp(x)" == "exp(x)"
+
 /-! ## Conservativity (checklist item 11) -/
 
 -- answered today through producers: verdict and route unchanged

@@ -173,6 +173,35 @@ def check(natf, wasmf, nreplf=None):
     nat_ex = next((n for n in nat if n['input'] == ex.get('input')), None)
     if nat_ex and ex.get('out') != nat_ex['text']:
         ui_ok = False
+    # the named buttons (the lead, 2026-12-20): each is on the page, runs its input, and the page shows the native text
+    # for that input (content: the page lays it out at its measured width, which the layout check covers)
+    NAMED = {'Chebyshev': 'x/sqrt(x^4 + 10*x^2 - 96*x - 71)', 'Lemniscate': '1/sqrt(1 - x^4)',
+             'Abelian': '1/(3*y^2 + 1) where y^3 + y = x^3 + 1'}
+    flat = lambda t: ' '.join((t or '').split())
+
+    def named_ok(named):
+        got = {b.get('label'): b for b in named or []}
+        for label, inp in NAMED.items():
+            b, n = got.get(label, {}), next((n for n in nat if n['input'] == inp), None)
+            if not (b.get('found') and b.get('input') == inp and n is not None and flat(b.get('out')) == flat(n['text'])):
+                return False
+        return True
+    nm_ok = named_ok(ui.get('named'))
+    if not nm_ok:
+        ui_ok = False
+    print(f"page: the named buttons (Chebyshev, Lemniscate, Abelian): {'ok' if nm_ok else 'FAILED'} "
+          f"({[(b.get('label'), b.get('found'), b.get('status')) for b in ui.get('named') or []]})")
+    # its controls: a changed answer under a button, and a missing button
+    for label, edit_ in [("a named button's answer changed", lambda c: c[-1].__setitem__('out', c[-1].get('out', '') + ' changed')),
+                         ('a named button missing', lambda c: c[1].__setitem__('found', False))]:
+        c = copy.deepcopy(ui.get('named') or [])
+        try:
+            edit_(c)
+            flagged = not named_ok(c)
+        except (IndexError, KeyError):
+            flagged = False
+        neg_ok_layout.append(flagged)
+        print(f'negctl {label}: {"flagged" if flagged else "NOT FLAGGED"}')
     print(f'page: example button, Stop, worker restarted: {"ok" if ui_ok else "FAILED"} ({ui})')
     if wasm.get('errors'):
         print('page errors:', wasm['errors'])
