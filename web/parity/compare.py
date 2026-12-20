@@ -3,7 +3,7 @@
 CI step (making it one is trust-base work, for sign-off with full UW).
 
   compare.py inputs OUT.json REPO                    the inputs: corpus/textbook.json (100) + docs/tutorial.md (8)
-                                                     + web/parity/c7a_inputs.json (ADR 0065 C7a's front end)
+                                                     + web/parity/extra_inputs.json (C7a's front end, T2-gcd)
   compare.py native CERTIRISCH INPUTS.json OUT.json  the native answers: `--json`, the text and `--details`, each in
                                                      its own process with --time-limit 0 (no limit, as in the worker)
   compare.py session                                 the scripted session, as JSON (parity.mjs's REPL_SESSION)
@@ -33,9 +33,10 @@ def inputs(out, repo):
         m = re.search(r'```input\n(.*?)\n```', b, re.S)
         if m:
             rows.append({'id': f'tut-{k:02d}', 'input': m.group(1)})
-    # C7a's inputs (the lead, 2026-12-20): explicit curves, RootOf, single radicals, a perturbed Chebyshev radicand, a
-    # genus refusal; each finishes well inside the page's 60 s limit (inputs slower than that are a page check, not parity)
-    rows += [{'id': e['id'], 'input': e['input']} for e in json.load(open(f'{repo}/web/parity/c7a_inputs.json'))]
+    # Preview.2's additions (the lead, 2026-12-20): C7a's inputs (explicit curves, RootOf, single radicals, a perturbed
+    # Chebyshev radicand, a genus refusal) and T2-gcd's (sin(2x)·cos(3x), cos(x/2)·cos(x/3)); each finishes well inside
+    # the page's 60 s limit (slower inputs are page checks, not parity)
+    rows += [{'id': e['id'], 'input': e['input']} for e in json.load(open(f'{repo}/web/parity/extra_inputs.json'))]
     json.dump(rows, open(out, 'w'), indent=0)
     print(f'{len(rows)} inputs')
 
@@ -202,7 +203,8 @@ def check(natf, wasmf, nreplf=None):
         return (p.get('c7a', {}).get('status') == C7A_STOP and p.get('c7a', {}).get('out') == ''
                 and p.get('other', {}).get('status') == GENERIC
                 and C7A_STOP in r.get('c7a', '') and 'algebraic-curve' not in r.get('other', '')
-                and '1/((1 - x^2)^(1/3)*(x^2 + 3))' in r.get('c7a', '') and 'sin(2*x)^2*cos(x)' in r.get('other', ''))
+                and lu.get('inputs', {}).get('c7a', '?') in r.get('c7a', '')
+                and lu.get('inputs', {}).get('other', '?') in r.get('other', ''))
     lu = wasm.get('limitUi') or {}
     lim_ok = limit_ok(lu)
     print(f"60 s limit: the class runs' text during C7a, the generic text otherwise (page and REPL): "

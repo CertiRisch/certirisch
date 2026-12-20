@@ -63,15 +63,19 @@ try {
     process.stderr.write(`${r.id} ${a.ok ? 'ok' : a.error} ${a.ms ? (a.ms / 1000).toFixed(2) + ' s' : ''}\n`);
   }
 
+  // the slow inputs: C7A_SLOW reaches C7a's class runs (about 290 s natively); OTHER_SLOW, the 60 s control, never does
+  // (the trig route; over 420 s natively, known debt 2026-12-19-trig-t0-slow; measured 2026-12-20)
+  const C7A_SLOW = '1/((1 - x^2)^(1/3)*(x^2 + 3))', OTHER_SLOW = '1/(cot(4*x)^2*(cos(x)+csc(x)))';
   // 2. the page itself: an example button, then Stop during a run
   const ui = {};
   await tab.click('#examples button');
   await tab.waitForFunction(() => /^Done in/.test(document.getElementById('status').textContent), { timeout: 60000 });
   ui.example = { input: await tab.$eval('#input', e => e.value), out: await tab.$eval('#out', e => e.textContent) };
-  // Stop needs a run still going after 1.5 s: sin(2x)²·cos(x) takes about 85 s natively (Preview.2). The former input,
-  // 1/(x*log(x)), finishes in 0.27 s since the Taylor fix (dbd4cc5), so Stop had nothing to stop. If a speedup makes
-  // this input fast too, say so instead of timing out below.
-  await tab.$eval('#input', e => { e.value = 'sin(2*x)^2*cos(x)'; });
+  // Stop needs a run still going after 1.5 s: C7A_SLOW (C7a's class runs, about 290 s natively; known debt
+  // 2026-12-19-c7a-pseudoelliptic-time; the lead, 2026-12-20). The former inputs became fast: 1/(x*log(x)) with the
+  // Taylor fix (dbd4cc5), sin(2x)²·cos(x) with posNonneg (T2-gcd's branch). If a speedup makes this one fast too, say
+  // so instead of timing out below.
+  await tab.$eval('#input', (e, v) => { e.value = v; }, C7A_SLOW);
   await tab.click('#go');
   await new Promise(r => setTimeout(r, 1500));
   ui.during = await tab.$eval('#status', e => e.textContent);
@@ -83,9 +87,7 @@ try {
   ui.readyAgain = true;
 
   // 2a. the 60 s limit (the lead, 2026-12-20): during C7a's class runs the stop names them (the worker's stage note);
-  // the control is a slow input outside the class runs (sin(2x)²·cos(x), as the Stop test), which keeps the generic
-  // text. C7A_SLOW takes about 290 s natively (known debt 2026-12-19-c7a-pseudoelliptic-time).
-  const C7A_SLOW = '1/((1 - x^2)^(1/3)*(x^2 + 3))', OTHER_SLOW = 'sin(2*x)^2*cos(x)';
+  // the control is a slow input outside the class runs (OTHER_SLOW), which keeps the generic text.
   const limitStop = async (tb, s) => {
     await tb.$eval('#input', (e, v) => { e.value = v; }, s);
     await tb.click('#go');
@@ -189,11 +191,14 @@ try {
   await rtab.waitForFunction(() => document.getElementById('busy').hidden, { timeout: 60000 });
   replUi.transcript = await rtab.$eval('#transcript', e => e.textContent);
   replUi.url = rtab.url();
-  await rtab.type('#line', '1/(x*log(x))'); await rtab.keyboard.press('Enter');
+  // Esc during a run that is still going (C7A_SLOW, as the page's Stop test; 1/(x*log(x)) finished before Esc)
+  await rtab.type('#line', C7A_SLOW); await rtab.keyboard.press('Enter');
   await new Promise(r => setTimeout(r, 1500));
+  const busyBeforeEsc = !(await rtab.$eval('#busy', e => e.hidden));
   await rtab.keyboard.press('Escape');
   await rtab.waitForFunction(() => document.getElementById('busy').hidden, { timeout: 10000 });
-  replUi.stopped = (await rtab.$$eval('.entry', es => es[es.length - 1].textContent)).includes('1/(x*log(x))');
+  const escEntry = await rtab.$$eval('.entry', es => es[es.length - 1].textContent);
+  replUi.stopped = busyBeforeEsc && escEntry.includes(C7A_SLOW) && !escEntry.includes('algebraic-curve');
   // 2a on the REPL page: the 60 s limit during C7a's class runs, and the control
   const replLimit = async s => {
     await rtab.type('#line', s); await rtab.keyboard.press('Enter');
@@ -202,6 +207,7 @@ try {
     return await rtab.$$eval('.entry', es => es[es.length - 1].textContent);
   };
   limitUi.repl = { c7a: await replLimit(C7A_SLOW), other: await replLimit(OTHER_SLOW) };
+  limitUi.inputs = { c7a: C7A_SLOW, other: OTHER_SLOW };
   var repl = { lines: replLines, session: { lines: session, out: sessOut } };
   const site_commit = JSON.parse(fs.readFileSync(path.join(dir, 'build.json'), 'utf8')).commit;
   fs.writeFileSync(outFile, JSON.stringify({ site_commit, base, answers, ui, layout, refusalUi, limitUi, repl, replUi, errors }, null, 1));
