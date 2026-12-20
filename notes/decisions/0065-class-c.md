@@ -10100,3 +10100,135 @@ descent: `L = C(x, y)(log a)`, `K = C(x, y)`, by `gc_bridge`'s tower argument (`
 **The build** (the lead): with checklist items 7 (failure sites) and 8 (the mutation table from the shared harness), the
 rule-14 conservativity check (every radical input the routed path answers today keeps its verdict; a flip stops for the
 lead), and the stop at 6,000 lines.
+
+### 29.8 C7a's lemmas for AC-4 signed off (the lead, 2026-12-19)
+
+AC-4 part 3 (ADR 0068 §17) cites C7a's form-3 source identity, its curve and its root, and forms 1–2's model and
+integrand, as named lemmas. The analytic session confirmed that the list suffices for P3's algebra and asked for two
+additions.
+
+**Signed off:** frozen draft `~/scratch/c7a/draft/frozen-ac4/AC4Lemmas.lean`, sha256
+`140a28a418fd74a378b0e0ea933314db5bf1187abd35e9def221dda783443ae4`. These are additions to v2.1 (§29.7), in namespace
+`Risch.C7a`:
+- **(a)** `checkSrc3_quot`: if `checkSrc3` passes, `toXY`'s source `N/M` (with `y` read as `w/Q`) has coefficients in
+  `ℚ[x]`, and `num(w)·M(w) − den·N(w) = q·(wⁿ − T)` in `ℚ[x][w]`.
+- **(b)** about the curve of form 3:
+  - b1 `curveOf_spec`: the curve is `wⁿ − T`, with `T = P·Q^(n−1)`;
+  - b2 `curveOf_toPoly`: the same curve as a polynomial in `w` over `ℚ[x]`;
+  - b3 `pow_Qy_eq_T`: `(Q·y)ⁿ = T` at any point where `Q ≠ 0` and `yⁿ = P/Q`, in any field of characteristic 0.
+- **(c)** `monicModel_spec`: what `monicModel` checked, as identities in `ℚ[x][Y]`:
+  - `a = lc_y F ≠ 0`, and the monic curve;
+  - `F̃(a·Y) = a^(n−1)·F(Y)`;
+  - the scaled numerator;
+  - the round trip as an explicit multiple of `F̃`.
+- **Addition (1)** `toXY_g0_root`: `toXY_g0_def` with its `y` named as `exp((1/n)·log A)`, where `A` is the radicand
+  node. In the germ model this is the principal branch, so AC-4's `W = Q·y` is the principal branch.
+- **Addition (2)** `rOfXY_value`: pointwise in any field of characteristic 0, where `F(x, y) = 0`, `r` is defined and
+  `rDen(x) ≠ 0`, the user's `r(x, y)` equals `Σ rNumᵢ yⁱ / rDen(x)`. It needs these definitions:
+  - `fracXY`: ring operations only, so `r` becomes `A/B` over `ℚ[x][y]`;
+  - `checkR`: `rDen ≠ 0` and `B·rNum − rDen·A = q·F` exactly, with `q` a witness;
+  - `rOfXY`;
+  - `prodR`, which is untrusted.
+
+**Proved before sign-off** (branch `c7a`, `d8b6dd51f`): b1–b3 and (c). Their texts are identical to the frozen draft.
+
+**At sign-off:** add forged-`q` and zero-`rDen` controls for `checkR`, as for `checkSrc3`.
+
+### 29.9 C7a's build: milestone A (2026-12-19)
+
+Branch `c7a` (worktree `~/scratch/wt-c7a-build`). It adds `Risch/C7a/` (Defs, SrcDef, Run, Bridge, Reads, NonVac,
+Monic, AC4), three test files, the statement check and its negative control, the `hypK` give-up bound and the
+lemma-map rows `RISCH-0065-78..81`. Every signed text (§29.7 v2.1, §29.8) is proved, with axioms `propext`,
+`Classical.choice` and `Quot.sound` only.
+- **Statement check:** `Test/Adr65C7aStatements.lean` pins 15 theorems and the signed bodies. Its negative control,
+  `scripts/test_adr65c7a_statements.py`, was signed off by the lead on 2026-12-19 (`daea36047`). It runs 2 positive
+  and 27 negative controls, and every perturbation fails at a comparison.
+- **Tests:**
+  - `Test/Adr65C7aRun.lean`: form 3, forms 1–2, rule 9d's unreduced inputs, forgeries and honest controls;
+  - `Test/Adr65C7aAC4.lean`: `rOfXY`, and `checkR`'s forged-`q` and zero-`rDen` controls;
+  - `Test/Adr65C7aHypKCap.lean`: the bound.
+- **Producer bound** (step 1, approved): `Tool/Prod/HypK.lean`'s `findUKMaxRows = 56`, in `findUK` and in
+  `componentU`. Known debt `2026-12-19-hypk-row-bound`.
+- **Changes during the build:**
+  - `toXY_g0_def` became a corollary of `toXY_g0_root_u` (addition 1);
+  - `k1_def` names its witness;
+  - `prodR`'s untrusted body was implemented.
+- **Not in milestone A:** the tool's dispatch and output (milestone B, proposed to the main session first), the
+  per-run budget and rule 14's conservativity run (step 7).
+
+#### 29.9 item 7: C7a's failure sites
+
+The claims: S1 `runC7a_reads` (and S1′ `reads_of_sound`), S2 `runC7a_sound`, S3 `runC7a_germ`, S4 `runC7a_refused`, S5
+`monic_reads`, C7a-NV `nonvacuous13`, and §29.8's lemmas for AC-4. The draft for the check is the concatenation of
+C7a's library files, `Risch/C7a/*.lean`. `python3 scripts/check_failure_sites.py <ADR> --section "29.9 item 7" --draft
+<concat of Risch/C7a/*.lean>` printed "failure-site check passed (21 rows)", exit 0.
+
+| failure site | excluded by |
+|---|---|
+| a forged input: the run's curve is not `e`'s (`inp.C ≠ curveOf p`) | `checkSrc3_parts`, `bridge3` |
+| the input's integrand is not `e`'s value in the realization (a forged numerator or denominator) | `bridge3`, `fracGC_eval_def`, `checkSrc3_quot` |
+| an inverse in `toXY`'s source has a zero argument at the realization (the source is undefined there) | `toXY_g0_def`, `fracGC_eval_def`, `tr_def`, `assemble_def` |
+| the curve is reducible, so `gc_bridge`'s independence of `1, …, wⁿ⁻¹` fails | `fracGC_eval_def`, `bridge3` |
+| the realization's `y` is not a root of `curveOf p` (`w = Q·y` with `wⁿ ≠ T`) | `bridge3`, `pow_Qy_eq_T` |
+| `K = C(x, y)` is not stable under the derivation, or not generated by `x, w` over the constants | `bridge3` |
+| an elementary antiderivative in `L` (with `log a` or new constants) does not descend to `K` | `bridge3`, `reads_of_sound` |
+| an answer holds in every realization of `inp` but says nothing about `e` | `reads_of_sound`, `runC7a_reads` |
+| milestone 3 or 4 answers wrongly where it does not refuse | `runC7a_sound`, `runC7a_reads` |
+| both milestones refuse and `integrateMC0` answers outside its class | `runC7a_sound`, `runC7a_refused` |
+| a refusal whose reason claims something false | `runC7a_refused` |
+| an answer that does not hold for an analytic branch of the curve (the germ reading) | `runC7a_germ` |
+| an unreduced input (`num.length > C.n`) answers differently from the reduced one | `runC7a_sound`, `runC7a_reads` |
+| no realization exists, so every reading is vacuous (checklist item 10) | `nonvacuous13` |
+| forms 1–2: `a(x) = 0` in the realization, so `Y = a·y` loses `y` | `eval₂_ne_zero_of_deriv_one`, `monic_reads` |
+| forms 1–2: `monicModel`'s untrusted body gives a wrong curve or integrand | `monic_reads`, `monicModel_spec`, `toPolyY_yreduce` |
+| forms 1–2: the rewritten integrand at `Y = a·y` is not `r(x, y)` | `monic_reads`, `monicModel_spec`, `eval₂_of_yreduce_zero` |
+| forms 1–2: the user's `r(x, y)` is not `Σ rNumᵢ yⁱ / rDen` at a point where `F = 0` (`prodR` untrusted) | `rOfXY_value`, `fracXY_eval` |
+| AC-4: the root `toXY` picks is not the principal branch `exp((1/n)·log A)` | `toXY_g0_root`, `toXY_g0_root_u` |
+| AC-4: the source identity holds only over `ℚ(x)`, so it cannot be read at a real point | `checkSrc3_quot`, `fracGC_lifts`, `dvd_of_wZero` |
+| AC-4: `(Q·y)ⁿ ≠ T` at a point where `Q ≠ 0` | `pow_Qy_eq_T`, `curveOf_toPoly` |
+
+#### 29.9 item 8: C7a's mutation table
+
+The run was `python3 scripts/mutate_common.py ~/scratch/c7a/item8/mutants.json --root ~/scratch/wt-c7a-build
+--strict-listings --timeout 1200`, exit 0 (`~/scratch/c7a/item8/run2.out`).
+- **The draft** is the library files `Risch/C7a/{Defs,SrcDef,Bridge,Run,Reads,Monic,AC4}.lean` (rule 10), with 56
+  proofs sorried in the executable phase.
+- **The tests** are `Test/Adr65C7aRun.lean` and `Test/Adr65C7aAC4.lean`.
+- **The first run** (exit 1) left 10 survivors:
+  - six were caught after new guards (M1, M5, M7, M10, M12, M15; commit `8d5e0af48`);
+  - four are listed as equivalent, with reasons in the spec. M4: `integrateM4` falls back to `integrateM3` outside
+    class P, and both are complete on S3, so only the form of an answer can change; the order is pinned by the body
+    pin. M8, M9: `monicBody`'s output always passes the round trip and `rDen ≠ 0`. M19: `prodR`'s output always passes
+    `checkR`. Each of these checks is what a proof reads instead of an untrusted body or producer (rule 9c).
+- **Summary lines:**
+  - BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (122.9 s, peak 5834 MB)
+  - summary: 17 caught, 4 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+  - BASE (proofs on): 0 #guard failures, 0 other errors (112.1 s, peak 5933 MB)
+  - proofs-on summary: 3 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+
+| mutant | change | `#guard` failures | other errors | verdict |
+|---|---|---|---|---|
+| M1 | checkSrc3: no comparison of n | 1 | 0 | caught |
+| M2 | checkSrc3: no comparison of low | 1 | 0 | caught |
+| M3 | checkSrc3: no source check | 4 | 0 | caught |
+| M4 | runC7a: milestone 3 skipped | 0 | 0 | equivalent (reason in the spec) |
+| M5 | runC7a: milestone 4 skipped | 1 | 0 | caught |
+| M6 | runC7a: no genus-0 run | 5 | 0 | caught |
+| M7 | monicModel: no a ≠ 0 | 1 | 0 | caught |
+| M8 | monicModel: no round trip | 0 | 0 | equivalent (reason in the spec) |
+| M9 | monicModel: no rDen ≠ 0 | 0 | 0 | equivalent (reason in the spec) |
+| M10 | monicModel: no 3 ≤ F.length | 1 | 0 | caught |
+| M11 | monicLow: exponent n − i | 3 | 0 | caught |
+| M12 | scaledNum: exponent m + 1 − i | 1 | 0 | caught |
+| M13 | roundTrip: the integrand's term dropped | 15 | 0 | caught |
+| M14 | fracXY: inv without the swap | 4 | 0 | caught |
+| M15 | fracXY: neg without the sign | 1 | 0 | caught |
+| M16 | lpow: 0th power [0] | 8 | 0 | caught |
+| M17 | checkR: no rDen ≠ 0 | 1 | 0 | caught |
+| M18 | checkR: q compared without F | 3 | 0 | caught |
+| M19 | rOfXY: no check | 0 | 0 | equivalent (reason in the spec) |
+| M20 | fracXY: y read as 1 | 4 | 0 | caught |
+| M21 | prodR (untrusted): q dropped | 4 | 0 | caught |
+| P1 | Reads: notElementary without the negation | 0 | 1 | caught (proofs on) |
+| P2 | Reads: a refusal reads False | 0 | 1 | caught (proofs on) |
+| P3 | XYDef: inv without the nonzero argument | 0 | 8 | caught (proofs on) |
