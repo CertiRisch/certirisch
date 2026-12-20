@@ -2305,6 +2305,14 @@ import Risch.Loc.Spec
 import Risch.Loc.Excl
 import Risch.Loc.Real
 import Risch.Loc.Print
+import Risch.C7a.Defs
+import Risch.C7a.SrcDef
+import Risch.C7a.Run
+import Risch.C7a.Bridge
+import Risch.C7a.Reads
+import Risch.C7a.NonVac
+import Risch.C7a.Monic
+import Risch.C7a.AC4
 
 /-!
 # Risch: a verified integration procedure
