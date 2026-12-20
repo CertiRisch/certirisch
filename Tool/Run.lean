@@ -1450,8 +1450,13 @@ def Outcome.toResult (o : Outcome) (front : String := "cli") : Result :=
     | _, "timeLimit" => { kind := "sentence", sentence := "Not answered (time limit)." }
     | _, _ => { kind := "sentence", sentence := "Not answered." }
   let examples := if repl then Explain.examplesRepl else Explain.examples
+  -- C7a's budget (the lead, 2026-12-20): no specific --time-limit is promised, since the class runs can need more than
+  -- 5× (1/((1 − x²)^(1/3)·(x² + 3)): about 290 s, past the 225 s budget of --time-limit 300)
   let limitHint := if o.kind != "timeLimit" || web then "" else
-    if repl then s!" Some integrals take longer: start certirisch with --time-limit {o.limitSecs * 5}."
+    if o.route == "runC7a" then
+      if repl then " These runs can take several minutes: start certirisch with a longer --time-limit to give them more room."
+      else " These runs can take several minutes; a longer --time-limit gives them more room."
+    else if repl then s!" Some integrals take longer: start certirisch with --time-limit {o.limitSecs * 5}."
     else s!" Some integrals take longer: try --time-limit {o.limitSecs * 5}."
   let refusal : Option Refusal := if o.verdict == "integral" || o.verdict == "notElementary" then none else
     let showEx := !(["needsInput", "timeLimit"].contains o.kind)

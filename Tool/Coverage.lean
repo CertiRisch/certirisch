@@ -38,6 +38,9 @@ structure Class where
   tool : Part
   conditions : List String
   readMore : List String
+  /-- what the tool's `decides-conditional` is conditional on, in a few words for the banner and the summary
+  ("Decides for genus 0: …"; the lead, 2026-12-20); empty for the other statuses -/
+  bannerCondition : String := ""
   deriving Inhabited
 
 structure Manifest where
@@ -71,7 +74,8 @@ def parse (s : String) : Except String Manifest := do
            { id := str c "id", short := str c "short", banner := str c "banner", plain := str c "plain"
              library := part ((c.getObjVal? "library").toOption.getD Json.null)
              tool := part ((c.getObjVal? "tool").toOption.getD Json.null)
-             conditions := strs c "conditions", readMore := strs c "read_more" } }
+             conditions := strs c "conditions", readMore := strs c "read_more"
+             bannerCondition := str c "banner_condition" } }
 
 /-- The embedded manifest (a broken embedded file is a build-time mistake: the coverage test fails on it). -/
 def manifest : Manifest := (parse raw).toOption.getD default
@@ -96,17 +100,26 @@ def shorts (m : Manifest) (p : Class → Bool) (dot : String) : String :=
 def bannerNames (m : Manifest) (p : Class → Bool) (dot : String) : String :=
   dot.intercalate ((m.classes.filter p).map (·.banner))
 
+/-- The `decides-conditional` classes grouped by their own condition (`bannerCondition`), in manifest order: one
+"Decides for ⟨condition⟩: ⟨names⟩" line each (the lead, 2026-12-20: not "for generic constants" unless that is the
+condition). `name` picks the short or the banner name. -/
+def condLines (m : Manifest) (name : Class → String) (dot : String) : List (String × String) :=
+  let cs := m.classes.filter (·.tool.status == "decides-conditional")
+  let conds := cs.foldl (fun acc c => if acc.contains c.bannerCondition then acc else acc ++ [c.bannerCondition]) []
+  conds.map fun k =>
+    (if k = "" then "under conditions" else s!"for {k}",
+     dot.intercalate ((cs.filter (·.bannerCondition == k)).map name))
+
 /-- The 3–4 line summary under the version line (about the **tool**). -/
 def summary (m : Manifest := manifest) (unicode : Bool := true) : List String :=
   let dot := if unicode then " · " else ", "
   let dec := shorts m (·.tool.status == "decides") dot
-  let cond := shorts m (·.tool.status == "decides-conditional") dot
   let some_ := shorts m (·.tool.status == "answers-some") dot
   let coming := bannerNames m (fun c => c.tool.status == "not-yet" && c.library.status != "not-yet") dot
   let notYet := bannerNames m (fun c => c.tool.status == "not-yet" && c.library.status == "not-yet") dot
   (if m.summaryLine = "" then [] else [s!"  {m.summaryLine}"]) ++
   ["  Decides elementary integrability, with proofs, for:", s!"    {dec}"] ++
-  (if cond = "" then [] else [s!"  Decides for generic values of the constants: {cond}"]) ++
+  (condLines m (·.short) dot).map (fun (k, names) => s!"  Decides {k}: {names}") ++
   (if some_ = "" then [] else [s!"  Answers many integrals ({some_}), not yet as a decision"]) ++
   (if coming = "" then [] else [s!"  Coming soon: {coming}"]) ++
   (if notYet = "" then [] else [s!"  Not yet: {notYet}"]) ++
@@ -123,7 +136,6 @@ project URL; what it decides; what is coming; the commands. Short enough to sit 
 def bannerText (m : Manifest := manifest) (unicode : Bool := true) : List String :=
   let dot := if unicode then " · " else " - "
   let dec := bannerNames m (·.tool.status == "decides") dot
-  let cond := bannerNames m (·.tool.status == "decides-conditional") dot
   let some_ := bannerNames m (·.tool.status == "answers-some") dot
   let coming := bannerNames m (fun c => c.tool.status == "not-yet" && c.library.status != "not-yet") dot
   let (s1, s2) := match m.summaryLine.splitOn ", checked" with
@@ -132,7 +144,7 @@ def bannerText (m : Manifest := manifest) (unicode : Bool := true) : List String
   [s!"CertiRisch {BuildInfo.version}{dot}Lean {Lean.versionString}{dot}Mathlib {BuildInfo.mathlib}",
    s1, (if m.url = "" then s2 else s!"{s2}  {m.url}"),
    s!"Decides: {dec}"] ++
-  (if cond = "" then [] else [s!"Decides for generic constants: {cond}"]) ++
+  (condLines m (·.banner) dot).map (fun (k, names) => s!"Decides {k}: {names}") ++
   (if some_ = "" then [] else [s!"Answers many: {some_}"]) ++
   (if coming = "" then [] else [s!"Coming soon: {coming}"]) ++
   [s!":tutorial to start{dot}:help{dot}:about{dot}:license"]

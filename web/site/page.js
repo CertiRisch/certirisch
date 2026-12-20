@@ -2,6 +2,10 @@
 // structured result and composes no mathematical wording (§27). Its own words are only about running: loading,
 // running, stopped, the time limit.
 const LIMIT_MS = 60_000;
+// the 60 s stop while C7a's class runs work (the worker's stage note; the lead's wording, 2026-12-20): C7a's own
+// budget (3/4 of the command line's --time-limit) needs processes, which a Web Worker has not
+const C7A_STOP = `Stopped after ${LIMIT_MS / 1000} s while CertiRisch's algebraic-curve runs were working on this ` +
+  'integral; some take longer. The command-line tool allows a longer time limit.';
 const EXAMPLES = ['x*exp(x)', '1/(x^2 - 1)', 'x/(x^2+2*x+5)', '1/(x^4+1)', '1/(2+cos(x))', 'tan(x)',
   'exp(x^2)', 't^2 dt', 'sqrt(1 - x^2)'];
 // named examples: the button shows the name and runs the input (its story is in the README and the tutorial)
@@ -12,6 +16,7 @@ const form = $('form'), input = $('input'), go = $('go'), stop = $('stop');
 const status = $('status'), out = $('out'), details = $('details'), toggle = $('detailsToggle');
 
 let worker = null, ready = false, running = null, nextId = 1, pending = null, timer = null, ticker = null;
+let keepStatus = false;   // a time-limit stop's message stays until the next run (a fresh worker's 'Ready.' must not hide it)
 
 function startWorker() {
   ready = false;
@@ -19,10 +24,11 @@ function startWorker() {
   worker.onmessage = ({ data }) => {
     if (data.ready) {
       ready = true;
-      if (pending !== null) { const s = pending; pending = null; run(s); } else if (!running) setStatus('Ready.');
+      if (pending !== null) { const s = pending; pending = null; run(s); } else if (!running && !keepStatus) setStatus('Ready.');
       return;
     }
     if (!running || data.id !== running.id) return;
+    if (data.stage) { running.stage = data.stage; return; }
     finish();
     if (!data.ok) { setStatus(`The run failed in the browser: ${data.error}`); return; }
     let msg;
@@ -43,10 +49,11 @@ function finish() {
   running = null; go.disabled = false; stop.disabled = true;
 }
 
-function restart(reason) {
+function restart(reason, keep = false) {
   worker.terminate();
   finish();
   setStatus(reason);
+  keepStatus = keep;
   startWorker();
 }
 
@@ -88,11 +95,12 @@ function run(s) {
   toggle.textContent = 'Show details';
   const id = nextId++;
   const t0 = performance.now();
-  running = { id };
+  running = { id }; keepStatus = false;
   go.disabled = true; stop.disabled = false;
   setStatus('Running…');
   ticker = setInterval(() => setStatus(`Running… ${((performance.now() - t0) / 1000).toFixed(0)} s`), 1000);
-  timer = setTimeout(() => restart(`Stopped after ${LIMIT_MS / 1000} s (the page's time limit).`), LIMIT_MS);
+  timer = setTimeout(() => restart(running?.stage === 'c7a' ? C7A_STOP
+    : `Stopped after ${LIMIT_MS / 1000} s (the page's time limit).`, true), LIMIT_MS);
   lastInput = s; lastWidth = width();
   worker.postMessage({ id, input: JSON.stringify({ input: s, width: lastWidth }) });
   // the share link: %20 for spaces (encodeURIComponent), not form encoding's '+', so a link copied through a tool
