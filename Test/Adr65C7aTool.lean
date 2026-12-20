@@ -157,7 +157,13 @@ open CompPoly in
 #guard (let o := c7aTimeOutcome "1/((1-x^2)^(1/3)*(x^2+3))" 60 45
   o.kind == "timeLimit" && o.route == "runC7a" && o.limitSecs == 60 &&
   (o.plainReason.map fun r => r.contains "was tried" && r.contains "did not finish within 45 s") == some true)
-#guard ((c7aTimeOutcome "e" 60 45).toResult "cli").refusal.map (·.message.contains "try --time-limit 300") == some true
+-- the hint names no specific --time-limit (the lead, 2026-12-20: 5× need not suffice for the class runs); the other
+-- time limits keep theirs (control)
+#guard ((c7aTimeOutcome "e" 60 45).toResult "cli").refusal.map (fun r =>
+  r.message.contains "These runs can take several minutes; a longer --time-limit gives them more room." &&
+  !r.message.contains "--time-limit 300") == some true
+#guard ((c7aTimeOutcome "e" 60 45).toResult "repl").refusal.map (·.message.contains "start certirisch with a longer --time-limit") == some true
+#guard ((timeLimitOutcome "e" 60).toResult "cli").refusal.map (·.message.contains "try --time-limit 300") == some true
 
 /-! ## Negative controls -/
 

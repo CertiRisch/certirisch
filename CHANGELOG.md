@@ -31,6 +31,25 @@ version (`certirisch --version`, the REPL banner, `--json`'s `tool` field and th
 - **Messages name what you typed:** a radical of an expression that is 0 everywhere is named as typed (`√(x − x)`),
   never by an internal form such as `log(0)`.
 - **Web page:** when an input is not answered, the page shows the message only, without `certirisch '…'` commands.
+- **Web pages, the 60 s limit:** a run stopped while the algebraic-curve runs were working says so ("Stopped after 60 s
+  while CertiRisch's algebraic-curve runs were working on this integral; some take longer. The command-line tool
+  allows a longer time limit."), on the page and in the REPL; a time-limit message now stays until the next run
+  instead of being replaced by "Ready.".
+- **Algebraic integrands through the class runs** (ADR 0065 C7a): a single radical such as `x^2/(x^3+1)^(2/3)` or
+  `1/(x^2+1)^(1/3)`, an integrand on a curve you give (`y/x where y^2 = x^3 - x`), and `RootOf(…)` (`x*RootOf(y^3 - x - 1)`)
+  are now decided where the earlier routes did not answer: proved not elementary, or proved elementary, with the
+  formula shown only after it is checked (some answers need a sum over the roots of a polynomial and are not printed
+  yet). Where the root is not real on part of the line, the answer says on which intervals it holds. A curve that
+  factors is refused with the factorization, multiplied back to check it; other curves of genus 1 or more are refused
+  for now.
+- **A per-run budget for those runs:** in the command-line tool they get 3/4 of `--time-limit` (45 s of the default
+  60 s); a run that does not finish says so and suggests `--time-limit 300`. The web page has its own 60 s limit.
+- **Trigonometric integrands whose multiples do not divide one another** are answered: `∫ sin(2x)·cos(3x) dx =
+  (1/2)·cos(x) − (1/10)·cos(5x)`, `∫ cos(x/2)·cos(x/3) dx = 3·sin(x/6) + (3/5)·sin(5x/6)`. The substitution
+  `t = tan(qx/2)` now takes q as the gcd of the multiples (ADR 0022 amendment T2-gcd), where it used to need one
+  multiple dividing all the others.
+- **Faster checks of an answer's conditions:** the test that an expression stays positive was exponential on sums;
+  `∫ sin(2x)²·cos(x) dx` took 85 s and now takes 0.1 s.
 - **Exponentials with different multiples print in x:** `∫ exp(2x)·exp(3x) dx = (1/5)·exp(x)⁵`, and likewise
   `exp(2x) + exp(3x)` and `exp(3x)/(1 + exp(2x))`, where the display wrote `exp(log(exp(x)))` for `exp(x)`.
 
