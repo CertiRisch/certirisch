@@ -1749,6 +1749,19 @@ entry.
   irreducible polynomial over ℚ of degree 14 (`t¹⁴ + 4t¹³ + 7t¹² − 88t¹¹ + 21t¹⁰ + 508t⁹ + 35t⁸ − 848t⁷ + 35t⁶ + 508t⁵ +
   21t⁴ − 88t³ + 7t² + 4t + 1`; `~/scratch/adr75/EtDeg3.lean`). The same shape as the others: a reciprocal of a sum of
   products, with a high-degree irreducible denominator in `t`.
+- **Inputs over 60 s in the depth-3 reruns with a per-input time limit** (the lead, 2026-12-20; `~/scratch/adr75/RandT.lean`,
+  logs `~/scratch/adr75/randT_*.log`). Each input runs on its own thread with a 60 s limit; a slow one is recorded and
+  skipped. Every input that finished answered `integral` (0 counterexamples). Ten inputs went past the limit, all in
+  scope, none answered:
+  - multiples `{2, 3}`, seed 99 (281 in scope): 167 `(cos 3x·sin 2x + 1/cos 2x)⁻¹` (above), 183
+    `(cos 2x·(cos 3x + csc 3x))⁻¹`, 235 `tan 2x/(cos 3x + csc 3x)`;
+  - multiples `{1/2, 1/3}`, seed 2024 (274 in scope): 253 `(cos(x/2) + cos(x/3) + cot(x/2))⁻¹`;
+  - multiples `{1, 2, 4}`, seed 99 (464 in scope; the run that stopped at input 158): 158 (the first entry above), 167
+    `(cos 2x·sin 4x + 1/cos 4x)⁻¹`, 183 `(cos 4x·(cos x + csc 2x))⁻¹`, 197 `(sec x + cos 4x)·(1 + cot 2x)·(sin x·csc 4x +
+    sec 4x)`, 210 `(sec 4x·sin x + sec x + 1)⁻¹`, 235 `tan x/(cos x + csc 4x)`.
+  Input 125 of the last case (70.3 s above) took 75.3 s here and finished, past the nominal limit: the limit is a timer
+  task, which the busy host delayed. The seed fixes the expression's shape, so seed 99 gives the same shapes for
+  `{2, 3}` and `{1, 2, 4}`. Every one is a reciprocal (or quotient) of a sum mixing different multiples.
 
 ## 2026-12-20-trig-negative-q. A trig answer whose substitution multiple `q` is negative is proved but not printed
 
