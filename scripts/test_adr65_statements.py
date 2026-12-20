@@ -3,9 +3,9 @@
 `Test/Adr65Statements.lean` restates ADR 0065 C1's, C2's and C3's statements (C1's pinned 2026-12-13, C2's and C3's
 2026-12-14): sections `K`, `L1`, `T9`, `C2Abs`, `C2K`, `C2Q`, `C3`. The other stages' pins are in
 `Test/Adr65C4Statements.lean` (C4a, C4b, C5a), `Test/Adr65C5bStatements.lean` (C5b, C5c-1, C5c-4, C6-7b's P1–P3),
-`Test/Adr65C6aStatements.lean` (C6-7b's `C6de`, C6a, C6a-3, C6a-4), `Test/Adr65C6cStatements.lean` (C6c-1+2, C6c-6,
-C6c-4, C6c-3), `Test/Adr65C6c4bStatements.lean` (C6c-4b) and `Test/Adr65C6c5Statements.lean` (C6c-3b, C6c-5), each
-with its own script.
+`Test/Adr65C6aStatements.lean` (C6-7b's `C6de`, C6a, C6a-3, C6a-4), `Test/Adr65C6cStatements.lean` (C6c-1+2, C6c-6),
+`Test/Adr65C6c4Statements.lean` (C6c-4, C6c-3), `Test/Adr65C6c4bStatements.lean` (C6c-4b) and
+`Test/Adr65C6c5Statements.lean` (C6c-3b, C6c-5), each with its own script.
 
 Split from `scripts/test_adr65_statements.py` and `Test/Adr65Statements.lean` by stage (the lead, 2026-12-20: that
 script's 306 sequential compiles of the whole file, about an hour, were in no gate). Each piece is the old file's
