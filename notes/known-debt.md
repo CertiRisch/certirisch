@@ -1676,3 +1676,36 @@ entry.
     for 2·m rows.
   - Then lower the bound, measured again on the corpus, so it fits the tool's per-run budget (C7a step 6).
 - **Found by:** ADR 0065 C7a, step 1 (producer bounds), approved by the lead 2026-12-19.
+
+## 2026-12-19-c7a-pseudoelliptic-time. Twenty classical pseudo-elliptic integrands take C7a past the tool's time budget
+
+- **What:** 20 corpus entries, refused by the tool in 0.1 s before C7a, now reach C7a's class runs (milestones 3 and
+  4), which do not finish within the tool's per-run budget (45 s of the default 60 s limit). The tool answers "This
+  integral was tried … did not finish within 45 s" (`c7aTimeOutcome`). They are classical pseudo-elliptic integrals:
+  their antiderivatives are elementary, so the goal is to answer them, not to refuse them faster.
+- **Where:** `Risch.AlgC.M2.rbFactor` (`Risch/AlgC/M2/RB/Run2.lean`), reached through `Risch.AlgC.M3.integrateM3`
+  (`superM1` is true on `y³ = 1 − x²`, so milestone 3 runs `integrateM2`); the tool's budget is `Tool/Main.lean`'s
+  `budgetedRun`. The 20 entries are listed in ADR 0065 §29.10.
+- **The profile** (`1/((1 − x²)^(1/3)·(x² + 3))`, compiled, 2026-12-19, `~/scratch/c7a/prof`): `integrateM3` answers
+  `integral` in 339 s. The residue polynomial `z⁶ + 1/27648` is irreducible, so the residues lie in a field of degree 6.
+  - `psiOf`: 2.9 s; `resDivNFC` (the six residue divisors over `K = ℚ[z]/(z⁶ + 1/27648)`): 5.2 s;
+  - **the prime search** (`primeRBS`, p = 31): 17 ms; **the order search** (`ordRedK`, orders 1, 1, 1, 1, 3, 1): 32 ms;
+  - `supportNK` (4 places, precision 32): 10.7 s;
+  - **the principal tests** (`prinOfK`, six divisors, all principal): 4.9, 72.0, 5.7, 6.1, 37.2 and 4.7 s, 130.5 s in
+    all;
+  - **after the per-factor runs** (a second run, `tail` mode): `logBlocks` 0.1 s; **`remBlocks` 124.5 s** (the
+    remainder: the integrand minus each log term's derivative, traced over the factor's field by `ldTr`, for six terms
+    over a field of degree 6 with `u` raised to `N = 3`); `bReduce`, `ratPart2` and `solveRest2` under 0.1 s together.
+  - **Summary:** two steps take almost all the time, the principal tests (about 131 s) and `remBlocks` (about 125 s).
+    The prime search, the order search and the residue divisors take under 6 s together. (The two runs were
+    diagnostic, outside the gate lock: the first's total was 339 s, the second's 264 s.)
+- **Why it is debt:** the class runs decide these inputs, but the tool cannot show the answer within its budget, and
+  the time is spent where the mathematics is easy (every divisor is principal, of order 1 or 3).
+- **Suggested fix** (not yet measured):
+  - `prinOfK`: the six divisors share one support (`supportNK`), so set up the linear algebra over it once and solve
+    for the six multiplicity vectors together; then profile inside `prinOfK` (its 72 s divisor first).
+  - `remBlocks`: compute each block's trace once per factor, not once per `(c, u)` pair; or compute the remainder
+    modulo primes and reconstruct it, keeping its exact check.
+  - Then run the 20 entries again under the tool's budget.
+- **Found by:** ADR 0065 C7a, milestone B's conservativity run (§29.10); the lead, 2026-12-19, asked for this entry
+  and the profile.
