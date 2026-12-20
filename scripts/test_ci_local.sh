@@ -44,6 +44,8 @@ fails=0
 # else one that exits 0 (the real one needs systemd-run --user).
 # scripts/test_build_run.sh and scripts/test_check_known_debt.py (host self-tests since 2026-12-17)
 # are stubs too: $BUILDRUN_STUB (bash) / $KDCHECK_STUB (Python) if set, else ones that exit 0.
+# The eight host self-tests wired on 2026-12-20 (the producers' front ends, test_rubi_no_result.py,
+# test_sync_build.sh, test_new_worktree.sh) are stubs too, exiting 0 unless $NEWHOST_FAIL names one.
 # scripts/ci_local/m3timeguard.sh (ADR 0060's timing guard, 2026-12-07) is always a stub too:
 # $M3TIME_STUB (bash) if set, else one that exits 0 (the real one builds and runs Lean).
 # scripts/ci_local/routecheck.sh (the routed check's step) is always a stub: $ROUTECHECK_STUB (bash)
@@ -65,6 +67,15 @@ mkcommit() {
   printf '%s\n' "${BUILDRUN_STUB:-echo test_build_run stub}" >"$T/test_build_run.sh"
   printf '%s\n' "${DEPS_STUB:-echo test_deps stub}" >"$T/test_deps.sh"
   printf '%s\n' "${KDCHECK_STUB:-print(\"test_check_known_debt stub\")}" >"$T/test_check_known_debt.py"
+  # the eight host self-tests wired on 2026-12-20 (lead): stubs too, $NEWHOST_FAIL naming one to fail
+  for nh in test_g0k_frontend.py test_hyp_frontend.py test_g0q_frontend.py test_g0q_sub_frontend.py \
+            test_sup_frontend.py test_rubi_no_result.py test_sync_build.sh test_new_worktree.sh; do
+    if [ "${NEWHOST_FAIL:-}" = "$nh" ]; then
+      case $nh in *.py) printf 'import sys; print("%s stub fails"); sys.exit(1)\n' "$nh" ;; *) printf 'echo %s stub fails; exit 1\n' "$nh" ;; esac
+    else
+      case $nh in *.py) printf 'print("%s stub")\n' "$nh" ;; *) printf 'echo %s stub\n' "$nh" ;; esac
+    fi >"$T/$nh"
+  done
   GIT_INDEX_FILE=$idx git read-tree "${MK_PARENT:-HEAD}"
   GIT_INDEX_FILE=$idx git update-index --cacheinfo "100644,$(git hash-object -w "$T/ci.yml"),.github/workflows/ci.yml"
   GIT_INDEX_FILE=$idx git update-index --cacheinfo "100644,$(git hash-object -w "$T/run_tests.py"),scripts/run_tests.py"
@@ -80,6 +91,11 @@ mkcommit() {
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100755,$(git hash-object -w "$T/test_build_run.sh"),scripts/test_build_run.sh"
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100755,$(git hash-object -w "$T/test_deps.sh"),scripts/ci_local/test_deps.sh"
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100644,$(git hash-object -w "$T/test_check_known_debt.py"),scripts/test_check_known_debt.py"
+  for nh in test_g0k_frontend.py test_hyp_frontend.py test_g0q_frontend.py test_g0q_sub_frontend.py \
+            test_sup_frontend.py test_rubi_no_result.py test_sync_build.sh test_new_worktree.sh; do
+    case $nh in *.py) m=100644 ;; *) m=100755 ;; esac
+    GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "$m,$(git hash-object -w "$T/$nh"),scripts/$nh"
+  done
   for e in "$@"; do
     case "$e" in
       rm:*) GIT_INDEX_FILE=$idx git update-index --force-remove "${e#rm:}" ;;
@@ -843,6 +859,13 @@ expect net-default-value 0 "^- Container: .*; podman's default network; out of m
 expect net-reason 0 "^- Container: .*; podman's default network \(lake-manifest.json changed: test\); out of memory" \
   CI_LOCAL_NETWORK=default "CI_LOCAL_NETWORK_REASON=lake-manifest.json changed: test"
 expect host-rows-h9 0 '^\| H9 \| Host self-test: scripts/test_check_known_debt.py \| passed \| 0 \|'
+# the eight host self-tests wired on 2026-12-20 (lead): rows H11-H18, and a failing one fails the run
+expect host-rows-h11 0 '^\| H11 \| Host self-test: scripts/test_g0k_frontend.py \| passed \| 0 \|'
+expect host-rows-h18 0 '^\| H18 \| Host self-test: scripts/test_new_worktree.sh \| passed \| 0 \|'
+NEWHOST_FAIL=test_sync_build.sh \
+  expect host-h17-fails 1 '^\| H17 \| Host self-test: scripts/test_sync_build.sh \| FAILED \| 1 \|'
+NEWHOST_FAIL=test_rubi_no_result.py \
+  expect host-h16-fails 1 '^\| H16 \| Host self-test: scripts/test_rubi_no_result.py \| FAILED \| 1 \|'
 KDCHECK_STUB='import sys; print("known-debt check stub fails"); sys.exit(1)' \
   expect host-h9-fails 1 '^\| H9 \| Host self-test: scripts/test_check_known_debt.py \| FAILED \| 1 \|'
 # the record names how the host clone got its Lean packages (lead, 2026-11-24): the stub repository
