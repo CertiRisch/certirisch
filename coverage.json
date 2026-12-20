@@ -57,7 +57,7 @@
         "status": "answers-some",
         "theorems": [
           "Risch.Trig.routeTrig3_sound",
-          "Risch.Trig.routeTrig3_complete_T0"
+          "Risch.Trig.T0.routeTrig3_complete_T0"
         ],
         "note": "every answer is proved (routeTrig3_sound); every input with no radicals is answered (routeTrig3_complete_T0, ADR 0075 T0); with radicals, no theorem yet that every input is answered"
       },

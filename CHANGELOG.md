@@ -6,6 +6,12 @@ version (`certirisch --version`, the REPL banner, `--json`'s `tool` field and th
 
 ## 3.0.0-preview.2 (2026-12-19)
 
+- **Fixed: wrong formulas for answers with symbolic constants in a variable other than x.** Preview.1 could display a
+  wrong formula, marked "checked numerically", for such answers: `∫ t^a dt` showed `inv(a + 1)·exp((a + 1)·log(x))`,
+  and `∫ y^x dy` (a constant named x) mixed up the constant and the variable. The check had passed on a different,
+  correct form; the one shown had not been checked. Now `∫ t^a dt = t^(a + 1)/(a + 1)`, and any formula shown must
+  itself pass the check, or the tool says the antiderivative is proved but not printed. Square roots and other roots
+  in a variable other than x, proved but not printed in Preview.1 for the same reason, are now printed.
 - **Not-elementary answers with symbolic constants** say so in the headline: "For symbolic n, ∫ x^n·exp(x) dx is not
   an elementary function.", and the note says what "symbolic" means (no polynomial relation over ℚ, such as n = π;
   particular values can differ). `--json` has `headline.qualifier = "symbolic"` and `headline.qualifier_text`.

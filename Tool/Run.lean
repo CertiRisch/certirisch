@@ -780,7 +780,8 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
     let (eE, eSt) := (Param.exprOfK ns e).run {}
     let base := { base with
       obligations := oblE.map fun o => Param.unmark oblSt.texts (printFamiliar o v)
-      exact := some (Param.unmark eSt.texts (printExpr eE)) }
+      -- in the user's variable (a parameter may be named x; the lead, 2026-12-20)
+      exact := some (Param.unmark eSt.texts (pr (fun _ => false) eE 0 false v)) }
     let fromResult {n : ℕ} (T : TowerK (Risch.FF.FQ k) n) (top : LvlK (Risch.FF.FQ k) n)
         (r : Risch.S2.RischResultK T top) (loc : Bool := false) : Outcome :=
       match r with
@@ -875,7 +876,10 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
             if acc = "" || acc = "0" then t else acc ++ " + " ++ t) base0
         let explicitShown := Param.unmark st.texts (withAtans (printReal absArgs G v) (printFamiliar · v))
         let shown := joinSums explicitShown (fun e w => printFamiliar e w)
-        let exact := joinSums (Param.unmark st.texts (withAtans (printExpr G) printExpr)) (fun e _ => printExpr e)
+        -- the exact form in the user's variable: printed in `x`, it disagreed with the display for any other variable,
+        -- and the fallback below showed it unchecked (Preview.1's `∫ t^a dt = …log(x)…`; the lead, 2026-12-20)
+        let prV (e : Expr) : String := pr (fun _ => false) e 0 false v
+        let exact := joinSums (Param.unmark st.texts (withAtans (prV G) prV)) (fun e _ => prV e)
         let ascii := Param.unmark st.texts (withAtans (pr (fun _ => false) G 0 false v) (pr (fun _ => false) · 0 false v))
         let (exclTexts0, exclVals0) := paramExcluded ps st.dens
         -- the integrand's own undefined values: reported, not re-run (the lead's control)
@@ -954,6 +958,12 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
         -- read back; otherwise the exact form is shown
         let rtOk := sums.isEmpty → ((paramSamples ps).all (fun vals =>
             RoundTrip.displayOk (Param.substText vals shown) (Param.substText vals exact) v) && RoundTrip.unicodeOk shown)
+        -- a fallback is shown only if it passes the numerical check itself (the lead, 2026-12-20: a formula shown
+        -- under "checked numerically" must have passed that check); otherwise proved, not printed
+        let exactOk := sums.isEmpty && (paramSamples ps).all fun vals =>
+          DispCheck.check (Param.substText vals exact) (Param.substSrc vals src) v
+        if !(decide rtOk) && !exactOk then
+          notShown "the display failed the round trip and the exact form failed the numerical check" else
         let shown := if decide rtOk then shown else exact
         let specials : List String := if depth ≥ 2 then [] else
           exclVals.map fun (a, q) =>

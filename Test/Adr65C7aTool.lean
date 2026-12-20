@@ -95,10 +95,15 @@ example := @Risch.C7a.rOfXY_value
 /-! ## One proof line on C7a's notElementary answers (the lead, 2026-12-20) -/
 -- the sentence ends with "(--details for the theorem)" and no generic "Proved in Lean (--details …)" line follows
 def countSub (s t : String) : Nat := (s.splitOn t).length - 1
-#guard (let t := ((run "1/(3*y^2 + 1) where y^3 + y = x^3 + 1").toResult "cli").toText
-  t.contains "proved in Lean, not a failed search" && countSub t "(--details for the theorem)" == 1 &&
-  !t.contains "Proved in Lean (--details for the theorem).")
-#guard (let t := ((run "1/(x^2+1)^(1/3)").toResult "cli").toText
+-- the text wraps at its width: compare with the line breaks flattened
+def flat (s : String) : String :=
+  String.mk ((s.toList.foldl (fun (acc : List Char) c =>
+    let c := if c.isWhitespace then ' ' else c
+    if c == ' ' && acc.head? == some ' ' then acc else c :: acc) []).reverse)
+#guard (let t := flat ((run "1/(3*y^2 + 1) where y^3 + y = x^3 + 1").toResult "cli").toText
+  t.contains "proved in Lean, not a failed search (--details for the theorem)." &&
+  countSub t "(--details for the theorem)" == 1 && !t.contains "Proved in Lean (--details for the theorem).")
+#guard (let t := flat ((run "1/(x^2+1)^(1/3)").toResult "cli").toText
   countSub t "(--details for the theorem)" == 1 && !t.contains "Proved in Lean (--details for the theorem).")
 -- controls: a C7a integral keeps its display note; a non-C7a notElementary keeps the generic line
 #guard ((run "x^2/(x^3+1)^(2/3)").toResult "cli").toText.contains "this display rewrites it algebraically"
