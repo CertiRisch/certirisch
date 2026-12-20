@@ -2,6 +2,7 @@ import Mathlib.FieldTheory.Differential.Basic
 import Mathlib.Algebra.Field.Subfield.Basic
 import Mathlib.FieldTheory.Differential.Liouville
 import Mathlib.FieldTheory.IsAlgClosed.Basic
+import Risch.Lint.DroppedHyp
 
 /-!
 # Differential fields: the first definitions

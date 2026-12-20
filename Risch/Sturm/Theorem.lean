@@ -8,6 +8,7 @@ import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Topology.LocallyConstant.Basic
 import Mathlib.Analysis.Polynomial.Basic
 import Mathlib.Topology.Algebra.Polynomial
+import Risch.Lint.DroppedHyp
 
 /-!
 # Sturm's theorem
