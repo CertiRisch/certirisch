@@ -2,7 +2,8 @@
 # `Risch.Lint.DroppedHyp`'s baseline: the flags present when the linter landed
 
 Each entry is a theorem and the section hypotheses it was allowed to drop when the linter landed
-(2026-12-19: 485 theorems, 715 hypotheses; the lead: a checked-in baseline that can only shrink). The linter reports a flag only if it
+(2026-12-19: 485 theorems, 715 hypotheses in the library; 2026-12-20: 2 more in `Test/`, from a census of every lake
+target and every `Test/` file; the lead: a checked-in baseline that can only shrink, linter on everywhere). The linter reports a flag only if it
 is not listed here, so a new theorem, or a further hypothesis dropped from a listed one, is an error.
 Every listed theorem is proved (rule 2: nothing unproved on `main`), so it is true; it is only more general than its
 text suggests. Fixing an entry (`include … in` or `omit … in` before the theorem) removes it.
@@ -16,6 +17,7 @@ namespace Risch.Lint
 
 /-- The baseline: (theorem, the hypotheses it may drop). One entry per line. -/
 def droppedHypBaseline : List (Lean.Name × List Lean.Name) := [
+  (`Adr38Check.witnessExt_holds, [`hB]),
   (`Risch.AlgC.M1.dom_aff, [`hint]),
   (`Risch.AlgC.M1.oEv_rd_witness, [`hp5, `hint, `hsep]),
   (`Risch.AlgC.M1.oList_getD, [`hμ, `hφ]),
@@ -444,6 +446,7 @@ def droppedHypBaseline : List (Lean.Name × List Lean.Name) := [
   (`Risch.Rde.valuation_gcd, [`hn]),
   (`Risch.Rde.valuation_intCast, [`hn]),
   (`Risch.Rde.valuation_of_denom, [`hn]),
+  (`Risch.RealizationTest.MO_constants_needs_regular, [`hc]),
   (`Risch.Run.RootSumG.map_A, [`hf]),
   (`Risch.Run.RootSumG.map_B, [`hf]),
   (`Risch.Run.RootSumG.map_H, [`hf]),
