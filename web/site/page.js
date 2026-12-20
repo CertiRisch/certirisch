@@ -8,8 +8,9 @@ const C7A_STOP = `Stopped after ${LIMIT_MS / 1000} s while CertiRisch's algebrai
   'integral; some take longer. The command-line tool allows a longer time limit.';
 const EXAMPLES = ['x*exp(x)', '1/(x^2 - 1)', 'x/(x^2+2*x+5)', '1/(x^4+1)', '1/(2+cos(x))', 'tan(x)',
   'exp(x^2)', 't^2 dt', 'sqrt(1 - x^2)'];
-// named examples: the button shows the name and runs the input (its story is in the README and the tutorial)
-const NAMED = [['Chebyshev', 'x/sqrt(x^4 + 10*x^2 - 96*x - 71)']];
+// named examples: the button shows the name and runs the input (Chebyshev's story is in the README and the tutorial;
+// Curve shows the typed-curve syntax `… where F(x, y) = 0`, the lead, 2026-12-20)
+const NAMED = [['Chebyshev', 'x/sqrt(x^4 + 10*x^2 - 96*x - 71)'], ['Curve', 'y/x where y^2 = x^3 - x']];
 
 const $ = id => document.getElementById(id);
 const form = $('form'), input = $('input'), go = $('go'), stop = $('stop');

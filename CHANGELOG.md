@@ -15,6 +15,8 @@ version (`certirisch --version`, the REPL banner, `--json`'s `tool` field and th
   "Proved for all parameter values with a ≠ 0; values with a = 0 are not covered by this proof." (ADR 0073's
   localization route, `Risch.Loc.loc_real`), instead of "for a treated as a symbol". The old wording stays where the
   check of the exclusions does not pass; answers that are not elementary keep their wording.
+- **Curve:** an example button on the web page for the typed-curve syntax, `y/x where y^2 = x^3 - x` (proved not
+  elementary).
 - **Chebyshev's integral** as an example ("Chebyshev") on the web page; its story in the tutorial and the README:
   ∫ x/√(x⁴ + 10x² − 96x − 71) dx is elementary (a single logarithm), and (x + 1)/√(…), which adds an elliptic
   integral of the first kind, is proved not elementary.

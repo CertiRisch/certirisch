@@ -79,6 +79,11 @@ try {
   await tab.click('#examples button');
   await tab.waitForFunction(() => /^Done in/.test(document.getElementById('status').textContent), { timeout: 60000 });
   ui.example = { input: await tab.$eval('#input', e => e.value), out: await tab.$eval('#out', e => e.textContent) };
+  // the named "Curve" button (the typed-curve syntax; the lead, 2026-12-20): its input and the page's answer
+  await tab.evaluate(() => [...document.querySelectorAll('#examples button')].find(b => b.textContent === 'Curve').click());
+  await tab.waitForFunction(() => /^Done in/.test(document.getElementById('status').textContent), { timeout: 60000 });
+  ui.curve = { input: await tab.$eval('#input', e => e.value), out: await tab.$eval('#out', e => e.textContent),
+               status: await tab.$eval('#status', e => e.textContent) };
   // Stop needs a run still going after 1.5 s: C7A_SLOW (C7a's class runs, about 290 s natively; known debt
   // 2026-12-19-c7a-pseudoelliptic-time; the lead, 2026-12-20). The former inputs became fast: 1/(x*log(x)) with the
   // Taylor fix (dbd4cc5), sin(2x)²·cos(x) with posNonneg (T2-gcd's branch). If a speedup makes this one fast too, say

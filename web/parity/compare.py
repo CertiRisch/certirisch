@@ -173,6 +173,20 @@ def check(natf, wasmf, nreplf=None):
     nat_ex = next((n for n in nat if n['input'] == ex.get('input')), None)
     if nat_ex and ex.get('out') != nat_ex['text']:
         ui_ok = False
+    # the "Curve" button: its input is the typed-curve example, and the page shows the native text for it
+    cv = ui.get('curve', {})
+    nat_cv = next((n for n in nat if n['input'] == 'y/x where y^2 = x^3 - x'), None)
+    # the page lays the text out at its measured width (the layout check covers that); here the content must match
+    flat = lambda t: ' '.join((t or '').split())
+    curve_ok = cv.get('input') == 'y/x where y^2 = x^3 - x' and nat_cv is not None and flat(cv.get('out')) == flat(nat_cv['text'])
+    if not curve_ok:
+        ui_ok = False
+    # its control: a changed answer under the button is flagged
+    flagged = not (cv.get('input') == 'y/x where y^2 = x^3 - x' and nat_cv is not None
+                   and flat(cv.get('out', '').replace('not an elementary', 'an elementary')) == flat(nat_cv['text']))
+    neg_ok_layout.append(flagged)
+    print(f'negctl the Curve button\'s answer changed: {"flagged" if flagged else "NOT FLAGGED"}')
+    print(f'page: the Curve button (typed-curve syntax): {"ok" if curve_ok else "FAILED"} ({ {k: str(v)[:80] for k, v in cv.items()} })')
     print(f'page: example button, Stop, worker restarted: {"ok" if ui_ok else "FAILED"} ({ui})')
     if wasm.get('errors'):
         print('page errors:', wasm['errors'])
