@@ -10662,6 +10662,87 @@ inputs; **2,324 identical** (verdict, kind and antiderivative); **0 answers chan
 No radical entry of the corpus was refused for its genus before, so the corpus gains nothing from the switch; its gains
 are typed inputs (none in the corpus, §29.14).
 
+### 29.16 Printing typed curves' answers: step 1, and the twelve genus-0 μ (the lead, 2026-12-20)
+
+**The lead (2026-12-20), verbatim:**
+
+> Census and plan approved, in your order: step 1 (typed printing via y's real branches, Sturm-isolated, with DispCheck
+> along each branch and the round trip), then step 2 (sums over roots), reusing the existing RootSums compact form and
+> its checks where possible. Before step 2, check cheaply whether the 12 genus-0 μ's split into quadratics over ℚ(√d);
+> if so, print those without a root sum. #515/#1707 stay withheld. Both steps for the release after Preview.2.
+
+**The census it approves** (`~/scratch/c7a/census`, 2026-12-20). All 79 form-3 answers of §29.11 that are proved but
+not printed are integral.
+- **77 need a sum over the roots of μ.** The printer takes μ of degree 1 or 2 only. The largest degrees are:
+  - 3 for 46 entries (milestone 3, genus 1);
+  - 4 for 19 entries (milestone 3, genus 1);
+  - 4 for 12 entries (genus-0 run, Rubi 1.2.1.9 #785–815).
+- **2 have every μ of degree ≤ 2 but fail the numeric check and the round trip:** #515 and #1707, whose radicand
+  `−3x² − 1` is negative for every real x.
+- The corpus has no typed inputs.
+
+**Step 1, built (branch `c7a-typedprint`, stacked on `c7a-mc`).** Everything is in the tool and untrusted; no change
+to the main session's files.
+
+- **The answer, printed in `x` and `y`.** `answerInT` is given the run's answer rewritten from `Y = a_F·y` into `y`.
+  `scaleAnt` multiplies the coefficient of `Yⁱ` by `a_Fⁱ`, which is exact, so on `x·y² = 1` the answer prints
+  `−2·y`, not `−2·(x·y)/x`.
+  - It is rendered with a placeholder for `y`, which is then written `y`. A placeholder left anywhere blocks printing.
+  - Only typed answers get `tidy`: constants folded, and negative addends printed as subtractions.
+  - The main session's headline already adds `, where F` after an integral's formula.
+- **The checks** (`Tool/C7aPrint.lean`). A formula is printed only if all three pass:
+  - `branchCheck`: at rational sample points `t`, the real roots of `F(t, ·)` are isolated by Sturm sequences over ℚ
+    (`RealRoots.realRoots`, to 1e-12). Points where two roots lie within 1e-6 are left out. Each branch is followed
+    to `t ± h` by Newton's method. The formula's central difference along the branch must match the integrand at
+    every branch point where both are defined, with at least three such points.
+  - `displayOkXY`: the round trip against the exact form at the same points.
+  - the Unicode check.
+- **`RootOf` inputs** stay proved but not printed, with the hint to write `r where F = 0` (`rootOfNotPrinted`).
+- **`answerInT`, which form 3 shares:**
+  - in the real-roots quadratic case, zero parts and `log 1` are left out, and a part that does not depend on the
+    root becomes one term whose coefficient is the trace `2c₀ + 2p·c₁`;
+  - in the complex case, `log 1` is left out.
+- **Tests.** `Test/Adr65C7aTypedPrint.lean` (51 s) pins:
+  - §29.14's showcase: the Bring radical `(5/6)*x*y - (1/3)*y^2` (equal to 5y⁶/6 + y²/2 on the curve); the nodal
+    cubic's `log|(-(1/2)*x - 1)/x + y/x^2|` and `2*y/x`; `y³ + y = x`'s `y` and `1/(3y² + 1)` → `y`;
+  - the non-monic `x·y² = 1`, and a singular genus-1 curve.
+
+  Its negative controls (rules 9, 9b):
+  - a forgery right on one branch only, `(2/3)·x·|y|` on `y² = x`;
+  - a wrong coefficient, and a constant multiple of the right answer;
+  - a different exact form;
+  - a curve with no real points, where nothing passes.
+
+**Changed expectations (rule 14).** No flip between `integral` and `notElementary`.
+
+| test | input | before | after |
+|---|---|---|---|
+| `Test/Adr65C7aTool.lean` | `x*RootOf(y^3 - x - 1)` | proved, not printed (`notPrinted`) | proved, not printed (`rootOfNotPrinted`) |
+| `Test/Adr65C7aTool.lean` | `1/y where y^2 = x^2*(x^3+1)` | proved, not printed (§29.15) | integral, printed |
+
+**Display comparison** (untrusted, correctness mode, no lock; `~/scratch/c7a/tp/dispcmp.py`). The CLIs of `c7a-mc`
+and `c7a-typedprint` were run on the 395 entries that take route `runC7a` or time out in §29.15's run (366 corpus
+entries, 29 typed inputs), with a 60 s limit and 8 jobs. **344 are identical and 51 differ:**
+- 12 typed inputs go from proved-not-printed to printed (§29.14's showcase among them);
+- 38 corpus answers keep their verdict and their display loses the zero parts, for example #514:
+  `(0 + 0*(0 + (sqrt(6)/12)))*log(1 + 0*(0 + (sqrt(6)/12))) − …` becomes
+  `(sqrt(6)/24)*log|…| + …`. Each new display passed the numeric check and the round trip;
+- #1699 went from timeLimit to `notElementary`. Printing cannot change a `notElementary` verdict, so this is timing
+  near the 45 s budget, with the two CLIs run side by side under 8 jobs.
+
+No answer printed before is withheld now.
+
+**The twelve genus-0 μ (before step 2).** The genus-0 run's μ of degree 4 for the 12 entries #785–815 were read off
+the run (`~/scratch/c7a/tp/Mu.lean`).
+- Each is biquadratic, `z⁴ + b·z² + c`, with `b < 0`, `c > 0` and `D = b² − 4c > 0`.
+- None of `c`, `D` and `c·D` is a rational square, so the Galois group is D₄.
+- So each splits into quadratics only over ℚ(√D), as `(z² − r₁)(z² − r₂)` with `r = (−b ± √D)/2 > 0`. It does not
+  split over ℚ(√c). Its four roots are real, the nested radicals `±√((−b ± √D)/2)`.
+- Printing these without a root sum therefore needs the quadratic printer over ℚ(√D) (coefficients `α + β√D`) rather
+  than over ℚ. This is planned as the first part of step 2, before the general sums over roots.
+
+**Not printed after both steps:** #515 and #1707, whose radicand is negative everywhere, stay withheld.
+
 ## Note (2026-12-19): section hypotheses the proved statements leave out (`Risch.Lint.DroppedHyp`)
 
 - `Risch.GC.C5b.iota_vD` leaves out `hR`: none is among its binders, so the proved theorem is the signed text without them. It is more general than its text and implies it; it is proved, so nothing false is claimed.
