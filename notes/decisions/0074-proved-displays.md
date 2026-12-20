@@ -219,7 +219,8 @@ theorem checkR_antiderivOn (env : ℕ → ℝ) {d : DForm} {fD : DExpr} {wit : L
 sub-problem is computed by the check: `q` by `chooseQ`, `(p, n)` by `radOf`, the encodings and the comparison. D-S3
 holds for any witness that passes.
 
-**Failure sites (item 7).**
+**Failure sites (item 7).** Part 1 and the shared rows here; part 2's rows (DC-F5 to DC-F8) are in §12, checked
+against `Risch/Display/Radical.lean` (the check reads one draft file).
 
 | # | failure site | excluded by |
 |---|---|---|
@@ -227,10 +228,6 @@ holds for any witness that passes.
 | DC-F2 | the claim reaches a point where the display is not differentiable (`abs` at `0`, a `floor` jump) | `derivD_hasDerivAt` |
 | DC-F3 | only the encoding's denominator vanishes where the display is defined (decision 2: `tan x·cos x`) | `encT_sound`, `checkT_antiderivOn` |
 | DC-F4 | a missing `abs`: the claim reaches a `log` of a negative argument | `derivD_hasDerivAt` |
-| DC-F5 | a forged inverse witness | `encR_sound` |
-| DC-F6 | a witness's denominator vanishes on the claimed interval | `checkR_antiderivOn`, `encR_sound` |
-| DC-F7 | `p ≤ 0` on the claimed interval (the radical undefined) | `encR_sound`, `checkR_antiderivOn` |
-| DC-F8 | the other branch of `y` (sign) | `encR_sound` |
 | DC-F9 | a root sum (not checked here) | `checkT_antiderivOn`, `checkR_antiderivOn` |
 | DC-F10 | a multiple `r` with `r/q ∉ ℤ`, or `r = 0` | `encT_sound` |
 | DC-F11 | the checked integrand differs from the one the user typed (the lowering link, the main session's) | `checkT_antiderivOn` (stated about the checked integrand; the status wording above) |
@@ -265,7 +262,8 @@ holds for any witness that passes.
 about 400) bring it to about 1,700–1,900, within the stop at 2,600.
 
 `python3 scripts/check_failure_sites.py notes/decisions/0074-proved-displays.md --section "11. Frozen draft v1"
---draft Risch/Display/Core.lean`: "failure-site check passed (12 rows, draft Risch/Display/Core.lean)", exit 0.
+--draft Risch/Display/Core.lean`: "failure-site check passed (8 rows, draft Risch/Display/Core.lean)", exit 0; and §12's rows: `--section "12. Part 2" --draft
+Risch/Display/Radical.lean`: "failure-site check passed (4 rows, draft Risch/Display/Radical.lean)", exit 0.
 
 **Mutation table (item 8).** `scripts/heavy_run.sh --light python3 scripts/mutate_common.py
 notes/research/adr74/mutants-adr74.json --root . --strict-listings` (`mut-adr74.out`), **exit 0**. These are
@@ -296,3 +294,12 @@ BASE is clean (0 errors). Summary: "16 caught, 1 equivalent, 0 unexplained survi
 
 **Frozen:** `Risch/Display/Core.lean` sha256 `312cc7cfff04fc096bf4e8fd0aa176a101e320e4667fb71ad22afbbe652feee3`, `Risch/Display/Radical.lean` sha256 `0026b8ce406020a64f28a5d6f11233b4b62c66734072b9b7adce68457bfe1276` (branch
 `adr74-display-core`).
+
+## 12. Part 2 (radicals): failure sites (item 7, continued from §11)
+
+| # | failure site | excluded by |
+|---|---|---|
+| DC-F5 | a forged inverse witness | `encR_sound` |
+| DC-F6 | a witness's denominator vanishes on the claimed interval | `checkR_antiderivOn`, `encR_sound` |
+| DC-F7 | `p ≤ 0` on the claimed interval (the radical undefined) | `encR_sound`, `checkR_antiderivOn` |
+| DC-F8 | the other branch of `y` (sign) | `encR_sound` |
