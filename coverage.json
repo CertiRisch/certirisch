@@ -130,7 +130,7 @@
           "Risch.GC.C6c.integrateMC0_sound",
           "Risch.GC.C6c.integrateMC0_refused"
         ],
-        "note": "genus 0 only, for an input given as the curve and its coefficients; genus 1 and higher in progress"
+        "note": "genus 0 only, for an input given as the curve and its coefficients, and since C7a from a typed curve or one radical; genus 1 and higher in progress (the run is merged, its completeness theorem not yet)"
       },
       "tool": {
         "status": "decides-conditional",

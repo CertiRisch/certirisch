@@ -6,9 +6,6 @@
 
 **A verified Risch integration algorithm in Lean 4 and Mathlib.**
 
-Built on the work of Liouville, Risch, Rothstein, Trager, Bronstein, Davenport and many others; the
-transcendental algorithms follow M. Bronstein, *Symbolic Integration I* (Springer, 2nd ed. 2005).
-
 **Try it in your browser** (preview, runs locally via WebAssembly, nothing to install):
 <https://certirisch.github.io/>, or the REPL-style page <https://certirisch.github.io/repl/>.
 
@@ -39,16 +36,13 @@ below states its class of inputs, and some answers hold only under stated hypoth
 ## Try it
 
 **In your browser (the quickest way in):** <https://certirisch.github.io/> is a preview of the same tool, compiled to
-WebAssembly. It runs entirely on your machine: nothing to install, and nothing you type is sent anywhere. A REPL-style
+WebAssembly. It runs entirely in your browser: nothing to install, and nothing you type is sent anywhere. A REPL-style
 page, with the commands of the interactive prompt below, is at <https://certirisch.github.io/repl/>. Before each
-publication, its answers are checked to be identical to the command-line tool's on the textbook benchmark and the
-tutorial (`web/parity/`). A run in the browser stops after 60 seconds.
+publication, its answers are checked to be identical to the command-line tool's on the textbook benchmark, the
+tutorial and further examples (`web/parity/`). A run in the browser stops after 60 seconds.
 
-Try **Chebyshev's integral** there, ∫ x/√(x⁴ + 10x² − 96x − 71) dx. The square root of a quartic usually gives an
-elliptic integral with no elementary antiderivative; this one has one, a single logarithm, and deciding that means
-deciding whether a point on an elliptic curve has finite order. Add a term of the first kind,
-(x + 1)/√(x⁴ + 10x² − 96x − 71): the extra 1/√(…) is an elliptic integral of the first kind, which nothing elementary
-can cancel, and the tool proves the sum is not elementary.
+Try **Chebyshev's integral** there: ∫ x/√(x⁴ + 10x² − 96x − 71) dx is elementary (a single logarithm), and
+∫ (x + 1)/√(x⁴ + 10x² − 96x − 71) dx is proved not to be.
 
 Roots: `sqrt(u)` and `u^(1/3)` (printed √u, ∛u) mean the principal root, real only where u > 0; for negative u they
 are undefined here, not the real cube root.
@@ -94,14 +88,24 @@ Or run it with no arguments for the interactive prompt `∫`, with `:help`, `:tu
   (`integrateE_completeOn`, `integrateE_completeOn_repCanon`); for radical constants only under the extra
   hypothesis R2 (`integrateE_completeOn_N1_of_R2`; the signed theorem without R2 is open, [Known debt](#known-debt)).
 - Algebraic functions on superelliptic curves and smooth plane curves of genus ≥ 1 over `ℚ` (milestones 1–4,
-  `completeOn_M1` … `completeOn_M4`), on the library's `AlgInput`; no typed expression reaches these runs yet.
+  `completeOn_M1` … `completeOn_M4`).
 - Singular plane curves (class C, ADR 0065), **genus 0: complete and proved.** Every answer of the genus-0 run, an
   antiderivative or a proof that none is elementary, holds in every realization (`integrateMC0_sound`), and the run
-  refuses only outside class C's genus-0 scope (`integrateMC0_refused`). For genus ≥ 1, the central ingredients are
-  proved: the torsion criterion by reduction modulo primes, over `ℚ` and over every number field, at a prime of
+  refuses only outside class C's genus-0 scope (`integrateMC0_refused`). **Genus ≥ 1, in progress:** the run with the
+  order search and the torsion decision (C6c-5) is merged, with its soundness (`integrateMC1_sound`) and the meaning of
+  its refusals (`integrateMC1_refused`); its completeness headline (C6c-7) is built and not yet merged. Its ingredients
+  are proved: the torsion criterion by reduction modulo primes, over `ℚ` and over every number field, at a prime of
   degree one (`torsion_iff_red_C`, `torsion_iff_red_C_K`), and the places and residue divisors over number fields
-  (`suppFacts_bcSupp`, `resDivCK_spec`). The run that assembles them (the order search and the torsion decision) is
-  in progress, paused. Neither is reachable from the tool yet: typed input needs the planned front end (C7).
+  (`suppFacts_bcSupp`, `resDivCK_spec`).
+- **Typed algebraic input** (ADR 0065, C7a). One radical such as `x^2/(x^3+1)^(2/3)`, an integrand on a curve you give
+  (`y/x where y^2 = x^3 - x`), or `RootOf(…)` goes to milestones 3 and 4 and to class C's genus-0 run. Each answer
+  is read back as a claim about the typed expression (the transfer theorem `runC7a_reads`, with `monic_reads` and
+  `toXY_g0_root`), as germs (`runC7a_germ`), and on computed real intervals with the user's own root (ADR 0068 AC-4:
+  `real_reading_form3`, `notElementary_form3`, `real_reading_form12`). Several radicals are not yet combined into one
+  curve (known debt 46).
+- Rational functions of `sin x` and `cos x` (the trig route, ADR 0024): every answer holds (`routeTrig3_sound`). The
+  substitution `t = tan(qx/2)` takes `q` as the gcd of the multiples (ADR 0022 amendment T2-gcd, `chooseQ_spec`), so
+  products such as `sin(2x)·cos(3x)` are answered.
 - Radical integrands routed to genus-0 parametrizations and to the curves' log certificates (`routeExpr6`,
   sound by `routeExpr6_sound`): an answer only where a checked certificate is found; otherwise the input is
   refused, which claims nothing.
@@ -109,11 +113,12 @@ Or run it with no arguments for the interactive prompt `∫`, with `:help`, `:tu
   definite integrals for the classes named in [Analytic readings](#analytic-readings); verified real root isolation
   (`isolate_spec`).
 
-**Conditional.** Some answers over parametric constants hold under the algebraic independence of constants such
-as `log 2` and `e^{√2}` (the hypothesis `ResultE.Hyp`; [Conditional answers](#conditional-answers)). Schanuel's
-conjecture is never assumed: it is the proposition `Risch.Transcendence.SchanuelConj`, and no theorem in `Risch/`
-takes it as a hypothesis. A Lean proof published in December 2026 has been reported as passing independent machine
-checks; it is not imported here, and no theorem in this repository depends on it.
+**Conditional.** Some answers over parametric constants hold under the algebraic independence of constants such as
+`log 2` and `e^{√2}` (the hypothesis `ResultE.Hyp`; [Conditional answers](#conditional-answers)). Schanuel's
+conjecture has been claimed proved (OpenAI, December 2026; as of 13 December, independent kernel checks had passed,
+and a final whole-closure replay and a human review of the paper were pending); that proof is external and not
+imported, the conjecture is the proposition `Risch.Transcendence.SchanuelConj` here, never an axiom, and no theorem in
+this repository assumes it.
 
 **Answers as real functions.** A formula can differentiate correctly as algebra and still be wrong as a real
 function: `log` forms, and the `tan(x/2)` substitution behind trigonometric answers, can jump where the integrand is
@@ -141,9 +146,9 @@ to exist but is not printed. A single real semantics for printed formulas is now
 function on an interval, with the existence of continuous readings (`DForm.exists_readsOn`). It is the ground for
 proving printed formulas end to end (U12); no printed formula is proved yet.
 
-**In progress.** Singular plane curves of genus ≥ 1 (ADR 0065, paused); typed input for the algebraic milestones
-and for singular curves (ADR 0065's front end C7); the tool's stages (ADR 0070): routed radical answers are in the tool; printing routed trigonometric answers, and the general-curve routes' producers,
-are not built.
+**In progress.** Singular plane curves of genus ≥ 1 (ADR 0065: the run is merged, its completeness headline C6c-7 is
+built and not yet merged); the tool's stages (ADR 0070): printing routed trigonometric answers, and the general-curve
+routes' producers, are not built.
 
 ## At a glance
 
@@ -151,7 +156,9 @@ Covered (each with the exact class and theorem below):
 
 - **Algebraic functions** over `ℚ`: integrands on superelliptic curves `yⁿ = T(x)` (milestones 1–3)
   and on smooth plane curves `F(x, y) = 0` (milestone 4), of genus at least 1; and singular plane curves of
-  genus 0 (class C).
+  genus 0 (class C). Typed as one radical, as `… where F(x, y) = 0`, or with `RootOf` (C7a).
+- **Rational functions of `sin x` and `cos x`:** every answer proved; many inputs answered, among them products whose
+  multiples do not divide one another, such as `sin(2x)·cos(3x)` (T2-gcd).
 - **Exp/log towers** over the constants:
   - over `ℚ(x)` with constants `ℚ`, nested to any depth, given as towers or as expressions in `x`;
   - exp towers over parametric constants `ℚ(c₀, …, c_k)` (S2b).
@@ -159,8 +166,9 @@ Covered (each with the exact class and theorem below):
 - **Real intervals:** an `integral` answer for an exp/log expression gives one continuous real
   antiderivative across the points the certificate's formula excludes (A6c). The same holds for the
   trig route's direct answers on rational functions of `sin x` and `cos x` (A6d-1a), for rational
-  functions on every interval without poles (AC-2c), and for the algebraic milestones 1–3 and the
-  superelliptic part of milestone 4, along a branch of `y` (AC-2a). A `notElementary` answer rules
+  functions on every interval without poles (AC-2c), for the algebraic milestones 1–4 along a branch of `y`
+  (AC-2a, AC-2a-P), and for C7a's typed forms on computed intervals with the user's root (AC-4). A
+  `notElementary` answer rules
   out an antiderivative that is elementary on any interval (AC-1), except on the parametric side.
   All are under [Analytic readings](#analytic-readings).
 
@@ -172,17 +180,17 @@ under the algebraic independence of constants such as `log 2` and `e^{√2}`
 
 - Algebraic integrands on curves of genus 0, such as `√(x² + 1)`, except through the routed run above: no
   completeness theorem covers them, and an input the routes cannot certify is refused.
-- Singular plane curves of genus ≥ 1 (ADR 0065, class C, in progress and paused). Genus 0 is decided (see
-  [Status](#status-december-2026)), on the library's `AlgInput` only: no typed input reaches it before the front
-  end C7.
+- Singular plane curves of genus ≥ 1 (ADR 0065, class C, in progress: the run is merged, its completeness theorem is
+  not yet). Genus 0 is decided (see [Status](#status-december-2026)), from typed input too (C7a).
 - Mixed algebraic–transcendental towers, such as `√x` inside `exp` or `log`.
 - Trigonometric functions mixed with `exp`/`log` of `x`.
 - Radical constants beyond the proved part of N1: the signed completeness theorem for them is
   proved only under one extra hypothesis (R2; [Known debt](#known-debt)).
 - Real-interval readings beyond those listed under [Analytic readings](#analytic-readings).
 - An analytic reading of every parametric answer (S2b). ADR 0068's AC-3 gives germ readings of the unit-scale
-  answers (`integrateE_notElementary_germ`, `integrateE_integral_germ`); not yet: rescaled answers, `ranRel`'s
-  `integral` answers, and readings on intervals.
+  answers (`integrateE_notElementary_germ`, `integrateE_integral_germ`), and ADR 0073's localization route reads its
+  `integral` answers on intervals for every parameter value off a checked exclusion list (`loc_real`); not yet: the
+  rescaled answers, `ranRel`'s `integral` answers, and interval readings of answers outside the localization route.
 
 ## What is proved
 
@@ -281,14 +289,16 @@ its scope, and refusals that mean what they say. The answers hold in every reali
 
 The algebraic integrator's realization-based claims (milestones 1–4: every answer holds in every
 realization of the curve, `CompleteOn`/`CompleteOn2`) are proved, and they are not vacuous: concrete
-realizations (`ℂ(z, Y)` with `Y` a branch of `y`) exist for all inputs in milestones 1–3's scopes (and
-the S3 part of milestone 4's); class-P inputs await A8-B′ (ADR 0067).
+realizations (`ℂ(z, Y)` with `Y` a branch of `y`) exist for all inputs in milestones 1–3's scopes and the S3 part of
+milestone 4's, and for milestone 4's class-P curves at every point with a separable fibre (`realization_of_separable`,
+A8-B′, ADR 0067).
 
 In every milestone the integrand is `(Σ numᵢ(x)·yⁱ)/den(x)` with `den ≠ 0`, on a curve over `ℚ`.
 The curve is superelliptic in milestones 1–3; milestone 4 adds smooth plane curves.
 
-The input is an `AlgInput`: the curve and the integrand's coefficients in `y`, given directly, not a
-typed expression. No expression front end reaches these runs yet (known debt 46 and 48).
+The input is an `AlgInput`: the curve and the integrand's coefficients in `y`. Since ADR 0065's C7a, typed input
+reaches milestones 3 and 4 and class C's genus-0 run (one radical, `r(x, y) where F(x, y) = 0`, or `RootOf(F)`), and
+each answer reads as a claim about the typed expression (`runC7a_reads`, *pinned*).
 
 | Milestone | Headline | Curves |
 |---|---|---|
@@ -296,6 +306,7 @@ typed expression. No expression front end reaches these runs yet (known debt 46 
 | 2 (ADR 0058) | `completeOn_M2` (*pinned*) | the same curves; residues algebraic over `ℚ`; with or without a rational base point |
 | 3 (ADR 0060) | `completeOn_M3` (*pinned*) | Kummer curves `yⁿ = T(x)`, `T = S·Qⁿ` with `S` squarefree, any `n` and `deg T` (several places at infinity), genus ≥ 1 |
 | 4 (ADR 0062) | `completeOn_M4` (*pinned*) | milestone 3's curves, or a plane curve `F(x, y) = 0` of class P (below) |
+| C (ADR 0065) | `integrateMC0_sound`, `integrateMC0_refused` | singular plane curves of genus 0; genus ≥ 1 in progress |
 
 **Milestone 4's plane curves** (`ClassP`):
 - `F` is monic of degree `n ≥ 3` in `y`, and of total degree `n`;
@@ -318,10 +329,11 @@ hypotheses. The hypotheses are part of the theorems.
     and `e^{√2}`) to be algebraically independent over the input's constants, at a real point.
   - These hypotheses are discharged only at the analytic readings below (`hyp_real`,
     `hyp_real_indep`). Answers that bypass the ledger (`viaP`) are unconditional.
-  - Schanuel's conjecture would supply much of this independence (for example for `log 2` and `e`,
-    at almost every parameter value). It has been claimed proved (OpenAI, December 2026). That proof
-    is external and not imported, so these results stay conditional, and the conjecture is a
-    proposition here, `SchanuelConj`, never an axiom.
+  - Schanuel's conjecture would supply much of this independence (for example for `log 2` and `e`, at almost every
+    parameter value). Schanuel's conjecture has been claimed proved (OpenAI, December 2026; as of 13 December,
+    independent kernel checks had passed, and a final whole-closure replay and a human review of the paper were
+    pending); that proof is external and not imported, the conjecture is the proposition
+    `Risch.Transcendence.SchanuelConj` here, never an axiom, and no theorem in this repository assumes it.
 - **Lawful representatives.** The parametric runs read constants through a representative
   `rep : FQ k → FQpair k`. The theorems assume it is lawful. `repCanon` is proved lawful, and
   `integrateE_completeOn_repCanon` has no hypothesis.
@@ -342,8 +354,12 @@ An input is in scope only if it is defined, with a transcendental chain, at some
 
 What is proved at such a reading is the discharge of the answers' hypotheses (`hyp_real`,
 `hyp_real_indep`) and, for the unit-scale answers, their transfer to germs (ADR 0068's AC-3):
-`integrateE_notElementary_germ` (under the answer's `Hyp`) and `integrateE_integral_germ`. Not yet: the
-rescaled answers, `ranRel`'s `integral` answers, and readings on intervals.
+`integrateE_notElementary_germ` (under the answer's `Hyp`) and `integrateE_integral_germ`. On intervals (ADR 0073,
+the localization route): an `integral` answer whose certificate comes with a checked exclusion list `D` has, at every
+real parameter value off `D`'s zeros and along every open interval where the tower is realized, one antiderivative of
+the real integrand on the whole interval, equal to the answer's real form up to locally constant jumps (`loc_real`,
+*pinned*, with its non-vacuity `loc_real_nonvacuous`). Not yet: the rescaled answers, `ranRel`'s `integral` answers,
+and interval readings of answers outside the localization route.
 
 ### Elementary on an interval (ADR 0068, AC-1 and AC-2)
 
@@ -379,7 +395,16 @@ with an elementary germ there.
   an open interval `J` with no real zero of `T` or of the denominator, an `integral` answer gives one
   antiderivative on all of `J`, up to locally constant jumps (in a lattice computed from the
   answer) across an excluded set that is closed and discrete in `J`. This covers milestones 1–3 and
-  the superelliptic (S3) part of milestone 4.
+  the superelliptic (S3) part of milestone 4. For milestone 4's whole scope, class P included (AC-2a-P):
+  `interval_M4_along` along any branch continued along `J`, and `interval_M4_sep` on intervals of separable fibres
+  (*pinned*).
+- **Class C's runs and C7a's typed forms on computed intervals** (AC-4, ADR 0068 §17; *pinned*). The intervals are
+  computed (Sturm cells of a separability witness and the denominator). On each, through each root of the fibre,
+  `interval_gap` (instances for milestones 3, 4 and the genus-0 run) gives one antiderivative along the branch, and
+  `real_interval_gap_runs` its real form (`log` and `arctan` parts) along a real branch; `notElementary_gap` rules out
+  an elementary antiderivative there. Read back to the user's own root (P3): `real_reading_form3` for one radical
+  `p(x)^(k/n)` where `p > 0` (P3-3), `notElementary_form3` for its `notElementary` answers (P3-3N), and
+  `real_reading_form12` for `r(x, y) where F(x, y) = 0` and `RootOf`, along a real branch of `F` (P3-12).
 - **Routed algebraic `integral` answers as germs** (AC-2b). `g0_germ6`, `sub_germ6`, `g0f_germ6`,
   `g0k_germ6`, `sq_germ6`, `g0x_germ6`, `gc_germ6` and `gc5a_germ6` (*pinned*): at any point where
   the expression is defined, a realization of the routed problem exists in a differential field
@@ -457,13 +482,12 @@ nonzero argument, and every `log` has an argument in its domain (at a real point
     needs the realizations at different points to agree, and A5b's do not give that;
   - the trigonometric answers of `integrateK`: an `integral` answer is read as germs at a point
     (`integrateK_germ`), not on an interval;
-  - S2b's parametric answers on intervals (their unit-scale answers are read as germs, above);
-  - milestone 4's `integral` answers on class-P plane curves on intervals (branches exist, A8-B′; no interval
-    theorem yet: `interval_M4_S3` covers milestone 4's superelliptic part only).
+  - S2b's parametric answers on intervals, except the localization route's (`loc_real`, above); their unit-scale
+    answers are read as germs.
 
 ## Known debt
 
-The repository records its known debt in `notes/known-debt.md` (66 entries). Most are about cost or
+The repository records its known debt in `notes/known-debt.md` (76 entries). Most are about cost or
 duplicated code, not correctness. The items that affect what is claimed:
 
 - **N1-S4 (entry 43).** For radical constants such as `√2` and `e^{√2}·e^{x²+√2}`, the signed
@@ -589,8 +613,10 @@ copyrighted papers once committed under `sources/`.
   `notes/history-rewrite-map.txt` maps each to its new id.
 - Copyrighted sources are cited bibliographically in `sources/SOURCES.md` and are not
   redistributed.
-- Release tags: `v0.1`–`v2.0` (rational functions, then exp/log towers) and `v3.0`, this
-  publication (also the algebraic milestones 1–4, the tower builder and S2b).
+- Release tags: `v0.1`–`v2.0` (rational functions, then exp/log towers). Public previews of the coming `v3.0` (also
+  the algebraic milestones 1–4, class C, the tower builder, S2b, the analytic readings and the `certirisch` tool):
+  `3.0.0-preview.1` (2026-12-19) and `3.0.0-preview.2`, one public push each, untagged; [CHANGELOG.md](CHANGELOG.md)
+  lists what each adds.
 
 ## Licence
 
