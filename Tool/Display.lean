@@ -176,6 +176,38 @@ def wrapWords (text : String) (w : Nat) (indent : String) : List String := Id.ru
       cur := if cur.length == indent.length then cur ++ wd else cur ++ " " ++ wd
   return out ++ [cur]
 
+/-- `pre` (kept as written) followed by `text` word-wrapped to `w` columns, continuation lines indented by `ind`
+spaces; a line that fits is returned unchanged. A word that does not fit at `ind` moves left as far as it needs (the
+lead, 2026-12-19: no line wider than the width), and `pre` stands alone when the first word does not fit after it. -/
+def hang (pre text : String) (w ind : Nat) : List String := Id.run do
+  if pre.length + text.length ≤ w then return [pre ++ text]
+  -- a word wider than the whole line (a long theorem name or path) is cut after a `.` or `/`: the pieces after
+  -- the first start their own lines
+  let cut (wd : String) : List String := Id.run do
+    if wd.length ≤ w then return [wd]
+    let mut pieces : List String := []
+    let mut cur := ""
+    for c in wd.toList do
+      cur := cur.push c
+      if (c = '.' ∨ c = '/') && cur.length * 2 ≥ w then
+        pieces := pieces ++ [cur]; cur := ""
+    return pieces ++ (if cur = "" then [] else [cur])
+  let words := (((text.splitOn " ").filter (· ≠ "")).map fun wd => (cut wd).zipIdx).flatten
+  let mut out : List String := []
+  let mut cur := pre
+  let mut hasWord := false
+  for (wd, k) in words do
+    if k = 0 && cur.length + (if hasWord then 1 else 0) + wd.length ≤ w then
+      cur := cur ++ (if hasWord then " " else "") ++ wd
+      hasWord := true
+    else
+      let done := if hasWord then cur else String.ofList (cur.toList.reverse.dropWhile (· = ' ')).reverse
+      if done ≠ "" then out := out ++ [done]
+      let i := if ind + wd.length ≤ w then ind else w - min w wd.length
+      cur := String.ofList (List.replicate i ' ') ++ wd
+      hasWord := true
+  return out ++ [cur]
+
 /-- The terms of a printed formula at bracket depth `d`: split at ` + ` and ` − ` where the depth (counting `()`,
 `[]`, `{}`, and `|…|` as one more level) is exactly `d`; each piece after the first keeps its leading operator. -/
 def termsAt (s : String) (d : Int) : List String := Id.run do
@@ -241,5 +273,278 @@ def breakFormula (head body : String) (w : Nat) : List String :=
   match layout body head.length w ind 0 with
   | [] => [head]
   | first :: rest => (head ++ first) :: rest
+
+/-! ## Formula layout (the lead, 2026-12-19): a Wadler/Leijen-style printer
+
+The printed formula is parsed into sums (split at ` + `, ` − `, ` - ` at one bracket level), products (split at `·`,
+`*`) and bracketed groups (`(…)`, `[…]`, `{…}`, `|…|`); `parse` returns `none` unless the tree prints back to exactly
+the same text, and the callers then fall back to the word or term breaking above. Rules:
+- a sum breaks before a term that does not fit; continuation lines align with its first term;
+- a product that does not fit keeps its next factor on the line, broken inside its first bracket, when that bracket's
+  argument starts in the left half of the line, and otherwise breaks before the `·`, aligned under its first factor;
+- a bracket's argument continues just after the opening bracket;
+- no line holds a lone short term (at most `shortTerm` columns) when the term before it can join it;
+- `formula` puts the right side after `lhs = ` (A) or on the next line indented 4 (B): fewer lines, then fewer breaks
+  inside brackets and products, then A.
+Untrusted layout only: it changes no answer, and the text it lays out is the core's (§27). -/
+
+namespace LB
+
+mutual
+inductive Node where
+  | text (s : String)
+  | br (op : String) (inner : List Term) (cl : String)
+/-- A term: its operator as printed (`""` for the first, else ` + ` …) and its factors, each with the separator printed
+before it (`""` for the first, else `·` or `*`). -/
+inductive Term where
+  | mk (op : String) (factors : List (String × List Node))
+end
+
+mutual
+partial def Node.flat : Node → String
+  | .text s => s
+  | .br o inner cl => o ++ sumFlat inner ++ cl
+partial def factorFlat (ns : List Node) : String := String.join (ns.map Node.flat)
+partial def factorsFlat (fs : List (String × List Node)) : String := String.join (fs.map fun (s, f) => s ++ factorFlat f)
+partial def Term.flat : Term → String
+  | .mk op fs => op ++ factorsFlat fs
+partial def sumFlat (ts : List Term) : String := String.join (ts.map Term.flat)
+end
+
+def Term.op : Term → String | .mk op _ => op
+def Term.factors : Term → List (String × List Node) | .mk _ fs => fs
+/-- The term without its operator. -/
+def Term.body (t : Term) : String := factorsFlat t.factors
+
+def opener? (c : Char) : Option Char :=
+  match c with | '(' => some ')' | '[' => some ']' | '{' => some '}' | '|' => some '|' | _ => none
+
+/-- Parse `cs` up to the closer `cl?` (none: the end); the sum and the rest after the closer. -/
+partial def parseSum (cs : List Char) (cl? : Option Char) : Option (List Term × List Char) :=
+  go cs [] [] "" "" [] ""
+where
+  go (cs : List Char) (terms : List Term) (factors : List (String × List Node)) (op sep : String)
+      (nodes : List Node) (txt : String) : Option (List Term × List Char) :=
+    let nodes' : List Node := if txt = "" then nodes else .text txt :: nodes
+    let factors' := factors ++ [(sep, nodes'.reverse)]
+    let nonempty := txt ≠ "" ∨ !nodes.isEmpty ∨ !factors.isEmpty
+    match cs with
+    | [] => if cl?.isNone then some (terms ++ [.mk op factors'], []) else none
+    | c :: rest =>
+      if some c = cl? ∧ nonempty then some (terms ++ [.mk op factors'], rest)
+      else match c, rest with
+      | ' ', o :: ' ' :: rest' =>
+        if (o = '+' ∨ o = '−' ∨ o = '-') ∧ nonempty then go rest' (terms ++ [.mk op factors']) [] s!" {o} " "" [] ""
+        else go rest terms factors op sep nodes (txt.push c)
+      | '·', _ | '*', _ | '/', _ =>
+        if txt ≠ "" ∨ !nodes.isEmpty then go rest terms factors' op (String.singleton c) [] ""
+        else go rest terms factors op sep nodes (txt.push c)
+      | _, _ =>
+        match opener? c with
+        | some cl =>
+          match parseSum rest (some cl) with
+          | some (inner, rest') => go rest' terms factors op sep (.br (String.singleton c) inner (String.singleton cl) :: nodes') ""
+          | none => go rest terms factors op sep nodes (txt.push c)
+        | none => go rest terms factors op sep nodes (txt.push c)
+
+def parse (s : String) : Option (List Term) :=
+  match parseSum s.toList none with
+  | some (ts, []) => if sumFlat ts = s then some ts else none
+  | _ => none
+
+/-! ## Layout -/
+
+def spaces (n : Nat) : String := String.ofList (List.replicate n ' ')
+
+/-- A layout: `lines` (the first continues the current line, the others are whole lines), and `deep`, the number of
+breaks inside brackets or products (a sum's own breaks are counted by its bracket). -/
+structure Out where
+  lines : List String
+  deep : Nat := 0
+  deriving Inhabited
+
+def Out.lastCol (o : Out) (col : Nat) : Nat :=
+  match o.lines with
+  | [l] => col + l.length
+  | _ => (o.lines.getLast?.getD "").length
+
+def Out.append (o : Out) (s : String) : Out :=
+  match o.lines.reverse with
+  | [] => { o with lines := [s] }
+  | l :: ls => { o with lines := (ls.reverse ++ [l ++ s]) }
+
+/-- `o` followed by `p` laid out from the end of `o`'s last line. -/
+def Out.join (o p : Out) : Out :=
+  match p.lines with
+  | [] => o
+  | p0 :: ps => { lines := (o.append p0).lines ++ ps, deep := o.deep + p.deep }
+
+/-- The fewest columns a bracket's argument keeps when its continuation lines align just after the bracket. -/
+def minRoom : Nat := 16
+
+/-- The columns past `w`, summed over the lines (a layout's first line starts at column `col`). -/
+def Out.overflow (o : Out) (col w : Nat) : Nat :=
+  (o.lines.mapIdx fun i l => (if i = 0 then col else 0) + l.length - w).foldl (· + ·) 0
+
+/-- The lone-term rule's "short": a term (with its operator) of at most this many columns. -/
+def shortTerm : Nat := 12
+
+inductive Row where
+  | flat (items : List String)        -- each item: the term with its operator as printed on this row
+  | block (o : Out)
+  deriving Inhabited
+
+/-- The column where a factor's first bracket argument starts, when the factor starts at `col`. -/
+def argCol (ns : List Node) (col : Nat) : Option Nat :=
+  let rec go : List Node → Nat → Option Nat
+    | [], _ => none
+    | .text s :: rest, c => go rest (c + s.length)
+    | .br op _ _ :: _, c => some (c + op.length)
+  go ns col
+
+mutual
+/-- A factor (a run of nodes) from column `col`. -/
+partial def layFactor (ns : List Node) (col w : Nat) : Out :=
+  (ns.zipIdx.foldl (fun (o : Out) (n, i) =>
+    let c := o.lastCol col
+    -- the text after this node up to the factor's end stays on the bracket's last line
+    let after := factorFlat (ns.drop (i + 1))
+    -- the plain text right after this node (up to the next bracket) has no break of its own
+    let tight := (ns.drop (i + 1)).takeWhile (fun m => match m with | .text _ => true | _ => false) |> factorFlat
+    match n with
+    | .text s => o.append s
+    | .br op inner cl =>
+      if c + n.flat.length + tight.length ≤ w then o.append n.flat else
+        let c1 := c + op.length
+        -- continuation lines just after the opening bracket, unless that leaves fewer than `minRoom` columns: then
+        -- 2 past the factor's start
+        let ind := if c1 + minRoom ≤ w then c1 else min c1 (col + 2)
+        let ins := laySum inner c1 ind (w - cl.length - min (w / 4) after.length)
+        let ins := { ins with deep := ins.deep + (ins.lines.length - 1) }
+        (o.append op).join ins |>.append cl) { lines := [""] })
+
+/-- A term's body (no operator) from column `col`. -/
+partial def layTerm (t : Term) (col w : Nat) : Out :=
+  if col + t.body.length ≤ w then { lines := [t.body] } else
+  match t.factors with
+  | [] => { lines := [""] }
+  | (s0, f0) :: fs =>
+    let first : Out := if col + s0.length + (factorFlat f0).length ≤ w then { lines := [s0 ++ factorFlat f0] }
+      else ({ lines := [s0] } : Out).join (layFactor f0 (col + s0.length) w)
+    fs.foldl (fun (o : Out) (sep, f) =>
+      let c := o.lastCol col
+      if c + sep.length + (factorFlat f).length ≤ w then o.append (sep ++ factorFlat f)
+      -- the factor stays on the line, broken inside its first bracket, when it would not fit on a line of its own
+      -- either and that bracket's argument starts in the left half of the line; otherwise the product breaks
+      -- before the separator
+      else if col + sep.length + (factorFlat f).length > w && (argCol f (c + sep.length)).any (· ≤ w / 2) then
+        o.join ({ lines := [sep] } : Out) |>.join (layFactor f (c + sep.length) w)
+      else
+        -- break before the separator, aligned under the product's first factor
+        let start := col + sep.length
+        let fo : Out := if start + (factorFlat f).length ≤ w then { lines := [factorFlat f] } else layFactor f start w
+        { lines := o.lines ++ [spaces col ++ sep ++ fo.lines.headD ""] ++ fo.lines.tail, deep := o.deep + fo.deep + 1 }) first
+
+/-- A sum from column `col` (its first line), continuation lines at column `ind`. -/
+partial def laySum (ts : List Term) (col ind w : Nat) : Out := Id.run do
+  let mut rows : Array Row := #[]
+  let mut cur : List String := []
+  let mut curCol := col
+  let mut first := true
+  for t in ts do
+    let midOp := t.op
+    let startOp := String.ofList (t.op.toList.dropWhile (· = ' '))   -- "+ " at a line start
+    let body := t.body
+    if !cur.isEmpty && curCol + midOp.length + body.length ≤ w then
+      cur := cur ++ [midOp ++ body]; curCol := curCol + midOp.length + body.length
+    else
+      let (c0, op0) := if first then (col, midOp) else (ind, startOp)
+      if !cur.isEmpty then rows := rows.push (Row.flat cur)
+      cur := []
+      if c0 + op0.length + body.length ≤ w then
+        cur := [op0 ++ body]; curCol := c0 + op0.length + body.length
+      else
+        let o := layTerm t (c0 + op0.length) w
+        rows := rows.push (Row.block ({ lines := [op0 ++ o.lines.headD ""] ++ o.lines.tail, deep := o.deep }))
+        curCol := c0 -- unused: the next term starts a new row
+    first := false
+  if !cur.isEmpty then rows := rows.push (Row.flat cur)
+  -- the lone-term rule: a row holding one short term takes the term before it, if that row keeps a term and the
+  -- joined row fits
+  let mut rs := rows
+  for k in [1:rs.size] do
+    match rs[k - 1]!, rs[k]! with
+    | Row.flat prev, Row.flat [lone] =>
+      if lone.length ≤ shortTerm && prev.length ≥ 2 then
+        let moved := prev.getLast!
+        let movedStart := String.ofList (moved.toList.dropWhile (· = ' '))
+        let loneMid := " " ++ lone
+        if ind + movedStart.length + loneMid.length ≤ w then
+          rs := (rs.set! (k - 1) (Row.flat prev.dropLast)).set! k (Row.flat [movedStart, loneMid])
+    | _, _ => pure ()
+  -- render
+  let mut out : List String := []
+  let mut deep := 0
+  for k in [0:rs.size] do
+    let pad := if k = 0 then "" else spaces ind
+    match rs[k]! with
+    | Row.flat items => out := out ++ [pad ++ String.join items]
+    | Row.block o =>
+      out := out ++ [pad ++ o.lines.headD ""] ++ o.lines.tail
+      deep := deep + o.deep
+  return { lines := out, deep }
+end
+
+/-- Lay `s` out from column `col` (sum continuations at `col`), or `none` if `s` does not parse back to itself. -/
+def layoutAt (s : String) (col w : Nat) : Option Out :=
+  (parse s).map fun ts => laySum ts col col w
+
+/-- **The formula line** `lhs = rhs`: the right side after `lhs = ` (A) or on the next line indented 4 (B), whichever
+has fewer lines, then fewer breaks inside brackets and products, then A. -/
+def formula (lhs rhs : String) (w : Nat) : Option (List String) := do
+  let head := lhs ++ " = "
+  let lhsEq ← layoutAt (lhs ++ " =") 0 w
+  let b : Out ← if lhsEq.lines.all (·.length ≤ w) then do
+      let rB ← layoutAt rhs 4 w
+      pure { lines := lhsEq.lines ++ (rB.lines.mapIdx fun i l => if i = 0 then spaces 4 ++ l else l),
+             deep := lhsEq.deep + rB.deep }
+    else do
+      -- the left side alone, then `= ` and the right side on the next line
+      let lo ← layoutAt lhs 0 w
+      let rB ← layoutAt rhs 4 w
+      pure { lines := lo.lines ++ (rB.lines.mapIdx fun i l => if i = 0 then "  = " ++ l else l), deep := lo.deep + rB.deep }
+  let lhsO := lhsEq
+  if lhsO.lines.length = 1 && head.length < w then
+    let rA ← layoutAt rhs head.length w
+    let a : Out := { lines := (rA.lines.mapIdx fun i l => if i = 0 then head ++ l else l), deep := rA.deep }
+    -- the least overflow, then the fewest lines, then the fewest breaks inside brackets and products, then A
+    let key (o : Out) : Nat × Nat × Nat := (o.overflow 0 w, o.lines.length, o.deep)
+    let (oa, na, da) := key a
+    let (ob, nb, db) := key b
+    return if oa < ob || (oa = ob && (na < nb || (na = nb && da ≤ db))) then a.lines else b.lines
+  else return b.lines
+
+/-- `prefix` then `s` laid out from the prefix's end, then `suffix` (words, wrapped when they do not fit on the last
+line); `none` if `s` does not parse back to itself. -/
+def withAffixes (pre s suffix : String) (w : Nat) : Option (List String) := do
+  let o ← layoutAt s pre.length w
+  let ls := (o.lines.mapIdx fun i l => if i = 0 then pre ++ l else l)
+  if suffix = "" then return ls
+  let last := ls.getLast?.getD ""
+  if last.length + suffix.length ≤ w then return ls.dropLast ++ [last ++ suffix]
+  return ls ++ wrapWords (String.ofList (suffix.toList.dropWhile (· = ' '))) w ""
+
+end LB
+
+/-- **The formula line** `lhs = rhs` within `w` columns (`LB.formula`), else the term breaking above. -/
+def formulaLines (lhs rhs : String) (w : Nat) : List String :=
+  if lhs.length + 3 + rhs.length ≤ w then [s!"{lhs} = {rhs}"] else
+  (LB.formula lhs rhs w).getD (breakFormula s!"{lhs} = " rhs w)
+
+/-- A line `pre ++ s ++ suffix` with the formula `s` laid out (`LB.withAffixes`), else word-wrapped. -/
+def affixLines (pre s suffix : String) (w : Nat) : List String :=
+  let whole := pre ++ s ++ suffix
+  if whole.length ≤ w then [whole] else
+  (LB.withAffixes pre s suffix w).getD (hang pre (s ++ suffix) w pre.length)
 
 end Risch.Tool.Display

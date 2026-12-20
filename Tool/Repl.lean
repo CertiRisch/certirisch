@@ -53,7 +53,7 @@ def prompt (st : Display.Style) : String := if st == .unicode then "∫ " else "
 /-- The output of one integrand under the current settings: the structured result, laid out. -/
 def render (st : State) (r : Result) : String :=
   if st.json then (Lean.ToJson.toJson r).pretty ++ "\n"
-  else if st.details then r.toDetails st.style
+  else if st.details then r.toDetails st.style (width := st.width)
   else r.toText st.style (dim := st.dim) (width := st.width)
 
 /-- The REPL's result for an integrand, computed in this process (scripted sessions, the tour). -/
