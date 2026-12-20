@@ -1709,3 +1709,36 @@ entry.
   - Then run the 20 entries again under the tool's budget.
 - **Found by:** ADR 0065 C7a, milestone B's conservativity run (§29.10); the lead, 2026-12-19, asked for this entry
   and the profile.
+## 2026-12-19-trig-t0-slow. A small in-scope trig input runs for over an hour in the trig route (ADR 0075 T0's random test)
+
+- **What:** `(cot²(4x)·(cos x + csc x))⁻¹`, that is `tan²(4x)·sin x/(sin x·cos x + 1)`, which is in T0's scope
+  (`InScopeT0`), had no answer after more than an hour (compiled, `lake env lean --run`), with `q = 1`. It is input 158 of
+  T0's random test, case multiples `{1, 2, 4}`, depth 3, seed 99 (`~/scratch/adr75/RandS.lean`). The other 157 inputs
+  of that case took at most 12 s each (most a few ms). **Not a wrong answer:** no verdict at all was produced.
+- **Where:** `Risch/Trig/Run3.lean` (`routeTrig3`): `toTrig` (`Risch/Trig/Defs.lean`) is fast here, and the time goes
+  into `routeExpr3` (`Risch/Route/Run3.lean`) on `e_t`. Measured cheaply (`toTrig` alone, `~/scratch/adr75/EtDeg.lean`):
+  `e_t` is a single rational function in `t = tan(x/2)` (one term, `γ = 0`), **numerator degree 15, denominator degree
+  20**, the denominator `Q₁·Q₂²·Q₃²` with three irreducible quartics over ℚ: `Q₁ = t⁴ − 2t³ + 2t² + 2t + 1` (from
+  `sin x·cos x + 1`), `Q₂ = t⁴ − 4t³ − 6t² + 4t + 1` and `Q₃ = t⁴ + 4t³ − 6t² − 4t + 1` (from `cos 4x`). So Hermite
+  reduction of the squares and a log part with residues over quartic algebraic numbers: likely integration cost in
+  `routeExpr3` on a high-degree rational function in `t` (not profiled).
+- **Why it is debt:** such inputs are what users type (`tan`, `cot`, `sec`, `csc` of a few multiples), and T0's
+  completeness theorem (`routeTrig3_complete_T0`, ADR 0075, in draft) claims an answer for every in-scope input; an
+  answer that takes over an hour is no answer in the tool. The test's other inputs show the route is otherwise fast.
+- **Suggested fix:** profile it first (the optimization session, the lead, 2026-12-19). Candidates once profiled: the
+  rational integrator's log part on quartic factors (Rothstein–Trager resultants, or Lazard–Rioboo–Trager), and
+  whether the denominator could be kept smaller by the choice of the Weierstrass substitution for `tan(4x)`.
+- **Found by:** ADR 0075's T0 random test (analytic-model session, 2026-12-19), at the lead's request to add
+  `tan`, `cot`, `sec` and `csc` to `T0Expr`; recorded at the lead's request (2026-12-19).
+- **Two more slow inputs that did finish** (added at the lead's request, 2026-12-20, so the three are profiled
+  together; both answered `integral`, compiled; times from the same random test, `~/scratch/adr75/randS_*.log`):
+  - **70.3 s:** input 125 of the same case (multiples `{1, 2, 4}`, depth 3, seed 99):
+    `(cos 2x + sec 4x + cos 2x + cos 4x)·(1/sec 2x + sec x + tan x)`, `q = 1`. `e_t`: one term, numerator degree 19,
+    denominator degree 22, denominator `(t² + 1)⁷·Q₂·Q₃` (the same two quartics `Q₂`, `Q₃` from `cos 4x` as above).
+  - **42.1 s:** input 373 of case multiples `{1, 3}`, depth 3, seed 2024: `(cot² x + 1/cos 3x)⁻¹`, `q = 1`. `e_t`: one
+    term, numerator degree 8, denominator degree 12, denominator `(t² + 1)·R` with `R = t¹⁰ − 21t⁸ + 34t⁶ − 58t⁴ + 13t²
+    − 1` irreducible over ℚ (degree 10).
+  - Every other input of the four cases took under 7 s (1,458 inputs finished in all: 500 + 158 + 400 + 400). What the three share: a single rational
+    `e_t` in `t` with an irreducible denominator factor of degree 4 or more (quartics twice, a degree-10 factor once),
+    which points again at the log part's algebraic residues; the measurement (`~/scratch/adr75/EtDeg.lean`,
+    `EtDeg2.lean`) is `toTrig` alone, the profile is still to be done.

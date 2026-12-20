@@ -173,10 +173,20 @@ def check(natf, wasmf, nreplf=None):
         print('page errors:', wasm['errors'])
         ui_ok = False
     rf = wasm.get('refusalUi') or {}
-    rf_ok = (rf.get('buttons') == ['x*exp(x)', 'exp(x^2)', '1/(x^2 - 1)', 'log(x)/x'] and "certirisch '" not in rf.get('text', '')
-             and rf.get('label', '').startswith('Examples that work:') and (rf.get('clicked') or {}).get('input') == 'x*exp(x)'
-             and '∫ x·exp(x) dx' in (rf.get('clicked') or {}).get('out', '') and (rf.get('clicked') or {}).get('hidden'))
-    print(f"page refusal: example inputs as buttons, no shell commands, a button runs: {'ok' if rf_ok else 'FAILED'} ({rf})")
+
+    def refusal_ok(rf):
+        return (rf.get('buttons') == [] and "certirisch '" not in rf.get('text', '')
+                and 'abs (the absolute value) is not supported' in rf.get('text', ''))
+    rf_ok = refusal_ok(rf)
+    print(f"page refusal: the message only, no shell commands, no buttons: {'ok' if rf_ok else 'FAILED'} ({rf})")
+    # its controls: a button in the refusal, a shell command in it
+    for label, edit_ in [('a button in the refusal', lambda r: r.__setitem__('buttons', ['x*exp(x)'])),
+                         ('a shell command in the refusal', lambda r: r.__setitem__('text', r.get('text', '') + " certirisch 'x'"))]:
+        c = copy.deepcopy(rf)
+        edit_(c)
+        flagged = not refusal_ok(c)
+        neg_ok_layout.append(flagged)
+        print(f'negctl refusal {label}: {"flagged" if flagged else "NOT FLAGGED"}')
     ui_ok = ui_ok and rf_ok
     lay_ok, lay_msgs = layout_ok(wasm.get('layout'))
     print(f"page layout (measured width, no re-wrap, both ?q= forms, %20 share links): {'ok' if lay_ok else 'FAILED'}")

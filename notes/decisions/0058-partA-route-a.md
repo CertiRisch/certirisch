@@ -1216,3 +1216,13 @@ end Risch.AlgC.M2.T58
 `Risch.GC.K.checkMults`, `Risch.GC.K.degEK`, `Risch.GC.K.GoodWK`, `Risch.GC.K.goodRed5K`, `Risch.GC.K.pIntK`,
 `Risch.GC.K.wdivFun`, `Risch.GC.OrderBasis`, `Risch.GC.MaxCert`, `Risch.G5.K.redPolyσ`, `Risch.G5.K.redDivσ`,
 `degW`, `checkSuppP`, `ExtensionParams`, `NF`, `factorQ`.
+
+## Note (2026-12-19): section hypotheses the proved statements leave out (`Risch.Lint.DroppedHyp`)
+
+- `Risch.G5.K.exists_kmu_equivK` leaves out the section's `hf` and `hgw` (K0-H14, S2): none is among its binders, so the proved theorem is the signed text without them. It is more general than its text and implies it; it is proved, so nothing false is claimed.
+- `Risch.G5.K.exists_checked_of_resMapK` leaves out the section's `hB` (K0-H6, S2): none is among its binders, so the proved theorem is the signed text without them. It is more general than its text and implies it; it is proved, so nothing false is claimed.
+- `Risch.G5.K.exists_checked_of_resMapK`: the flagged `hf`, `hgw` are the section's copies; the theorem binds its own, with the same names and the same types over its own variables, so the proved statement is its text exactly and the dropped copies only repeat them.
+- `Risch.G5.K.ringHom_ext_OCK`: the flagged `hf`, `hgw` (K0-H5) are the section's copies; the theorem binds its own, with the same names and the same types over its own variables, so the proved statement is its text exactly and the dropped copies only repeat them.
+- `Risch.G5.K.exists_resFieldK`: the flagged `hf`, `hgw` are the section's copies; the theorem binds its own, with the same names and the same types over its own variables, so the proved statement is its text exactly and the dropped copies only repeat them.
+
+Lean leaves a section `variable` out of a theorem whose statement does not mention it. `#print axioms` gives `propext`, `Classical.choice`, `Quot.sound` only, and each statement's elaborated binders were listed (a `run_cmd` over `forallTelescope`). Recorded at the lead's request (2026-12-19); the fix (`include … in` or `omit … in`) is deferred, and the entries are in the proposed linter's baseline (`Risch/Lint/DroppedHypBaseline.lean`, branch `lint-dropped-hyp`).

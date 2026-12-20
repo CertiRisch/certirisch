@@ -143,7 +143,7 @@ def emit (opts : Opts) (st : Display.Style) (r : Result) : IO UInt32 := do
   | none =>
     let (_, dim, termWidth) ← ttyLayout
     let width := opts.width.getD termWidth
-    IO.print (if opts.json then (Lean.ToJson.toJson r).pretty ++ "\n" else if opts.details then r.toDetails st
+    IO.print (if opts.json then (Lean.ToJson.toJson r).pretty ++ "\n" else if opts.details then r.toDetails st (width := width)
       else r.toText st (dim := dim) (width := width))
     return exitCode r
 

@@ -4,11 +4,12 @@
 const LIMIT_MS = 60_000;
 const EXAMPLES = ['x*exp(x)', '1/(x^2 - 1)', 'x/(x^2+2*x+5)', '1/(x^4+1)', '1/(2+cos(x))', 'tan(x)',
   'exp(x^2)', 't^2 dt', 'sqrt(1 - x^2)'];
+// named examples: the button shows the name and runs the input (its story is in the README and the tutorial)
+const NAMED = [['Chebyshev', 'x/sqrt(x^4 + 10*x^2 - 96*x - 71)']];
 
 const $ = id => document.getElementById(id);
 const form = $('form'), input = $('input'), go = $('go'), stop = $('stop');
 const status = $('status'), out = $('out'), details = $('details'), toggle = $('detailsToggle');
-const refEx = $('refusalExamples');
 
 let worker = null, ready = false, running = null, nextId = 1, pending = null, timer = null, ticker = null;
 
@@ -27,19 +28,6 @@ function startWorker() {
     let msg;
     try { msg = JSON.parse(data.line); } catch { setStatus('The run gave no readable answer.'); return; }
     out.textContent = msg.text;
-    // a refusal's example inputs (the core's list and label, front "web"): buttons that run them
-    const ref = msg.result && msg.result.refusal;
-    refEx.replaceChildren();
-    refEx.hidden = !(ref && ref.inputs && ref.inputs.length);
-    if (!refEx.hidden) {
-      refEx.append(document.createTextNode(ref.inputs_label + ' '));
-      for (const ex of ref.inputs) {
-        const b = document.createElement('button');
-        b.type = 'button'; b.textContent = ex;
-        b.addEventListener('click', () => { input.value = ex; run(ex); });
-        refEx.append(b);
-      }
-    }
     details.textContent = msg.details;
     toggle.hidden = !msg.details;
     lastMs = data.ms;
@@ -97,7 +85,6 @@ function run(s) {
   if (running) restart('Stopped.');
   if (!ready) { pending = s; setStatus('Loading…'); return; }
   out.textContent = ''; details.textContent = ''; details.hidden = true; toggle.hidden = true;
-  refEx.replaceChildren(); refEx.hidden = true;
   toggle.textContent = 'Show details';
   const id = nextId++;
   const t0 = performance.now();
@@ -120,16 +107,12 @@ toggle.addEventListener('click', () => {
   toggle.textContent = details.hidden ? 'Show details' : 'Hide details';
 });
 
-for (const ex of EXAMPLES) {
+for (const [label, ex] of [...EXAMPLES.map(e => [e, e]), ...NAMED]) {
   const b = document.createElement('button');
-  b.type = 'button'; b.textContent = ex;
+  b.type = 'button'; b.textContent = label;
+  if (label !== ex) b.title = ex;
   b.addEventListener('click', () => { input.value = ex; run(ex); });
   $('examples').append(b);
-}
-
-// the named examples in the page's text (Chebyshev's integral and its variant)
-for (const b of document.querySelectorAll('button[data-ex]')) {
-  b.addEventListener('click', () => { input.value = b.dataset.ex; run(b.dataset.ex); });
 }
 
 fetch('build.json').then(r => r.ok ? r.json() : null).then(b => {
