@@ -167,9 +167,8 @@ Covered (each with the exact class and theorem below):
   antiderivative across the points the certificate's formula excludes (A6c). The same holds for the
   trig route's direct answers on rational functions of `sin x` and `cos x` (A6d-1a), for rational
   functions on every interval without poles (AC-2c), for the algebraic milestones 1–4 along a branch of `y`
-  (AC-2a, AC-2a-P), and for C7a's typed forms on computed intervals with the user's root (AC-4). A
-  `notElementary` answer rules
-  out an antiderivative that is elementary on any interval (AC-1), except on the parametric side.
+  (AC-2a, AC-2a-P), and for C7a's typed forms on computed intervals with the user's root (AC-4). A `notElementary`
+  answer rules out an antiderivative that is elementary on any interval (AC-1), except on the parametric side.
   All are under [Analytic readings](#analytic-readings).
 
 Some answers over parametric constants, `notElementary` answers among them, hold only where stated:
