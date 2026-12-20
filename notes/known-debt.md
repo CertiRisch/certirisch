@@ -1742,6 +1742,13 @@ entry.
     `e_t` in `t` with an irreducible denominator factor of degree 4 or more (quartics twice, a degree-10 factor once),
     which points again at the log part's algebraic residues; the measurement (`~/scratch/adr75/EtDeg.lean`,
     `EtDeg2.lean`) is `toTrig` alone, the profile is still to be done.
+- **A fourth slow input, after T2-gcd** (added at the lead's request, 2026-12-20): `(cos 3x·sin 2x + 1/cos 2x)⁻¹`, input
+  167 of case multiples `{2, 3}`, depth 3, seed 99 (`~/scratch/adr75/randG_g1_3_99.log`), in scope with `q = 1` (the gcd
+  of 2 and 3, newly reachable since T2-gcd). No answer after 24 minutes (compiled), when the run was stopped to rerun
+  with a per-input time limit. `e_t`: one term, numerator degree 12, denominator degree 14, the denominator one
+  irreducible polynomial over ℚ of degree 14 (`t¹⁴ + 4t¹³ + 7t¹² − 88t¹¹ + 21t¹⁰ + 508t⁹ + 35t⁸ − 848t⁷ + 35t⁶ + 508t⁵ +
+  21t⁴ − 88t³ + 7t² + 4t + 1`; `~/scratch/adr75/EtDeg3.lean`). The same shape as the others: a reciprocal of a sum of
+  products, with a high-degree irreducible denominator in `t`.
 
 ## 2026-12-20-trig-negative-q. A trig answer whose substitution multiple `q` is negative is proved but not printed
 
