@@ -6,7 +6,7 @@ import Risch
 Each copy is the proposed text, proved by the repository lemma of the same name, plus
 `type_of% copy = type_of% repo := rfl` and `#same_binders copy repo` (as `Test/Adr25Statements.lean`). If a
 repository statement drifts from its text, this file stops compiling. Negative control:
-`scripts/test_adr65_statements.py`. Docstrings are not compared.
+`scripts/test_adr65c4_statements.py`. Docstrings are not compared.
 -/
 
 universe u
