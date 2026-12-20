@@ -16,6 +16,7 @@ const form = $('form'), input = $('input'), go = $('go'), stop = $('stop');
 const status = $('status'), out = $('out'), details = $('details'), toggle = $('detailsToggle');
 
 let worker = null, ready = false, running = null, nextId = 1, pending = null, timer = null, ticker = null;
+let keepStatus = false;   // a time-limit stop's message stays until the next run (a fresh worker's 'Ready.' must not hide it)
 
 function startWorker() {
   ready = false;
@@ -23,7 +24,7 @@ function startWorker() {
   worker.onmessage = ({ data }) => {
     if (data.ready) {
       ready = true;
-      if (pending !== null) { const s = pending; pending = null; run(s); } else if (!running) setStatus('Ready.');
+      if (pending !== null) { const s = pending; pending = null; run(s); } else if (!running && !keepStatus) setStatus('Ready.');
       return;
     }
     if (!running || data.id !== running.id) return;
@@ -48,10 +49,11 @@ function finish() {
   running = null; go.disabled = false; stop.disabled = true;
 }
 
-function restart(reason) {
+function restart(reason, keep = false) {
   worker.terminate();
   finish();
   setStatus(reason);
+  keepStatus = keep;
   startWorker();
 }
 
@@ -93,12 +95,12 @@ function run(s) {
   toggle.textContent = 'Show details';
   const id = nextId++;
   const t0 = performance.now();
-  running = { id };
+  running = { id }; keepStatus = false;
   go.disabled = true; stop.disabled = false;
   setStatus('Running…');
   ticker = setInterval(() => setStatus(`Running… ${((performance.now() - t0) / 1000).toFixed(0)} s`), 1000);
   timer = setTimeout(() => restart(running?.stage === 'c7a' ? C7A_STOP
-    : `Stopped after ${LIMIT_MS / 1000} s (the page's time limit).`), LIMIT_MS);
+    : `Stopped after ${LIMIT_MS / 1000} s (the page's time limit).`, true), LIMIT_MS);
   lastInput = s; lastWidth = width();
   worker.postMessage({ id, input: JSON.stringify({ input: s, width: lastWidth }) });
   // the share link: %20 for spaces (encodeURIComponent), not form encoding's '+', so a link copied through a tool

@@ -44,9 +44,11 @@ try {
     const a = await tab.evaluate((input, ms) => new Promise(resolve => {
       const w = new Worker('worker.js', { type: 'module' });
       const t = setTimeout(() => { w.terminate(); resolve({ ok: false, error: 'timeout' }); }, ms);
+      let stage = null;
       w.onmessage = ({ data }) => {
         if (data.ready) { w.postMessage({ id: 1, input }); return; }
-        clearTimeout(t); w.terminate(); resolve(data);
+        if (data.stage) { stage = data.stage; return; }   // the class runs' stage note: the run goes on
+        clearTimeout(t); w.terminate(); resolve({ ...data, stage });
       };
       w.onerror = e => { clearTimeout(t); w.terminate(); resolve({ ok: false, error: e.message }); };
     }), r.input, Number(perQuery) * 1000);
@@ -58,13 +60,15 @@ try {
       const t = setTimeout(() => { w.terminate(); resolve({ ok: false }); }, ms);
       w.onmessage = ({ data }) => {
         if (data.ready) { w.postMessage({ id: 1, input: JSON.stringify({ input, width: 40 }) }); return; }
+        if (data.stage) return;   // the class runs' stage note
         clearTimeout(t); w.terminate(); resolve(data);
       };
     }), r.input, Number(perQuery) * 1000);
     let text40 = null;
     if (a40.ok) { try { text40 = JSON.parse(a40.line).text; } catch { text40 = null; } }
-    answers.push({ id: r.id, input: r.input, ok: a.ok, error: a.error ?? null, ms: a.ms ?? null, msg, text40 });
-    process.stderr.write(`${r.id} ${a.ok ? 'ok' : a.error} ${a.ms ? (a.ms / 1000).toFixed(2) + ' s' : ''}\n`);
+    answers.push({ id: r.id, input: r.input, ok: a.ok, error: a.error ?? null, ms: a.ms ?? null, stage: a.stage ?? null, msg,
+      text40 });
+    process.stderr.write(`${r.id} ${a.ok ? 'ok' : a.error} ${a.ms ? (a.ms / 1000).toFixed(2) + ' s' : ''}${a.stage ? ' (stage ' + a.stage + ')' : ''}\n`);
   }
 
   // the slow inputs: C7A_SLOW reaches C7a's class runs (about 290 s natively); OTHER_SLOW, the 60 s control, never does
@@ -98,9 +102,10 @@ try {
     await new Promise(r => setTimeout(r, 2000));
     await tb.waitForFunction(() => !/^Running/.test(document.getElementById('status').textContent), { timeout: 90000 });
     const st = await tb.$eval('#status', e => e.textContent);
-    await tb.waitForFunction(() => document.getElementById('status').textContent === 'Ready.', { timeout: 60000 })
-      .catch(() => {});
-    return { status: st, out: await tb.$eval('#out', e => e.textContent) };
+    // what the user sees a moment later, once the fresh worker is ready: the stop's message must still be there
+    await new Promise(r => setTimeout(r, 3000));
+    const later = await tb.$eval('#status', e => e.textContent);
+    return { status: st, statusLater: later, out: await tb.$eval('#out', e => e.textContent) };
   };
   const limitUi = { page: { c7a: await limitStop(tab, C7A_SLOW), other: await limitStop(tab, OTHER_SLOW) } };
 
@@ -138,6 +143,7 @@ try {
         const w = new Worker('worker.js', { type: 'module' });
         w.onmessage = ({ data }) => {
           if (data.ready) { w.postMessage({ id: 1, input: JSON.stringify({ input, width }) }); return; }
+          if (data.stage) return;   // the class runs' stage note
           w.terminate(); resolve(data.ok ? JSON.parse(data.line).text : null);
         };
       }), r.input, r.cols);
@@ -170,6 +176,7 @@ try {
     const t = setTimeout(() => { w.terminate(); resolve({ ok: false, error: 'timeout' }); }, ms);
     w.onmessage = ({ data }) => {
       if (data.ready) { w.postMessage({ id: 1, input: JSON.stringify(req) }); return; }
+      if (data.stage) return;   // the class runs' stage note: the run goes on
       clearTimeout(t); w.terminate();
       resolve(data.ok ? { ok: true, reply: JSON.parse(data.line), ms: data.ms } : { ok: false, error: data.error });
     };

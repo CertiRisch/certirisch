@@ -200,8 +200,9 @@ def check(natf, wasmf, nreplf=None):
 
     def limit_ok(lu):
         p, r = lu.get('page', {}), lu.get('repl', {})
-        return (p.get('c7a', {}).get('status') == C7A_STOP and p.get('c7a', {}).get('out') == ''
-                and p.get('other', {}).get('status') == GENERIC
+        return (p.get('c7a', {}).get('status') == C7A_STOP and p.get('c7a', {}).get('statusLater') == C7A_STOP
+                and p.get('c7a', {}).get('out') == ''
+                and p.get('other', {}).get('status') == GENERIC and p.get('other', {}).get('statusLater') == GENERIC
                 and C7A_STOP in r.get('c7a', '') and 'algebraic-curve' not in r.get('other', '')
                 and lu.get('inputs', {}).get('c7a', '?') in r.get('c7a', '')
                 and lu.get('inputs', {}).get('other', '?') in r.get('other', ''))
@@ -211,6 +212,7 @@ def check(natf, wasmf, nreplf=None):
           f"{'ok' if lim_ok else 'FAILED'} ({lu})")
     for label, edit_ in [('the generic text during C7a', lambda u: u['page']['c7a'].__setitem__('status', GENERIC)),
                          ("the class runs' text outside C7a", lambda u: u['page']['other'].__setitem__('status', C7A_STOP)),
+                         ("the stop's message replaced by 'Ready.' a moment later", lambda u: u['page']['c7a'].__setitem__('statusLater', 'Ready.')),
                          ("the REPL's class-runs text outside C7a", lambda u: u['repl'].__setitem__('other', u['repl']['other'] + C7A_STOP)),
                          ("no class-runs text in the REPL", lambda u: u['repl'].__setitem__('c7a', u['repl']['c7a'].replace(C7A_STOP, '')))]:
         c = copy.deepcopy(lu)
