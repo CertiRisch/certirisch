@@ -836,6 +836,12 @@ expect deps-bad-value 2 '' CI_LOCAL_FRESH_DOWNLOADS=sometimes
 expect net-default 0 "^- Container: .*; podman's default network; out of memory"
 expect net-none 0 '^- Container: .*; no network \(CI_LOCAL_NETWORK=none\); out of memory' CI_LOCAL_NETWORK=none
 expect net-bad-value 2 '' CI_LOCAL_NETWORK=sometimes
+# gates and the daily run go without network (the lead, 2026-12-19): fresh downloads cannot be combined with
+# it; a run given the network for a reason says why; `default` is accepted as a value (gate_merge.sh passes it)
+expect net-fresh-none-refused 2 '' CI_LOCAL_NETWORK=none CI_LOCAL_FRESH_DOWNLOADS=1
+expect net-default-value 0 "^- Container: .*; podman's default network; out of memory" CI_LOCAL_NETWORK=default
+expect net-reason 0 "^- Container: .*; podman's default network \(lake-manifest.json changed: test\); out of memory" \
+  CI_LOCAL_NETWORK=default "CI_LOCAL_NETWORK_REASON=lake-manifest.json changed: test"
 expect host-rows-h9 0 '^\| H9 \| Host self-test: scripts/test_check_known_debt.py \| passed \| 0 \|'
 KDCHECK_STUB='import sys; print("known-debt check stub fails"); sys.exit(1)' \
   expect host-h9-fails 1 '^\| H9 \| Host self-test: scripts/test_check_known_debt.py \| FAILED \| 1 \|'
@@ -962,6 +968,13 @@ if container_defaults scripts/ci_local.sh >"$T/defaults.out" 2>&1 \
    && grep -q "64g / 16 CPUs, not 90g" "$T/defaults64.out"
 then echo "ok   memcap-container-defaults (90g/16 gives 8 jobs at DEFAULT_RSS_MB; a 64g copy is refused)"
 else echo "FAIL memcap-container-defaults ($T/defaults.out, $T/defaults64.out)"; fails=$((fails + 1)); fi
+
+# a step that reaches the network fails without it and passes with it (the control: the lookup itself works on
+# this host; it needs the host's internet, as gates with the network do)
+workflow '      - name: fetch
+        run: getent hosts github.com'
+expect net-none-blocks-fetch 1 '' CI_LOCAL_NETWORK=none
+expect net-default-fetches 0 '^## Run .*: passed$'
 
 if [ "$fails" -eq 0 ]; then
   echo "test_ci_local: all cases ok"

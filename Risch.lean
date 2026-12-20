@@ -1008,6 +1008,24 @@ import Risch.GC.C6c4.GateAtList
 import Risch.GC.C6c4.GateAt
 import Risch.GC.C6c4.Cofin
 import Risch.GC.C6c4.Total
+import Risch.GC.C6c5.BridgeRed
+import Risch.GC.C6c5.BridgeOver
+import Risch.GC.C6c5.BridgeIncl
+import Risch.GC.C6c5.BridgeOnes
+import Risch.GC.C6c5.BridgeCore
+import Risch.GC.C6c5.BridgeS8
+import Risch.GC.C6c5.Defs
+import Risch.GC.C6c5.Torsion
+import Risch.GC.C6c5.BaseRun
+import Risch.GC.C6c5.HBsK
+import Risch.GC.C6c5.Pair
+import Risch.GC.C6c5.Real
+import Risch.GC.C6c5.RunOk
+import Risch.GC.C6c5.Holds
+import Risch.GC.C6c5.SoundTail
+import Risch.GC.C6c5.SoundRB
+import Risch.GC.C6c5.Sound
+import Risch.GC.C6c5.Refused
 import Risch.GC.R2Prod
 import Risch.GC.R2Decide
 import Risch.GC.R2Refuse
@@ -1561,6 +1579,7 @@ import Risch.Analytic.Coverage2P
 import Risch.Analytic.Coverage4
 import Risch.Analytic.SepWitProd
 import Risch.Analytic.Coverage4b
+import Risch.Analytic.Coverage4c
 import Risch.Analytic.Rioboo
 import Risch.Analytic.FloorForm
 import Risch.Analytic.Improper
@@ -2305,6 +2324,14 @@ import Risch.Loc.Spec
 import Risch.Loc.Excl
 import Risch.Loc.Real
 import Risch.Loc.Print
+import Risch.C7a.Defs
+import Risch.C7a.SrcDef
+import Risch.C7a.Run
+import Risch.C7a.Bridge
+import Risch.C7a.Reads
+import Risch.C7a.NonVac
+import Risch.C7a.Monic
+import Risch.C7a.AC4
 
 /-!
 # Risch: a verified integration procedure

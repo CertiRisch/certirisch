@@ -3803,3 +3803,9 @@ example : curveService.produce = eisOf ∧ curveService.check = checkEis := ⟨r
 
 end Risch.AlgC.M1.T54
 ```
+
+## Note (2026-12-19): section hypotheses the proved statements leave out (`Risch.Lint.DroppedHyp`)
+
+- `Risch.AlgC.M1.dom_aff` leaves out the section's `hint` (amendment E, RISCH-0054-5): none is among its binders, so the proved theorem is the signed text without them. It is more general than its text and implies it; it is proved, so nothing false is claimed.
+
+Lean leaves a section `variable` out of a theorem whose statement does not mention it. `#print axioms` gives `propext`, `Classical.choice`, `Quot.sound` only, and each statement's elaborated binders were listed (a `run_cmd` over `forallTelescope`). Recorded at the lead's request (2026-12-19); the fix (`include … in` or `omit … in`) is deferred, and the entries are in the proposed linter's baseline (`Risch/Lint/DroppedHypBaseline.lean`, branch `lint-dropped-hyp`).
