@@ -257,6 +257,13 @@ example : ¬ ∀ (rs : List ℚ) (q : ℚ), chooseQOld rs = some q → chooseQ r
 #guard chooseQ [-2, 4] == some (-2) && chooseQOld [-2, 4] == some (-2)
 #guard chooseQ [3, -3] == some 3 && chooseQOld [3, -3] == some 3
 #guard chooseQOld [2, 3] == none
+-- item 2's degenerate rows: one element, repeated, all zero, a zero beside nonzeros, denominators with signs
+#guard chooseQ [5] == some 5 && chooseQOld [5] == some 5
+#guard chooseQ [-1/3] == some (-1/3) && chooseQOld [-1/3] == some (-1/3)
+#guard chooseQ [2, 2, 2] == some 2 && chooseQOld [2, 2, 2] == some 2
+#guard chooseQ [0, 0] == none
+#guard chooseQ [0, -3, 6] == some 3   -- the least |r| is 0, so the sign is +
+#guard chooseQ [-3/4, 1/6] == some (1/12)   -- gcd(3/4, 1/6) = 1/12; the least |r| is 1/6
 -- the zero-multipliers row: the former body answers `0` when `0` is listed; S-T2c excludes it by `h0`
 #guard chooseQOld [0, 2] == some 0 && chooseQ [0, 2] == some 2
 -- controls: the mutants S-T2c and the sign rule catch
