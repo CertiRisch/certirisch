@@ -273,6 +273,36 @@ else echo "FAIL outer-timeout: exit $rc, containers left $left (output $T/outer-
   fails=$((fails + 1)); fi
 rm -f "$T/records/$sha.md"
 
+# standing cleanup rule 3 (lead, 2026-12-20): ci_local.sh's process group killed (TERM) while its container runs: the run's
+# clones ($RUN/src, $RUN/host) and leaves no container; its logs ($RUN/out) stay. Control: with CI_LOCAL_KEEP=1 the
+# clone stays.
+workflow '      - name: hang
+        run: sleep 120'
+sha=$(mkcommit)
+for keep in 0 1; do
+  # its own session and process group, signalled as a whole as gate_merge.sh's interrupt does
+  CI_LOCAL_KEEP=$keep setsid scripts/ci_local.sh "$sha" >"$T/term-$keep.out" 2>&1 & cpid=$!
+  up=no
+  for _ in $(seq 120); do
+    if podman ps --format '{{.Names}}' | grep -q "^risch-ci-local-${sha:0:12}-"; then up=yes; break; fi; sleep 1
+  done
+  kill -TERM -- "-$cpid"; wait "$cpid"; trc=$?
+  run=$(ls -dt "$T/ci/runs/${sha:0:12}-"* 2>/dev/null | head -1)
+  left=$(podman ps -a --format '{{.Names}}' | grep -c "^risch-ci-local-${sha:0:12}-")
+  if [ "$keep" = 0 ]; then
+    if [ "$up" = yes ] && [ -n "$run" ] && [ ! -e "$run/src" ] && [ ! -e "$run/host" ] && [ -d "$run/out" ] && [ "$left" -eq 0 ]; then
+      echo "ok   term-removes-clone (exit $trc)"
+    else echo "FAIL term-removes-clone: up $up, run '$run', src $([ -e "$run/src" ] && echo kept || echo gone), containers left $left ($T/term-0.out)"
+      fails=$((fails + 1)); fi
+  else
+    if [ "$up" = yes ] && [ -d "$run/src" ]; then echo "ok   term-keep-control (CI_LOCAL_KEEP=1 keeps the clone)"
+    else echo "FAIL term-keep-control: up $up, run '$run' ($T/term-1.out)"; fails=$((fails + 1)); fi
+    [ -n "$run" ] && podman unshare rm -rf "$run/src" 2>/dev/null; rm -rf "$run/host"
+    podman rm -f -t 5 $(podman ps -a --format '{{.Names}}' | grep "^risch-ci-local-${sha:0:12}-") >/dev/null 2>&1
+  fi
+done
+rm -f "$T/records/$sha.md"
+
 # CPU priority (lead, 2026-12-08, signed off): by default the container runs in rischgate.slice, set
 # to CPUWeight=10000, and the record says so; with CI_LOCAL_CGROUP_PARENT empty (the control) it
 # runs in podman's default cgroup and the record says that. The cgroup is read from the host while
