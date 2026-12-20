@@ -23,11 +23,13 @@ theorem toTrig_sound_rad (σ : QI →+* L)
   have _ : CharZero L := charZero_of_sigma σ
   simp only [toTrig, Option.bind_eq_bind, Option.bind_eq_some_iff] at hp
   obtain ⟨q, hq, s, hs, hp⟩ := hp
-  -- `q` is a trig node's exponent: `σ(i·q)·X ∈ S.A`
-  obtain ⟨hqmem, -⟩ := chooseQ_spec hq
-  obtain ⟨s0, hs0, hs0q⟩ := List.mem_filterMap.mp hqmem
-  obtain ⟨a0, rfl, hlin0, hq0⟩ := trigNode?_spec hs0q
+  -- T2-gcd: `q` is an integer combination of the trig nodes' exponents (S-T2a), each node's `σ(ir)X ∈ S.A`, so
+  -- `σ(i·q)·X ∈ S.A` (S-T2b)
+  obtain ⟨hq0, hqcl, -⟩ := chooseQ_spec hq
   have hA : σ (ι * (q : QI)) * X ∈ S.A := by
+    refine sigma_mul_mem_of_closure σ S X (fun r hr => ?_) hqcl
+    obtain ⟨s0, hs0, hs0q⟩ := List.mem_filterMap.mp hr
+    obtain ⟨a0, rfl, hlin0, -⟩ := trigNode?_spec hs0q
     have := (ExprK.defined_of_mem_subterms hs0 hdef).2
     rwa [linK_eval σ S X a0 _ _ hlin0, map_zero, add_zero] at this
   obtain ⟨hu0, hu1, ht', ht'0, -, -, hmob⟩ := uOf_tOf σ hσ S X hX hq0 hA
