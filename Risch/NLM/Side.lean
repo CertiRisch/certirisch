@@ -38,18 +38,10 @@ theorem Core.lvl0_eq_zero_of_D_eq {g : Lvl 0} {c : ℚ} (hc : c ≠ 0)
   rw [hm, mul_div_cancel_right₀ _ hg']
   simp
 
-/-- `chooseQ` on `thetaRs e` returns a nonzero exponent (`linExp?` never yields `0`). -/
+/-- `chooseQ` on `thetaRs e` returns a nonzero `q` (ADR 0022 amendment T2-gcd, S-T2a). -/
 theorem Core.chooseQ_ne_zero {e : Expr} {q : ℚ} (h : Trig.chooseQ (thetaRs e) = some q) :
-    q ≠ 0 := by
-  have hmem := (Trig.chooseQ_spec h).1
-  simp only [thetaRs, List.mem_filterMap] at hmem
-  obtain ⟨s, -, hs⟩ := hmem
-  unfold linExp? at hs
-  split at hs
-  · cases hs; norm_num
-  · split_ifs at hs with h0
-    cases hs; exact h0
-  · cases hs
+    q ≠ 0 :=
+  (Trig.chooseQ_spec h).1
 
 /-- What the front end guarantees (from `toG0X`'s own checks): `q` is `chooseQ`'s, `n ≥ 2`,
 `a ≠ 0`, `b ≠ 0`. -/

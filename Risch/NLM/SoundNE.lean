@@ -46,11 +46,13 @@ theorem notElementary_holds {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C
   have hφ : ∀ g, ρ (Lvl.up g) = algebraMap (RatFunc C) L (iota g) := fun g =>
     eq_psiX_iota hconst hX (ρ.comp Lvl.up) hρx g
   -- `θ = E(qX)`
+  -- T2-gcd: `q` is an integer combination of the exponents (S-T2a), each `r·X ∈ S.A` (S-T2b's twin)
   have hqA : (P.q : L) * X ∈ S.A := by
-    obtain ⟨s', hs', hl⟩ := mem_thetaRs (Trig.chooseQ_spec hq).1
+    refine Trig.ratCast_mul_mem_of_closure S X (fun r hr => ?_) (Trig.chooseQ_spec hq).2.1
+    obtain ⟨s', hs', hl⟩ := mem_thetaRs hr
     have hd := defined_of_mem_subterms hs' hdef
-    rcases linExp?_spec hl with ⟨rfl, hq1⟩ | rfl
-    · simp only [Expr.Defined, Expr.eval] at hd; rw [hq1, Rat.cast_one, one_mul]; exact hd.2
+    rcases linExp?_spec hl with ⟨rfl, hr1⟩ | rfl
+    · simp only [Expr.Defined, Expr.eval] at hd; rw [hr1, Rat.cast_one, one_mul]; exact hd.2
     · simp only [Expr.Defined, Expr.eval] at hd; exact hd.2
   set θ := S.E ((P.q : L) * X) with hθdef
   have hθ0 : θ ≠ 0 := S.P_ne_zero _ (S.E_mem _ hqA)

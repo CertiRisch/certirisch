@@ -309,20 +309,148 @@ lemma foldl_mem {g : Option ℚ → ℚ → Option ℚ} (hg : ∀ acc x, g acc x
       · rw [h'] at h; cases h; exact Or.inr (List.mem_cons_self ..)
     · exact Or.inr (List.mem_cons_of_mem _ h)
 
-/-- `chooseQ` returns one of the exponents, and it divides them all. -/
+/-! ### T2-gcd: the rational gcd, S-T2a, S-T2b (ADR 0022 amendment, signed off 2026-12-19) -/
+
+lemma ratGcd_eq_cross (a b : ℚ) : a = ((a.num * b.den : ℤ) : ℚ) / ((a.den * b.den : ℕ) : ℚ) := by
+  have ha : (a.den : ℚ) ≠ 0 := by exact_mod_cast a.den_nz
+  have hb : (b.den : ℚ) ≠ 0 := by exact_mod_cast b.den_nz
+  push_cast
+  rw [mul_div_mul_right _ _ hb]
+  exact (Rat.num_div_den a).symm
+
+lemma ratGcd_nonneg (a b : ℚ) : 0 ≤ ratGcd a b := by
+  unfold ratGcd; positivity
+
+/-- `a` is an integer multiple of `ratGcd a b`. -/
+lemma ratGcd_dvd_left (a b : ℚ) : a ∈ AddSubgroup.zmultiples (ratGcd a b) := by
+  obtain ⟨k, hk⟩ := Int.gcd_dvd_left (a.num * b.den) (b.num * a.den)
+  refine ⟨k, ?_⟩
+  show k • ratGcd a b = a
+  rw [zsmul_eq_mul]
+  conv_rhs => rw [ratGcd_eq_cross a b]
+  unfold ratGcd
+  generalize Int.gcd (a.num * b.den) (b.num * a.den) = G at hk ⊢
+  rw [hk]; push_cast; ring
+
+lemma ratGcd_comm (a b : ℚ) : ratGcd a b = ratGcd b a := by
+  unfold ratGcd; rw [Int.gcd_comm, Nat.mul_comm]
+
+lemma ratGcd_dvd_right (a b : ℚ) : b ∈ AddSubgroup.zmultiples (ratGcd a b) := by
+  rw [ratGcd_comm]; exact ratGcd_dvd_left b a
+
+/-- Bézout: `ratGcd a b` is an integer combination of `a` and `b`. -/
+lemma ratGcd_mem {H : AddSubgroup ℚ} {a b : ℚ} (ha : a ∈ H) (hb : b ∈ H) : ratGcd a b ∈ H := by
+  have hbz := Int.gcd_eq_gcd_ab (a.num * b.den) (b.num * a.den)
+  have e : ratGcd a b = (Int.gcdA (a.num * b.den) (b.num * a.den)) • a +
+      (Int.gcdB (a.num * b.den) (b.num * a.den)) • b := by
+    rw [zsmul_eq_mul, zsmul_eq_mul]
+    unfold ratGcd
+    have hab : ((a.den * b.den : ℕ) : ℚ) ≠ 0 := by
+      have := a.den_nz; have := b.den_nz; positivity
+    rw [div_eq_iff hab]
+    have h1 : ((Int.gcd (a.num * b.den) (b.num * a.den) : ℕ) : ℚ) =
+        (((a.num * b.den) * Int.gcdA (a.num * b.den) (b.num * a.den) +
+          (b.num * a.den) * Int.gcdB (a.num * b.den) (b.num * a.den) : ℤ) : ℚ) := by
+      rw [← hbz]; push_cast; rfl
+    rw [h1]
+    have ea := ratGcd_eq_cross a b
+    have eb := ratGcd_eq_cross b a
+    rw [Nat.mul_comm b.den a.den] at eb
+    rw [eq_div_iff hab] at ea eb
+    push_cast at ea eb ⊢
+    linear_combination (-(↑(Int.gcdA (a.num * ↑b.den) (b.num * ↑a.den)) : ℚ)) * ea +
+      (-(↑(Int.gcdB (a.num * ↑b.den) (b.num * ↑a.den)) : ℚ)) * eb
+  rw [e]
+  exact H.add_mem (H.zsmul_mem ha _) (H.zsmul_mem hb _)
+
+/-! ### the fold -/
+
+lemma zmultiples_trans {x g h : ℚ} (hx : x ∈ AddSubgroup.zmultiples g) (hg : g ∈ AddSubgroup.zmultiples h) :
+    x ∈ AddSubgroup.zmultiples h :=
+  (AddSubgroup.zmultiples_le_of_mem hg) hx
+
+lemma ratGcd_fold_spec : ∀ (l : List ℚ) (g0 : ℚ),
+    0 ≤ g0 → (0 ≤ l.foldl ratGcd g0) ∧
+    (g0 ∈ AddSubgroup.zmultiples (l.foldl ratGcd g0)) ∧
+    (∀ r ∈ l, r ∈ AddSubgroup.zmultiples (l.foldl ratGcd g0)) ∧
+    (∀ H : AddSubgroup ℚ, g0 ∈ H → (∀ r ∈ l, r ∈ H) → l.foldl ratGcd g0 ∈ H) := by
+  intro l
+  induction l with
+  | nil => intro g0 h0; simp [h0]
+  | cons x l ih =>
+    intro g0 _
+    obtain ⟨h1, h2, h3, h4⟩ := ih (ratGcd g0 x) (ratGcd_nonneg _ _)
+    simp only [List.foldl_cons]
+    refine ⟨h1, zmultiples_trans (ratGcd_dvd_left _ _) h2, ?_, ?_⟩
+    · intro r hr
+      rcases List.mem_cons.mp hr with rfl | hr
+      · exact zmultiples_trans (ratGcd_dvd_right _ _) h2
+      · exact h3 r hr
+    · intro H hg hl
+      exact h4 H (ratGcd_mem hg (hl x List.mem_cons_self)) (fun r hr => hl r (List.mem_cons_of_mem _ hr))
+
+/-! ### S-T2a -/
+
+lemma den_one_of_mem_zmultiples {r q : ℚ} (hq : q ≠ 0) (h : r ∈ AddSubgroup.zmultiples q) : (r / q).den = 1 := by
+  obtain ⟨n, rfl⟩ := h
+  change (n • q / q).den = 1
+  rw [zsmul_eq_mul, mul_div_assoc, div_self hq, mul_one]
+  exact Rat.den_intCast n
+
+/-- **S-T2a** (ADR 0022 amendment T2-gcd, signed off 2026-12-19; replaces the former `q ∈ rs`): `q` is
+nonzero, an integer combination of the exponents, and divides each of them. -/
 theorem chooseQ_spec {rs : List ℚ} {q : ℚ} (h : chooseQ rs = some q) :
-    q ∈ rs ∧ ∀ r ∈ rs, (r / q).den = 1 := by
+    q ≠ 0 ∧ q ∈ AddSubgroup.closure {r : ℚ | r ∈ rs} ∧ ∀ r ∈ rs, (r / q).den = 1 := by
   unfold chooseQ at h
-  rcases foldl_mem (fun acc x => by
-      rcases acc with _ | p
-      · exact Or.inr rfl
-      · simp only
-        split_ifs <;> simp) _ _ h with h | h
+  dsimp only at h
+  obtain ⟨-, -, hdiv, hmem⟩ := ratGcd_fold_spec rs 0 le_rfl
+  set g := rs.foldl ratGcd 0 with hg
+  split_ifs at h with hg0
+  split at h
   · simp at h
-  · rw [List.mem_filter] at h
-    refine ⟨h.1, fun r hr => ?_⟩
-    have := List.all_eq_true.mp h.2 r hr
-    simpa using this
+  · rename_i m _
+    simp only [Option.some.injEq] at h
+    subst h
+    have hgq : g ∈ AddSubgroup.closure {r : ℚ | r ∈ rs} :=
+      hmem _ (AddSubgroup.zero_mem _) (fun r hr => AddSubgroup.subset_closure hr)
+    refine ⟨by split_ifs <;> simp [hg0], ?_, ?_⟩
+    · split_ifs
+      · exact AddSubgroup.neg_mem _ hgq
+      · exact hgq
+    · intro r hr
+      have := hdiv r hr
+      split_ifs
+      · refine den_one_of_mem_zmultiples (neg_ne_zero.mpr hg0) ?_
+        rw [← AddSubgroup.zmultiples_neg] at this
+        · exact this
+      · exact den_one_of_mem_zmultiples hg0 this
+
+/-- **S-T2b** (ADR 0022 amendment T2-gcd): `e^{iqx}` is reached as an integer combination of the nodes' exponents:
+`r ↦ σ(ι·r)·X` is additive and `S.A` is an `AddSubgroup`. -/
+theorem sigma_mul_mem_of_closure {L : Type*} [Field L] [Differential L] (σ : QI →+* L) (S : ExpLog L) (X : L)
+    {rs : List ℚ} (h : ∀ r ∈ rs, σ (ι * (r : QI)) * X ∈ S.A)
+    {q : ℚ} (hq : q ∈ AddSubgroup.closure {r : ℚ | r ∈ rs}) :
+    σ (ι * (q : QI)) * X ∈ S.A := by
+  let f : ℚ →+ L :=
+    { toFun := fun r => σ (ι * (r : QI)) * X
+      map_zero' := by simp
+      map_add' := fun a b => by push_cast; rw [mul_add, map_add, add_mul] }
+  have : AddSubgroup.closure {r : ℚ | r ∈ rs} ≤ S.A.comap f :=
+    (AddSubgroup.closure_le _).mpr fun r hr => h r hr
+  exact this hq
+
+/-- **S-T2b, NLM's twin** (ADR 0022 amendment T2-gcd; `θ = E(qX)`, ADR 0028). -/
+theorem ratCast_mul_mem_of_closure {L : Type*} [Field L] [CharZero L] [Differential L] (S : ExpLog L) (X : L)
+    {rs : List ℚ} (h : ∀ r ∈ rs, (r : L) * X ∈ S.A)
+    {q : ℚ} (hq : q ∈ AddSubgroup.closure {r : ℚ | r ∈ rs}) :
+    (q : L) * X ∈ S.A := by
+  let f : ℚ →+ L :=
+    { toFun := fun r => (r : L) * X
+      map_zero' := by simp
+      map_add' := fun a b => by push_cast; rw [add_mul] }
+  have : AddSubgroup.closure {r : ℚ | r ∈ rs} ≤ S.A.comap f :=
+    (AddSubgroup.closure_le _).mpr fun r hr => h r hr
+  exact this hq
 
 /-! ## The generator `u` and the point `t` -/
 
