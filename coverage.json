@@ -56,15 +56,18 @@
       "library": {
         "status": "answers-some",
         "theorems": [
-          "Risch.Trig.routeTrig3_sound"
+          "Risch.Trig.routeTrig3_sound",
+          "Risch.Trig.routeTrig3_complete_T0"
         ],
-        "note": "every answer is proved (routeTrig3_sound); no theorem yet that every input of the class is answered"
+        "note": "every answer is proved (routeTrig3_sound); every input with no radicals is answered (routeTrig3_complete_T0, ADR 0075 T0); with radicals, no theorem yet that every input is answered"
       },
       "tool": {
         "status": "answers-some",
         "note": "on the whole real line the printed formula is proved; where the integrand has poles, an antiderivative is proved to exist on each interval and the printed formula is checked numerically; some answers are not printed yet"
       },
-      "conditions": [],
+      "conditions": [
+        "rational functions of sin, cos, tan, cot, sec, csc of nonzero rational multiples of x, with no radicals: always answered (routeTrig3_complete_T0, the trig route; the tool's lowering is checked by a round-trip test); some inputs can take longer than the time limit"
+      ],
       "read_more": [
         "README: Real intervals (the trig route)"
       ],

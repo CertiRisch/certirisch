@@ -106,7 +106,10 @@ Or run it with no arguments for the interactive prompt `∫`, with `:help`, `:tu
   not yet combined into one curve (known debt 46).
 - Rational functions of `sin x` and `cos x` (the trig route, ADR 0022, run as `routeTrig3`, ADR 0024): every answer
   holds (`routeTrig3_sound`). The substitution `t = tan(qx/2)` takes `q` as the gcd of the multiples (ADR 0022
-  amendment T2-gcd, `chooseQ_spec`), so products such as `sin(2x)·cos(3x)` are answered.
+  amendment T2-gcd, `chooseQ_spec`), so products such as `sin(2x)·cos(3x)` are answered. On rational functions of
+  `sin`, `cos`, `tan`, `cot`, `sec` and `csc` of nonzero rational multiples of `x`, with no radicals, it always
+  answers (ADR 0075 T0, `routeTrig3_complete_T0`, *pinned*; the tool's reading of such inputs is checked against the
+  theorem's by a round-trip test); some inputs can take longer than the time limit.
 - Radical integrands routed to genus-0 parametrizations and to the curves' log certificates (`routeExpr6`,
   sound by `routeExpr6_sound`): an answer only where a checked certificate is found; otherwise it goes on to C7a's
   runs, or is refused, which claims nothing.

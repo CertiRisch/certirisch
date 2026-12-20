@@ -51,6 +51,9 @@ version (`certirisch --version`, the REPL banner, `--json`'s `tool` field and th
   (1/2)·cos(x) − (1/10)·cos(5x)`, `∫ cos(x/2)·cos(x/3) dx = 3·sin(x/6) + (3/5)·sin(5x/6)`. The substitution
   `t = tan(qx/2)` now takes q as the gcd of the multiples (ADR 0022 amendment T2-gcd), where it used to need one
   multiple dividing all the others.
+- **Trigonometric integrands are always answered** when they are rational functions of sin, cos, tan, cot, sec and
+  csc of nonzero rational multiples of x, with no radicals (ADR 0075 T0, proved in Lean: `routeTrig3_complete_T0`);
+  some inputs can take longer than the time limit.
 - **Faster checks of an answer's conditions:** the test that an expression stays positive was exponential on sums;
   `∫ sin(2x)²·cos(x) dx` took 85 s and now takes 0.1 s.
 - **Exponentials with different multiples print in x:** `∫ exp(2x)·exp(3x) dx = (1/5)·exp(x)⁵`, and likewise
