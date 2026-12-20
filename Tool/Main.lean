@@ -60,6 +60,8 @@ structure Opts where
   timeLimit : Nat := 60
   /-- UR: this process is the child that runs the integrand (internal; the parent enforces the time limit). -/
   internalChild : Bool := false
+  /-- ADR 0065 C7a's per-run budget: this process is the grandchild that runs the class runs (internal). -/
+  internalC7a : Bool := false
   /-- UR: the front end the child's result is worded for (`cli` or `repl`); internal. -/
   internalFront : String := "cli"
   /-- UR: `--content KEY`: print one entry of the command content table (`Tool/Content.lean`). -/
@@ -87,6 +89,7 @@ def parseArgs : List String → Opts → Opts
     | some k => parseArgs r { o with width := some (max 20 (min 100 k)) }
     | none => parseArgs r { o with bad := o.bad ++ [s!"--width {n}"] }
   | "--internal-child" :: r, o => parseArgs r { o with internalChild := true }
+  | "--internal-c7a" :: r, o => parseArgs r { o with internalC7a := true }
   | "--internal-front" :: f :: r, o => parseArgs r { o with internalFront := f }
   | "--content" :: k :: r, o => parseArgs r { o with content := some k }
   | "-h" :: r, o => parseArgs r { o with help := true }
@@ -140,14 +143,50 @@ def emit (opts : Opts) (st : Display.Style) (r : Result) : IO UInt32 := do
   | none =>
     let (_, dim, termWidth) ← ttyLayout
     let width := opts.width.getD termWidth
-    IO.print (if opts.json then (Lean.ToJson.toJson r).pretty ++ "\n" else if opts.details then r.toDetails st
+    IO.print (if opts.json then (Lean.ToJson.toJson r).pretty ++ "\n" else if opts.details then r.toDetails st (width := width)
       else r.toText st (dim := dim) (width := width))
     return exitCode r
+
+/-- **ADR 0065 C7a's per-run budget** (the lead, 2026-12-19, option (a)). In the child, the run first goes as far as the
+class runs (`run s (probe := true)`, cheap). If it would call them (verdict `pending`), they run in a grandchild
+(`--internal-c7a`, which runs the whole `run s`) for at most `budget` = 3/4 of the time limit (45 s of the default 60);
+past it, the answer is `c7aTimeOutcome`: the input was tried and ran out of time. The grandchild is started without
+`setsid`, so it is in the child's process group, and the parent's `Child.kill` of the child (the time limit, Ctrl-C)
+ends it too. Every other input is answered by the probing run itself (it never reached the class runs). -/
+def budgetedRun (opts : Opts) (s : String) : IO Result := do
+  let front := opts.internalFront
+  let o := run s (probe := true)
+  if o.verdict != "pending" then return o.toResult front
+  let budget := max 1 (opts.timeLimit * 3 / 4)
+  let self ← IO.appPath
+  let child ← IO.Process.spawn
+    { cmd := self.toString, args := #[s, "--internal-child", "--internal-c7a", "--internal-front", front],
+      stdin := .null, stdout := .piped, stderr := .piped }
+  let reader ← IO.asTask child.stdout.readToEnd
+  let ereader ← IO.asTask child.stderr.readToEnd
+  let start ← IO.monoMsNow
+  repeat
+    if let some _ ← child.tryWait then
+      let out := match ← IO.wait reader with | .ok o => o | .error _ => ""
+      let err := match ← IO.wait ereader with | .ok o => o | .error _ => ""
+      match Lean.Json.parse out.trimAscii.toString >>= Result.ofJson? with
+      | .ok r => return r
+      | .error e =>
+        let o : Outcome :=
+          { input := s, verdict := "notAnswered", kind := "refused", plainReason := some Explain.internal,
+            reason := some s!"the class runs' process gave no result ({e}); {err.trimAscii.toString}" }
+        return o.toResult front
+    if (← IO.monoMsNow) - start ≥ budget * 1000 then break
+    IO.sleep 20
+  child.kill
+  let _ ← child.wait
+  return (c7aTimeOutcome s opts.timeLimit budget).toResult front
 
 /-- One integrand on the command line, in this process (`--time-limit 0`). As the child (`--internal-child`): the
 result as one line of JSON, for the parent to render. -/
 def oneShot (opts : Opts) (st : Display.Style) (s : String) : IO UInt32 := do
-  let r := (run s).toResult opts.internalFront
+  let r ← if opts.internalChild && !opts.internalC7a && opts.timeLimit != 0 then budgetedRun opts s
+    else pure ((run s).toResult opts.internalFront)
   if opts.internalChild then
     IO.println (Lean.ToJson.toJson r).compress
     return exitCode r
@@ -201,7 +240,8 @@ computation cannot be interrupted, so the run is a child process of this program
 def childRun (opts : Opts) (st : Display.Style) (s front : String) (notice : Bool) : IO ChildOut := do
   let self ← IO.appPath
   let child ← IO.Process.spawn
-    { cmd := self.toString, args := #[s, "--internal-child", "--internal-front", front], stdin := .null,
+    { cmd := self.toString, args := #[s, "--internal-child", "--internal-front", front,
+        "--time-limit", toString opts.timeLimit], stdin := .null,
       stdout := .piped, stderr := .piped,
       -- its own session: the terminal's Ctrl-C reaches only this process, which then stops the child (else the child
       -- could die first and look like a crash)

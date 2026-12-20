@@ -1676,3 +1676,69 @@ entry.
     for 2·m rows.
   - Then lower the bound, measured again on the corpus, so it fits the tool's per-run budget (C7a step 6).
 - **Found by:** ADR 0065 C7a, step 1 (producer bounds), approved by the lead 2026-12-19.
+
+## 2026-12-19-c7a-pseudoelliptic-time. Twenty classical pseudo-elliptic integrands take C7a past the tool's time budget
+
+- **What:** 20 corpus entries, refused by the tool in 0.1 s before C7a, now reach C7a's class runs (milestones 3 and
+  4), which do not finish within the tool's per-run budget (45 s of the default 60 s limit). The tool answers "This
+  integral was tried … did not finish within 45 s" (`c7aTimeOutcome`). They are classical pseudo-elliptic integrals:
+  their antiderivatives are elementary, so the goal is to answer them, not to refuse them faster.
+- **Where:** `Risch.AlgC.M2.rbFactor` (`Risch/AlgC/M2/RB/Run2.lean`), reached through `Risch.AlgC.M3.integrateM3`
+  (`superM1` is true on `y³ = 1 − x²`, so milestone 3 runs `integrateM2`); the tool's budget is `Tool/Main.lean`'s
+  `budgetedRun`. The 20 entries are listed in ADR 0065 §29.10.
+- **The profile** (`1/((1 − x²)^(1/3)·(x² + 3))`, compiled, 2026-12-19, `~/scratch/c7a/prof`): `integrateM3` answers
+  `integral` in 339 s. The residue polynomial `z⁶ + 1/27648` is irreducible, so the residues lie in a field of degree 6.
+  - `psiOf`: 2.9 s; `resDivNFC` (the six residue divisors over `K = ℚ[z]/(z⁶ + 1/27648)`): 5.2 s;
+  - **the prime search** (`primeRBS`, p = 31): 17 ms; **the order search** (`ordRedK`, orders 1, 1, 1, 1, 3, 1): 32 ms;
+  - `supportNK` (4 places, precision 32): 10.7 s;
+  - **the principal tests** (`prinOfK`, six divisors, all principal): 4.9, 72.0, 5.7, 6.1, 37.2 and 4.7 s, 130.5 s in
+    all;
+  - **after the per-factor runs** (a second run, `tail` mode): `logBlocks` 0.1 s; **`remBlocks` 124.5 s** (the
+    remainder: the integrand minus each log term's derivative, traced over the factor's field by `ldTr`, for six terms
+    over a field of degree 6 with `u` raised to `N = 3`); `bReduce`, `ratPart2` and `solveRest2` under 0.1 s together.
+  - **Summary:** two steps take almost all the time, the principal tests (about 131 s) and `remBlocks` (about 125 s).
+    The prime search, the order search and the residue divisors take under 6 s together. (The two runs were
+    diagnostic, outside the gate lock: the first's total was 339 s, the second's 264 s.)
+- **Why it is debt:** the class runs decide these inputs, but the tool cannot show the answer within its budget, and
+  the time is spent where the mathematics is easy (every divisor is principal, of order 1 or 3).
+- **Suggested fix** (not yet measured):
+  - `prinOfK`: the six divisors share one support (`supportNK`), so set up the linear algebra over it once and solve
+    for the six multiplicity vectors together; then profile inside `prinOfK` (its 72 s divisor first).
+  - `remBlocks`: compute each block's trace once per factor, not once per `(c, u)` pair; or compute the remainder
+    modulo primes and reconstruct it, keeping its exact check.
+  - Then run the 20 entries again under the tool's budget.
+- **Found by:** ADR 0065 C7a, milestone B's conservativity run (§29.10); the lead, 2026-12-19, asked for this entry
+  and the profile.
+## 2026-12-19-trig-t0-slow. A small in-scope trig input runs for over an hour in the trig route (ADR 0075 T0's random test)
+
+- **What:** `(cot²(4x)·(cos x + csc x))⁻¹`, that is `tan²(4x)·sin x/(sin x·cos x + 1)`, which is in T0's scope
+  (`InScopeT0`), had no answer after more than an hour (compiled, `lake env lean --run`), with `q = 1`. It is input 158 of
+  T0's random test, case multiples `{1, 2, 4}`, depth 3, seed 99 (`~/scratch/adr75/RandS.lean`). The other 157 inputs
+  of that case took at most 12 s each (most a few ms). **Not a wrong answer:** no verdict at all was produced.
+- **Where:** `Risch/Trig/Run3.lean` (`routeTrig3`): `toTrig` (`Risch/Trig/Defs.lean`) is fast here, and the time goes
+  into `routeExpr3` (`Risch/Route/Run3.lean`) on `e_t`. Measured cheaply (`toTrig` alone, `~/scratch/adr75/EtDeg.lean`):
+  `e_t` is a single rational function in `t = tan(x/2)` (one term, `γ = 0`), **numerator degree 15, denominator degree
+  20**, the denominator `Q₁·Q₂²·Q₃²` with three irreducible quartics over ℚ: `Q₁ = t⁴ − 2t³ + 2t² + 2t + 1` (from
+  `sin x·cos x + 1`), `Q₂ = t⁴ − 4t³ − 6t² + 4t + 1` and `Q₃ = t⁴ + 4t³ − 6t² − 4t + 1` (from `cos 4x`). So Hermite
+  reduction of the squares and a log part with residues over quartic algebraic numbers: likely integration cost in
+  `routeExpr3` on a high-degree rational function in `t` (not profiled).
+- **Why it is debt:** such inputs are what users type (`tan`, `cot`, `sec`, `csc` of a few multiples), and T0's
+  completeness theorem (`routeTrig3_complete_T0`, ADR 0075, in draft) claims an answer for every in-scope input; an
+  answer that takes over an hour is no answer in the tool. The test's other inputs show the route is otherwise fast.
+- **Suggested fix:** profile it first (the optimization session, the lead, 2026-12-19). Candidates once profiled: the
+  rational integrator's log part on quartic factors (Rothstein–Trager resultants, or Lazard–Rioboo–Trager), and
+  whether the denominator could be kept smaller by the choice of the Weierstrass substitution for `tan(4x)`.
+- **Found by:** ADR 0075's T0 random test (analytic-model session, 2026-12-19), at the lead's request to add
+  `tan`, `cot`, `sec` and `csc` to `T0Expr`; recorded at the lead's request (2026-12-19).
+- **Two more slow inputs that did finish** (added at the lead's request, 2026-12-20, so the three are profiled
+  together; both answered `integral`, compiled; times from the same random test, `~/scratch/adr75/randS_*.log`):
+  - **70.3 s:** input 125 of the same case (multiples `{1, 2, 4}`, depth 3, seed 99):
+    `(cos 2x + sec 4x + cos 2x + cos 4x)·(1/sec 2x + sec x + tan x)`, `q = 1`. `e_t`: one term, numerator degree 19,
+    denominator degree 22, denominator `(t² + 1)⁷·Q₂·Q₃` (the same two quartics `Q₂`, `Q₃` from `cos 4x` as above).
+  - **42.1 s:** input 373 of case multiples `{1, 3}`, depth 3, seed 2024: `(cot² x + 1/cos 3x)⁻¹`, `q = 1`. `e_t`: one
+    term, numerator degree 8, denominator degree 12, denominator `(t² + 1)·R` with `R = t¹⁰ − 21t⁸ + 34t⁶ − 58t⁴ + 13t²
+    − 1` irreducible over ℚ (degree 10).
+  - Every other input of the four cases took under 7 s (1,458 inputs finished in all: 500 + 158 + 400 + 400). What the three share: a single rational
+    `e_t` in `t` with an irreducible denominator factor of degree 4 or more (quartics twice, a degree-10 factor once),
+    which points again at the log part's algebraic residues; the measurement (`~/scratch/adr75/EtDeg.lean`,
+    `EtDeg2.lean`) is `toTrig` alone, the profile is still to be done.

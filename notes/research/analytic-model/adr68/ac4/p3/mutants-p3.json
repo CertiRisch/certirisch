@@ -1,0 +1,97 @@
+{
+ "draft": [
+  "../../../../../../Risch/Analytic/Coverage4c.lean"
+ ],
+ "tests": [
+  "../../../../../../Test/Adr68P3.lean"
+ ],
+ "helpers": [],
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "P1 aAt with numerator and denominator swapped",
+   "old": "def aAt (p : XYProblem) (t : ℝ) : ℝ := (toR p.a.1.num).eval t / (toR p.a.1.den).eval t",
+   "new": "def aAt (p : XYProblem) (t : ℝ) : ℝ := (toR p.a.1.den).eval t / (toR p.a.1.num).eval t"
+  },
+  {
+   "name": "P2 qAt the numerator",
+   "old": "def qAt (p : XYProblem) (t : ℝ) : ℝ := (toR p.a.1.den).eval t",
+   "new": "def qAt (p : XYProblem) (t : ℝ) : ℝ := (toR p.a.1.num).eval t"
+  },
+  {
+   "name": "P3 evalXY with y^(i+1)",
+   "old": "(toR (F.getD i 0)).eval t * c ^ i).sum",
+   "new": "(toR (F.getD i 0)).eval t * c ^ (i + 1)).sum"
+  },
+  {
+   "name": "P4 realExpLog with log/2",
+   "old": "    Lg := Real.log\n",
+   "new": "    Lg := fun p => Real.log p / 2\n"
+  },
+  {
+   "name": "P5 P3-3 without a > 0 at the sample",
+   "old": "    (hpos : 0 < aAt p ((g.sample : ℚ) : ℝ)) :\n    (∀ t ∈ g.set E, 0 < aAt p t) ∧\n    ∃ Y : ℂ → ℂ, BranchAlong inp.C (g.set E) Y ∧\n      (∀ t ∈ g.set E, Y t = ((qAt p t * aAt p t ^ ((1 : ℝ) / p.n) : ℝ) : ℂ)) ∧\n      ∃ F : ℝ → ℝ,",
+   "new": "    (hpos : True) :\n    (∀ t ∈ g.set E, 0 < aAt p t) ∧\n    ∃ Y : ℂ → ℂ, BranchAlong inp.C (g.set E) Y ∧\n      (∀ t ∈ g.set E, Y t = ((qAt p t * aAt p t ^ ((1 : ℝ) / p.n) : ℝ) : ℂ)) ∧\n      ∃ F : ℝ → ℝ,"
+  },
+  {
+   "name": "P6 P3-3 branch a^(1/n) without Q",
+   "old": "    ∃ Y : ℂ → ℂ, BranchAlong inp.C (g.set E) Y ∧\n      (∀ t ∈ g.set E, Y t = ((qAt p t * aAt p t ^ ((1 : ℝ) / p.n) : ℝ) : ℂ)) ∧\n      ∃ F : ℝ → ℝ,",
+   "new": "    ∃ Y : ℂ → ℂ, BranchAlong inp.C (g.set E) Y ∧\n      (∀ t ∈ g.set E, Y t = ((aAt p t ^ ((1 : ℝ) / p.n) : ℝ) : ℂ)) ∧\n      ∃ F : ℝ → ℝ,"
+  },
+  {
+   "name": "P7 P3-3 F' = 2·Re g",
+   "old": "      ∃ F : ℝ → ℝ, (∀ t ∈ g.set E, HasDerivAt F (gFn inp Y t).re t) ∧\n        (∀ t ∈ g.set E, (Risch.Printed.DExpr.ofExpr e).DefinedAt",
+   "new": "      ∃ F : ℝ → ℝ, (∀ t ∈ g.set E, HasDerivAt F (2 * (gFn inp Y t).re) t) ∧\n        (∀ t ∈ g.set E, (Risch.Printed.DExpr.ofExpr e).DefinedAt"
+  },
+  {
+   "name": "P8 P3-3 value 2·realValAt",
+   "old": "          (gFn inp Y t).re = realValAt t e) ∧\n        ∀ θ,",
+   "new": "          (gFn inp Y t).re = 2 * realValAt t e) ∧\n        ∀ θ,"
+  },
+  {
+   "name": "P9 P3-3 value without DefinedAt",
+   "old": "        (∀ t ∈ g.set E, (Risch.Printed.DExpr.ofExpr e).DefinedAt (fun _ => 0) t →\n          (gFn inp Y t).re = realValAt t e) ∧\n        ∀ θ,",
+   "new": "        (∀ t ∈ g.set E, True →\n          (gFn inp Y t).re = realValAt t e) ∧\n        ∀ θ,"
+  },
+  {
+   "name": "P10 P3-3 jumps in the zero lattice",
+   "old": "            (F t₂ - realAlgFn a Y θ t₂) - (F t₁ - realAlgFn a Y θ t₁) ∈ realJumpLattice a := by\n  obtain ⟨-, hn, hC⟩",
+   "new": "            (F t₂ - realAlgFn a Y θ t₂) - (F t₁ - realAlgFn a Y θ t₁) ∈ (⊥ : AddSubgroup ℝ) := by\n  obtain ⟨-, hn, hC⟩"
+  },
+  {
+   "name": "P11 P3-3N without the negation",
+   "old": "      ¬ ∃ F : ℂ → ℂ, ElementaryOn (g.set E) F ∧ ∀ t ∈ g.set E, ∀ᶠ z in 𝓝 (t : ℂ), deriv F z = gFn inp Y z := by\n  obtain ⟨-, hn, hC⟩",
+   "new": "      ∃ F : ℂ → ℂ, ElementaryOn (g.set E) F ∧ ∀ t ∈ g.set E, ∀ᶠ z in 𝓝 (t : ℂ), deriv F z = gFn inp Y z := by\n  obtain ⟨-, hn, hC⟩"
+  },
+  {
+   "name": "P12 P3-12 without a_F ≠ 0",
+   "old": "    {g : Gap} (hg : g ∈ gs) (haF : ∀ t ∈ g.set E, (toR aF).eval t ≠ 0) {c : ℝ}\n    (hc : evalXY F ((g.sample : ℚ) : ℝ) c = 0) :",
+   "new": "    {g : Gap} (hg : g ∈ gs) (haF : True) {c : ℝ}\n    (hc : evalXY F ((g.sample : ℚ) : ℝ) c = 0) :"
+  },
+  {
+   "name": "P13 P3-12 y(sample) = c + 1",
+   "old": "    ∃ y : ℝ → ℝ, ContinuousOn y (g.set E) ∧ y ((g.sample : ℚ) : ℝ) = c ∧",
+   "new": "    ∃ y : ℝ → ℝ, ContinuousOn y (g.set E) ∧ y ((g.sample : ℚ) : ℝ) = c + 1 ∧"
+  },
+  {
+   "name": "P14 P3-12 Y = y (no a_F)",
+   "old": "(∀ t ∈ g.set E, Y t = (((toR aF).eval t * y t : ℝ) : ℂ)) ∧",
+   "new": "(∀ t ∈ g.set E, Y t = ((y t : ℝ) : ℂ)) ∧"
+  },
+  {
+   "name": "P15 P3-12 value without XYDef",
+   "old": "        (∀ t ∈ g.set E, XYDef (t : ℝ) (y t) (fun _ => 0) r → (gFn inp Y t).re = r.eval (t : ℝ) (y t) (fun _ => 0)) ∧",
+   "new": "        (∀ t ∈ g.set E, True → (gFn inp Y t).re = r.eval (t : ℝ) (y t) (fun _ => 0)) ∧"
+  },
+  {
+   "name": "P16 P3-12 value 2·r",
+   "old": "XYDef (t : ℝ) (y t) (fun _ => 0) r → (gFn inp Y t).re = r.eval (t : ℝ) (y t) (fun _ => 0)) ∧",
+   "new": "XYDef (t : ℝ) (y t) (fun _ => 0) r → (gFn inp Y t).re = 2 * r.eval (t : ℝ) (y t) (fun _ => 0)) ∧"
+  },
+  {
+   "name": "P17 P3-12 F(t, y) = 0 dropped to y = 0",
+   "old": "(∀ t ∈ g.set E, evalXY F t (y t) = 0) ∧\n    ∃ Y",
+   "new": "(∀ t ∈ g.set E, y t = 0) ∧\n    ∃ Y"
+  }
+ ]
+}

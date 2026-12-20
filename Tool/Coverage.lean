@@ -10,7 +10,8 @@ at build time; `Test/Adr70Coverage.lean` checks that the embedded copy equals th
 equals `markdown`, and that every theorem it names exists.
 
 Per class it separates what the **library** decides from what the **tool** reaches from typed input (the algebraic
-milestones decide on an `AlgInput`, which no typed formula reaches before ADR 0065's C7).
+milestones decide on an `AlgInput`, which typed formulas reach since ADR 0065's C7a: one radical, `r(x, y) where
+F(x, y) = 0`, or `RootOf(F)`).
 -/
 
 namespace Risch.Tool.Coverage
