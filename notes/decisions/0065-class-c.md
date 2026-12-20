@@ -10573,6 +10573,95 @@ x = y⁵ + y, dx = (5y⁴ + 1) dy, so ∫ y dx = ∫ (5y⁵ + y) dy = **5y⁶/6 
 - `y where y^3 + y = x`: **3y⁴/4 + y²/2** (dx = (3y² + 1) dy).
 - `1/(3*y^2 + 1) where y^3 + y = x`: **y** (the integrand is dy/dx: an exact derivative).
 
+### 29.15 C7a's switch to class C's full run (the lead, 2026-12-20)
+
+**The lead (2026-12-20), verbatim:**
+
+> The class C headline is on main (9c8b7d6): integrateMC with completeOn_MC. Swap it into the tool in place of
+> integrateMC0 in runC7a's last step (C6c-7's S6 says wherever runC7a answers, integrateMC gives the same answer, so no
+> existing answer changes; confirm with a conservativity run). Genus ≥ 1 singular curves then get decided. Update the
+> transfer/reading citations, coverage.json ("genus 1 and higher in progress" → decided), and tests. For the release
+> after Preview.2.
+
+**The change (branch `c7a-mc`).**
+
+- **C7a-D3 `runC7a`**, signed text (§29.7): the last step `Risch.GC.C6c.integrateMC0 inp` becomes
+  `Risch.GC.C6c7.integrateMCc inp` (C6c-7-D1: `integrateMC0` at genus 0, `integrateMC1` otherwise). Nothing else in
+  the body changes, so `runC7a` is now C6c-7-D2 `integrateMC` by definition (`runC7a_eq_integrateMC`, by unfolding).
+  The body pin in `Test/Adr65C7aStatements.lean` is updated to the new body. That is the only change to pinned text.
+  The negative-control script's row label now reads "M3, M4, MCc; MC0 until §29.15"; its logic is unchanged. The
+  script passes: 2 positive and 27 negative controls.
+- **The signed statements S1–S4 are unchanged; only their proofs change.**
+  - S2 `runC7a_sound` now follows from `completeOn_MC.sound`.
+  - S4 `runC7a_refused` (meaning for `SC ∧ genus = 0`) follows from `completeOn_MC.refused_meaning` (meaning for
+    `SC`). `outOfScope` claims `¬ SC`, which implies `¬ (SC ∧ genus = 0)`; the other three reasons do not depend on
+    the scope.
+  - S1 `runC7a_reads` and S3 `runC7a_germ` are unchanged, since they rest on S2.
+  - The citations in `Risch/C7a/Run.lean`'s header now name `completeOn_MC`.
+- **S4′ `runC7a_refused_SC`** (new, unpinned): a refusal's reason is true of the input for `SC`, at every genus. It
+  is the stronger form that the tool's refusal text uses.
+- **C6c-7's S6 `integrateMC_eq_runC7a`**: same statement, now proved by unfolding. Its original proof is kept as
+  `new_eq_old` in `Test/Adr65C7aMC.lean`, against `runC7aOld`, a verbatim copy of the body signed at §29.7. So the
+  switch's own argument stays machine-checked: wherever the old run answered, the new run gives the same answer
+  (checklist item 11). The file's guards:
+  - two genus-1 inputs outside milestones 3 and 4 (`y³ − y = x²`, C6c-7's `Ib1` and `Ib2`) were refused by the old
+    body and are decided by the new one;
+  - milestone 3 (`y² = x³ + 1`), milestone 4 (`y³ + xy + x³ + 1 = 0`) and genus 0 (`y² = x² + 1`) answer as before;
+  - `y² + x² = 0` (not absolutely irreducible) is still refused.
+
+  Negative control (scratch): with the copy's last step changed to `integrateMCc`, the two "old body refused" guards
+  fail. The file takes 12 s.
+
+**The tool** (`Tool/C7a.lean`; no change to the main session's files).
+
+- `runC7a` is called as before, so the swap reaches both form 3 and forms 1–2 with no dispatch change.
+- An `outOfScope` refusal used to print `genusRefusal`, which said genus ≥ 1 curves "come in a later version". After
+  the switch that text is no longer true. It now prints `scopeRefusal`: the curve is not a single curve over ℂ (S4′;
+  the tool's inputs have a nonzero denominator and a valid curve). `genusRefusal` is removed.
+- On the probes, the new genus ≥ 1 answers take 0.2–0.4 s each.
+
+**Changed expectations (rule 14).** No flip between `integral` and `notElementary`; every change is from a refusal.
+
+| test | input | before | after |
+|---|---|---|---|
+| `Test/Adr70U6.lean` | `1/((x^3+1)*(x^2+1)^2)^(1/3)` (genus ≥ 1, class K2) | notAnswered, `genusRefusal` | `notElementary`, route `runC7a` |
+| `Test/Adr65C6c7.lean` (6) | `runC7a Ib1`, `runC7a Ib2` (`y³ − y = x²`) | refused (kind 2) | integral, notElementary (= `integrateMC`) |
+| `Test/Adr65C7aTool.lean` (new) | `1/(3*y^2 - 1) where y^3 - y = x^2` | (refused, genus ≥ 1) | `notElementary` |
+| `Test/Adr65C7aTool.lean` (new) | `1/y where y^2 = x^2*(x^3+1)` (singular, genus 1) | (refused, genus ≥ 1) | proved, not printed |
+| `Test/Adr65C7aTool.lean`, `Test/Adr70U6.lean` (new) | `1/y where y^2 + x^2 = 0`, `1/(-x^2)^(1/2)` | refused, `otherRefusal` | refused, `scopeRefusal` |
+
+**coverage.json**, as asked:
+
+- Class `singular`: the library theorem is `Risch.GC.C6c7.completeOn_MC` (was `integrateMC0_sound` and
+  `integrateMC0_refused`), with the note "every genus".
+- The tool status changes from `decides-conditional` (banner condition "genus 0") to `decides`, with the condition
+  "within the time limit; some proved integrals are not printed yet".
+- Class `algebraic`: the notes say class C's run decides at every genus, and only a curve that is not a single curve
+  over ℂ is refused.
+- The README's generated coverage block is regenerated.
+- `Test/Adr70Coverage.lean`:
+  - class C now appears in the Decides line of the banner and of the summary, with no conditional line;
+  - the missing-condition control and the conditional banner line are kept, run on a manifest where class C is made
+    conditional, so they are not vacuous.
+- `Test/Adr70CoverageNames.lean` imports `Risch.GC.C6c7.Main`. Both files pass.
+
+**Not changed (for the lead).** The README's prose still describes class C as genus 0 only, with genus ≥ 1 in progress,
+at lines 93–96, 102, 160, 183, 303, 312 (the theorem table) and 406. They are outside this request and are listed here
+instead.
+
+**Conservativity run** (rule 14, item 11; untrusted, correctness mode, no lock): the old CLI (main 9c8b7d6's code, `runC7a` with `integrateMC0`) and the new (`c7a-mc`) on the 2,299 radical entries
+of `today-f4195699.json` and 29 typed inputs (the tool tests' typed examples, §29.14's showcase candidates, genus ≥ 1
+singular curves, an off-`SC` curve), 60 s limit, 8 jobs (`~/scratch/c7a/mc/consmc.py`, `consmc.json`). Result: 2,328
+inputs; **2,324 identical** (verdict, kind and antiderivative); **0 answers changed**; 4 gained; 0 errors:
+  - three typed inputs refused before (genus ≥ 1, outside milestones 3 and 4), decided now in 0.18–0.25 s:
+    `1/(3*y^2 - 1) where y^3 - y = x^2` and `1/y where y^3 = x^2*(x^4+1)` notElementary,
+    `(8*x + 18*x^3*y - 12*x*y^2)/(27*x^4-4) where y^3 - y = x^2` integral (proved, not printed: typed);
+  - `1.1.2.4:1655` timeLimit → proved, not printed at 44.95 s: a milestone-3 answer at the 45 s budget's edge under 8
+    parallel jobs (§29.11's 43.8 s class), timing, not the switch.
+
+No radical entry of the corpus was refused for its genus before, so the corpus gains nothing from the switch; its gains
+are typed inputs (none in the corpus, §29.14).
+
 ## Note (2026-12-19): section hypotheses the proved statements leave out (`Risch.Lint.DroppedHyp`)
 
 - `Risch.GC.C5b.iota_vD` leaves out `hR`: none is among its binders, so the proved theorem is the signed text without them. It is more general than its text and implies it; it is proved, so nothing false is claimed.
