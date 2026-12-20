@@ -1768,3 +1768,37 @@ entry.
   answer (both are sound, so either answer is correct; only the answer's form can differ). The run's statements need
   no change.
 - **Found by:** ADR 0065 C6c-7's design (2026-12-20); recorded at the lead's sign-off, 2026-12-20.
+## 2026-12-20-trig-negative-q. A trig answer whose substitution multiple `q` is negative is proved but not printed
+
+- **What:** the tool's trig display prints an answer only when the route's multiple `q` (the substitution
+  `t = tan(qx/2)`) is positive. When `q < 0`, the tool says "This integral has an elementary antiderivative (proved in
+  Lean), but this version cannot print it yet" for an answer the route has. On `main` this happens for
+  `sin(-x)*cos(2*x)` and `sin(-2*x)*cos(4*x)`; with ADR 0022's amendment T2-gcd (branch `adr22-t2gcd`, not yet merged)
+  also for `sin(-2*x)*cos(3*x)`, whose `chooseQ` is `-1` (the sign of the first argument of least `|r|`). The new
+  tests pin today's behaviour (`Test/Adr70TrigGcd.lean` on that branch), so a fix shows up as a deliberate change.
+- **Where:** `Tool/Run.lean` (`trigOutcome`: the guard `p.q ≤ 0` before the display, which falls back to its local
+  `notShown`); the display helpers it calls (`linText`, `TrigBack.text`, `TrigSinCos.rewrite`, `DispCheck.jumps`)
+  take `q` as given.
+- **Why it is debt:** `sin(-x)·cos(2x)` is as simple as its positive twin, which prints; the refusal is a display
+  limit, not a scope limit, and users will meet it.
+- **Suggested fix:** print through `q' = -q`: `tan(qx/2) = -tan(q'x/2)`, so substituting `t ↦ -t'` in the route's
+  answer in `t` gives the answer in `t' = tan(q'x/2)` with `q' > 0`; keep DispCheck and the round trip as the gate on
+  what is shown, and flip the pins above in the same change (rule 14 records it; no verdict changes).
+- **Found by:** the T2-gcd build's tool comparison (ADR 0022, "T2-gcd build record (2026-12-20)"), 2026-12-20;
+  recorded at the lead's request.
+
+## 2026-12-20-trig-corpus-rss-cap. The trig-route corpus runner's fixed 6,144 MB cap no longer fits its probe file
+
+- **What:** `scripts/run_trig_route_corpus.py` runs its probe file and its routed files under a fixed
+  `RSS_MB = 6144`. The probe file now peaks at 6,151 MB (measured 2026-12-20), over the cap, so the probe step
+  is stopped at the cap. For the T2-gcd scan (2026-12-20) the runner was run with the cap raised to 12,288 MB from outside
+  (`python3 -I -c` importing the module and setting `RSS_MB`), with the script unchanged; its results there
+  (107 entries, 0 verdict changes) are in ADR 0022's T2-gcd build record.
+- **Where:** `scripts/run_trig_route_corpus.py` (`RSS_MB`, `run_probe`, `run_routed`, `time_tests`; the probe text is
+  built by `probe_file`).
+- **Why it is debt:** the runner fails for a reason unrelated to the trig route as the library grows; `time_tests`
+  also uses the same constant as its pass bound, so raising it there would weaken that check.
+- **Suggested fix:** separate the two uses: a run cap from `proclimit.LEAN_RSS_MB` (as `time_tests` already uses for
+  its own runs) or a measured peak plus margin, and keep `RSS_MB` only as `time_tests`' memory bound; or narrow the
+  probe file's imports (CLAUDE.md, "New test files import only the Risch modules they use").
+- **Found by:** the T2-gcd build's rule-14 scan, 2026-12-20; recorded at the lead's request.
