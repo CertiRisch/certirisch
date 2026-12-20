@@ -219,3 +219,41 @@ tan(r·x), cot(r·x), sec(r·x) and csc(r·x), for nonzero rational r, that uses
 an expression that is identically zero, has an elementary antiderivative, and CertiRisch's trig route always finds one
 (proved in Lean: routeTrig3_complete_T0); some inputs can take longer than the time limit." The lowering lemma is the
 frozen table's row T0-F9 (the lead's message says T0-F8); it is proposed separately below if cheap.
+
+## T0-Z amended (the lead, 2026-12-20), verbatim
+
+```
+Approved: add (hr : ∀ r ∈ te.rs, r ≠ 0) to T0-Z; everything else as
+signed. Record it in ADR 0075 with the counterexample
+sin x · (sin 0x)⁻¹, and keep that as a negative control showing T0-Z
+without hr is false. Add a row to item 7's table for T0-Z at r = 0, and
+note in the checklist that degenerate settings (item 2) apply to every
+signed statement, not only the headline.
+```
+
+**What was wrong.** Found while planning T0-Z's proof at the build. As signed, T0-Z had no hypothesis on the
+multiples, and its second half is false at `r = 0`. Take `te = sin x · (sin 0x)⁻¹`:
+- `chooseQ (trigRs te.toK) = some 1`;
+- `a = sin(0·x)` is in `te.invArgs`;
+- `nf 1 (cst 1) a.toK = none`, since `trigNode?` rejects the multiple `0`, so it is not `some []`;
+- yet `a.toK = (e⁰ − e⁰)/(2i)` is defined and equal to `0` in every realization, including those with `φ` injective.
+
+These were checked by `#eval` and are kept as a negative control in `Test/Adr75T0.lean`. `InScopeT0` and T0-S are not
+affected: `InScopeT0`'s clause "every `r ≠ 0`" excludes this input, so the scope decision stays exact.
+
+**The amendment.** T0-Z gains `(hr : ∀ r ∈ te.rs, r ≠ 0)`; nothing else changes:
+
+```lean
+theorem invArg_zero_exact (te : T0Expr) (hr : ∀ r ∈ te.rs, r ≠ 0) {q : ℚ}
+    (hq : chooseQ (trigRs te.toK) = some q) (a : T0Expr) (ha : a ∈ te.invArgs) ...
+```
+
+**Item 7, added row:**
+
+| # | failure site | excluded by |
+|---|---|---|
+| T0-F12 | T0-Z at a multiple `r = 0`: a defined inverse argument such as `sin(0·x)` is `0` while its normal form is not `[]` (`nf = none`) | `invArg_zero_exact` (its new hypothesis on the multiples) |
+
+**Checklist note.** Item 2 (degenerate settings) applies to **every** signed statement, not only the headline. The
+frozen draft's item 2 tested `r = 0` against `InScopeT0` and T0-S only. T0-Z, a supporting statement, was not
+checked against it, and was false there.
