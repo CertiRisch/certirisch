@@ -3,13 +3,12 @@
   "../../Risch/Trig/Defs.lean"
  ],
  "tests": [
-  "../../Test/TrigChecks.lean"
+  "../../Test/TrigChecks.lean",
+  "../../Test/Adr22T2gcd.lean"
  ],
  "helpers": [],
  "equivalent": {
-  "M4": "nf refuses a trig exponent that is not a multiple of q, so a q that does not divide every r gives none either way",
-  "M5": "all candidates have the same |q| (any two divide each other), and the mutant's strict |p| < |q| never replaces the first candidate: the output is identical, no sign flip (review L-2)",
-  "M7": "chooseQ only returns a q dividing every exponent, so the check in nf never fails"
+  "M7": "chooseQ only returns a q dividing every exponent (S-T2a: ∀ r ∈ rs, (r / q).den = 1), so the check in nf never fails"
  },
  "mutants": [
   {
@@ -33,12 +32,12 @@
    "new": "if c.re.den ≠ 1 then some (c.re, a)"
   },
   {
-   "name": "M4 chooseQ: no divisibility filter",
-   "old": "let cands := rs.filter fun q => rs.all fun r => (r / q).den = 1",
-   "new": "let cands := rs"
+   "name": "M4 chooseQ (T2-gcd): no gcd, g the largest |r|",
+   "old": "let g := rs.foldl ratGcd 0",
+   "new": "let g := rs.foldl (fun a b => max a |b|) 0"
   },
   {
-   "name": "M5 chooseQ: largest |r|",
+   "name": "M5 chooseQ (T2-gcd): sign of the largest |r| (leastAbs reversed)",
    "old": "| some p => if |q| < |p| then some q else some p) none",
    "new": "| some p => if |p| < |q| then some q else some p) none"
   },
@@ -146,6 +145,16 @@
    "name": "P7 realQ: denominator not checked (read as num)",
    "old": "let d ← realPoly (show Frac QI from c).1.den",
    "new": "let d ← realPoly (show Frac QI from c).1.num"
+  },
+  {
+   "name": "M20 chooseQ (T2-gcd): least |r| (q = m, no gcd)",
+   "old": "| some m => some (if m < 0 then -g else g)",
+   "new": "| some m => some m"
+  },
+  {
+   "name": "M21 chooseQ (T2-gcd): no sign",
+   "old": "| some m => some (if m < 0 then -g else g)",
+   "new": "| some m => some g"
   }
  ]
 }
