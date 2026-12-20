@@ -36,6 +36,7 @@ def usage : String :=
   "       certirisch            (no EXPR: the interactive prompt; --no-banner, --no-history, --history-file PATH)\n" ++
   "       certirisch --version | --coverage-markdown | --help | --content KEY [--json]\n" ++
   "       --time-limit S: stop a run after S seconds (default 60; 0: no limit) and say \"Not answered (time limit)\"\n" ++
+  "       --width N: wrap the text answer at N columns (20 to 100; default: the terminal's width, at most 100)\n" ++
   "Exit codes (the same with --json and --format): 0 an antiderivative; 1 proved not elementary, a definite\n" ++
   "result and not a failure (with `set -e`, test for it: `certirisch EXPR || [ $? -eq 1 ]`); 2 not answered (input\n" ++
   "not read or not supported, a time limit, or an answer the chosen --format cannot express); 64 a usage\n" ++
@@ -63,6 +64,8 @@ structure Opts where
   internalFront : String := "cli"
   /-- UR: `--content KEY`: print one entry of the command content table (`Tool/Content.lean`). -/
   content : Option String := none
+  /-- `--width N`: the text layout's line width (clamped to 20–100; the web pages pass their output box's width). -/
+  width : Option Nat := none
 
 def parseArgs : List String → Opts → Opts
   | [], o => o
@@ -79,6 +82,10 @@ def parseArgs : List String → Opts → Opts
     match n.toNat? with
     | some k => parseArgs r { o with timeLimit := k }
     | none => parseArgs r { o with bad := o.bad ++ [s!"--time-limit {n}"] }
+  | "--width" :: n :: r, o =>
+    match n.toNat? with
+    | some k => parseArgs r { o with width := some (max 20 (min 100 k)) }
+    | none => parseArgs r { o with bad := o.bad ++ [s!"--width {n}"] }
   | "--internal-child" :: r, o => parseArgs r { o with internalChild := true }
   | "--internal-front" :: f :: r, o => parseArgs r { o with internalFront := f }
   | "--content" :: k :: r, o => parseArgs r { o with content := some k }
@@ -131,8 +138,9 @@ def emit (opts : Opts) (st : Display.Style) (r : Result) : IO UInt32 := do
     IO.eprintln s!"--format={f} comes in a later version; --format=ascii works now."
     return usageError
   | none =>
-    let (_, dim, width) ← ttyLayout
-    IO.print (if opts.json then (Lean.ToJson.toJson r).pretty ++ "\n" else if opts.details then r.toDetails st
+    let (_, dim, termWidth) ← ttyLayout
+    let width := opts.width.getD termWidth
+    IO.print (if opts.json then (Lean.ToJson.toJson r).pretty ++ "\n" else if opts.details then r.toDetails st (width := width)
       else r.toText st (dim := dim) (width := width))
     return exitCode r
 

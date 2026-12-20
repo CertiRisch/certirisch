@@ -50,12 +50,19 @@ structure Headline where
   rhs : String := ""
   suffix : String := ""
   sentence : String := ""
+  /-- A parametric `notElementary` answer's qualifier (the lead, 2026-12-19): `"symbolic"`, and its text, e.g.
+  "For symbolic n" (the headline then reads "For symbolic n, ∫ … dx is not an elementary function."). -/
+  qualifier : Option String := none
+  qualifier_text : Option String := none
   deriving ToJson, FromJson, Repr, BEq, Inhabited
 
 /-- A refusal's message and the examples block printed after it. -/
 structure Refusal where
   message : String
   examples : String := ""
+  /-- The web front's examples as inputs (buttons on the page), and their label; `none` for the other fronts. -/
+  inputs : Option (List String) := none
+  inputs_label : Option String := none
   deriving ToJson, FromJson, Repr, BEq, Inhabited
 
 /-- One `--details` line, worded by the core. -/
@@ -106,10 +113,14 @@ def Result.toText (r : Result) (st : Display.Style := .unicode) (dim : Bool := f
     String :=
   let m := Display.math st
   let w := min width 100
+  let lines (ls : List String) : String := String.join (ls.map (· ++ "\n"))
+  -- every line within `w` columns (the lead, 2026-12-19: no horizontal scroll): formulas laid out by
+  -- `Display.formulaLines`/`affixLines`, sentences word-wrapped
   let readAs := (match r.read_formula with
-      | some f => s!"Read as:  {m f}{if r.read_clauses.isEmpty then "" else s!"   ({"; ".intercalate r.read_clauses})"}\n"
+      | some f => lines (Display.affixLines "Read as:  " (m f)
+          (if r.read_clauses.isEmpty then "" else s!"   ({"; ".intercalate r.read_clauses})") w)
       | none => "") ++
-    (match r.variable_hint with | some h => s!"Hint:     {h}\n" | none => "")
+    (match r.variable_hint with | some h => lines (Display.hang "Hint:     " h w 10) | none => "")
   -- explanation lines: indented, wrapped at word boundaries, and dim where the terminal shows it
   let expl (l : String) : String := String.join ((Display.wrapWords l w "  ").map fun x =>
     if dim then s!"  \x1b[2m{(x.drop 2).toString}\x1b[22m\n" else x ++ "\n")
@@ -118,24 +129,29 @@ def Result.toText (r : Result) (st : Display.Style := .unicode) (dim : Bool := f
     | some h => String.join ((Display.wrapWords (m h) w "  ").map (· ++ "\n"))
     | none => ""
   let refusal := match r.refusal with
-    | some f => s!"{r.headline.sentence} {f.message}\n" ++ (if f.examples = "" then "" else s!"{f.examples}\n")
-    | none => s!"{r.headline.sentence}\n"
+    | some f => lines (Display.wrapWords s!"{r.headline.sentence} {f.message}" w "") ++
+        (if f.examples = "" then "" else s!"{f.examples}\n")
+    | none => lines (Display.wrapWords r.headline.sentence w "")
   let body := match r.headline.kind with
     | "formula" =>
-      -- a long answer breaks only between top-level terms, so no term is split
-      String.join ((Display.breakFormula s!"{m r.headline.lhs} = " (m r.headline.rhs) w).map (· ++ "\n")) ++ "\n" ++
-        holds ++ notes
-    | "notElementary" => s!"{m r.headline.lhs}{r.headline.suffix}\n\n" ++ notes
+      -- a long answer: sums, products and brackets broken by `Display.formulaLines`
+      lines (Display.formulaLines (m r.headline.lhs) (m r.headline.rhs) w) ++ "\n" ++ holds ++ notes
+    | "notElementary" =>
+      lines (Display.affixLines (match r.headline.qualifier_text with | some q => m q ++ ", " | none => "")
+        (m r.headline.lhs) r.headline.suffix w) ++ "\n" ++ notes
     | _ => refusal
   let out := readAs ++ "\n" ++ body
   if st == .ascii then Display.asciiText out else out
 
 /-- **The expert text, layout only:** the default text, then the core's detail lines. -/
-def Result.toDetails (r : Result) (st : Display.Style := .unicode) : String :=
+def Result.toDetails (r : Result) (st : Display.Style := .unicode) (width : Nat := 100) : String :=
   -- the value starts at column 17, and at least one space after a longer label (before UR a label of 15 or more
   -- characters ran into its value, e.g. "(trig)the")
-  let line (k v : String) := s!"  {k}{String.ofList (List.replicate (max 1 (15 - k.length)) ' ')}{v}\n"
-  let out := r.toText st ++ "\nDetails\n" ++ String.join (r.details.map fun d => line d.label d.value)
+  let w := min width 100
+  let line (k v : String) : String :=
+    let pad := String.ofList (List.replicate (max 1 (15 - k.length)) ' ')
+    String.join ((Display.hang s!"  {k}{pad}" v w 17).map (· ++ "\n"))
+  let out := r.toText st (width := w) ++ "\nDetails\n" ++ String.join (r.details.map fun d => line d.label d.value)
   if st == .ascii then Display.asciiText out else out
 
 end Risch.Tool

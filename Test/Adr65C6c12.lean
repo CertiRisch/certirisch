@@ -233,3 +233,34 @@ def prinPad (inp : AlgInput) (m : Mults) : Option (Bool × Bool × Bool × Bool 
 #guard prinPad ⟨Cy4, [1], CPolynomial.X⟩ ⟨[[0]], [0]⟩ == some (true, true, true, false, 2, 2)
 
 end C6c12v4
+
+/-! ## (A78) Retroactive item 8 (ADR 0065 §28.27): the branches' `notElementary` exits, called directly
+
+At genus 0 neither exit below is reached by `integrateMC0` on these examples, so the branch functions are called
+directly, on their own (accepted) certificates: each maps a failed principal search to `notElementary`, never to a
+refusal. -/
+namespace C6c12A78
+open CompPoly Risch Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M2 Risch.GC.C6c
+
+def X : PQ := CPolynomial.X
+def Cy : Curve := ⟨2, [-X, 0]⟩
+def Ce : Curve := ⟨2, [-(X ^ 3) - 1, 0]⟩
+def ansCode {inp : AlgInput} : AlgResult2 inp → ℕ
+  | .integral _ => 0
+  | .notElementary => 1
+  | .refused _ => 2
+def withAcc (C : Curve) (f : OrderBasis → MaxCert → OrderBasis → List ℤ → ℕ) : ℕ :=
+  match R2.absIrrDecide C with
+  | .accept B mc Bi _ δ => f B mc Bi δ
+  | _ => 99
+
+-- `ratBranchC0`'s `prinOfC = none` exit: genus 1, `y/x·dx` on `y² = x³ + 1`, residue divisor `P − P′` with
+-- `P = (0, 1)` of order 3 (C6c12Probes' `prinQ … 1` shows `prinOfC = none` with enough precision): `notElementary`.
+#guard withAcc Ce (fun B mc Bi δ => ansCode (ratBranchC0 ⟨Ce, [0, 1], X⟩ B mc Bi δ)) == 1
+-- `rbBranchC0`'s `notPrin` exit: `dx/(x² + 1)` on `y² = x` answers `integral` with the accepted `δ = [0, 1]`; with
+-- `δ = [10, 10]` the unknown space of `prinOfC` is empty (`deg uⱼ ≤ M − 10 < 0`), so `rbFactorC0` gives `notPrin`
+-- and the branch answers `notElementary` (a forged run parameter: only the exit's mapping is tested).
+#guard withAcc Cy (fun B mc Bi δ => ansCode (rbBranchC0 ⟨Cy, [1], X ^ 2 + 1⟩ B mc Bi δ)) == 0
+#guard withAcc Cy (fun B mc Bi _ => ansCode (rbBranchC0 ⟨Cy, [1], X ^ 2 + 1⟩ B mc Bi [10, 10])) == 1
+
+end C6c12A78

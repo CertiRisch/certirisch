@@ -1,0 +1,74 @@
+{
+ "draft": "DraftAC4.lean",
+ "tests": [
+  "TestsAC4.lean"
+ ],
+ "helpers": [],
+ "mutants": [
+  {
+   "name": "M1 checkSep without D ≠ 0",
+   "old": "if d != 0 && rest.all (· == 0) then some d else none",
+   "new": "if rest.all (· == 0) then some d else none"
+  },
+  {
+   "name": "M2 checkSep without the y-free test",
+   "old": "if d != 0 && rest.all (· == 0) then some d else none",
+   "new": "if d != 0 then some d else none"
+  },
+  {
+   "name": "M3 bDer with exponent i (off by one)",
+   "old": "CPolynomial.C ((i + 1 : ℕ) : ℚ) * c",
+   "new": "CPolynomial.C ((i : ℕ) : ℚ) * c"
+  },
+  {
+   "name": "M4 bMul without the shift",
+   "old": "bAdd (bScale a q) (0 :: bMul p q)",
+   "new": "bAdd (bScale a q) (bMul p q)"
+  },
+  {
+   "name": "M5 curveList without the leading 1",
+   "old": "(List.range C.n).map (fun i => C.low.getD i 0) ++ [1]",
+   "new": "(List.range C.n).map (fun i => C.low.getD i 0)"
+  },
+  {
+   "name": "M6 sepRes without the B·f_y term",
+   "old": "bAdd (bMul w.A (curveList C)) (bMul w.B (bDer (curveList C)))",
+   "new": "bMul w.A (curveList C)"
+  },
+  {
+   "name": "M7 gapsOf without the last gap",
+   "old": "      [⟨some ((c :: cs).getLast (List.cons_ne_nil _ _)), none⟩]",
+   "new": "      []"
+  },
+  {
+   "name": "M8 gapsOf without the first gap",
+   "old": "  | c :: cs => ⟨none, some c⟩ :: (List.zip",
+   "new": "  | c :: cs => (List.zip"
+  },
+  {
+   "name": "M9 sample at the lower cell's upper end",
+   "old": "  | some a, some b => (cellUpper a + cellLower b) / 2",
+   "new": "  | some a, some b => cellUpper a"
+  },
+  {
+   "name": "M10 sample of the first gap at the cell's lower end",
+   "old": "  | none, some b => cellLower b - 1",
+   "new": "  | none, some b => cellLower b"
+  },
+  {
+   "name": "M11 ac4Gaps with E := D (den dropped)",
+   "old": "  let E := D * inp.den",
+   "new": "  let E := D"
+  },
+  {
+   "name": "M12 ac4Gaps without the E = 0 refusal",
+   "old": "  if E == 0 then none else some (E, gapsOf (isolate E))",
+   "new": "  some (E, gapsOf (isolate E))"
+  },
+  {
+   "name": "M13 Cell.upper of an open cell is its lower end",
+   "old": "def cellUpper : Cell → ℚ | .pt r => r | .ivl _ u => u",
+   "new": "def cellUpper : Cell → ℚ | .pt r => r | .ivl l _ => l"
+  }
+ ]
+}

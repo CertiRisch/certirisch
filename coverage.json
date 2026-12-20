@@ -54,10 +54,11 @@
       "short": "rational functions of sin, cos",
       "plain": "Fractions built from sin, cos, tan, cot, sec and csc of a rational multiple of x, such as 1/(2 + cos x).",
       "library": {
-        "status": "decides",
+        "status": "answers-some",
         "theorems": [
           "Risch.Trig.routeTrig3_sound"
-        ]
+        ],
+        "note": "every answer is proved (routeTrig3_sound); no theorem yet that every input of the class is answered"
       },
       "tool": {
         "status": "answers-some",
@@ -76,15 +77,16 @@
       "library": {
         "status": "decides-conditional",
         "theorems": [
-          "Risch.S2b.integrateE_completeOn_repCanon"
+          "Risch.S2b.integrateE_completeOn_repCanon",
+          "Risch.Loc.loc_real"
         ]
       },
       "tool": {
-        "status": "not-yet",
-        "until": "U5"
+        "status": "answers-some",
+        "note": "answered from typed input since U5; an integral answer is proved for every value of the constants off the exclusions it lists (ADR 0073), else for generic values; a few answer shapes are not printed yet"
       },
       "conditions": [
-        "for generic values of the constants",
+        "integral answers: for every value of the constants off the listed exclusions (ADR 0073), else for generic values; notElementary answers: for generic values",
         "some answers assume constants such as log 2 and e algebraically independent (the Schanuel boundary)"
       ],
       "read_more": [
@@ -94,7 +96,7 @@
     },
     {
       "id": "algebraic",
-      "short": "roots on superelliptic and smooth plane curves",
+      "short": "roots on curves yⁿ = T(x) and smooth plane curves",
       "plain": "Integrals with roots of polynomials, such as x^6/((1 - x^3)^(2/3)*(1 + x^3)), where no change of variables removes the root (the curve y^3 = 1 - x^3 here; in the jargon, curves of genus at least 1, where integrals usually aren't elementary).",
       "library": {
         "status": "decides",
@@ -107,9 +109,8 @@
         "note": "for an input given as the curve and its coefficients; a typed formula does not reach this yet"
       },
       "tool": {
-        "status": "not-yet",
-        "until": "U6",
-        "note": "a later version answers many of these, though not yet as a decision; deciding all of them from a typed formula needs a planned front end"
+        "status": "answers-some",
+        "note": "since U6: roots of x answered where a change of variables removes the root, and square roots of polynomials of degree 3 or more through their logarithm terms; not yet as a decision, and the printed formula is checked numerically"
       },
       "conditions": [
         "principal branches of roots (the usual real value of each root)"
@@ -122,15 +123,21 @@
     {
       "id": "singular",
       "short": "singular curves",
-      "plain": "Roots leading to curves with singular points.",
+      "plain": "Roots leading to plane curves with singular points; the library decides those of genus 0 (where a change of variables removes the root).",
       "library": {
-        "status": "not-yet",
-        "note": "in progress"
+        "status": "decides",
+        "theorems": [
+          "Risch.GC.C6c.integrateMC0_sound",
+          "Risch.GC.C6c.integrateMC0_refused"
+        ],
+        "note": "genus 0 only, for an input given as the curve and its coefficients; genus 1 and higher in progress"
       },
       "tool": {
         "status": "not-yet"
       },
-      "conditions": [],
+      "conditions": [
+        "the library: genus 0 only (genus 1 and higher in progress); not reachable from a typed formula before the planned front end (C7)"
+      ],
       "read_more": [
         "README: Not covered"
       ],

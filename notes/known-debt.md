@@ -1317,6 +1317,28 @@ entry.
   grows with n. Then decide between a P14-style fast producer with a checked answer and a change to the untrusted
   search. Not yet scoped.
 - **Found by:** the FQ assessment for the lead (2026-12-17; ADR 0051, "B″ and G1 parked").
+- **Closed (2026-12-19, branch `debt53-csimp`; the lead approved the fix, 2026-12-19):** the cause was the coefficient
+  functions of `Risch.Run.stepsWit` (and its bounded copy `Risch.P11b.stepsWitB`): each level passed `Fin m → Poly K`
+  closures built from the previous level's, and compiled code re-evaluated the whole chain at every call, about four
+  times per level. `stepsWitM` and `stepsWitBM` bind each level's values to an array (`Array.ofFn`, read back through
+  `Risch.Run.arrFn`, `Risch/Run/Memo.lean`), and two proved `@[csimp]` lemmas (`stepsWit_eq_stepsWitM`,
+  `stepsWitB_eq_stepsWitBM`) make compiled code run them. No definition, statement or proof changed, and no
+  `@[implemented_by]` is used. A first version that stored the array inside a helper `memoFn f := let a := Array.ofFn f;
+  fun i => a[i]` did not work: the compiler merged `fun i` into the helper's parameters, so the array was rebuilt at
+  every lookup (seen in the generated C; n = 10 still timed out). The array is now bound in the loop itself.
+  Measured under the gate lock (`~/scratch/debt53/time.py`, the CLI with `--time-limit 150`; base: `main` at
+  `303001bc`): `log(x)/x^n` for n = 2..10 took 0.23, 0.13, 0.25, 0.81, 3.37, 14.82, 63.08 s and over 150 s (n = 9,
+  10) before, and 0.10–0.16 s after. `log(x^2+1)/x^7`: 22.03 → 0.15 s; `log(x^2+1)/x^9`: over 150 → 0.19 s;
+  `(x^2+1)^3*log(x)/x^8`: 102.39 → 0.15 s; `log(x^2+1)^2/x^8` (`notElementary`): 102.63 → 0.17 s; `x^9*log(x)`:
+  0.13 s both. Answers are identical apart from the version field on the 11 inputs where the base finishes.
+  `Test/Debt53.lean` guards n = 10 (`integral`, about 2 s). Control: with both `@[csimp]` attributes removed
+  and `Risch.Build.Integrate` rebuilt, the same file was still running at 330 s (stopped by `timeout`, exit 124).
+  Corpus (correctness, `--no-lock`): `run_expr_corpus.py` gives 296 of 297 answers unchanged, and `S-issue23948`
+  moves from a timeout to `integral` (its SymPy check passes); `run_paramcorpus.py --run` (over `FQ k`) gives 453
+  of 484 unchanged, and 31 earlier timeouts now answer (11 `integral`, 20 `notElementary`; no answer against Rubi's,
+  no `integral`/`notElementary` flip). The committed corpus records were refreshed on `main` after the merge, as a
+  separate change (branch `corpus-refresh-d53`; the rule-14 records are in ADR 0008, "Rule 14", and ADR 0047,
+  "Corpus record refresh after known debt 53").
 
 ## 2026-12-17-ratroots-divisor-search. The CLI's conditions line finds rational zeros by divisor search (`O(√N₀)`): a 27-digit constant term never finishes
 
@@ -1462,6 +1484,18 @@ entry.
   degenerate-row checklist, for the lead's sign-off before building. Expected: intermediates ~85× smaller, no gcds.
 - **Found by:** the web spike (ADR 0070's browser build, 2026-12-17); the lead asked for the design (2026-12-17),
   scheduled after debt 53.
+- **Closed (2026-12-19, branch `taylor-csimp`; the lead chose option E, 2026-12-19):** no definition changed.
+  `Risch.Interval.expPtE` computes `expPt`'s Taylor pair as one unnormalized integer fraction (`tLoop`) and rounds each
+  bound with one integer floor division (`dDownZ`, `dUpZ`), so no gcd is computed per term; `@[csimp]
+  expPt_eq_expPtE` proves `expPt = expPtE`, so compiled code runs it while `taylor`, `expPt` and every statement stay as
+  signed off (ADR 0026 I3), and answers cannot change. It sits right after `expPt` in `Risch/Interval/Basic.lean`, so
+  `expI`, `logLoPt` and `logHiPt` compile against it (checked in the generated C). Guard `Test/ExpPtE.lean`: the
+  compiled `expPt` equals the signed-off body (`expPtRef`, through `taylor`) on 15 points × 6 precisions, and a wrong
+  fast path (upper bound rounded down) is caught. Measured under the gate lock: T-l05 natively 0.61 s → 0.12 s (CLI,
+  3 runs each); in the browser build (headless Chrome, the site's own worker, 2 runs each) 97.4 s → 0.26 s. The 108
+  parity inputs give byte-identical native answers (JSON, text, details) before and after, and T-l05's browser answer
+  equals the native one. The integers are still large (~15,000 bits at `prec = 160`); option R (outward rounding, an
+  ADR 0026 amendment) was not needed.
 ## 2026-12-17-b2gen-dup. ADR 0065 C6a-3's `_gen` lemmas duplicate P8's `b2` proofs (about 420 lines)
 
 - **What:** `Risch/GC/C6a/B2Gen.lean`'s `b2_local_gen`, `b2_local_w_gen`, `b2_fibre_ok_gen` and `sepFK_fibre_ok_gen`
@@ -1547,3 +1581,132 @@ entry.
 - **Found by:** ADR 0065 C6c-2's S6 build (the padded-certificate counterexample, §28.13; a permanent test in C6c-1+2's
   test file); recorded at the lead's decision, 2026-12-17.
 
+
+## 2026-12-18-raddisplay-budget. U6's textbook display has a size budget: large routed answers are proved but not printed
+
+- **What:** the routed-answer display (`Tool/RadDisplay.lean`, rules RD1–RD6) did not finish within the tool's 300 s
+  limit on `(3*x^2 + 2)*sqrt(x^4 + 5*x^2 + 3)/x^7` (HypK over `ℚ(√3)`: one log term whose `a + b·y` has degrees 26 and
+  24; the route itself answers in about 3 s interpreted, and the pieces are built in milliseconds). Profiling within the
+  time box did not localize the hang (the step's output never appeared before the kill); the candidates are the
+  printing of the large `√3`-log arguments (`eExpr`, `alwaysPos`), RD2's normalization and the numerical checks.
+  A first hang of the same kind, on `(1 - x)/((x + 2)*sqrt(x^3 - 1))`, was RD3's arctangent search (repeated double
+  angles), now bounded (`bestTrig`, `wdeg`); that input prints in 2 s.
+- **Where:** `Risch.Tool.RadDisplay.withinBudget`, `piecesDeg`, `budget` (20); `Tool/Run.lean`'s `radicalOutcome`.
+- **Why it is debt:** above the budget the display step is skipped, so the tool says "This integral has an elementary
+  antiderivative (proved in Lean), but this version cannot print it yet" (`Explain.routedNotShown`) for an answer it
+  has; and the budget is a degree, not a time.
+- **Suggested fix:** profile the display on the input above (compiled, with per-step timing), make the slow step
+  polynomial in the degree, then raise or drop the budget; or print the plain substitution (`Routed.render`) for
+  over-budget answers (its own cost is unmeasured on these).
+- **Found by:** ADR 0070 U6's regression run (§14.12), 2026-12-18; budget and record at the lead's decision.
+
+## 2026-12-19-chebyshev-pell. Perturbed Chebyshev radicands time out in the tool: the `hypB` producer's Pell search grows without bound
+
+- **What:** `x/√(x⁴ + 10x² − 96x + c)` and its one-constant neighbours time out in `certirisch` (120–240 s limits tried;
+  the web page stops at 60 s) whenever the integral is not elementary: c = −70, −72, −73, +71; 9x², 11x², −10x²;
+  −95x, −97x (2026-12-19, native binary of `f41956996f19`). Chebyshev's own c = −71 answers in 0.3 s.
+- **Where:** `Tool/Prod/HypB.lean`, `pell` (called by `certifyPell`, then `hypB`): the polynomial continued fraction
+  of √P over ℚ((1/x)), at most 300 steps. `perf` on the −72 case: about 95 % of the time in GMP bignum arithmetic.
+  Timed by step budget (interpreted `#eval`, `~/scratch/chebprof/Pell.lean`): c = −71 finds the unit (degree 8) in
+  1 ms; c = −72 takes 2 ms for 10 steps, 39 ms for 20, 208 ms for 30, 1,226 ms for 40, 5,179 ms for 50, about ×5 per
+  10 steps, so 300 steps never finish. Not the prime search, order search, Hermite or principal test: the route
+  never gets past this producer.
+- **Why it is debt:** these are the inputs readers try next to Chebyshev's, and the library decides them.
+  `integrateM3` (milestone 3; `y² = quartic` is class K1), run on the same curves through the C7a measurement's
+  harness (`~/scratch/c7a/harness2`), answers all of them: c = −71 `integral` 165 ms; −72 `notElementary` 416 ms,
+  −70 1,747 ms, −73 59 ms, 11x² 415 ms, −95x 79 ms; `(x + 1)/√(…)` 173 ms; `1/√(…)` 30 ms. The tool cannot reach
+  it: no typed input reaches the milestone runs (ADR 0065 C7; known debts 46, 48).
+- **Suggested fix:** (a) the real one, ADR 0065's C7a one-radical case (an input with one radical `p(x)^(1/n)` goes to
+  `integrateM3`/`integrateM4`, with the transfer theorem); then these inputs are proved not elementary in under 2 s.
+  (b) Interim, untrusted and small: cap `pell` by Mazur's bound when `deg P = 4` and `lc(P)` is a square (the class of
+  `∞₊ − ∞₋` is ℚ-rational, so a torsion order is at most 12 and a unit has degree at most 12): stop when the
+  convergent's degree passes 12. The timeouts become fast "not answered", not proofs.
+- **(b) is applied** (the lead, 2026-12-19; `pell`'s `cap`, `Test/Adr70PellCap.lean`: units of degree 7, 9, 10, 12
+  from Kubert's Tate normal forms are still found, Chebyshev's degree-8 unit too, the −72 and −70 radicands give no
+  offer at once; a cap of 11 misses the degree-12 unit, the control). **It is not only a stopgap:** under C7a, form 3
+  (one radical) tries the routed path first and falls through to `integrateM3`/`integrateM4` only when the routed path
+  does not answer, so without the cap a perturbed quartic would spend the whole time limit in this producer before the
+  fallback ran. **C7a's design must make every routed producer give up fast when it cannot answer**, so the fallback
+  order never costs the time limit (the lead, 2026-12-19); the amendment lists each producer's bound.
+- **Found by:** the lead's request (2026-12-19), profiling the c = −72 case; ADR 0070 §28.8.
+
+## 2026-12-19-ordtestc-prinofc-basis. `ordTestC`'s `prinOfC` basis argument: mutant M12 is not shown equivalent and no test reaches it
+
+- **What:** in ADR 0065 C6c-3's `ordTestC`, `prinOfC C0 B0 mc0 Bi0 δ …` reads the accepted basis at infinity `Bi0`.
+  The mutant M12 (`Bi0` → `Bs0`, the support's basis) survives every value-level test. It is not shown equivalent:
+  `δ` and `precNC` are computed on `Bi0`, so reading `Bs0` mixes coordinates, and whether the answer can differ is open.
+- **Where:** `Risch.GC.C6c.Ord.ordTestC` (`Risch/GC/C6c3/Defs.lean`); the mutation spec
+  `~/scratch/adr65/c6c/d2p/mutants.json` (M12, listed `required`).
+- **Why it is debt:** the only guards are `ordTestC`'s body pin (`Test/Adr65Statements.lean`, `rfl`) and the proofs of
+  S4 `ordTestC_complete` and S7 `ordTestC_sound`, which break under it. No `#guard` distinguishes it: a distinguishing
+  input needs a non-principal reduced divisor on a curve with `Bi ≠ Bs`, and the candidates took over 15 minutes per
+  test (`~/scratch/adr65/c6c/d2p/try/M12b.lean`, stopped).
+- **Suggested fix:** revisit if a faster distinguishing input turns up (a smaller curve with `Bi ≠ Bs` and a
+  non-principal reduced divisor, or a faster `prinOfC`); add it as a `#guard` and drop the `required` listing.
+- **Found by:** ADR 0065 §28.27 (A)'s item 8 (2026-12-19); recorded at the lead's decision, 2026-12-19.
+
+## 2026-12-19-hypk-row-bound. The `hypK` producer's give-up bound: 56 rows (`findUKMaxRows`), and the multiplicities it leaves too large
+
+- **What:** `Tool/Prod/HypK.lean`'s `findUK` and `componentU` now give no offer when the divisor's linear system
+  would have more than `findUKMaxRows = 56` rows (`Σ deg q·m·k + m·Kinf`). Before the bound there was no limit:
+  - `componentU` built `target = Π q^(m·k)`;
+  - `findUK` row-reduced a system of that size over `ℚ(√d)`, for `m = 1..12` and three extra degrees each.
+- **Where:** `Tool/Prod/HypK.lean`, `findUKMaxRows`, `findUK`, `componentU`; test `Test/Adr65C7aHypKCap.lean`.
+- **The measurement** (C7a step 1, 2026-12-19; compiled, the 2-CPU light slice; `~/scratch/c7a/hypkm`,
+  `~/scratch/c7a/hypkcap`):
+  - **Corpus (`corpus/route2_hypK_results.json`, 45 entries):** the answers use at most 52 rows (`m = 4`, `k = 13`).
+    44 of 45 answer before and after the bound. The one without an offer,
+    `x^2/(sqrt(x^4 - 1)*(x^4 + 1))`, has none either way. The slowest entry takes 2.5 s with the bound.
+  - **Rubi 1.2.2.3 #643, `sqrt(x^4 + 3*x^2 + 2)/(5*x^2 + 7)^3`:**
+    - The residue `1201/4939200` at one place over `ℚ(√210)` gives `M = 4939200`, `k = 1201`, so `2402·m` rows.
+    - Before: `componentU`'s power `q^(m·k)` never finished.
+    - After: no offer in 0.2 s.
+  - **Rubi 1.2.2.4 #639, `x^4/((2*x^2 + 3)*sqrt(2*x^4 + 2*x^2 + 1))`:**
+    - `k = 3` with `deg q = 2`: 6·m rows, with a cost of about m³ per call.
+    - Before: about 35 s over `m ≤ 12`.
+    - After: no offer in 10–14 s (`m ≤ 9`).
+  - The 49 tool timeouts (`~/scratch/c7a/timeouts.json`): 41 stalled in `hypK`.
+- **Why it is debt:**
+  - The bound is a count, not a cost. 56 rows over `ℚ(√d)` still take seconds: #639 takes 10–14 s.
+  - The bound also hides the real cause of #643. Its one component's multiplicity is `|r|·M` with
+    `M = lcm` of the residues' denominators. With a single component (or residues with a common factor), the divisor
+    only needs the residues' ratios, here `k = 1`. That is the Python producer's normalization, ported as is.
+- **Suggested fix:**
+  - Normalize the multiplicities by the residues' rational gcd (`kᵢ = |rᵢ|/g`; `c` scaled by `g`). #643 then asks
+    for 2·m rows.
+  - Then lower the bound, measured again on the corpus, so it fits the tool's per-run budget (C7a step 6).
+- **Found by:** ADR 0065 C7a, step 1 (producer bounds), approved by the lead 2026-12-19.
+
+## 2026-12-19-trig-t0-slow. A small in-scope trig input runs for over an hour in the trig route (ADR 0075 T0's random test)
+
+- **What:** `(cot²(4x)·(cos x + csc x))⁻¹`, that is `tan²(4x)·sin x/(sin x·cos x + 1)`, which is in T0's scope
+  (`InScopeT0`), had no answer after more than an hour (compiled, `lake env lean --run`), with `q = 1`. It is input 158 of
+  T0's random test, case multiples `{1, 2, 4}`, depth 3, seed 99 (`~/scratch/adr75/RandS.lean`). The other 157 inputs
+  of that case took at most 12 s each (most a few ms). **Not a wrong answer:** no verdict at all was produced.
+- **Where:** `Risch/Trig/Run3.lean` (`routeTrig3`): `toTrig` (`Risch/Trig/Defs.lean`) is fast here, and the time goes
+  into `routeExpr3` (`Risch/Route/Run3.lean`) on `e_t`. Measured cheaply (`toTrig` alone, `~/scratch/adr75/EtDeg.lean`):
+  `e_t` is a single rational function in `t = tan(x/2)` (one term, `γ = 0`), **numerator degree 15, denominator degree
+  20**, the denominator `Q₁·Q₂²·Q₃²` with three irreducible quartics over ℚ: `Q₁ = t⁴ − 2t³ + 2t² + 2t + 1` (from
+  `sin x·cos x + 1`), `Q₂ = t⁴ − 4t³ − 6t² + 4t + 1` and `Q₃ = t⁴ + 4t³ − 6t² − 4t + 1` (from `cos 4x`). So Hermite
+  reduction of the squares and a log part with residues over quartic algebraic numbers: likely integration cost in
+  `routeExpr3` on a high-degree rational function in `t` (not profiled).
+- **Why it is debt:** such inputs are what users type (`tan`, `cot`, `sec`, `csc` of a few multiples), and T0's
+  completeness theorem (`routeTrig3_complete_T0`, ADR 0075, in draft) claims an answer for every in-scope input; an
+  answer that takes over an hour is no answer in the tool. The test's other inputs show the route is otherwise fast.
+- **Suggested fix:** profile it first (the optimization session, the lead, 2026-12-19). Candidates once profiled: the
+  rational integrator's log part on quartic factors (Rothstein–Trager resultants, or Lazard–Rioboo–Trager), and
+  whether the denominator could be kept smaller by the choice of the Weierstrass substitution for `tan(4x)`.
+- **Found by:** ADR 0075's T0 random test (analytic-model session, 2026-12-19), at the lead's request to add
+  `tan`, `cot`, `sec` and `csc` to `T0Expr`; recorded at the lead's request (2026-12-19).
+- **Two more slow inputs that did finish** (added at the lead's request, 2026-12-20, so the three are profiled
+  together; both answered `integral`, compiled; times from the same random test, `~/scratch/adr75/randS_*.log`):
+  - **70.3 s:** input 125 of the same case (multiples `{1, 2, 4}`, depth 3, seed 99):
+    `(cos 2x + sec 4x + cos 2x + cos 4x)·(1/sec 2x + sec x + tan x)`, `q = 1`. `e_t`: one term, numerator degree 19,
+    denominator degree 22, denominator `(t² + 1)⁷·Q₂·Q₃` (the same two quartics `Q₂`, `Q₃` from `cos 4x` as above).
+  - **42.1 s:** input 373 of case multiples `{1, 3}`, depth 3, seed 2024: `(cot² x + 1/cos 3x)⁻¹`, `q = 1`. `e_t`: one
+    term, numerator degree 8, denominator degree 12, denominator `(t² + 1)·R` with `R = t¹⁰ − 21t⁸ + 34t⁶ − 58t⁴ + 13t²
+    − 1` irreducible over ℚ (degree 10).
+  - Every other input of the four cases took under 7 s (1,458 inputs finished in all: 500 + 158 + 400 + 400). What the three share: a single rational
+    `e_t` in `t` with an irreducible denominator factor of degree 4 or more (quartics twice, a degree-10 factor once),
+    which points again at the log part's algebraic residues; the measurement (`~/scratch/adr75/EtDeg.lean`,
+    `EtDeg2.lean`) is `toTrig` alone, the profile is still to be done.

@@ -29,7 +29,7 @@ variable {K : Type} [Field K] [DecidableEq K] {W : Type} [Inhabited W]
 set_option maxHeartbeats 1600000 in
 /-- **C6c-2-S6 `prinOfC_complete`** (P6-S6's completeness for class C). On an accepted curve, a support with
 `SuppFacts` and enough precision (`precC`), a principal `wdiv s m` gives an answer. -/
-theorem prinOfC_complete (S : IrrCertSystem K W) [CharZero K] (C : Curve K) [Fact (Irreducible C.toPolyK)]
+theorem prinOfC_complete (S : IrrCertSystem K W) [PerfectField K] (C : Curve K) [Fact (Irreducible C.toPolyK)]
     [Algebra.IsSeparable (RatFunc K) (FF C)] {B : OrderBasis K} {mc : MaxCert K} {Bi : OrderBasis K}
     {mci : MaxCert K} {δs : List ℤ} (hA : AC.checkAccept C B mc Bi mci δs = true)
     (hone : mc.one.length ≤ C.n) {Bs : OrderBasis K}

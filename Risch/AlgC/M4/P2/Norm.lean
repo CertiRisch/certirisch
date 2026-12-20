@@ -197,6 +197,8 @@ variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 variable {W : Type} [Inhabited W] {S : IrrCertSystem K W}
 variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : OrderBasis K} {mc : MaxCert K}
 
+omit [CharZero K] in
+variable [PerfectField K] [Algebra.IsSeparable (RatFunc K) (Risch.GC.FF C)] in
 /-- The residue field of a witnessed place is `K[t]/(μ)`, as a `K`-algebra, with `x ↦ α` and `y ↦ ys₀`. -/
 theorem exists_resEquiv (hmax : BasisFacts C B mc) {π : Poly K} {w : PlaceWK K W}
     (h : checkPlaceK S C B π w = true) {v : HeightOneSpectrum (OC C)} (hv : PlaceIs C w v.asIdeal) :

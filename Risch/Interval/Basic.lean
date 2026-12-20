@@ -81,6 +81,158 @@ def expPt (y : ℚ) (prec : ℕ) : ℚ × ℚ :=
   (List.range k).foldl (fun lh _ => sq lh)
     ((dDown (s - r) (prec + 8)).toRat, (dUp (s + r) (prec + 8)).toRat)
 
+/-! ### `expPt` without a gcd per Taylor term (known debt `2026-12-17-interval-taylor-exact-sums`)
+
+`taylor` sums `Σ zᵐ/m!` in normalized `ℚ`, so each of its `n` additions computes a gcd of
+numbers that grow to thousands of bits (at `prec = 160`, about 15,000). `expPtE` computes the
+same pair from one unnormalized integer fraction (`tLoop`) and one integer floor division per
+bound (`dDownZ`, `dUpZ`); `expPt_eq_expPtE` (`@[csimp]`) proves the two equal, so compiled code
+runs `expPtE` while `expPt`, the signed-off definition, and every statement about it are
+unchanged. It sits here, before `expPt`'s callers, so that their compiled code uses it. -/
+
+/-- `dDown (mkRat X Y) p` as one integer floor division (no gcd). -/
+def dDownZ (X : Int) (Y : Nat) (p : Nat) : Dyadic := .ofIntWithPrec ((X <<< p) / (Y : Int)) p
+
+/-- `dUp (mkRat X Y) p` likewise: one step up unless the division is exact. -/
+def dUpZ (X : Int) (Y : Nat) (p : Nat) : Dyadic :=
+  if (X <<< p) % (Y : Int) = 0 then dDownZ X Y p else dDownZ X Y p + Dyadic.step p
+
+theorem dDown_mkRat (X : Int) (Y : Nat) (p : Nat) : dDown (mkRat X Y) p = dDownZ X Y p := by
+  simp [dDown, dDownZ, Rat.toDyadic_mkRat]
+
+theorem dUp_mkRat (X : Int) (Y : Nat) (hY : Y ≠ 0) (p : Nat) :
+    dUp (mkRat X Y) p = dUpZ X Y p := by
+  have hl := dDown_mkRat X Y p
+  simp only [dDown] at hl
+  unfold dUp dUpZ
+  simp only [hl]
+  congr 1
+  apply propext
+  have hY' : (Y : ℚ) ≠ 0 := by exact_mod_cast hY
+  rw [dDownZ, Dyadic.toRat_ofIntWithPrec_eq_mul_two_pow, Rat.mkRat_eq_div, Int.shiftLeft_eq,
+    zpow_neg, zpow_natCast, ← div_eq_mul_inv, div_eq_div_iff (by positivity) hY']
+  have hdm := Int.mul_ediv_add_emod (X * 2 ^ p) (Y : Int)
+  generalize X * 2 ^ p / (Y : Int) = q at hdm ⊢
+  generalize X * 2 ^ p % (Y : Int) = r at hdm ⊢
+  constructor
+  · intro h
+    have h' : q * (Y : Int) = X * 2 ^ p := by exact_mod_cast h
+    linear_combination hdm - h'
+  · intro h
+    subst h
+    have h' : q * (Y : Int) = X * 2 ^ p := by linear_combination hdm
+    exact_mod_cast h'
+
+/-- The Taylor sum as one unnormalized fraction `S / D`: after `j` terms, `S/D = Σ_{m<j} zᵐ/m!`
+with `z = a/b`, `D = b^(j-1)·(j-1)!` and `P = aʲ`. -/
+def tLoop (a : Int) (b : Nat) : Nat → Nat → Int × Nat × Int → Int × Nat × Int
+  | 0, _, st => st
+  | c + 1, j, (S, D, P) => tLoop a b c (j + 1) (S * ((j * b : Nat) : Int) + P, D * (j * b), P * a)
+
+theorem tLoop_spec (a : Int) (b : Nat) (hb : b ≠ 0) :
+    ∀ (c j : Nat) (S : Int) (D : Nat) (P : Int), 1 ≤ j →
+      D = b ^ (j - 1) * (j - 1).factorial → P = a ^ j →
+      (S : ℚ) / D = ((List.range j).map fun m => ((a : ℚ) / b) ^ m / (m.factorial : ℚ)).sum →
+      let r := tLoop a b c j (S, D, P)
+      r.2.1 = b ^ (j + c - 1) * (j + c - 1).factorial ∧
+      (r.1 : ℚ) / r.2.1 =
+        ((List.range (j + c)).map fun m => ((a : ℚ) / b) ^ m / (m.factorial : ℚ)).sum := by
+  intro c
+  induction c with
+  | zero => intro j S D P _ hD _ hS; simpa [tLoop] using ⟨hD, hS⟩
+  | succ c ih =>
+    intro j S D P hj hD hP hS
+    simp only [tLoop]
+    have := ih (j + 1) (S * ((j * b : Nat) : Int) + P) (D * (j * b)) (P * a) (by omega) ?_ ?_ ?_
+    · simpa [show j + 1 + c = j + (c + 1) by omega] using this
+    · obtain ⟨i, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by omega⟩
+      simp only [Nat.add_sub_cancel, hD, Nat.factorial_succ, pow_succ]; ring
+    · rw [hP, pow_succ]
+    · obtain ⟨i, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by omega⟩
+      simp only [Nat.add_sub_cancel] at hD
+      rw [List.range_succ, List.map_append, List.sum_append, ← hS, hD, hP]
+      have hb' : (b : ℚ) ≠ 0 := by exact_mod_cast hb
+      have hf : ((i.factorial : ℕ) : ℚ) ≠ 0 := by exact_mod_cast i.factorial_ne_zero
+      have hi : ((i + 1 : ℕ) : ℚ) ≠ 0 := by positivity
+      simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero,
+        Nat.factorial_succ, div_pow]
+      push_cast
+      field_simp
+      ring
+
+/-- `expPt` with the Taylor pair formed as one unnormalized integer fraction (`tLoop`) and rounded
+by one integer division (`dDownZ`, `dUpZ`): the same value, without a gcd per term. -/
+def expPtE (y : ℚ) (prec : ℕ) : ℚ × ℚ :=
+  let k := halvings y
+  let n := prec / 2 + 8
+  let a := y.num
+  let b : Nat := y.den * 2 ^ k
+  let t := tLoop a b (n - 1) 1 (1, 1, a)
+  let m : Nat := b * n * n
+  let RN : Int := ((a.natAbs ^ n * (n + 1) : Nat) : Int)
+  let sq (lh : ℚ × ℚ) : ℚ × ℚ :=
+    (if 0 < lh.1 then (dDown (lh.1 * lh.1) (prec + 8)).toRat else 0,
+      (dUp (lh.2 * lh.2) (prec + 8)).toRat)
+  (List.range k).foldl (fun lh _ => sq lh)
+    ((dDownZ (t.1 * m - RN) (t.2.1 * m) (prec + 8)).toRat,
+      (dUpZ (t.1 * m + RN) (t.2.1 * m) (prec + 8)).toRat)
+
+/-- The Taylor pair of `expPt` as one fraction: `s ∓ r = (S·m ∓ RN) / (D·m)`. -/
+theorem taylor_pm (y : ℚ) (n : ℕ) (hn : 1 ≤ n) (k : ℕ) :
+    let a := y.num
+    let b : Nat := y.den * 2 ^ k
+    let t := tLoop a b (n - 1) 1 (1, 1, a)
+    let m : Nat := b * n * n
+    let RN : Int := ((a.natAbs ^ n * (n + 1) : Nat) : Int)
+    t.2.1 * m ≠ 0 ∧
+    (taylor (y / 2 ^ k) n).1 - (taylor (y / 2 ^ k) n).2 = mkRat (t.1 * m - RN) (t.2.1 * m) ∧
+    (taylor (y / 2 ^ k) n).1 + (taylor (y / 2 ^ k) n).2 = mkRat (t.1 * m + RN) (t.2.1 * m) := by
+  intro a b t m RN
+  have hb : b ≠ 0 := Nat.mul_ne_zero y.den_nz (by positivity)
+  have hz : y / 2 ^ k = (a : ℚ) / b := by
+    simp only [a, b]; push_cast
+    conv_lhs => rw [← Rat.num_div_den y]
+    rw [div_div]
+  obtain ⟨hD, hS⟩ := tLoop_spec a b hb (n - 1) 1 1 1 a le_rfl (by simp) (by simp) (by simp)
+  simp only [show 1 + (n - 1) = n by omega] at hD hS
+  have hDm : t.2.1 * m = b ^ n * n.factorial * n := by
+    rw [hD]; simp only [m]
+    obtain ⟨i, rfl⟩ : ∃ i, n = i + 1 := ⟨n - 1, by omega⟩
+    simp only [Nat.add_sub_cancel, Nat.factorial_succ, pow_succ]; ring
+  have hm0 : t.2.1 * m ≠ 0 := by
+    rw [hDm]; exact Nat.mul_ne_zero (Nat.mul_ne_zero (pow_ne_zero _ hb) n.factorial_ne_zero) (by omega)
+  have hD0 : (t.2.1 : ℚ) ≠ 0 := by
+    intro h; apply hm0; rw [Nat.mul_eq_zero]; left; exact_mod_cast h
+  have hm0' : (m : ℚ) ≠ 0 := by
+    intro h; apply hm0; rw [Nat.mul_eq_zero]; right; exact_mod_cast h
+  have hs : (taylor (y / 2 ^ k) n).1 = (t.1 : ℚ) / t.2.1 := by
+    rw [hS, taylor, hz]
+  have hr : (taylor (y / 2 ^ k) n).2 = (RN : ℚ) / (t.2.1 * m : ℕ) := by
+    rw [taylor, hz, hDm]
+    have hb' : (b : ℚ) ≠ 0 := by exact_mod_cast hb
+    simp only [RN, abs_div, div_pow, Nat.abs_cast]
+    push_cast
+    ring
+  refine ⟨hm0, ?_, ?_⟩
+  · rw [hs, hr, Rat.mkRat_eq_div]; push_cast; field_simp
+  · rw [hs, hr, Rat.mkRat_eq_div]; push_cast; field_simp
+
+theorem expPt_eq_expPtE_apply (y : ℚ) (prec : ℕ) : expPt y prec = expPtE y prec := by
+  obtain ⟨h0, hm, hp⟩ := taylor_pm y (prec / 2 + 8) (by omega) (halvings y)
+  have e : expPt y prec = (List.range (halvings y)).foldl (fun lh _ =>
+      (if 0 < lh.1 then (dDown (lh.1 * lh.1) (prec + 8)).toRat else 0,
+        (dUp (lh.2 * lh.2) (prec + 8)).toRat))
+      ((dDown ((taylor (y / 2 ^ halvings y) (prec / 2 + 8)).1 -
+          (taylor (y / 2 ^ halvings y) (prec / 2 + 8)).2) (prec + 8)).toRat,
+        (dUp ((taylor (y / 2 ^ halvings y) (prec / 2 + 8)).1 +
+          (taylor (y / 2 ^ halvings y) (prec / 2 + 8)).2) (prec + 8)).toRat) := rfl
+  rw [e, hm, hp, dDown_mkRat, dUp_mkRat _ _ h0]
+  rfl
+
+/-- Compiled code runs `expPtE` in place of `expPt` (the values are equal). -/
+@[csimp] theorem expPt_eq_expPtE : @expPt = @expPtE := by
+  funext y prec; exact expPt_eq_expPtE_apply y prec
+
 /-- **I3.** `exp` on an interval (monotone): `[exp lb, exp ub]`; `0` below when `lb = ⊥`. -/
 def expI (prec : ℕ) (I : DI) : DI :=
   Interval.Icc

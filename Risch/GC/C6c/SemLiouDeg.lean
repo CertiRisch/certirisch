@@ -22,11 +22,12 @@ open Polynomial CompPoly Risch Risch.GC Risch.AlgC Risch.AlgC.M2 IsDedekindDomai
 
 section Degree
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
+variable {K : Type} [Field K] [DecidableEq K] [PerfectField K] {W : Type} [Inhabited W]
 
 /-- A checked place's residue degree is `deg μ` (its residue field is `K[t]/(μ)`). -/
 lemma finrank_res_of_placeIs {S : IrrCertSystem K W} {C : Curve K} [Fact (Irreducible C.toPolyK)]
-    {B : OrderBasis K} {mc : MaxCert K} (hmax : Risch.GC.K.BasisFacts C B mc) {π : Poly K}
+    [Algebra.IsSeparable (RatFunc K) (FF C)] {B : OrderBasis K} {mc : MaxCert K}
+    (hmax : Risch.GC.K.BasisFacts C B mc) {π : Poly K}
     {w : Risch.GC.K.PlaceWK K W} (h : Risch.GC.K.checkPlaceK S C B π w = true)
     {v : HeightOneSpectrum (Risch.GC.K.OC C)} (hv : Risch.GC.K.PlaceIs C w v.asIdeal) :
     Module.finrank K (Risch.GC.K.OC C ⧸ v.asIdeal) = w.μ.natDegree := by

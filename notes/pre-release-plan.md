@@ -160,6 +160,50 @@ as a synthetic path). `scripts/ci_local/docs_only.sh` does not count a PDF delet
   wording above is the lead's (2026-12-14). Milestone 4's class-P inputs (plane curves, not superelliptic) have no
   realization proved yet: A8-B′, deferred until class C's C2.
 
+## 3b. The single path to the public repository (the lead, 2026-12-18)
+
+Three scripts in `notes/pre-release/`, replacing §4's procedure:
+- `prepare_public.sh WORK`: a fresh mirror clone of the private repository, `main` only (no other branch, no tag);
+  filter-repo removes every `sources/*.pdf` from all history; further passes rewrite the commit ids
+  `scripts/test_preflight.sh` replays, to a fixed point; **no commit is added**, so the public history is a
+  deterministic function of the private main (everything the public copy needs is on the private main itself).
+- `verify_public.sh WORK`: refs, no PDF (path and content), gitleaks with a planted-token control, the licence files,
+  README checks, the public tree's `test_docs_only.sh` and `test_preflight.sh`, the rewrite map, **determinism** (a
+  second independent run from the same source commit) and **fast-forward** against the public `main`.
+- `publish_public.sh WORK`: refuses without a terminal or under CI, re-verifies, and pushes `main` only after the
+  person types `publish <sha12>`; never forced.
+
+**First full dry run (2026-12-18, source `pub-pipeline` `e7523dab`):** prepare 1 m 28 s (P3's fixed point after 4
+passes); verify 6 m 37 s, every check passed except the README's draft marker (the lead's review, P8) and the public
+repository (`git@github.com:CertiRisch/certirisch.git`: "Repository not found"). Determinism: the repeat run gave the
+same public main `84e3c252`. Fast-forward: a run from the parent commit gave `45b3000e`, an ancestor of `84e3c252`.
+
+**First publication (2026-12-18):** the lead ran `publish_public.sh` on `~/scratch/publish-20261218b`: public `main`
+`163e9fba3edf77903e9467ad12fd4ddb5fe01760` (from private `main` `5d6bbdb4`) at `CertiRisch/certirisch`, pushed through
+its own deploy key (`~/.ssh/id_ed25519_certirisch`, the `~/.ssh/config` alias `github-certirisch`).
+
+**The daily re-run** (`notes/pre-release/daily_public.sh`; user crontab, 05:17 local, after the 03:30 daily full run):
+prepare and the full verify on the private `main` into `~/scratch/publish-daily/<UTC date>`, with the scripts from
+`origin/main`; one status line in `~/scratch/publish-daily/last`: `UP-TO-DATE`, `READY` (verify passed, new commits;
+the line gives the publish command) or `FAIL`. **It never pushes:** each push is the lead's, through
+`publish_public.sh` and its typed confirmation. The main session reads `last` each morning with `daily.last` and
+reports anything but `UP-TO-DATE`. Tested 2026-12-18: `UP-TO-DATE` against the published main (the prepare
+reproduced `163e9fba` exactly), and `READY` from a branch one commit ahead (verify passed, fast-forward of the public
+main).
+
+**Proposal, not adopted (for the lead): a safe automatic variant.** Push without a person only when every one of these
+holds, and otherwise leave the run `READY` for the lead:
+1. verify passed in full (determinism, fast-forward, no PDF, gitleaks with its control, the licence files, README
+   checks, the public tree's self-tests);
+2. the private `main` it was built from has a passed local CI record for its tree, or differs from one only by
+   documentation-only commits (`docs_only.sh`);
+3. **a day's delay:** the same candidate (same public `main`) was already `READY` on the previous run and nothing
+   vetoed it: the lead can stop it by creating `~/scratch/publish-daily/HOLD`;
+4. an explicit switch: `~/scratch/publish-daily/AUTO` exists (absent by default);
+5. the push is `main` only, never forced, through the deploy key that can write only `CertiRisch/certirisch`.
+Every automatic push is announced in `last` and in the morning report. Even then a bad commit can only be undone by a
+new commit, since the history is never rewritten.
+
 ## 4. The publication procedure, executed and rehearsed (2026-12-03)
 
 The lead's instructions (2026-12-03): §2 as updated by the pre-publication audit; filter a fresh

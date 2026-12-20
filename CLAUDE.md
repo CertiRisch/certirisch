@@ -249,6 +249,11 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       Why: gate `a7f011e9` (adr69-f3) failed at the lemma-map step on a row
       that `--text-only` accepted (2026-12-17; lead). The wrapper stops code moves only if every session that
       merges code uses it.
+    - **Gates and the daily run have no network** (lead, 2026-12-19): `gate_merge.sh` and
+      `daily_full.sh` run `ci_local.sh` with `CI_LOCAL_NETWORK=none` (the Lake packages come from the
+      local mirror, the toolchain and Mathlib cache from the kept caches), so a step that fetches fails
+      visibly. A gate whose merge changes `lake-manifest.json` runs with the network, and its record
+      says why; release-tag runs (`CI_LOCAL_FRESH_DOWNLOADS=1`) keep the network.
     - Documentation-only changes need no record and do not use the
       wrapper:
       `scripts/ci_local/docs_only.sh origin/main HEAD` must print
@@ -411,7 +416,14 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       record 4f45792f: a busy gate timed out on `Test/Adr35Checks.lean`
       and `scripts/test_adr39_statements.py`; widened 2026-11-28 to any
       timeout on a busy record, not only in steps the merge does not
-      affect.)
+      affect.) A second exception (lead, 2026-12-18, after two gates failed
+      within minutes on GitHub SSL timeouts): a failure **before
+      compilation** caused by a network fetch (a Lake dependency clone or
+      fetch, the Mathlib cache download, the toolchain download: the build
+      step's log shows the fetch error and no Lean file was compiled) may be
+      re-run once, like a time-limit failure; both records are kept. A
+      fetch failure after compilation started, or any other build failure,
+      is not re-run.
     - GitHub CI (`ci.yml`, `workflow_dispatch` only) runs before every
       release tag, and weekly once the Education minutes are active. The
       lead dispatches it: sessions' tokens are read-only. Check a run with
@@ -432,8 +444,13 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       and 2026-11-20). **Before every release tag**, run
       `CI_LOCAL_ROUTECHECK=always CI_LOCAL_MUTATE_SELFTEST=always
       CI_LOCAL_LEAN=always CI_LOCAL_STATEMENTS=always CI_LOCAL_COLD=1
-      scripts/ci_local.sh <commit>` on the tagged commit, so that everything
-      runs whatever changed, from a cold build. `scripts/ci_local/daily_full.sh` runs the same full set on
+      CI_LOCAL_FRESH_DOWNLOADS=1 scripts/ci_local.sh <commit>` on the tagged
+      commit, so that everything runs whatever changed, from a cold build,
+      with every dependency fetched as a fresh runner would. Every other
+      gate takes the Lake packages from the local mirror (`$CI_LOCAL_DIR/deps`,
+      `scripts/ci_local/deps.py`: the manifest's exact revisions, verified)
+      and keeps the toolchain and Mathlib-cache downloads (lead, 2026-12-18),
+      so it does not depend on GitHub being reachable. `scripts/ci_local/daily_full.sh` runs the same full set on
       `main` once a day when the machine is quiet, and pushes its record
       like a gate's; a daily record that is not `passed` is reported
       like a failed gate. It runs from the user crontab at 03:30
@@ -946,6 +963,28 @@ review, and include the results in the ADR:
     radicand meets `KHypsK` and flips the square root's sign, so the
     statement was false. It was found at the start of the build
     (ADR 0069 §22.11; lead, 2026-12-16).
+17. **No signed statement relies on a section hypothesis it does not
+    mention.** Lean includes a section `variable` in a theorem only if
+    the statement mentions it (or, for instance binders, if what they
+    depend on is included), so an unmentioned hypothesis is silently
+    dropped and the statement claims more. State every hypothesis in the
+    theorem itself, or put `include … in` before it. Run
+    `~/scratch/adr65/scan_omit.py <draft>` (a heuristic; it skips
+    instance binders and honours `include`) and record its output in the
+    checklist. Why: ADR 0065 C6c-4b's signed `checkPlaceK_red` never
+    mentioned `hR : R.Realizes σ`, so it held for any `DegOnePrime`, and a
+    fake prime sending everything to 0 refuted it; pin binder checks
+    compare two copies elaborated alike, so they cannot see this (ADR 0065
+    §28.25; lead, 2026-12-19).
+18. **A `Prop` structure named by a signed statement is body-pinned by its
+    constructor's type**: `example : type_of% @S.mk = ∀ …, (field₁) → … →
+    S … := rfl`, listing every field's type in order (field names are not
+    compared). Its perturbation removes or weakens one field. When a
+    perturbation's removed binder also takes an implicit argument out of
+    the statement, pass that argument as `sorry` by name
+    (`f (σ := sorry) sorry …`). Why: a structure has no body for `rfl`, and
+    a field dropped from it weakens every statement that takes it (ADR
+    0065 §28.30, `ModRed` and `GateAt`; lead, 2026-12-19).
 
 ## Lean conventions
 

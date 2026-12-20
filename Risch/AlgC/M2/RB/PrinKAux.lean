@@ -42,11 +42,15 @@ lemma PowCtx.of_bc (C₀ : Curve) [Fact (Irreducible C₀.toPolyK)]
 def aexpOfK (s : Risch.GC.K.WSuppK K W) (mD : Mults) : List ℕ :=
   (s.fins.zip mD.fin).map fun fd => clearExpK fd.1 fd.2
 
+omit [CharZero K] in
+variable [PerfectField K] in
 lemma aexpOfK_length {s : Risch.GC.K.WSuppK K W} {mD : Mults} (hm : Risch.GC.K.checkMults s mD = true) :
     (aexpOfK s mD).length = s.fins.length := by
   obtain ⟨h1, -, -⟩ := Risch.GC.K.checkMults_spec hm
   simp [aexpOfK, h1]
 
+omit [CharZero K] in
+variable [PerfectField K] in
 lemma aexpOfK_getD {s : Risch.GC.K.WSuppK K W} {mD : Mults} (hm : Risch.GC.K.checkMults s mD = true)
     (k : ℕ) (hk : k < s.fins.length) :
     (aexpOfK s mD).getD k 0 = clearExpK s.fins[k] (mD.fin.getD k []) := by
@@ -55,6 +59,7 @@ lemma aexpOfK_getD {s : Risch.GC.K.WSuppK K W} {mD : Mults} (hm : Risch.GC.K.che
     List.getD_eq_getElem _ _ (by omega : k < mD.fin.length)]
   simp [aexpOfK]
 
+omit [CharZero K] in
 /-- **The clearing exponent clears.** -/
 lemma clearExpK_ge (fw : Risch.GC.K.FibreWK K W) (ds : List ℤ) (wd : Risch.GC.K.PlaceWK K W × ℤ)
     (hwd : wd ∈ fw.places.zip ds) (he : 1 ≤ wd.1.e) : 0 ≤ wd.2 + (wd.1.e : ℤ) * clearExpK fw ds := by
@@ -77,6 +82,8 @@ variable {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : OrderBasis K} {mc : M
 
 local notation "ιA" => algebraMap (Polynomial K) (FF C)
 
+omit [CharZero K] in
+variable [PerfectField K] [Algebra.IsSeparable (RatFunc K) (FF C)] in
 lemma tWK_eq (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s) (mD : Mults)
     (hm : Risch.GC.K.checkMults s mD = true)
     (k : ℕ) (hk : k < s.fins.length) (i : ℕ) (hi : i < s.fins[k].places.length) :
@@ -97,6 +104,8 @@ lemma tWK_eq (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s) (mD : Mults)
   rw [Int.toNat_of_nonneg h0]
   push_cast; ring
 
+omit [CharZero K] in
+variable [PerfectField K] [Algebra.IsSeparable (RatFunc K) (FF C)] in
 /-- **`δ`'s valuation at a listed place.** -/
 lemma val_piPow_listedK (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s) (k : ℕ) (hk : k < s.fins.length)
     (i : ℕ) (hi : i < s.fins[k].places.length) (aexp : List ℕ) (hlen : aexp.length = s.fins.length)
@@ -115,6 +124,8 @@ lemma val_piPow_listedK (hs : Risch.GC.K.SuppFacts S C B mc Bi mci s) (k : ℕ) 
   refine M1.val_eq_of_bridge _ ?_ (hbr _)
   rw [Risch.GC.K.eps_algebraMap hεw, Risch.GC.K.orderTop_ofPS hδo]
 
+omit [CharZero K] in
+variable [Algebra.IsSeparable (RatFunc K) (FF C)] in
 lemma val_a_eqK (mD : Mults) (E : Risch.GC.K.Divisor C) (a : FF C)
     (hE : ⇑E = Risch.GC.K.wdivFun C s mD) (ha : Risch.GC.K.PrincipalRel C E 0 a) (P : Risch.GC.K.Place C) :
     Risch.GC.K.Place.val C P a = WithZero.exp (-Risch.GC.K.wdivFun C s mD P) := by

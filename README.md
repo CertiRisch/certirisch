@@ -1,18 +1,24 @@
-<!-- BEFORE PUBLISHING: the lead's confirmation of the licence (Apache-2.0) and review of every claim below, then delete this line (notes/pre-release-plan.md §4, step P8). -->
 <p align="center">
-  <img src="assets/certirisch-logo.png" alt="Standing on the shoulders of giants" width="320">
+  <img src="assets/certirisch-logo.png" alt="CertiRisch logo: Standing on the shoulders of giants" width="320">
 </p>
 
 # CertiRisch
 
 **A verified Risch integration algorithm in Lean 4 and Mathlib.**
 
+Built on the work of Liouville, Risch, Rothstein, Trager, Bronstein, Davenport and many others; the
+transcendental algorithms follow M. Bronstein, *Symbolic Integration I* (Springer, 2nd ed. 2005).
+
+**Try it in your browser** (preview, runs locally via WebAssembly, nothing to install):
+<https://certirisch.github.io/>, or the REPL-style page <https://certirisch.github.io/repl/>.
+
 **In plain words.** Given a function such as `1/(2 + cos x)` or `e^{x²}`, the integrator either finds an
 antiderivative written with the usual functions (`exp`, `log`, roots and the arithmetic operations), or
 proves that no such antiderivative exists. `1/(2 + cos x)` has one. `e^{x²}` has none: that is a
-theorem, not a failure to find one. Every answer is covered by a theorem proved in Lean (some under
-explicitly stated hypotheses). Where the problem is beyond the integrator's proved classes, it says
-so instead of guessing.
+theorem, not a failure to find one. Every answer of the library's runs is covered by a theorem proved in
+Lean (some under explicitly stated hypotheses). The `certirisch` command-line tool prints those answers; where
+it rewrites a formula for readability, the printed formula is checked numerically, and the tool says so. Where
+the problem is beyond the integrator's proved classes, it says so instead of guessing.
 
 Given an integrand in one of the classes below, CertiRisch answers in one of three ways:
 
@@ -30,12 +36,122 @@ Zero-testing is undecidable for rich enough classes of expressions (Richardson).
 below states its class of inputs, and some answers hold only under stated hypotheses (see
 [Conditional answers](#conditional-answers)).
 
+## Try it
+
+**In your browser (the quickest way in):** <https://certirisch.github.io/> is a preview of the same tool, compiled to
+WebAssembly. It runs entirely on your machine: nothing to install, and nothing you type is sent anywhere. A REPL-style
+page, with the commands of the interactive prompt below, is at <https://certirisch.github.io/repl/>. Before each
+publication, its answers are checked to be identical to the command-line tool's on the textbook benchmark and the
+tutorial (`web/parity/`). A run in the browser stops after 60 seconds.
+
+Try **Chebyshev's integral** there, ∫ x/√(x⁴ + 10x² − 96x − 71) dx. The square root of a quartic usually gives an
+elliptic integral with no elementary antiderivative; this one has one, a single logarithm, and deciding that means
+deciding whether a point on an elliptic curve has finite order. Add a term of the first kind,
+(x + 1)/√(x⁴ + 10x² − 96x − 71): the extra 1/√(…) is an elliptic integral of the first kind, which nothing elementary
+can cancel, and the tool proves the sum is not elementary.
+
+Roots: `sqrt(u)` and `u^(1/3)` (printed √u, ∛u) mean the principal root, real only where u > 0; for negative u they
+are undefined here, not the real cube root.
+
+**From source:** the command-line tool `certirisch` (a pip package is planned).
+
+**Prerequisites:** git and [elan](https://github.com/leanprover/elan), the Lean version manager. elan installs the
+Lean version this repository pins in `lean-toolchain` by itself, and Lean brings its own C compiler.
+The first build compiles the library (about 12,000 files): about an hour on a 32-core machine, longer with fewer
+cores. It needs about 16 GB of disk (7.5 GB for the prebuilt Mathlib that `lake exe cache get` downloads on the first
+run, 7.6 GB for the build) and 16 GB of memory is enough.
+
+```bash
+git clone https://github.com/CertiRisch/certirisch.git
+cd certirisch
+lake exe cache get          # download prebuilt Mathlib
+lake build certirisch       # build the tool (and the parts of the library it runs)
+```
+
+**Run it:**
+
+```bash
+.lake/build/bin/certirisch 'x*exp(x)'          # an antiderivative, with the theorem that covers it
+.lake/build/bin/certirisch 'exp(x^2)'          # proved: no elementary antiderivative (exit code 1)
+.lake/build/bin/certirisch '1/(2 + cos(x))'
+.lake/build/bin/certirisch 'sqrt(1 - x^2)'     # a square root: (1/2)·x·√(1 − x²) + (1/2)·arcsin(x)
+.lake/build/bin/certirisch --json '1/(x^2 - 1)'   # everything, as JSON
+.lake/build/bin/certirisch --help
+```
+
+Or run it with no arguments for the interactive prompt `∫`, with `:help`, `:tutorial` and `:about`. The tutorial is
+[docs/tutorial.md](docs/tutorial.md).
+
+## Status (December 2026)
+
+**Proved, with no `sorry` and only the axioms `propext`, `Classical.choice` and `Quot.sound`** (checked by
+`scripts/check_axioms.sh` in local CI on every code merge). Details, scopes and exact statements are in
+[What is proved](#what-is-proved) and [Analytic readings](#analytic-readings).
+- Rational functions, and exp/log expressions in `x` over `ℚ`: every answer holds (`integrateExpr_sound`), and every
+  input gets an answer or a proved reason for not answering (`integrateExpr_ne_failed`); on towers, `risch` is
+  correct on regular towers (`risch_correct`) and never answers `unknown` (`risch_ne_unknown`).
+- Exp/log towers over parametric constants `ℚ(c₀, …, c_k)` (S2b): complete on the stated scope
+  (`integrateE_completeOn`, `integrateE_completeOn_repCanon`); for radical constants only under the extra
+  hypothesis R2 (`integrateE_completeOn_N1_of_R2`; the signed theorem without R2 is open, [Known debt](#known-debt)).
+- Algebraic functions on superelliptic curves and smooth plane curves of genus ≥ 1 over `ℚ` (milestones 1–4,
+  `completeOn_M1` … `completeOn_M4`), on the library's `AlgInput`; no typed expression reaches these runs yet.
+- Singular plane curves (class C, ADR 0065), **genus 0: complete and proved.** Every answer of the genus-0 run, an
+  antiderivative or a proof that none is elementary, holds in every realization (`integrateMC0_sound`), and the run
+  refuses only outside class C's genus-0 scope (`integrateMC0_refused`). For genus ≥ 1, the central ingredients are
+  proved: the torsion criterion by reduction modulo primes, over `ℚ` and over every number field, at a prime of
+  degree one (`torsion_iff_red_C`, `torsion_iff_red_C_K`), and the places and residue divisors over number fields
+  (`suppFacts_bcSupp`, `resDivCK_spec`). The run that assembles them (the order search and the torsion decision) is
+  in progress, paused. Neither is reachable from the tool yet: typed input needs the planned front end (C7).
+- Radical integrands routed to genus-0 parametrizations and to the curves' log certificates (`routeExpr6`,
+  sound by `routeExpr6_sound`): an answer only where a checked certificate is found; otherwise the input is
+  refused, which claims nothing.
+- Readings of answers as real functions: as germs at a point, on intervals, across excluded points, and exact
+  definite integrals for the classes named in [Analytic readings](#analytic-readings); verified real root isolation
+  (`isolate_spec`).
+
+**Conditional.** Some answers over parametric constants hold under the algebraic independence of constants such
+as `log 2` and `e^{√2}` (the hypothesis `ResultE.Hyp`; [Conditional answers](#conditional-answers)). Schanuel's
+conjecture is never assumed: it is the proposition `Risch.Transcendence.SchanuelConj`, and no theorem in `Risch/`
+takes it as a hypothesis. A Lean proof published in December 2026 has been reported as passing independent machine
+checks; it is not imported here, and no theorem in this repository depends on it.
+
+**Answers as real functions.** A formula can differentiate correctly as algebra and still be wrong as a real
+function: `log` forms, and the `tan(x/2)` substitution behind trigonometric answers, can jump where the integrand is
+continuous. The library proves its answers as real functions too. For example, `∫ 1/(x² + 1) dx = arctan x` is
+proved to be an antiderivative on the whole real line (`integrateExpr_lineQ`, through a whole-line certificate that
+the run checks), so every definite integral `∫ₐᵇ` is `arctan b − arctan a`. In general, on an open interval where
+the integrand's conditions hold (for roots: along a branch of the root continued on the interval), an answer is
+proved to agree with one true antiderivative up to constant jumps at isolated points, of sizes computed from the
+answer, and exact definite integrals are read off (`realForm_cross_unconditional`, `integrateExpr_definite`;
+`integral_rioboo` for an integral over all of `ℝ`; `trig_floor_checked` for the trigonometric route, for example
+`1/(2 + cos x)` on all of `ℝ`). Covered: rational functions; exp/log expressions; single roots routed to genus-0
+parametrizations (`g0_cross_of_hyps`); two or more square roots (`sq_e_formRe`); genus-0 answers over `ℚ(√d)`, for
+`d > 0` with one antiderivative and no jumps at all (`g0k_e_real_pos`), for `d < 0` with its jumps
+(`g0k_e_formRe_neg`); and square roots of polynomials of degree ≥ 3 (`hyp_along`, `hypB_e_formRe`,
+`hypK_e_formRe`). None of this assumes Schanuel's conjecture. Only checked numerically: the formulas the tool prints
+after rewriting a certified answer for readability; the theorems are about the certificate's own real form.
+
+**Checked numerically, not proved.** The `certirisch` tool's printed formulas, where the tool rewrites a
+certified answer for readability (for example, the trigonometric route's back-substitution, or the textbook forms
+of routed radical answers such as `(1/2)·x·√(1 − x²) + (1/2)·arcsin(x)`): the library proves that an antiderivative
+exists, and the printed formula is checked against the integrand at sample points. The tool states which of the two
+applies to each answer; where no printed form passes the checks, it says that an elementary antiderivative is proved
+to exist but is not printed. A single real semantics for printed formulas is now in the library
+(`Risch/Printed/Semantics.lean`, ADR 0072): what a printed formula, including a sum over roots, means as a real
+function on an interval, with the existence of continuous readings (`DForm.exists_readsOn`). It is the ground for
+proving printed formulas end to end (U12); no printed formula is proved yet.
+
+**In progress.** Singular plane curves of genus ≥ 1 (ADR 0065, paused); typed input for the algebraic milestones
+and for singular curves (ADR 0065's front end C7); the tool's stages (ADR 0070): routed radical answers are in the tool; printing routed trigonometric answers, and the general-curve routes' producers,
+are not built.
+
 ## At a glance
 
 Covered (each with the exact class and theorem below):
 
 - **Algebraic functions** over `ℚ`: integrands on superelliptic curves `yⁿ = T(x)` (milestones 1–3)
-  and on smooth plane curves `F(x, y) = 0` (milestone 4), of genus at least 1.
+  and on smooth plane curves `F(x, y) = 0` (milestone 4), of genus at least 1; and singular plane curves of
+  genus 0 (class C).
 - **Exp/log towers** over the constants:
   - over `ℚ(x)` with constants `ℚ`, nested to any depth, given as towers or as expressions in `x`;
   - exp towers over parametric constants `ℚ(c₀, …, c_k)` (S2b).
@@ -54,20 +170,19 @@ under the algebraic independence of constants such as `log 2` and `e^{√2}`
 
 ### Not covered
 
-- Algebraic integrands on curves of genus 0, such as `√(x² + 1)`.
-- Singular plane curves. These are in progress (ADR 0065, class C). Stages C1–C4 are on `main`:
-  integral bases with an exact decision of absolute irreducibility (C1), places (C2), Hermite
-  reduction on the integral basis (C3), and residues with the residue-free path (C4). The decision
-  procedure's remaining stages and its completeness theorem (C5–C6) and the expression front end
-  (C7) are not built, so no singular-curve input is answered yet.
+- Algebraic integrands on curves of genus 0, such as `√(x² + 1)`, except through the routed run above: no
+  completeness theorem covers them, and an input the routes cannot certify is refused.
+- Singular plane curves of genus ≥ 1 (ADR 0065, class C, in progress and paused). Genus 0 is decided (see
+  [Status](#status-december-2026)), on the library's `AlgInput` only: no typed input reaches it before the front
+  end C7.
 - Mixed algebraic–transcendental towers, such as `√x` inside `exp` or `log`.
 - Trigonometric functions mixed with `exp`/`log` of `x`.
 - Radical constants beyond the proved part of N1: the signed completeness theorem for them is
   proved only under one extra hypothesis (R2; [Known debt](#known-debt)).
 - Real-interval readings beyond those listed under [Analytic readings](#analytic-readings).
-- An analytic reading of the parametric side's answers (S2b), as germs or on intervals. Only their
-  hypotheses are discharged at a real point; the transfer of the answers is ADR 0068's stage AC-3,
-  in progress.
+- An analytic reading of every parametric answer (S2b). ADR 0068's AC-3 gives germ readings of the unit-scale
+  answers (`integrateE_notElementary_germ`, `integrateE_integral_germ`); not yet: rescaled answers, `ranRel`'s
+  `integral` answers, and readings on intervals.
 
 ## What is proved
 
@@ -226,10 +341,9 @@ readings**:
 An input is in scope only if it is defined, with a transcendental chain, at some such reading.
 
 What is proved at such a reading is the discharge of the answers' hypotheses (`hyp_real`,
-`hyp_real_indep`). The answers themselves are not transferred to germs yet. In particular, no
-theorem says that after a parametric `notElementary` answer no elementary germ at `r` is an
-antiderivative: `runE`'s answers hold in every exp/log structure on a field generated by the
-input's values, and `M (r : ℂ)` is not one. That transfer is ADR 0068's stage AC-3 (in progress).
+`hyp_real_indep`) and, for the unit-scale answers, their transfer to germs (ADR 0068's AC-3):
+`integrateE_notElementary_germ` (under the answer's `Hyp`) and `integrateE_integral_germ`. Not yet: the
+rescaled answers, `ranRel`'s `integral` answers, and readings on intervals.
 
 ### Elementary on an interval (ADR 0068, AC-1 and AC-2)
 
@@ -244,8 +358,8 @@ with an elementary germ there.
   - `risch_notElementary_on` (*pinned*): `risch` on towers, through a differential map of the tower
     into the germs at a point of `J`;
   - `algC_notElementary_on` (*pinned*): the algebraic milestones 1–4, at a branch of `y` at a point
-    of `J`. For milestone 4's class-P curves the branch is taken as given: none is constructed yet
-    (A8-B′);
+    of `J`. For milestone 4's class-P curves, branches exist at every point where the curve's fibre is
+    separable (`realization_of_separable`, `branch_along`, *pinned*; A8-B′);
   - `routeExpr6_notElementary_on` (*pinned*): routed algebraic expressions;
   - `routeTrig3_notElementary_on` (*pinned*): the trig route.
 - **Controls on `ElementaryOn`.** It is neither vacuous nor too strict:
@@ -316,26 +430,40 @@ nonzero argument, and every `log` has an argument in its domain (at a real point
     `t = tan(qx/2)`.
   - `trig_real` (*pinned*): there, its value is real.
 
+- **Exact definite integrals and whole lines** (ADR 0069, R1, R2, I; *pinned*). From a checked Rioboo certificate
+  (real arguments `−Σ arctan P`): `integrateExpr_definite` (`∫ₐᵇ` in closed form), `integrateExpr_lineQ` and
+  `integrateExpr_lineK` (the real form is an antiderivative on all of `ℝ`, for example `arctan x` for `1/(x² + 1)`),
+  `integrateExpr_halfQ` (half-lines), `integral_rioboo` (the improper integral over `ℝ`), and for the trig route
+  `trig_floor` and `trig_floor_checked` (the floor-and-period formula, an antiderivative on all of `ℝ`, and every
+  period integral).
+- **Routed algebraic answers on intervals** (ADR 0069, A6e, sq, g0k; *pinned*). Along branches of the roots
+  continued on an open interval `J` with the radicands nonzero, one antiderivative on all of `J`, equal to the
+  certificate's real log form up to constant jumps (in a lattice computed from the answer) across a closed discrete
+  set (`logForm_along`): `g0_cross_of_hyps` (one root, genus 0), `sq_e_formRe` (two or more square roots),
+  `hyp_along`, `hyp_e_formRe`, `hypB_e_formRe`, `hypK_e_formRe` (square roots of polynomials of degree ≥ 3),
+  `g0k_e_real_pos` (genus 0 over `ℚ(√d)`, `d > 0`: no jumps) and `g0k_e_formRe_neg` (`d < 0`). The trig-routed
+  versions (`trig_hyp_formB`, `trig_g0_cross`) also assume `hbr`: the input's logarithms are real on the interval.
+
 **What has no continuity result:**
 - **The interval:** it must be open, and the conditions must hold at every point of it.
 - **Points where a condition fails:** these are not crossed, even where the function is continuous
   there or extends continuously. Examples: `exp(log x)` for `x < 0`, and `x·x⁻¹` at `0`. At a
   genuine singularity, such as `1/x` at `0`, no antiderivative exists across it.
-- **The trig route:** the explicit floor-and-period formula across the poles of `tan(qx/2)` is not
-  stated (A6d-1b, not built). A6d-1a gives the antiderivative's existence and its jumps instead.
+- **The trig route** beyond the checked whole-line certificates: there, `trig_floor` and `trig_floor_checked`
+  (*pinned*, A6d-1b) give the explicit floor-and-period formula across the poles of `tan(qx/2)` (below); elsewhere
+  A6d-1a gives the antiderivative's existence and its jumps.
 - **Answers with no real-interval reading:**
   - the trig route's answers on towers above `ℚ(x)` (trig mixed with `exp`/`log` of `x`): A6d-1a
     needs the realizations at different points to agree, and A5b's do not give that;
   - the trigonometric answers of `integrateK`: an `integral` answer is read as germs at a point
     (`integrateK_germ`), not on an interval;
-  - S2b's parametric answers, which have no analytic reading yet, as germs or on intervals: only
-    their hypotheses are discharged at a point (AC-3, in progress);
-  - milestone 4's `integral` answers on class-P plane curves, which are read only in realizations
-    (no branch is constructed for them: A8-B′).
+  - S2b's parametric answers on intervals (their unit-scale answers are read as germs, above);
+  - milestone 4's `integral` answers on class-P plane curves on intervals (branches exist, A8-B′; no interval
+    theorem yet: `interval_M4_S3` covers milestone 4's superelliptic part only).
 
 ## Known debt
 
-The repository records its known debt in `notes/known-debt.md` (43 entries). Most are about cost or
+The repository records its known debt in `notes/known-debt.md` (66 entries). Most are about cost or
 duplicated code, not correctness. The items that affect what is claimed:
 
 - **N1-S4 (entry 43).** For radical constants such as `√2` and `e^{√2}·e^{x²+√2}`, the signed
@@ -442,10 +570,10 @@ stages, so it reaches less than the library decides:
 |---|---|---|---|
 | rational functions | decides | decides |  |
 | exp/log expressions | decides | decides | a few inputs are not answered, with the reason stated: constants such as log 2 or e^2, and roots inside exp or log |
-| rational functions of sin, cos | decides | answers many inputs, not yet as a decision |  |
-| exp/log with symbolic constants | decides, under the conditions below | not yet from typed input | for generic values of the constants; some answers assume constants such as log 2 and e algebraically independent (the Schanuel boundary) |
-| roots on superelliptic and smooth plane curves | decides | not yet from typed input | principal branches of roots (the usual real value of each root) |
-| singular curves | not yet | not yet from typed input |  |
+| rational functions of sin, cos | answers many inputs, not yet as a decision | answers many inputs, not yet as a decision |  |
+| exp/log with symbolic constants | decides, under the conditions below | answers many inputs, not yet as a decision | integral answers: for every value of the constants off the listed exclusions (ADR 0073), else for generic values; notElementary answers: for generic values; some answers assume constants such as log 2 and e algebraically independent (the Schanuel boundary) |
+| roots on curves yⁿ = T(x) and smooth plane curves | decides | answers many inputs, not yet as a decision | principal branches of roots (the usual real value of each root) |
+| singular curves | decides | not yet from typed input | the library: genus 0 only (genus 1 and higher in progress); not reachable from a typed formula before the planned front end (C7) |
 | roots inside exp/log | not yet | not yet from typed input |  |
 <!-- coverage:end -->
 
@@ -473,7 +601,7 @@ keeps its own licence (`THIRD_PARTY_NOTICES` has every text):
   `corpus/LICENSE-rubi-testsuite.txt`).
 - SymPy test integrands: 3-clause BSD (`sources/sympy-1.14.0-LICENSE.txt`,
   `corpus/LICENSE-sympy-test_risch.txt`).
-- Three arXiv papers: CC BY 4.0 (`sources/SOURCES.md`).
+- Three arXiv papers, CC BY 4.0: `sources/SOURCES.md` links to them (the public repository carries no PDF).
 - The `certirisch` binary statically links GMP 6.3.0 (LGPL-3.0; `THIRD_PARTY_NOTICES` says how to relink it with a
   modified GMP), the Lean 4 runtime and the Lean libraries it uses (Apache-2.0), lean4-cli, libuv and mimalloc
   (MIT), and LLVM's C++ runtime (Apache-2.0 with LLVM exceptions).

@@ -25,6 +25,7 @@ variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 
 /-! ## `combUK` -/
 
+omit [CharZero K] in
 lemma lget_foldl_laddK (f : ℕ → List (Poly K)) (init : List (Poly K)) (N i : ℕ) :
     lget ((List.range N).foldl (fun acc c => ladd acc (f c)) init) i =
       lget init i + ∑ c ∈ Finset.range N, lget (f c) i := by
@@ -34,6 +35,7 @@ lemma lget_foldl_laddK (f : ℕ → List (Poly K)) (init : List (Poly K)) (N i :
     rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil, Risch.GC.K.lget_ladd, ih,
       Finset.sum_range_succ, add_assoc]
 
+omit [CharZero K] in
 lemma length_foldl_laddK (f : ℕ → List (Poly K)) (init : List (Poly K)) (n N : ℕ) (hi : init.length = n)
     (hf : ∀ c, (f c).length = n) : ((List.range N).foldl (fun acc c => ladd acc (f c)) init).length = n := by
   induction N with
@@ -42,11 +44,14 @@ lemma length_foldl_laddK (f : ℕ → List (Poly K)) (init : List (Poly K)) (n N
     rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil, ladd, List.length_map,
       List.length_range, ih, hf, max_self]
 
+omit [CharZero K] in
 lemma length_monoUK (n i j : ℕ) : (monoUK (K := K) n i j).length = n := by simp [monoUK]
 
+omit [CharZero K] in
 lemma length_combUK (n : ℕ) (us : List (ℕ × ℕ)) (v : ℕ → K) : (combUK n us v).length = n :=
   length_foldl_laddK _ _ n _ (by simp) fun c => by simp [lscale, length_monoUK]
 
+omit [CharZero K] in
 lemma lget_combUK (n : ℕ) (us : List (ℕ × ℕ)) (v : ℕ → K) (i : ℕ) :
     lget (combUK n us v) i = ∑ c ∈ Finset.range us.length,
       pCK (v c) * lget (monoUK n (us.getD c (0, 0)).1 (us.getD c (0, 0)).2) i := by
@@ -178,6 +183,7 @@ def LinLK (n : ℕ) (us : List (ℕ × ℕ)) (P : List (Poly K) → List K) : Pr
   ∀ (v : ℕ → K) (r : ℕ), (P (combUK n us v)).getD r 0 = ∑ c ∈ Finset.range us.length,
     v c * (P (monoUK n (us.getD c (0, 0)).1 (us.getD c (0, 0)).2)).getD r 0
 
+omit [CharZero K] in
 lemma LinLK.flatMap {n : ℕ} {us : List (ℕ × ℕ)} {ι : Type*} (L : List ι) (P : ι → List (Poly K) → List K)
     (hP : ∀ i ∈ L, LinLK n us (P i)) : LinLK n us fun u => L.flatMap fun i => P i u := by
   induction L with

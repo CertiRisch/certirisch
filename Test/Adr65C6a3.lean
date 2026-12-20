@@ -98,4 +98,26 @@ def runBadMu (C : Curve) : Option Bool :=
   | none => none
 #guard runBadMu Cn == some false
 
+/-! ## (A78) Retroactive item 8 (ADR 0065 §28.27): separators at infinity are built on the basis at infinity
+
+`y⁴ + x⁴ + x² = 0` is singular at the origin, so C1's finite basis (and its table `mc`) differs from the one at infinity
+(`mci`). Its ℚ-place at infinity (residue field `ℚ(θ)`, `θ⁴ = −1`) splits over `ℚ(i)` into two places of degree 2
+(`θ² = ±i`), whose separator `μₖ(resgen)` needs a product of basis elements. `bcSupp` passes `checkSuppK`; the same
+support with that separator computed on the finite table `mc` fails it (rule 9b: a forgery changing only the
+separators at infinity). -/
+
+def Cf3 : Curve := ⟨4, [CPolynomial.X ^ 4 + CPolynomial.X ^ 2, 0, 0, 0]⟩
+def runSepInf (C : Curve) : Option (Bool × Bool × ℕ × List ℕ) :=
+  match Risch.GC.C2.supportC2 FN SQ C with
+  | some (B, mc, Bi, mci, s) =>
+    let sK := bcSupp FN Pi C mc mci s
+    let m0 := Risch.AlgC.M2.zeroOnK s
+    let sK' : Risch.GC.K.WSuppK (NF Pi) Unit :=
+      ⟨sK.fins, { sK.inf with sep := sepFK (FN Pi) C.n (MaxCert.bc mc) (s.inf, m0.inf) sK.inf.π }⟩
+    let chk := Risch.GC.K.checkSuppK (FN Pi).toIrrCert (C.baseChange (NF Pi)) (OrderBasis.bc B) (MaxCert.bc mc)
+        (OrderBasis.bc Bi) (MaxCert.bc mci)
+    some (chk sK, chk sK', s.inf.places.length, sK.inf.places.map (·.μ.natDegree))
+  | none => none
+#guard runSepInf Cf3 == some (true, false, 1, [2, 2])
+
 end C6a3Probes

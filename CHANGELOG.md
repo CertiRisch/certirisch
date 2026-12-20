@@ -1,0 +1,50 @@
+# Changelog
+
+Public previews of CertiRisch, newest first. Each preview is one push to the public repository; the tool shows its
+version (`certirisch --version`, the REPL banner, `--json`'s `tool` field and the web page's footer). Versions follow
+[SemVer](https://semver.org/): `3.0.0-preview.N` comes before the `3.0.0` release.
+
+## 3.0.0-preview.2 (2026-12-19)
+
+- **Not-elementary answers with symbolic constants** say so in the headline: "For symbolic n, ∫ x^n·exp(x) dx is not
+  an elementary function.", and the note says what "symbolic" means (no polynomial relation over ℚ, such as n = π;
+  particular values can differ). `--json` has `headline.qualifier = "symbolic"` and `headline.qualifier_text`.
+- **Credit line** near the top of the README: the work CertiRisch is built on, and
+  Bronstein's *Symbolic Integration I* (Springer, 2nd ed. 2005), which the transcendental algorithms follow.
+- **Answers with symbolic constants** now say for which values they are proved: for example, `∫ 1/(x² + a²) dx` is
+  "Proved for all parameter values with a ≠ 0; values with a = 0 are not covered by this proof." (ADR 0073's
+  localization route, `Risch.Loc.loc_real`), instead of "for a treated as a symbol". The old wording stays where the
+  check of the exclusions does not pass; answers that are not elementary keep their wording.
+- **Chebyshev's integral** as an example ("Chebyshev") on the web page; its story in the tutorial and the README:
+  ∫ x/√(x⁴ + 10x² − 96x − 71) dx is elementary (a single logarithm), and (x + 1)/√(…), which adds an elliptic
+  integral of the first kind, is proved not elementary.
+- **Long formulas break where they read well**, at any width (the web page's measured width, the terminal's, or
+  `--width N`): between terms of a sum, before `·` in a product, and inside `log|…|` or `√(…)` with the continuation
+  lines aligned just inside the bracket; no line is wider than the width (the details too), so nothing scrolls
+  sideways. On the web page the answer is laid out once, by the tool, at the width of the output box (re-measured
+  on resize or rotation).
+- **Share links** are written with `%20` for spaces; links with `+` still open correctly.
+- `certirisch --width N`: wrap the text answer at N columns (20 to 100).
+- The docs say that `sqrt(u)` and `u^(1/3)` mean the principal root, real only where u > 0.
+- **Constant roots are evaluated:** `√0 = 0`, `√4 = 2`, `8^(1/3) = 2`, `(9/4)^(1/2) = 3/2` (so `∫ √0 dx = C`, `∫ √4 dx = 2x`);
+  other constant roots (`√3`, `(−8)^(1/3)`) get a message about the root itself, not about a logarithm.
+- **Messages name what you typed:** a radical of an expression that is 0 everywhere is named as typed (`√(x − x)`),
+  never by an internal form such as `log(0)`.
+- **Web page:** when an input is not answered, the page shows the message only, without `certirisch '…'` commands.
+
+## 3.0.0-preview.1 (2026-12-19)
+
+The first numbered preview; the first public commit (2026-12-18) showed `3.0.0-dev`.
+
+- **In your browser:** a preview web page, <https://certirisch.github.io/>, and a REPL-style page,
+  <https://certirisch.github.io/repl/>. The same tool compiled to WebAssembly, running on your machine; before each
+  publication its answers are checked identical to the command-line tool's on the textbook benchmark and the tutorial.
+- **Square roots and other radicals in the tool.** Integrands such as `√(1 − x²)`, `1/√(x² + 1)` or `√(x⁸ + 1)/x`
+  are answered through the routed run, printed in textbook form, for example
+  `∫ √(1 − x²) dx = (1/2)·x·√(1 − x²) + (1/2)·arcsin(x) + C`, with the printed formula checked numerically and the
+  existence of the antiderivative proved. Square roots of polynomials of degree 3 or more are answered where a log
+  certificate is found (`∫ 1/√(x³ + 1) dx` is proved not elementary). Where no printed form passes the checks, the
+  tool says the antiderivative is proved to exist but is not printed.
+- **Printed formulas as real functions:** a single real semantics for printed formulas
+  (`Risch/Printed/Semantics.lean`), the ground for proving them end to end.
+- Clearer refusals for inputs that need the algebraic milestones or the general-curve routes.

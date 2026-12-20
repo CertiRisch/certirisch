@@ -18,8 +18,16 @@ Branch `ci-local`, 2026-11-06/07. `.github/workflows/ci.yml` is unchanged.
    `~/scratch/ci-local/runs/<sha12>-<UTC>/src`. Nothing is symlinked: lake clones Mathlib and
    CompPoly at the pinned revisions, and `lake exe cache get` fetches Mathlib's build cache, as
    `leanprover/lean-action@v1` does (`MATHLIB_CACHE_GET_URL=https://cache.mathlib.org/mathlib4`,
-   then `lake build`). By default no download cache survives between runs (`CI_LOCAL_WARM=1` keeps
-   them, which saves only 6–16 s).
+   then `lake build`). **Since 2026-12-18 (the lead, after two gates failed on GitHub SSL timeouts)**
+   gates do not depend on GitHub: `ci_local.sh` first brings the local mirror `$CI_LOCAL_DIR/deps`
+   (`scripts/ci_local/deps.py sync`) to the revisions `lake-manifest.json` pins, copying from the shared
+   checkout's Lake clones or, once per dependency bump, fetching on the host; then copies every package
+   that verifies (the manifest's commit, its origin URL, a clean working tree) into the clone's
+   `.lake/packages` (`deps.py provision`), so Lake clones nothing. A package that does not verify is left
+   to Lake, and the record's "Lake dependencies" line says which. The toolchain and Mathlib-cache downloads
+   are kept in `$CI_LOCAL_DIR/cache` across runs. `CI_LOCAL_FRESH_DOWNLOADS=1` (every release tag) fetches
+   everything as a fresh runner would. Self-test: `scripts/ci_local/test_deps.sh` (host self-test H10).
+   (`CI_LOCAL_WARM`, which kept only the download caches, is gone.)
 3. **Runs the steps of the commit's own `ci.yml`** in a rootless Podman container
    (`scripts/ci_local/Containerfile`: ubuntu 24.04, git, curl, python3, elan). The memory cap is
    90 GB with no swap (`CI_LOCAL_MEM`; the script refuses a cap that leaves less than 16 GB of
@@ -117,6 +125,13 @@ Branch `ci-local`, 2026-11-06/07. `.github/workflows/ci.yml` is unchanged.
      SHA-256 of `lean-toolchain`/lakefiles/`lake-manifest.json`, the record; `files.sha256`: every
      file's SHA-256), repoints `seed/current` and deletes the previous seed. A failed or unpushed
      gate leaves no seed (`scripts/ci_local/seed.sh`);
+   - **a seed holds only the build stage's output** (2026-12-18, after record ba8e164a): `run_steps.py`
+     writes `build_manifest.txt` (every file under `.lake/build`) right after the build stage, and the
+     stash deletes every other file first: routecheck's `Scripts/RouteCheck/Chunk*` and m3timeguard's
+     targets, built later in the run. Before the fix a seed kept them; in a later warm gate that changed
+     `Risch.lean` they were stale, routecheck rebuilt them in place during S2, and the build-directory check
+     failed the run. A seed without a manifest (made before the fix) is not used: cold, and the record says
+     why;
    - with `CI_LOCAL_SEED=use` (the default since 2026-12-18, signed off after the measurement: the
      build step on a typical merge ~1,460 s -> ~150 s; a full gate 2,812 s -> 1,438 s, every step's
      result identical; `off` builds cold),

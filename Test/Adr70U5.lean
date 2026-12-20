@@ -28,12 +28,12 @@ def dcAt (vals : List (String × ℚ)) (d f : String) : Bool := match src f with
 /-! ## Pins (§8.2's table) -/
 
 #guard has (txt "x^n") "∫ xⁿ dx = x^(n + 1)/(n + 1) + C" || has (txt "x^n") "= x^(n + 1)/(n + 1) + C"
-#guard has (txt "x^n") "Excluded: n = -1." && has (txt "x^n") "At n = -1: log|x|"
+#guard has (txt "x^n") "values with n + 1 = 0 are not covered" && has (txt "x^n") "At n = -1: log|x|"
 #guard (r "exp(a*x)").display == some "exp(a*x)/a"
-#guard has (txt "exp(a*x)") "Excluded: a = 0." && has (txt "exp(a*x)") "At a = 0: x"
+#guard has (txt "exp(a*x)") "values with a = 0 are not covered" && has (txt "exp(a*x)") "At a = 0: x"
 #guard (r "1/(x^2+a^2)").display == some "arctan(x/a)/a"
 #guard has (txt "1/(x^2+a^2)") "At a = 0: −1/x"
-#guard has (txt "1/(x^2-a^2)") "Excluded: a = 0."
+#guard has (txt "1/(x^2-a^2)") "values with a = 0 are not covered"
 #guard (r "1/(x^2-a^2)").verdict == "integral" && !has ((r "1/(x^2-a^2)").display.getD "") "arctan"
 -- the sum over the roots, with the sign note (decision 2), and the special answer at a = 0
 #guard has ((r "1/(x^2+a)").display.getD "") "Σ_{"
@@ -41,17 +41,21 @@ def dcAt (vals : List (String × ℚ)) (d f : String) : Bool := match src f with
 #guard has (txt "1/(x^2+a)") "At a = 0: −1/x"
 -- normalized (D1): the same answer as the merged exponential
 #guard (r "exp(a*x)*exp(b*x)").display == (r "exp((a+b)*x)").display
-#guard has (txt "exp(a*x)*exp(b*x)") "Excluded: a + b = 0."
-#guard has (txt "1/(a*x+b)") "Excluded: a = 0." && has (txt "1/(a*x+b)") "At a = 0: x/b"
+#guard has (txt "exp(a*x)*exp(b*x)") "values with a + b = 0 are not covered"
+#guard has (txt "1/(a*x+b)") "values with a = 0 are not covered" && has (txt "1/(a*x+b)") "At a = 0: x/b"
 -- not elementary for generic n, with the small values where it is (§8.1)
 #guard (r "x^n*exp(x)").verdict == "notElementary"
-#guard has (txt "x^n*exp(x)") "Proved in Lean for n treated as a symbol; particular values can differ."
+-- the headline is qualified and the note says what "symbolic" means (headline part (1), ADR 0070 §28.11; was
+-- "Proved in Lean for n treated as a symbol; particular values can differ." under an unqualified headline)
+#guard has (txt "x^n*exp(x)") "For symbolic n, ∫ x^n·exp(x) dx is not an elementary function."
+#guard has (txt "x^n*exp(x)") "Proved in Lean for n treated as a symbol (no polynomial relation over ℚ, such as n = π);"
 #guard has (txt "x^n*exp(x)") "At n = 1: (x − 1)·exp(x)"
 
--- decision 5's status line, on every integral answer
+-- the status line on every integral answer: ADR 0073's claim (the wiring, ADR 0070 §28.10; was decision 5's "… treated
+-- as a symbol; checked numerically …" with the main reading integrateE_sound)
 #guard ["x^n", "exp(a*x)", "1/(x^2+a^2)", "1/(x^2+a)", "1/(a*x+b)"].all fun s =>
-  has (txt s) "treated as" && has (txt s) "checked numerically at sample values" &&
-    !has (txt s) "Proved in Lean (--details" && (r s).main.map (·.thm) == some "Risch.S2b.integrateE_sound"
+  has (txt s) "Proved for all parameter values" && has (txt s) "Checked numerically at sample values" &&
+    !has (txt s) "Proved in Lean (--details" && (r s).main.map (·.thm) == some "Risch.Loc.loc_real"
 
 /-! ## Negative controls -/
 

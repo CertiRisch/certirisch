@@ -23,10 +23,51 @@ structure Reading where
 def rExprInt : Reading :=
   ⟨"realization", "Risch.Build.integrateExpr_sound", "Risch/Build/EndToEnd.lean",
    "the derivative of the answer, in the form with log u, is the integrand: an identity of expressions in x, exp and log, valid in every setting where the derivative, exp and log obey their usual rules (an exp/log structure), at every point where the integrand is defined", true, ""⟩
+/-- U6: routed answers (ADR 0070 §14.5): each route's germ reading on `routeExpr6`'s answer, and the not-elementary
+reading on an interval. -/
+def rRouteG0 : Reading :=
+  ⟨"germ", "Risch.Analytic.AC2.g0_germ6", "Risch/Analytic/Coverage2b.lean",
+   "near each point where the integrand is defined, the answer (the certificate's form in the coordinate t, with t written in x and y) has the integrand as its derivative, for the principal branch of the root", true, ""⟩
+def rRouteG0K : Reading :=
+  ⟨"germ", "Risch.Analytic.AC2.g0k_germ6", "Risch/Analytic/Coverage2b.lean",
+   "near each point where the integrand is defined, the answer (the certificate over Q(sqrt d) in the coordinate t, with t written in x and y) has the integrand as its derivative; the printed formula is its real part", true, ""⟩
+def rRouteHyp : Reading :=
+  ⟨"germ", "Risch.Analytic.A5b.hyp_germ6", "Risch/Analytic/HypGerm6.lean",
+   "near each point where the input's logarithms (the square root's branch included) are analytic and its conditions hold, the answer (the even part's integral, w·y and the log terms) has the integrand as its derivative", true, ""⟩
+def rRouteHyp0 : Reading :=
+  ⟨"germ", "Risch.Analytic.A5b.hyp_germ6_base", "Risch/Analytic/HypGerm6.lean",
+   "near each point where the input's logarithms (the square root's branch included) are analytic and its conditions hold, the answer (the even part's integral, w·y and the log terms) has the integrand as its derivative", true, ""⟩
+def rRouteHypB : Reading :=
+  ⟨"germ", "Risch.Analytic.A5b.hypB_germ6", "Risch/Analytic/HypGerm6.lean",
+   "near each point where the input's logarithms (the square root's branch included) are analytic and its conditions hold, the answer (the even part's integral, w·y and the log terms) has the integrand as its derivative", true, ""⟩
+def rRouteHypB0 : Reading :=
+  ⟨"germ", "Risch.Analytic.A5b.hypB_germ6_base", "Risch/Analytic/HypGerm6.lean",
+   "near each point where the input's logarithms (the square root's branch included) are analytic and its conditions hold, the answer (the even part's integral, w·y and the log terms) has the integrand as its derivative", true, ""⟩
+def rRouteHypK : Reading :=
+  ⟨"germ", "Risch.Analytic.A5b.hypK_germ6", "Risch/Analytic/HypGerm6.lean",
+   "near each point where the input's logarithms (the square root's branch included) are analytic and its conditions hold, the answer (the even part's integral, w·y and the log terms) has the integrand as its derivative; the printed formula is its real part", true, ""⟩
+def rRouteHypK0 : Reading :=
+  ⟨"germ", "Risch.Analytic.A5b.hypK_germ6_base", "Risch/Analytic/HypGerm6.lean",
+   "near each point where the input's logarithms (the square root's branch included) are analytic and its conditions hold, the answer (the even part's integral, w·y and the log terms) has the integrand as its derivative; the printed formula is its real part", true, ""⟩
+def rRouteSub : Reading :=
+  ⟨"germ", "Risch.Analytic.AC2.sub_germ6", "Risch/Analytic/Coverage2b.lean",
+   "near each point where the integrand is defined, the answer (through the substitution and the coordinate t) has the integrand as its derivative", true, ""⟩
+def rRouteSq : Reading :=
+  ⟨"germ", "Risch.Analytic.AC2.sq_germ6", "Risch/Analytic/Coverage2b.lean",
+   "near each point where the integrand is defined, the answer (component by component over the square roots) has the integrand as its derivative", true, ""⟩
+def rRouteNE : Reading :=
+  ⟨"interval", "Risch.Analytic.AC1.routeExpr6_notElementary_on", "Risch/Analytic/Coverage.lean",
+   "no function elementary on a real interval containing a point where the integrand is defined is an antiderivative there", true, ""⟩
+
 /-- U5: the parametric run's answers (ADR 0070 §8.2, D6; `runE` is `integrateE` with the `dyn` run parameters). -/
 def rParamInt : Reading :=
   ⟨"symbolic", "Risch.S2b.integrateE_sound", "Risch/S2b/IntegrateESound.lean",
    "the derivative of the answer is the integrand, with the symbolic constants treated as symbols: in every setting where they take values with no polynomial relation over ℚ (such as a = π), as an identity of expressions in x, exp and log", true, ""⟩
+/-- ADR 0073's reading of a parametric `integral` answer whose exclusion witness `checkDAll` accepts (the wiring, the
+lead's plan of 2026-12-19). -/
+def rLocReal : Reading :=
+  ⟨"real", "Risch.Loc.loc_real", "Risch/Loc/Real.lean",
+   "for every real value of the constants outside the zeros of the listed factors (checked: Risch.Loc.checkDAll_sound), on any open interval where the integrand is analytic, the answer's real form differs from a real antiderivative of the integrand by a locally constant function off a discrete set; such values and intervals exist (Risch.Loc.loc_real_nonvacuous_of_check); values on the listed zeros are not covered by this proof", true, ""⟩
 def rParamNE : Reading :=
   ⟨"symbolic", "Risch.S2b.integrateE_sound", "Risch/S2b/IntegrateESound.lean",
    "no elementary antiderivative exists with the symbolic constants treated as symbols (values with no polynomial relation over ℚ, such as a = π); particular values can differ", true, ""⟩
@@ -67,6 +108,9 @@ def rTrigCross : Reading :=
 def rTrigNE : Reading :=
   ⟨"not elementary (trig)", "Risch.Trig.routeTrig3_notElementary", "Risch/Trig/Run3.lean",
    "the integrand (sin and cos written with e^{iqx}) has no elementary antiderivative, with any constants", true, ""⟩
+def rRoute6 : Reading :=
+  ⟨"elementary (routed)", "Risch.GCRoute.routeExpr6_sound", "Risch/GCRoute/Sound.lean",
+   "the routed answer holds in every realization of the input (an elementary antiderivative exists)", true, ""⟩
 def rTrigInt : Reading :=
   ⟨"elementary (trig)", "Risch.Trig.routeTrig3_integral", "Risch/Trig/Run3.lean",
    "the trig route's answer in t = tan(qx/2) holds as an identity of differential fields", true, ""⟩
@@ -80,6 +124,9 @@ def readingsExpr : String → Option (Reading × List Reading)
 
 /-- Every theorem name the tool can print (for the name check). -/
 def allTheoremNames : List String :=
-  [rExprInt, rExprNE, rExprReport, rCross, rCrossInt, rNEOn, rNEReal, rLineQ, rTrigFloor, rTrigFloorChecked, rTrigCross, rTrigNE, rTrigInt].map (·.thm) |>.eraseDups
+  -- U5's parametric readings (missing here until U6) and U6's routed ones
+  [rExprInt, rExprNE, rExprReport, rCross, rCrossInt, rNEOn, rNEReal, rLineQ, rTrigFloor, rTrigFloorChecked, rTrigCross, rTrigNE, rTrigInt,
+   rParamInt, rParamNE, rRouteG0, rRouteG0K, rRouteSub, rRouteSq, rRouteNE,
+   rRoute6, rRouteHyp, rRouteHyp0, rRouteHypB, rRouteHypB0, rRouteHypK, rRouteHypK0].map (·.thm) |>.eraseDups
 
 end Risch.Tool

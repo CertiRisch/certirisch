@@ -262,7 +262,7 @@ end Step
 
 section CheckLift
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W] (S : IrrCertSystem K W)
+variable {K : Type} [Field K] [DecidableEq K] [PerfectField K] {W : Type} [Inhabited W] (S : IrrCertSystem K W)
   (D : Curve K) (B : OrderBasis K) (π : Poly K)
 
 /-- `checkPlaceK` from its conjuncts (the converse of `placeCheck_of` with the Hensel conjuncts). -/
@@ -548,7 +548,7 @@ end CheckLift
 
 section Places
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W] {S : IrrCertSystem K W}
+variable {K : Type} [Field K] [DecidableEq K] [PerfectField K] {W : Type} [Inhabited W] {S : IrrCertSystem K W}
   {D : Curve K} [Fact (Irreducible D.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF D)] {B : OrderBasis K}
   {π : Poly K}
 
@@ -671,7 +671,7 @@ end Places
 
 section LiftN
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W] {S : IrrCertSystem K W}
+variable {K : Type} [Field K] [DecidableEq K] [PerfectField K] {W : Type} [Inhabited W] {S : IrrCertSystem K W}
   {B : OrderBasis K} {π : Poly K}
 
 lemma liftWN_succ (D : Curve K) (w : Risch.GC.K.PlaceWK K W) (N : ℕ) :
@@ -753,7 +753,7 @@ end LiftU
 
 section CheckU
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W] {S : IrrCertSystem K W}
+variable {K : Type} [Field K] [DecidableEq K] [PerfectField K] {W : Type} [Inhabited W] {S : IrrCertSystem K W}
   {D : Curve K} {B : OrderBasis K} {π : Poly K}
 
 lemma checkPlaceK_liftU {w : Risch.GC.K.PlaceWK K W} (hc : Risch.GC.K.checkPlaceK S D B π w = true) (n : ℕ) :
@@ -764,7 +764,7 @@ end CheckU
 
 section Eps
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W] {S : IrrCertSystem K W}
+variable {K : Type} [Field K] [DecidableEq K] [PerfectField K] {W : Type} [Inhabited W] {S : IrrCertSystem K W}
   {D : Curve K} [Fact (Irreducible D.toPolyK)] [Algebra.IsSeparable (RatFunc K) (FF D)] {B : OrderBasis K}
   {π : Poly K}
 

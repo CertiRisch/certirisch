@@ -98,9 +98,19 @@ def paramInt (ns : List String) (excluded : List String) : String :=
   s!"{nameList ns} (including {if ns.length == 1 then "a negative one" else "negative ones"})." ++
   (if excluded.isEmpty then "" else s!" Excluded: {", ".intercalate excluded}.")
 
+/-- ADR 0073's claim for a parametric `integral` answer (`Risch.Loc.Print.claimText`'s sentence, with the factors in
+the tool's notation: the user's letters, Unicode), and the numerical check of the printed form (decision 5). -/
+def locClaim (ns : List String) (factors : List String) : String :=
+  (match factors with
+   | [] => "Proved for all parameter values."
+   | fs => s!"Proved for all parameter values with {" and ".intercalate (fs.map (· ++ " ≠ 0"))}; values with " ++
+       s!"{" or ".intercalate (fs.map (· ++ " = 0"))} are not covered by this proof.") ++
+  s!" Checked numerically at sample values of {nameList ns}."
+
 /-- Decision 5, a `notElementary` answer. -/
 def paramNE (ns : List String) : String :=
-  s!"Proved in Lean for {nameList ns} treated as {asSymbols ns}; particular values can differ."
+  s!"Proved in Lean for {nameList ns} treated as {asSymbols ns} (no polynomial relation over ℚ, such as " ++
+  s!"{(ns.head?.getD "a")} = π); particular values can differ."
 
 /-- A special answer at an excluded or tried value: `At a = 0: x`. -/
 def atValue (n : String) (q : String) (what : String) : String := s!"At {n} = {q}: {what}"
@@ -125,6 +135,11 @@ def paramUndefined (n q : String) : String := s!"At {n} = {q} the integrand is u
 /-- §24.3: the display failed the round trip, so the exact form is shown. -/
 def roundTripFailed : String :=
   "The simplified display failed the tool's internal print check, so the exact form is shown."
+
+/-- U6 (§14.5, item 5): a routed `integral` answer's status line. -/
+def routedChecked : String :=
+  "An antiderivative is proved in Lean to exist near each point where the integrand is defined (--details for the " ++
+  "theorem); this formula is checked numerically."
 
 /-- A parametric answer this version cannot print yet (D4 root sums and the rarer shapes). -/
 def paramNotPrinted : String :=
@@ -188,8 +203,8 @@ def elemDef : String :=
 /-- The refusals, phrased around the part of the input that caused them (`part`, when found). -/
 def undefined (part : Option String) : String :=
   match part with
-  | some p => s!"The integrand is undefined for every x: {p} divides by 0 or takes the log of 0 everywhere."
-  | none => "The integrand is undefined for every x (it divides by 0 or takes the log of 0 everywhere)."
+  | some p => s!"The integrand is undefined for every x: {p} is not defined at any point."
+  | none => "The integrand is undefined for every x."
 def logConst (part : Option String) : String :=
   match part with
   | some p => s!"{p} brings in the logarithm of a number (a power with a numeric base other than e, such as " ++
@@ -212,6 +227,32 @@ def radical (part : Option String) : String :=
       "expressions are not answered by this version yet."
   | none => "The integrand has a square root or a fractional power. Integrals with those are not answered by " ++
       "this version yet."
+/-- **ADR 0070 §13.1 (U6): a radical integral the library decides (milestone 3)** that typed input does not reach yet
+(the lead's text, 2026-12-15, with the root, the radicand, the curve and its kind filled in from the scope check). -/
+def milestone3 (rootName radicandKind curveKind curve : String) : String :=
+  s!"Not available from typed input yet. This integral involves the {rootName} of {radicandKind}, which leads " ++
+  s!"to {curveKind} ({curve}), where integrals usually aren't elementary. CertiRisch's library decides such " ++
+  "integrals (milestone 3), but the tool can't reach that part from a typed formula until the planned front " ++
+  "end (C7) is built."
+
+/-- **U6 (§14.12): a routed answer the tool cannot print.** The route proved an elementary antiderivative, but no
+printed formula passed the numerical check and the round trip. -/
+def routedNotShown : String :=
+  "This integral has an elementary antiderivative (proved in Lean), but this version cannot print it yet."
+
+/-- **U6 (§14.12):** the same, when the integrand has no real value at any of the sample points (for example the
+square root of an expression that is negative everywhere): there is no real formula to print. -/
+def routedNotReal : String :=
+  "This integral has an elementary antiderivative (proved in Lean), but the integrand takes no real value at the " ++
+  "points tried (for example, the square root of an expression that is negative everywhere), so there is no real " ++
+  "formula to print."
+
+/-- **ADR 0070 §14.5 item 8 (U6): the routes whose producers this version lacks** (G0-F, GC/GI5b). The design's
+draft said "needs"; "would go on to" is what the trigger shows (§14.12): those routes might still refuse it. -/
+def absentRoute : String :=
+  "This integral would go on to a part of CertiRisch's library (the routes for general algebraic curves) that " ++
+  "this version of the tool doesn't run yet; it is not a statement about the integral."
+
 def expRelation (part : Option String) : String :=
   match part with
   | some p => s!"{p} is a fractional power of an exponential. This version cannot handle it yet."
@@ -352,6 +393,21 @@ def unknownName (n : String) : String :=
 /-- Working examples to type at the REPL's prompt (no shell quoting). -/
 def examplesRepl : String :=
   "Examples to try:  x*exp(x)    exp(x^2)    1/(x^2 - 1)    log(x)/x"
+
+/-- A constant root the tool does not read (the term as typed, in Unicode): a root of a negative number, a negative
+power of 0, or a root of a number that is not an exact power (exact ones, such as √4 = 2, are evaluated first). -/
+def constRoot (kind t : String) : String :=
+  match kind with
+  | "negative" => s!"{t} is a root of a negative number, which is not read as a real number here (u^(1/n) means the root for u > 0)."
+  | "zeroNeg" => s!"{t} is a negative power of 0, which divides by 0: the integrand is undefined everywhere."
+  | _ => s!"{t} is a root of a number that is not an exact power. This version cannot work with such constants yet; " ++
+      "exact roots such as √4 = 2, fractions and symbols such as c work."
+
+/-- Working examples as inputs, for the web pages (shown there as buttons that run them; the lead, 2026-12-19). -/
+def exampleInputs : List String := ["x*exp(x)", "exp(x^2)", "1/(x^2 - 1)", "log(x)/x"]
+
+/-- The label the web pages show above `exampleInputs`. -/
+def examplesWebLabel : String := "Examples that work:"
 
 /-- Working examples, printed after an input the tool cannot read (the one-shot command line's form). -/
 def examples : String :=

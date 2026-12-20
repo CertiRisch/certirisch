@@ -5,7 +5,8 @@
 # with STUB_RESULT as the result). No Lean, no container, a few seconds. Run by test_ci_local.sh.
 #
 # Positive: a quiet machine: exit 0, one documentation-only commit on main adding the record, every
-# scope `always`, the lock held, daily.last "passed"; busy then quiet: it waits, then runs; a held
+# scope `always`, the lock held, no network (CI_LOCAL_NETWORK=none; a caller's value is passed
+# through), daily.last "passed"; busy then quiet: it waits, then runs; a held
 # lock: it waits for it.
 # Negative: never quiet: exit 3, nothing pushed; a FAILED run: exit 1 and the record pushed (the
 # finding); no record written: exit 1, nothing pushed; main moved during the run: exit 1, nothing
@@ -28,7 +29,8 @@ cat >"$T/seed/scripts/ci_local.sh" <<'EOF'
 sha=$1; rec="$CI_LOCAL_RECORD_DIR/$sha.md"; mkdir -p "$CI_LOCAL_RECORD_DIR"
 r=${STUB_RESULT:-passed}
 { echo "# Local CI runs of $sha"; echo; echo "## Run 2026-01-01T00:00:00Z: $r"; echo
-  echo "- scopes: $CI_LOCAL_ROUTECHECK $CI_LOCAL_MUTATE_SELFTEST $CI_LOCAL_LEAN $CI_LOCAL_STATEMENTS lock=${RISCH_GATE_LOCK_HELD:-}"; } >>"$rec"
+  echo "- scopes: $CI_LOCAL_ROUTECHECK $CI_LOCAL_MUTATE_SELFTEST $CI_LOCAL_LEAN $CI_LOCAL_STATEMENTS lock=${RISCH_GATE_LOCK_HELD:-}"
+  echo "- network: ${CI_LOCAL_NETWORK-unset}"; } >>"$rec"
 [ -n "${STUB_NO_RECORD:-}" ] && rm -f "$rec"
 if [ -n "${STUB_MOVE_MAIN:-}" ]; then
   (cd "$STUB_MOVE_MAIN" && git pull -q origin main && git -c user.name=t -c user.email=t@t commit -q --allow-empty -m moved \
@@ -66,10 +68,12 @@ pushed_record() {  # the origin's main moved by one commit adding exactly notes/
 }
 rec() { git -C "$T/origin.git" show "main:notes/ci-runs/$before.md"; }
 
-case_ pass 0 'pushed_record && rec | grep -q "^- scopes: always always always always lock=1$" &&
+case_ pass 0 'pushed_record && rec | grep -q "^- scopes: always always always always lock=1$" && rec | grep -q "^- network: none$" &&
   git -C "$T/origin.git" log -1 --format=%s main | grep -q "^CI record: daily full run on .*: passed (every scope always" &&
   grep -qE "^[0-9T:+-]+ PASS [0-9a-f]{12} record notes/ci-runs/$before\.md \(pushed; copy " "$T/ci/daily.last" &&
   [ "$(wc -l <"$T/ci/daily.last")" -eq 1 ]'
+# no network by default (the lead, 2026-12-19); a caller's CI_LOCAL_NETWORK is passed through (control)
+case_ network-override 0 'pushed_record && rec | grep -q "^- network: default$"' CI_LOCAL_NETWORK=default
 case_ never-quiet 3 '[ "$(tip)" = "$before" ] && grep -qE "^[0-9T:+-]+ NOT-RUN never quiet" "$T/ci/daily.last"' \
   DAILY_LOAD_MAX=0.05
 echo "9.00 9.00 9.00 1/100 1" >"$T/load"
@@ -89,10 +93,10 @@ sleep 0.5
 s0=$(date +%s)
 case_ lock-held 0 'pushed_record && [ $(( $(date +%s) - s0 )) -ge 2 ] && grep -q "another run holds" "$T/lock-held.out"'
 wait
-# daily.history keeps one line per run (the 7 cases above), daily.last only the latest
-if [ "$(wc -l <"$T/ci/daily.history")" -eq 7 ] && [ "$(wc -l <"$T/ci/daily.last")" -eq 1 ] \
+# daily.history keeps one line per run (the 8 cases above), daily.last only the latest
+if [ "$(wc -l <"$T/ci/daily.history")" -eq 8 ] && [ "$(wc -l <"$T/ci/daily.last")" -eq 1 ] \
    && [ "$(tail -1 "$T/ci/daily.history")" = "$(cat "$T/ci/daily.last")" ]
-then echo "ok   history (7 lines, the last one in daily.last)"
+then echo "ok   history (8 lines, the last one in daily.last)"
 else echo "FAIL history: $(wc -l <"$T/ci/daily.history") lines"; fails=$((fails + 1)); fi
 if "$T/repo/scripts/ci_local/daily_full.sh" extra >"$T/usage.out" 2>&1; then
   echo "FAIL usage: an argument accepted"; fails=$((fails + 1))

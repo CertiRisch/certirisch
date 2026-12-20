@@ -63,6 +63,7 @@ mkcommit() {
   printf '%s\n' "${T1I_STUB:-echo test_t1_interleave stub}" >"$T/test_t1_interleave.sh"
   printf '%s\n' "${CAPPED_STUB:-echo test_capped stub}" >"$T/test_capped.sh"
   printf '%s\n' "${BUILDRUN_STUB:-echo test_build_run stub}" >"$T/test_build_run.sh"
+  printf '%s\n' "${DEPS_STUB:-echo test_deps stub}" >"$T/test_deps.sh"
   printf '%s\n' "${KDCHECK_STUB:-print(\"test_check_known_debt stub\")}" >"$T/test_check_known_debt.py"
   GIT_INDEX_FILE=$idx git read-tree "${MK_PARENT:-HEAD}"
   GIT_INDEX_FILE=$idx git update-index --cacheinfo "100644,$(git hash-object -w "$T/ci.yml"),.github/workflows/ci.yml"
@@ -77,6 +78,7 @@ mkcommit() {
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100755,$(git hash-object -w "$T/test_t1_interleave.sh"),scripts/test_t1_interleave.sh"
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100755,$(git hash-object -w "$T/test_capped.sh"),scripts/test_capped.sh"
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100755,$(git hash-object -w "$T/test_build_run.sh"),scripts/test_build_run.sh"
+  GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100755,$(git hash-object -w "$T/test_deps.sh"),scripts/ci_local/test_deps.sh"
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100644,$(git hash-object -w "$T/test_check_known_debt.py"),scripts/test_check_known_debt.py"
   for e in "$@"; do
     case "$e" in
@@ -328,29 +330,72 @@ else
   rm -f "$T/records/$sha.md"
 fi
 
-# light jobs are not "Busy" (lead, 2026-12-08): 4 busy loops through scripts/heavy_run.sh --light
-# (rischlight.slice, 2 CPUs in all) beside the same run. The record's "Light jobs" line must show
-# them (at least 10 CPU-s of the ~30 possible; at least 1.0 core in a sample), and the mean of other
-# cores must rise by less than 1.0 over the baseline (2.0 if they were counted; busy-detected above
-# is the control: load outside the light slice is counted). Other load is not controlled, as above.
+# light jobs are not "Busy" (lead, 2026-12-08). Since 2026-12-18 (the lead: host-wide load before vs
+# during rose with another session's gate) the case measures the light job's own accounting, not host
+# load: 4 busy loops through scripts/heavy_run.sh --light (rischlight.slice, CPUQuota 200%) beside a run;
+#   (1) the record's "Light jobs" line shows at least 10 CPU-s of the ~30 possible;
+#   (2) host.tsv's light_cores reaches 1.0 in some sample and never exceeds 2.2 (the slice's 2 cores);
+#   (3) every sample's other_cores (what "Busy" reads) is max(host - ci - light - host_tests - build, 0)
+#       to rounding (0.3): the light cores are subtracted, whatever else the host is doing.
+# Controls, each must fail the same verdict at its own check: the loops outside the light slice (a
+# scope of their own at idle weight, the run measuring an empty test slice: (1) fails); the loops in a test slice without a quota, given to the run as its light slice
+# (RISCH_LIGHT_SLICE_DIR: (2) fails, about 4 cores).
 light_line() { sed -n 's/^- Light jobs (scripts\/heavy_run.sh --light, rischlight.slice; not in Busy): //p' "$1"; }
-if [ -z "$base" ]; then
-  echo "FAIL light-not-busy: no baseline mean"; fails=$((fails + 1))
-else
-  scripts/heavy_run.sh --light sh -c 'for j in 1 2 3 4; do timeout 25 sh -c "while :; do :; done" & done; wait' &
-  lpid=$!
-  sleep 2
-  CI_LOCAL_SAMPLE_SECS=3 scripts/ci_local.sh "$sha" >"$T/light1.out" 2>&1
-  wait "$lpid"
-  rec="$T/records/$sha.md"; ll=$(light_line "$rec"); lm=$(other_mean "$rec")
+light_verdict() {  # RECORD HOST_TSV -> prints the reason and returns 1 on a failure
+  local ll cs
+  ll=$(light_line "$1")
   cs=$(printf '%s' "$ll" | sed -n 's/^\([0-9]*\) CPU-s during the container.*/\1/p')
-  mx=$(printf '%s' "$ll" | sed -n 's/.*at most \([0-9.]*\) cores in a sample.*/\1/p')
-  if [ -n "$lm" ] && [ -n "$cs" ] && [ "$cs" -ge 10 ] && awk -v m="$mx" 'BEGIN { exit !(m >= 1.0) }' \
-     && awk -v a="$base" -v b="$lm" 'BEGIN { exit !(b - a < 1.0) }'; then
-    echo "ok   light-not-busy (light: $ll; mean other cores $base -> $lm)"
-  else echo "FAIL light-not-busy: light '$ll', mean other cores '$base' -> '$lm' ($rec)"; fails=$((fails + 1)); fi
-  rm -f "$rec"
-fi
+  [ -n "$cs" ] && [ "$cs" -ge 10 ] || { echo "(1) light CPU-s '${cs:-none}' < 10 (light: $ll)"; return 1; }
+  awk -F'\t' 'NR > 1 && $2 != "" { n++; if ($9 > m) m = $9 }
+    END { if (!n || m < 1.0 || m > 2.2) { printf "(2) max light_cores %.1f not in [1.0, 2.2] (%d samples)\n", m, n; exit 1 } }' "$2" || return 1
+  awk -F'\t' 'NR > 1 && $2 != "" { e = $2 - $3 - $9 - $10 - $11; if (e < 0) e = 0; d = $4 - e; if (d < 0) d = -d
+      if (d > 0.3) { printf "(3) sample %s: other_cores %s, expected %.1f\n", $1, $4, e; bad = 1; exit } }
+    END { exit bad }' "$2" || return 1
+  echo "light CPU-s $cs; light_cores within [1.0, 2.2]; other_cores excludes them in every sample"
+}
+light_run() {  # NAME LAUNCHER... : the busy loops through LAUNCHER beside a run; sets lrec, ltsv
+  local name=$1; shift
+  "$@" sh -c "for j in 1 2 3 4; do timeout ${LDUR:-25} sh -c 'while :; do :; done' & done; wait" &
+  local lp=$!
+  sleep 2
+  CI_LOCAL_SAMPLE_SECS=3 RISCH_LIGHT_SLICE_DIR=${LSLICE:-} scripts/ci_local.sh "$sha" >"$T/$name.out" 2>&1
+  wait "$lp"
+  lrec="$T/records/$sha.md"; cp "$lrec" "$T/$name.md" 2>/dev/null
+  ltsv=$(ls -dt "$CI_LOCAL_DIR"/runs/*/ 2>/dev/null | head -1)out/host.tsv
+  [ -f "$ltsv" ] && cp "$ltsv" "$T/$name.tsv" && ltsv="$T/$name.tsv"
+  rm -f "$lrec"; lrec="$T/$name.md"
+}
+LSLICE= light_run light1 scripts/heavy_run.sh --light
+if v=$(light_verdict "$lrec" "$ltsv"); then echo "ok   light-not-busy ($v)"
+else echo "FAIL light-not-busy: $v ($lrec, $ltsv)"; fails=$((fails + 1)); fi
+# The outside control measures an empty test slice of its own, not the shared rischlight.slice: any
+# session's light job in the shared slice would be counted and make the control pass (lead, 2026-12-19,
+# after a false failure with this session's own light compile running). A sleeping scope keeps the
+# slice in existence; it must be readable at both ends, since an absent slice reads as 0 CPU-s and
+# would fail (1) by accident.
+U=$(id -u); TSO="rischlightout$$.slice"
+TSOD="/sys/fs/cgroup/user.slice/user-$U.slice/user@$U.service/$TSO"
+systemd-run --user --scope -q --slice="$TSO" sleep 600 & so=$!
+for _ in 1 2 3 4 5 6 7 8 9 10; do [ -r "$TSOD/cpu.stat" ] && break; sleep 0.5; done
+if [ -r "$TSOD/cpu.stat" ]; then
+  tso_before=yes
+  LSLICE="$TSOD" light_run light-ctl-outside systemd-run --user --scope -q -p CPUWeight=idle nice -n 19
+  [ -r "$TSOD/cpu.stat" ] && tso_after=yes || tso_after=no
+else tso_before=no; fi
+kill "$so" 2>/dev/null; wait "$so" 2>/dev/null
+if [ "$tso_before" != yes ] || [ "$tso_after" != yes ]; then
+  echo "FAIL light-ctl-outside: test slice $TSO not readable (before: $tso_before, after: ${tso_after:-not run})"; fails=$((fails + 1))
+elif v=$(light_verdict "$lrec" "$ltsv"); then echo "FAIL light-ctl-outside: passed ($v)"; fails=$((fails + 1))
+elif [ "${v#(1)}" != "$v" ]; then echo "ok   light-ctl-outside (fails at (1): $v)"
+else echo "FAIL light-ctl-outside: failed, but not at (1): $v"; fails=$((fails + 1)); fi
+TSL="rischlighttest$$.slice"
+# (the loops outlast the run, 60 s: a transient slice is removed when its scope ends, and the run must
+# read it at both ends)
+LDUR=60 LSLICE="/sys/fs/cgroup/user.slice/user-$U.slice/user@$U.service/$TSL" \
+  light_run light-ctl-noquota systemd-run --user --scope -q --slice="$TSL" -p CPUWeight=idle nice -n 19
+if v=$(light_verdict "$lrec" "$ltsv"); then echo "FAIL light-ctl-noquota: passed ($v)"; fails=$((fails + 1))
+elif [ "${v#(2)}" != "$v" ]; then echo "ok   light-ctl-noquota (fails at (2): $v)"
+else echo "FAIL light-ctl-noquota: failed, but not at (2): $v"; fails=$((fails + 1)); fi
 
 # the timing window (lead, 2026-12-17): a capped build (scripts/build_run.sh, the test slice) runs a
 # busy loop from before the gate; the gate freezes the slice once S2 starts (here: at once, the stub
@@ -420,7 +465,7 @@ rm -f "$T/records/$sha.md"
 # "warm from seed"; cold for each reason: off (the default), CI_LOCAL_COLD=1, a changed lean-toolchain,
 # a different image, a tampered seed file; a bad CI_LOCAL_SEED value is refused.
 export SEED_DIR="$CI_LOCAL_DIR/seed"
-SEEDMK='      - name: make build artifacts
+SEEDMK='      - name: Every Risch/*.lean imported from Risch.lean
         run: |
           mkdir -p .lake/build/lib/lean/Risch/Rational .lake/build/ir/Risch
           echo real >.lake/build/lib/lean/Risch/Rational/Derivation.olean
@@ -476,6 +521,35 @@ workflow '      - name: sees the times
 expect order-from-seed 0 "^- Trust-base self-tests' start order: longest first, by the times of seed [0-9a-f]{12}'s gate$" CI_LOCAL_SEED=off
 rm -f "$SEED_DIR/$cur/selftests.tsv"
 expect order-none 1 "^- Trust-base self-tests' start order: as ci.yml gives \(no times from an earlier gate\)$"
+# --- T1's build manifest (2026-12-18; record ba8e164a): a seed holds only the build stage's files. The
+# reproduction: a seed that holds routecheck's chunk file (listed in its manifest, as every seed before the
+# fix effectively held later steps' files) and a routecheck that rebuilds the chunk in place during S2: the
+# build-directory check fails. The fix: a gate-like run whose routecheck creates the chunk keeps it out of its
+# pending seed, and the next warm run with the same routecheck passes. A seed without a manifest: cold.
+RCMK='      - name: Every Risch/*.lean imported from Risch.lean
+        run: mkdir -p .lake/build/lib/lean/Risch/Rational && echo main >.lake/build/lib/lean/Risch/Rational/Derivation.olean'
+# (real module paths: the seed's stale-artifact removal deletes artifacts whose .lean source is not in the clone)
+CHUNK='mkdir -p .lake/build/lib/lean/Scripts/RouteCheck && date +%s%N >.lake/build/lib/lean/Scripts/RouteCheck/Chunk01.olean && : >"$CI_LOCAL_OUT/rc_chunk_built"'
+chmod -R u+w "$SEED_DIR"; rm -rf "$SEED_DIR" "$T/pend"
+workflow "$RCMK"
+# (the routecheck stub goes into the commit: mkcommit writes it, so it is set there)
+sha=$(ROUTECHECK_STUB="$CHUNK" mkcommit); rm -rf "$T/pend"
+ROUTECHECK_STUB="$CHUNK" CI_LOCAL_SEED=off CI_LOCAL_ROUTECHECK=always CI_LOCAL_SEED_OUT="$T/pend" scripts/ci_local.sh "$sha" >"$T/seed-rc-produce.out" 2>&1; rc=$?
+rcdir=$(ls -dt "$CI_LOCAL_DIR"/runs/*/ | head -1)  # the stub leaves a marker there: the chunk was built (not vacuous)
+if [ "$rc" = 0 ] && [ -e "$rcdir/out/rc_chunk_built" ] && [ -f "$T/pend/build/lib/lean/Risch/Rational/Derivation.olean" ] && [ ! -e "$T/pend/build/lib/lean/Scripts/RouteCheck/Chunk01.olean" ] \
+   && grep -qx 'lib/lean/Risch/Rational/Derivation.olean' "$T/pend/build_manifest.txt"; then echo "ok   seed-manifest-excludes-routecheck (the chunk routecheck built is not in the seed)"
+else echo "FAIL seed-manifest-excludes-routecheck: exit $rc, pending: $(cd "$T/pend/build" 2>/dev/null && find . -type f | tr '\n' ' ')"; fails=$((fails + 1)); fi
+rm -f "$T/records/$sha.md"
+( . scripts/ci_local/seed.sh && seed_promote "$T/pend" "$sha" tree0 "$(cat "$T/pend/image")" "$(cat "$T/pend/inputs")" notes/ci-runs/rc.md )
+ROUTECHECK_STUB="$CHUNK" expect seed-manifest-warm-routecheck 0 '^- Build: warm from seed' CI_LOCAL_ROUTECHECK=always
+# the reproduction: put the chunk into the seed (and its manifest), as a pre-fix seed held it
+cur=$(readlink "$SEED_DIR/current"); chmod -R u+w "$SEED_DIR/$cur"
+mkdir -p "$SEED_DIR/$cur/build/lib/lean/Scripts/RouteCheck" && echo stale >"$SEED_DIR/$cur/build/lib/lean/Scripts/RouteCheck/Chunk01.olean"
+echo lib/lean/Scripts/RouteCheck/Chunk01.olean >>"$SEED_DIR/$cur/build_manifest.txt"
+( . scripts/ci_local/seed.sh && seed_files "$SEED_DIR/$cur" >"$SEED_DIR/$cur/files.sha256" )
+ROUTECHECK_STUB="$CHUNK" expect seed-stale-chunk-reproduction 1 'routecheck .*\| FAILED \|' CI_LOCAL_ROUTECHECK=always
+rm -f "$SEED_DIR/$cur/build_manifest.txt"
+expect seed-no-build-manifest 0 '^- Build: cold \(the seed has no build manifest' CI_LOCAL_SEED=use
 chmod -R u+w "$SEED_DIR"; rm -rf "$SEED_DIR" "$T/pend" "$T/pend2"; unset SEED_DIR
 
 # --- the routed check (ADR 0017 T3; lead, 2026-11-11): run, skip, and a missing or contrary row
@@ -596,6 +670,40 @@ MK_PARENT=$LB EDITS="add:Risch/ZSelfTest.lean" expect lean-run-risch 0 "${LEAN_R
 MK_PARENT=$LB EDITS="add:Test/ZSelfTest.lean" \
   expect lean-run-test-line 0 '^- Lean lanes \(Test files, kernel examples\): run \(changed since first parent [0-9a-f]+: 1 Lean input\(s\), e\.g\. Test/ZSelfTest\.lean\)'
 MK_PARENT=$LB EDITS="add:lean-toolchain" expect lean-run-toolchain 0 "${LEAN_ROW}passed \|"
+# the front end (lead, 2026-12-19): preview-version's merge (4037239a) changed, among Lean files, only
+# Tool/BuildInfo.lean and Tool/Coverage.lean, and ran no Test file, leaving Test/Adr70Tty.lean failing.
+# Its file set now runs the lanes; so do a script a Test file runs and a file Tool embeds. A web-only
+# change still skips them.
+MK_PARENT=$LB EDITS="add:Tool/BuildInfo.lean add:Tool/Coverage.lean add:CHANGELOG.md add:web/build_web.sh add:web/site/page.js add:web/publish_web.sh add:notes/decisions/0070-friendly-layer.md" \
+  expect lean-run-tool-preview-version 0 '^- Lean lanes \(Test files, kernel examples\): run \(changed since first parent [0-9a-f]+: 2 Lean input\(s\), e\.g\. Tool/BuildInfo\.lean\)'
+MK_PARENT=$LB EDITS="add:scripts/check_repl_tty.py" expect lean-run-test-script 0 "${LEAN_ROW}passed \|"
+MK_PARENT=$LB EDITS="add:coverage.json" expect lean-run-tool-embedded 0 "${LEAN_ROW}passed \|"
+MK_PARENT=$LB EDITS="add:web/site/page.js add:CHANGELOG.md" \
+  expect lean-skip-web-only 0 "${LEAN_ROW}skipped \(no relevant change; no Lean input changed"
+# every scripts/ path a Test file names is a Lean-lane input: listed_scripts TESTDIR CI_LOCAL prints the
+# unlisted ones and fails if there are any. Controls: a Test file naming an unlisted script, and a copy
+# of ci_local.sh with scripts/check_repl_tty.py dropped from LEAN_PATHS, are both flagged.
+listed_scripts() {
+  local paths s missing=""
+  paths=$(sed -n 's/^LEAN_PATHS="\(.*\)"$/\1/p' "$2")
+  [ -n "$paths" ] || { echo "no LEAN_PATHS line in $2"; return 1; }
+  for s in $(grep -rohE --include='*.lean' '"scripts/[A-Za-z0-9_./-]+"' "$1" | tr -d '"' | sort -u); do
+    case " $paths " in *" $s "*) ;; *) missing="$missing $s" ;; esac
+  done
+  [ -z "$missing" ] || { echo "unlisted:$missing"; return 1; }
+}
+mkdir -p "$T/faketest"
+printf '#eval IO.Process.output { cmd := "python3", args := #["scripts/check_repl_tty.py", "scripts/zz_unlisted.py"] }\n' \
+  >"$T/faketest/ZUnlisted.lean"
+sed 's#^\(LEAN_PATHS=.*\) scripts/check_repl_tty\.py#\1#' scripts/ci_local.sh >"$T/ci_local_dropped.sh"
+if out_real=$(listed_scripts Test scripts/ci_local.sh) \
+   && n_real=$(grep -rohE --include='*.lean' '"scripts/[A-Za-z0-9_./-]+"' Test | sort -u | wc -l) && [ "$n_real" -ge 2 ] \
+   && out_fake=$(listed_scripts "$T/faketest" scripts/ci_local.sh; echo "rc=$?") && [ "$out_fake" = "unlisted: scripts/zz_unlisted.py
+rc=1" ] \
+   && out_drop=$(listed_scripts Test "$T/ci_local_dropped.sh"; echo "rc=$?") && [ "$out_drop" = "unlisted: scripts/check_repl_tty.py
+rc=1" ]
+then echo "ok   lean-paths-list-test-scripts ($n_real scripts named by Test files, all listed; both controls flagged)"
+else echo "FAIL lean-paths-list-test-scripts (real: ${out_real:-}; fake: ${out_fake:-}; dropped: ${out_drop:-})"; fails=$((fails + 1)); fi
 printf -- '# stub\n' >"$T/added.lean"
 MK_PARENT=$LB EDITS="add:notes/ZSelfTest.md" expect lean-always 0 "${LEAN_ROW}passed \|" CI_LOCAL_LEAN=always
 expect lean-bad-mode 2 '' CI_LOCAL_LEAN=sometimes
@@ -714,6 +822,26 @@ CAPPED_STUB='echo capped stub fails; exit 1' \
 expect host-rows-h8 0 '^\| H8 \| Host self-test: scripts/test_build_run.sh \| passed \| 0 \|'
 BUILDRUN_STUB='echo build_run stub fails; exit 1' \
   expect host-h8-fails 1 '^\| H8 \| Host self-test: scripts/test_build_run.sh \| FAILED \| 1 \|'
+expect host-rows-h10 0 '^\| H10 \| Host self-test: scripts/ci_local/test_deps.sh \| passed \| 0 \|'
+DEPS_STUB='echo deps stub fails; exit 1' \
+  expect host-h10-fails 1 '^\| H10 \| Host self-test: scripts/ci_local/test_deps.sh \| FAILED \| 1 \|'
+# the Lake dependencies (the lead, 2026-12-18): from the local mirror by default (the stub commits carry the real
+# lake-manifest.json, and the shared checkout's clones fill the mirror); fresh downloads with
+# CI_LOCAL_FRESH_DOWNLOADS=1 (caches off too); a bad value refused
+expect deps-mirror-default 0 "^- Lake dependencies: from the local mirror \([0-9]+ packages at the manifest's revisions\)$"
+expect deps-caches-kept 0 '^- Container: .*download caches: kept '
+expect deps-fresh 0 '^- Lake dependencies: fetched by lake \(CI_LOCAL_FRESH_DOWNLOADS=1\)$' CI_LOCAL_FRESH_DOWNLOADS=1
+expect deps-fresh-no-caches 0 '^- Container: .*download caches: none \(CI_LOCAL_FRESH_DOWNLOADS=1\)' CI_LOCAL_FRESH_DOWNLOADS=1
+expect deps-bad-value 2 '' CI_LOCAL_FRESH_DOWNLOADS=sometimes
+expect net-default 0 "^- Container: .*; podman's default network; out of memory"
+expect net-none 0 '^- Container: .*; no network \(CI_LOCAL_NETWORK=none\); out of memory' CI_LOCAL_NETWORK=none
+expect net-bad-value 2 '' CI_LOCAL_NETWORK=sometimes
+# gates and the daily run go without network (the lead, 2026-12-19): fresh downloads cannot be combined with
+# it; a run given the network for a reason says why; `default` is accepted as a value (gate_merge.sh passes it)
+expect net-fresh-none-refused 2 '' CI_LOCAL_NETWORK=none CI_LOCAL_FRESH_DOWNLOADS=1
+expect net-default-value 0 "^- Container: .*; podman's default network; out of memory" CI_LOCAL_NETWORK=default
+expect net-reason 0 "^- Container: .*; podman's default network \(lake-manifest.json changed: test\); out of memory" \
+  CI_LOCAL_NETWORK=default "CI_LOCAL_NETWORK_REASON=lake-manifest.json changed: test"
 expect host-rows-h9 0 '^\| H9 \| Host self-test: scripts/test_check_known_debt.py \| passed \| 0 \|'
 KDCHECK_STUB='import sys; print("known-debt check stub fails"); sys.exit(1)' \
   expect host-h9-fails 1 '^\| H9 \| Host self-test: scripts/test_check_known_debt.py \| FAILED \| 1 \|'
@@ -748,7 +876,9 @@ expect host-beside-line 0 '^- Host self-tests: beside the container \(T4\): [0-9
 workflow '      - name: slow10
         run: sleep 10'
 s0=$(date +%s)
-PREFLIGHT_STUB='sleep 10' expect host-overlap 0 '^## Run .*: passed$'
+# (fresh downloads: the mirror's sync and copy, a few seconds before the container starts, would count
+# against the overlap; this case measures only the overlap)
+PREFLIGHT_STUB='sleep 10' expect host-overlap 0 '^## Run .*: passed$' CI_LOCAL_FRESH_DOWNLOADS=1
 el=$(( $(date +%s) - s0 ))
 if [ "$el" -lt 19 ]; then echo "ok   host-overlap-time ($el s < 19 s)"
 else echo "FAIL host-overlap-time: $el s, wanted < 19 s (not overlapped?)"; fails=$((fails + 1)); fi
@@ -838,6 +968,13 @@ if container_defaults scripts/ci_local.sh >"$T/defaults.out" 2>&1 \
    && grep -q "64g / 16 CPUs, not 90g" "$T/defaults64.out"
 then echo "ok   memcap-container-defaults (90g/16 gives 8 jobs at DEFAULT_RSS_MB; a 64g copy is refused)"
 else echo "FAIL memcap-container-defaults ($T/defaults.out, $T/defaults64.out)"; fails=$((fails + 1)); fi
+
+# a step that reaches the network fails without it and passes with it (the control: the lookup itself works on
+# this host; it needs the host's internet, as gates with the network do)
+workflow '      - name: fetch
+        run: getent hosts github.com'
+expect net-none-blocks-fetch 1 '' CI_LOCAL_NETWORK=none
+expect net-default-fetches 0 '^## Run .*: passed$'
 
 if [ "$fails" -eq 0 ]; then
   echo "test_ci_local: all cases ok"
