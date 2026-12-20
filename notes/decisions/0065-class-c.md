@@ -10232,3 +10232,18 @@ The run was `python3 scripts/mutate_common.py ~/scratch/c7a/item8/mutants.json -
 | P1 | Reads: notElementary without the negation | 0 | 1 | caught (proofs on) |
 | P2 | Reads: a refusal reads False | 0 | 1 | caught (proofs on) |
 | P3 | XYDef: inv without the nonzero argument | 0 | 8 | caught (proofs on) |
+
+## Note (2026-12-19): section hypotheses the proved statements leave out (`Risch.Lint.DroppedHyp`)
+
+- `Risch.GC.C5b.iota_vD` leaves out `hR`: none is among its binders, so the proved theorem is the signed text without them. It is more general than its text and implies it; it is proved, so nothing false is claimed.
+- `Risch.GC.C5b.kappaQ_mul_sub_eps` leaves out `hR`, `hgood`, `hxA`: none is among its binders, so the proved theorem is the signed text without them. It is more general than its text and implies it; it is proved, so nothing false is claimed.
+- `Risch.GC.C5b.le_orderAt_W` leaves out `hA`, `hgood`: none is among its binders, so the proved theorem is the signed text without them. It is more general than its text and implies it; it is proved, so nothing false is claimed.
+- `Risch.GC.C5b.le_orderAt_psi` leaves out `hR`: none is among its binders, so the proved theorem is the signed text without them. It is more general than its text and implies it; it is proved, so nothing false is claimed.
+- `Risch.GC.C5b.place_eq_A` leaves out `hR`, `hgood`, `hxA`: none is among its binders, so the proved theorem is the signed text without them. It is more general than its text and implies it; it is proved, so nothing false is claimed.
+- `Risch.GC.C5b.vInf_Psi_le` leaves out `hA`, `hgood`: none is among its binders, so the proved theorem is the signed text without them. It is more general than its text and implies it; it is proved, so nothing false is claimed.
+- `Risch.GC.C5c.branchC_eq_WA` leaves out `hW`: none is among its binders, so the proved theorem is the signed text without them. It is more general than its text and implies it; it is proved, so nothing false is claimed.
+- `Risch.GC.C5c.exists_branchC'` leaves out `hY`: none is among its binders, so the proved theorem is the signed text without them. It is more general than its text and implies it; it is proved, so nothing false is claimed.
+
+These are under `Risch/GC/C5b/` and `Risch/GC/C5c/`, never edited, so they are exempt from the linter and not in its baseline (found by its census of 2026-12-19, before the exemption).
+
+Lean leaves a section `variable` out of a theorem whose statement does not mention it. `#print axioms` gives `propext`, `Classical.choice`, `Quot.sound` only, and each statement's elaborated binders were listed (a `run_cmd` over `forallTelescope`). Recorded at the lead's request (2026-12-19); no fix is planned here (the files are never edited).
