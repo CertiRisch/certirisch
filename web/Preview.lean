@@ -25,4 +25,4 @@ def main : IO Unit := do
     | .error _ => (s, 100)
   let r := (Risch.Tool.run inp).toResult "web"
   IO.println (Json.mkObj [("result", ToJson.toJson r), ("text", Json.str (r.toText .unicode (width := width))),
-    ("details", Json.str (r.toDetails .unicode))]).compress
+    ("details", Json.str (r.toDetails .unicode (width := width)))]).compress

@@ -3634,3 +3634,98 @@ files the tests run, to the rule's path list in `scripts/ci_local.sh`.
 - **Tests:** `Test/Adr70ParamNE.lean`: U5's five `notElementary` inputs have verdict `notElementary`, qualifier
   `symbolic`, a headline starting "For symbolic "; the pins "For symbolic n, ∫ x^n·exp(x) dx …" and "For symbolic n and
   b, ∫"; the note; **control** `exp(x^2)` (no constants): no qualifier and the plain headline.
+
+### 28.12 Preview.2: the publish record (2026-12-19)
+
+- **What is published:** private `main` `bc808cd9` (merge `a56e7b1` of `credit-line`: version `3.0.0-preview.2`, the
+  credit line; after the ADR 0073 wiring `2ff76dd` and headline part (1) `1f30cab`). The references work is tabled (the
+  lead) and not in it.
+- **The repository:** `prepare_public.sh` and `verify_public.sh` into `~/scratch/publish-20261219-pv2`: public `main`
+  `3387fccd9fc3…`, all 30 checks ok (no PDF in the history, gitleaks clean with its planted-token control, determinism:
+  the repeat run gave the same public `main`, fast-forward of the public `main` `9f3bfca0` by 187 commits). Manual runs
+  needed `FILTER_REPO` and `GITLEAKS` set to the daily job's paths and `bash` for `verify_public.sh`
+  (queued fix, the lead, 2026-12-19).
+- **The site:** `web/build_web.sh bc808cd9` → `~/scratch/uwp/site-bc808cd9aceb`. The first build stopped at
+  `lasm build Preview.lean` with exit 1 and no message (as the optimization session had seen); the rerun built it.
+- **The checker came from branch `parity-stopfix` (`43eff218`), not from `bc808cd9`** (the lead's route A,
+  2026-12-19). `bc808cd9`'s `web/parity/parity.mjs` failed on two stale page checks, after every answer ran:
+  1. the Stop test's input `1/(x*log(x))` (T-l05) finishes in 0.27 s in the browser since the Taylor fix (`dbd4cc5`),
+     so Stop had nothing to stop and the page never returned to "Ready.";
+  2. the refusal-buttons check used `foo(x)`, a `needsInput` refusal, which shows no example buttons by design (since
+     2026-12-15; the check was added with §28.9 and had not yet run against a built site).
+
+  `43eff218` uses `sin(2x)^2*cos(x)` for Stop (failing loudly if it finishes before Stop) and `abs(x)` for the
+  refusal. `compare.py` is unchanged from `bc808cd9`. The site's files are the same whichever checker ran.
+- **Parity (the official files `~/scratch/uwp/{native,native-repl,wasm}-bc808cd9aceb.json`):** 110 of 110 answers
+  equal (whole JSON, text, details, text at width 40), the REPL replies and the 21-line session equal, the page checks
+  pass (example button, Stop, refusal buttons, layout at 1280×800 and 360×740 with both `?q=` forms), all 12 negative
+  controls flagged: "parity check: PASSED".
+- **Browser times:** T-l05 0.27 s (97 s before the Taylor fix); Chebyshev's integral 0.24 s, its first-kind variant
+  0.08 s; the slowest of the 110 0.81 s.
+- **Publishing:** the lead runs `web/publish_web.sh` and `notes/pre-release/publish_public.sh` (typed confirmations);
+  `parity-stopfix` is gated afterwards.
+
+### 28.13 Preview.2 withdrawn and the pages back to Preview.1's design (the lead, 2026-12-19)
+
+- **What happened:** the lead published Preview.2's site (`85cdf6c` in the site repository, byte-identical to the
+  tested build `site-bc808cd9aceb`) and reverted it (`0e9514c`), and cancelled the repository publish: nothing of
+  Preview.2 is public. The page had grown text Preview.1 did not have (the credit paragraph, Chebyshev's paragraph with
+  two inline buttons, refusal buttons); in a local run without cross-origin headers (as GitHub Pages) it worked, so what
+  the lead saw was the clutter or a stale-cache mix of old and new files right after the deploy.
+- **The design rule** (the lead, 2026-12-19): both pages exactly as Preview.1, with one addition, an example button
+  for Chebyshev's integral. No explanatory text, no credit line (README only), no buttons in refusals. Keep the
+  non-visual fixes (`%20` share links, the parity updates, the tool fixes) and the output-wrapping fix only if the page
+  looks the same as Preview.1 otherwise.
+- **The pages now:** `index.html`, `repl/index.html` and `repl/repl.css` are byte-identical to Preview.1's
+  (`f41956996f19`); `style.css` differs in one line (`pre { white-space: pre; overflow-x: auto; …}`, the wrapping fix:
+  the tool lays the answer out at the box's measured width, so the browser must not wrap it again; normal answers look
+  as before, a line the tool cannot break scrolls, where Preview.1's CSS split it mid-term); `page.js` adds the width
+  measurement and resize re-run, the `%20` share link and the button "Chebyshev" (tooltip: its input), and no longer
+  renders refusal buttons. The core still sends the web front's `refusal.inputs` (non-visual; the page ignores them).
+- **Parity:** the refusal check now requires the message only, no shell commands and no buttons, with two negative
+  controls (a button in the refusal, a shell command in it). On the new pages over the Preview.2 build: "parity check:
+  PASSED" (110 of 110, every control flagged).
+- The CHANGELOG's Preview.2 entries for the credit line and the refusal buttons are corrected; the README keeps the one
+  credit sentence; Chebyshev's story and its first-kind variant stay in the README and the tutorial.
+
+### 28.14 Formula line breaking (the lead, 2026-12-19; built before Preview.2 at the lead's change of order)
+
+- **The plan, approved:** a small Wadler/Leijen-style printer, not `Std.Format` (a prototype showed `Std.Format` has
+  no column-relative indentation and no break that prints nothing when flat, so at 60 columns it ran past the width or
+  left `√`'s argument dangling at column 57); stop at 1,100 lines.
+- **The printer** (`Tool/Display.lean`, `Display.LB`): the printed formula is parsed into sums, products and
+  bracketed groups; `parse` returns `none` unless the tree prints back to exactly the same text, and the callers fall
+  back to the former breaking. Rules:
+  - sums break before a term that does not fit, continuation lines aligned with the sum's first term;
+  - a product that does not fit breaks before `·` (or `/`), aligned under its first factor, unless its next factor
+    would not fit on a line of its own either and its first bracket's argument starts in the left half of the line
+    (then it stays, broken inside that bracket);
+  - a bracket's argument continues just after the opening bracket, or 2 past its factor's start when that leaves
+    fewer than 16 columns;
+  - **the lone-term rule** (the lead): no line holds a lone short term (≤ 12 columns) when the term before it can
+    join it, applied from the last row up so that a row left holding one short term takes its predecessor's term in
+    turn (at a phone's 36 columns, `− 80x³ + 27x²` and `− 528x + 781)`); `+ C` after a term spanning several lines
+    keeps its own line (joining it would put the outer sum's last term inside `log|…|`'s last line);
+  - the text after a bracket (its closer, and plain text up to the next bracket) is reserved on the bracket's last
+    line only;
+  - `formulaLines`: the right side after `lhs = ` (A) or on the next line indented 4 (B), by least overflow, then
+    fewest lines, then fewest breaks inside brackets and products, then A; a left side too long for `lhs =` puts
+    `= ` at the start of the right side's line.
+- **Every output line within the width** (the lead: no horizontal scroll): `Result.toText` lays out the formula
+  answer (`formulaLines`), the `Read as:` line and the `notElementary` headline (`affixLines`), word-wraps the
+  refusal sentence and the hint, and `toDetails` now takes the width (the command line's `--width`, the REPL's, the
+  web page's measured width) and wraps each value under its label (`Display.hang`; a word that does not fit moves
+  left, and a dotted name or path wider than the line breaks after a `.` or `/`).
+- **Pins** (`Test/Adr70LineBreak.lean`): Chebyshev's answer at 36, 38, 60, 80 and 100 columns, exactly; at 60
+  `+ 3124x² + 10001` share a line (the lone-term rule), and a control shows the stranded `+ 10001` line does not occur;
+  the former breaker's layout differs from the pin at 80 (the pins test the new printer).
+- **Corpus checks** (2026-12-19, `~/scratch/fmtproto/check/Check.lean` over `~/scratch/fmtproto/pairs.json`: the 1,181
+  radical answers of `~/scratch/c7a/routed-int.json` and the 105 formula answers of the 110-input parity set): at
+  widths 38, 40, 60, 80, 100, **0** parse round-trip failures, **0** fallbacks, **0** lines wider than the width
+  (none exempted), **0** answers whose text (without spaces) changed; the lone-term count (a line holding one short
+  term of a sum whose line above, in the same sum, holds two or more) is 5, all inspected and all the check's own
+  blind spot (it does not count `|…|` as a bracket, so it reads a term inside `log|…|` as a second term). The test file repeats the three properties on 21
+  of them (the 15 longest and the cases found while building).
+- **Changed test expectations** (rule 14; layout only, no answer changed): `docs/tutorial.md`'s Chebyshev example
+  (checked by `Test/Adr70Tutorial.lean`) now shows the new layout at 100 columns; its former second line ran to 104
+  columns, past the width.

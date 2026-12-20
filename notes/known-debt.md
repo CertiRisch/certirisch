@@ -1644,3 +1644,69 @@ entry.
 - **Suggested fix:** revisit if a faster distinguishing input turns up (a smaller curve with `Bi ≠ Bs` and a
   non-principal reduced divisor, or a faster `prinOfC`); add it as a `#guard` and drop the `required` listing.
 - **Found by:** ADR 0065 §28.27 (A)'s item 8 (2026-12-19); recorded at the lead's decision, 2026-12-19.
+
+## 2026-12-19-hypk-row-bound. The `hypK` producer's give-up bound: 56 rows (`findUKMaxRows`), and the multiplicities it leaves too large
+
+- **What:** `Tool/Prod/HypK.lean`'s `findUK` and `componentU` now give no offer when the divisor's linear system
+  would have more than `findUKMaxRows = 56` rows (`Σ deg q·m·k + m·Kinf`). Before the bound there was no limit:
+  - `componentU` built `target = Π q^(m·k)`;
+  - `findUK` row-reduced a system of that size over `ℚ(√d)`, for `m = 1..12` and three extra degrees each.
+- **Where:** `Tool/Prod/HypK.lean`, `findUKMaxRows`, `findUK`, `componentU`; test `Test/Adr65C7aHypKCap.lean`.
+- **The measurement** (C7a step 1, 2026-12-19; compiled, the 2-CPU light slice; `~/scratch/c7a/hypkm`,
+  `~/scratch/c7a/hypkcap`):
+  - **Corpus (`corpus/route2_hypK_results.json`, 45 entries):** the answers use at most 52 rows (`m = 4`, `k = 13`).
+    44 of 45 answer before and after the bound. The one without an offer,
+    `x^2/(sqrt(x^4 - 1)*(x^4 + 1))`, has none either way. The slowest entry takes 2.5 s with the bound.
+  - **Rubi 1.2.2.3 #643, `sqrt(x^4 + 3*x^2 + 2)/(5*x^2 + 7)^3`:**
+    - The residue `1201/4939200` at one place over `ℚ(√210)` gives `M = 4939200`, `k = 1201`, so `2402·m` rows.
+    - Before: `componentU`'s power `q^(m·k)` never finished.
+    - After: no offer in 0.2 s.
+  - **Rubi 1.2.2.4 #639, `x^4/((2*x^2 + 3)*sqrt(2*x^4 + 2*x^2 + 1))`:**
+    - `k = 3` with `deg q = 2`: 6·m rows, with a cost of about m³ per call.
+    - Before: about 35 s over `m ≤ 12`.
+    - After: no offer in 10–14 s (`m ≤ 9`).
+  - The 49 tool timeouts (`~/scratch/c7a/timeouts.json`): 41 stalled in `hypK`.
+- **Why it is debt:**
+  - The bound is a count, not a cost. 56 rows over `ℚ(√d)` still take seconds: #639 takes 10–14 s.
+  - The bound also hides the real cause of #643. Its one component's multiplicity is `|r|·M` with
+    `M = lcm` of the residues' denominators. With a single component (or residues with a common factor), the divisor
+    only needs the residues' ratios, here `k = 1`. That is the Python producer's normalization, ported as is.
+- **Suggested fix:**
+  - Normalize the multiplicities by the residues' rational gcd (`kᵢ = |rᵢ|/g`; `c` scaled by `g`). #643 then asks
+    for 2·m rows.
+  - Then lower the bound, measured again on the corpus, so it fits the tool's per-run budget (C7a step 6).
+- **Found by:** ADR 0065 C7a, step 1 (producer bounds), approved by the lead 2026-12-19.
+
+## 2026-12-19-trig-t0-slow. A small in-scope trig input runs for over an hour in the trig route (ADR 0075 T0's random test)
+
+- **What:** `(cot²(4x)·(cos x + csc x))⁻¹`, that is `tan²(4x)·sin x/(sin x·cos x + 1)`, which is in T0's scope
+  (`InScopeT0`), had no answer after more than an hour (compiled, `lake env lean --run`), with `q = 1`. It is input 158 of
+  T0's random test, case multiples `{1, 2, 4}`, depth 3, seed 99 (`~/scratch/adr75/RandS.lean`). The other 157 inputs
+  of that case took at most 12 s each (most a few ms). **Not a wrong answer:** no verdict at all was produced.
+- **Where:** `Risch/Trig/Run3.lean` (`routeTrig3`): `toTrig` (`Risch/Trig/Defs.lean`) is fast here, and the time goes
+  into `routeExpr3` (`Risch/Route/Run3.lean`) on `e_t`. Measured cheaply (`toTrig` alone, `~/scratch/adr75/EtDeg.lean`):
+  `e_t` is a single rational function in `t = tan(x/2)` (one term, `γ = 0`), **numerator degree 15, denominator degree
+  20**, the denominator `Q₁·Q₂²·Q₃²` with three irreducible quartics over ℚ: `Q₁ = t⁴ − 2t³ + 2t² + 2t + 1` (from
+  `sin x·cos x + 1`), `Q₂ = t⁴ − 4t³ − 6t² + 4t + 1` and `Q₃ = t⁴ + 4t³ − 6t² − 4t + 1` (from `cos 4x`). So Hermite
+  reduction of the squares and a log part with residues over quartic algebraic numbers: likely integration cost in
+  `routeExpr3` on a high-degree rational function in `t` (not profiled).
+- **Why it is debt:** such inputs are what users type (`tan`, `cot`, `sec`, `csc` of a few multiples), and T0's
+  completeness theorem (`routeTrig3_complete_T0`, ADR 0075, in draft) claims an answer for every in-scope input; an
+  answer that takes over an hour is no answer in the tool. The test's other inputs show the route is otherwise fast.
+- **Suggested fix:** profile it first (the optimization session, the lead, 2026-12-19). Candidates once profiled: the
+  rational integrator's log part on quartic factors (Rothstein–Trager resultants, or Lazard–Rioboo–Trager), and
+  whether the denominator could be kept smaller by the choice of the Weierstrass substitution for `tan(4x)`.
+- **Found by:** ADR 0075's T0 random test (analytic-model session, 2026-12-19), at the lead's request to add
+  `tan`, `cot`, `sec` and `csc` to `T0Expr`; recorded at the lead's request (2026-12-19).
+- **Two more slow inputs that did finish** (added at the lead's request, 2026-12-20, so the three are profiled
+  together; both answered `integral`, compiled; times from the same random test, `~/scratch/adr75/randS_*.log`):
+  - **70.3 s:** input 125 of the same case (multiples `{1, 2, 4}`, depth 3, seed 99):
+    `(cos 2x + sec 4x + cos 2x + cos 4x)·(1/sec 2x + sec x + tan x)`, `q = 1`. `e_t`: one term, numerator degree 19,
+    denominator degree 22, denominator `(t² + 1)⁷·Q₂·Q₃` (the same two quartics `Q₂`, `Q₃` from `cos 4x` as above).
+  - **42.1 s:** input 373 of case multiples `{1, 3}`, depth 3, seed 2024: `(cot² x + 1/cos 3x)⁻¹`, `q = 1`. `e_t`: one
+    term, numerator degree 8, denominator degree 12, denominator `(t² + 1)·R` with `R = t¹⁰ − 21t⁸ + 34t⁶ − 58t⁴ + 13t²
+    − 1` irreducible over ℚ (degree 10).
+  - Every other input of the four cases took under 7 s (1,458 inputs finished in all: 500 + 158 + 400 + 400). What the three share: a single rational
+    `e_t` in `t` with an irreducible denominator factor of degree 4 or more (quartics twice, a degree-10 factor once),
+    which points again at the log part's algebraic residues; the measurement (`~/scratch/adr75/EtDeg.lean`,
+    `EtDeg2.lean`) is `toTrig` alone, the profile is still to be done.
