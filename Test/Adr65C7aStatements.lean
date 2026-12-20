@@ -334,7 +334,10 @@ example (a : XYExpr) (k : ℕ) : _root_.Risch.C7a.fracXY (.pow a k) = (do
 example (F A B rNum : List PQ) (rDen : PQ) (q : List PQ) : _root_.Risch.C7a.checkR F A B rNum rDen q =
   (let lhs := ladd (lmul B rNum) (lscale (-rDen) A)
   let rhs := lmul q F
-  rDen != 0 && leqN (max lhs.length rhs.length) lhs rhs) := rfl
+  rDen != 0 && leqN (max lhs.length rhs.length) lhs rhs) := by
+  -- one unfolding, then a reducible comparison: a plain `rfl` on a perturbed body tries to decide `rDen != 0` on a
+  -- free polynomial and runs out of heartbeats instead of failing at the comparison
+  delta _root_.Risch.C7a.checkR; with_reducible rfl
 
 -- rOfXY (AC4-D4)
 example (F : List PQ) (r : XYExpr) : _root_.Risch.C7a.rOfXY F r = (do
