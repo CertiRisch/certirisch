@@ -98,11 +98,11 @@ Or run it with no arguments for the interactive prompt `∫`, with `:help`, `:tu
   and over every number field, at a prime of degree one (`torsion_iff_red_C`, `torsion_iff_red_C_K`), and the places
   and residue divisors over number fields (`suppFacts_bcSupp`, `resDivCK_spec`).
 - **Typed algebraic input** (ADR 0065, C7a). One radical such as `x^2/(x^3+1)^(2/3)`, an integrand on a curve you give
-  (`y/x where y^2 = x^3 - x`), or `RootOf(…)` goes to milestones 3 and 4 and to class C's genus-0 run. Each answer
-  is read back as a claim about the typed expression (the transfer theorem `runC7a_reads`, with `monic_reads` and
+  (`y/x where y^2 = x^3 - x`), or `RootOf(…)` goes to milestones 3 and 4 and to class C's genus-0 run. Each answer is
+  read back as a claim about the typed expression (the transfer theorem `runC7a_reads`, with `monic_reads` and
   `toXY_g0_root`), as germs (`runC7a_germ`), and on computed real intervals with the user's own root (ADR 0068 AC-4:
-  `real_reading_form3`, `notElementary_form3`, `real_reading_form12`). Several radicals are not yet combined into one
-  curve (known debt 46).
+  `real_reading_form3`, `notElementary_form3`, `real_reading_form12`, `notElementary_form12`). Several radicals are
+  not yet combined into one curve (known debt 46).
 - Rational functions of `sin x` and `cos x` (the trig route, ADR 0022, run as `routeTrig3`, ADR 0024): every answer
   holds (`routeTrig3_sound`). The substitution `t = tan(qx/2)` takes `q` as the gcd of the multiples (ADR 0022
   amendment T2-gcd, `chooseQ_spec`), so products such as `sin(2x)·cos(3x)` are answered.
@@ -406,7 +406,8 @@ with an elementary germ there.
   `real_interval_gap_runs` its real form (`log` and `arctan` parts) along a real branch; `notElementary_gap` rules out
   an elementary antiderivative there. Read back to the user's own root (P3): `real_reading_form3` for one radical
   `p(x)^(k/n)` where `p > 0` (P3-3), `notElementary_form3` for its `notElementary` answers (P3-3N), and
-  `real_reading_form12` for `r(x, y) where F(x, y) = 0` and `RootOf`, along a real branch of `F` (P3-12).
+  `real_reading_form12` for `r(x, y) where F(x, y) = 0` and `RootOf`, along a real branch of `F` (P3-12), and
+  `notElementary_form12` for their `notElementary` answers (P3-12N).
 - **Routed algebraic `integral` answers as germs** (AC-2b). `g0_germ6`, `sub_germ6`, `g0f_germ6`,
   `g0k_germ6`, `sq_germ6`, `g0x_germ6`, `gc_germ6` and `gc5a_germ6` (*pinned*): at any point where
   the expression is defined, a realization of the routed problem exists in a differential field
