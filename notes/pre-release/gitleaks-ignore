@@ -1,0 +1,6 @@
+# Reviewed gitleaks false positives in the public history (verify_public.sh check 4), one fingerprint per line:
+# <public commit>:<path>:<rule>:<line>. Each is `have key := <Lean declaration name>`, which the generic-api-key
+# rule reads as `key = <secret>`. Added for Preview.2 at the lead's approval.
+1d10870f0b86325ef1488df6bb8e150aee35e18e:Risch/GC/C6c4/Place.lean:generic-api-key:103
+1d10870f0b86325ef1488df6bb8e150aee35e18e:Risch/GC/C6c4/Place.lean:generic-api-key:124
+7663ec1eafdede549071f076aa0e95ecd32ec959:Risch/GC/C6c4/FibreAlg.lean:generic-api-key:95
