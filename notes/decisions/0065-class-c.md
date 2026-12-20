@@ -10543,6 +10543,36 @@ with the suggested fixes:
 - share the linear algebra over the one support across the six principal tests;
 - compute each block's trace once per factor, or modulo primes.
 
+### 29.14 The planned showcase for typed-curve printing (the lead, 2026-12-20)
+
+**The lead (2026-12-20), verbatim:**
+
+> When typed-curve printing lands, propose 1–2 showcase examples in the where syntax with a short, verifiable
+> elementary answer (e.g. on the nodal cubic y² = x²(x+1), or an exact derivative on a curve whose y isn't a single
+> radical), for the page/tutorial.
+
+> Record the showcase candidates in the repository, not just scratch: add them to ADR 0065 §29 (or the known-debt
+> entry for typed-curve printing) as the planned showcase once typed printing lands, highlighting
+> `y where y^5 + y = x` (the Bring radical: y not expressible by radicals, integral 5y⁶/6 + y²/2) as the lead example,
+> with the lead's note (2026-12-20). Docs-only merge.
+
+**Status today.** Typed-curve answers that are `integral` are proved but not printed: `typedOutcome?` withholds every
+one ("the display check for a typed curve is not built yet"). Each candidate below is answered `integral` by the CLI
+today (main plus the C7a speed-up branch, 2026-12-20), and is withheld for that reason. Each expected answer was checked
+by hand and in SymPy (untrusted): its derivative along the curve equals the integrand. When typed printing lands, the
+showcase is whatever the tool prints, after `DispCheck` and the round trip, compared with the answer below.
+
+**The lead example: the Bring radical.** `y where y^5 + y = x`. Here y is not expressible by radicals. From
+x = y⁵ + y, dx = (5y⁴ + 1) dy, so ∫ y dx = ∫ (5y⁵ + y) dy = **5y⁶/6 + y²/2**. Check: d/dx (5y⁶/6 + y²/2) =
+(5y⁵ + y)·y′ = y(5y⁴ + 1)·1/(5y⁴ + 1) = y.
+
+**Other candidates:**
+- `1/y where y^2 = x^2*(x+1)` (the nodal cubic): **log|(y − x)/(y + x)|**. With y = x√(x + 1), this is
+  log|(√(x+1) − 1)/(√(x+1) + 1)|, the familiar antiderivative of 1/(x√(x + 1)).
+- `x/y where y^2 = x^2*(x+1)`: **2y/x** (that is, 2√(x + 1)).
+- `y where y^3 + y = x`: **3y⁴/4 + y²/2** (dx = (3y² + 1) dy).
+- `1/(3*y^2 + 1) where y^3 + y = x`: **y** (the integrand is dy/dx: an exact derivative).
+
 ## Note (2026-12-19): section hypotheses the proved statements leave out (`Risch.Lint.DroppedHyp`)
 
 - `Risch.GC.C5b.iota_vD` leaves out `hR`: none is among its binders, so the proved theorem is the signed text without them. It is more general than its text and implies it; it is proved, so nothing false is claimed.

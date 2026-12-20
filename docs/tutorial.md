@@ -192,6 +192,26 @@ Read as:  (x + 1)/√(x⁴ + 10x² − 96x − 71)
 ```
 <!-- /example -->
 
+<!-- example -->
+The lemniscate integral, ∫ dx/√(1 − x⁴), which measures arc length on Bernoulli's lemniscate; studied by Fagnano,
+Euler and Gauss, it led to the theory of elliptic functions. The tool proves it is not elementary.
+
+```input
+1/sqrt(1 - x^4)
+```
+
+```output
+Read as:  1/√(1 − x⁴)
+
+∫ 1/√(1 − x⁴) dx is not an elementary function.
+
+  No elementary formula has this derivative: proved, not a failed search.
+  (Elementary: built from x, constants (complex too), + − × ÷, powers, roots and other algebraic
+  functions, exp, log, sin, cos, tan and their inverses.)
+  Proved in Lean (--details for the theorem).
+```
+<!-- /example -->
+
 <!-- example tour -->
 Another variable: name it with a trailing d.
 
