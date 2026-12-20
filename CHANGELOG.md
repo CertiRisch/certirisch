@@ -18,8 +18,11 @@ version (`certirisch --version`, the REPL banner, `--json`'s `tool` field and th
 - **Chebyshev's integral** as an example ("Chebyshev") on the web page; its story in the tutorial and the README:
   ∫ x/√(x⁴ + 10x² − 96x − 71) dx is elementary (a single logarithm), and (x + 1)/√(…), which adds an elliptic
   integral of the first kind, is proved not elementary.
-- **Web page layout:** the answer is laid out once, by the tool, at the width of the output box (re-measured on
-  resize or rotation), so the browser no longer wraps it a second time; any longer line scrolls.
+- **Long formulas break where they read well**, at any width (the web page's measured width, the terminal's, or
+  `--width N`): between terms of a sum, before `·` in a product, and inside `log|…|` or `√(…)` with the continuation
+  lines aligned just inside the bracket; no line is wider than the width (the details too), so nothing scrolls
+  sideways. On the web page the answer is laid out once, by the tool, at the width of the output box (re-measured
+  on resize or rotation).
 - **Share links** are written with `%20` for spaces; links with `+` still open correctly.
 - `certirisch --width N`: wrap the text answer at N columns (20 to 100).
 - The docs say that `sqrt(u)` and `u^(1/3)` mean the principal root, real only where u > 0.

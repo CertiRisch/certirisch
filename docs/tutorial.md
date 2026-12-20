@@ -160,9 +160,10 @@ x/sqrt(x^4 + 10*x^2 - 96*x - 71)
 ```output
 Read as:  x/√(x⁴ + 10x² − 96x − 71)
 
-∫ x/√(x⁴ + 10x² − 96x − 71) dx = (1/8)·log|x⁸ + 20x⁶ − 128x⁵ + 54x⁴ − 1408x³ + 3124x² + 10001
-                                     + (x⁶ + 15x⁴ − 80x³ + 27x² − 528x + 781)·√(x⁴ + 10x² − 96x − 71)|
-                                 + C
+∫ x/√(x⁴ + 10x² − 96x − 71) dx =
+    (1/8)·log|x⁸ + 20x⁶ − 128x⁵ + 54x⁴ − 1408x³ + 3124x² + 10001
+              + (x⁶ + 15x⁴ − 80x³ + 27x² − 528x + 781)·√(x⁴ + 10x² − 96x − 71)|
+    + C
 
   Holds on each interval where the integrand and the formula are defined (C may differ on each).
   The |…| keeps each logarithm real where its argument is negative.

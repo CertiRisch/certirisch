@@ -3687,3 +3687,40 @@ files the tests run, to the rule's path list in `scripts/ci_local.sh`.
   PASSED" (110 of 110, every control flagged).
 - The CHANGELOG's Preview.2 entries for the credit line and the refusal buttons are corrected; the README keeps the one
   credit sentence; Chebyshev's story and its first-kind variant stay in the README and the tutorial.
+
+### 28.14 Formula line breaking (the lead, 2026-12-19; built before Preview.2 at the lead's change of order)
+
+- **The plan, approved:** a small Wadler/Leijen-style printer, not `Std.Format` (a prototype showed `Std.Format` has
+  no column-relative indentation and no break that prints nothing when flat, so at 60 columns it ran past the width or
+  left `√`'s argument dangling at column 57); stop at 1,100 lines.
+- **The printer** (`Tool/Display.lean`, `Display.LB`): the printed formula is parsed into sums, products and
+  bracketed groups; `parse` returns `none` unless the tree prints back to exactly the same text, and the callers fall
+  back to the former breaking. Rules:
+  - sums break before a term that does not fit, continuation lines aligned with the sum's first term;
+  - a product that does not fit breaks before `·` (or `/`), aligned under its first factor, unless its next factor
+    would not fit on a line of its own either and its first bracket's argument starts in the left half of the line
+    (then it stays, broken inside that bracket);
+  - a bracket's argument continues just after the opening bracket, or 2 past its factor's start when that leaves
+    fewer than 16 columns;
+  - **the lone-term rule** (the lead): no line holds a lone short term (≤ 12 columns) when the term before it can
+    join it; `+ C` after a term spanning several lines keeps its own line (joining it would put the outer sum's last
+    term inside `log|…|`'s last line);
+  - `formulaLines`: the right side after `lhs = ` (A) or on the next line indented 4 (B), by least overflow, then
+    fewest lines, then fewest breaks inside brackets and products, then A; a left side too long for `lhs =` puts
+    `= ` at the start of the right side's line.
+- **Every output line within the width** (the lead: no horizontal scroll): `Result.toText` lays out the formula
+  answer (`formulaLines`), the `Read as:` line and the `notElementary` headline (`affixLines`), word-wraps the
+  refusal sentence and the hint, and `toDetails` now takes the width (the command line's `--width`, the REPL's, the
+  web page's measured width) and wraps each value under its label (`Display.hang`; a word that does not fit moves
+  left, and a dotted name or path wider than the line breaks after a `.` or `/`).
+- **Pins** (`Test/Adr70LineBreak.lean`): Chebyshev's answer at 38, 60, 80 and 100 columns, exactly; at 60
+  `+ 3124x² + 10001` share a line (the lone-term rule), and a control shows the stranded `+ 10001` line does not occur;
+  the former breaker's layout differs from the pin at 80 (the pins test the new printer).
+- **Corpus checks** (2026-12-19, `~/scratch/fmtproto/check/Check.lean` over `~/scratch/fmtproto/pairs.json`: the 1,181
+  radical answers of `~/scratch/c7a/routed-int.json` and the 105 formula answers of the 110-input parity set): at
+  widths 38, 40, 60, 80, 100, **0** parse round-trip failures, **0** fallbacks, **0** lines wider than the width
+  (none exempted), **0** answers whose text (without spaces) changed. The test file repeats the three properties on 21
+  of them (the 15 longest and the cases found while building).
+- **Changed test expectations** (rule 14; layout only, no answer changed): `docs/tutorial.md`'s Chebyshev example
+  (checked by `Test/Adr70Tutorial.lean`) now shows the new layout at 100 columns; its former second line ran to 104
+  columns, past the width.
