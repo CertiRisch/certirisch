@@ -1360,7 +1360,10 @@ def roundTrip (o : Outcome) : Outcome :=
   | _, _, _ => o
 
 def run (s : String) : Outcome :=
-  let o := roundTrip (runCore s)
+  -- ADR 0065 C7a (milestone B): typed curves (`r where F = 0`, `RootOf(F)`) go to the class runs
+  let o := match C7a.typedOutcome? s with
+    | some c => c7aOutcome { input := s, verdict := "", readAs := some s } c
+    | none => roundTrip (runCore s)
   if ["refused", "unsupported", "needsInput", "parseError"].contains o.verdict then
     { o with kind := o.verdict, verdict := "notAnswered" }
   else o

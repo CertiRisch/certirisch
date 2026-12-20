@@ -28,7 +28,7 @@ the answer is "proved, not printed". This file does not import `Tool.Run` (which
 
 namespace Risch.Tool.C7a
 
-open Risch Risch.Build Risch.Tool Risch.Route Risch.C7a Risch.AlgC Risch.AlgC.M2 Risch.GC Risch.GCRoute CompPoly
+open Risch Risch.Build Risch.Tool Risch.Route Risch.C7a Risch.AlgC Risch.AlgC.M2 Risch.GC Risch.GCRoute Risch.G0 CompPoly
 
 /-- What C7a gives the tool (mapped into `Outcome` by `runCoreD`). `verdict` is `integral`, `notElementary`,
 `unsupported` (proved, not printed) or `refused`. -/
@@ -268,7 +268,9 @@ def wpText (u : WP) (v : String) : String :=
     let cT := Display.uniMath (printFamiliar (toExpr 0 #[] c) v)
     let yT := if i = 0 then "" else if i = 1 then "y" else Display.uniMath s!"y^{i}"
     some (if i = 0 then cT else if c = 1 then yT else s!"({cT})·{yT}")).reverse
-  " + ".intercalate terms
+  match terms with
+  | [] => "0"
+  | t :: ts => ts.foldl (fun acc u => if u.startsWith "−" then acc ++ " − " ++ (u.drop 1).toString else acc ++ " + " ++ u) t
 
 /-- The reducible refusal's sentence, with its checked factorization. -/
 def reducibleText (n : ℕ) (a : Lvl 0) (v : String) : Option String := do
@@ -314,5 +316,140 @@ def form3? (src : Src) (e : Expr) (v : String) : Option Out := do
       | some t => t
       | none => if Risch.GC.C6c.genusMC inp ≥ 1 then genusRefusal else otherRefusal
     some { verdict := "refused", plainReason := some why, reason := some s!"runC7a: refused ({repr w})" }
+
+/-! ## Forms 1–2: `r where F = 0`, and `RootOf(F)` -/
+
+/-- A decimal or integer literal as a rational. -/
+def numQ? (t : String) : Option ℚ :=
+  match t.splitOn "." with
+  | [a] => a.toNat?.map (fun n => (n : ℚ))
+  | [a, b] => do
+    let ia ← (if a.isEmpty then some 0 else a.toNat?)
+    let ib ← b.toNat?
+    pure ((ia : ℚ) + (ib : ℚ) / (10 : ℚ) ^ b.length)
+  | _ => none
+
+/-- The user's expression in `x` and `y` (`RootOf(…)` read as `y`) as an `XYExpr`; `none` on anything else. -/
+partial def toXYE (rootOf : Bool) : Src → Option XYExpr
+  | .num t => (numQ? t).map .rat
+  | .ident "x" => some .x
+  | .ident "y" => some .y
+  | .ident _ => none
+  | .add a b => do pure (.add (← toXYE rootOf a) (← toXYE rootOf b))
+  | .sub a b => do pure (.add (← toXYE rootOf a) (.neg (← toXYE rootOf b)))
+  | .mul a b => do pure (.mul (← toXYE rootOf a) (← toXYE rootOf b))
+  | .div a b => do pure (.mul (← toXYE rootOf a) (.inv (← toXYE rootOf b)))
+  | .neg a => do pure (.neg (← toXYE rootOf a))
+  | .paren a => toXYE rootOf a
+  | .pow a k => do
+    let base ← toXYE rootOf a
+    let ke ← toXYE false k
+    match ke with
+    | .rat q => if q.den = 1 then (if q ≥ 0 then pure (.pow base q.num.toNat) else pure (.inv (.pow base (-q).num.toNat)))
+                else none
+    | .neg (.rat q) => if q.den = 1 && q ≥ 0 then pure (.inv (.pow base q.num.toNat)) else none
+    | _ => none
+  | .call "RootOf" _ => if rootOf then some .y else none
+  | _ => none
+
+/-- The `RootOf(F)` argument, if the expression has one (all occurrences must be the same text). -/
+partial def rootOfArg : Src → Option Src
+  | .call "RootOf" a => some a
+  | .add a b | .sub a b | .mul a b | .div a b | .pow a b => (rootOfArg a).orElse fun _ => rootOfArg b
+  | .neg a | .paren a | .app _ a | .call _ a => rootOfArg a
+  | _ => none
+
+/-- `F` as a polynomial in `y` over `ℚ[x]` (its numerator: a nonzero denominator in `x` does not change the curve). -/
+def curveOfXY? (f : XYExpr) : Option (List PQ) := do
+  let (A, B) ← fracXY f
+  if B.length ≠ 1 || B.getD 0 0 = 0 then none
+  pure A
+
+
+/-- A polynomial in `x` (`PQ`) at a rational point. -/
+def evalPQ (p : PQ) (t : ℚ) : ℚ := ((List.range (p.natDegree + 1)).map fun j => p.coeff j * t ^ j).sum
+
+/-- The rational roots of `Σ Fᵢ(x₀)·yⁱ` (its linear factors over `ℚ`). -/
+def ratRootsAt (F : List PQ) (t : ℚ) : List ℚ :=
+  let f : PQ := ((List.range F.length).map fun i => CPolynomial.C (evalPQ (F.getD i 0) t) * CPolynomial.X ^ i).sum
+  if f = 0 then [] else
+  (Risch.AlgC.factorQ f).filterMap fun (q, _) =>
+    if q.natDegree = 1 then some (-(q.coeff 0) / q.coeff 1) else none
+
+/-- **A linear factor `y − b(x)` of `F`** (`b` of degree ≤ 1, from the rational roots at `x = 2, 3`), with the quotient
+`Q`, returned only when `(y − b)·Q = F` exactly (condition 2). -/
+def linFactor? (F : List PQ) : Option (PQ × List PQ) := do
+  let R2 := ratRootsAt F 2
+  let R3 := ratRootsAt F 3
+  let cands : List PQ := R2.flatMap fun r2 => R3.map fun r3 =>
+    CPolynomial.C (r2 - 2 * (r3 - r2)) + CPolynomial.C (r3 - r2) * CPolynomial.X
+  cands.firstM fun b => do
+    let n := F.length - 1
+    -- synthetic division by `y − b`: `q_{k−1} = F_k + b·q_k`
+    let qs : List PQ := ((List.range n).reverse.foldl (fun (acc : List PQ × PQ) k =>
+        let q := F.getD (k + 1) 0 + b * acc.2
+        (q :: acc.1, q)) ([], 0)).1
+    let prod := ladd (lmul [-b, 1] qs) []
+    if (List.range (max prod.length F.length)).all fun i => prod.getD i 0 == F.getD i 0 then pure (b, qs) else none
+
+/-- `Σ cᵢ·yⁱ` with `cᵢ ∈ ℚ[x]`, printed. -/
+def pyText (u : List PQ) (v : String) : String :=
+  let terms : List String := (u.zipIdx.filterMap fun (c, i) =>
+    if c = 0 then none else
+    let cT := Display.uniMath (printFamiliar (toExpr 0 #[] (Frac.ofP c)) v)
+    let yT := if i = 0 then "" else if i = 1 then "y" else Display.uniMath s!"y^{i}"
+    some (if i = 0 then cT else if c = 1 then yT else s!"({cT})·{yT}")).reverse
+  match terms with
+  | [] => "0"
+  | t :: ts => ts.foldl (fun acc u => if u.startsWith "−" then acc ++ " − " ++ (u.drop 1).toString else acc ++ " + " ++ u) t
+
+/-- `F(x, y) = 0` printed for the sentences. -/
+def curveText (Fsrc : String) : String := s!"{Display.uniMath Fsrc} = 0"
+
+/-- **Forms 1–2**: `r where F = 0` (or `r where L = R`, read as `L − R = 0`), or `r` with `RootOf(F)` standing for
+`y`. `none` when the input is neither (the usual run then reads it). -/
+def typedOutcome? (s : String) : Option Out := do
+  let (rS, FS) ← match s.splitOn " where " with
+    | [r, f] =>
+      match f.splitOn "=" with
+      | [l, rhs] => some (r, if rhs.replace " " "" = "0" then l else s!"({l}) - ({rhs})")
+      | _ => none
+    | _ =>
+      if (s.splitOn "RootOf(").length < 2 then none else
+      match parseRaw s with
+      | .ok src => (rootOfArg src).map fun a => (s, toString (repr a))
+      | .error _ => none
+  let rSrc ← (parseRaw rS).toOption
+  let r ← toXYE true rSrc
+  let fSrc ← match s.splitOn " where " with
+    | [_, _] => (parseRaw FS).toOption
+    | _ => (parseRaw s).toOption.bind rootOfArg
+  let fE ← toXYE false fSrc
+  let F ← curveOfXY? fE
+  let curve := match s.splitOn " where " with
+    | [_, f] => Display.uniMath f
+    | _ => curveText (srcText fSrc)
+  let some (rNum, rDen) := rOfXY F r
+    | some { verdict := "refused", plainReason := some s!"Not answered: the integrand could not be written over {curve} (a denominator vanishes on the curve, or the curve is not a polynomial in y).",
+             reason := some "rOfXY: none" }
+  let some (inp, _) := monicModel F rNum rDen
+    | some { verdict := "refused", plainReason := some s!"Not answered: {curve} is not a curve the runs take (y must appear with degree 2 or more).",
+             reason := some "monicModel: none" }
+  let interval := if (Risch.Analytic.AC4.ac4GapsOf inp).isNone then [intervalUnavailable] else []
+  match runC7a inp with
+  | .integral _ =>
+    some { verdict := "unsupported", plainReason := some notPrinted,
+           reason := some "runC7a (typed curve): integral, not printed (the display check for a typed curve is not built yet)",
+           notes := [intSentenceF curve] ++ interval, main := some rC7aGerm, also := [rC7aReads, rC7aMonic, rC7aValue] }
+  | .notElementary =>
+    some { verdict := "notElementary", notes := [neSentenceF curve] ++ interval, main := some rC7aReads,
+           also := [rC7aGerm, rC7aMonic, rC7aValue] }
+  | .refused w =>
+    let why := match linFactor? F with
+      | some (b, Q) =>
+        let lin := pyText [-b, 1] "x"
+        s!"Not answered: {curve} factors, {pyText F "x"} = ({lin})·({pyText Q "x"}), so it is not a single curve; give one factor's curve instead."
+      | none => if Risch.GC.C6c.genusMC inp ≥ 1 then genusRefusal else otherRefusal
+    some { verdict := "refused", plainReason := some why, reason := some s!"runC7a (typed curve): refused ({repr w})" }
 
 end Risch.Tool.C7a
