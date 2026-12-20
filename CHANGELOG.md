@@ -31,6 +31,10 @@ version (`certirisch --version`, the REPL banner, `--json`'s `tool` field and th
 - **Messages name what you typed:** a radical of an expression that is 0 everywhere is named as typed (`√(x − x)`),
   never by an internal form such as `log(0)`.
 - **Web page:** when an input is not answered, the page shows the message only, without `certirisch '…'` commands.
+- **Web pages, the 60 s limit:** a run stopped while the algebraic-curve runs were working says so ("Stopped after 60 s
+  while CertiRisch's algebraic-curve runs were working on this integral; some take longer. The command-line tool
+  allows a longer time limit."), on the page and in the REPL; a time-limit message now stays until the next run
+  instead of being replaced by "Ready.".
 - **Algebraic integrands through the class runs** (ADR 0065 C7a): a single radical such as `x^2/(x^3+1)^(2/3)` or
   `1/(x^2+1)^(1/3)`, an integrand on a curve you give (`y/x where y^2 = x^3 - x`), and `RootOf(…)` (`x*RootOf(y^3 - x - 1)`)
   are now decided where the earlier routes did not answer: proved not elementary, or proved elementary, with the
