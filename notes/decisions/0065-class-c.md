@@ -10224,6 +10224,13 @@ is a header-text change (no pin). (3) `check_lemma_map.py`'s 3b glob `Test/*Stat
 `adr65-stmt-ci` both add lines at the same place in `ci.yml` and `fullsuite.sh`: additive conflicts, resolved at
 whichever merges second.
 
+**Sign-off (lead, 2026-12-20).** (1) The C6c-7 trust-base package (§28.34); gate `adr65-c6c7` once the four queued
+self-tests pass. (2) The statement-check split (§28.35), including the 1,200 s limit for
+`test_adr65c5b_statements.py`. (3) Each piece's header corrected to name its own script. Also: fix
+`check_lemma_map.py`'s glob so it covers `Test/Adr69StatementsB.lean` and `Adr69StatementsC.lean` (e.g.
+`Test/*Statements*.lean`), with a control showing a row missing from one of them is now caught; a small separate
+change for sign-off.
+
 ## 29. Amendment C7a/C7b: C7 split; C7a's transfer theorem (frozen draft v1, 2026-12-19, for the lead's sign-off)
 
 **Decision (the lead, 2026-12-19, approved in principle; the general-curves session agreed the same day).** Stage C7
