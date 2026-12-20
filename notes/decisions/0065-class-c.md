@@ -10543,6 +10543,56 @@ with the suggested fixes:
 - share the linear algebra over the one support across the six principal tests;
 - compute each block's trace once per factor, or modulo primes.
 
+### 29.12 The pseudo-elliptic speed-ups (2026-12-20; branch `c7a-speed`)
+
+**The lead (2026-12-20), verbatim:**
+
+> Approved: proved @[csimp] versions of the principality test's column building (series expanded once per
+> place, shared across unknowns and divisors) and remBlocks' matrix (entries computed once into an array), in new
+> files, with import lines added to Run2.lean only. Include a test comparing compiled outputs with the original
+> definitions on sample inputs, and a control. If a faster determinant needs a real proof against Matrix.det, come
+> back to me first. Then measure the 20 and the 43.8 s case.
+
+**Inside the two steps** (before the change; `1/((1 − x²)^(1/3)·(x² + 3))`, compiled, `~/scratch/c7a/prof`):
+- `prinOfK`, divisor 1 (27 unknowns): the 27 columns 64.0 s, `kernelF` 0.25 s, `invOfK` 1.4 s,
+  `checkPrinRest` 5.3 s. One `condAllK` call on the zero element alone took 2.0–2.7 s: each call re-expanded
+  the places' `y`-powers.
+- `remBlocks`: `zInv` (one column of the 6×6 adjugate) 72.9, 27.2 and 15.4 s, and the determinant 13.5, 5.2 and
+  3.0 s, for the three nonconstant terms; the traces under 0.5 s. `zMat` is a function, so every read of an entry
+  by `Matrix.det` recomputed `(zʲ·N) mod μ`.
+
+**Built** (no signed text changed; `Run2.lean` gains two `import` lines only):
+- `Risch/AlgC/M2/RB/PrinKFast.lean`: `@[csimp] prinOfK_eq_F : @prinOfK = @prinOfKF`. `prinOfKF` expands each
+  place's `y`-powers once (`supPre`) for the row count and every column (`condAllK_eq`).
+- `Risch/AlgC/M2/RB/RemFast.lean`: `@[csimp] remBlocks_eq_F : @remBlocks = @remBlocksF`. `ldTrF` computes the
+  columns `(zʲ·N) mod μ` once into an array (`zCols`, `zMat_eq_cols`); the determinant is still Mathlib's.
+- **Not built: sharing across divisors.** A `@[csimp]` acts only on code compiled after it is imported, and
+  `rbFactor`, which calls `prinOfK` once per divisor, is itself in `Run2.lean`; sharing the expansions across
+  divisors needs a `@[csimp]` on a caller of `rbFactor` and so an import line in a file other than `Run2.lean`.
+  It would save about 1.3 s per divisor (`supPre`, below).
+- `Test/Adr65C7aFast.lean` (73 s, peak 4.58 GB): verbatim copies of the signed bodies (`prinOfKOrig`,
+  `remBlocksOrig`, each `= the signed definition` by `rfl`) against the compiled fast code, on every divisor and
+  log block that R-B builds for `1/(x·(x²+1)^(1/3))` (two divisors with 6 unknowns, both principal; a residue
+  factor of degree 2) and `1/((x−2)·(x²+1)^(1/3))` (three divisors, one not principal, so the `none` answer); every
+  column compared too. Controls: the `y`-powers reversed, and the columns shifted by one power of `z`, each shown
+  to differ from the signed body on the same samples; a wrong shape is rejected by the check's own reading. Both
+  runs answer as with the old build (`integral`, 3 blocks; `notElementary`; old build: 0.9 s and 1.5 s).
+- Also passed: `Test/Adr58BB3Statements.lean`, `Test/Adr58BB4Statements.lean` (the signed statements),
+  `Test/Adr58BB5Unreduced.lean` (rule 9d), `Test/Adr65C7aTool.lean`; full `lake build` (12977 jobs).
+
+**After** (same example, `~/scratch/c7a/prof2`): `remBlocks` 124.5 → 2.6 s; the six principal tests 130.5 → 51.2 s
+(3.7, 23.1, 3.4, 3.5, 14.0, 3.5 s). Inside divisor 1: `supPre` 1.3 s, the row count 0.3 s, the 27 columns 16.2 s
+(0.6 s each: one dense truncated product per place), `invOfK` 1.3 s, `checkPrinRest` 4.5 s. Milestone 3's
+R-B path on this example: psiOf 3.0 s, `resDivNFC` 5.1 s, `supportNK` 10.8 s, principal tests 51.2 s, remainder
+2.6 s: about 76 s (before: 264–339 s).
+
+**The 20 and the slowest kept answers** (`~/scratch/c7a/cons/cons3.py`, the CLI with both `@[csimp]`s, 60 s limit,
+45 s budget, one at a time under the gate lock):
+- **1 of the 20 now finishes within the budget:** `1.1.2.3:244` `1/((3 − x²)·(x² + 1)^(1/3))`, refused
+  (`unsupported`) in 30.2 s. It is not answered. The other **19 still end at the budget** (45.07–45.11 s).
+- **The 43.8 s case** (`1.2.2.3:650`, `notElementary`): 41.65 s, margin 3.35 s (was 1.19 s).
+- The next four slowest kept answers (`unsupported`): 39.2–41.0 s (were 42.7–43.3 s).
+
 ## Note (2026-12-19): section hypotheses the proved statements leave out (`Risch.Lint.DroppedHyp`)
 
 - `Risch.GC.C5b.iota_vD` leaves out `hR`: none is among its binders, so the proved theorem is the signed text without them. It is more general than its text and implies it; it is proved, so nothing false is claimed.
