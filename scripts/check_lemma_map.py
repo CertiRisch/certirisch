@@ -31,8 +31,9 @@ Further checks (added for the v0.5 review):
    declared in `Risch/Examples/*.lean` (found by parsing those files, namespaces included).
    A missing headline is an error.
 3b. **Signed-off statements.** Every `theorem` of a signed-off statements file
-   (`Test/*Statements*.lean`, e.g. `Test/P11bStatements.lean`, `Test/Adr69StatementsB.lean`) cites, in its proof, exactly one
-   repository lemma of the same name as `_root_.Risch.…`, and some `proved` row names that lemma.
+   (`Test/*Statements*.lean`, e.g. `Test/P11bStatements.lean`, `Test/Adr69StatementsB.lean`) cites,
+   in its proof, exactly one repository lemma of the same name as `_root_.Risch.…`, and some
+   `proved` row names that lemma.
    Statements with no repository lemma (a helper, a body equation proved by `rfl`) are listed with
    their reason in `STATEMENT_EXEMPT`; a stale exemption is an error.
 4. **Superseded rows.** A row whose status starts with `` `superseded` `` must name what replaced
