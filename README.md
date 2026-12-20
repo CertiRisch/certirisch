@@ -107,8 +107,8 @@ Or run it with no arguments for the interactive prompt `∫`, with `:help`, `:tu
   holds (`routeTrig3_sound`). The substitution `t = tan(qx/2)` takes `q` as the gcd of the multiples (ADR 0022
   amendment T2-gcd, `chooseQ_spec`), so products such as `sin(2x)·cos(3x)` are answered.
 - Radical integrands routed to genus-0 parametrizations and to the curves' log certificates (`routeExpr6`,
-  sound by `routeExpr6_sound`): an answer only where a checked certificate is found; otherwise the input is
-  refused, which claims nothing.
+  sound by `routeExpr6_sound`): an answer only where a checked certificate is found; otherwise it goes on to C7a's
+  runs, or is refused, which claims nothing.
 - Readings of answers as real functions: as germs at a point, on intervals, across excluded points, and exact
   definite integrals for the classes named in [Analytic readings](#analytic-readings); verified real root isolation
   (`isolate_spec`).
@@ -147,7 +147,8 @@ proving printed formulas end to end (U12); no printed formula is proved yet.
 
 **In progress.** Plane curves (class C, singular ones included) of genus ≥ 1 (ADR 0065: the run is merged, its
 completeness headline C6c-7 is built and not yet merged); the tool's stages (ADR 0070): printing routed trigonometric
-answers, and the general-curve routes' producers, are not built.
+answers, and producers for the routed run's general-curve routes (G0-F and GC: the library checks their certificates,
+but the tool cannot produce them yet, so those inputs go on to C7a's runs or are refused).
 
 ## At a glance
 
@@ -603,8 +604,8 @@ stages, so it reaches less than the library decides:
 | exp/log expressions | decides | decides | a few inputs are not answered, with the reason stated: constants such as log 2 or e^2, and roots inside exp or log |
 | rational functions of sin, cos | answers many inputs, not yet as a decision | answers many inputs, not yet as a decision |  |
 | exp/log with symbolic constants | decides, under the conditions below | answers many inputs, not yet as a decision | integral answers: for every value of the constants off the listed exclusions (ADR 0073), else for generic values; notElementary answers: for generic values; some answers assume constants such as log 2 and e algebraically independent (the Schanuel boundary) |
-| roots on curves yⁿ = T(x) and smooth plane curves | decides | answers many inputs, not yet as a decision | principal branches of roots (the usual real value of each root) |
-| singular curves | decides | decides, under the conditions below | genus 0 only (genus 1 and higher in progress) |
+| roots on curves yⁿ = T(x) and smooth plane curves | decides | answers many inputs, not yet as a decision | typed forms (one radical, r(x, y) where F(x, y) = 0, RootOf) are decided within the time limit when the curve is one the milestones cover (some proved integrals are not printed yet); other inputs with roots are answered where a route certifies them; principal branches of roots (the usual real value of each root) |
+| plane curves (class C, singular ones included) | decides | decides, under the conditions below | genus 0 only (genus 1 and higher in progress) |
 | roots inside exp/log | not yet | not yet from typed input |  |
 <!-- coverage:end -->
 

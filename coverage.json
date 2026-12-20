@@ -113,6 +113,7 @@
         "note": "since U6: roots of x answered where a change of variables removes the root, and square roots of polynomials of degree 3 or more through their logarithm terms; since C7a: one radical, or a typed curve, decided by the library's milestones (integral or not elementary, both proved), the formula printed when it passes the numeric check; other curves of genus 1 or more are refused"
       },
       "conditions": [
+        "typed forms (one radical, r(x, y) where F(x, y) = 0, RootOf) are decided within the time limit when the curve is one the milestones cover (some proved integrals are not printed yet); other inputs with roots are answered where a route certifies them",
         "principal branches of roots (the usual real value of each root)"
       ],
       "read_more": [
@@ -122,8 +123,8 @@
     },
     {
       "id": "singular",
-      "short": "singular curves",
-      "plain": "Roots leading to plane curves with singular points; the library decides those of genus 0 (where a change of variables removes the root).",
+      "short": "plane curves (class C, singular ones included)",
+      "plain": "Roots leading to plane curves outside the classes above, singular ones included (class C); the library decides those of genus 0 (where a change of variables removes the root).",
       "library": {
         "status": "decides",
         "theorems": [
@@ -142,7 +143,7 @@
       "read_more": [
         "README: Not covered"
       ],
-      "banner": "singular curves"
+      "banner": "class C curves"
     },
     {
       "id": "mixed",
