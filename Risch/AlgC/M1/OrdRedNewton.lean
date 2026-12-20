@@ -1,6 +1,7 @@
 import Mathlib.RingTheory.PowerSeries.Trunc
 import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.Algebra.Ring.GeomSum
+import Risch.Lint.DroppedHyp
 
 /-!
 # ADR 0054 `ordRed`: Newton's recursion for `n`-th roots of power series, truncated

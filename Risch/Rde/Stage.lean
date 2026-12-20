@@ -1,3 +1,4 @@
+import Risch.Lint.DroppedHyp
 /-!
 # Stage forms for the Risch differential equation (ADR 0005, P8; signed off 2026-11-02)
 
