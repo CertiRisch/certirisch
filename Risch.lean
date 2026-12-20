@@ -1022,6 +1022,9 @@ import Risch.GC.C6c5.Pair
 import Risch.GC.C6c5.Real
 import Risch.GC.C6c5.RunOk
 import Risch.GC.C6c5.Holds
+import Risch.GC.C6c5.SoundTail
+import Risch.GC.C6c5.SoundRB
+import Risch.GC.C6c5.Sound
 import Risch.GC.R2Prod
 import Risch.GC.R2Decide
 import Risch.GC.R2Refuse
