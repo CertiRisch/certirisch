@@ -15,7 +15,8 @@ Copied from the signed statement draft v2 (`~/scratch/adr65/c6c/d5/v2/Draft.lean
 the helpers H1–H3, H5–H6, the definitions D1 `ordAtC`, D2 `rbFactorC1`, D3 `ratBranchC1`, D4 `rbAtC1`/`rbBranchC1`,
 D5 `integrateMC1`, and S4 `ordAtC_spec`, S5 `ordAtC_isSome`. S13/S14 (`hbase_runK`, `hbase_runQ`) are in
 `Risch/GC/C6c5/BaseRun.lean` (no body uses them: the base-point guard is a run-time check).
-The draft's two `native_decide` proofs (`piQi_deg`, `Qi_irr`) are replaced by kernel proofs (rule 3).
+The draft's two compiled-evaluation proofs (`piQi_deg`, `Qi_irr`'s certificate check) are replaced by kernel
+proofs (rule 3).
 -/
 
 set_option autoImplicit false
