@@ -7,8 +7,11 @@ controls (an orphan file, a file only mentioned in a comment, a file reached
 only from another orphan), each of which must be rejected. Then the bare
 `import Mathlib` rule: four negative controls (in a module, in Risch.lean, as
 one name of an `import A B` line, in an orphan file) and two positive ones
-(`import Mathlib.Tactic`, and `import Mathlib` in a comment). The real
-repository must pass.
+(`import Mathlib.Tactic`, and `import Mathlib` in a comment). Then the linter
+rule (every file reaches Risch.Lint.DroppedHyp): four negative controls (a file
+that does not, the import only in a comment, the linter file deleted, a GC file
+outside the exempt directories) and one positive (files under the exempt
+Risch/GC/K/ and Risch/GC/C5b/). The real repository must pass.
 """
 
 import shutil
@@ -37,12 +40,27 @@ def run(root):
 GOOD = {
     "Risch.lean": "import Risch.A\nimport Mathlib.Tactic\n",
     "Risch/A.lean": "import Risch.B Risch.Sub.C\n",
-    "Risch/B.lean": "-- leaf\n",
+    "Risch/B.lean": "import Risch.Lint.DroppedHyp\n-- leaf\n",
+    "Risch/Lint/DroppedHyp.lean": "",
     "Risch/Sub/C.lean": "import Risch.B\n",
 }
 
 CASES = [
-    ("clean tree passes", GOOD, 0, "import check passed (3 files"),
+    # the linter rule (the lead, 2026-12-19): every Risch/ file reaches Risch.Lint.DroppedHyp, the
+    # never-edited Risch/GC/K/ and Risch/GC/C5*/ aside
+    ("a file not reaching the linter rejected",
+     {**GOOD, "Risch/B.lean": "-- leaf\n"}, 1, "Risch/B.lean does not reach Risch.Lint.DroppedHyp"),
+    ("the linter's import only in a comment does not count",
+     {**GOOD, "Risch/B.lean": "-- import Risch.Lint.DroppedHyp\n"}, 1, "Risch/B.lean does not reach"),
+    ("the linter file deleted: every file rejected",
+     {k: v for k, v in GOOD.items() if k != "Risch/Lint/DroppedHyp.lean"}, 1, "Risch/A.lean does not reach"),
+    ("exempt Risch/GC/K/ and Risch/GC/C5b/ pass",
+     {**GOOD, "Risch.lean": "import Risch.A Risch.GC.K.Key Risch.GC.C5b.Tab\n", "Risch/GC/K/Key.lean": "",
+      "Risch/GC/C5b/Tab.lean": ""}, 0, "import check passed"),
+    ("a GC file outside the exempt dirs rejected",
+     {**GOOD, "Risch.lean": "import Risch.A Risch.GC.Round2\n", "Risch/GC/Round2.lean": ""},
+     1, "Risch/GC/Round2.lean does not reach"),
+    ("clean tree passes", GOOD, 0, "import check passed (4 files"),
     ("orphan file rejected", {**GOOD, "Risch/Orphan.lean": "theorem t : True := trivial\n"},
      1, "Risch/Orphan.lean is not imported"),
     ("import in a comment does not count",
@@ -62,9 +80,11 @@ CASES = [
     ("bare import Mathlib in an orphan rejected",
      {**GOOD, "Risch/G.lean": "import Mathlib\n"},
      1, "Risch/G.lean has a bare `import Mathlib`"),
-    ("a Mathlib submodule passes", {**GOOD, "Risch/B.lean": "import Mathlib.Data.Nat.Basic\n"},
+    ("a Mathlib submodule passes",
+     {**GOOD, "Risch/B.lean": "import Mathlib.Data.Nat.Basic\nimport Risch.Lint.DroppedHyp\n"},
      0, "none imports all of Mathlib"),
-    ("import Mathlib in a comment passes", {**GOOD, "Risch/B.lean": "-- import Mathlib\n"},
+    ("import Mathlib in a comment passes",
+     {**GOOD, "Risch/B.lean": "-- import Mathlib\nimport Risch.Lint.DroppedHyp\n"},
      0, "none imports all of Mathlib"),
 ]
 

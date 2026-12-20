@@ -1,5 +1,6 @@
 import Mathlib.NumberTheory.Padics.Complex
 import Mathlib.NumberTheory.Padics.RingHoms
+import Risch.Lint.DroppedHyp
 
 /-!
 # The integers and the residue field of `ℚ̄_p` (ADR 0027, stage K4: foundations)

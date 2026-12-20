@@ -4,6 +4,7 @@ import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.RingTheory.Coprime.Lemmas
 import Mathlib.Algebra.Polynomial.FieldDivision
+import Risch.Lint.DroppedHyp
 
 /-!
 # ADR 0027 T5: Hermite interpolation with a degree drop (Lemma R's core; stage K1)

@@ -4,6 +4,7 @@ import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.FieldTheory.IsAlgClosed.Basic
 import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.RingTheory.TensorProduct.Free
+import Risch.Lint.DroppedHyp
 
 /-!
 # ADR 0065 C4-S2, the abstract step: an eigenvalue gives a point (§15.3 "⊇")

@@ -1,6 +1,7 @@
 import Mathlib.FieldTheory.RatFunc.Degree
 import Mathlib.FieldTheory.IsAlgClosed.Basic
 import Mathlib.FieldTheory.Separable
+import Risch.Lint.DroppedHyp
 
 /-!
 # ADR 0055 stage 2b-ii: L2, purity over one level of rational functions

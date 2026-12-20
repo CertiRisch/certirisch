@@ -1,4 +1,5 @@
 import Mathlib.Data.Nat.Find
+import Risch.Lint.DroppedHyp
 
 /-!
 # `Nat.find`'s compiled code: a constant-stack loop (known debt 27 step 0, 2026-12-08)
