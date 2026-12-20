@@ -4,11 +4,14 @@ import Risch.GC.C6c5.Defs
 # ADR 0065 C6c-5: probes of the genus-≥-1 run `integrateMC1` (checklist items 2, 3, 5; rules 9, 9b)
 
 The signed draft v2's probes (`~/scratch/adr65/c6c/d5/v2/ProbeTests.lean`, 34 `#guard`s, unchanged), run against
-the built library (`Risch/GC/C6c5/Defs.lean`). This file has 11 of them, the second of three (split for the 300 s per-file limit; see `Test/Adr65C6c5.lean`): the two pairs at
-infinity (`y⁴ = x² + 1`, `dx/x`: `Bi ≠ Bs`; the accepted pair refuses) and the non-torsion residue-field probe `Ik`
-(`y² = x³ − 2`, `y/(x − 1)·dx`, `Kᵢ = ℚ(i)`: coordinate orders 1 and 3, `N = 3`, `prinOfC` fails on the second
-coordinate, `rbBranchC1`'s `notElementary` exit).
-The probe definitions are repeated in each file.
+the built library (`Risch/GC/C6c5/Defs.lean`), split over four files so that each takes at most about 100 s alone
+(the 300 s per-file limit, with a gate's parallel load roughly doubling times): `Test/Adr65C6c5.lean`,
+`Test/Adr65C6c5B.lean`, `Test/Adr65C6c5C.lean`, `Test/Adr65C6c5D.lean`. The probe definitions are repeated in each
+file.
+This file has 18: the two pairs at infinity (`y⁴ = x² + 1`, `dx/x`: `Bi ≠ Bs`; the accepted pair refuses;
+the `integral` answer), equal bases on `y² = x³ + 1`, the degenerate and refusing inputs, the forged multiplicities,
+and the collision case (`y² = x³ + x − 25`, `dx/x`: conjugate places over `ℚ(i)` colliding at 5; the gate refuses at
+5 and passes at 13).
 
 Negative control (scratch, not committed): two guards flipped give exactly two `#guard` errors.
 -/
@@ -135,104 +138,103 @@ open Risch.GC.C6c.D5
 -- (3) `Bi ≠ Bs`: `y⁴ = x² + 1` (genus 1), `dx/x`: on the run's pair the order is 1 at p = 5 and the run answers
 -- `integral` (log x, constant 1); with the accepted pair (the one-pair control) the step refuses
 #guard info Iq == some (1, false)
-#guard stepQ Iq == some (0, 5, some 1)
 #guard stepQ Iq (accPair := true) == none
 #guard kind (integrateMC1 Iq) == 0
 #guard consts (integrateMC1 Iq) == [[1]]
+-- equal bases: the two pairs agree
+#guard info Ie == some (1, true)
+#guard stepQ Ie (accPair := true) == some (0, 5, some 3)
+-- (5) degenerate and refusing inputs: genus 0 (`y² = x`, `dx/(x² + 1)`) is refused by `integrateMC1` and answered
+-- by `integrateMC0`; genus 1 is refused by `integrateMC0`; `den = 0` and an invalid curve are refused
+#guard kind (integrateMC1 I0) == 2
+#guard kind (Risch.GC.C6c.integrateMC0 I0) == 0
+#guard kind (Risch.GC.C6c.integrateMC0 Ie) == 2
+#guard kind (integrateMC1 Iz) == 2
+#guard kind (integrateMC1 Ibad) == 2
+-- (6) forged multiplicities: a divisor of nonzero degree (negative multiplicities dropped) is refused by the
+-- coordinate guards before any search (in the run the degree gate answers first); the zero divisor has order 1
+#guard stepQ Ie (f := fun m => ⟨m.fin.map (·.map fun a => max a 0), m.inf⟩) == none
+#guard stepQ Ie (f := fun m => Risch.AlgC.M1.Mults.smul 0 m) == some (0, 5, some 1)
+
 
 end C6c5Probes
 
-/-! (7, v2) The `Kᵢ` branch's `notPrin` exit (checklist item 5): `y² = x³ − 2`, `y/(x − 1)·dx` (residues ±i at
-(1, ±i)), from the non-torsion residue-field probe `kineg/KiNegGuard.lean`. Factor 0 (`Kᵢ = ℚ(i)`, degree 2) has
-coordinate orders 1 and 3 at their primes, `N = 3`, and `prinOfC` at `3·m_k` fails on the second coordinate: `notPrin`,
-so `rbBranchC1` answers `notElementary` (independent screen `kineg/screen.py`). -/
-namespace C6c5Probes
-open CompPoly Risch Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M2 Risch.GC.C6c Risch.GC.C6c.D5
+/-!
+## (8, v2) Checklist item 2, the collision case (from the S8 design check, `s8/Collision.lean`): conjugate places
+colliding at a prime, and the gate refusing it
 
-def Ik : AlgInput := ⟨Cm, [0, 1], X - 1⟩
+`y² = x³ + x − 25` (genus 1; `x³ + x` is squarefree mod 5, so the curve has good reduction at 5), integrand `dx/x`
+(residue 1 at the places over `x = 0`, `−2` at infinity; ∫ = log x). Over `ℚ` the fibre `x = 0` is one place `P₀`
+of degree 2 (`y² + 25`, `−25` not a square). Over `K' = ℚ(i)` it splits into `(0, 5i)` and `(0, −5i)`; at the
+degree-one prime of `ℚ(i)` over 5 with `i ↦ 2` (or 3) both reduce to `(0, 0)`: two conjugate places, one reduced
+point. The gate at the restricted prime (5 over `ℚ`) must refuse, and does; at 13 (`5i ↦ ±25 ≡ ∓1`, distinct
+reductions) it passes.
+-/
 
-/-- Which branch `integrateMC1` takes: `(resZeroC, resRatC, #resFactors, degrees)`. -/
-def route (inp : AlgInput) : Option (Bool × Bool × List ℕ) :=
-  match R2.absIrrDecide inp.C with
-  | .accept B mc _ _ _ =>
-    some (C4.resZeroC inp.C B mc (remC inp B mc), C4.resRatC inp.C B mc (remC inp B mc),
-      (C6a.resFactorsC inp.C B mc (remC inp B mc)).map (·.natDegree))
-  | _ => none
+namespace S8Coll
 
-#guard info Ik == some (1, true)
-#guard route Ik == some (false, false, [2, 1])
-#guard rbN Ik 0 == some (false, true, 1)
-#guard rbN Ik 1 == some (false, false, 1)
-#guard kind (integrateMC1 Ik) == 1
+open CompPoly Risch Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M2 Polynomial
+open Risch.GC.C6c.Ord Risch.GC.C6c
 
-open Risch.GC.C6c.D5 Risch.NumField Risch.GC.C6c.Ord Risch.GC.C6c.Srch in
-open Risch.GC.K (degOnePrimeNF) in
-/-- Probe-only copy of `rbFactorC1` returning its intermediate data: (the coordinates' degrees, `ordAtC` per
-coordinate, `N` = their lcm, `prinOfC` at `N·m_k` `isSome` per coordinate). -/
-def rbDiag (inp : AlgInput) (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasis) (mci : MaxCert) (δ : List ℤ)
-    (hA : AC.checkAccept inp.C B mc Bi mci δ = true) (hn : 2 ≤ inp.C.n) (hl : inp.C.low.length = inp.C.n)
-    (hd : inp.den ≠ 0) (i : ℕ) (hi : i < (C6a.resFactorsC inp.C B mc (remC inp B mc)).length)
-    (h2 : 2 ≤ ((C6a.resFactorsC inp.C B mc (remC inp B mc)).getD i 0).natDegree)
-    [Fact (Irreducible (C6a.resFieldC inp.C B mc (remC inp B mc) i).poly)] : Option (List ℤ × List (Option ℕ) × ℕ × List Bool) :=
-  haveI : Fact (Irreducible inp.C.toPolyK) := ⟨irreducible_of_accept hA⟩
-  let P := C6a.resFieldC inp.C B mc (remC inp B mc) i
-  haveI : Fact (Irreducible (inp.C.baseChange (NF P)).toPolyK) := ⟨irreducible_bc_of_accept P hA⟩
-  let CK := inp.C.baseChange (NF P)
-  let BK : OrderBasis (NF P) := OrderBasis.bc B
-  let mcK : MaxCert (NF P) := MaxCert.bc mc
-  let BiK : OrderBasis (NF P) := OrderBasis.bc Bi
-  match hr : C6a.resDivCK inp.C B mc (remC inp B mc) i with
-  | none => none
-  | some (m, s, mDs) =>
-    let ds : List (ℕ × Mults) := mDs.map fun Δ => (scaleOf Δ, divMults (scaleOf Δ) Δ)
-    let degs := ds.map fun gd => degWK s gd.2
-    if ds.any (fun gd => degWK s gd.2 != 0) then some (degs, [], 0, [])
-    else
-      match hf : R2.finite inp.C.atInf with
-      | none => none
-      | some (Bs, mcs) =>
-        let x := xASearch (P := P) inp.C hn hl hA
-        let q := fibFacNF (P := P) inp.C (x : ℚ)
-        if hfl : C6a.checkFlat q (C6a.flattenNF q) = true then
-          haveI := (C6a.checkFlat_sound q (C6a.flattenNF q) hfl).1
-          let ι := embOf q (C6a.flattenNF q) hfl
-          haveI : Fact (Irreducible (CM.mapC ι CK).toPolyK) := ⟨irr_mapC_bc_of_accept P ι hA⟩
-          let xA : NF (C6a.flatField (C6a.flattenNF q)) := ((x : ℕ) : NF _)
-          let yA : NF (C6a.flatField (C6a.flattenNF q)) := NF.ofCPoly (C6a.flattenNF q).α
-          let a := aOfY (CM.mapC ι CK) (CM.mapB ι BK) xA yA
-          if hbase : baseCheckC (CM.mapC ι CK) (CM.mapB ι BK) (CM.mapMC ι mcK) δ xA yA a = true then
-          let Nks := ds.map fun gd =>
-            ordAtC (degOnePrimeNF (C6a.flatField (C6a.flattenNF q))) ι (C4.F P).toIrrCert CK
-              (checkAccept_runK P hA) s (suppFacts_runK hA hn hl hd i hi h2 hr hf) xA yA a hbase gd.2
-          if Nks.all Option.isSome then
-            let N := (Nks.map (·.getD 1)).foldl Nat.lcm 1
-            let s' := liftSuppC CK s
-              ((ds.map fun gd => precNC CK BK BiK δ s (Risch.AlgC.M1.Mults.smul (N : ℤ) gd.2)).foldl max 0)
-            let us := ds.map fun gd =>
-              (prinOfC CK BK mcK BiK δ s' (Risch.AlgC.M1.Mults.smul (N : ℤ) gd.2)).map fun pc =>
-                aeltOfBK inp.C.n BK pc.u (piPow (s'.fins.map (·.π)) pc.aexp)
-            some (degs, Nks, N, us.map Option.isSome)
-          else some (degs, Nks, 0, [])
-          else none
-        else none
+def X : PQ := CPolynomial.X
+/-- `y² = x³ + x − 25`. -/
+def Cc : Curve := ⟨2, [-(X ^ 3) - X + 25, 0]⟩
+/-- `dx/x`. -/
+def Ic : AlgInput := ⟨Cc, [1, 0], X⟩
 
-
-/-- `rbDiag` behind `rbAtC1`'s and the run's guards, on factor `i`. -/
-def rbD (inp : AlgInput) (i : ℕ) : Option (List ℤ × List (Option ℕ) × ℕ × List Bool) :=
-  if hn : 2 ≤ inp.C.n then if hl : inp.C.low.length = inp.C.n then if hd : inp.den ≠ 0 then
+/-- The run's own data for the gate: `(genus, the gate's conjuncts at the ℚ-prime `find b 1`)`, conjuncts in
+`redGateC`'s order: `p ≠ 2`, `p ∤ n`, `goodRedCK`, `intSuppC`, then (behind `redAll`) `mc0.one` length,
+`checkSuppK irrZp` on the reduced support, `checkMults`, `deg = 0`; and the whole gate. -/
+def gateParts (inp : AlgInput) (b : ℕ) : Option (ℕ × ℕ × List Bool × Bool) :=
   match R2.absIrrDecide inp.C with
   | .accept B mc Bi mci δ =>
     if hA : AC.checkAccept inp.C B mc Bi mci δ = true then
-      let Rs := C6a.resFactorsC inp.C B mc (remC inp B mc)
-      if hi : i < Rs.length then
-        if hc : 2 ≤ (Rs.getD i 0).natDegree ∧ Risch.NumField.checkIrrZ (Rs.getD i 0) (zcertOf (Rs.getD i 0)) = true then
-          haveI := factResFieldC inp.C B mc (remC inp B mc) i hc.1 hc.2
-          rbDiag inp B mc Bi mci δ hA hn hl hd i hi hc.1
-        else none
-      else none
+    haveI : Fact (Irreducible inp.C.toPolyK) := ⟨irreducible_of_accept hA⟩
+    match C4.resDivC inp.C B mc (remC inp B mc), R2.finite inp.C.atInf with
+    | some (_, s, Δ), some (Bs, mcs) =>
+      let m := divMults (scaleOf Δ) Δ
+      let R := Risch.GC.K.degOnePrimeQ.find b 1
+      haveI : Fact R.p.Prime := ⟨Risch.GC.K.degOnePrimeQ.prime b 1⟩
+      let pre := [R.p != 2, inp.C.n % R.p != 0, Risch.GC.C6.goodRedCK R inp.C B mc Bi mci δ, intSuppC R s]
+      let post := match redAll R inp.C B mc Bi mci Bs mcs with
+        | some (C0, B0, mc0, _, _, Bs0, mcs0) =>
+          let sm := redSuppC R C0.n mc0 mcs0 s m
+          [decide (mc0.one.length ≤ C0.n), Risch.GC.K.checkSuppK (irrZp R.p) C0 B0 mc0 Bs0 mcs0 sm.1,
+            Risch.GC.K.checkMults sm.1 sm.2, degWK sm.1 sm.2 == 0]
+        | none => []
+      some (Risch.GC.C5c.genusC δ, R.p, pre ++ post, redGateC R inp.C B mc Bi mci Bs mcs δ s m)
+    | _, _ => none
     else none
   | _ => none
-  else none else none else none
 
-#guard rbD Ik 0 == some ([0, 0], [some 1, some 3], 3, [true, false])
-end C6c5Probes
+/-- The support: the finite fibres' `π` (as coefficient lists) and, per place, the residue polynomial `μ`. -/
+def suppInfo (inp : AlgInput) : Option (List (List ℚ × List (List ℚ)) × List ℤ × List (List ℤ)) :=
+  match R2.absIrrDecide inp.C with
+  | .accept B mc Bi mci δ =>
+    if hA : AC.checkAccept inp.C B mc Bi mci δ = true then
+    haveI : Fact (Irreducible inp.C.toPolyK) := ⟨irreducible_of_accept hA⟩
+    match C4.resDivC inp.C B mc (remC inp B mc) with
+    | some (_, s, Δ) =>
+      let m := divMults (scaleOf Δ) Δ
+      some (s.fins.map (fun fw => ((List.range (fw.π.natDegree + 1)).map fw.π.coeff,
+        fw.places.map fun w => (List.range (w.μ.natDegree + 1)).map w.μ.coeff)), m.inf, m.fin)
+    | none => none
+    else none
+  | _ => none
+
+end S8Coll
+
+namespace S8Coll
+
+-- the collision itself, by hand: in ℚ(i) at the prime over 5 with i ↦ 2 (2² = −1 mod 5), 5i ↦ 0 and −5i ↦ 0
+#guard ((2 : ZMod 5) ^ 2 = -1) && ((5 : ZMod 5) * 2 = 0) && ((-5 : ZMod 5) * 2 = 0)
+-- at 13 with i ↦ 5 (5² = −1 mod 13): 5i ↦ 25 ≡ −1 and −5i ↦ 1, distinct
+#guard ((5 : ZMod 13) ^ 2 = -1) && ((5 : ZMod 13) * 5 = -1) && ((-5 : ZMod 13) * 5 = 1)
+
+#guard suppInfo Ic == some ([([0, 1], [[25, 0, 1]]), ([-25, 1, 0, 1], [[-25, 1, 0, 1]])], [-2], [[1], [0]])
+-- the gate at p = 5 (b = 4) refuses: `intSuppC` fails, `redAll` is not reached
+#guard gateParts Ic 4 == some (1, 5, [true, true, true, false], false)
+-- at p = 13 (b = 12) all eight conjuncts pass, and the gate
+#guard gateParts Ic 12 == some (1, 13, [true, true, true, true, true, true, true, true], true)
+
+end S8Coll
