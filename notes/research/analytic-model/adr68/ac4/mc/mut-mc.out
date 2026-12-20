@@ -1,0 +1,13 @@
+proofs sorried (rule 12): 4; kept: []
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (10.8 s, peak 5912 MB)
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+BASE (proofs on): 0 #guard failures, 0 other errors (9.0 s, peak 5925 MB)
+P1 AC4-MC without integrateMC = integral a: 0 #guard failures, 2 other errors -> caught (proofs on)
+P2 AC4-MC with Y(sample) = c + 1: 0 #guard failures, 1 other errors -> caught (proofs on)
+P3 AC4-MCN without the negation: 0 #guard failures, 2 other errors -> caught (proofs on)
+P4 AC4-MCN with integral in place of notElementary: 0 #guard failures, 2 other errors -> caught (proofs on)
+P5 AC4-MCR with F′ = 2·Re g: 0 #guard failures, 2 other errors -> caught (proofs on)
+P6 AC4-MCR jumps in the zero lattice: 0 #guard failures, 1 other errors -> caught (proofs on)
+proofs-on summary: 6 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+exit 0
