@@ -92,6 +92,18 @@ example := @Risch.C7a.rOfXY_value
 #guard whereSplit "x*y where y^3 = x + 1" == ("x*y", some "y^3 = x + 1") && whereSplit "x*y" == ("x*y", none)
 #guard whereComma "x*y where y^3 = x + 1" == "x*y, where y^3 = x + 1" && whereComma "exp(x)" == "exp(x)"
 
+/-! ## One proof line on C7a's notElementary answers (the lead, 2026-12-20) -/
+-- the sentence ends with "(--details for the theorem)" and no generic "Proved in Lean (--details …)" line follows
+def countSub (s t : String) : Nat := (s.splitOn t).length - 1
+#guard (let t := ((run "1/(3*y^2 + 1) where y^3 + y = x^3 + 1").toResult "cli").toText
+  t.contains "proved in Lean, not a failed search" && countSub t "(--details for the theorem)" == 1 &&
+  !t.contains "Proved in Lean (--details for the theorem).")
+#guard (let t := ((run "1/(x^2+1)^(1/3)").toResult "cli").toText
+  countSub t "(--details for the theorem)" == 1 && !t.contains "Proved in Lean (--details for the theorem).")
+-- controls: a C7a integral keeps its display note; a non-C7a notElementary keeps the generic line
+#guard ((run "x^2/(x^3+1)^(2/3)").toResult "cli").toText.contains "this display rewrites it algebraically"
+#guard ((run "exp(x^2)").toResult "cli").toText.contains "Proved in Lean (--details for the theorem)."
+
 /-! ## Conservativity (checklist item 11) -/
 
 -- answered today through producers: verdict and route unchanged

@@ -1445,8 +1445,9 @@ def Outcome.toResult (o : Outcome) (front : String := "cli") : Result :=
   let proofLines := [Explain.provedShort, Explain.provedCompact, Explain.proved, Explain.existsChecked]
   let o := if o.verdict == "integral" && o.holds == "" then { o with holds := s!"Holds for every real {o.var}." } else o
   -- (U5's parametric answers state their status in their own line, decision 5)
+  -- (C7a's notElementary sentences carry "(--details for the theorem)" themselves; the lead, 2026-12-20: one line)
   let o := if (o.verdict == "integral" || o.verdict == "notElementary") && o.route != "runE" && o.route != "routeExpr6" &&
-      !o.notes.any proofLines.contains then
+      !(o.route == "runC7a" && o.verdict == "notElementary") && !o.notes.any proofLines.contains then
     { o with notes := o.notes ++ [if o.verdict == "integral" && !o.checked then Explain.provedCompact else Explain.provedShort] }
     else o
   let integrand := o.integrand.getD o.input
