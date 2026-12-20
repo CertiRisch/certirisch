@@ -90,14 +90,15 @@ Or run it with no arguments for the interactive prompt `∫`, with `:help`, `:tu
   hypothesis R2 (`integrateE_completeOn_N1_of_R2`; the signed theorem without R2 is open, [Known debt](#known-debt)).
 - Algebraic functions on superelliptic curves and smooth plane curves of genus ≥ 1 over `ℚ` (milestones 1–4,
   `completeOn_M1` … `completeOn_M4`).
-- Plane curves (class C, singular ones included; ADR 0065), **genus 0: complete and proved.** Every answer of the
-  genus-0 run, an antiderivative or a proof that none is elementary, holds in every realization
-  (`integrateMC0_sound`), and the run refuses only outside class C's genus-0 scope (`integrateMC0_refused`). **Genus ≥
-  1, in progress:** the run with the order search and the torsion decision (C6c-5) is merged, with its soundness
-  (`integrateMC1_sound`) and the meaning of its refusals (`integrateMC1_refused`); its completeness headline (C6c-7)
-  is built and not yet merged. Its ingredients are proved: the torsion criterion by reduction modulo primes, over `ℚ`
-  and over every number field, at a prime of degree one (`torsion_iff_red_C`, `torsion_iff_red_C_K`), and the places
-  and residue divisors over number fields (`suppFacts_bcSupp`, `resDivCK_spec`).
+- Plane curves (class C: every absolutely irreducible plane curve, singular ones included; ADR 0065), **decided at
+  every genus.** The run `integrateMC` (milestone 3, then milestone 4, then class C's run by genus) is complete on
+  class C, with no extra hypotheses (`completeOn_MC : CompleteOn2 SC integrateMC`, *pinned*, C6c-7): every answer
+  holds in every realization, every input in scope is decided, and its refusals mean what they say. Genus 0 is the run
+  `integrateMC0` (`integrateMC0_sound`, `integrateMC0_refused`); genus ≥ 1 is `integrateMC1` (`integrateMC1_sound`,
+  `integrateMC1_refused`), through the torsion criterion by reduction modulo primes, over `ℚ` and over every number
+  field, at a prime of degree one (`torsion_iff_red_C`, `torsion_iff_red_C_K`), and the places and residue divisors
+  over number fields (`suppFacts_bcSupp`, `resDivCK_spec`). The `certirisch` tool still calls the genus-0 run only;
+  genus ≥ 1 in the tool comes in the next release.
 - **Typed algebraic input** (ADR 0065, C7a). One radical such as `x^2/(x^3+1)^(2/3)`, an integrand on a curve you give
   (`y/x where y^2 = x^3 - x`), or `RootOf(…)` goes to milestones 3 and 4 and to class C's genus-0 run. Each answer is
   read back as a claim about the typed expression (the transfer theorem `runC7a_reads`, with `monic_reads` and
@@ -149,8 +150,8 @@ to exist but is not printed. A single real semantics for printed formulas is now
 function on an interval, with the existence of continuous readings (`DForm.exists_readsOn`). It is the ground for
 proving printed formulas end to end (U12); no printed formula is proved yet.
 
-**In progress.** Plane curves (class C, singular ones included) of genus ≥ 1 (ADR 0065: the run is merged, its
-completeness headline C6c-7 is built and not yet merged); the tool's stages (ADR 0070): printing routed trigonometric
+**In progress.** The `certirisch` tool on class C curves of genus ≥ 1 (the library decides them, `completeOn_MC`; the
+tool calls the genus-0 run only, until the next release); the tool's stages (ADR 0070): printing routed trigonometric
 answers, and producers for the routed run's general-curve routes (G0-F and GC: the library checks their certificates,
 but the tool cannot produce them yet, so those inputs go on to C7a's runs or are refused).
 
@@ -159,8 +160,9 @@ but the tool cannot produce them yet, so those inputs go on to C7a's runs or are
 Covered (each with the exact class and theorem below):
 
 - **Algebraic functions** over `ℚ`: integrands on superelliptic curves `yⁿ = T(x)` (milestones 1–3)
-  and on smooth plane curves `F(x, y) = 0` (milestone 4), of genus at least 1; and plane curves (class C, singular ones
-  included) of genus 0. Typed as one radical, as `… where F(x, y) = 0`, or with `RootOf` (C7a).
+  and on smooth plane curves `F(x, y) = 0` (milestone 4), of genus at least 1; and every absolutely irreducible plane
+  curve (class C, singular ones included), at every genus. Typed as one radical, as `… where F(x, y) = 0`, or with
+  `RootOf` (C7a); the tool reaches class C's genus 0 so far.
 - **Rational functions of `sin x` and `cos x`:** every answer proved; many inputs answered, among them products whose
   multiples do not divide one another, such as `sin(2x)·cos(3x)` (T2-gcd).
 - **Exp/log towers** over the constants:
@@ -183,9 +185,8 @@ under the algebraic independence of constants such as `log 2` and `e^{√2}`
 
 - Several radicals in one integrand, such as `√x + ∛(x + 1)`, except where a route certifies an answer: they are not
   yet combined into one curve (known debt 46).
-- Plane curves (class C, singular ones included) of genus ≥ 1 (ADR 0065, in progress: the run is merged, its
-  completeness theorem is not yet). Genus 0 is decided (see [Status](#status-december-2026)), from typed input too
-  (C7a).
+- In the `certirisch` tool: class C curves of genus ≥ 1 (the library decides them, `completeOn_MC`; the tool calls the
+  genus-0 run only, until the next release).
 - Mixed algebraic–transcendental towers, such as `√x` inside `exp` or `log`.
 - Trigonometric functions mixed with `exp`/`log` of `x`.
 - Radical constants beyond the proved part of N1: the signed completeness theorem for them is
@@ -312,7 +313,7 @@ each answer reads as a claim about the typed expression (`runC7a_reads`, *pinned
 | 2 (ADR 0058) | `completeOn_M2` (*pinned*) | the same curves; residues algebraic over `ℚ`; with or without a rational base point |
 | 3 (ADR 0060) | `completeOn_M3` (*pinned*) | Kummer curves `yⁿ = T(x)`, `T = S·Qⁿ` with `S` squarefree, any `n` and `deg T` (several places at infinity), genus ≥ 1 |
 | 4 (ADR 0062) | `completeOn_M4` (*pinned*) | milestone 3's curves, or a plane curve `F(x, y) = 0` of class P (below) |
-| C (ADR 0065) | `integrateMC0_sound`, `integrateMC0_refused` | absolutely irreducible plane curves of genus 0, singular ones included; genus ≥ 1 in progress |
+| C (ADR 0065) | `completeOn_MC` (*pinned*) | every absolutely irreducible plane curve, singular ones included, at every genus (`integrateMC`: milestone 3, then 4, then class C's run by genus) |
 
 **Milestone 4's plane curves** (`ClassP`):
 - `F` is monic of degree `n ≥ 3` in `y`, and of total degree `n`;
@@ -610,7 +611,7 @@ stages, so it reaches less than the library decides:
 | rational functions of sin, cos | answers many inputs, not yet as a decision | answers many inputs, not yet as a decision | rational functions of sin, cos, tan, cot, sec, csc of nonzero rational multiples of x, with no radicals: always answered (routeTrig3_complete_T0, the trig route; the tool's lowering is checked by a round-trip test); some inputs can take longer than the time limit |
 | exp/log with symbolic constants | decides, under the conditions below | answers many inputs, not yet as a decision | integral answers: for every value of the constants off the listed exclusions (ADR 0073), else for generic values; notElementary answers: for generic values; some answers assume constants such as log 2 and e algebraically independent (the Schanuel boundary) |
 | roots on curves yⁿ = T(x) and smooth plane curves | decides | answers many inputs, not yet as a decision | typed forms (one radical, r(x, y) where F(x, y) = 0, RootOf) are decided within the time limit when the curve is one the milestones cover (some proved integrals are not printed yet); other inputs with roots are answered where a route certifies them; principal branches of roots (the usual real value of each root) |
-| plane curves (class C, singular ones included) | decides | decides, under the conditions below | genus 0 only (genus 1 and higher in progress) |
+| plane curves (class C, singular ones included) | decides | decides, under the conditions below | the tool: genus 0 only (genus 1 and higher in the next release); the library: every genus |
 | roots inside exp/log | not yet | not yet from typed input |  |
 <!-- coverage:end -->
 

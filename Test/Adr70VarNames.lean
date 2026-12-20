@@ -40,4 +40,27 @@ def shows (s line : String) : Bool := (text s).contains line
 #guard shows "sqrt(1 - x^2)" "∫ √(1 − x²) dx = (1/2)·x·√(1 − x²) + (1/2)·arcsin(x) + C"
 #guard shows "t*exp(t) dt" "∫ t·exp(t) dt = (t − 1)·exp(t) + C"
 
+-- the symbol guard (a safety net on every route): words of a printed field not in the input nor a function name
+#guard asciiWords "(1/2)·cos(5x) + log|t − 1|" == ["cos", "x", "log", "t"]
+#guard strangers "t^a dt" "inv(a + 1)·exp((a + 1)·log(x))" "t" == ["x"]
+#guard strangers "t^a dt" "t^(a + 1)/(a + 1)" "t" == []
+#guard strangers "1/(y^2 + x^2) dy" "arctan(y/x)/x" "y" == []
+#guard strangers "1/(t^3 - 2) dt" "Σ_{108α³ − 1 = 0} α·log(t − 6α)" "t" == []
+-- an answer in the wrong variable becomes proved, not printed; a right one is unchanged
+def wrongVar : Outcome :=
+  { input := "t^a dt", verdict := "integral", var := "t", display := some "inv(a + 1)·exp((a + 1)·log(x))",
+    answer := some "inv(a + 1)*exp((a + 1)*log(x))" }
+def rightVar : Outcome :=
+  { input := "t^a dt", verdict := "integral", var := "t", display := some "t^(a + 1)/(a + 1)",
+    answer := some "t^(a + 1)/(a + 1)" }
+#guard (symbolGuard wrongVar).verdict == "unsupported"
+#guard (symbolGuard rightVar).verdict == "integral"
+-- the variable is always allowed, even when the input does not name it (∫ 5 dx = 5x)
+#guard (symbolGuard { rightVar with input := "5", var := "x", display := some "5x", answer := some "5*x" }).verdict
+  == "integral"
+#guard (symbolGuard { rightVar with input := "5 dt", var := "t", display := some "5x", answer := some "5*x" }).verdict
+  == "unsupported"
+-- end to end: the run's answers pass the guard (the pins above), and the guard never touches other verdicts
+#guard (symbolGuard { input := "exp(x^2)", verdict := "notElementary", display := some "zz" }).verdict == "notElementary"
+
 end Risch.Tool.TestVarNames
