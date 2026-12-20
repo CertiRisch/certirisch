@@ -21,7 +21,7 @@ Given an integrand in one of the classes below, CertiRisch answers in one of thr
 
 - `integral`: it returns an elementary antiderivative, with a proof that it is one;
 - `notElementary`: it returns a proof that no elementary antiderivative exists;
-- `refused`: it gives a reason, and the reason is itself proved.
+- refused or not answered, with the reason stated; where a refusal makes a mathematical claim, it is proved.
 
 The procedures are ordinary computable Lean functions. The theorems are stated about those
 functions, so any answer computed by running them is covered.
@@ -103,9 +103,9 @@ Or run it with no arguments for the interactive prompt `∫`, with `:help`, `:tu
   `toXY_g0_root`), as germs (`runC7a_germ`), and on computed real intervals with the user's own root (ADR 0068 AC-4:
   `real_reading_form3`, `notElementary_form3`, `real_reading_form12`). Several radicals are not yet combined into one
   curve (known debt 46).
-- Rational functions of `sin x` and `cos x` (the trig route, ADR 0024): every answer holds (`routeTrig3_sound`). The
-  substitution `t = tan(qx/2)` takes `q` as the gcd of the multiples (ADR 0022 amendment T2-gcd, `chooseQ_spec`), so
-  products such as `sin(2x)·cos(3x)` are answered.
+- Rational functions of `sin x` and `cos x` (the trig route, ADR 0022, run as `routeTrig3`, ADR 0024): every answer
+  holds (`routeTrig3_sound`). The substitution `t = tan(qx/2)` takes `q` as the gcd of the multiples (ADR 0022
+  amendment T2-gcd, `chooseQ_spec`), so products such as `sin(2x)·cos(3x)` are answered.
 - Radical integrands routed to genus-0 parametrizations and to the curves' log certificates (`routeExpr6`,
   sound by `routeExpr6_sound`): an answer only where a checked certificate is found; otherwise the input is
   refused, which claims nothing.
@@ -115,10 +115,8 @@ Or run it with no arguments for the interactive prompt `∫`, with `:help`, `:tu
 
 **Conditional.** Some answers over parametric constants hold under the algebraic independence of constants such as
 `log 2` and `e^{√2}` (the hypothesis `ResultE.Hyp`; [Conditional answers](#conditional-answers)). Schanuel's
-conjecture has been claimed proved (OpenAI, December 2026; as of 13 December, independent kernel checks had passed,
-and a final whole-closure replay and a human review of the paper were pending); that proof is external and not
-imported, the conjecture is the proposition `Risch.Transcendence.SchanuelConj` here, never an axiom, and no theorem in
-this repository assumes it.
+conjecture has been claimed proved (OpenAI, December 2026); that proof is external and not imported, so here the
+conjecture is the proposition `Risch.Transcendence.SchanuelConj`, never an axiom, and no theorem assumes it.
 
 **Answers as real functions.** A formula can differentiate correctly as algebra and still be wrong as a real
 function: `log` forms, and the `tan(x/2)` substitution behind trigonometric answers, can jump where the integrand is
@@ -177,8 +175,8 @@ under the algebraic independence of constants such as `log 2` and `e^{√2}`
 
 ### Not covered
 
-- Algebraic integrands on curves of genus 0, such as `√(x² + 1)`, except through the routed run above: no
-  completeness theorem covers them, and an input the routes cannot certify is refused.
+- Several radicals in one integrand, such as `√x + ∛(x + 1)`, except where a route certifies an answer: they are not
+  yet combined into one curve (known debt 46).
 - Singular plane curves of genus ≥ 1 (ADR 0065, class C, in progress: the run is merged, its completeness theorem is
   not yet). Genus 0 is decided (see [Status](#status-december-2026)), from typed input too (C7a).
 - Mixed algebraic–transcendental towers, such as `√x` inside `exp` or `log`.
@@ -223,7 +221,9 @@ functions and to real intervals.
 - an `integral` answer is a checked Liouville-form identity in `ℚ(x)`;
 - otherwise the run reports that an algebraic extension is needed, giving a polynomial with no
   rational root that divides the log resultant;
-- this is a soundness theorem, not a decision procedure.
+- this is the stand-alone rational run's soundness theorem, not a decision procedure; rational functions are decided
+  by the expression run `integrateExpr` (below: `integrateExpr_sound`, `integrateExpr_ne_failed`), which also handles
+  algebraic residues.
 
 **Exp/log towers over `ℚ(x)`** (tags `v1.0`–`v2.0`; ADR 0005, ADR 0006).
 
@@ -305,7 +305,7 @@ each answer reads as a claim about the typed expression (`runC7a_reads`, *pinned
 | 2 (ADR 0058) | `completeOn_M2` (*pinned*) | the same curves; residues algebraic over `ℚ`; with or without a rational base point |
 | 3 (ADR 0060) | `completeOn_M3` (*pinned*) | Kummer curves `yⁿ = T(x)`, `T = S·Qⁿ` with `S` squarefree, any `n` and `deg T` (several places at infinity), genus ≥ 1 |
 | 4 (ADR 0062) | `completeOn_M4` (*pinned*) | milestone 3's curves, or a plane curve `F(x, y) = 0` of class P (below) |
-| C (ADR 0065) | `integrateMC0_sound`, `integrateMC0_refused` | singular plane curves of genus 0; genus ≥ 1 in progress |
+| C (ADR 0065) | `integrateMC0_sound`, `integrateMC0_refused` | absolutely irreducible plane curves of genus 0, singular ones included; genus ≥ 1 in progress |
 
 **Milestone 4's plane curves** (`ClassP`):
 - `F` is monic of degree `n ≥ 3` in `y`, and of total degree `n`;
@@ -329,10 +329,9 @@ hypotheses. The hypotheses are part of the theorems.
   - These hypotheses are discharged only at the analytic readings below (`hyp_real`,
     `hyp_real_indep`). Answers that bypass the ledger (`viaP`) are unconditional.
   - Schanuel's conjecture would supply much of this independence (for example for `log 2` and `e`, at almost every
-    parameter value). Schanuel's conjecture has been claimed proved (OpenAI, December 2026; as of 13 December,
-    independent kernel checks had passed, and a final whole-closure replay and a human review of the paper were
-    pending); that proof is external and not imported, the conjecture is the proposition
-    `Risch.Transcendence.SchanuelConj` here, never an axiom, and no theorem in this repository assumes it.
+    parameter value). Schanuel's conjecture has been claimed proved (OpenAI, December 2026); that proof is
+    external and not imported, so here the conjecture is the proposition `Risch.Transcendence.SchanuelConj`, never
+    an axiom, and no theorem assumes it.
 - **Lawful representatives.** The parametric runs read constants through a representative
   `rep : FQ k → FQpair k`. The theorems assume it is lawful. `repCanon` is proved lawful, and
   `integrateE_completeOn_repCanon` has no hypothesis.
@@ -502,7 +501,13 @@ What must be trusted:
 - the Lean 4 kernel and the pinned toolchain (`lean-toolchain`: Lean 4.35.0);
 - Mathlib `v4.35.0` and CompPoly, pinned in `lake-manifest.json`;
 - **the definitions and theorem statements.** The compiler checks proofs, not whether a definition
-  means what it should.
+  means what it should;
+- **compiled execution.** The theorems are about the library's functions; the answers the `certirisch` tool prints are
+  computed by those functions compiled to native code, so the Lean compiler, its runtime and GMP (for big integers)
+  are trusted for them, as for any compiled Lean program. The web page runs the same code compiled to WebAssembly
+  (Lasm, with its Emscripten and Lean runtime), so that toolchain is trusted for the page's answers; before each
+  publication, parity checks them against the native tool's. Compiled code differs from the definitions only through
+  `@[csimp]` replacements, each a proved equality of two functions.
 
 What is not trusted:
 
