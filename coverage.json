@@ -152,7 +152,7 @@
     {
       "id": "mixed",
       "short": "roots inside exp/log",
-      "plain": "Roots mixed with exp and log, such as exp(sqrt(x)): answered when the only radical's curve has genus 0, through its rational parametrization.",
+      "plain": "Roots mixed with exp and log, such as exp(sqrt(x)): answered when a change of variables removes the root (in the jargon, the root's curve has genus 0); not yet at genus 1 or more, where integrals usually aren't elementary.",
       "library": {
         "status": "answers-some",
         "theorems": [
@@ -163,7 +163,7 @@
         "status": "answers-some"
       },
       "conditions": [
-        "one radical whose curve has genus 0 (through its rational parametrization); not at genus 1 or more (e.g. exp(x)*sqrt(x^3+1)), nor with several radicals"
+        "one radical that a change of variables removes (genus 0); not at genus 1 or more, where integrals usually aren't elementary (e.g. exp(x)*sqrt(x^3+1)), nor with several radicals"
       ],
       "read_more": [
         "README: Not covered"

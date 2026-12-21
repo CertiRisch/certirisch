@@ -3919,6 +3919,12 @@ The lead's four decisions on §28.17's follow-ups.
   - The README table is regenerated.
   - `decides` may follow if a completeness statement for genus-0 mixed towers exists. The lead is asking the GC
     session.
+  - **The first gate failed** (record `a2962452`; not a time limit) on `Test/Adr70Gloss.lean`:
+    - the new condition said "genus 0" without its gloss; it now follows the `algebraic` row's pattern ("in the
+      jargon, … where integrals usually aren't elementary");
+    - `:help`'s capability sentence, one class longer, wrapped "letters standing for unknown numbers" across two
+      lines, so the gloss check no longer found it. The gloss is now a line of its own (`Content.helpGloss`).
+    - My pre-gate checks had run only 4 of the test files that import `Tool`. All 50 pass after the fix.
 
 ## 29. Standing goal for the scope theorems: the guarantee starts at "Read as" (the lead, 2026-12-20)
 
