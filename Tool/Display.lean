@@ -11,7 +11,8 @@ names, numbers and `|`:
 
 - `uniMath` rewrites one printed formula: integer exponents become superscripts (`x^2` → `x²`, `x^(-2)` → `x⁻²`),
   `*` becomes `·` (dropped after a number: `2*x` → `2x`), `-` becomes `−`, `sqrt(a)` becomes `√a` when `a` is a
-  name or a number and `√(a)` otherwise. Rational exponents stay `^(1/3)`.
+  name or a number and `√(a)` otherwise; likewise `cbrt(a)` (the real cube root, typed input only) becomes `∛a` and
+  `∜(a)` becomes `∜a`. Rational exponents stay `^(1/3)` (the principal root: never shown as `∛`).
 - `asciiText` rewrites a whole output (prose included) to ASCII: `−` → `-`, `≠` → `!=`, `√` → `sqrt`, `π` → `pi`,
   superscripts back to `^k`, `∫` → `int`, `…` → `...`, and so on. Characters it does not know become `?`, so the
   fallback never prints a byte the terminal cannot show.
@@ -89,8 +90,23 @@ partial def uniAux (cs : List Char) (acc : List Char) : List Char :=
       if simple then uniAux rest (body.reverse ++ '√' :: acc)
       else uniAux rest (')' :: body.reverse ++ '(' :: '√' :: acc)
     | none => uniAux r ('(' :: 't' :: 'r' :: 'q' :: 's' :: acc)
+  -- the real cube root `cbrt(a)` as `∛a` / `∛(a)`, and `∜(a)` as `∜a` for a name or number (as `√`)
+  | 'c' :: 'b' :: 'r' :: 't' :: '(' :: r =>
+    let prevName := match acc with | c :: _ => c.isAlpha || c == '_' | [] => false
+    if prevName then uniAux ('b' :: 'r' :: 't' :: '(' :: r) ('c' :: acc) else
+    rootSign '∛' r acc ('(' :: 't' :: 'r' :: 'b' :: 'c' :: acc)
+  | '∜' :: '(' :: r => rootSign '∜' r acc ('(' :: '∜' :: acc)
   | c :: r => uniAux r (c :: acc)
 where
+  /-- A root sign before the group after `(`: `∛x` for a name or number, `∛(…)` otherwise (`fallback` if unbalanced). -/
+  rootSign (sign : Char) (r acc fallback : List Char) : List Char :=
+    match group r with
+    | some (inner, rest) =>
+      let simple := !inner.isEmpty && inner.all isNameChar
+      let body := uniAux inner []
+      if simple then uniAux rest (body.reverse ++ sign :: acc)
+      else uniAux rest (')' :: body.reverse ++ '(' :: sign :: acc)
+    | none => uniAux r fallback
   /-- `acc` (reversed output) ends with `(p/q)` or `(-p/q)` written as a literal. -/
   literalParen (acc : List Char) : Bool :=
     let inner := (acc.drop 1).takeWhile (· != '(')
@@ -106,7 +122,7 @@ def asciiChar (c : Char) : String :=
   | none =>
     match c with
     | '−' => "-" | '·' => "*" | '×' => "*" | '÷' => "/" | '≠' => "!=" | '≤' => "<=" | '≥' => ">="
-    | '√' => "sqrt" | 'π' => "pi" | '∫' => "int" | '…' => "..." | '→' => "->" | '⁻' => "^-"
+    | '√' => "sqrt" | '∛' => "cbrt" | 'π' => "pi" | '∫' => "int" | '…' => "..." | '→' => "->" | '⁻' => "^-"
     | '‘' => "'" | '’' => "'" | '“' => "\"" | '”' => "\"" | '—' => "--" | '–' => "-" | 'Σ' => "sum"
     | '∞' => "inf" | '±' => "+/-" | '⌊' => "floor(" | '⌋' => ")"
     | _ => "?"
@@ -126,10 +142,21 @@ partial def asciiAux (cs : List Char) (out : String) : String :=
       asciiAux (cs.drop ds.length) (out ++ "^" ++ String.ofList (ds.filterMap unSupDigit))
     | none =>
       -- `√x` → `sqrt(x)` for a name or number, `√(` → `sqrt(`.
-      if c == '√' then
+      if c == '√' || c == '∛' then
+        let f := if c == '√' then "sqrt" else "cbrt"
         let nm := r.takeWhile isNameChar
-        if nm.isEmpty then asciiAux r (out ++ "sqrt") else
-        asciiAux (r.drop nm.length) (out ++ "sqrt(" ++ String.ofList nm ++ ")")
+        if nm.isEmpty then asciiAux r (out ++ f) else
+        asciiAux (r.drop nm.length) (out ++ f ++ "(" ++ String.ofList nm ++ ")")
+      -- `∜a` → `a^(1/4)`, `∜(…)` → `(…)^(1/4)`: the same reading (a radicand ≥ 0)
+      else if c == '∜' then
+        let nm := r.takeWhile isNameChar
+        if !nm.isEmpty then asciiAux (r.drop nm.length) (out ++ String.ofList nm ++ "^(1/4)") else
+        match r with
+        | '(' :: r' =>
+          match group r' with
+          | some (inner, rest) => asciiAux rest (out ++ "(" ++ asciiAux inner "" ++ ")^(1/4)")
+          | none => asciiAux r (out ++ "?")
+        | _ => asciiAux r (out ++ "?")
       else asciiAux r (out ++ asciiChar c)
 
 /-- `Σ_{R = 0} …` as `sum[R = 0] …`, and `α` as `a` (the only braces in outputs are a root sum's). -/

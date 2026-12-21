@@ -76,6 +76,9 @@ partial def lowerK (v : String) (s : Src) : Except Unsupported EK := do
     | "log" | "ln" => return .log a
     | "inv" => return .inv a
     | "sqrt" => return .exp (.mul (.cst (ofQ (1 / 2))) (.log a))
+    -- the real cube root `a·(a²)^(−1/3)` (as `Syntax.cbrtE`); the fourth root as `a^(1/4)`
+    | "cbrt" => return .mul a (.exp (.mul (.cst (ofQ (-1 / 3))) (.log (.zpow a 2))))
+    | "∜" => return .exp (.mul (.cst (ofQ (1 / 4))) (.log a))
     | g => throw (.other s!"'{g}' of a trigonometric expression is not in this tool yet.")
   | _ => throw (.other "this trigonometric input is not in this tool yet.")
 
