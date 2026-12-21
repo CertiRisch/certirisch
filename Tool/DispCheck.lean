@@ -74,6 +74,8 @@ partial def evalSrc (v : String) (s : Src) (x : Float) : Option Float := do
       | "cbrt" => if y < 0 then some (-(Float.pow (-y) (1 / 3))) else some (Float.pow y (1 / 3))
       | "∜" => if y ≥ 0 then some (Float.pow y (1 / 4)) else none
       | "abs" => some (Float.abs y)
+      -- trig answers' `⌊…⌋` (read as `floor`, a known name since §28.18, so an application, not a `call`)
+      | "floor" => some (Float.floor y)
       | "arctan" | "atan" => some (Float.atan y)
       -- U6 (§14.9): routed radical answers print arcsin
       | "arcsin" | "asin" => if Float.abs y ≤ 1 then some (Float.asin y) else none
