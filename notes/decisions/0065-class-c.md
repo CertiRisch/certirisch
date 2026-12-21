@@ -10314,6 +10314,16 @@ re-counted by me from its JSON (`universe.json`, `conv.json`, `mc*.json`, `mcm.j
 better served later by x = t^q). C7b redesigned merge-first: a cyclic-support test, then C7a's single-radical form
 (with the sign in the reading), and the primitive-element curve only for the rest.
 
+**Lead (2026-12-21).** "Approved: (1) nested radicals left out of C7b's first cut (later: x = t^q for the x^(1/q)
+cases); (2) C7b-1 redesigned as merge-first, with the primitive-element curve only as a fallback. For the C7b-1
+design: the merge is a witness plus a trusted exact check: a polynomial identity relating the original radicals to w
+with w^m = T. No numerical checks in the trusted path. Sign lemma proved for each case: even roots on intervals where
+the radicands are ≥ 0, odd roots everywhere, mixed indices, and powers with half-integer exponents. Item 2:
+degenerate cases (a radicand vanishing at an endpoint, T with repeated factors). Show how merged answers read back in
+the user's original radicals (Reads/bridge3), with the sign carried along. Re-estimate the size; say how much of the
+primitive-element work is still needed for the fallback, given that at degree ≥ 6 it decided 0 of 467. Item 8: a
+mutation that drops the sign must fail."
+
 ## 29. Amendment C7a/C7b: C7 split; C7a's transfer theorem (frozen draft v1, 2026-12-19, for the lead's sign-off)
 
 **Decision (the lead, 2026-12-19, approved in principle; the general-curves session agreed the same day).** Stage C7
