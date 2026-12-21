@@ -715,6 +715,14 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       not enough (2026-12-20: a removed worktree's `node_modules` was in use by the web parity setup).
       Uncommitted files go to a pushed `archive/<name>` branch first. Removals are logged in
       `~/scratch/cleanup-logs/` (`recreate-index.tsv`; `notes/ci-local.md` §7 says how to recreate one).
+    - **The automatic sweep is the only exception to the lead's approval** (lead, 2026-12-21, at
+      `cleanup-rules`' sign-off). `scripts/scratch_sweep.sh` may delete only `~/scratch/test_*` and
+      `~/scratch/test-*` directories that self-tests create, older than 3 days, not in use (no process
+      with its working directory inside) and not referenced (a `git grep` of the directory's name over
+      the repository, and a search of `~/scratch`'s scripts and data files, as the weekly report does).
+      It logs every removal (name, age, and whether the run that created it failed: the self-tests'
+      EXIT traps leave a `.selftest-failed` marker when they keep a dir for failures) to
+      `~/scratch/cleanup-logs/sweep.log`. Every other deletion still needs the lead's approval.
 
 ## Definitions need human sign-off
 
