@@ -1,0 +1,64 @@
+{
+ "draft": [
+  "../../../Risch/Display/Core.lean",
+  "../../../Risch/Display/Radical.lean"
+ ],
+ "tests": [
+  "../../../Test/Adr74Display.lean"
+ ],
+ "helpers": [],
+ "mutants": [
+  {
+   "name": "M4 derivD rpow: exponent q",
+   "old": "  | .rpow a q => .mul (.mul (.rat q) (.rpow a (q - 1))) (derivD a)",
+   "new": "  | .rpow a q => .mul (.mul (.rat q) (.rpow a q)) (derivD a)"
+  },
+  {
+   "name": "M13 RElt.mul: no p at wrap-around",
+   "old": "      if (i + j) % n = k then v.coef i * w.coef j * (if n ≤ i + j then p else 1) else 0).sum).sum\n\ndef pow",
+   "new": "      if (i + j) % n = k then v.coef i * w.coef j else 0).sum).sum\n\ndef pow"
+  },
+  {
+   "name": "M14 encR rpow: p^(m/n + 1)",
+   "old": "pure ((List.range (m % n).toNat).map (fun _ => (0 : Lvl 0)) ++ [p ^ (m / n)])",
+   "new": "pure ((List.range (m % n).toNat).map (fun _ => (0 : Lvl 0)) ++ [p ^ (m / n + 1)])"
+  },
+  {
+   "name": "M15 encR inverse: first witness, unchecked",
+   "old": "      else wit.find? fun v => RElt.eqR n (RElt.mul n p u v) [1]\n  | .zpow",
+   "new": "      else wit.head?\n  | .zpow"
+  },
+  {
+   "name": "M16 witConds empty",
+   "old": "def witConds (wit : List RElt) : List Cond := wit.flatMap fun v => v.map Cond.denNe0",
+   "new": "def witConds (wit : List RElt) : List Cond := []"
+  }
+ ],
+ "prop_mutants": [
+  {
+   "name": "P7 D-S2R without p(t) > 0",
+   "old": "    (hp : 0 < evalQ p t) (hpd : Cond.Holds env t (.denNe0 p)) : evalR n p t v = a.val env t := by",
+   "new": "    (hpd : Cond.Holds env t (.denNe0 p)) : evalR n p t v = a.val env t := by"
+  },
+  {
+   "name": "P8 D-S2R without the witnesses' conditions",
+   "old": "(hd : CondsAt env t (defCond a)) (hw : CondsAt env t (witConds wit))\n",
+   "new": "(hd : CondsAt env t (defCond a))\n"
+  },
+  {
+   "name": "P9 D-S2R without p's denominator",
+   "old": "    (hp : 0 < evalQ p t) (hpd : Cond.Holds env t (.denNe0 p)) : evalR n p t v = a.val env t := by",
+   "new": "    (hp : 0 < evalQ p t) : evalR n p t v = a.val env t := by"
+  },
+  {
+   "name": "P10 D-S3R without the witnesses' conditions",
+   "old": "CondsAt env t (defCond fD) ∧\n      CondsAt env t (witConds wit)) :",
+   "new": "CondsAt env t (defCond fD)) :"
+  },
+  {
+   "name": "P11 D-S3R for 2·the integrand",
+   "old": "    d.AntiderivOn env (fun t => fD.val env t) I := by\n  obtain ⟨m, ss⟩ := d\n  simp only [checkR",
+   "new": "    d.AntiderivOn env (fun t => 2 * fD.val env t) I := by\n  obtain ⟨m, ss⟩ := d\n  simp only [checkR"
+  }
+ ]
+}

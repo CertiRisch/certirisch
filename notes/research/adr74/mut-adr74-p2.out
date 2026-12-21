@@ -1,0 +1,17 @@
+proofs sorried (rule 12): 80; kept: []
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (27.2 s, peak 6686 MB)
+M4 derivD rpow: exponent q: 3 #guard failures, 1 other errors -> caught
+M13 RElt.mul: no p at wrap-around: 2 #guard failures, 0 other errors -> caught
+M14 encR rpow: p^(m/n + 1): 2 #guard failures, 0 other errors -> caught
+M15 encR inverse: first witness, unchecked: 3 #guard failures, 0 other errors -> caught
+M16 witConds empty: 1 #guard failures, 0 other errors -> caught
+summary: 5 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+BASE (proofs on): 0 #guard failures, 0 other errors (38.7 s, peak 6875 MB)
+P7 D-S2R without p(t) > 0: 0 #guard failures, 2 other errors -> caught (proofs on)
+P8 D-S2R without the witnesses' conditions: 0 #guard failures, 2 other errors -> caught (proofs on)
+P9 D-S2R without p's denominator: 0 #guard failures, 2 other errors -> caught (proofs on)
+P10 D-S3R without the witnesses' conditions: 0 #guard failures, 6 other errors -> caught (proofs on)
+P11 D-S3R for 2·the integrand: 0 #guard failures, 2 other errors -> caught (proofs on)
+proofs-on summary: 5 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+exit 0
