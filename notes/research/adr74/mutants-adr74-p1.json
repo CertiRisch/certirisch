@@ -1,0 +1,106 @@
+{
+ "draft": [
+  "../../../Risch/Display/Core.lean"
+ ],
+ "tests": [
+  "../../../Test/Adr74Display.lean"
+ ],
+ "helpers": [],
+ "equivalent": {
+  "M17": "no #guard can build a root sum (RootSum.A : ℚ[X] is noncomputable); the sums test is pinned by the theorem `example (r : RootSum) : checkT ⟨_, [r]⟩ _ = false` in the tests (a proof, run with proofs on at the build) and by D-S3T's statement"
+ },
+ "mutants": [
+  {
+   "name": "M1 derivD sin: −cos",
+   "old": "  | .sin a => .mul (.cos a) (derivD a)",
+   "new": "  | .sin a => .neg (.mul (.cos a) (derivD a))"
+  },
+  {
+   "name": "M2 derivD tan: sec (no square)",
+   "old": "  | .tan a => .mul (.zpow (.sec a) 2) (derivD a)",
+   "new": "  | .tan a => .mul (.sec a) (derivD a)"
+  },
+  {
+   "name": "M3 derivD log|a|: a′·a",
+   "old": "  | .log (.abs a) => .mul (derivD a) (.inv a)",
+   "new": "  | .log (.abs a) => .mul (derivD a) a"
+  },
+  {
+   "name": "M5 derivD c·a: drops c",
+   "old": "  | .mul (.rat c) a => .mul (.rat c) (derivD a)",
+   "new": "  | .mul (.rat c) a => derivD a"
+  },
+  {
+   "name": "M6 derivD product rule: drops a·b′",
+   "old": "  | .mul a b => .add (.mul (derivD a) b) (.mul a (derivD b))",
+   "new": "  | .mul a b => .mul (derivD a) b"
+  },
+  {
+   "name": "M7 defCond abs: no a ≠ 0",
+   "old": "  | .abs a => .ne0 a :: defCond a",
+   "new": "  | .abs a => defCond a"
+  },
+  {
+   "name": "M8 defCond tan: no cos ≠ 0",
+   "old": "  | .tan a | .sec a => .cosNe0 a :: defCond a",
+   "new": "  | .tan a | .sec a => defCond a"
+  },
+  {
+   "name": "M9 defCond log: no a > 0",
+   "old": "  | .rpow a _ | .log a => .pos a :: defCond a",
+   "new": "  | .rpow a _ | .log a => defCond a"
+  },
+  {
+   "name": "M10 sinE: + for −",
+   "old": "  (LvlK.x 0 ^ (r / q).num - LvlK.x 0 ^ (-(r / q).num)) * (LvlK.const 2 * LvlK.const ι)⁻¹",
+   "new": "  (LvlK.x 0 ^ (r / q).num + LvlK.x 0 ^ (-(r / q).num)) * (LvlK.const 2 * LvlK.const ι)⁻¹"
+  },
+  {
+   "name": "M11 encT tan = cos/sin",
+   "old": "if okMult q r then pure (sinE q r * (cosE q r)⁻¹) else none",
+   "new": "if okMult q r then pure (cosE q r * (sinE q r)⁻¹) else none"
+  },
+  {
+   "name": "M12 linX: c·a read as a",
+   "old": "  | .mul (.rat c) a => (c * ·) <$> linX a",
+   "new": "  | .mul (.rat c) a => linX a"
+  },
+  {
+   "name": "M17 checkT without the sums test",
+   "old": "  d.sums.isEmpty &&\n    match chooseQ",
+   "new": "  true &&\n    match chooseQ"
+  }
+ ],
+ "prop_mutants": [
+  {
+   "name": "P1 D-S1 without the conditions",
+   "old": "theorem derivD_hasDerivAt (env : ℕ → ℝ) (t : ℝ) (a : DExpr) (h : CondsAt env t (defCond a)) :",
+   "new": "theorem derivD_hasDerivAt (env : ℕ → ℝ) (t : ℝ) (a : DExpr) :"
+  },
+  {
+   "name": "P2 D-S1 with derivative 2·derivD",
+   "old": "    HasDerivAt (fun s => a.val env s) ((derivD a).val env t) t :=\n  derivD_hasDerivAt'",
+   "new": "    HasDerivAt (fun s => a.val env s) (2 * (derivD a).val env t) t :=\n  derivD_hasDerivAt'"
+  },
+  {
+   "name": "P3 D-S2T without the conditions",
+   "old": "    (hd : CondsAt env t (defCond a)) : evalE q t v = (a.val env t : ℂ) :=\n  encT_sound'",
+   "new": "    : evalE q t v = (a.val env t : ℂ) :=\n  encT_sound'"
+  },
+  {
+   "name": "P4 D-S3T without the display's conditions",
+   "old": "    (hI : ∀ t ∈ I, CondsAt env t (defCond d.main) ∧ CondsAt env t (defCond fD)) :\n    d.AntiderivOn env (fun t => fD.val env t) I :=\n  checkT_antiderivOn'",
+   "new": "    (hI : ∀ t ∈ I, CondsAt env t (defCond fD)) :\n    d.AntiderivOn env (fun t => fD.val env t) I :=\n  checkT_antiderivOn'"
+  },
+  {
+   "name": "P5 D-S3T for 2·the integrand",
+   "old": "    d.AntiderivOn env (fun t => fD.val env t) I :=\n  checkT_antiderivOn'",
+   "new": "    d.AntiderivOn env (fun t => 2 * fD.val env t) I :=\n  checkT_antiderivOn'"
+  },
+  {
+   "name": "P6 (was M4) derivD rpow: exponent q (rpow is outside the trig encoding: no part 1 #guard reaches it; D-S1's proof needs the rule)",
+   "old": "  | .rpow a q => .mul (.mul (.rat q) (.rpow a (q - 1))) (derivD a)",
+   "new": "  | .rpow a q => .mul (.mul (.rat q) (.rpow a q)) (derivD a)"
+  }
+ ]
+}
