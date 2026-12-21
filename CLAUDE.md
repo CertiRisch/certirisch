@@ -228,6 +228,11 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       origin/main` on the branch first, then rebuild and run pre-flight on the
       result, so the gate tests what you have already built and checked, and a
       conflict or a breakage from `main` shows up on the branch, not in the gate.
+    - **Changes to the tool's own texts run every `Tool` test before the gate** (lead, 2026-12-21): any change to
+      `coverage.json` or to the help or `:about` text runs all the `Test/*.lean` files that import `Tool`
+      (`grep -l '^import Tool' Test/*.lean`), never a subset. Why: gate `a2962452` failed on `Test/Adr70Gloss.lean`
+      (a gloss missing from a new coverage row, and one wrapped across lines by a longer `:help` sentence) after a
+      pre-gate run of 4 of those files.
     - Merges to `main` go through `scripts/ci_local/gate_merge.sh BRANCH
       [MESSAGE]` (lead, 2026-11-08). Holding the gate lock throughout, it
       fetches, merges `origin/BRANCH` into `origin/main` in a fresh detached
