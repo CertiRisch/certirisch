@@ -1,4 +1,7 @@
 import Risch.C7b.Defs
+
+open Polynomial CompPoly
+open scoped Differential
 /-! ## Proof helpers (added for the proofs of S1, S2, S2c; not part of the signed definitions) -/
 
 namespace Risch.C7b
