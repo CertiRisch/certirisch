@@ -2301,3 +2301,100 @@ Both BASEs are clean (helpers `sorry`'d: 0 errors; proofs on: 0 errors).
 
 **Frozen:** `Risch/Analytic/Coverage4d.lean` sha256 `50ef82d16f6102ed781fd5d390bed627868b4684ccb6380e21f86f582c54a02b` (branch `adr68-ac4-mc`), proofs complete, axioms
 `propext`, `Classical.choice`, `Quot.sound` only.
+
+### 17.15 P3-MC: the user's readings for `integrateMC`'s answers, frozen draft (2026-12-21), proofs complete, for sign-off
+
+**The lead (2026-12-21), verbatim:**
+
+```
+Order approved: (3) first (draft its statements now; build when main
+switches the tool), then (1), then measure (4b) and (2) through the Lean
+entry points, building (4b) if substantial and (2) only if the
+non-real-coefficient count justifies the trust-base change; (4a) last.
+For (4b)'s measurement, count separately how many such inputs the tool
+answers at all today, since the integrator's coverage may be the real
+limit there. Each stage: frozen draft, items 7/8, stop rule.
+```
+
+**What it gives.** P3 (§17.9, §17.12) reads C7a's run `runC7a` back to the user's `y` through C7a's forms. These four
+statements do the same for C6c-7's run `integrateMC` (genus `≥ 1` through `integrateMC1`), for use once the tool
+switches to it. Hypotheses on the user's input and conclusions are P3's, word for word. Only the run differs, and its
+soundness is `integrateMC_holds` (§17.14, from `completeOn_MC`).
+
+**Draft:** `notes/research/analytic-model/adr68/ac4/p3mc/DraftP3MC.lean` (190 lines: 95 for the statements, 95 for the
+tests), sha256 `62129b39cad2110c4821f61cc2ef401b9c4c58b60d3d1ac1a1e6588064e81af0`. It type-checks against `main` with no
+errors or `sorry`, and its axioms are `propext`, `Classical.choice` and `Quot.sound`. At the build, the statements go in
+`Risch/Analytic/Coverage4e.lean`, and the tests go in `Test/Adr68P3MC.lean`.
+
+**Definitions.** None new.
+
+**Statements (for sign-off).** Each one is P3's statement with `runC7a inp` replaced by
+`Risch.GC.C6c7.integrateMC inp`:
+- **P3-MC3 `real_reading_form3_MC`** (P3-3, form 3, `integral`);
+- **P3-MC3N `notElementary_form3_MC`** (P3-3N);
+- **P3-MC12 `real_reading_form12_MC`** (P3-12, forms 1–2, `integral`);
+- **P3-MC12N `notElementary_form12_MC`** (P3-12N).
+
+**Why the tool switch matters (measured).** On `y³ − y = x²` (§17.14's genus-1 curve `Cb`, given as a form-1 input),
+`2x/(3y² − 1)` and `1/(3y² − 1)` are answered `integral` and `notElementary` by `integrateMC`. They are **refused** by
+`runC7a`, by milestone 3 and by milestone 4 (`#guard`). So today P3's statements cannot reach these inputs, and
+P3-MC's can.
+
+**Tests** (in the draft):
+- `#guard`s pin these facts for both inputs: the four runs' answers, `a_F = 1`, and the producer's gap samples
+  `−62/27, 0, 62/27`.
+- **`path_cb`** (P3-MC12): through every real root at each sample, there is a continuous real `y` with `y³ − y = t²`
+  on the gap. The branch is `y`, and there is a real antiderivative `Fn` of `2t/(3y² − 1)` along it, wherever the
+  integrand is defined.
+- **`path_cbN`** (P3-MC12N): along that branch, no function elementary on the gap is an antiderivative of
+  `1/(3y² − 1)`.
+- **Form 3:** `integrateMC` and `runC7a` give the same answers on P3's form-3 path inputs. `e13` is answered
+  `integral` by both, and `eE1` (`1/√(x³ − x)`) `notElementary` by both (`#eval`, 2026-12-21). So P3-MC3 and P3-MC3N
+  reach those inputs exactly as P3's `path_e13` and `path_eE1` do, and they get no separate path test. At the build,
+  that agreement becomes a `#guard`.
+
+**Rule 9c.** There is no new witness. The only witness is the separability witness `w`, checked inside `ac4Gaps`. The
+answer is the run's own, computed from `inp`, and `inp` is computed from the user's expression by `toXY`/`inpOf3` or
+by `rOfXY`/`monicModel`.
+
+**Failure sites (item 7).**
+
+| # | failure site | excluded by |
+|---|---|---|
+| P3MC-F1 | an `integral` answer from `integrateMC1` (genus `≥ 1`) is read back to the user's `y` without its meaning | `real_reading_form12_MC`, `real_reading_form3_MC` |
+| P3MC-F2 | a `notElementary` answer from `integrateMC` is read on a branch that is not the user's `y` | `notElementary_form12_MC`, `notElementary_form3_MC` |
+| P3MC-F3 | the integrand along the branch is not the user's expression | `real_reading_form12_MC`, `real_reading_form3_MC`, `path_cb` |
+| P3MC-F4 | the branch is not `Q·a^(1/n)` (form 3) or `a_F·y` (forms 1–2) | `real_reading_form3_MC`, `real_reading_form12_MC` |
+| P3MC-F5 | the path test does not reach `integrateMC1` (C7a's run answers instead) | `path_cb`, `path_cbN` |
+| P3MC-F6 | no realization: no real `y` through the sample (non-vacuity, item 10) | `path_cb`, `real_reading_form12_MC` |
+
+**Mutation table (item 8).** `scripts/heavy_run.sh --light python3 scripts/mutate_common.py
+notes/research/analytic-model/adr68/ac4/p3mc/mutants-p3mc.json --root . --strict-listings` (`mut-p3mc.out`) exits 0.
+There are no definitions, so all 6 mutants are statement mutations, run with proofs on. Each one is false:
+
+| mutant | why it is false | result |
+|---|---|---|
+| Q1 P3-MC3: branch without the factor `Q(t)` | wrong wherever `Q(t) ≠ 1` | caught (proofs on) |
+| Q2 P3-MC3: branch `a^(2/n)` | not a root of the curve | caught (proofs on) |
+| Q3 P3-MC3N without `a > 0` at the sample | the real `n`-th root then names no branch (form 3 covers `p > 0` only, §17.1 (1)) | caught (proofs on) |
+| Q4 P3-MC12 without `c` a root at the sample | `y(sample) = c` with `F(sample, y) = 0` is then impossible | caught (proofs on) |
+| Q5 P3-MC12N: an elementary antiderivative exists | contradicts the statement itself, on `path_cbN`'s input | caught (proofs on) |
+| Q6 `path_cb` with integrand `t/(3y² − 1)` | half the true integrand, wrong at `t ≠ 0` | caught (proofs on) |
+
+Both BASEs are clean (helpers `sorry`'d: 0 errors; proofs on: 0 errors).
+
+**Checklist.**
+- **Item 2, degenerate settings:** a refused answer gets no instance. A gap with no real root at the sample leaves
+  `hc` unmet. `a_F` vanishing on the gap is excluded by `haF`, as in P3-12. For form 3, `a ≤ 0` at the sample is
+  excluded by `hpos`.
+- **Items 3 and 5, honest inputs and path coverage:** both inputs flow through `rOfXY`, `monicModel`, `integrateMC`
+  (where `integrateMC1` answers) and the producer's gaps, pinned by `#guard`.
+- **Item 10, non-vacuity:** `integrateMC = integral` on `path_cb`'s input (`#guard`). The fibre is a real cubic, so
+  every sample has a real root.
+- **Rule 14:** the statement-check rows (`Test/Adr68Statements.lean`, `scripts/test_adr68_statements.py`) go in at the
+  build, after sign-off.
+
+**Size and stop rule:** 190 lines in the draft. The estimate was 150–350, and the proposed stop is 400 lines,
+statement-check rows included.
+
+**When to build:** when main announces that the tool calls `integrateMC` (the lead's order).
