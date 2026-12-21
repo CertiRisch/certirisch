@@ -173,18 +173,11 @@ def sumsDeriv (v : String) (ss : List Sum) (x h : Float) : Option C := do
       tot := tot + pqAt s.Cf α * C.div (C.div (up - um) (C.ofF (2 * h))) u0
   pure tot
 
-/-- The least number of accepted points (well-conditioned and agreeing) for `check` (lead, 2026-12-21: a check that
-skips ill-conditioned points must still rest on at least six points spread over the interval; with fewer, the answer
-stays proved and is not printed). -/
-def minGood : Nat := 6
+/-- `C7aPrint.minGood` (6), shared with the step-1 checks. -/
+abbrev minGood : Nat := C7aPrint.minGood
 
-/-- The spread rule: the accepted points span (largest minus smallest) at least half of what the defined points span
-(the points where the integrand and every piece are defined: accepted, failed or skipped). Relative, not absolute, so
-that a display defined only on a short interval (`(0, 1)` for 1.1.3.4:880's exact form) can pass, while accepted
-points bunched in one part of the interval, the rest skipped, cannot. -/
-def spreadOk (good defined : List Float) : Bool :=
-  let span (xs : List Float) : Float := xs.foldl max (-1e300) - xs.foldl min 1e300
-  !good.isEmpty && 2 * span good ≥ span defined
+/-- `C7aPrint.spreadOk`, shared with the step-1 checks. -/
+abbrev spreadOk (good defined : List Float) : Bool := C7aPrint.spreadOk good defined
 
 /-- **The sample points of a display with sums**, classified: `(accepted, failed, skipped)`. At a point where the
 integrand is finite (and not huge) and every piece is defined, the derivative of the display (the explicit part's

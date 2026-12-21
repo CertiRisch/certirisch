@@ -11104,6 +11104,81 @@ printed with Σ, after a numeric check over its complex roots (on a typed curve,
 integrals are not printed yet (RootOf inputs)". The README's typed-input bullet says the same, and its "In progress"
 line now names only `RootOf(…)` input; the generated block was regenerated.
 
+### 29.17b Step 1's checks with the two-step rule; typed:23 (2026-12-21; branch `c7a-twostep`)
+
+**typed:23** (`1/y where y^3 + x*y + x^3 + 1 = 0`; §29.17's correction: blocks `[(2, 2), (2, 2)]`, no sum needed,
+not printed). The lead asked whether its 5,189-character display is rejected for precision or because it is wrong
+(report only). **It is correct and rejected for precision.** At 60 digits (`mpmath`, `~/scratch/c7a/t23/hp.py`), at
+all 18 branch points over the samples, the display's derivative along the branch is `1/y` to a relative `5.1·10⁻⁵³`,
+and the display equals its exact form to `9.2·10⁻⁴⁵`. In doubles (`dbl.py`) its degree-12 polynomials cancel
+away from the origin: right near it (`x = −0.93`, `0.37`), off in the 11th digit at `1.73`, value `−1.685` for
+`−2.340` at `6.9`, and central differences `49.76` for `−0.262` at `4.13` and `5300.6` for `−0.152` at `6.9`. So step
+1's branch check (one step size) and round trip failed on rounding, not on a printer bug.
+
+**The lead (2026-12-21), verbatim:**
+
+> Low priority, after the speed profiling: apply the two-step-size skip (with the ≥ 6-point, relative-spread rules)
+> to step 1's branch check and its exact-form comparison, for consistency; negative controls as in step 2. Report
+> typed:23's outcome and any other entry whose printing changes.
+
+and, on the exact-form comparison: "the shifted-point comparison for the exact-form check sounds right; include a
+negative control for it."
+
+**Built** (`Tool/C7aPrint.lean`; `minGood` and `spreadOk` moved there from `C7aRootSum`, which keeps them as
+abbreviations; `passes` = no point failed, at least `minGood` accepted, `spreadOk`):
+- `branchClassify` / `branchCheck`: the branch check's points sorted as `C7aRootSum.classifyXY` sorts them: the
+  derivative along the branch, Richardson-extrapolated, at step sizes `1e-6·(1 + |t|)` and `1e-4·(1 + |t|)`;
+  skipped when they disagree by more than `1e-5·(1 + |f|)`, else accepted or failed against the integrand. It was:
+  one step size `1e-5·(1 + |t|)`, no skip, at least 3 points.
+- `displayClassify` / `displayOkXY`: at each branch point both forms are also evaluated at `t ± δ` along the branch
+  (`δ = 1e-7·(1 + |t|)`, `y` by Newton's method). If either form's second difference `g(t + δ) − 2g(t) + g(t − δ)`
+  exceeds a tenth of the tolerance `1e-9·(1 + |e(t)|)`, its value is rounding noise (a smooth function's second
+  difference is of order `δ²`) and the point is skipped; else accepted or failed on `|d − e| ≤ tol`. A wrong but
+  smooth exact form is not skipped. It was: no skip, at least 3 points. `displayOkXY` now takes `fibF` as well.
+- Controls (`Test/Adr65C7aTypedPrint.lean`): `noise` = `(x + 10⁸)² − 10¹⁶ − 2·10⁸·x − x²`, zero exactly and rounding
+  noise of order 1 in doubles, added to the honest `(2/3)·x·y` on `y² = x`: the branch check and the round trip
+  accept no point and skip at least 30 of 38, and reject; at one `x` each (1.73, 1.36) the noise looked
+  well-conditioned by chance and the point failed, which only rejects more. Wrong smooth exact forms (`+ y`,
+  `+ 10⁻⁶·x`) fail at points and are skipped at none. The honest checks accept at least 6. An honest formula on
+  `y² = 1/100 − x²`, whose only sample is `x = 0.08` (2 points), is rejected by the count.
+
+**Outcome.** On the 29 typed entries of the display comparison (`~/scratch/c7a/ts/cmp.py`, main `96fd52e6b`'s CLI
+against the branch's, 60 s limit, correctness mode): **all 29 identical**; no entry's printing changes. **typed:23
+is still not printed, now by the spread rule:** the branch check accepts 24 points, fails none and skips 12, but the
+accepted points lie in `[−1.21, 1.36]` (span 2.57) and the defined ones in `[−3.7, 6.9]` (10.6); the round trip
+accepts 18 in `[−1.07, 0.94]`, skips 18, fails none. The display is right only near the origin in doubles, and the
+rule refuses accepted points bunched there.
+
+### 29.17c The 20 FriCAS-gap entries on main (2026-12-21)
+
+The lead's list (`~/scratch/fricas-gap/for-c7a-speedups.md`, Preview.2 timings at `--time-limit 300`) re-measured
+end to end through the CLI on main `96fd52e6b` (`~/scratch/c7a/gap20.py`, `--json --time-limit 300`, sequential,
+under the gate lock). Per-stage profiles of 241, 244, 496 and 1229 are the main session's.
+
+| id | Preview.2 | main |
+|---|---|---|
+| 1.1.2.3:241 | notAnswered 225.1 s | printed (Σ, μ deg 6) 74.9 s |
+| 1.1.2.3:244 | notAnswered 58.3 s | printed (Σ) 28.1 s |
+| 1.1.2.3:247 | notAnswered 3.0 s | printed (Σ) 2.1 s |
+| 1.1.2.3:248 | notAnswered 3.1 s | printed (Σ) 2.1 s |
+| 1.1.2.3:271 | notAnswered 8.7 s | printed 6.2 s |
+| 1.1.2.3:275 | integral 3.0 s | printed 2.4 s |
+| 1.1.2.3:496 | notAnswered 17.1 s | printed (Σ) 17.4 s |
+| 1.1.2.3:497 | notAnswered 18.1 s | printed (Σ) 17.5 s |
+| 1.1.2.4:1601 | notAnswered 225.1 s | printed (Σ) 73.4 s |
+| 1.1.2.4:1642 | notAnswered 25.1 s | printed (Σ) 17.4 s |
+| 1.1.3.8:1229 | notAnswered 87.1 s | printed (Σ) 62.0 s |
+| 1.2.1.2:1106 | notAnswered 1.6 s | printed (Σ) 0.9 s |
+| 1.2.1.2:1127 | integral 1.8 s | printed 0.9 s |
+| 1.2.1.2:1130 | integral 1.7 s | printed 0.9 s |
+| 1.2.1.2:3828 | notAnswered 1.5 s | printed (Σ) 1.0 s |
+| 1.2.1.2:3836 | notAnswered 1.6 s | printed (Σ) 0.9 s |
+| 1.3.2:1237, 1240, 1832 | notAnswered 0.2 s | refused 0.07 s (not C7a's: `integrateExpr`) |
+| 1.3.2:1877 | notAnswered 4.0 s | printed (Σ) 2.7 s |
+
+17 of 20 print at a 300 s limit (Preview.2: 3). At the default limit (60 s; C7a budget 45 s) 241, 1601 and 1229
+still stop at the time limit, as in §29.17's 15 (13 printed).
+
 ## Note (2026-12-19): section hypotheses the proved statements leave out (`Risch.Lint.DroppedHyp`)
 
 - `Risch.GC.C5b.iota_vD` leaves out `hR`: none is among its binders, so the proved theorem is the signed text without them. It is more general than its text and implies it; it is proved, so nothing false is claimed.
