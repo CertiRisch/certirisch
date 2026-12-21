@@ -1,0 +1,58 @@
+{
+ "draft": [
+  "DraftEP.lean"
+ ],
+ "tests": [],
+ "helpers": [],
+ "mutants": [
+  {
+   "name": "E1 exponent test dropped",
+   "old": "    (w.G.getD k 0 == 0 || decide (w.d < w.j.getD k 0 + (n - k)))",
+   "new": "    true"
+  },
+  {
+   "name": "E2 exponent test with ≤ (α = 1 allowed)",
+   "old": "decide (w.d < w.j.getD k 0 + (n - k))",
+   "new": "decide (w.d ≤ w.j.getD k 0 + (n - k))"
+  },
+  {
+   "name": "E3 no Bézout for q (q(a) ≠ 0 unchecked)",
+   "old": "w.qu * w.s + w.qv * w.q == 1 &&\n  w.j.length",
+   "new": "w.j.length"
+  },
+  {
+   "name": "E4 no root of s in the cell",
+   "old": "CPolynomial.derivative w.s == 1 && rootInCell w.s c &&",
+   "new": "CPolynomial.derivative w.s == 1 &&"
+  },
+  {
+   "name": "E5 identity not checked",
+   "old": "  (bAdd (endLhs inp w.G) (bScale (-1) (bMul w.H (curveList inp.C)))).all (· == 0) &&\n  E == w.s * w.sE",
+   "new": "  E == w.s * w.sE"
+  },
+  {
+   "name": "E6 leading coefficient may be zero",
+   "old": "decide (1 ≤ n) && w.G.getLastD 0 != 0 &&",
+   "new": "decide (1 ≤ n) &&"
+  },
+  {
+   "name": "E7 no Bézout for s, s′ (double roots allowed)",
+   "old": "w.su * w.s + w.sv * CPolynomial.derivative w.s == 1 && rootInCell",
+   "new": "rootInCell"
+  },
+  {
+   "name": "E8 s need not divide E",
+   "old": "  E == w.s * w.sE && w.su",
+   "new": "  w.su"
+  },
+  {
+   "name": "E9 jₖ divisibility unchecked",
+   "old": "    w.G.getD k 0 == w.s ^ w.j.getD k 0 * w.qs.getD k 0 &&\n    (w.G",
+   "new": "    (w.G"
+  }
+ ],
+ "prop_mutants": [],
+ "equivalent": {
+  "E6": "implied: cₙ = s^d·q with u′·s + v′·q = 1 forces q ≠ 0, and rootInCell forces s to have a root (s ≠ 0), so cₙ ≠ 0; kept in checkEnd for readability"
+ }
+}

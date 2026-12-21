@@ -2301,3 +2301,250 @@ Both BASEs are clean (helpers `sorry`'d: 0 errors; proofs on: 0 errors).
 
 **Frozen:** `Risch/Analytic/Coverage4d.lean` sha256 `50ef82d16f6102ed781fd5d390bed627868b4684ccb6380e21f86f582c54a02b` (branch `adr68-ac4-mc`), proofs complete, axioms
 `propext`, `Classical.choice`, `Quot.sound` only.
+
+### 17.17 EP (step (1)): continuity at the computed intervals' endpoints, frozen draft (2026-12-21), for sign-off
+
+**The lead (2026-12-21), verbatim:**
+
+```
+Step (1) design approved, without EP-D for the first cut (1,500–2,750
+lines, stop at 3,200). checkEnd is a new checker: freeze its statement
+and soundness for sign-off before building. EP-F is worth upstreaming
+later. I've forwarded the p > 0 point to GC; with today's readings, SR
+(ζ = sign q) is the case that matters. Main is adding ∛ as the real cube
+root; if it comes with a real odd-root reading, the odd case applies then.
+```
+
+**What it gives.** Take a finite endpoint `a` of one of AC-4's computed gaps where the integrand's singularity is
+integrable, certified by `checkEnd`. Every antiderivative on the gap then has a one-sided limit at `a`, and every
+definite integral from `a` is the difference: `∫_a^t f = F(t) − lim_{a⁺} F`. Example: `∫_{−1}^{1} dx/√(1 − x²)`,
+taken from any reading's antiderivative.
+
+**Draft:** `notes/research/analytic-model/adr68/ep/DraftEP.lean` (364 lines), sha256
+`a3e52cbdb37c544bb7c1dfd5fb161b7a943000913aa8f6b04f13e068e5a0e49d`.
+- It type-checks against `main`.
+- The definitions are computable and the 19 `#guard`s pass.
+- The statements' proofs are `sorry` (the build's).
+- At the build, the definitions and statements go in `Risch/Analytic/Endpoint.lean`, and the tests go in
+  `Test/Adr68EP.lean`.
+
+**Definitions (for sign-off; trust base, certificate language):**
+- **D-EC1 `EndCert`** (witnesses only):
+  - `G = (c₀, …, cₙ)`: an annihilating polynomial of the integrand, `G(x, Z) = Σ cₖ Zᵏ`;
+  - `H`: the identity's quotient;
+  - `s` and `sE`: `E = s·sE`, with Bézout `su·s + sv·s′ = 1`, so `s` has simple roots;
+  - `d`, `q`, `qu`, `qv`: `cₙ = s^d·q`, with `qu·s + qv·q = 1`, so `q(a) ≠ 0`;
+  - `jₖ`, `qsₖ`: `cₖ = s^(jₖ)·qsₖ`.
+- **D-EC2 `checkEnd inp E c w`** accepts when all of the following hold:
+  - `n ≥ 1` and `cₙ ≠ 0`;
+  - the identity `Σₖ cₖ·den^(n−k)·num(y)ᵏ − H·curve = 0` in `ℚ[x][y]`, computed by `endLhs` from the input and `G`;
+  - `E = s·sE`;
+  - the Bézout identity for `s` and `s′`;
+  - `s` has a root in the cell: `s(r) = 0` at a point cell, or `s(l)·s(u) < 0` on an open cell (`rootInCell`);
+  - `cₙ = s^d·q`, and the Bézout identity for `s` and `q`;
+  - the lists have length `n`, and `cₖ = s^(jₖ)·qsₖ` for each `k < n`;
+  - the **exponent test** `d < jₖ + (n − k)` for every `k < n` with `cₖ ≠ 0`. This is an integer comparison, so no
+    rationals are needed. It is equivalent to `α = maxₖ (d − jₖ)/(n − k) < 1`.
+- **Helpers:** `bPow`, `endLhs` and `rootInCell`. They are computed from the input; nothing in them is supplied.
+
+**Statements (for sign-off):**
+- **EP-G `limit_left_of_integrable` and EP-G′ `limit_right_of_integrable`:**
+  - **Hypotheses:** `F′ = f` on `(a, b)`, and `f` is interval-integrable on every `[a, c]` (EP-G′: every `[c, b]`).
+  - **Conclusion:** `F` has a one-sided limit `L`, and `∫_a^c f = F c − L` (EP-G′: `∫_c^b f = L − F c`).
+  - Values lie in any complete normed space over ℝ.
+- **EP-F `fujiwara`:** `cₙ ≠ 0`, `‖cₖ/cₙ‖ ≤ M^(n−k)` for `k < n`, and `Σ cₖ zᵏ = 0` imply `‖z‖ ≤ 2M`. To be
+  upstreamed later (the lead).
+- **EP-B `integrable_left_of_bound` and EP-B′ `integrable_right_of_bound`:** `f` is continuous on `(a, b)`, and
+  `‖f t‖ ≤ K·(t − a)^(−α)` within `δ` of the endpoint, with `α < 1`. Then `f` is interval-integrable up to the
+  endpoint.
+- **EP-W `checkEnd_bound` (`checkEnd`'s soundness):**
+  - **Hypotheses:** `ac4Gaps inp w = some (E, gs)`, a gap `g ∈ gs` with end cell `c` (`g.lo = some c ∨ g.hi = some c`),
+    and `checkEnd inp E c cert = true`.
+  - **Conclusion:** there are `δ > 0`, `K` and `α < 1` such that, for **any** `Y` and any `t` in the gap within `δ`
+    of `a = cellRoot E c` where `Y t` is a root of the fibre, `‖gFn inp Y t‖ ≤ K·|t − a|^(−α)`.
+  - The bound holds at every root pointwise, so no branch is needed.
+- **EP-A `endpoint_left_MC` and EP-A′ `endpoint_right_MC`:** AC4-MCR's statement (`integrateMC`'s `integral` answer
+  and a real root at the sample) plus `checkEnd` at the gap's end cell. The conclusion is AC4-MCR's real branch and
+  real antiderivative `F`, plus a limit `L` of `F` at the endpoint and the definite integral of `Re gFn` from it.
+- **EP-U3 `endpoint_left_form3` and EP-U3′ `endpoint_right_form3`** (the user's integrand):
+  - **Hypotheses:** a form-3 input (`toXY`, `inpOf3`, `checkSrc3`, `a > 0` at the sample, as P3-3), the user's
+    expression defined on the whole gap, `checkEnd` at the end cell, and **any** `F` with `F′ = realValAt · e` on the
+    gap.
+  - **Conclusion:** `F` has a one-sided limit `L` at the endpoint, and `∫ realValAt · e` from the endpoint is the
+    difference.
+  - **Why it takes any `F`:** this one statement serves every route's reading. That includes the routed G0 reading
+    (A6e-2's `g0_cross_of_hyps`), which handles `√(1 − x²)`, as well as the class runs' P3 readings.
+
+**How the soundness proof will go (EP-W).**
+1. **`a` is a simple root of `s`.** `s` has a root in the cell (IVT, or the point itself). It divides `E`, so that
+   root is the cell's unique root of `E`, which is `a`. Then `s(a) = 0`, and the Bézout identity gives `s′(a) ≠ 0`,
+   so `|s(t)| ≥ m·|t − a|` near `a`.
+2. **The leading coefficient.** `q(a) ≠ 0` by Bézout, so near `a`, `|cₙ(t)| ≥ m′·|t − a|^d`. Each `|cₖ(t)|` is at
+   most `M″·|t − a|^(jₖ)`.
+3. **`G` annihilates the integrand.** On the gap, `den(t) ≠ 0` because `den ∣ E`. The identity evaluated at a root
+   `u` of the fibre gives `G(t, num(u)/den(t)) = 0`.
+4. **The bound.** EP-F with `M = K′·|t − a|^(−α)` gives the bound, where `α = max(0, maxₖ (d − jₖ)/(n − k)) < 1`.
+EP-A and EP-U3 then follow from EP-W, EP-B and EP-G. For EP-U3, the integrand is identified with `Re gFn` along
+`form3_branch`'s branch by `form3_value`.
+
+**Tests (in the draft; `#guard`)**, on `y² = 1 − x²`, at `x = 1`, using the producer's computed `E` and the cell
+`(0, 3)`:
+- **Honest inputs, accepted:**
+  - `1/√(1 − x²)` (`G = (1 − x²)Z² − 1`, `α = 1/2`). This is the case where the cruder bound through `|Y|` fails.
+  - `√(1 − x²)` (`G = Z² − (1 − x²)`, `α < 0`).
+- **Honest refusals**, where the integral diverges, each refused by the exponent test alone (`allButExp` holds):
+  - `(1 − x²)^(−3/2)` (`d = 3`, `3 < 0 + 2` fails);
+  - `1/(x − 1)` (`d = 1`, `1 < 0 + 1` fails).
+- **Forgeries (rule 9b):**
+
+  | # | forgery | refused by |
+  |---|---|---|
+  | F1 | `G` does not annihilate the integrand | the identity |
+  | F2 | `s` vanishes at the other endpoint | `rootInCell` |
+  | F3 | `(1 − x²)^(−3/2)` with its multiplicity understated (`d = 1`, the rest moved into `q`, which then vanishes at `1`) | the Bézout check for `s`, `q` |
+  | F4 | a trailing zero in `G` | `cₙ ≠ 0` |
+  | F5 | `G = 0` | `cₙ ≠ 0` |
+  | F6 | a wrong `H` | the identity |
+  | F7 | `jₖ` overstated | the divisibility check |
+  | F8 | `s` not dividing `E` | `E = s·sE` |
+  | F9 | `s` with a double root | the Bézout check for `s`, `s′` |
+  | F10 | `1/(x − 1)` with the valid non-minimal annihilator `(x − 1)²Z² − 1` and `s = (x − 1)²` at the point cell `1`, which passes the exponent test in units of `s` | only the Bézout check for `s`, `s′`; every other clause is shown to hold |
+
+  F10 was added after the mutation run's first pass, where E7 survived.
+
+**Rule 9c table.**
+
+| input | kind |
+|---|---|
+| `inp`, `E`, the gap and its cell | problem data, computed (`toXY`/`inpOf3`/`ac4Gaps` from `e`; `E = D·den`; the Sturm cells) |
+| `G`, `H`, `s`, `sE`, `su`, `sv`, `d`, `q`, `qu`, `qv`, `j`, `qs` | witnesses, every one checked; EP-W holds for **any** certificate that `checkEnd` accepts |
+| `n`, the identity's left side, `α` | computed by `checkEnd` |
+| `F` in EP-U3 | quantified (any antiderivative) |
+
+**Item 2, degenerate settings:**
+- **An empty `num`** (integrand `0`): `G = Z` is accepted, and the bound is trivial.
+- **`G` of degree 0:** refused (`n ≥ 1`).
+- **A non-minimal `G`:** allowed. Soundness does not need minimality (F10's `G` is valid). Only `s` must have simple
+  roots, so the exponent is measured in true units of `t − a`.
+- **A point cell versus an open cell:** both are covered, and F10 is a point cell.
+- **Unbounded gaps:** they have no finite endpoint, and the statements require `g.lo = some c` (or `g.hi`).
+- **A double root of `E` at `a`** (here `E = −2(1 − x²)²`): allowed. Only `s` must be squarefree.
+- **The endpoint is a pole of `den` only:** the identity carries `den^(n−k)`, so `1/(x − 1)` is refused by the
+  exponent test, not accepted.
+- **Inputs outside the call-site shape:** EP-W is stated for gaps of `ac4Gaps` only (its `E`), as `cellRoot`'s
+  meaning needs.
+
+**Items 3 and 5, honest inputs and path coverage:** the honest certificates pass on the producer's own `E` and cells.
+The path test through `toXY`/`inpOf3` for `√(1 − x²)` and `1/√(1 − x²)` (EP-U3) comes at the build, with the proofs.
+There are no stand-ins.
+
+**Item 7, failure sites:**
+
+| # | failure site | excluded by |
+|---|---|---|
+| EP-F1 | a certified endpoint where the integrand is not integrable (a forged or wrong certificate) | `checkEnd_bound`, `integrable_left_of_bound` |
+| EP-F2 | `G` does not annihilate the integrand at the run's own roots | `checkEnd_bound` |
+| EP-F3 | `s`'s root is not the gap's endpoint | `checkEnd_bound` |
+| EP-F4 | the exponent is measured in units of a multiple root (`α` understated) | `checkEnd_bound` |
+| EP-F5 | `cₙ` vanishes at `a` to a higher order than certified | `checkEnd_bound` |
+| EP-F6 | the limit exists but the integral is not its difference | `limit_left_of_integrable`, `limit_right_of_integrable` |
+| EP-F7 | the user's integrand differs from the run's integrand on the gap | `endpoint_left_form3`, `endpoint_right_form3` |
+| EP-F8 | no realization: the gap has no real branch or no antiderivative (non-vacuity, item 10) | `endpoint_left_MC`, `endpoint_right_MC` |
+
+**Item 8, mutation:** `scripts/heavy_run.sh --light python3 scripts/mutate_common.py
+notes/research/analytic-model/adr68/ep/mutants-ep.json --root . --strict-listings` (`mut-ep.out`) exits 0, with 8
+caught and 1 argued equivalent.
+
+| mutant | result |
+|---|---|
+| E1 exponent test dropped | caught (2 `#guard`s) |
+| E2 exponent test with `≤` (`α = 1` allowed) | caught |
+| E3 no Bézout check for `q` | caught (F3) |
+| E4 no root of `s` in the cell | caught (F2) |
+| E5 identity not checked | caught (F1) |
+| E6 leading coefficient may be zero | **equivalent**: `cₙ = s^d·q` with Bézout for `(s, q)` forces `q ≠ 0`, and Bézout for `(s, s′)` with a root in the cell forces `s ≠ 0`, so `cₙ ≠ 0`. The clause is kept for readability. |
+| E7 no Bézout check for `s`, `s′` | caught (F10) |
+| E8 `s` need not divide `E` | caught (F8) |
+| E9 divisibility of `cₖ` unchecked | caught (F7) |
+
+The statement mutants come at the build, with the proofs (proofs on).
+
+**Item 10, non-vacuity:** the honest certificates show that `checkEnd` accepts real inputs. At the build, a path test
+instantiates EP-A on AC4-MC's input `Ib1` (`y′` on `y³ − y = x²`, answered `integral` by `integrateMC`) at a gap
+endpoint. That endpoint is a branch point, where `y′` grows like `|t − a|^(−1/2)`.
+
+**Rule 14:** at the build, the statement check rows go in `Test/Adr68Statements.lean` and
+`scripts/test_adr68_statements.py`. Those cover D-EC1/D-EC2 pinned by `rfl`, and `∀`-copies of EP-W, EP-A and EP-U3.
+
+**Not in this cut** (the lead's decision): EP-D, the limit of the displayed closed form and its value at `a`. Also
+not in this cut: towers (no exact integrability test), and gluing two gaps across `a`. The producer (an untrusted
+annihilator by resultant, plus the multiplicities) is part of the build.
+
+**Size:** the draft is 364 lines. The build estimate stays at 1,500–2,750 lines, with the stop at 3,200.
+
+### 17.18 EP signed off (the lead, 2026-12-21), verbatim
+
+```
+Signed off: EndCert, checkEnd, and EP-G, EP-F, EP-B, EP-W, EP-A,
+EP-U3 as frozen in ADR 0068 §17.17 (adr68-ep, 44bd4437c). Build step (1),
+stop at 3,200.
+At the build, widen the tests beyond x = 1 on y² = 1 − x²:
+- a left endpoint (x = −1) and the mirrored statements;
+- a cube root: 1/∛x at 0 (α = 1/3), and a G of degree 3 in Z;
+- a case where α is exactly 1 through a higher-degree G, which must be
+  refused;
+- the Ib1 path test at a branch point, as planned.
+```
+
+### 17.19 EP: build log (2026-12-21; branch `adr68-ep`)
+
+**Files.** `Risch/Analytic/Endpoint.lean` (778 lines): the frozen draft with every proof filled in. The frozen-line
+check finds all 147 non-blank statement lines of §17.17 unchanged and in order; there is no `sorry`.
+`Risch/Analytic/EndpointProducer.lean` (129 lines, untrusted): annihilator by maximal minors (checked), its primitive
+part, `s` refined by gcds, Bézout witnesses; `checkEnd` re-checks every certificate it produces.
+`Test/Adr68EP.lean` (458 lines). Lines added on the branch: 1,566 (with +151 `Test/Adr68Statements.lean`, +47
+`scripts/test_adr68_statements.py`, +2 `Risch.lean`, +1 lemma map), against the stop of 3,200 (estimate 1,500–2,750).
+
+**Axioms.** `checkEnd_bound`, `endpoint_left/right_MC`, `endpoint_left/right_form3` and the four path theorems:
+`[propext, Classical.choice, Quot.sound]`.
+
+**Tests widened as the sign-off asked (§17.18).**
+- *Left endpoint `x = −1`, mirrored:* `certInvL` (`s = x + 1`, `q = 1 − x`, `qu = qv = 1/2`) accepted, and `√(1 − x²)`
+  at `−1`; the mirrored refusals `(1 − x²)^(−3/2)` (`cert32L`) and `1/(x + 1)` (`certPoleL`) fail only the exponent
+  test (`allButExp`); each endpoint's certificate is refused at the other, and the `+1` Bézout witness at `−1` is
+  refused. The mirrored statements EP-A′ and EP-U3′ are instantiated by the path tests below.
+- *Cube root:* `1/∛x = y²/x` on `y³ = x` at `0`: `certCb`, `G = x·Z³ − 1` (degree 3 in `Z`), `d = 1`, `j₀ = 0`, so
+  `α = 1/3`, accepted. `x^(−4/3)` (`G = x⁴Z³ − 1`, `d = 4`) is refused by the exponent test only. Forgeries: a degree-2
+  `G` that does not annihilate, and `d` understated.
+- *`α = 1` through a higher-degree `G`, refused:* `(1 + √x)/x` on `y² = x` at `0`: `certOne`,
+  `G = x²Z² − 2xZ + (1 − x)` (degree 2 in `Z`), `d = 2`, `j = [0, 1]`; both terms give `α = 1` and the test fails;
+  every other clause holds (`allButExp`); `d` understated to 1 is refused.
+- *Ib1 at a branch point:* `path_ep_Ib1_left`, `path_ep_Ib1_right` instantiate EP-A, EP-A′ on `Ib1` (`y′` on
+  `y³ − y = x²`) at the middle gap's ends, the roots `±(4/27)^(1/4)` of `27x⁴ − 4`. Pinned by `#guard`s:
+  `integrateMC Ib1` is `integral`, the gaps' cells, the sign change of `27x⁴ − 4` in the end cell, the producer's
+  certificates pass at all four ends, and its `G` has degree 3 in `Z`. As in AC-4/P3, the run's answers enter as
+  hypotheses pinned by `#guard`s.
+- *EP-U3 path:* `path_ep_inv_left`, `path_ep_inv_right`: `1/√(1 − x²)` through `toXY`, `inpOf3`, `checkSrc3` and the
+  producer's gaps; `#guard info3 eInv` pins the three gaps, `a > 0` only at the middle sample, and both ends certified.
+- *Producer:* `prodOk` passes on every finite end for `Iinv`, `Isq`, `Icb`, `Ib1`; its certificates fail for `I32`,
+  `Icb4`, `Ione`.
+- *New forgery F11 (rule 9b):* the root on the cell's boundary (`.ivl 1 3`, `s(1)·s(3) = 0`), refused; it catches the
+  new mutant E10.
+
+**Item 8, mutation at the build** (`mutants-ep-build.json`, draft = `Endpoint.lean` + `EndpointProducer.lean`, tests =
+`Test/Adr68EP.lean`): `scripts/heavy_run.sh --light python3 scripts/mutate_common.py
+notes/research/analytic-model/adr68/ep/mutants-ep-build.json --root . --strict-listings` (`mut-ep-build.out`), exit 0.
+Helpers sorried: 9 caught (E1–E5, E7–E10), E6 equivalent (as §17.17). Proofs on: 7/7 caught (P1 EP-B with `α ≤ 1`,
+P2 EP-G without integrability, P3 EP-F with `‖z‖ ≤ M`, P4 EP-W with `α < 0`, P5 EP-A with `L − F t`, P6 EP-A′ with
+the limit from outside the gap, P7 EP-U3 with the integrand doubled).
+
+**Item 7, failure sites** against the library: `python3 scripts/check_failure_sites.py
+notes/decisions/0068-analytic-coverage.md --section "17.17 …" --draft Risch/Analytic/Endpoint.lean`: 8 rows ok.
+
+**Rule 14 / trust base (rows in the established pattern, reported).** `Test/Adr68Statements.lean` section
+`Adr68CheckEP`: `EndCert`, `bPow`, `endLhs`, `rootInCell`, `checkEnd` pinned by `rfl`; `∀`-copies of EP-G/G′, EP-F,
+EP-B/B′, EP-W, EP-A/A′, EP-U3/U3′ with `#same_binders`. `scripts/test_adr68_statements.py`: 17 perturbation rows and
+21 path entries (4 theorems, 17 `#guard`s); logic unchanged. Run: passed (2 positive, 116 negative controls; 98 path
+statements and `#guard`s; 8 path controls). The script is already in `ci.yml` and `fullsuite.sh`.
+
+**Lemma map:** RISCH-0068-19 (RISCH-0068-18 is left for P3-MC, signed off earlier, built later).
