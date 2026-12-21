@@ -281,7 +281,11 @@ def pi : String :=
   "π is not supported by this tool yet: the integrand's numbers must be fractions."
 /-- An inverse trigonometric function or `abs` in the input (stage U11). -/
 def notYetInput (n : String) : String :=
-  if n = "abs" then
+  if n = "floor" then
+    "⌊…⌋ (floor) in the integrand is not supported yet. Answers may still show ⌊…⌋ (in trigonometric answers)."
+  else if n.endsWith "⁻¹" then
+    s!"{n} (the inverse of {String.ofList (n.toList.take (n.length - 2))}) in the integrand is not supported yet. Answers may still contain arctan."
+  else if n = "abs" then
     "abs (the absolute value) is not supported as input yet; a later version will read it where it makes sense. " ++
     "Answers may still show |…| inside log|…|."
   else

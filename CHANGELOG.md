@@ -19,6 +19,11 @@ version (`certirisch --version`, the REPL banner, `--json`'s `tool` field and th
   principal root, defined for u > 0. "Read as" shows `∛` and says it is the real cube root. `∜u` is the fourth root,
   for u ≥ 0 (the same as `u^(1/4)`).
 
+- **Answers to `∛` inputs are printed with `∛`:** `∫ ∛x dx = (3/4)·x·∛x`, checked numerically on both signs of the
+  radicand. `∫ 1/(x·∛(x³ + 1)) dx`, proved before but not printed, now prints.
+- **Clearer refusals.** `tan⁻¹(x)` (also `tan^-1(x)`) and `⌊x⌋` are refused with a plain reason instead of a parse
+  error. Refusals for curves no longer say "Not answered." twice. The LaTeX hint suggests `∛(a)` for `\sqrt[3]{a}`.
+
 ## 3.0.0-preview.2 (2026-12-19)
 
 - **Fixed: wrong formulas for answers with symbolic constants in a variable other than x.** Preview.1 could display a

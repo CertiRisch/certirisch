@@ -3853,6 +3853,44 @@ hashed or not (checked with `curl -I`, 2026-12-20).
 - **Docs:** the README's and the tutorial's note on roots. Both had said that `∛u` is *printed* for `u^(1/3)`, which
   the tool never does. CHANGELOG "Unreleased".
 
+### 28.18 The readas follow-ups: `∛` answers printed with `∛`, plain refusals, one "Not answered." (the lead, 2026-12-21)
+
+The lead's four decisions on §28.17's follow-ups.
+1. **Answers to `∛` inputs printed with `∛`** (`Tool/CbrtDisplay.lean`, untrusted display code; target
+   `∫ ∛x dx = (3/4)·x·∛x`).
+   - **The run's own formula, rewritten.** With `t = ∛U` (the real cube root), every radical `(κ³U²)^(k/3)`
+     (`κ > 0` rational) becomes `κ^k·t^(2k)`. That is exact for every real `U ≠ 0`: both sides are `κ^k·|U|^(2k/3)`.
+     Each maximal algebraic piece is then reduced in `ℚ(x)[t]/(t³ − U)` (inverse through the norm) and printed with
+     the highest power of `t` first. Logarithms, arctangents and constant roots are kept, with their arguments
+     rewritten. A principal `U^(k/3)` is never rewritten.
+   - **Failing that, the principal twin.** The input with `∛u` written `(u)^(1/3)` is run, and its printed formula
+     is read on the real branch: `(κ³U)^(k/3) ↦ κ^k·t^k`. Its formula `F(x, y)` is an antiderivative in the function
+     field of `y³ = U`, so on every branch of `y`. This is display only: the verdict and the theorem stay the `∛`
+     run's.
+     - The case: `1/(x·∛(x³ + 1))`. The run proves it, but its radicand-squared form, `(x⁶ + 2x³ + 1)^(1/3)`, failed
+       DispCheck. Its rewrite is correct (high-precision derivatives match the integrand to within 4·10⁻¹², on both
+       signs), but in doubles it cancels catastrophically near `x = 0⁺`: the log argument has a factor
+       `t − t² + x³/3 = O(x⁶)`, computed from terms of size 1. The twin's formula passes, so the answer is now printed.
+   - **Shown only if checked:** DispCheck against the input on both signs of `U` (3 sample points or more on each
+     side that has any), and the Unicode round trip. Otherwise the earlier print stays. The earlier print becomes the
+     proved form (`--details`, JSON `checked_form`). Inside C7a's `printChecked`, the rewritten form is tried first,
+     then the original.
+   - **Tests** (`Test/Adr70CbrtDisplay.lean`): `∛x`, `x·∛x`, `∛(x + 1)/x` (routed), `x²·∛(1 − x³)` (C7a) and
+     `1/(x·∛(x³ + 1))`; the field arithmetic (`a·a⁻¹ = 1`, `t³ = U`).
+     - Negative controls: three principal inputs never print `∛`; a principal radical is not rewritten outside the
+       twin; the right shape with the wrong derivative (`(3/4)·x·(x²)^(1/3)`) is refused by the check.
+2. **No answer read-back.** But forms the answers print are refused as input with a plain reason, never a parse
+   error:
+   - `tan⁻¹(x)`, `tan^-1(x)` and `tan^(-1) x` (any trigonometric or hyperbolic name with `^(−1)`) are read as the
+     inverse, under that name: "Read as" shows `tan⁻¹(x)`, ASCII `tan^(-1)(x)`. They are refused by `notYetInput?`.
+   - `⌊u⌋` lexes as `floor(u)`, which is refused the same way. `floor` is now a known name, so a printed answer's
+     `⌊…⌋` reads back as an application: DispCheck evaluates it there. (`Test/Adr70U4c` caught the missing case.)
+   - `arctan`, `atan`, `|…|` and `π` already were refused this way.
+   - Parse-error controls: `exp^-1(x)` and `tan^-2(x)`.
+3. **One "Not answered."** C7a's curve refusals dropped their own "Not answered:", which the headline already says.
+   `Test/Adr65C7aTool` pins the new text.
+4. **The LaTeX hint** suggests `∛(a)` for `\sqrt[3]{a}`; other indices still `(a)^(1/n)`.
+
 ## 29. Standing goal for the scope theorems: the guarantee starts at "Read as" (the lead, 2026-12-20)
 
 **The lead (2026-12-20), verbatim:**
