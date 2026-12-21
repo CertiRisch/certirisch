@@ -6,7 +6,7 @@
 // file a content-hashed name, so a page only ever loads the worker of its own release. The handshake is the backstop:
 // the first message is {ready, build} (or {loadFailed, build} if the app's wasm cannot be fetched), and every reply
 // carries the build; the page shows its reload line on anything else.
-import { mount } from './__CERTIRISCH_APP__';
+import { mount, preload } from './__CERTIRISCH_APP__';
 
 const BUILD = '__CERTIRISCH_BUILD__';
 // Lasm's mount checks only nodeType; a worker has no DOM, so a stand-in element is enough.
@@ -34,9 +34,10 @@ self.onmessage = async ({ data }) => {
   }
 };
 
-// The app's wasm, fetched once before `ready` (the same URL the app loads, so its first mount reads the browser's
-// cache): a release whose files are gone (a page open across two publishes) then ends in the reload line, not in a
-// failed run.
-const wasmOk = await fetch(new URL('./__CERTIRISCH_WASM__', import.meta.url))
-  .then(r => r.ok ? r.arrayBuffer().then(() => true) : false, () => false);
+// The app's wasm, fetched and compiled as soon as the worker starts (Lasm's `preload`: one streaming compile, cached
+// for every `mount` of this worker; the lead, 2026-12-21), so the first query does not pay for the download and the
+// compile. `ready` waits for it, in the worker: the page is not blocked (a run asked for meanwhile waits as
+// `pending`). A release whose files are gone (a page open across two publishes) ends in the reload line (`loadFailed`),
+// not in a failed run.
+const wasmOk = await preload().then(() => true, () => false);
 self.postMessage(wasmOk ? { ready: true, build: BUILD } : { loadFailed: true, build: BUILD });
