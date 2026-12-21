@@ -6,6 +6,17 @@ version (`certirisch --version`, the REPL banner, `--json`'s `tool` field and th
 
 ## Unreleased
 
+- **Several radicals in one integrand** (C7b): decided when they combine into one radical. Most of the new answers
+  are proofs that no elementary antiderivative exists, such as `∫ √(x² + 1)/√(1 − x²) dx`; integrals are printed in
+  the input's own radicals, such as `∫ ∛x·√x dx = (6/11)·x·(√x·∛x) + C`. Of the 768 corpus entries with several
+  radicals that no earlier route answers, 689 are decided (644 not elementary, 45 integral). Nested radicals, such as
+  `√(x + √x)`, are not answered yet; radicals that depend on each other are refused with "simplify first".
+  A root input that is not answered now says which kind it is: nested roots, roots together with exp or log, or
+  several roots that do not combine into one (before: "Integrals with roots ... are not answered by this version yet").
+- **What is proved, stated more precisely.** The README and `:about` now say that the tool's translation of the typed
+  input into the library's input is tested but not yet proved, and that the theorems are about the library's form of
+  the integrand; `:about` no longer says the trig route's printed formula is proved (it is the theorem's own form).
+
 - **Fixed: the web pages right after an update.** After Preview.2's publish, a browser that had cached Preview.1's
   worker could pair it with the new page, and every answer became Preview.1's "looks like LaTeX" refusal until the
   cache expired (about 20 minutes). Now each page loads only its own release's files (content-hashed names), the

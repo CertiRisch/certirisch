@@ -1,4 +1,5 @@
 import Tool.Coverage
+import Risch.C7b.Bridge
 import Risch.Build.EndToEnd
 import Risch.Trig.Run3
 import Risch.S2b.CanonRun

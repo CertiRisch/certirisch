@@ -219,22 +219,37 @@ def expConst (part : Option String) : String :=
     else s!"{p} is e raised to a number. This version cannot work with such constants yet."
   | none => "The integrand contains e raised to a number, such as e^2. This version cannot work with such " ++
       "constants yet."
-def radical (part : Option String) : String :=
-  match part with
-  | some p =>
-    let what := if p.startsWith "√" then "a square root" else if p.startsWith "∛" then "a cube root"
-      else if p.startsWith "∜" then "a fourth root" else "a fractional power"
-    s!"The integrand contains {p}, {what}. Integrals with roots or fractional powers of non-constant " ++
-      "expressions are not answered by this version yet."
-  | none => "The integrand has a square root or a fractional power. Integrals with those are not answered by " ++
-      "this version yet."
+/-- The shape of a root input that no route answered, for its refusal text (C7b, the lead, 2026-12-21): a root
+inside a root, roots together with exp or log, several roots that do not combine into one, or one root. -/
+inductive RootCase where
+  | nested | mixed | several | single
+  deriving BEq, Repr
+
+/-- A root input no route answered, by its shape (`Run.rootCase`). Since C7a and C7b, one root and several roots that
+combine into one are decided, so the text says which case this input is (the lead, 2026-12-21). -/
+def radical (rc : RootCase) (part : Option String) : String :=
+  let what (p : String) := if p.startsWith "√" then "a square root" else if p.startsWith "∛" then "a cube root"
+    else if p.startsWith "∜" then "a fourth root" else "a fractional power"
+  let nested := "Nested roots (a root inside a root, like √(x + √x)) are not answered by this version yet."
+  let mixed := "Roots together with exp or log are answered in many cases where there is a single root that a " ++
+    "change of variables removes; this integral is not answered by this version yet."
+  let several := "Integrals with several such roots are not answered by this version yet."
+  match rc, part with
+  | .nested, some p => s!"The integrand contains {p}. " ++ nested
+  | .nested, none => nested
+  | .mixed, some p => s!"The integrand contains {p}, {what p}, together with exp or log. " ++ mixed
+  | .mixed, none => "The integrand has a root together with exp or log. " ++ mixed
+  | .several, some p => s!"The integrand contains {p}, {what p}, and other roots that do not combine into one root. " ++
+      several
+  | .several, none => "The integrand has several roots that do not combine into one root. " ++ several
+  | .single, some p => s!"The integrand contains {p}, {what p}, in a form this version does not answer yet."
+  | .single, none => "The integrand has a root or a fractional power in a form this version does not answer yet."
 /-- **ADR 0070 §13.1 (U6): a radical integral the library decides (milestone 3)** that typed input does not reach yet
 (the lead's text, 2026-12-15, with the root, the radicand, the curve and its kind filled in from the scope check). -/
 def milestone3 (rootName radicandKind curveKind curve : String) : String :=
   s!"Not available from typed input yet. This integral involves the {rootName} of {radicandKind}, which leads " ++
   s!"to {curveKind} ({curve}), where integrals usually aren't elementary. CertiRisch's library decides such " ++
-  "integrals (milestone 3), but the tool can't reach that part from a typed formula until the planned front " ++
-  "end (C7) is built."
+  "integrals (milestone 3), but the tool can't reach this one from a typed formula yet."
 
 /-- **U6 (§14.12): a routed answer the tool cannot print.** The route proved an elementary antiderivative, but no
 printed formula passed the numerical check and the round trip. -/
