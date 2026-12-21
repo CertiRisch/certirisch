@@ -2399,6 +2399,48 @@ statement-check rows included.
 
 **When to build:** when main announces that the tool calls `integrateMC` (the lead's order).
 
+**Superseded, not built (the lead, 2026-12-21, option A).** The four P3-MC statements signed off in §17.16
+(`real_reading_form3_MC`, `notElementary_form3_MC`, `real_reading_form12_MC`, `notElementary_form12_MC`) are
+superseded and are not built. Why: the build-time check (§17.16) found that the tool calls `runC7a`
+(`Tool/C7a.lean`), not `integrateMC`, and since C7a's switch (merge 248385607, ADR 0065 §29.15) `runC7a` is
+`integrateMC` by definition (`runC7a_eq_integrateMC`, `Risch/C7a/Run.lean`, proved by `unfold` and `rfl`). So P3's
+signed statements on `runC7a` (`real_reading_form3`, `notElementary_form3`, `real_reading_form12`,
+`notElementary_form12`, §17.10 and §17.12) already read every answer the tool gives, `integrateMC1`'s genus ≥ 1
+answers included. No statement is added; lemma-map row RISCH-0068-18 (held for P3-MC) is released unused.
+
+The lead's decision, verbatim:
+
+```
+Option A: no new statements. Add path tests showing P3's existing
+runC7a statements (real_reading_form3/12, notElementary_form3/12) apply
+to the genus-1 inputs rI and rN, using runC7a_eq_integrateMC where
+needed, plus the e13 / 1/√(x³−x) agreement #guard. Record in ADR 0068
+§17.15 that the signed P3-MC statements are superseded and not built
+(why: the tool calls runC7a, which equals integrateMC by definition since
+248385607), and the rule-14 entry for rI/rN going from refused to answered.
+Release lemma-map row 18 or reuse it for the path tests, your choice.
+Then the (4b)/(2) measurements.
+```
+
+Instead, `Test/Adr68P3MC.lean` adds:
+- `path_cb_runC7a`: P3-12 (`real_reading_form12`) on `2x/(3y² − 1)` over the genus-1 curve `y³ − y = x²`, from
+  `runC7a`'s `integral` answer;
+- `path_cbN_runC7a`: P3-12N (`notElementary_form12`) on `1/(3y² − 1)` over the same curve, from `runC7a`'s
+  `notElementary` answer;
+- `#guard`s pinning both answers (milestones 3 and 4 still refuse both, so they are `integrateMC1`'s), and the
+  agreement of `runC7a` with `integrateMC` on P3's form-3 entries: `e13` (`integral`, `integral`) and `1/√(x³ − x)`
+  (`notElementary`, `notElementary`).
+
+**Rule 14, changed expectations.** In P3-MC's draft tests (`DraftP3MC.lean`, §17.15) `runC7a` refused both genus-1
+inputs. On main it answers them:
+
+| input | old `runC7a` answer | new `runC7a` answer | why |
+|---|---|---|---|
+| `2x/(3y² − 1)` on `y³ − y = x²` (`rI`) | `refused` | `integral` | C7a's switch: `runC7a`'s last step is `integrateMCc` (248385607) |
+| `1/(3y² − 1)` on `y³ − y = x²` (`rN`) | `refused` | `notElementary` | the same |
+
+Neither is a flip between `integral` and `notElementary`; `integrateMC`'s answers are unchanged.
+
 ### 17.16 P3-MC signed off (the lead, 2026-12-21), verbatim
 
 ```
