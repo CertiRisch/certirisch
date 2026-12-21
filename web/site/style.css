@@ -12,7 +12,7 @@ h1 { font-size: 1.6rem; margin: 0; }
   border: 1px solid currentColor; border-radius: .3rem; padding: .05rem .4rem; }
 .banner { margin: 1rem 0; padding: .6rem .8rem; border-left: 3px solid var(--warn); background: var(--panel); }
 form { display: flex; gap: .5rem; flex-wrap: wrap; }
-input[type=text] { flex: 1 1 20rem; font: 1.05rem ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+input[type=text] { flex: 1 1 20rem; font: max(16px, 1.05rem) ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   padding: .5rem .6rem; border: 1px solid var(--line); border-radius: .4rem; background: var(--bg); color: var(--fg); }
 button { font: inherit; padding: .45rem .9rem; border-radius: .4rem; border: 1px solid var(--line);
   background: var(--panel); color: var(--fg); cursor: pointer; }

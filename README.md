@@ -636,10 +636,10 @@ copyrighted papers once committed under `sources/`.
   `3.0.0-preview.1` (2026-12-19) and `3.0.0-preview.2`, one public push each, untagged; [CHANGELOG.md](CHANGELOG.md)
   lists what each adds.
 
-## Licence
+## License
 
 CertiRisch is licensed under the Apache License 2.0 (`LICENSE`, `NOTICE`), as Mathlib is. Third-party material
-keeps its own licence (`THIRD_PARTY_NOTICES` has every text):
+keeps its own license (`THIRD_PARTY_NOTICES` has every text):
 
 - Rubi's integration test suite: MIT (`sources/rubi-*/LICENSE`,
   `corpus/LICENSE-rubi-testsuite.txt`).
@@ -652,6 +652,6 @@ keeps its own licence (`THIRD_PARTY_NOTICES` has every text):
 
 **The logo and avatar** (`assets/certirisch-logo.png`, `assets/certirisch-logo-1024.png`,
 `assets/certirisch-avatar.png`) are AI-generated with Google Gemini (Nano Banana), then cropped. They are not
-covered by the Apache License or by any other licence: under current US law, purely AI-generated images are not
+covered by the Apache License or by any other license: under current US law, purely AI-generated images are not
 eligible for copyright. The CertiRisch name and logo identify this project; please don't use them in ways that
 suggest endorsement.
