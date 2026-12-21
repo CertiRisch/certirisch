@@ -11306,3 +11306,21 @@ The run was `python3 scripts/mutate_common.py ~/scratch/c7a/item8/mutants.json -
 These are under `Risch/GC/C5b/` and `Risch/GC/C5c/`, never edited, so they are exempt from the linter and not in its baseline (found by its census of 2026-12-19, before the exemption).
 
 Lean leaves a section `variable` out of a theorem whose statement does not mention it. `#print axioms` gives `propext`, `Classical.choice`, `Quot.sound` only, and each statement's elaborated binders were listed (a `run_cmd` over `forallTelescope`). Recorded at the lead's request (2026-12-19); no fix is planned here (the files are never edited).
+
+### 28.47 Field-generic class C: direction approved (lead, 2026-12-21)
+
+Plan (in the session; plan only): class C generic in the constant field `K₀`, aimed at `NF P`, later `ℚ(a, b)` (`FQ k`)
+as one more instance of a reduction-system interface. Staging S0 (measure) → S1 input, spec, checked primitive
+element → S2 absolute irreducibility, genus, places → S3 integral basis, Hermite, residues/Trager → S4 torsion as an
+instance of C6-7's `K` chain (closes debt 52) → S5 milestones and C7a/C7b fronts over `K` → S6 consolidation (debt 21's
+remainder, RelMap0/RelMapK, `FFRed`/`bcMapK`, debt 20) → S7 typed algebraic constants. Rough total 45–70 working days,
+firm after S0. Signed ℚ statements stay textually unchanged and are re-proved as instances of generic statements
+(checklist item 15); no parallel copies.
+
+**Lead (2026-12-21).** "Plan approved as the direction, ADR to follow S0 (after C7b and the dispatch). One addition:
+make 'no ℚ-path slowdown' a gate criterion for each stage group: the parity set and the class C timing set must not
+slow down by more than an agreed margin (propose one in S0, e.g. 10% median, no new timeouts), measured before/after
+under the lock. The ℚ pins stay textually unchanged throughout."
+
+**Ownership (lead, 2026-12-21).** Analytic takes the ℚ(i) transcendental path (§28.45's probe) after P3-MC; this
+session keeps C7b, the dispatch design, then this ADR; the shared `NF P` instantiation is coordinated through the lead.
