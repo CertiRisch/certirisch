@@ -2495,3 +2495,56 @@ At the build, widen the tests beyond x = 1 on y² = 1 − x²:
   refused;
 - the Ib1 path test at a branch point, as planned.
 ```
+
+### 17.19 EP: build log (2026-12-21; branch `adr68-ep`)
+
+**Files.** `Risch/Analytic/Endpoint.lean` (778 lines): the frozen draft with every proof filled in. The frozen-line
+check finds all 147 non-blank statement lines of §17.17 unchanged and in order; there is no `sorry`.
+`Risch/Analytic/EndpointProducer.lean` (129 lines, untrusted): annihilator by maximal minors (checked), its primitive
+part, `s` refined by gcds, Bézout witnesses; `checkEnd` re-checks every certificate it produces.
+`Test/Adr68EP.lean` (458 lines). Lines added on the branch: 1,566 (with +151 `Test/Adr68Statements.lean`, +47
+`scripts/test_adr68_statements.py`, +2 `Risch.lean`, +1 lemma map), against the stop of 3,200 (estimate 1,500–2,750).
+
+**Axioms.** `checkEnd_bound`, `endpoint_left/right_MC`, `endpoint_left/right_form3` and the four path theorems:
+`[propext, Classical.choice, Quot.sound]`.
+
+**Tests widened as the sign-off asked (§17.18).**
+- *Left endpoint `x = −1`, mirrored:* `certInvL` (`s = x + 1`, `q = 1 − x`, `qu = qv = 1/2`) accepted, and `√(1 − x²)`
+  at `−1`; the mirrored refusals `(1 − x²)^(−3/2)` (`cert32L`) and `1/(x + 1)` (`certPoleL`) fail only the exponent
+  test (`allButExp`); each endpoint's certificate is refused at the other, and the `+1` Bézout witness at `−1` is
+  refused. The mirrored statements EP-A′ and EP-U3′ are instantiated by the path tests below.
+- *Cube root:* `1/∛x = y²/x` on `y³ = x` at `0`: `certCb`, `G = x·Z³ − 1` (degree 3 in `Z`), `d = 1`, `j₀ = 0`, so
+  `α = 1/3`, accepted. `x^(−4/3)` (`G = x⁴Z³ − 1`, `d = 4`) is refused by the exponent test only. Forgeries: a degree-2
+  `G` that does not annihilate, and `d` understated.
+- *`α = 1` through a higher-degree `G`, refused:* `(1 + √x)/x` on `y² = x` at `0`: `certOne`,
+  `G = x²Z² − 2xZ + (1 − x)` (degree 2 in `Z`), `d = 2`, `j = [0, 1]`; both terms give `α = 1` and the test fails;
+  every other clause holds (`allButExp`); `d` understated to 1 is refused.
+- *Ib1 at a branch point:* `path_ep_Ib1_left`, `path_ep_Ib1_right` instantiate EP-A, EP-A′ on `Ib1` (`y′` on
+  `y³ − y = x²`) at the middle gap's ends, the roots `±(4/27)^(1/4)` of `27x⁴ − 4`. Pinned by `#guard`s:
+  `integrateMC Ib1` is `integral`, the gaps' cells, the sign change of `27x⁴ − 4` in the end cell, the producer's
+  certificates pass at all four ends, and its `G` has degree 3 in `Z`. As in AC-4/P3, the run's answers enter as
+  hypotheses pinned by `#guard`s.
+- *EP-U3 path:* `path_ep_inv_left`, `path_ep_inv_right`: `1/√(1 − x²)` through `toXY`, `inpOf3`, `checkSrc3` and the
+  producer's gaps; `#guard info3 eInv` pins the three gaps, `a > 0` only at the middle sample, and both ends certified.
+- *Producer:* `prodOk` passes on every finite end for `Iinv`, `Isq`, `Icb`, `Ib1`; its certificates fail for `I32`,
+  `Icb4`, `Ione`.
+- *New forgery F11 (rule 9b):* the root on the cell's boundary (`.ivl 1 3`, `s(1)·s(3) = 0`), refused; it catches the
+  new mutant E10.
+
+**Item 8, mutation at the build** (`mutants-ep-build.json`, draft = `Endpoint.lean` + `EndpointProducer.lean`, tests =
+`Test/Adr68EP.lean`): `scripts/heavy_run.sh --light python3 scripts/mutate_common.py
+notes/research/analytic-model/adr68/ep/mutants-ep-build.json --root . --strict-listings` (`mut-ep-build.out`), exit 0.
+Helpers sorried: 9 caught (E1–E5, E7–E10), E6 equivalent (as §17.17). Proofs on: 7/7 caught (P1 EP-B with `α ≤ 1`,
+P2 EP-G without integrability, P3 EP-F with `‖z‖ ≤ M`, P4 EP-W with `α < 0`, P5 EP-A with `L − F t`, P6 EP-A′ with
+the limit from outside the gap, P7 EP-U3 with the integrand doubled).
+
+**Item 7, failure sites** against the library: `python3 scripts/check_failure_sites.py
+notes/decisions/0068-analytic-coverage.md --section "17.17 …" --draft Risch/Analytic/Endpoint.lean`: 8 rows ok.
+
+**Rule 14 / trust base (rows in the established pattern, reported).** `Test/Adr68Statements.lean` section
+`Adr68CheckEP`: `EndCert`, `bPow`, `endLhs`, `rootInCell`, `checkEnd` pinned by `rfl`; `∀`-copies of EP-G/G′, EP-F,
+EP-B/B′, EP-W, EP-A/A′, EP-U3/U3′ with `#same_binders`. `scripts/test_adr68_statements.py`: 17 perturbation rows and
+21 path entries (4 theorems, 17 `#guard`s); logic unchanged. Run: passed (2 positive, 116 negative controls; 98 path
+statements and `#guard`s; 8 path controls). The script is already in `ci.yml` and `fullsuite.sh`.
+
+**Lemma map:** RISCH-0068-19 (RISCH-0068-18 is left for P3-MC, signed off earlier, built later).
