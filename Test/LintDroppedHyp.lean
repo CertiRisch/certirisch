@@ -169,15 +169,42 @@ theorem anonOwn [NeZero n] : n + 0 = n := rfl
 end AnonOwn
 
 section ShadowHyp
--- the theorem restates a section hypothesis under the same name (as `eq_dA_of_linEqσ3`'s `hR`): the
--- section's `h` is dropped and its type mentions `n`, included, so the rule flags it (21 census-5 flags,
--- e.g. `Risch.Run.mapRingHom_dz`, `Risch.G5.K.exists_checked_of_resMapK`; reported to the lead)
+-- the theorem restates a section hypothesis under the same name and the same type (as `eq_dA_of_linEqσ3`'s
+-- `hR`): the section's copy only repeats the theorem's own binder, not flagged (the lead, 2026-12-20)
 variable (n : Nat) (h : 0 < n)
 
-/-- error: section hypothesis(es) dropped from theorem `Risch.Lint.Test.shadowHyp`: h. Each one's type mentions a variable the theorem includes (directly or through other dropped variables), but the statement does not mention it, so Lean leaves it out and the theorem claims more than its text. Keep it with `include … in`, or drop it on purpose with `omit … in` (Risch.Lint.DroppedHyp; set_option risch.linter.droppedHyp false to disable). -/
 #guard_msgs in
 theorem shadowHyp (h : 0 < n) : 0 < n + 0 := h
 
+-- a definitionally equal type, not the same text (`0 < n` unfolds to `1 ≤ n` on `Nat`): not flagged
+#guard_msgs in
+theorem restatedDefeq (h : 1 ≤ n) : 1 ≤ n + 0 := h
+
+-- the same name with a different type is not a restatement: flagged
+/-- error: section hypothesis(es) dropped from theorem `Risch.Lint.Test.restatedDiff`: h. Each one's type mentions a variable the theorem includes (directly or through other dropped variables), but the statement does not mention it, so Lean leaves it out and the theorem claims more than its text. Keep it with `include … in`, or drop it on purpose with `omit … in` (Risch.Lint.DroppedHyp; set_option risch.linter.droppedHyp false to disable). -/
+#guard_msgs in
+theorem restatedDiff (h : n ≠ 0) : n + 0 ≠ 0 := h
+
 end ShadowHyp
+
+section RestatedOver
+-- the theorem restates the data the hypothesis is about too (as `exists_checked_of_resMapK`'s own `C`, `f`,
+-- `hf`): the section's `x` maps to the theorem's `x` (same type), and `h` then has the same type
+variable (K : Type) (x : K) (h : x = x)
+
+#guard_msgs in
+theorem restatedOver (x : K) (h : x = x) : x = x := h
+
+-- the same names, but `h` says something else about the theorem's `x`: flagged
+/-- error: section hypothesis(es) dropped from theorem `Risch.Lint.Test.restatedOverDiff`: h (with x, also dropped). Each one's type mentions a variable the theorem includes (directly or through other dropped variables), but the statement does not mention it, so Lean leaves it out and the theorem claims more than its text. Keep it with `include … in`, or drop it on purpose with `omit … in` (Risch.Lint.DroppedHyp; set_option risch.linter.droppedHyp false to disable). -/
+#guard_msgs in
+theorem restatedOverDiff (x : K) (h : x = x → x = x) : x = x → x = x := h
+
+-- the theorem's `x` has another type: the section's `x` is not restated, so neither is `h`: flagged
+/-- error: section hypothesis(es) dropped from theorem `Risch.Lint.Test.restatedOverType`: h (with x, also dropped). Each one's type mentions a variable the theorem includes (directly or through other dropped variables), but the statement does not mention it, so Lean leaves it out and the theorem claims more than its text. Keep it with `include … in`, or drop it on purpose with `omit … in` (Risch.Lint.DroppedHyp; set_option risch.linter.droppedHyp false to disable). -/
+#guard_msgs in
+theorem restatedOverType (x : List K) (h : x = x) : x = x := h
+
+end RestatedOver
 
 end Risch.Lint.Test
