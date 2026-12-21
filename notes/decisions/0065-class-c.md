@@ -10927,6 +10927,20 @@ points); then the parallel M3/M4 dispatch (2026-12-20-mc-dispatch-slow), since i
 Bring a short design with its size and the measured gain on the timeout entries first. C7c (x = t^q plus the
 primitive-element fallback) after that. Items 4–6 not now."
 
+### 28.45 Beyond class C over ℚ: scope and order (lead, 2026-12-21)
+
+Scoping plan (plan only) for algebraic constants (Part 1), symbolic parameters (Part 2), mixed towers (Part 3) and
+inverse-trig input (Part 4) given to the lead (`plan-for-review.md`, printed in the session). Correction found while
+answering the lead: the tool answers `eˣ·√x` (`notElementary`), `exp(√x)`, `log(x)/√(1−x²)`, `eˣ/√(1+eˣ)`, `√x·log x`
+through `routeExpr6` (the single radical's genus-0 curve parametrized, then v1's run on the tower over `ℚ(t)`); it
+refuses `eˣ·√(x³+1)` (genus 1). So Part 3's genus-0 slice exists; what remains is genus `≥ 1` and several radicals.
+arcsin/arccos of degree-1 `u` are genus 0: `arcsin u = 2·arctan(u/(1 + √(1 − u²)))` on `(−1, 1)`.
+
+**Lead (2026-12-21).** "Revised order approved: (1) arctan, plus arcsin/arccos at genus 0 (half-angle through
+routeExpr6); (2) algebraic constants; (3) symbolic parameters after a spike; (4) the primitive half of (3a); (5) the
+exponential half last. All after C7b and the parallel dispatch, with the section-5 and mixed-section extraction first.
+README goes to main; I'm forwarding your wording."
+
 ## 29. Amendment C7a/C7b: C7 split; C7a's transfer theorem (frozen draft v1, 2026-12-19, for the lead's sign-off)
 
 **Decision (the lead, 2026-12-19, approved in principle; the general-curves session agreed the same day).** Stage C7
