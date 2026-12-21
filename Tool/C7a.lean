@@ -646,11 +646,23 @@ def printTyped (a : AlgAntider2) (aF : PQ) (F : List PQ) (rSrc : Src) : Option (
     pure (shown, exact, ascii)
   else none
 
+/-- A typed curve's input split at its one " where ": `(r, F)`, with one comma before " where " dropped (`r, where F`,
+as the "Read as" line prints it; the lead, 2026-12-20). `none` unless " where " occurs exactly once. Every reader of
+the form (this file's `typedOutcome?`, `Run.whereSplit`) splits through it, so they agree. -/
+def whereParts? (s : String) : Option (String × String) :=
+  match s.splitOn " where " with
+  | [r, f] =>
+    let sp (c : Char) : Bool := c == ' '
+    let l := r.toList.reverse.dropWhile sp
+    let l := match l with | ',' :: t => t.dropWhile sp | _ => l
+    some (String.ofList l.reverse, f)
+  | _ => none
+
 /-- **Forms 1–2**: `r where F = 0` (or `r where L = R`, read as `L − R = 0`), or `r` with `RootOf(F)` standing for
 `y`. `none` when the input is neither (the usual run then reads it). -/
 def typedOutcome? (s : String) (probe : Bool := false) : Option Out := do
-  let (rS, FS) ← match s.splitOn " where " with
-    | [r, f] =>
+  let (rS, FS) ← match whereParts? s with
+    | some (r, f) =>
       match f.splitOn "=" with
       | [l, rhs] => some (r, if rhs.replace " " "" = "0" then l else s!"({l}) - ({rhs})")
       | _ => none
@@ -659,15 +671,26 @@ def typedOutcome? (s : String) (probe : Bool := false) : Option Out := do
       match parseRaw s with
       | .ok src => (rootOfArg src).map fun a => (s, toString (repr a))
       | .error _ => none
-  let rSrc ← (parseRaw rS).toOption
-  let r ← toXYE true rSrc
-  let fSrc ← match s.splitOn " where " with
-    | [_, _] => (parseRaw FS).toOption
-    | _ => (parseRaw s).toOption.bind rootOfArg
-  let fE ← toXYE false fSrc
-  let F ← curveOfXY? fE
-  let curve := match s.splitOn " where " with
-    | [_, f] => Display.uniMath f
+  -- the `where` form is only this reader's: an input it cannot read gets the reason here, in the input's terms (not
+  -- the usual run's "unexpected character '='"; the lead, 2026-12-21)
+  let isW := (whereParts? s).isSome
+  let refuseW (m : String) : Option Out :=
+    if isW then some { verdict := "refused", plainReason := some m, reason := some "typed curve: not read" } else none
+  let some rSrc := (parseRaw rS).toOption
+    | refuseW s!"I could not read {rS.trimAscii.toString} (the part before \"where\")."
+  let some r := toXYE true rSrc
+    | refuseW ("In r where F = 0, r must be built from x, y and numbers with + − · / and integer " ++
+        "powers (no √, ∛, exp or log there): name such a root y instead.")
+  let some fSrc := (match whereParts? s with
+    | some _ => (parseRaw FS).toOption
+    | _ => (parseRaw s).toOption.bind rootOfArg)
+    | refuseW s!"I could not read the curve {FS.trimAscii.toString}."
+  let some fE := toXYE false fSrc
+    | refuseW "The curve after \"where\" must be a polynomial equation in x and y."
+  let some F := curveOfXY? fE
+    | refuseW "The curve after \"where\" must be a polynomial equation in x and y, with y in it."
+  let curve := match whereParts? s with
+    | some (_, f) => Display.uniMath f
     | _ => curveText (srcText fSrc)
   let some (rNum, rDen) := rOfXY F r
     | some { verdict := "refused", plainReason := some s!"Not answered: the integrand could not be written over {curve} (a denominator vanishes on the curve, or the curve is not a polynomial in y).",
@@ -679,7 +702,7 @@ def typedOutcome? (s : String) (probe : Bool := false) : Option Out := do
   if probe then return pending
   match runC7a inp with
   | .integral a =>
-    let isWhere := (s.splitOn " where ").length == 2
+    let isWhere := (whereParts? s).isSome
     match (if isWhere then printTyped a aF F rSrc else none) with
     | some (shown, exact, ascii) =>
       some { verdict := "integral", display := some shown, answer := some exact, asciiForm := some ascii,
