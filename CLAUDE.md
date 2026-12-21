@@ -722,7 +722,9 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       the repository, and a search of `~/scratch`'s scripts and data files, as the weekly report does).
       It logs every removal (name, age, and whether the run that created it failed: the self-tests'
       EXIT traps leave a `.selftest-failed` marker when they keep a dir for failures) to
-      `~/scratch/cleanup-logs/sweep.log`. Every other deletion still needs the lead's approval.
+      `~/scratch/cleanup-logs/sweep.log`. The standing approvals are (a) worktree removal after a
+      merge (rule 23), (b) self-tests deleting their own work dirs on a passing exit, and (c) the
+      sweep, as scoped here. Every other deletion still needs the lead's approval.
 
 ## Definitions need human sign-off
 
