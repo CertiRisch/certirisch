@@ -10883,6 +10883,37 @@ SP is not on the critical path (analytic: "correct, not used"); nothing else cit
 Proposed repair (for the lead): SP with `(hqc : ContinuousOn q J) (hac : ∀ i, ContinuousOn (a i) J)` added after
 `hq`; its proof is being attempted as a proposal (`SignSPfix.lean`). Alternative: drop SP from the library (SP2 stays).
 
+**Decision (lead, 2026-12-21).** "Drop SP from the library; keep SP2. Record the amended SP (ContinuousOn q J and
+ContinuousOn aᵢ J) in ADR §28.43 as a deferred candidate, not signed; stop the sub-agent's proof. Rule-14 record for
+the removal. Audit: for each frozen statement in §28.39–§28.41 that takes functions on an interval or set, check that
+it either assumes the continuity it needs or holds pointwise without it. Add a discontinuous adversarial instance
+(item 16) for each, and report any other statement that fails."
+
+Done: the sub-agent's proof of the amended SP was stopped (not completed). `Risch/C7b/Sign.lean` on `adr65-c7b`
+(67ddf72db) has SG, SP2, SR′, SR, SR-odd proved, no `sorry`, and no SP.
+
+**Deferred candidate (not signed).** SP with `(hqc : ContinuousOn q J) (hac : ∀ i, ContinuousOn (a i) J)` inserted
+after `hq`, the rest of §28.39's text unchanged. Not proved; not in the library.
+
+**Rule-14 record (a signed statement removed).** Old: SP `sign_principal` (§28.39 v2), signed in the frozen sign
+lemma, claimed `mono = ζ·proot m T` on a preconnected `J` with `q`, `aᵢ` nonzero, `ζ` read at `t₀`. New: no SP in
+the library. Why: false as signed (counterexample above); not cited by any statement or reading (analytic: "not
+used"). No test's expected answer changed (`zetaP` and its guards stay: the printer may use it).
+
+**Audit** (`Test/Adr65C7bSignAudit.lean` on `adr65-c7b`; compiles with the library, rc 0; the three theorems' axioms
+`propext`, `Classical.choice`, `Quot.sound`). Statements in §28.39–§28.41 that take functions on a set: **SG** and
+**SR′** only. SR, SR-odd, SP2 and `cube_real` are pointwise; S1–S7 (§28.41) take field elements, no functions on
+sets.
+- SG assumes continuity of the monomial (`hc`) and of the branch (`hWc`), nothing of `q`, `T`, `r` separately.
+  Discontinuous instance meeting every hypothesis: a root `r = ±1` jumping at 0 with continuous monomial `r²`: SG
+  applies (an `example`). Necessity: `sg_needs_hc` (without `hc`: `k = 0`, `mono = q = ±1` jumping, `W = 1`: false)
+  and `sg_needs_hWc` (without `hWc`: `mono = 1`, `W = ±1` jumping: false), both proved.
+- SR′ assumes `ContinuousOn q J` (`hqc`) and only pointwise positivity of the `aᵢ`. Discontinuous instance meeting
+  every hypothesis: `a = 1` for `t < 0`, `4` otherwise, `q = 1`: SR′ applies (an `example`). Necessity:
+  `srp_needs_hqc` (without `hqc`: `q = ±1` jumping, `a ≡ 1`: false; SP's failure), proved.
+- SR, SR-odd: pointwise (signs read at `t`); an `example` applies SR-odd at every `t` to a jumping `q = a = ±1`.
+**No other statement fails.**
+
 ## 29. Amendment C7a/C7b: C7 split; C7a's transfer theorem (frozen draft v1, 2026-12-19, for the lead's sign-off)
 
 **Decision (the lead, 2026-12-19, approved in principle; the general-curves session agreed the same day).** Stage C7
