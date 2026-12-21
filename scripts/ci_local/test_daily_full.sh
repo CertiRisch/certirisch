@@ -23,7 +23,7 @@ T=$(mktemp -d "$HOME/scratch/test_daily_full.XXXXXX")
 # unless the run ends with failures (T_KEEP=1), which keep it for diagnosis (scripts/scratch_sweep.sh
 # removes it after 3 days)
 T_KEEP=0
-t_cleanup() { [ "${T_KEEP:-0}" = 1 ] || rm -rf "$T"; }
+t_cleanup() { if [ "${T_KEEP:-0}" = 1 ]; then echo "$(basename "$0") failed, $(date -Is)" >"$T/.selftest-failed" 2>/dev/null; else rm -rf "$T"; fi; }
 trap t_cleanup EXIT
 trap 'exit 143' TERM
 trap 'exit 130' INT
@@ -118,10 +118,11 @@ else echo "FAIL history: $(wc -l <"$T/ci/daily.history") lines"; fails=$((fails 
   && G add scripts && G commit -q -m "housekeeping scripts" && git push -q origin HEAD:main)
 mkdir -p "$T/scr/test_old.X" "$T/scr/test_new.Y" && touch -d '5 days ago' "$T/scr/test_old.X"
 case_ housekeeping 0 'pushed_record && [ ! -e "$T/scr/test_old.X" ] && [ -d "$T/scr/test_new.Y" ] &&
-  grep -q "scratch sweep: scratch_sweep: removed 1," "$T/housekeeping.out" && [ "$(ls "$T/reports" | grep -c "^report-")" -eq 1 ]' \
-  SCRATCH_DIR="$T/scr" DAILY_REPORT_DIR="$T/reports"
+  grep -q "scratch sweep: scratch_sweep: removed 1," "$T/housekeeping.out" && [ "$(ls "$T/reports" | grep -c "^report-")" -eq 1 ] &&
+  [ "$(grep -c "removed	$T/scr/test_old.X	age " "$T/sweeplog/sweep.log")" -eq 1 ]' \
+  SCRATCH_DIR="$T/scr" DAILY_REPORT_DIR="$T/reports" SWEEP_LOG_DIR="$T/sweeplog"
 case_ housekeeping-weekly 0 'pushed_record && [ "$(ls "$T/reports" | grep -c "^report-")" -eq 1 ] &&
-  ! grep -q "weekly scratch report" "$T/housekeeping-weekly.out"' SCRATCH_DIR="$T/scr" DAILY_REPORT_DIR="$T/reports"
+  ! grep -q "weekly scratch report" "$T/housekeeping-weekly.out"' SCRATCH_DIR="$T/scr" DAILY_REPORT_DIR="$T/reports" SWEEP_LOG_DIR="$T/sweeplog"
 if "$T/repo/scripts/ci_local/daily_full.sh" extra >"$T/usage.out" 2>&1; then
   echo "FAIL usage: an argument accepted"; fails=$((fails + 1))
 else
