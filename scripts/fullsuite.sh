@@ -195,6 +195,7 @@ case "${FULLSUITE_STEPS:-real}" in
     step "k0 G5 wrappers negative controls" 1 python3 scripts/test_k0g5_wrappers.py
     step "t1 watch list and headroom table selftest" 1 python3 scripts/test_t1_watch.py
     step "run_selftests per-script limits selftest" 1 python3 scripts/test_run_selftests.py
+    step "gate record near-limit line selftest" 1 python3 scripts/ci_local/test_near_limit.py
     step "statement_perturb (T5: perturbed proofs replaced by sorry) selftest" 1 python3 scripts/test_statement_perturb.py
     step "kill-guard hook selftest" 1 python3 scripts/test_no_pattern_kill.py
     step "user-level hook install selftest" 1 python3 scripts/test_install_user_hook.py
