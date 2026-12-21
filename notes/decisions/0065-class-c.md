@@ -10285,6 +10285,35 @@ Status at this entry: C6c-7 merged (9c8b7d6, record cbe06abd); the `check_lemma_
 ec4eae2a); the statement-check split (`adr65-stmt-ci`) awaiting its gate; the C7b-0 spike running
 (`~/scratch/adr65/c7b/spike/`).
 
+### 28.37 C7b-0: the spike's results (2026-12-21, untrusted measurement)
+
+Spike by a sub-agent in `~/scratch/adr65/c7b/spike/` (its report `REPORT.md` there, 355 lines; no repository file
+changed). Built on a copy of `wt-adr65c6c7` at `0a8ab6fe4` (descends from C6c-7's merge 9c8b7d6). Figures below
+re-counted by me from its JSON (`universe.json`, `conv.json`, `mc*.json`, `mcm.json`): all match.
+
+- **Universe:** 1,308 entries of `corpus/hyp_results.json` with ≥ 2 distinct x-dependent radicand bases (C7a's
+  criterion; 874 with 2, 405 with 3, 29 with 4).
+- **Classes:** 2 non-algebraic, 2 constant radicals, 4 dependent (F reducible over ℚ(x)), 6 hidden constant (F
+  irreducible, not absolutely), 68 nested among the converted (44 with inner radicals x^(1/q) only, 24 towers).
+- **Conversion:** 1,304 convert (c = (1,…,1) always primitive; ≤ 3.3 s). Degree N: 4 → 837, 6 → 7, 8 → 406, 9 → 15,
+  10 → 1, 16 → 37, 30 → 1. x-degree mostly 2 or 4 (≤ 18), coefficients ≤ 30 bits, ≤ 80 terms. Genus 0: 581, 1: 639,
+  4: 9, unknown 75. Numerical validation (50 digits) passes on all 1,304; controls (wrong F, gᵢ, integrand, c; the
+  forgery f(x, −r₀, …)) each rejected on every entry.
+- **Runs on the plan's curve** (`integrateMC`, 300 s): integral 596 (594 within 60 s), notElementary 227, refused 10
+  (exactly the dependent and hidden-constant entries), timed out 471. Decided within 60 s: 821; within 300 s: 823.
+  N = 4: 823 of 837 decide; N ≥ 6: 0 of 467. Nested: 32 of 68 decide (all N = 4).
+- **Merging radicals (side measurement):** 1,219 of the 1,226 non-nested full-degree entries lie in a one-radical
+  field w^m = T(x), m ∈ {2, 3, 4}; on those curves 1,215 decide within 60 s and all 1,219 within 300 s (575
+  integral, 644 notElementary), agreeing with the plan's curve wherever both decided (785/785) and with Rubi's
+  labels. Merge first, then the plan's curve: 1,252 within 60 s, 1,257 within 300 s. Caveat: √a·√b = ±√(ab), a sign
+  constant on intervals, so the reading needs the sign.
+- **Not verified:** answers beyond the run's soundness; conversions only numerically; one run per timeout on a
+  shared machine; no real-branch reading checked.
+
+**Spike's recommendation.** Nested radicals out of the first cut (only N = 4 ones decide; x^(1/q) inner radicals
+better served later by x = t^q). C7b redesigned merge-first: a cyclic-support test, then C7a's single-radical form
+(with the sign in the reading), and the primitive-element curve only for the rest.
+
 ## 29. Amendment C7a/C7b: C7 split; C7a's transfer theorem (frozen draft v1, 2026-12-19, for the lead's sign-off)
 
 **Decision (the lead, 2026-12-19, approved in principle; the general-curves session agreed the same day).** Stage C7
