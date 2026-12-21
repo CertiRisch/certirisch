@@ -222,7 +222,8 @@ def expConst (part : Option String) : String :=
 def radical (part : Option String) : String :=
   match part with
   | some p =>
-    let what := if p.startsWith "√" then "a square root" else "a fractional power"
+    let what := if p.startsWith "√" then "a square root" else if p.startsWith "∛" then "a cube root"
+      else if p.startsWith "∜" then "a fourth root" else "a fractional power"
     s!"The integrand contains {p}, {what}. Integrals with roots or fractional powers of non-constant " ++
       "expressions are not answered by this version yet."
   | none => "The integrand has a square root or a fractional power. Integrals with those are not answered by " ++
@@ -280,7 +281,11 @@ def pi : String :=
   "π is not supported by this tool yet: the integrand's numbers must be fractions."
 /-- An inverse trigonometric function or `abs` in the input (stage U11). -/
 def notYetInput (n : String) : String :=
-  if n = "abs" then
+  if n = "floor" then
+    "⌊…⌋ (floor) in the integrand is not supported yet. Answers may still show ⌊…⌋ (in trigonometric answers)."
+  else if n.endsWith "⁻¹" then
+    s!"{n} (the inverse of {String.ofList (n.toList.take (n.length - 2))}) in the integrand is not supported yet. Answers may still contain arctan."
+  else if n = "abs" then
     "abs (the absolute value) is not supported as input yet; a later version will read it where it makes sense. " ++
     "Answers may still show |…| inside log|…|."
   else
@@ -334,7 +339,7 @@ def editDistance (a b : String) : Nat := Id.run do
 
 /-- The functions the tool reads (trigonometric ones arrive in stage U4). -/
 def knownFunctions : List String :=
-  ["exp", "log", "ln", "sqrt", "sinh", "cosh", "tanh", "coth", "sech", "csch",
+  ["exp", "log", "ln", "sqrt", "cbrt", "sinh", "cosh", "tanh", "coth", "sech", "csch",
    "sin", "cos", "tan", "cot", "sec", "csc", "asin", "acos", "atan", "arcsin", "arccos", "arctan"]
 
 /-- The closest known function, if it is close: at most 1 edit for names of up to 4 letters, 2 for longer ones;

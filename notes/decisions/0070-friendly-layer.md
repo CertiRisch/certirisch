@@ -3798,6 +3798,159 @@ hashed or not (checked with `curl -I`, 2026-12-20).
     prompt.
 - **Before the next publish** (the lead): screenshots of the reload line on both pages, and T1's control output.
 
+### 28.17 Input reads what "Read as" prints: `r, where F`, `∛`, `∜` (the lead, 2026-12-20 and 2026-12-21)
+
+- **`r, where F`.** The "Read as" line and the answers print a typed curve as `r, where F`; typed back, it was refused
+  ("unexpected character '='"). Now one splitter, `C7a.whereParts?`, drops one comma (and spaces) before " where ",
+  and every reader of the form splits through it (`typedOutcome?`, `Run.whereSplit`), so the CLI, the REPL, the web
+  pages and the budgeted run agree. A `where` input the curve reader cannot take now gets its reason in the input's
+  terms: a root or function in `r`, an unreadable part, or a curve that is not a polynomial equation in x and y.
+  Before, it fell through to the usual run and was refused at the `=`.
+- **`∛u` is the real cube root** (the lead, 2026-12-21: "as in calculus", `∛(−8) = −2`; `x^(1/3)` keeps its principal
+  meaning; refuse `∛` if the lowering could not express a real odd root). §28.8 had left real odd-root input for later.
+  - **The lowering expresses it exactly:** `∛u = u·(u²)^(−1/3) = u·exp((−1/3)·log(u²))` (`Syntax.cbrtE`). For real
+    `u ≠ 0` both sides are `sign(u)·|u|^(1/3)`. The obligation is `u² > 0`, so only `u = 0` is excluded (as the
+    principal reading excludes `u ≤ 0`). Nothing is read as principal, and no trusted definition changes: the run
+    receives an ordinary `Expr`.
+  - **Constants** fold to the real root when it is rational (`∛(−8) = −2`, `∛(1/27) = 1/3`, `realCbrt?`). An inexact
+    one (`∛2`) is refused like `√3`.
+  - **"Read as" shows which root was read:** `∛u` (stored as `cbrt(u)`, `cbrt` in ASCII), with the clause
+    "∛ is the real cube root: ∛(−8) = −2". `u^(1/3)` prints as before, never as `∛`.
+  - **Numeric checks** (DispCheck, C7a's branch check) evaluate `∛` as the real cube root on both signs.
+  - **Also lowered** in the parametric reader (`Param.lean`) and the trigonometric one (`Trig.lean`), the same way.
+- **`∜u` is the fourth root for radicands ≥ 0** (the lead): the same reading as `u^(1/4)` (obligation `u > 0`); "Read
+  as" shows `∜`, with `(u)^(1/4)` in ASCII. A negative constant radicand is refused.
+- **What the answers look like.** Correct, but not yet written with `∛`. The routes answer the lowered form, and the
+  printed answer carries its radicand `u²`, expanded: `∫ ∛x dx = (3/4)·(((x²)^(1/3))²/x)⁴ + C`,
+  `∫ x²·∛(1 − x³) dx = −(1/4)·((x⁶ − 2x³ + 1)^(1/3))² + C`. These are real for every `u ≠ 0`, and DispCheck checked
+  them against the real cube root on both signs. Measured on 7 pairs (2026-12-21, `--time-limit 60`): the same verdict
+  as the principal form on 6. On `1/(x·∛(x³ + 1))`, the form typed with ∛ is proved elementary but not printed (no
+  printed form passed the check). The principal `1/(x·(x³ + 1)^(1/3))` prints its answer, but it is real only where
+  `x³ + 1 > 0` ("y is not real on (−∞, −1)"). A follow-up for the display: print `(Q²)^(k/3)` as `(∛Q)^(2k)`
+  (untrusted, with the usual check).
+- **Tests:** `Test/Adr70ReadAsInput.lean`.
+  - The splitter, the lead's input with and without the comma, and the "Read as" line pasted verbatim: the same
+    verdict, and the "Read as" text reads back as itself.
+  - The lowering of `∛` (and that it differs from `^(1/3)`'s), its obligation, its real values at −8 and 27, and the
+    constant folds.
+  - "Read as" and its clause, the Unicode and ASCII display, the REPL.
+  - Refusals name `∛u` as typed, never the internal `(u²)^(−1/3)` (§28.9's rule).
+  - `∜` as `^(1/4)`.
+  - Negative controls: a second comma, a root in `r`, a non-polynomial curve, `∛2`, `∜(−16)`, and a name ending in
+    `cbrt`.
+  - The 49 test files that import `Tool` pass on the branch.
+- **Round-trip scan** (2026-12-21; `~/scratch/readas/scan/`; untrusted). 525 inputs: the 123 parity inputs, 10
+  `∛`/`∜`/`where` inputs, and 392 corpus integrands (a fixed-seed sample).
+  - Each input's "Read as" line (Unicode, and `--ascii`) was fed back. The verdict was the same on every one.
+  - The text read is the same, with two kinds of exception, both by design:
+    - a typed curve's "Read as" keeps the input's own spelling (`3*y^2` or `3y²`), so the Unicode line reads back
+      as itself, not as the ASCII form;
+    - `∜u`'s ASCII line is `(u)^(1/4)`, the same reading.
+  - **No "Read as" line contains tan⁻¹, |…|, π or ⌊…⌋** (and nothing in `Tool/` prints tan⁻¹): input that would need
+    them is refused before "Read as". They appear only in **answers**: 84 of the 160 printed answers do not read back
+    as input (83 use `arctan` or `|…|`, which input refuses as "not yet"; 1 uses `π` and `⌊…⌋`). Reading answers back
+    is a separate question for the lead.
+- **Docs:** the README's and the tutorial's note on roots. Both had said that `∛u` is *printed* for `u^(1/3)`, which
+  the tool never does. CHANGELOG "Unreleased".
+
+### 28.18 The readas follow-ups: `∛` answers printed with `∛`, plain refusals, one "Not answered." (the lead, 2026-12-21)
+
+The lead's four decisions on §28.17's follow-ups.
+1. **Answers to `∛` inputs printed with `∛`** (`Tool/CbrtDisplay.lean`, untrusted display code; target
+   `∫ ∛x dx = (3/4)·x·∛x`).
+   - **The run's own formula, rewritten.** With `t = ∛U` (the real cube root), every radical `(κ³U²)^(k/3)`
+     (`κ > 0` rational) becomes `κ^k·t^(2k)`. That is exact for every real `U ≠ 0`: both sides are `κ^k·|U|^(2k/3)`.
+     Each maximal algebraic piece is then reduced in `ℚ(x)[t]/(t³ − U)` (inverse through the norm) and printed with
+     the highest power of `t` first. Logarithms, arctangents and constant roots are kept, with their arguments
+     rewritten. A principal `U^(k/3)` is never rewritten.
+   - **Failing that, the principal twin.** The input with `∛u` written `(u)^(1/3)` is run, and its printed formula
+     is read on the real branch: `(κ³U)^(k/3) ↦ κ^k·t^k`. Its formula `F(x, y)` is an antiderivative in the function
+     field of `y³ = U`, so on every branch of `y`. This is display only: the verdict and the theorem stay the `∛`
+     run's.
+     - The case: `1/(x·∛(x³ + 1))`. The run proves it, but its radicand-squared form, `(x⁶ + 2x³ + 1)^(1/3)`, failed
+       DispCheck. Its rewrite is correct (high-precision derivatives match the integrand to within 4·10⁻¹², on both
+       signs), but in doubles it cancels catastrophically near `x = 0⁺`: the log argument has a factor
+       `t − t² + x³/3 = O(x⁶)`, computed from terms of size 1. The twin's formula passes, so the answer is now printed.
+   - **Shown only if checked:** DispCheck against the input on both signs of `U` (3 sample points or more on each
+     side that has any), and the Unicode round trip. Otherwise the earlier print stays. The earlier print becomes the
+     proved form (`--details`, JSON `checked_form`). Inside C7a's `printChecked`, the rewritten form is tried first,
+     then the original.
+   - **Tests** (`Test/Adr70CbrtDisplay.lean`): `∛x`, `x·∛x`, `∛(x + 1)/x` (routed), `x²·∛(1 − x³)` (C7a) and
+     `1/(x·∛(x³ + 1))`; the field arithmetic (`a·a⁻¹ = 1`, `t³ = U`).
+     - Negative controls: three principal inputs never print `∛`; a principal radical is not rewritten outside the
+       twin; the right shape with the wrong derivative (`(3/4)·x·(x²)^(1/3)`) is refused by the check.
+2. **No answer read-back.** But forms the answers print are refused as input with a plain reason, never a parse
+   error:
+   - `tan⁻¹(x)`, `tan^-1(x)` and `tan^(-1) x` (any trigonometric or hyperbolic name with `^(−1)`) are read as the
+     inverse, under that name: "Read as" shows `tan⁻¹(x)`, ASCII `tan^(-1)(x)`. They are refused by `notYetInput?`.
+   - `⌊u⌋` lexes as `floor(u)`, which is refused the same way. `floor` is now a known name, so a printed answer's
+     `⌊…⌋` reads back as an application: DispCheck evaluates it there. (`Test/Adr70U4c` caught the missing case.)
+   - `arctan`, `atan`, `|…|` and `π` already were refused this way.
+   - Parse-error controls: `exp^-1(x)` and `tan^-2(x)`.
+3. **One "Not answered."** C7a's curve refusals dropped their own "Not answered:", which the headline already says.
+   `Test/Adr65C7aTool` pins the new text.
+4. **The LaTeX hint** suggests `∛(a)` for `\sqrt[3]{a}`; other indices still `(a)^(1/n)`.
+
+### 28.19 Web pages: Back and Forward; the coverage rows for mixed towers (the lead, 2026-12-21)
+
+- **Back and Forward.** Before this, the page updated the URL per integral with `replaceState`, so Back left the
+  site. Now:
+  - each submitted integral (Integrate or an example button; on the REPL, each integrand line) adds one history
+    entry (`pushState`);
+  - a keystroke, a command or a resubmission of the integral already shown adds none, and a shared `?q=` link
+    replaces the page's own entry;
+  - on `popstate`, the main page restores the input and shows the answer kept from this visit (by input and layout
+    width), running it again only when there is none;
+  - the REPL scrolls to the integrand's transcript entry and marks it (`.entry.current`, with
+    `history.scrollRestoration = 'manual'`, since the browser's restoration overrode the scroll on Forward), running
+    it again only when the page has no answer for it.
+  - **The test** `web/parity/history.mjs` (run by `publish_web.sh` before the push), on both pages: three integrals,
+    a resubmission, keystrokes (and on the REPL a command); the history grows by exactly three; Back twice gives the
+    first integral's input and answer, Forward the second's; no run is asked again. **Negative control:** `pushState`
+    disabled (the earlier behaviour) must fail on each page.
+  - **Results on a dev site** (Preview.2's app with these sources, finished by `finish_site.py`): every check
+    passed, and both controls were caught. The share-link form (`%20`) is unchanged.
+  - The lead asked to see it locally before a release: screenshots in `~/scratch/webhist/shots/`.
+- **Coverage rows** (`coverage.json`).
+  - "Roots inside exp/log" is now `answers-some` for the library (`routeExpr6_sound`) and the tool: one radical whose
+    curve has genus 0, through its rational parametrization; not at genus ≥ 1, nor with several radicals. Its example
+    stays `exp(sqrt(x))`.
+  - The exp/log row's condition points to that class instead of listing it as unanswered.
+  - The README table is regenerated.
+  - `decides` may follow if a completeness statement for genus-0 mixed towers exists. The lead is asking the GC
+    session.
+  - **The first gate failed** (record `a2962452`; not a time limit) on `Test/Adr70Gloss.lean`:
+    - the new condition said "genus 0" without its gloss; it now follows the `algebraic` row's pattern ("in the
+      jargon, … where integrals usually aren't elementary");
+    - `:help`'s capability sentence, one class longer, wrapped "letters standing for unknown numbers" across two
+      lines, so the gloss check no longer found it. The gloss is now a line of its own (`Content.helpGloss`).
+    - My pre-gate checks had run only 4 of the test files that import `Tool`. All 50 pass after the fix.
+
+### 28.20 Web pages: the wasm compiled as soon as the worker starts (the lead, 2026-12-21)
+
+- **The change.** Both workers call Lasm's `preload()` as soon as they start: one streaming fetch and compile, cached
+  for every `mount` of the worker. Lasm calls it by itself only where there is a `document`, which a worker has not.
+  `ready` waits for the compiled module, in the worker; the page is not blocked, and a run asked for meanwhile waits
+  as `pending`. A wasm that cannot load still ends in the reload line (`loadFailed`). This replaces §28.16's download
+  before `ready`, which discarded the bytes.
+- **What §28.16's prefetch cost** (found by this measurement): on a cold cache, the server served the wasm **twice**:
+  the prefetch, then the app's own fetch for its compile. Preview.2 (published) and this change serve it once. That
+  prefetch is on `main` but was never published.
+- **Time to first answer** (`web/parity/ttfa.mjs`, under the gate lock; a cold cache per trial; an example button
+  clicked as soon as it exists, or 5 s later; medians):
+
+  | | Preview.2 (published) | `main` (§28.16) | this change |
+  |---|---:|---:|---:|
+  | localhost, click at once (5 trials) | 132 ms | 158 ms | 126 ms |
+  | 20 Mbps / 40 ms, click at once (5 trials) | 4,487 ms | 8,614 ms | 4,461 ms |
+  | 20 Mbps / 40 ms, click 5 s after load (3 trials) | 4,234 ms | 4,248 ms | **71 ms** |
+  | `.wasm` requests served, cold load | 1 | 2 | 1 |
+
+  The download (10.2 MB) dominates; the compile takes tens of milliseconds. A click at once still waits for the
+  download. A click a few seconds later is answered at once.
+- **Checks on the dev site:** the pairing tests, 23 of 23 (T1–T4 with their controls, the reload line); `history.mjs`
+  on both pages, with both controls caught.
+
 ## 29. Standing goal for the scope theorems: the guarantee starts at "Read as" (the lead, 2026-12-20)
 
 **The lead (2026-12-20), verbatim:**

@@ -62,6 +62,13 @@ refusal of the page's request.
   without the carry-over), an old `index.html` after a publish with a real browser cache, and a tab open across a
   publish. Each must end in a correct answer or the reload line. Each has a control that must end otherwise: with
   the handshake disabled, Preview.1's worker reproduces the "looks like LaTeX" failure.
+- **Back and Forward** (the lead, 2026-12-21). Each submitted integral (Integrate or an example button; on the REPL,
+  each integrand line) adds one history entry (`pushState`). A keystroke, a command or a resubmission of the integral
+  already shown adds none, and a shared `?q=` link replaces the page's own entry. On Back or Forward, the main page
+  restores the input and shows the answer kept from this visit, running it again only when there is none (another
+  width, a stopped run). The REPL scrolls to the integrand's transcript entry and marks it, running it again only when
+  the page has no answer for it. Checked by `web/parity/history.mjs` (three integrals, Back twice, Forward; the
+  negative control disables `pushState` and must fail), which `publish_web.sh` runs before the push.
 - The worker sends the class runs' stage note only to a page that asks for it (`wantStage`).
 
 **Parity** (§26.4): over the 108 inputs, every answer's whole JSON, its text and its details must equal the native

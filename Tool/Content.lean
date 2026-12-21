@@ -24,14 +24,17 @@ banner's and `:about`'s source too), so it cannot go stale: before UR it still s
 answered. -/
 def helpCoverage (m : Coverage.Manifest := Coverage.manifest) : String :=
   let answered := (m.classes.filter (·.tool.status != "not-yet")).map (·.short)
-  -- the banner's shorter names for what isn't answered yet (no jargon such as "superelliptic"), and the pinned gloss
-  -- of "symbolic" (`Test/Adr70Gloss.lean`) when it occurs
+  -- the banner's shorter names for what isn't answered yet (no jargon such as "superelliptic"); the pinned gloss of
+  -- "symbolic" (`Test/Adr70Gloss.lean`) is `helpGloss`, a line of its own
   let notYet := (m.classes.filter (·.tool.status == "not-yet")).map (·.banner)
-  let text := s!"Answered by this version: {", ".intercalate answered}." ++
+  s!"Answered by this version: {", ".intercalate answered}." ++
     (if notYet.isEmpty then "" else s!" Not yet: {", ".intercalate notYet}.")
-  if (text.splitOn "symbolic").length ≥ 2 then
-    text ++ " (Symbolic constants are letters standing for unknown numbers.)"
-  else text
+
+/-- The gloss of "symbolic" when the capability sentence uses it, as a line of its own: wrapped with the sentence, it
+was split across lines ("standing" / "for") once the sentence grew (the coverage rows of ADR 0070 §28.19). -/
+def helpGloss (m : Coverage.Manifest := Coverage.manifest) : String :=
+  if ((helpCoverage m).splitOn "symbolic").length ≥ 2 then "(Symbolic constants are letters standing for unknown numbers.)\n"
+  else ""
 
 /-- UR: the function names, from the parser's own list (`fnNames`). -/
 def helpFunctions : String := ", ".intercalate fnNames
@@ -42,7 +45,7 @@ def help : String :=
   "\n" ++
   "Syntax: + - * / ^ (or **), parentheses, numbers like 3 or 2/5; implicit products such as 2x or x exp(x).\n" ++
   s!"Functions: {helpFunctions}.\n" ++
-  String.join ((Display.wrapWords helpCoverage 100 "").map (· ++ "\n")) ++
+  String.join ((Display.wrapWords helpCoverage 100 "").map (· ++ "\n")) ++ helpGloss ++
   "Variables and constants are single letters. The variable is x if x appears, else the one letter that\n" ++
   "appears; a trailing d names it explicitly (t^2 dt). Other letters are constants.\n" ++
   "Reserved: e (Euler's number, 2.718…), i (the imaginary unit, i² = −1), pi or π (3.14159…).\n" ++

@@ -11,7 +11,8 @@
 # first 12 characters of the CertiRisch commit the site was built from. The push is one new commit on `main`, a
 # fast-forward: no force, no tags. What the published release's pages load is kept for one more release
 # (web/carry_over.py), and every pairing of old and new files a returning visitor's browser can make is checked to end
-# in a correct answer or the reload line (web/parity/pairing.mjs) before the push.
+# in a correct answer or the reload line (web/parity/pairing.mjs) before the push, and checks Back and Forward on both
+# pages (web/parity/history.mjs).
 set -euo pipefail
 die() { echo "publish_web: $*" >&2; exit 1; }
 [ -t 0 ] && [ -t 1 ] || die "needs an interactive terminal: publishing needs a person's confirmation"
@@ -60,6 +61,9 @@ if [ -n "$OLD" ]; then
   "$HERE/web_tools.sh" link > /dev/null
   node "$HERE/parity/pairing.mjs" "$T/old" "$SITE" "$T/pub" "$NAT" "$NREPL" "${EARLIER[@]}" ||
     die "the pairing check failed (a returning visitor would see something else than an answer or the reload line): nothing pushed"
+  # Back and Forward on both pages (the lead, 2026-12-21): one history entry per submitted integral, answers kept
+  node "$HERE/parity/history.mjs" "$SITE" ||
+    die "the history check failed (Back and Forward on the pages): nothing pushed"
   rm -rf "$T"
 fi
 git -C "$C" add -A

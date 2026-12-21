@@ -7,6 +7,7 @@ import Risch.Analytic.SepWitProd
 import Tool.RealRoots
 import Tool.C7aPrint
 import Tool.C7aRootSum
+import Tool.CbrtDisplay
 
 /-!
 # ADR 0065 C7a, milestone B: the tool's front end for one radical (form 3) and typed curves (forms 1–2)
@@ -100,11 +101,11 @@ def neSentenceF (curve : String) : String :=
 only inputs outside class C (`runC7a_refused_SC`), at every genus: the tool's inputs have a nonzero denominator and a
 valid curve, so the curve is not a single curve over `ℂ`. Before the switch this was a genus refusal. -/
 def scopeRefusal : String :=
-  "Not answered: this curve is not a single curve over the complex numbers (its polynomial factors over ℂ, as " ++
+  "This curve is not a single curve over the complex numbers (its polynomial factors over ℂ, as " ++
   "y² + x² = (y + ix)(y − ix) does), and the library decides integrals on a single curve; give one factor's curve " ++
   "instead."
 def otherRefusal : String :=
-  "Not answered: the library's runs for algebraic integrands refused this input."
+  "The library's runs for algebraic integrands refused this input."
 def notPrinted : String :=
   "An elementary antiderivative is proved (see the reading), but this version cannot print it yet: it needs a sum " ++
   "over the roots of a polynomial, or the printed form did not pass the numeric check and the round trip."
@@ -430,9 +431,11 @@ def printChecked (a : AlgAntider2) (yE : Expr) (src : Src) (v : String) : Option
   let (shown, exact, ascii) := Routed.render it .x v
   let pts : List Float := SelfCheck.candidates ++ [-0.93, -0.71, -0.42, -0.17, 0.08, 0.21, 0.46, 0.58, 0.69, 0.94, 1.12,
     1.73, -1.07, -1.21, -1.36, -1.53, -1.84, 1.07, 1.21, 1.36, 1.53, 1.84]
-  if DispCheck.check shown src v pts && RoundTrip.displayOk shown exact v pts && RoundTrip.unicodeOk shown then
-    pure (shown, exact, ascii)
-  else none
+  let ok (t : String) : Bool := DispCheck.check t src v pts && RoundTrip.displayOk t exact v pts && RoundTrip.unicodeOk t
+  -- an input with `∛`: the answer rewritten with `∛` first (§28.18), else as printed
+  match CbrtDisplay.rewriteAnswer shown src v with
+  | some t => if ok t then pure (t, exact, ascii) else if ok shown then pure (shown, exact, ascii) else none
+  | none => if ok shown then pure (shown, exact, ascii) else none
 
 /-- The line under a printed sum over the roots of `P` (degree `d`, `r` real roots). -/
 def sumLine (d r : ℕ) (P : String) : String :=
@@ -515,9 +518,9 @@ def reducibleText (n : ℕ) (a : Lvl 0) (v : String) : Option String := do
   let bT := Display.uniMath (printFamiliar (toExpr 0 #[] b) v)
   let curve := s!"{Display.uniMath s!"y^{n}"} = {aT}"
   if d = 2 && k = 1 then
-    pure s!"Not answered: {curve} factors (y = ±{bT}), so it is not a single curve; simplify the radical first."
+    pure s!"{curve} factors (y = ±{bT}), so it is not a single curve; simplify the radical first."
   else
-    pure s!"Not answered: {curve} factors, {Display.uniMath s!"y^{n}"} − ({aT}) = ({wpText f1 v})·({wpText f2 v}), so it is not a single curve; simplify the radical first."
+    pure s!"{curve} factors, {Display.uniMath s!"y^{n}"} − ({aT}) = ({wpText f1 v})·({wpText f2 v}), so it is not a single curve; simplify the radical first."
 
 /-! ## Form 3 -/
 
@@ -721,11 +724,23 @@ def printTypedWithSums (a : AlgAntider2) (aF : PQ) (F : List PQ) (rSrc : Src) :
     (μ.natDegree, RealRoots.countReal μ, polyText ratCoef "α" (intPoly μ) "x")
   pure (shown, exact, exact, info)
 
+/-- A typed curve's input split at its one " where ": `(r, F)`, with one comma before " where " dropped (`r, where F`,
+as the "Read as" line prints it; the lead, 2026-12-20). `none` unless " where " occurs exactly once. Every reader of
+the form (this file's `typedOutcome?`, `Run.whereSplit`) splits through it, so they agree. -/
+def whereParts? (s : String) : Option (String × String) :=
+  match s.splitOn " where " with
+  | [r, f] =>
+    let sp (c : Char) : Bool := c == ' '
+    let l := r.toList.reverse.dropWhile sp
+    let l := match l with | ',' :: t => t.dropWhile sp | _ => l
+    some (String.ofList l.reverse, f)
+  | _ => none
+
 /-- **Forms 1–2**: `r where F = 0` (or `r where L = R`, read as `L − R = 0`), or `r` with `RootOf(F)` standing for
 `y`. `none` when the input is neither (the usual run then reads it). -/
 def typedOutcome? (s : String) (probe : Bool := false) : Option Out := do
-  let (rS, FS) ← match s.splitOn " where " with
-    | [r, f] =>
+  let (rS, FS) ← match whereParts? s with
+    | some (r, f) =>
       match f.splitOn "=" with
       | [l, rhs] => some (r, if rhs.replace " " "" = "0" then l else s!"({l}) - ({rhs})")
       | _ => none
@@ -734,27 +749,38 @@ def typedOutcome? (s : String) (probe : Bool := false) : Option Out := do
       match parseRaw s with
       | .ok src => (rootOfArg src).map fun a => (s, toString (repr a))
       | .error _ => none
-  let rSrc ← (parseRaw rS).toOption
-  let r ← toXYE true rSrc
-  let fSrc ← match s.splitOn " where " with
-    | [_, _] => (parseRaw FS).toOption
-    | _ => (parseRaw s).toOption.bind rootOfArg
-  let fE ← toXYE false fSrc
-  let F ← curveOfXY? fE
-  let curve := match s.splitOn " where " with
-    | [_, f] => Display.uniMath f
+  -- the `where` form is only this reader's: an input it cannot read gets the reason here, in the input's terms (not
+  -- the usual run's "unexpected character '='"; the lead, 2026-12-21)
+  let isW := (whereParts? s).isSome
+  let refuseW (m : String) : Option Out :=
+    if isW then some { verdict := "refused", plainReason := some m, reason := some "typed curve: not read" } else none
+  let some rSrc := (parseRaw rS).toOption
+    | refuseW s!"I could not read {rS.trimAscii.toString} (the part before \"where\")."
+  let some r := toXYE true rSrc
+    | refuseW ("In r where F = 0, r must be built from x, y and numbers with + − · / and integer " ++
+        "powers (no √, ∛, exp or log there): name such a root y instead.")
+  let some fSrc := (match whereParts? s with
+    | some _ => (parseRaw FS).toOption
+    | _ => (parseRaw s).toOption.bind rootOfArg)
+    | refuseW s!"I could not read the curve {FS.trimAscii.toString}."
+  let some fE := toXYE false fSrc
+    | refuseW "The curve after \"where\" must be a polynomial equation in x and y."
+  let some F := curveOfXY? fE
+    | refuseW "The curve after \"where\" must be a polynomial equation in x and y, with y in it."
+  let curve := match whereParts? s with
+    | some (_, f) => Display.uniMath f
     | _ => curveText (srcText fSrc)
   let some (rNum, rDen) := rOfXY F r
-    | some { verdict := "refused", plainReason := some s!"Not answered: the integrand could not be written over {curve} (a denominator vanishes on the curve, or the curve is not a polynomial in y).",
+    | some { verdict := "refused", plainReason := some s!"The integrand could not be written over {curve} (a denominator vanishes on the curve, or the curve is not a polynomial in y).",
              reason := some "rOfXY: none" }
   let some (inp, aF) := monicModel F rNum rDen
-    | some { verdict := "refused", plainReason := some s!"Not answered: {curve} is not a curve the runs take (y must appear with degree 2 or more).",
+    | some { verdict := "refused", plainReason := some s!"{curve} is not a curve the runs take (y must appear with degree 2 or more).",
              reason := some "monicModel: none" }
   let interval := if (Risch.Analytic.AC4.ac4GapsOf inp).isNone then [intervalUnavailable] else []
   if probe then return pending
   match runC7a inp with
   | .integral a =>
-    let isWhere := (s.splitOn " where ").length == 2
+    let isWhere := (whereParts? s).isSome
     let printed : Option (String × String × String × List (ℕ × ℕ × String)) := if !isWhere then none else
       match printTyped a aF F rSrc with
       | some (shown, exact, ascii) => some (shown, exact, ascii, [])
@@ -780,7 +806,7 @@ def typedOutcome? (s : String) (probe : Bool := false) : Option Out := do
     let why := match linFactor? F with
       | some (b, Q) =>
         let lin := pyText [-b, 1] "x"
-        s!"Not answered: {curve} factors, {pyText F "x"} = ({lin})·({pyText Q "x"}), so it is not a single curve; give one factor's curve instead."
+        s!"{curve} factors, {pyText F "x"} = ({lin})·({pyText Q "x"}), so it is not a single curve; give one factor's curve instead."
       | none => if w == .outOfScope then scopeRefusal else otherRefusal
     some { verdict := "refused", plainReason := some why, reason := some s!"runC7a (typed curve): refused ({repr w})" }
 

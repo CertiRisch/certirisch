@@ -44,8 +44,9 @@ tutorial and further examples (`web/parity/`). A run in the browser stops after 
 Try **Chebyshev's integral** there: ∫ x/√(x⁴ + 10x² − 96x − 71) dx is elementary (a single logarithm), and
 ∫ (x + 1)/√(x⁴ + 10x² − 96x − 71) dx is proved not to be.
 
-Roots: `sqrt(u)` and `u^(1/3)` (printed √u, ∛u) mean the principal root, real only where u > 0; for negative u they
-are undefined here, not the real cube root.
+Roots: `sqrt(u)` (printed √u) and `u^(1/3)`, `u^(1/4)`, … mean the principal root, real only where u > 0; for
+negative u they are undefined here. `∛u` (or `cbrt(u)`) is the real cube root, as in calculus: ∛(−8) = −2, and
+"Read as" says so. `∜u` is the fourth root, for u ≥ 0.
 
 **From source:** the command-line tool `certirisch` (a pip package is planned).
 
@@ -188,7 +189,8 @@ under the algebraic independence of constants such as `log 2` and `e^{√2}`
 
 - Several radicals in one integrand, such as `√x + ∛(x + 1)`, except where a route certifies an answer: they are not
   yet combined into one curve (known debt 46).
-- Mixed algebraic–transcendental towers, such as `√x` inside `exp` or `log`.
+- Mixed algebraic–transcendental towers are covered when the only radical's curve has genus 0 (through its rational
+  parametrization); not at genus ≥ 1 (e.g. eˣ·√(x³+1)), nor with several radicals.
 - Trigonometric functions mixed with `exp`/`log` of `x`.
 - Radical constants beyond the proved part of N1: the signed completeness theorem for them is
   proved only under one extra hypothesis (R2; [Known debt](#known-debt)).
@@ -609,12 +611,12 @@ stages, so it reaches less than the library decides:
 | Class | The library | The `certirisch` tool | Conditions |
 |---|---|---|---|
 | rational functions | decides | decides |  |
-| exp/log expressions | decides | decides | a few inputs are not answered, with the reason stated: constants such as log 2 or e^2, and roots inside exp or log |
+| exp/log expressions | decides | decides | a few inputs are not answered, with the reason stated: constants such as log 2 or e^2 (roots inside exp or log: the last class) |
 | rational functions of sin, cos | answers many inputs, not yet as a decision | answers many inputs, not yet as a decision | rational functions of sin, cos, tan, cot, sec, csc of nonzero rational multiples of x, with no radicals: always answered (routeTrig3_complete_T0, the trig route; the tool's lowering is checked by a round-trip test); some inputs can take longer than the time limit |
 | exp/log with symbolic constants | decides, under the conditions below | answers many inputs, not yet as a decision | integral answers: for every value of the constants off the listed exclusions (ADR 0073), else for generic values; notElementary answers: for generic values; some answers assume constants such as log 2 and e algebraically independent (the Schanuel boundary) |
 | roots on curves yⁿ = T(x) and smooth plane curves | decides | answers many inputs, not yet as a decision | typed forms (one radical, r(x, y) where F(x, y) = 0, RootOf) are decided within the time limit when the curve is a single curve over the complex numbers (some proved integrals are not printed yet); other inputs with roots are answered where a route certifies them; principal branches of roots (the usual real value of each root) |
 | plane curves (class C, singular ones included) | decides | decides | within the time limit; integrals are printed after a numeric check (on a typed curve, along each of its real branches); a sum over the roots of a polynomial of degree 3 or more is printed with Σ, after a numeric check over its complex roots (on a typed curve, along each real branch); some proved integrals are not printed yet (RootOf inputs) |
-| roots inside exp/log | not yet | not yet from typed input |  |
+| roots inside exp/log | answers many inputs, not yet as a decision | answers many inputs, not yet as a decision | one radical that a change of variables removes (genus 0); not at genus 1 or more, where integrals usually aren't elementary (e.g. exp(x)*sqrt(x^3+1)), nor with several radicals |
 <!-- coverage:end -->
 
 The table is generated from `coverage.json`, the same manifest as the tool's `:about` (checked by

@@ -47,6 +47,8 @@ partial def evalXY (s : Src) (x y : Float) : Option Float := do
       | "exp" => some (Float.exp u)
       | "log" | "ln" => if u > 0 then some (Float.log u) else none
       | "sqrt" => if u ≥ 0 then some (Float.sqrt u) else none
+      | "cbrt" => if u < 0 then some (-(Float.pow (-u) (1 / 3))) else some (Float.pow u (1 / 3))
+      | "∜" => if u ≥ 0 then some (Float.pow u (1 / 4)) else none
       | "abs" => some (Float.abs u)
       | "arctan" | "atan" => some (Float.atan u)
       | "inv" => if u == 0 then none else some (1 / u)

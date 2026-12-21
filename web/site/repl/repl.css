@@ -34,3 +34,6 @@ pre { margin: 0; white-space: pre-wrap; word-break: break-word; font: inherit; }
 .echo .sign { margin-right: .5ch; }
 .note { color: var(--muted); }
 .logo { width: 16rem; max-width: 60%; margin: .5rem 0; }
+
+/* the transcript entry Back or Forward returned to */
+.entry.current { outline: 2px solid #d9a400; outline-offset: 4px; border-radius: 4px; }
