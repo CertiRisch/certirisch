@@ -49,7 +49,21 @@ def kept : List (String × String × String) :=
    ("1/(x*sqrt(x^4+1))", "routeExpr6", "integral"), ("sqrt(1-x^2)", "routeExpr6", "integral"),
    ("1/sqrt(x^3+1)", "routeExpr6", "notElementary"), ("(x+1)^(1/3)/x", "routeExpr6", "integral"),
    ("x^2/(x^3+1)^(2/3)", "runC7a", "integral"), ("1/(x^2+1)^(1/3)", "runC7a", "notElementary"),
-   ("x^6*(1-x^3)^(1/3)/((1-x^3)*(1+x^3))", "runC7a", "notAnswered")]
+   ("x^6*(1-x^3)^(1/3)/((1-x^3)*(1+x^3))", "runC7a", "integral")]
 #guard kept.all fun (s, route, verdict) => let o := r s; o.route == route && o.verdict == verdict
+
+-- refusals of root inputs no route answers say which shape they are (the lead, 2026-12-21): nested roots name the
+-- outer root; roots with exp or log; several roots that do not combine; none says roots are not answered in general
+#guard (r "sqrt(x+sqrt(x))").plainReason == some (Explain.radical .nested (some "√(x + √x)"))
+#guard (r "exp(x)*sqrt(x^3+1)").plainReason == some (Explain.radical .mixed (some "√(x³ + 1)"))
+#guard (r "sqrt(x)*exp(sqrt(x+1))").plainReason.any (has · "together with exp or log")
+#guard (r "sqrt(x^3+1)+sqrt(x^3+2)").plainReason.any (has · "other roots that do not combine into one root")
+#guard ["sqrt(x+sqrt(x))", "exp(x)*sqrt(x^3+1)", "sqrt(x^3+1)+sqrt(x^3+2)"].all fun s =>
+  (r s).verdict == "notAnswered" && !((r s).plainReason.any (has · "non-constant expressions"))
+-- a ∛ inside the outer root is named as typed (its internal form would show in the outer root)
+#guard (r "cbrt(x+cbrt(x))").plainReason == some (Explain.radical .nested (some "∛x inside another root"))
+-- controls: the nested sentence is not given to a non-nested input, nor the mixed one to an input without exp/log
+#guard !((r "sqrt(x^3+1)+sqrt(x^3+2)").plainReason.any (has · "Nested roots"))
+#guard !((r "sqrt(x+sqrt(x))").plainReason.any (has · "together with exp or log"))
 
 end Risch.Tool.TestC7bTool

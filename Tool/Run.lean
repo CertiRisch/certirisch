@@ -105,6 +105,27 @@ def readText (s : String) (src : Src) : String :=
   | .ok r => srcText r
   | .error _ => srcText src
 
+/-- A root in the builder's encoding `exp(q·log u)` with `q` not an integer: its radicand `u` (`∛u` is
+`u·exp((−1/3)·log(u²))`, radicand `u²`). -/
+def rootBase? : Expr → Option Expr
+  | .exp (.mul (.rat q) (.log u)) => if q.den ≠ 1 then some u else none
+  | _ => none
+
+/-- Which shape of root input a `rootOverLog` refusal is, for its text (C7b, the lead, 2026-12-21): a root inside a
+root, roots together with exp or log (outside the roots' own encoding), several distinct radicands, or one. -/
+def rootCase (e : Expr) : Explain.RootCase :=
+  let subs := e.subterms
+  let bases := subs.filterMap rootBase?
+  if bases.any (fun u => u.subterms.any fun a => (rootBase? a).isSome) then .nested
+  else if subs.any (fun a => match a with
+      | .exp b => match b with
+        | .mul (.rat _) (.log _) => false
+        | _ => true
+      | .log u => !(bases.contains u)
+      | _ => false) then .mixed
+  else if bases.eraseDups.length ≥ 2 then .several
+  else .single
+
 /-- The part of the input behind a report, found in the integrand (UT-1, E: refusals phrased in terms of the
 input). -/
 def culprit (k : ReportKind) (e : Expr) (v : String) : Option String :=
@@ -124,7 +145,17 @@ def culprit (k : ReportKind) (e : Expr) (v : String) : Option String :=
     (find fun a => match a with | .exp (.mul _ (.log (.rat _))) => true | _ => false) <|>
     (find fun a => match a with | .log (.rat _) => true | _ => false)
   | .expConst => find fun a => match a with | .exp (.rat q) => q ≠ 0 | _ => false
-  | .rootOverLog => find fracPow
+  | .rootOverLog =>
+    -- a nested root is named by its outer root (`√(x + √x)`, not `√x`); when a `∛` is inside it, whose internal form
+    -- `x·(x²)^(−1/3)` would show, the `∛` is named as typed instead: "∛x inside another root"
+    let cbrtIn (u : Expr) := u.subterms.find? fun b => match b with
+      | .exp (.mul (.rat q) (.log (.zpow w 2))) => q = -1 / 3 && u.subterms.contains (cbrtE w)
+      | _ => false
+    match subs.find? (fun a => (rootBase? a).any fun u => u.subterms.any fun b => (rootBase? b).isSome) with
+    | some a => match (rootBase? a).bind cbrtIn with
+      | some b => some (show_ b ++ " inside another root")
+      | none => some (show_ a)
+    | none => find fracPow
   | .expPair => (find fun a => match a with | .exp (.mul (.rat q) (.log (.exp _))) => q.den ≠ 1 | _ => false)
   | .logPair => find fun a => match a with | .log b => b.subterms.any fracPow | _ => false
   | .undefined =>
@@ -140,12 +171,12 @@ def culprit (k : ReportKind) (e : Expr) (v : String) : Option String :=
       | _ => false
 
 /-- A report's kind: plain words, and the technical ones (meaning `ReportOut.Holds`). -/
-def reportWords (k : ReportKind) (part : Option String) : String × String :=
+def reportWords (k : ReportKind) (part : Option String) (rc : Explain.RootCase := .single) : String × String :=
   match k with
   | .undefined => (Explain.undefined part, "report undefined: an inverse, negative power or log has argument 0")
   | .logConst => (Explain.logConst part, "report logConst: a new constant log κ, κ ∈ ℚ (outside this route)")
   | .expConst => (Explain.expConst part, "report expConst: a new constant e^q, q ∈ ℚ (outside this route)")
-  | .rootOverLog => (Explain.radical part, "report rootOverLog: roots need the algebraic integrator, which this version does not call")
+  | .rootOverLog => (Explain.radical rc part, "report rootOverLog: roots need the algebraic integrator, which this version does not call")
   | .expPair => (Explain.expRelation part, "report expPair: exponentials with commensurable exponents")
   | .logPair => (Explain.logRelation part, "report logPair: logarithms related through roots")
 
@@ -1324,7 +1355,7 @@ partial def runCoreD (depth : ℕ) (s : String) (probe : Bool := false) : Outcom
           plainReason := some Explain.internal
           reason := some "unknown (not expected on this route: risch_ne_unknown)" }
     | .report _ o _ =>
-      let (p, t) := reportWords o.kind (culprit o.kind e v)
+      let (p, t) := reportWords o.kind (culprit o.kind e v) (rootCase e)
       let refused : Outcome :=
         { base with verdict := "refused", plainReason := some p, reason := some t, main := some rExprReport }
       -- U6: a routable report (`rootOverLog`, `expPair`) goes to the routes; the refusal stays when they don't answer
