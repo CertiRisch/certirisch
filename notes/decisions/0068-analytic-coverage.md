@@ -2481,3 +2481,17 @@ not in this cut: towers (no exact integrability test), and gluing two gaps acros
 annihilator by resultant, plus the multiplicities) is part of the build.
 
 **Size:** the draft is 364 lines. The build estimate stays at 1,500–2,750 lines, with the stop at 3,200.
+
+### 17.18 EP signed off (the lead, 2026-12-21), verbatim
+
+```
+Signed off: EndCert, checkEnd, and EP-G, EP-F, EP-B, EP-W, EP-A,
+EP-U3 as frozen in ADR 0068 §17.17 (adr68-ep, 44bd4437c). Build step (1),
+stop at 3,200.
+At the build, widen the tests beyond x = 1 on y² = 1 − x²:
+- a left endpoint (x = −1) and the mirrored statements;
+- a cube root: 1/∛x at 0 (α = 1/3), and a G of degree 3 in Z;
+- a case where α is exactly 1 through a higher-degree G, which must be
+  refused;
+- the Ib1 path test at a branch point, as planned.
+```
