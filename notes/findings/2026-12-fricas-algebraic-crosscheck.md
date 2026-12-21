@@ -39,7 +39,7 @@ with every other session's light jobs, `CPUWeight=idle`, `nice 19`), one FriCAS 
   non-linear factors)"; `1/((x+3)√(x³+1))` gives an unevaluated integral; a forced time limit and a forced cap are
   recognized.
 - **CertiRisch's answers are records, not re-runs:** every per-entry result file in `corpus/` (`g0q_rubialg`,
-  `g0k_rubialg`, `g0f` (checked answers only), `hyp`, `sq`, `sup`, `gc_route` and `gi5b`'s `routeExpr6` column, and
+  `g0k_rubialg`, `g0f` (checked answers only), `hyp`, `sq`, `sup`, `gc_route` and `gi5b`'s `routeExpr6` column (hint-assisted: its root terms come from Rubi's answers, §3), and
   the triage's records of ADR 0013, 0015 and 0020's routes), plus milestone 3's final corpus run (ADR 0060 S6b,
   `~/scratch/adr60/s6b/body4/`, 752 entries). No two records of one entry disagree. 3,364 entries have a recorded
   answer (2,187 `integral`, 1,177 `notElementary`); 291 have none.
@@ -57,6 +57,15 @@ any other entry: its seven errors are in §5).
 | timeout (60 s) | 2 | 0 |
 | memory cap (8 GB) | 18 | 24 |
 | unevaluated | 0 | 190 |
+
+**Where these answers come from** (added 2026-12-21; definitions in `notes/research/producer-provenance.md`).
+**27 of the 234 rest only on GI5b's `routeExpr6` records** (12 `integral`, 15 `notElementary`; all 27 are in
+`corpus/gi5b_results.json` or `corpus/gi5b_amendB36_results.json`). GI5b's producer builds the certificate's root
+terms from Rubi's antiderivative, and Lean checks them (for `notElementary`, Lean subtracts the Rubi-derived log part
+before it decides the remainder). So on those 27 the answer is Rubi's, checked by CertiRisch, not one CertiRisch found:
+they are no evidence that CertiRisch integrates anything FriCAS cannot. The other 207 have a record found from the
+integrand alone (G0-F, milestone 3's `integrateM3`, `hyp`, `sq`, `sup`, `tor`). The 20 `integral` entries are
+detailed in `notes/findings/2026-12-fricas-memory-cap-20.md`.
 
 Examples:
 - timeout, CertiRisch `integral`: 1.1.2.3:496 `1/((2+3x²)^{1/4}(4+3x²))`, 1.1.2.3:497;
