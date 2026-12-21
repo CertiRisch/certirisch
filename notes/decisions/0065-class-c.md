@@ -10948,6 +10948,56 @@ how often routeExpr6's producer fails to find a parametrization on genus-0 singl
 (corpus + mixed sections once extracted), and how often the transformed tower is irregular. If both are rare, the
 conditional route-level statement (items 1 and 4) becomes worth building; coverage stays answers-some until then."
 
+### 28.46 C7b: build and trust-base package (2026-12-21, for the lead's sign-off)
+
+**Build** (branch `adr65-c7b`). All signed statements proved by sub-agents, verified by me (statements verbatim by
+`verify_stmts.py`; only `sorry` lines replaced; axioms `propext`, `Classical.choice`, `Quot.sound`): `Front.lean`
+(S1, S2, S2c), `Check.lean` (S3, S4), `Bridge.lean` (S5–S7), `Sign.lean` (SG, SP2, SR′, SR, SR-odd; SP removed,
+§28.43), `Producer.lean` (untrusted: `prodM`, `runC7b`, `runC7bFull`). S1/S2/S2c's statement text is byte-identical
+(sha256) in the signed draft, the bridge agent's input and result, the proved front end and the library
+(`~/scratch/adr65/c7b/same_text.py`, exit 0); the library's `Bridge.lean` imports the proved `Front.lean`. Full build
+of the branch (13,151 jobs) and `check_axioms.sh` (52,647 declarations) passed; `Test/Adr65C7b.lean` (74 guards,
+35 s) and `Test/Adr65C7bSignAudit.lean` (3 s) pass; `check_lemma_map.py` passed (532 proved rows); `check_imports.py`
+passed after `Sign.lean` imports `Risch.Lint.DroppedHyp` (no linter findings in C7b).
+
+**Two fixes found against the built branch (no statement, definition or proof text changed).** (1) `Front.lean`'s
+proof helpers used `′` before the file's `open scoped Differential` (in the scratch concatenation `Defs`' opens were
+in scope): the opens added at the file's top (7626c11b2); also found by main building `c7b-wiring` (ADR 0070 §28.21).
+(2) In the statement file, `checkSrcM`'s body pin ended `delta …; with_reducible rfl`; against the built library the
+body's `match` is the library's own matcher and the copy's a new one, which a reducible comparison does not unfold
+(the single-file check shared one matcher). Now `delta …; rfl`: **pinned-check text changed** (the tactic only; the
+copied body unchanged); flagged to the lead.
+
+**The package.** `Test/Adr65C7bStatements.lean` (`import Risch`): 13 statement pins (S1–S7, S2c; SG, SP2, SR′, SR,
+SR-odd), each a verbatim copy proved by the library theorem, `type_of%` `rfl` and `#same_binders`; body pins for
+every definition they name (recursive ones by equations; `trM` by `eq_def`; `checkSrcM`, `apAdd`, `apMul` by
+`delta`; `XYMProblem`, `MStep`, `MSource`, `Zeta` by constructor types, `MExpr` by its constructors and `casesOn`),
+the producer's contract (`ProducerM`, `type_of% @prodM`, `runC7b`'s body: the run only on inputs passing
+`checkSrcM`). `scripts/test_adr65c7b_statements.py`: C7a's driver, logic unchanged (diff: names only), 2 honest and
+76 perturbations (22 statement, 54 body), including the ∛ pattern (`cbrtE` −1/3 → 1/3, `cubeBases` matching 1/3,
+`cubeNode?` without `3c ∈ ℤ`, the cube atom's sign, S2's cube conjunct), S4 without `hr` and with `w^(m+1)`, S1
+without `Nodup`, S3 with `1 ≤ d`, `checkSrcM` without `eᵢ < nᵢ` and without the curve's degree, SR′ without `hqc`, SG
+without `hc`. **Against the built library:** the script passed ("2 positive, 76 negative controls", 339 s solo); the
+per-error runner: honest clean, all 76 fail at their own comparison line (kinds only `Type mismatch`, `rfl` failed,
+`binders differ`; no unknown identifier, parse error or timeout). Wired into `ci.yml`'s statement step and
+`fullsuite.sh` (checklist item 14); `run_selftests.py`'s default 900 s limit (339 s solo, ×1.9 gate ratio ≈ 645 s,
+72%). Lemma map RISCH-0065-84 (transfer), -85 (sign lemma).
+
+**∛ (lead's point 1).** `toXYm` reads `u·(u²)^(−1/3)` as one radical (cube kind, index 3, `r = u·E(−⅓·Lg u²)`, `r³ = u`;
+S1, S2, S2c `cube_real`); guards in `Test/Adr65C7b.lean`: `∛x·√x` (radicals `[x plain 2, x cube 3]`, `m = 6`,
+`T = x⁵`, integral), `∛x·√(x+1)` (check true), `∛(x−1)·∛(x+1)` (`m = 3`, `T = x² − 1`, check true; a forged exponent
+rejected), the hand-written `x·(x²)^(−1/3)` equal to `cbrtE x` with the same radicals, and `(x²)^(−1/3)` without the
+factor `x` a plain radical (documented); the producer's re-runs pass the check on all three. Pinned: `cbrtE`,
+`cubeBases`, `cubeNode?`, `atomsM`, S2, S2c; perturbed as listed.
+
+**Reach through the Lean entry points** (`~/scratch/adr65/c7b/reach/`: an exe per entry, the tool's parser and
+lowering, then `routeExpr6` with the tool's producers, `toXY`, and `toXYm → prodM → checkSrcM → integrateMC`; 300 s,
+6 at a time; the spike's 1,308 entries): **(a) library reach** 1,216 decided within 60 s, 1,220 within 300 s (576
+integral, 644 notElementary); 70 outside `toXYm` (nested, constant), 9 no merge, 6 refused (dependent), 2 not read by
+the lowering, 1 timeout. **(b) tool reach** (entries `routeExpr6` and C7a do not answer: 768; C7a answers none of the
+1,308, `toXY` refuses them): C7b decides 685 within 60 s, 689 within 300 s (45 integral, 644 notElementary). Where
+`routeExpr6` and C7b both decide (531), they agree on all. Decided runs: median 102 ms, 90th percentile 611 ms.
+
 ## 29. Amendment C7a/C7b: C7 split; C7a's transfer theorem (frozen draft v1, 2026-12-19, for the lead's sign-off)
 
 **Decision (the lead, 2026-12-19, approved in principle; the general-curves session agreed the same day).** Stage C7
