@@ -6,6 +6,7 @@ import Risch.C7a.Run
 import Risch.Analytic.SepWitProd
 import Tool.RealRoots
 import Tool.C7aPrint
+import Tool.CbrtDisplay
 
 /-!
 # ADR 0065 C7a, milestone B: the tool's front end for one radical (form 3) and typed curves (forms 1–2)
@@ -428,9 +429,11 @@ def printChecked (a : AlgAntider2) (yE : Expr) (src : Src) (v : String) : Option
   let (shown, exact, ascii) := Routed.render it .x v
   let pts : List Float := SelfCheck.candidates ++ [-0.93, -0.71, -0.42, -0.17, 0.08, 0.21, 0.46, 0.58, 0.69, 0.94, 1.12,
     1.73, -1.07, -1.21, -1.36, -1.53, -1.84, 1.07, 1.21, 1.36, 1.53, 1.84]
-  if DispCheck.check shown src v pts && RoundTrip.displayOk shown exact v pts && RoundTrip.unicodeOk shown then
-    pure (shown, exact, ascii)
-  else none
+  let ok (t : String) : Bool := DispCheck.check t src v pts && RoundTrip.displayOk t exact v pts && RoundTrip.unicodeOk t
+  -- an input with `∛`: the answer rewritten with `∛` first (§28.18), else as printed
+  match CbrtDisplay.rewriteAnswer shown src v with
+  | some t => if ok t then pure (t, exact, ascii) else if ok shown then pure (shown, exact, ascii) else none
+  | none => if ok shown then pure (shown, exact, ascii) else none
 
 /-! ## The reducible refusal (condition 2: the factorization is multiplied back exactly) -/
 
