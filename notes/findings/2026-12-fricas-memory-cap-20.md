@@ -17,7 +17,8 @@ echoes the integrand and is then killed at the memory cap. None of the 20 reache
 Examples:
 - **1.1.2.3:241**, `∫ dx / ((1 − x²)^{1/3} (x² + 3))`:
   - FriCAS: memory cap at 8 GB in the first pass; 16 GB exhausted after 61 s in the rerun.
-  - CertiRisch: the routed run `routeExpr6` answers `integral`.
+  - CertiRisch: the routed run `routeExpr6` answers `integral`, with GI5b's producer, which takes its root terms
+    from Rubi's answer (see Setup). The tool has no such producer and stops at C7a's time budget.
 - **1.1.2.3:496**, `∫ dx / ((3x² + 2)^{1/4} (3x² + 4))`:
   - FriCAS: 60 s timeout in the first pass; 16 GB exhausted after 72 s in the rerun.
   - CertiRisch: `integral` from `routeExpr6` and from milestone 3's `integrateM3`.
@@ -42,7 +43,10 @@ This is a statement about FriCAS 1.3.11 under these limits on this machine only.
 function's soundness theorem:
 - `corpus/gi5b_results.json` and `corpus/gi5b_amendB36_results.json` hold the routed run `routeExpr6`
   (`routeExpr6_sound`, `Risch/GCRoute/Sound.lean`; ADR 0043). Its recorded verdict is `gc integral` on all 17 such
-  entries.
+  entries. Those runs used GI5b's untrusted producer `scripts/gc/prod5b.py` (`corpus/GI5B_RESULTS.md`), which builds
+  the root terms from Rubi's answers. The witnesses are checked, so the records are proofs. But the producers the tool
+  passes to `routeExpr6` (`routedProducers`, `Tool/Run.lean`) find none of them. On all 20 entries, with the tool's
+  producers, `routeExpr6`'s verdict is `none` in 6–30 ms (probe of 2026-12-21, `~/scratch/routekeep/Probe20.lean`).
 - `corpus/g0f_results.json` holds three nested-radical entries: certificate produced, `checkG0F` passed, ADR 0031.
 - Five entries also have milestone 3's `integrateM3` answer (ADR 0060 S6b).
 
@@ -52,7 +56,10 @@ main as `3debea5`), with `--json --time-limit 300`, as a light job. Scripts and 
 - 3 print a formula that passed its check.
 - 12 are `integral` proved in Lean but not printed: the formula is a root sum, or no printed form passed DispCheck
   and the round trip. The tool shows "Not answered.", with the "Proved in Lean" note.
-- 2 stop at C7a's time budget (225 s of 300 s), both on the same integrand, which `routeExpr6` answers in about 1.5 s.
+- 2 stop at C7a's time budget (225 s of 300 s), both on the same integrand. `routeExpr6` answered it in 1.5 s only
+  with GI5b's producer, which reads Rubi's answer; with the tool's producers it has no verdict, so the input goes to
+  C7a. (Corrected 2026-12-21: an earlier version of this line suggested the tool discards a routed answer. It does
+  not: `Tool/Run.lean` reports a routed `integral` before trying C7a.)
 - 3 nested radicals are not supported by the tool ("roots need the algebraic integrator"). The library's G0-F route
   answers them.
 

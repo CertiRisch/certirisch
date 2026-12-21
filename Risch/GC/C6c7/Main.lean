@@ -67,29 +67,12 @@ theorem completeOn_MC : CompleteOn2 SC integrateMC := by
 
 /-- **C6c-7-S6 (checklist item 11, for C7a's switch).** Wherever `runC7a` answers, `integrateMC` gives the same
 answer: both try milestone 3 and milestone 4 first, and `integrateMC0` answers only at genus `0`, where `integrateMCc`
-is `integrateMC0`. -/
+is `integrateMC0`. Since the switch (ADR 0065 §29.15) `runC7a`'s last step is `integrateMCc`, so the two runs are the
+same definition and the proof is by unfolding; the proof of the switch itself is kept in the ADR (§29.15) and in
+`Test/Adr65C7aMC.lean`, against a verbatim copy of the old body. -/
 theorem integrateMC_eq_runC7a (inp : AlgInput) (h : ∀ why, Risch.C7a.runC7a inp ≠ .refused why) :
     integrateMC inp = Risch.C7a.runC7a inp := by
-  unfold integrateMC
-  unfold Risch.C7a.runC7a at h ⊢
-  rcases e3 : Risch.AlgC.M3.integrateM3 inp with a | _ | w <;> simp only [e3] at h ⊢
-  rcases e4 : Risch.AlgC.M4.P8.integrateM4 inp with a | _ | w' <;> simp only [e4] at h ⊢
-  unfold integrateMCc
-  have hg : genusMC inp = 0 := by
-    by_contra hg
-    have hv : ¬ inp.C.Valid = false := fun hv => h .invalidCurve (by unfold integrateMC0; rw [if_pos hv])
-    have hd : ¬ inp.den = 0 := fun hd => h .zeroDenominator (by unfold integrateMC0; rw [if_neg hv, if_pos hd])
-    apply h .outOfScope
-    unfold integrateMC0
-    rw [if_neg hv, if_neg hd]
-    unfold genusMC at hg
-    split
-    · rename_i B mc Bi mci δ hacc
-      simp only [hacc] at hg
-      rw [if_neg]
-      simp only [Bool.and_eq_true, beq_iff_eq, not_and]
-      exact fun _ => hg
-    · rfl
-  rw [if_pos hg]
+  unfold integrateMC Risch.C7a.runC7a
+  rfl
 
 end Risch.GC.C6c7

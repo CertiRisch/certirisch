@@ -70,7 +70,7 @@ example := @Risch.C7a.rOfXY_value
   o.verdict == "notElementary" && o.route == "runC7a" &&
   o.notes.head? == some (C7a.neSentenceF "y² = x³ − x"))
 #guard (let o := run "x*RootOf(y^3 - x - 1)"
-  o.kind == "unsupported" && o.route == "runC7a" && o.plainReason == some C7a.notPrinted)
+  o.kind == "unsupported" && o.route == "runC7a" && o.plainReason == some C7a.rootOfNotPrinted)
 #guard (let o := run "y/x where y^3 + y^2 - x^3 - x^2 = 0"
   o.kind == "refused" && (o.plainReason.map (·.contains "= (y − x)·(y² + (x + 1)·y + x² + x)")) == some true)
 -- rule 9d: an unreduced integrand (y³ = y·(x³ − x) on the curve) answers as the reduced one
@@ -205,5 +205,21 @@ open CompPoly in
 #guard ((run "y where y - x = 0").plainReason.map (·.contains "degree 2 or more")) == some true
 -- an irreducible curve's refusal prints no factorization (none is checked)
 #guard (C7a.linFactor? [CompPoly.CPolynomial.C (-1) * CompPoly.CPolynomial.X ^ 3 - 1, 0, 1]).isNone
+
+/-! ## C7a's switch to class C's full run (ADR 0065 §29.15; the lead, 2026-12-20) -/
+
+-- genus 1, outside milestones 3 and 4 (y³ − y = x²): refused before the switch (genus ≥ 1), now decided
+#guard (let o := run "1/(3*y^2 - 1) where y^3 - y = x^2"
+  o.verdict == "notElementary" && o.route == "runC7a")
+-- a singular genus-1 curve (y² = x²(x³ + 1)): no longer refused (§29.15); printed since §29.16 (typed printing)
+#guard (let o := run "1/y where y^2 = x^2*(x^3+1)"
+  o.verdict == "integral" && o.route == "runC7a" && o.display.isSome)
+-- where milestone 3 or 4 answers, the answer is unchanged (item 11): a smooth plane cubic through milestone 4
+#guard (let o := run "1/(3*y^2 + 1) where y^3 + y = x^3 + 1"
+  o.verdict == "notElementary" && o.route == "runC7a")
+-- outside class C: still refused, now with the scope text (y² + x² = 0 splits over ℂ); control: not the generic text
+#guard (let o := run "1/y where y^2 + x^2 = 0"
+  o.kind == "refused" && o.plainReason == some C7a.scopeRefusal && o.plainReason != some C7a.otherRefusal)
+#guard (run "1/(-x^2)^(1/2)").plainReason == some C7a.scopeRefusal
 
 end Risch.Tool.TestC7aTool
