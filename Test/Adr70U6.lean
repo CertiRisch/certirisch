@@ -59,6 +59,24 @@ def rowQ : List String :=
 -- the honest outcome for a routed answer whose integrand has no real value (§14.12)
 #guard (r "x^5*sqrt(-4*x^2 - 9)").plainReason == some Explain.routedNotReal
 #guard ((r "x^5*sqrt(-4*x^2 - 9)").main.map (·.thm)) == some rRoute6.thm
+-- The order (the lead, 2026-12-21): a routed answer (with the tool's producers) is reported before C7a's class runs
+-- are tried, never discarded for them. Each input below is one C7a's class also takes (`form3?`'s scope check, the
+-- `probe` form, which stops before the run), so moving C7a ahead of the routed answer would change its route.
+def c7aTakes (s : String) : Bool :=
+  match analyze s (userInput := true), parse s with
+  | .ok inp, .ok src => (C7a.form3? src inp.lowered.expr inp.var true).isSome
+  | _, _ => false
+def bothTake : List String :=
+  ["1/(x*sqrt(x^4+1))", "(x+1)^(1/3)/x", "1/sqrt(x^3+1)", "x^6/((1-x)^(2/3)*(1+x))"]
+#guard bothTake.all c7aTakes
+-- negative control: the class check is not always true (a rational integrand is not a curve input)
+#guard !c7aTakes "1/(x^2+1)"
+-- printed routed answers (a square root, a cube root), a routed notElementary, and a proved-but-not-printed one
+#guard (r "1/(x*sqrt(x^4+1))").verdict == "integral" && (r "1/(x*sqrt(x^4+1))").route == "routeExpr6"
+#guard (r "(x+1)^(1/3)/x").verdict == "integral" && (r "(x+1)^(1/3)/x").route == "routeExpr6"
+#guard (r "1/sqrt(x^3+1)").verdict == "notElementary" && (r "1/sqrt(x^3+1)").route == "routeExpr6"
+#guard (r "x^6/((1-x)^(2/3)*(1+x))").plainReason == some Explain.routedNotShown &&
+  (r "x^6/((1-x)^(2/3)*(1+x))").route != "runC7a"
 -- RD2's canonical conjugate with a rational norm, and the factored rational log (§14.12)
 #guard (r "1/(x*sqrt(x^4+1))").display == some "log|x| - (1/2)*log(1 + sqrt(x^4 + 1))"
 -- a genus ≥ 1 curve that fails milestone 3's scope check (T₁·T₂², class K2): changed by ADR 0065 C7a (rule 14 record

@@ -11,8 +11,9 @@ integrand: `certirisch 'x*exp(x)'`.
 Each example below shows what you type and what the tool prints. In the interactive prompt, `:tutorial` walks
 through them.
 
-A note on roots: `sqrt(u)`, `u^(1/3)` and the printed `√u`, `∛u` mean the principal root, a real number only where
-u > 0. For negative u they are undefined here, not the real cube root (a real odd-root input is planned).
+A note on roots: `sqrt(u)` (printed `√u`) and `u^(1/3)` mean the principal root, a real number only where u > 0;
+for negative u they are undefined here. For the real cube root, type `∛u` (or `cbrt(u)`): ∛(−8) = −2. `∜u` is the
+fourth root, for u ≥ 0.
 
 <!-- example tour -->
 A product of x and exp(x). The answer ends in "+ C": any constant can be added.

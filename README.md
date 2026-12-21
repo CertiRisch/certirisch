@@ -44,8 +44,9 @@ tutorial and further examples (`web/parity/`). A run in the browser stops after 
 Try **Chebyshev's integral** there: ∫ x/√(x⁴ + 10x² − 96x − 71) dx is elementary (a single logarithm), and
 ∫ (x + 1)/√(x⁴ + 10x² − 96x − 71) dx is proved not to be.
 
-Roots: `sqrt(u)` and `u^(1/3)` (printed √u, ∛u) mean the principal root, real only where u > 0; for negative u they
-are undefined here, not the real cube root.
+Roots: `sqrt(u)` (printed √u) and `u^(1/3)`, `u^(1/4)`, … mean the principal root, real only where u > 0; for
+negative u they are undefined here. `∛u` (or `cbrt(u)`) is the real cube root, as in calculus: ∛(−8) = −2, and
+"Read as" says so. `∜u` is the fourth root, for u ≥ 0.
 
 **From source:** the command-line tool `certirisch` (a pip package is planned).
 

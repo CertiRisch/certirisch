@@ -107,7 +107,12 @@ def readText (s : String) (src : Src) : String :=
 input). -/
 def culprit (k : ReportKind) (e : Expr) (v : String) : Option String :=
   let subs := e.subterms
-  let show_ (a : Expr) := Display.uniMath (printFamiliar a v)
+  -- the real cube root's internal factor `(u²)^(−1/3)` (`Syntax.cbrtE`) is named as typed: `∛u` (§28.17)
+  let show_ (a : Expr) := match a with
+    | .exp (.mul (.rat q) (.log (.zpow u 2))) =>
+      if q = -1 / 3 && subs.contains (cbrtE u) then Display.uniMath s!"cbrt({printFamiliar u v})"
+      else Display.uniMath (printFamiliar a v)
+    | _ => Display.uniMath (printFamiliar a v)
   let find (p : Expr → Bool) := (subs.find? p).map show_
   let fracPow (a : Expr) : Bool := match a with
     | .exp (.mul (.rat q) (.log _)) => q.den ≠ 1
@@ -1395,7 +1400,7 @@ def asciiWords (s : String) : List String :=
 /-- The names a printed formula may use besides the input's own words. -/
 def printedNames : List String :=
   ["exp", "log", "sin", "cos", "tan", "cot", "sec", "csc", "arctan", "arcsin", "arccos", "arccot", "arcsec", "arccsc",
-   "sinh", "cosh", "tanh", "coth", "sech", "csch", "arsinh", "arcosh", "artanh", "sqrt", "inv", "abs", "e", "i", "pi"]
+   "sinh", "cosh", "tanh", "coth", "sech", "csch", "arsinh", "arcosh", "artanh", "sqrt", "cbrt", "inv", "abs", "e", "i", "pi"]
 
 /-- A printed field's words that are neither the input's, the integration variable `v`, nor `printedNames`
 (the variable may be absent from the input: `∫ 5 dx = 5x`). -/
@@ -1415,6 +1420,9 @@ def symbolGuard (o : Outcome) : Outcome :=
            plainReason := some Explain.routedNotShown,
            reason := some s!"symbol guard: a printed field names {", ".intercalate bad}, not in the input" }
 
+/-- The "Read as" clause for an input with `∛` (`cbrt`): the real cube root, not the principal `^(1/3)`. -/
+def cbrtClause : String := "∛ is the real cube root: ∛(−8) = −2"
+
 /-- The run. With `probe` (ADR 0065 C7a's per-run budget, `Tool/Main.lean`), an input that would go to the class runs
 stops just before them, with verdict `pending`. -/
 def run (s : String) (probe : Bool := false) : Outcome :=
@@ -1423,6 +1431,9 @@ def run (s : String) (probe : Bool := false) : Outcome :=
     | some c => c7aOutcome { input := s, verdict := "", readAs := some s } c
     | none => roundTrip (runCore s probe)
   let o := symbolGuard o
+  -- `∛` is read as the real cube root, unlike `^(1/3)` (the lead, 2026-12-21): the "Read as" line says so
+  let o := if o.readAs.isSome && (s.contains '∛' || (s.splitOn "cbrt").length > 1) && !o.readNotes.contains cbrtClause
+    then { o with readNotes := o.readNotes ++ [cbrtClause] } else o
   if ["refused", "unsupported", "needsInput", "parseError"].contains o.verdict then
     { o with kind := o.verdict, verdict := "notAnswered" }
   else o
@@ -1438,12 +1449,12 @@ def timeLimitOutcome (s : String) (secs : Nat) : Outcome :=
     limitSecs := secs
     reason := some s!"time limit ({secs} s)" }
 
-/-- A typed curve's input `r where F` split at its first " where " (as C7a's parser reads it, `Tool/C7a.lean`):
+/-- A typed curve's input `r where F` (or `r, where F`) split at its " where " (as C7a's parser reads it, `C7a.whereParts?`):
 `(r, some F)`; anything else `(s, none)`. -/
 def whereSplit (s : String) : String × Option String :=
-  match s.splitOn " where " with
-  | [r, f] => (r, some f)
-  | _ => (s, none)
+  match C7a.whereParts? s with
+  | some (r, f) => (r, some f)
+  | none => (s, none)
 
 /-- `r where F` written `r, where F` (the "Read as" line; the lead, 2026-12-20). -/
 def whereComma (s : String) : String :=

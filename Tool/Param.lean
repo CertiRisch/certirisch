@@ -497,6 +497,10 @@ partial def lowerP {k : ℕ} (v : String) (ps : List String) (s : Src) : Except 
     | "log" | "ln" => return ⟨.log a.expr, a.obligations⟩
     | "inv" => return ⟨.inv a.expr, a.obligations⟩
     | "sqrt" => let r := powP a.expr (.cst ((1 : FQ k) / 2)); return ⟨r.expr, a.obligations ++ r.obligations⟩
+    -- the real cube root `a·(a²)^(−1/3)` (as `Syntax.cbrtE`), obligation `a² > 0`; the fourth root as `a^(1/4)`
+    | "cbrt" =>
+      return ⟨.mul a.expr (powE (.zpow a.expr 2) (.cst ((-1 : FQ k) / 3))), a.obligations ++ [.zpow a.expr 2]⟩
+    | "∜" => let r := powP a.expr (.cst ((1 : FQ k) / 4)); return ⟨r.expr, a.obligations ++ r.obligations⟩
     | g =>
       match hypP g a.expr with
       | some r => return ⟨r, a.obligations⟩
