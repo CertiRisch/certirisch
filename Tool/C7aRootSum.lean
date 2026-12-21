@@ -169,16 +169,24 @@ def sumsDeriv (v : String) (ss : List Sum) (x h : Float) : Option C := do
       tot := tot + pqAt s.Cf α * C.div (C.div (up - um) (C.ofF (2 * h))) u0
   pure tot
 
-/-- **The check of a display with sums.** At the sample points where the integrand is finite (and not huge), every
-piece is defined and the derivative is well-conditioned (the same at two step sizes), the explicit part's derivative
-plus the sums' has real part the integrand and imaginary part `0` (both to `1e-5·(1 + |f|)`); at least three such
-points, none failing. -/
-def check (disp : String) (integrand : Src) (v : String) (pts : List Float := SelfCheck.candidates) : Bool :=
+/-- The least number of accepted points (well-conditioned and agreeing), and the least spread (largest minus smallest
+accepted point) for `check` (lead, 2026-12-21: a check that skips ill-conditioned points must still rest on at least six
+points spread over the interval; with fewer, the answer stays proved and is not printed). -/
+def minGood : Nat := 6
+def minSpread : Float := 1
+
+/-- **The sample points of a display with sums**, classified: `(accepted, failed, skipped)`. At a point where the
+integrand is finite (and not huge) and every piece is defined, the derivative of the display (the explicit part's
+central difference plus the sums', each extrapolated by Richardson) is taken at two step sizes, `1e-6·(1 + |x|)` and
+`1e-4·(1 + |x|)`. If the two disagree by more than `1e-5·(1 + |f|)`, the point is ill-conditioned in doubles (an
+argument `U(α)` nearly `0` there, §29.17's 1.73 for 1.1.2.3:244) and is skipped; otherwise it is accepted when the real
+part is the integrand and the imaginary part `0` (to the same tolerance), and failed when not. `none` when the display
+is not a sum display (`sumsOf`). -/
+def classify (disp : String) (integrand : Src) (v : String) (pts : List Float := SelfCheck.candidates) :
+    Option (List Float × List Float × List Float) :=
   match sumsOf disp with
-  | none => false
+  | none => none
   | some (expl, ss) => Id.run do
-    -- the derivative at `x` with step `h`: the explicit part's central difference plus the sums', each extrapolated
-    -- (Richardson: error O(h⁴))
     let deriv (x h : Float) : Option C := do
       let cd (h : Float) : Option Float := match expl with
         | none => some 0
@@ -187,18 +195,28 @@ def check (disp : String) (integrand : Src) (v : String) (pts : List Float := Se
       let a ← sumsDeriv v ss x (h / 2)
       let b ← sumsDeriv v ss x h
       pure ⟨e + (4 * a.re - b.re) / 3, (4 * a.im - b.im) / 3⟩
-    let mut good := 0
+    let mut good : List Float := []
+    let mut bad : List Float := []
+    let mut skip : List Float := []
     for x in pts do
       match DispCheck.evalSrc v integrand x, deriv x (1e-6 * (1 + Float.abs x)), deriv x (1e-4 * (1 + Float.abs x)) with
       | some f, some d1, some d2 =>
         let tol := 1e-5 * (1 + Float.abs f)
-        -- two step sizes that disagree: the point is ill-conditioned in doubles (an argument `U(α)` nearly `0` there,
-        -- §29.17's 1.73 for 1.1.2.3:244), so it is skipped; a wrong formula disagrees with the integrand at both
-        if Float.abs f < 1e4 && Float.abs (d1.re - d2.re) ≤ tol && Float.abs (d1.im - d2.im) ≤ tol then
-          if Float.abs (d1.re - f) > tol || Float.abs d1.im > tol then return false
-          good := good + 1
+        if Float.abs f < 1e4 then
+          if Float.abs (d1.re - d2.re) ≤ tol && Float.abs (d1.im - d2.im) ≤ tol then
+            if Float.abs (d1.re - f) > tol || Float.abs d1.im > tol then bad := x :: bad else good := x :: good
+          else skip := x :: skip
       | _, _, _ => pure ()
-    return good ≥ 3
+    return some (good.reverse, bad.reverse, skip.reverse)
+
+/-- **The check of a display with sums** (`classify`): no point failed, at least `minGood` points accepted, and the
+accepted points spread over at least `minSpread`. -/
+def check (disp : String) (integrand : Src) (v : String) (pts : List Float := SelfCheck.candidates) : Bool :=
+  match classify disp integrand v pts with
+  | none => false
+  | some (good, bad, _) =>
+    bad.isEmpty && good.length ≥ minGood &&
+      (good.foldl max (-1e300) - good.foldl min 1e300) ≥ minSpread
 
 /-! ## Printing a block as a sum -/
 
