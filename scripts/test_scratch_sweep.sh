@@ -20,8 +20,8 @@ mk "$REFG" '7 days ago'; mk "$REFS" '7 days ago'; mk "$SELF" '7 days ago'
 mk "$FAILD" '8 days ago'; echo "test_x.sh failed" >"$root/$FAILD/.selftest-failed"; touch -d '8 days ago' "$root/$FAILD"
 # a file inside a candidate that names the candidate itself is not a reference (the scratch search skips it)
 echo "# $SELF" >"$root/$SELF/run.sh"; touch -d '7 days ago' "$root/$SELF"
-repo="$root/repo"; mkdir "$repo" && git -C "$repo" init -q && printf 'see ~/scratch/%s\n' "$REFG" >"$repo/notes.md" \
-  && git -C "$repo" add notes.md && git -C "$repo" -c user.name=t -c user.email=t@t commit -q -m t
+repo="$root/repo"; mkdir "$repo" && git -C "$repo" init -q && printf 'see ~/scratch/%s\n' "$REFG" >"$repo/refs.txt" \
+  && git -C "$repo" add refs.txt && git -C "$repo" -c user.name=t -c user.email=t@t commit -q -m t
 printf 'cd ~/scratch/%s\n' "$REFS" >"$root/helper.sh"
 export SWEEP_REPO=$repo SWEEP_LOG_DIR=$root/logs
 ( cd "$root/$BUSY" && exec sleep 60 ) & pid=$!; sleep 0.3
@@ -38,7 +38,7 @@ out=$(SCRATCH_DIR=$root "$S"); rc=$?
 [ -d "$root/$KEEP" ] && ok "an old directory not named test_* kept" || bad "non-test dir removed"
 [ -d "$root/$BUSY" ] && grep -q "skipped (in use): $root/$BUSY" <<<"$out" && ok "a test dir in use kept" || bad "busy dir: $out"
 # negative controls for the reference check (lead, 2026-12-21): a referenced old directory survives
-[ -d "$root/$REFG" ] && grep -q "skipped (referenced by $repo/notes.md): $root/$REFG" <<<"$out" \
+[ -d "$root/$REFG" ] && grep -q "skipped (referenced by $repo/refs.txt): $root/$REFG" <<<"$out" \
   && ok "an old dir named in the repository kept" || bad "repo-referenced dir: $out"
 [ -d "$root/$REFS" ] && grep -q "skipped (referenced by $root/helper.sh): $root/$REFS" <<<"$out" \
   && ok "an old dir named in a scratch script kept" || bad "scratch-referenced dir: $out"
