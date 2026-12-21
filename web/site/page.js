@@ -105,7 +105,7 @@ function run(s) {
   timer = setTimeout(() => restart(running?.stage === 'c7a' ? C7A_STOP
     : `Stopped after ${LIMIT_MS / 1000} s (the page's time limit).`, true), LIMIT_MS);
   lastInput = s; lastWidth = width();
-  worker.postMessage({ id, input: JSON.stringify({ input: s, width: lastWidth }) });
+  worker.postMessage({ id, input: JSON.stringify({ input: s, width: lastWidth }), wantStage: true });
   // the share link: %20 for spaces (encodeURIComponent), not form encoding's '+', so a link copied through a tool
   // that reads '+' literally still works; reading accepts both (URLSearchParams turns '+' into a space)
   history.replaceState(null, '', `${location.pathname}?q=${encodeURIComponent(s)}`);

@@ -9,6 +9,8 @@ import Risch.AlgC.M4.P8.CompleteM4
 import Risch.GC.C6c.SemSound5
 import Risch.GC.C6c.RunARef
 import Risch.Loc.Real
+import Risch.Trig.T0
+import Risch.GC.C6c7.Main
 
 /-!
 # ADR 0070 U2r: every theorem `coverage.json` names exists

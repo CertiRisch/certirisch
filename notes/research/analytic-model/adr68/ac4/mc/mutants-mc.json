@@ -1,0 +1,42 @@
+{
+ "draft": [
+  "../../../../../../Risch/Analytic/Coverage4d.lean"
+ ],
+ "tests": [
+  "../../../../../../Test/Adr68MC.lean"
+ ],
+ "helpers": [],
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "P1 AC4-MC without integrateMC = integral a",
+   "old": "    (h : Risch.GC.C6c7.integrateMC inp = .integral a)\n    {w : SepWit} {E : PQ} {gs : List Gap} (hw : ac4Gaps inp w = some (E, gs)) {g : Gap} (hg : g ∈ gs)\n    {c : ℂ}",
+   "new": "    {w : SepWit} {E : PQ} {gs : List Gap} (hw : ac4Gaps inp w = some (E, gs)) {g : Gap} (hg : g ∈ gs)\n    {c : ℂ}"
+  },
+  {
+   "name": "P2 AC4-MC with Y(sample) = c + 1",
+   "old": "    ∃ Y : ℂ → ℂ, BranchAlong inp.C (g.set E) Y ∧ Y ((g.sample : ℚ) : ℝ) = c ∧\n      ∃ F : ℝ → ℂ",
+   "new": "    ∃ Y : ℂ → ℂ, BranchAlong inp.C (g.set E) Y ∧ Y ((g.sample : ℚ) : ℝ) = c + 1 ∧\n      ∃ F : ℝ → ℂ"
+  },
+  {
+   "name": "P3 AC4-MCN without the negation",
+   "old": "    ¬ ∃ F : ℂ → ℂ, ElementaryOn (g.set E) F ∧ ∀ t ∈ g.set E, ∀ᶠ z in 𝓝 (t : ℂ), deriv F z = gFn inp Y z :=\n  notElementary_gap",
+   "new": "    ∃ F : ℂ → ℂ, ElementaryOn (g.set E) F ∧ ∀ t ∈ g.set E, ∀ᶠ z in 𝓝 (t : ℂ), deriv F z = gFn inp Y z :=\n  notElementary_gap"
+  },
+  {
+   "name": "P4 AC4-MCN with integral in place of notElementary",
+   "old": "(h : Risch.GC.C6c7.integrateMC inp = .notElementary)",
+   "new": "(a : AlgAntider2) (h : Risch.GC.C6c7.integrateMC inp = .integral a)"
+  },
+  {
+   "name": "P5 AC4-MCR with F′ = 2·Re g",
+   "old": "HasDerivAt F (gFn inp Y t).re t ∧ (gFn inp Y t).im = 0) ∧",
+   "new": "HasDerivAt F (2 * (gFn inp Y t).re) t ∧ (gFn inp Y t).im = 0) ∧"
+  },
+  {
+   "name": "P6 AC4-MCR jumps in the zero lattice",
+   "old": "(F t₂ - realAlgFn a Y θ t₂) - (F t₁ - realAlgFn a Y θ t₁) ∈ realJumpLattice a",
+   "new": "(F t₂ - realAlgFn a Y θ t₂) - (F t₁ - realAlgFn a Y θ t₁) = 0"
+  }
+ ]
+}

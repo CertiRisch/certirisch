@@ -123,9 +123,9 @@ def reduceMod (S : Poly (Lvl n)) (F : Poly ℚ) : Poly (Lvl n) :=
   return ((List.range (min c.size d)).map fun i => CompPoly.CPolynomial.C c[i]! * CompPoly.CPolynomial.X ^ i).sum
 
 /-- A factor's sum kept compact (`Σ` over its roots `α`, integer coefficients). -/
-def compactOf (g : Array Expr) (rs : RootSumX n) (F : Poly ℚ) : Compact :=
+def compactOf (g : Array Expr) (rs : RootSumX n) (F : Poly ℚ) (xv : String := "x") : Compact :=
   let S := reduceMod rs.S F
-  { text := rootSumText g { rs with R := F, S := S }, poly := polyText ratCoef "α" (intPoly F),
+  { text := rootSumText g { rs with R := F, S := S } xv, poly := polyText ratCoef "α" (intPoly F),
     degree := F.natDegree, real := countReal F,
     rcoeffs := (List.range (F.natDegree + 1)).map fun k => let q := F.coeff k; Float.ofInt q.num / Float.ofNat q.den,
     scoeffs := (List.range (S.natDegree + 1)).map fun k => toExpr n g (S.coeff k),
@@ -136,7 +136,7 @@ def compactOf (g : Array Expr) (rs : RootSumX n) (F : Poly ℚ) : Compact :=
       | none => none }
 
 /-- **Expand one root sum.** -/
-def expand (g : Array Expr) (rs : RootSumX n) : Expanded := Id.run do
+def expand (g : Array Expr) (rs : RootSumX n) (xv : String := "x") : Expanded := Id.run do
   let mut out : Expanded := {}
   for (F, _) in Risch.AlgC.factorQ rs.R do
     let deg := F.natDegree
@@ -187,7 +187,7 @@ def expand (g : Array Expr) (rs : RootSumX n) : Expanded := Id.run do
         match qc with
         | some c =>
           if c = 0 then
-            out := { out with compact := out.compact ++ [compactOf g rs F] }
+            out := { out with compact := out.compact ++ [compactOf g rs F xv] }
           else
           let N := toExpr n g (P * P + ((e : ℚ) : Lvl n) * Q * Q)
           if p ≠ 0 then
@@ -220,9 +220,9 @@ def expand (g : Array Expr) (rs : RootSumX n) : Expanded := Id.run do
               else .mul (.mul (.rat (1 / (e * |c|))) (sqrtE e)) Pe
           out := { out with atans := out.atans ++ [{ neg := c < 0, coef := coefE, arg := arg }] }
         | _ =>
-          out := { out with compact := out.compact ++ [compactOf g rs F] }
+          out := { out with compact := out.compact ++ [compactOf g rs F xv] }
     else
-      out := { out with compact := out.compact ++ [compactOf g rs F] }
+      out := { out with compact := out.compact ++ [compactOf g rs F xv] }
   return out
 
 end Risch.Tool.RootSums

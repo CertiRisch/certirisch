@@ -177,7 +177,8 @@ def check(natf, wasmf, nreplf=None):
     # for that input (content: the page lays it out at its measured width, which the layout check covers)
     NAMED = {'Chebyshev': 'x/sqrt(x^4 + 10*x^2 - 96*x - 71)', 'Lemniscate': '1/sqrt(1 - x^4)',
              'Abelian': '1/(3*y^2 + 1) where y^3 + y = x^3 + 1'}
-    flat = lambda t: ' '.join((t or '').split())
+    # all whitespace dropped: the page breaks formulas at its own width (also before ·), which the layout check covers
+    flat = lambda t: ''.join((t or '').split())
 
     def named_ok(named):
         got = {b.get('label'): b for b in named or []}
