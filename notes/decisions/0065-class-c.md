@@ -10611,6 +10611,88 @@ namespace C7bSign
 end C7bSign
 ```
 
+### 28.40 C7b-1: the merge-first design (2026-12-21, design v1, before the statement draft)
+
+**Shape.** `toXYm e` (problem data, computed) → producer (untrusted: exponent witness `e`, input `inp`) →
+`checkSrcM` (trusted, exact) → `integrateMC inp` → `Reads C S X e` (C7a's, unchanged). Nested radicals are out
+(lead, 2026-12-21): `toXYm` answers `none` when a radicand contains `exp`/`log`.
+
+**1. Front end `toXYm` (problem data, rule 9c).** The radical atoms `exp(c·log aᵢ)` with `aᵢ ∈ ℚ(x)` non-constant,
+grouped by radicand (one base with several exponents is one radical, `nᵢ` = the lcm of the exponents' denominators),
+each atom ↦ `rᵢ^(nᵢ c)` (`zpowXY`, so negative powers stay `inv (pow …)`). Problem `XYMProblem := {n : List ℕ,
+a : List (Lvl 0), src : SourceM}` (the source in `x` and `r₀ … r_{k−1}`, with C7a's steps for the other
+`exp`/`log` nodes and an extra step `log aᵢ` per radical, so `L` is generated as in `bridge3`). Spec lemma
+`toXYm_def` (the analogue of `toXY_g0_def`): values `rᵢ ∈ L`, `rᵢ ≠ 0`, `rᵢ^nᵢ = aᵢ(X)`, the steps' laws, and
+`src.f`'s value is `e`'s value. Constant radicals (`√3`) and `k = 1` are not `toXYm`'s (`k = 1` is C7a's form 3).
+
+**2. Witness and computed data.**
+- Witness: `e : List ℕ`, one exponent per radical (from the producer's cyclic-support test), and `inp`
+  (`num : List PQ`, `den : PQ`, as C7a's `inpOf3`).
+- Computed from `p` and `e` (never supplied): `m = mergeM n e` (§28.39), `q = ∏_{eᵢ>0} den(aᵢ)`, `T = q^m ∏
+  aᵢ^(m eᵢ/nᵢ)` (a polynomial since `eᵢ < nᵢ`), the curve `curveM p e = ⟨m, −T :: 0^(m−1)⟩`, and `w(r) = q·∏ rᵢ^eᵢ`.
+
+**3. Trusted check `checkSrcM p e inp` (exact; no numerics).**
+(i) `length e = k`, every `eᵢ < nᵢ`, `m ≥ 2`; (ii) `inp.C = curveM p e`; (iii) `inp.den ≠ 0`; (iv) the identity:
+`fracGCm src = some (N, M)` (the source as a fraction over `A = ℚ(x)[r]/(rᵢ^nᵢ − aᵢ)`, reduced basis `r^α`,
+`αᵢ < nᵢ`; an inverse of a monomial is `r^(n−1)/a`, the field-level rewrite of §28.39), and
+`N·den − M·Σⱼ numⱼ·w(r)^j ≡ 0` in `A` (exponents reduced mod `nᵢ`, each reduction multiplying by `aᵢ`).
+An identity in `A` holds for every choice of values with `rᵢ^nᵢ = aᵢ`, so for every branch: no sign anywhere.
+
+**4. Bridge `bridgeM`** (the analogue of `bridge3`, same conclusion: `∃ K` D-stable, `R : AlgReal inp C K`,
+`R.gVal = e.eval S X`, descent). Proof plan:
+- `w := q(X)·∏ rᵢ^eᵢ`; `w^m = T(X)` by ring arithmetic from `rᵢ^nᵢ = aᵢ` (sign-free).
+- `K = C⟮X, w⟯`; D-stable since `w′ = w·(q′/q + Σ eᵢ aᵢ′/(nᵢ aᵢ))` (log-derivative of a monomial; `rᵢ′ = rᵢ aᵢ′/(nᵢ aᵢ)`).
+- The tower `K ⊆ L`: first the `rᵢ` (algebraic over `K`: `rᵢ^nᵢ − aᵢ`, `aᵢ ∈ K`; `IsElementaryOver`'s first
+  case), then C7a's steps. In `bridge3` `y ∈ K`; here the `rᵢ` need not be (`√x ∉ ℚ(x, √(x(x+1)))`), hence the
+  algebraic steps. `top` from `hgen` as in `bridge3`.
+- The value: the evaluation `ℚ(x)[r] → L` factors through `A`; (iv) and `M ≠ 0` in `L` (from definedness, as
+  `fracGC_eval_def`) give `e.eval = Σ numⱼ w^j / den = R.gVal`.
+- Shared with `bridge3`: the descent part factored into a lemma (the plan's refactor); `bridge3`'s signed statement
+  unchanged.
+
+**5. Transfer.** `readsM_of_sound` and `integrateMC_readsM`: `toXYm e = some p`, `checkSrcM p e inp = true` ⟹
+`Reads C S X e (integrateMC inp)`, the shape of `reads_of_sound`/`runC7a_reads`. `Reads` is C7a's, unchanged.
+
+**6. Reading back in the user's radicals.** The answer is in `(x, w)`; the printer substitutes
+`w ↦ q·∏ rᵢ^eᵢ`, so the printed antiderivative is in the user's own radicals and is exact for every choice of
+roots (`Reads`; no sign). The sign enters only in a reading that names the branch of `w^m = T` as a root of `T`:
+analytic's P3-style real readings, which cite SR′ (§28.39) for `w = sign(q t₀)·|T|^(1/m)` on a gap (and SR-odd
+once `∛` lands). A compact display `ζ·T^(1/m)` would use `zetaP`/`zetaR`; not proposed for the first cut.
+
+**7. The primitive-element fallback.** On the spike's data, with nested radicals out, the fallback's marginal
+reach is **6 entries** (all `integral`, all degree 4) of 1,236 non-nested ones: the merge decides 1,215 within
+60 s and 1,219 within 300 s, merge ∪ fallback 1,221 and 1,225. The 17 non-mergeable: 10 refused (4 dependent, 6
+hidden constant), 6 decided by the fallback, 1 at degree 30 (timeout). At degree ≥ 6 it decided 0 of 467. Its cost
+beyond the merge: witnesses `F`, `gᵢ`, the identities `F(x, Σ cᵢdᵢrᵢ) ≡ 0` and `gᵢ(y) ≡ rᵢ` in the same `A`,
+D-stability through the `gᵢ`, a general monic curve in the bridge, and the linear-algebra producer: about
+1,200–2,000 lines. **Proposed: defer it** to the later step with nested radicals (`x = t^q`), where it would also
+reach the 32 nested degree-4 entries.
+
+**8. Size (merge-first, no fallback; Lean lines).**
+
+| part | lines |
+|---|---|
+| `toXYm` + `toXYm_def` (multi-radical `toXY`, `assemble_spec`, `toXY_g0_def`) | 700–1,300 |
+| `A`, `fracGCm`, the evaluation lemma | 500–1,000 |
+| `checkSrcM`, `curveM` facts | 200–400 |
+| `bridgeM` (descent refactor, algebraic steps, log-derivative) | 400–900 |
+| sign lemma proofs (SG, SR′, SR-odd, SR; SP/SP2 optional, ~150) | 250–500 |
+| producer (cyclic-support test, `inpOfM`) | 300–600 |
+| tool wiring and printing (`w ↦ q·∏ rᵢ^eᵢ`) | 300–600 |
+| tests | 300–500 |
+| trust-base package | 150–300 |
+| **total** | **3,100–6,100** (stop at 8,000); fallback +1,200–2,000 |
+
+Expected reach (spike): 1,215 of 1,236 non-nested entries within 60 s, 1,219 within 300 s; refusals 10 (4 dependent:
+"simplify first"; 6 hidden constant: the run's own `outOfScope`).
+
+**9. Item 2 rows to test at the draft.** `e = 0` (`m = 1`: rejected by (i)); `eᵢ ≥ nᵢ` (rejected); `den = 0`
+(rejected); empty `num` (the zero integrand: accepted, answer `integral 0`); one base with two exponents
+(`√x·x^(1/3)`: one radical, `n = 6`); `k = 1` (agrees with C7a's form 3 on the same input); `T` a perfect power
+(dependent radicals: reducible curve, the run refuses); a radicand vanishing at an interval's endpoint (SR′ on the
+open gap); a forged `inp` (the integrand changed in one coefficient: (iv) rejects); a forged `e` (a wrong exponent:
+(ii) or (iv) rejects).
+
 ## 29. Amendment C7a/C7b: C7 split; C7a's transfer theorem (frozen draft v1, 2026-12-19, for the lead's sign-off)
 
 **Decision (the lead, 2026-12-19, approved in principle; the general-curves session agreed the same day).** Stage C7
