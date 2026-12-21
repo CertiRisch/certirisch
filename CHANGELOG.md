@@ -12,6 +12,13 @@ version (`certirisch --version`, the REPL banner, `--json`'s `tool` field and th
   previous release's files stay served for one release, and a page that meets another release's files says
   "CertiRisch has been updated. Please reload the page." instead of answering.
 
+- **Input reads what "Read as" prints.** A typed curve can be written `r, where F` (with the comma, as "Read as" and
+  the answers print it), so the "Read as" line pasted back is read as before. A `where` input the curve runs cannot
+  take now says why (a root in `r`, or a curve that is not a polynomial equation), instead of "unexpected character".
+- **New input: `∛` and `∜`.** `∛u` (also `cbrt(u)`) is the real cube root, `∛(−8) = −2`; `u^(1/3)` stays the
+  principal root, defined for u > 0. "Read as" shows `∛` and says it is the real cube root. `∜u` is the fourth root,
+  for u ≥ 0 (the same as `u^(1/4)`).
+
 ## 3.0.0-preview.2 (2026-12-19)
 
 - **Fixed: wrong formulas for answers with symbolic constants in a variable other than x.** Preview.1 could display a

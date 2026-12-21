@@ -222,7 +222,8 @@ def expConst (part : Option String) : String :=
 def radical (part : Option String) : String :=
   match part with
   | some p =>
-    let what := if p.startsWith "√" then "a square root" else "a fractional power"
+    let what := if p.startsWith "√" then "a square root" else if p.startsWith "∛" then "a cube root"
+      else if p.startsWith "∜" then "a fourth root" else "a fractional power"
     s!"The integrand contains {p}, {what}. Integrals with roots or fractional powers of non-constant " ++
       "expressions are not answered by this version yet."
   | none => "The integrand has a square root or a fractional power. Integrals with those are not answered by " ++
@@ -334,7 +335,7 @@ def editDistance (a b : String) : Nat := Id.run do
 
 /-- The functions the tool reads (trigonometric ones arrive in stage U4). -/
 def knownFunctions : List String :=
-  ["exp", "log", "ln", "sqrt", "sinh", "cosh", "tanh", "coth", "sech", "csch",
+  ["exp", "log", "ln", "sqrt", "cbrt", "sinh", "cosh", "tanh", "coth", "sech", "csch",
    "sin", "cos", "tan", "cot", "sec", "csc", "asin", "acos", "atan", "arcsin", "arccos", "arctan"]
 
 /-- The closest known function, if it is close: at most 1 edit for names of up to 4 letters, 2 for longer ones;

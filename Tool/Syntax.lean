@@ -62,6 +62,9 @@ partial def lexAux (cs : List Char) (acc : Array Tok) : Except String (Array Tok
     let c := normChar c
     if c.isWhitespace || c == '∫' then lexAux rest acc
     else if c == '√' then lexAux rest (acc.push (.ident "sqrt"))
+    -- `∛` is the real cube root (`cbrt`, as typed in ASCII), `∜` the fourth root of a radicand ≥ 0 (the lead, 2026-12-21)
+    else if c == '∛' then lexAux rest (acc.push (.ident "cbrt"))
+    else if c == '∜' then lexAux rest (acc.push (.ident "∜"))
     -- superscript exponents, as the display prints them (`x²`, `x⁻¹`; the lead, 2026-12-16: the parser reads
     -- back everything the default display prints)
     else if c == '⁻' || c == '⁺' || (supVal c).isSome then
@@ -120,7 +123,7 @@ inductive Src where
 
 /-- The function names the parser applies (others are refused with a message). -/
 def fnNames : List String :=
-  ["exp", "log", "ln", "sqrt", "inv", "sinh", "cosh", "tanh", "coth", "sech", "csch",
+  ["exp", "log", "ln", "sqrt", "cbrt", "∜", "inv", "sinh", "cosh", "tanh", "coth", "sech", "csch",
    "sin", "cos", "tan", "cot", "sec", "csc", "asin", "acos", "atan", "arcsin", "arccos", "arctan", "abs"]
 
 /-! ## The parser (recursive descent) -/
@@ -353,6 +356,10 @@ def ratRoot? (q c : ℚ) : Option ℚ :=
     let b := nthRootNat q.den d
     if a ^ d = q.num.toNat && b ^ d = q.den then some (((a : ℚ) / b) ^ c.num) else none
 
+/-- The real cube root of a rational, when it is rational (`∛(−8) = −2`, `∛(1/27) = 1/3`). -/
+def realCbrt? (q : ℚ) : Option ℚ :=
+  if q < 0 then (ratRoot? (-q) (1 / 3)).map (- ·) else ratRoot? q (1 / 3)
+
 /-- A constant's value: number literals under `+ − × ÷` and integer powers, no names and no functions. -/
 partial def constVal (s : Src) : Option ℚ :=
   match lit? s with
@@ -396,6 +403,17 @@ partial def foldConst : Src → Src
     match constVal a with
     | some q => (ratRoot? q (1 / 2)).map ratSrc |>.getD (.app "sqrt" a)
     | none => .app "sqrt" a
+  -- the real cube root of a constant: `∛(−8) = −2`
+  | .app "cbrt" a =>
+    let a := foldConst a
+    match constVal a with
+    | some q => (realCbrt? q).map ratSrc |>.getD (.app "cbrt" a)
+    | none => .app "cbrt" a
+  | .app "∜" a =>
+    let a := foldConst a
+    match constVal a with
+    | some q => (ratRoot? q (1 / 4)).map ratSrc |>.getD (.app "∜" a)
+    | none => .app "∜" a
   | .app f a => .app f (foldConst a)
   | .call n a => .call n (foldConst a)
   | .add a b => .add (foldConst a) (foldConst b)
@@ -421,6 +439,15 @@ partial def constRootIssue : Src → Option (String × String)
     match constVal a with
     | some q => some (if q < 0 then "negative" else "inexact", srcText (.app "sqrt" a))
     | none => constRootIssue a
+  | .app "∜" a =>
+    match constVal a with
+    | some q => some (if q < 0 then "negative" else "inexact", srcText (.app "∜" a))
+    | none => constRootIssue a
+  -- a real cube root is defined for every constant: only an inexact one is left (`∛2`)
+  | .app "cbrt" a =>
+    match constVal a with
+    | some _ => some ("inexact", srcText (.app "cbrt" a))
+    | none => constRootIssue a
   | .app _ a | .call _ a | .neg a | .paren a => constRootIssue a
   | .add a b | .sub a b | .mul a b | .div a b => constRootIssue a <|> constRootIssue b
   | _ => none
@@ -439,6 +466,9 @@ def parseRaw (s : String) : Except String Src := (·.1) <$> parseRawD s
 /-- `aᶜ`: an integer power, or the principal `exp(c·log a)` with the obligation `a`. -/
 def powQ (a : Expr) (c : ℚ) : Lowered :=
   if c.den = 1 then ⟨.zpow a c.num, []⟩ else ⟨.exp (.mul (.rat c) (.log a)), [a]⟩
+
+/-- The real cube root as an `Expr`: `a·(a²)^(−1/3)` = `a·exp((−1/3)·log(a²))` (for real `a ≠ 0`). -/
+def cbrtE (a : Expr) : Expr := .mul a (.exp (.mul (.rat (-1 / 3)) (.log (.zpow a 2))))
 
 partial def lowerIn (v : String) (s : Src) : Except Unsupported Lowered := do
   if let some q := lit? s then return ⟨.rat q, []⟩
@@ -482,6 +512,11 @@ partial def lowerIn (v : String) (s : Src) : Except Unsupported Lowered := do
     | "log" | "ln" => pure ⟨.log a.expr, a.obligations⟩
     | "inv" => pure ⟨.inv a.expr, a.obligations⟩
     | "sqrt" => let r := powQ a.expr (1 / 2); pure ⟨r.expr, a.obligations ++ r.obligations⟩
+    -- the real cube root (the lead, 2026-12-21): `∛a = a·(a²)^(−1/3)`, exact for every real `a ≠ 0` (both sides
+    -- are `sign(a)·|a|^(1/3)`), with the obligation `a² > 0`; never the principal `exp((1/3)·log a)`
+    | "cbrt" => pure ⟨cbrtE a.expr, a.obligations ++ [.zpow a.expr 2]⟩
+    -- the fourth root, for radicands ≥ 0: as `a^(1/4)` (obligation `a > 0`)
+    | "∜" => let r := powQ a.expr (1 / 4); pure ⟨r.expr, a.obligations ++ r.obligations⟩
     | g =>
       if g ∈ hypNames then
         match hyperbolic g a.expr with

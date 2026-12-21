@@ -3798,6 +3798,61 @@ hashed or not (checked with `curl -I`, 2026-12-20).
     prompt.
 - **Before the next publish** (the lead): screenshots of the reload line on both pages, and T1's control output.
 
+### 28.17 Input reads what "Read as" prints: `r, where F`, `∛`, `∜` (the lead, 2026-12-20 and 2026-12-21)
+
+- **`r, where F`.** The "Read as" line and the answers print a typed curve as `r, where F`; typed back, it was refused
+  ("unexpected character '='"). Now one splitter, `C7a.whereParts?`, drops one comma (and spaces) before " where ",
+  and every reader of the form splits through it (`typedOutcome?`, `Run.whereSplit`), so the CLI, the REPL, the web
+  pages and the budgeted run agree. A `where` input the curve reader cannot take now gets its reason in the input's
+  terms: a root or function in `r`, an unreadable part, or a curve that is not a polynomial equation in x and y.
+  Before, it fell through to the usual run and was refused at the `=`.
+- **`∛u` is the real cube root** (the lead, 2026-12-21: "as in calculus", `∛(−8) = −2`; `x^(1/3)` keeps its principal
+  meaning; refuse `∛` if the lowering could not express a real odd root). §28.8 had left real odd-root input for later.
+  - **The lowering expresses it exactly:** `∛u = u·(u²)^(−1/3) = u·exp((−1/3)·log(u²))` (`Syntax.cbrtE`). For real
+    `u ≠ 0` both sides are `sign(u)·|u|^(1/3)`. The obligation is `u² > 0`, so only `u = 0` is excluded (as the
+    principal reading excludes `u ≤ 0`). Nothing is read as principal, and no trusted definition changes: the run
+    receives an ordinary `Expr`.
+  - **Constants** fold to the real root when it is rational (`∛(−8) = −2`, `∛(1/27) = 1/3`, `realCbrt?`). An inexact
+    one (`∛2`) is refused like `√3`.
+  - **"Read as" shows which root was read:** `∛u` (stored as `cbrt(u)`, `cbrt` in ASCII), with the clause
+    "∛ is the real cube root: ∛(−8) = −2". `u^(1/3)` prints as before, never as `∛`.
+  - **Numeric checks** (DispCheck, C7a's branch check) evaluate `∛` as the real cube root on both signs.
+  - **Also lowered** in the parametric reader (`Param.lean`) and the trigonometric one (`Trig.lean`), the same way.
+- **`∜u` is the fourth root for radicands ≥ 0** (the lead): the same reading as `u^(1/4)` (obligation `u > 0`); "Read
+  as" shows `∜`, with `(u)^(1/4)` in ASCII. A negative constant radicand is refused.
+- **What the answers look like.** Correct, but not yet written with `∛`. The routes answer the lowered form, and the
+  printed answer carries its radicand `u²`, expanded: `∫ ∛x dx = (3/4)·(((x²)^(1/3))²/x)⁴ + C`,
+  `∫ x²·∛(1 − x³) dx = −(1/4)·((x⁶ − 2x³ + 1)^(1/3))² + C`. These are real for every `u ≠ 0`, and DispCheck checked
+  them against the real cube root on both signs. Measured on 7 pairs (2026-12-21, `--time-limit 60`): the same verdict
+  as the principal form on 6. On `1/(x·∛(x³ + 1))`, the form typed with ∛ is proved elementary but not printed (no
+  printed form passed the check). The principal `1/(x·(x³ + 1)^(1/3))` prints its answer, but it is real only where
+  `x³ + 1 > 0` ("y is not real on (−∞, −1)"). A follow-up for the display: print `(Q²)^(k/3)` as `(∛Q)^(2k)`
+  (untrusted, with the usual check).
+- **Tests:** `Test/Adr70ReadAsInput.lean`.
+  - The splitter, the lead's input with and without the comma, and the "Read as" line pasted verbatim: the same
+    verdict, and the "Read as" text reads back as itself.
+  - The lowering of `∛` (and that it differs from `^(1/3)`'s), its obligation, its real values at −8 and 27, and the
+    constant folds.
+  - "Read as" and its clause, the Unicode and ASCII display, the REPL.
+  - Refusals name `∛u` as typed, never the internal `(u²)^(−1/3)` (§28.9's rule).
+  - `∜` as `^(1/4)`.
+  - Negative controls: a second comma, a root in `r`, a non-polynomial curve, `∛2`, `∜(−16)`, and a name ending in
+    `cbrt`.
+  - The 49 test files that import `Tool` pass on the branch.
+- **Round-trip scan** (2026-12-21; `~/scratch/readas/scan/`; untrusted). 525 inputs: the 123 parity inputs, 10
+  `∛`/`∜`/`where` inputs, and 392 corpus integrands (a fixed-seed sample).
+  - Each input's "Read as" line (Unicode, and `--ascii`) was fed back. The verdict was the same on every one.
+  - The text read is the same, with two kinds of exception, both by design:
+    - a typed curve's "Read as" keeps the input's own spelling (`3*y^2` or `3y²`), so the Unicode line reads back
+      as itself, not as the ASCII form;
+    - `∜u`'s ASCII line is `(u)^(1/4)`, the same reading.
+  - **No "Read as" line contains tan⁻¹, |…|, π or ⌊…⌋** (and nothing in `Tool/` prints tan⁻¹): input that would need
+    them is refused before "Read as". They appear only in **answers**: 84 of the 160 printed answers do not read back
+    as input (83 use `arctan` or `|…|`, which input refuses as "not yet"; 1 uses `π` and `⌊…⌋`). Reading answers back
+    is a separate question for the lead.
+- **Docs:** the README's and the tutorial's note on roots. Both had said that `∛u` is *printed* for `u^(1/3)`, which
+  the tool never does. CHANGELOG "Unreleased".
+
 ## 29. Standing goal for the scope theorems: the guarantee starts at "Read as" (the lead, 2026-12-20)
 
 **The lead (2026-12-20), verbatim:**
