@@ -4,7 +4,7 @@ Public previews of CertiRisch, newest first. Each preview is one push to the pub
 version (`certirisch --version`, the REPL banner, `--json`'s `tool` field and the web page's footer). Versions follow
 [SemVer](https://semver.org/): `3.0.0-preview.N` comes before the `3.0.0` release.
 
-## Unreleased
+## 3.0.0-preview.3 (2026-12-21)
 
 - **Several radicals in one integrand** (C7b): decided when they combine into one radical. Most of the new answers
   are proofs that no elementary antiderivative exists, such as `∫ √(x² + 1)/√(1 − x²) dx`; integrals are printed in
