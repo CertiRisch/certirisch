@@ -42,7 +42,7 @@
         "status": "decides"
       },
       "conditions": [
-        "a few inputs are not answered, with the reason stated: constants such as log 2 or e^2, and roots inside exp or log"
+        "a few inputs are not answered, with the reason stated: constants such as log 2 or e^2 (roots inside exp or log: the last class)"
       ],
       "read_more": [
         "README: The transcendental side"
@@ -152,14 +152,19 @@
     {
       "id": "mixed",
       "short": "roots inside exp/log",
-      "plain": "Roots mixed with exp and log, such as exp(sqrt(x)).",
+      "plain": "Roots mixed with exp and log, such as exp(sqrt(x)): answered when the only radical's curve has genus 0, through its rational parametrization.",
       "library": {
-        "status": "not-yet"
+        "status": "answers-some",
+        "theorems": [
+          "Risch.GCRoute.routeExpr6_sound"
+        ]
       },
       "tool": {
-        "status": "not-yet"
+        "status": "answers-some"
       },
-      "conditions": [],
+      "conditions": [
+        "one radical whose curve has genus 0 (through its rational parametrization); not at genus 1 or more (e.g. exp(x)*sqrt(x^3+1)), nor with several radicals"
+      ],
       "read_more": [
         "README: Not covered"
       ],
