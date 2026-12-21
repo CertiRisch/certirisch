@@ -2,6 +2,13 @@
 // structured result and composes no mathematical wording (§27). Its own words are only about running: loading,
 // running, stopped, the time limit.
 const LIMIT_MS = 60_000;
+// Versions (the lead's design v0, 2026-12-20): web/finish_site.py fills in this release's build and its worker's
+// content-hashed name, so this page loads only its own release's worker. The handshake is the backstop: a worker
+// whose messages do not carry this build (an older release's), or one that cannot load, ends in the reload line.
+const BUILD = '__CERTIRISCH_BUILD__';
+const WORKER = '__CERTIRISCH_WORKER__';
+const RELOAD = '__CERTIRISCH_RELOAD__';
+const CHECK_BUILD = true;   // false only in web/parity/pairing.mjs's negative control
 // the 60 s stop while C7a's class runs work (the worker's stage note; the lead's wording, 2026-12-20): C7a's own
 // budget (3/4 of the command line's --time-limit) needs processes, which a Web Worker has not
 const C7A_STOP = `Stopped after ${LIMIT_MS / 1000} s while CertiRisch's algebraic-curve runs were working on this ` +
@@ -20,11 +27,27 @@ const status = $('status'), out = $('out'), details = $('details'), toggle = $('
 
 let worker = null, ready = false, running = null, nextId = 1, pending = null, timer = null, ticker = null;
 let keepStatus = false;   // a time-limit stop's message stays until the next run (a fresh worker's 'Ready.' must not hide it)
+let stale = false;        // another release's worker answered, or this release's files are gone: only the reload line
+
+/** The reload line, once: the page stops, and shows nothing else (never a run's answer or a browser error). */
+function showReload() {
+  if (stale) return;
+  stale = true;
+  clearTimeout(timer); clearInterval(ticker);
+  running = null; pending = null; ready = false;
+  worker?.terminate();
+  out.textContent = RELOAD;
+  details.textContent = ''; details.hidden = true; toggle.hidden = true;
+  setStatus('');
+  for (const el of [input, go, stop, ...document.querySelectorAll('#examples button')]) el.disabled = true;
+}
 
 function startWorker() {
+  if (stale) return;
   ready = false;
-  worker = new Worker('worker.js', { type: 'module' });
+  worker = new Worker(WORKER, { type: 'module' });
   worker.onmessage = ({ data }) => {
+    if (data?.loadFailed || (CHECK_BUILD && data?.build !== BUILD)) { showReload(); return; }
     if (data.ready) {
       ready = true;
       if (pending !== null) { const s = pending; pending = null; run(s); } else if (!running && !keepStatus) setStatus('Ready.');
@@ -42,7 +65,11 @@ function startWorker() {
     lastMs = data.ms;
     setStatus(`Done in ${(data.ms / 1000).toFixed(2)} s.`);
   };
-  worker.onerror = e => { if (running) { finish(); setStatus(`The run failed in the browser: ${e.message}`); } };
+  // before `ready`, an error is the worker or its app failing to load (another release's files): the reload line
+  worker.onerror = e => {
+    if (!ready) { showReload(); return; }
+    if (running) { finish(); setStatus(`The run failed in the browser: ${e.message}`); }
+  };
 }
 
 function setStatus(s) { status.textContent = s; }
@@ -53,6 +80,7 @@ function finish() {
 }
 
 function restart(reason, keep = false) {
+  if (stale) return;
   worker.terminate();
   finish();
   setStatus(reason);
@@ -91,7 +119,7 @@ new ResizeObserver(() => {
 
 function run(s) {
   s = s.trim();
-  if (!s) return;
+  if (!s || stale) return;
   if (running) restart('Stopped.');
   if (!ready) { pending = s; setStatus('Loading…'); return; }
   out.textContent = ''; details.textContent = ''; details.hidden = true; toggle.hidden = true;

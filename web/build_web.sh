@@ -14,7 +14,8 @@
 #      byte-reproducible);
 #   4. assembles SITE_DIR (default $UWP_WORK/site-<sha12>): web/site/ (repl/ included), each entry's Lasm app.* files, LICENSE, NOTICE,
 #      THIRD_PARTY_NOTICES, Lasm's notices, .nojekyll and build.json (the commit, the version from
-#      Tool/BuildInfo.lean and the commit's date), and prints the
+#      Tool/BuildInfo.lean and the commit's date); web/finish_site.py then gives the code and stylesheets
+#      content-hashed names and writes this release's build into the pages and workers; and prints the
 #      SHA-256 of every file.
 # Needs the web toolchain, Node 24.24.0 and @lasm/cli 0.11.0, in $WEB_TOOLS (default ~/scratch/web-tools; web/README.md,
 # "Web toolchain"), or $UWP_NODE (a directory with bin/node) and $UWP_LASM (the lasm executable); web/web_tools.sh
@@ -75,6 +76,9 @@ VERSION=$(sed -n 's/^def version : String := "\(.*\)"$/\1/p' "$P/Tool/BuildInfo.
 [ -n "$VERSION" ] || { echo "build_web: no version in Tool/BuildInfo.lean"; exit 1; }
 printf '{"commit": "%s", "version": "%s", "date": "%s", "lasm": "%s"}\n' "$SHA" "$VERSION" \
   "$(git -C "$REPO" show -s --format=%cs "$SHA")" "$("$LASM" --version | head -1)" > "$SITE/build.json"
+# content-hashed names for the code and the stylesheets, this release's build in the pages and workers, the permanent
+# worker.js stub (web/finish_site.py, from COMMIT's own copy; the lead's design v0, 2026-12-20)
+python3 -I "$P/web/finish_site.py" "$SITE" || { echo "build_web: finish_site failed"; exit 1; }
 cp "$P/.lake/build/bin/certirisch" "$WORK/certirisch-$S12"
 (cd "$SITE" && find . -type f | LC_ALL=C sort | xargs sha256sum) > "$WORK/site-$S12.sha256"
 cat "$WORK/site-$S12.sha256"
