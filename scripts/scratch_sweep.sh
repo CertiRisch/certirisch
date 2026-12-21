@@ -9,7 +9,7 @@
 # long. Skipped: a directory with a process whose working directory is inside it. Files a container
 # created (rootless: other subuids) are removed through `podman unshare`. Prints one line per directory
 # (removed, would remove, skipped) and a summary. Exit 0; 1 if any removal failed.
-# Run by scripts/ci_local/daily_full.sh before the daily run. Self-test: scripts/test_scratch_sweep.sh.
+# Run by scripts/ci_local/daily_full.sh after the daily record is pushed. Self-test: scripts/test_scratch_sweep.sh.
 set -u
 dry=no; [ "${1:-}" = --dry-run ] && dry=yes
 root=${SCRATCH_DIR:-$HOME/scratch}; days=${SWEEP_DAYS:-3}
