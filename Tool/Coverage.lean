@@ -176,7 +176,7 @@ def about (m : Manifest := manifest) : String :=
   versionLine ++ "\n" ++ (if manifest.url = "" then "" else s!"Project: {manifest.url}\n") ++ "\n" ++
   "What \"decides\" means: for every input in the class, the answer is either an antiderivative or a proof that " ++
   "none is elementary (no formula built from x, constants (complex too), + − × ÷, powers, roots and other " ++
-  "algebraic functions, exp, log, sin, cos, tan and their inverses has it as derivative), never \"don't know\"; each answer is checked by a Lean theorem.\n\n" ++
+  "algebraic functions, exp, log, sin, cos, tan and their inverses has it as derivative), never \"don't know\"; each answer of the library is proved by a Lean theorem; this tool's translation of the typed input is tested but not yet proved.\n\n" ++
   String.join cls ++ "\n" ++
   "Refusals say what they mean: an input outside these classes, or a case the run cannot settle, gets a plain " ++
   "reason instead of an answer.\n" ++

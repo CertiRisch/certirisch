@@ -15,7 +15,8 @@ root, by one identity and the field arithmetic of `ℚ(x)[t]/(t³ − U)`:
   constant roots are kept, with their arguments rewritten.
 
 The rewrite is shown only if the whole formula passes DispCheck against the input on **both signs of `U`** (at least
-three sample points where `U < 0` and three where `U > 0`, unless `U` keeps one sign there) and reads back from its
+three sample points where `U < 0` and three where `U > 0`, counting only points where the input is defined, unless a
+side has fewer) and reads back from its
 Unicode form (`RoundTrip.unicodeOk`); otherwise the earlier print stays (it is correct, only longer).
 -/
 
@@ -213,8 +214,10 @@ def rewriteAnswer (disp : String) (input : Src) (v : String) (principal : Bool :
   if out == disp || hasCubeRad (← (parse (DispCheck.prep out)).toOption) then none
   -- the check on each sign of U where it has at least three sample points
   let uAt (x : Float) : Option Float := DispCheck.evalSrc v uSrc x
-  let neg := pts.filter fun x => (uAt x).any (· < -1e-6)
-  let pos := pts.filter fun x => (uAt x).any (· > 1e-6)
+  -- a side counts where the integrand is defined (with `√x` beside `∛x`, it is not for x < 0)
+  let defd (x : Float) : Bool := (DispCheck.evalSrc v input x).isSome
+  let neg := pts.filter fun x => (uAt x).any (· < -1e-6) && defd x
+  let pos := pts.filter fun x => (uAt x).any (· > 1e-6) && defd x
   if neg.length < 3 && pos.length < 3 then none
   if neg.length ≥ 3 && !DispCheck.check out input v neg then none
   if pos.length ≥ 3 && !DispCheck.check out input v pos then none

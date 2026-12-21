@@ -3951,6 +3951,85 @@ The lead's four decisions on §28.17's follow-ups.
 - **Checks on the dev site:** the pairing tests, 23 of 23 (T1–T4 with their controls, the reload line); `history.mjs`
   on both pages, with both controls caught.
 
+### 28.21 C7b in the tool: several radicals that merge into one (GC's wiring spec, the lead, 2026-12-21)
+
+- **Where:** `Tool/C7b.lean`'s `outcome?`, in `Tool/Run.lean` after C7a's form 3 and before the milestone-3 refusal.
+  `routeExpr6` stays first.
+  - The probe (the budget's first pass) runs only C7b's trusted front end (`toXYm`, `prodM`, `checkSrcM`) and answers
+    `pending`.
+  - The run is `runC7bFull`, under C7a's budget mechanism.
+- **Printing:** the answer is in `(x, w)`, `w^m = T`. It is printed with `w = q·∏ rᵢ^eᵢ` in the input's own radicals
+  (`√b`, `b^(k/n)`, `∛u` and its powers), never as `T^(1/m)`. The substitution is exact for every choice of the roots
+  (S4). It goes through C7a's `printChecked`: DispCheck and the round trip, and the `∛` rewrite of §28.18.
+- **Text:**
+  - the spec's two reading sentences ("for any choice of each root (in particular the principal roots; ∛ is the real
+    cube root)");
+  - "The interval reading is unavailable for this input.";
+  - the readings `Risch.C7b.integrateMC_readsM` and, with a cube root, `Risch.C7b.cube_real`;
+  - the merge (`w = …, w^m = T`) under `--details`.
+- **The refusal** for dependent radicals is the spec's text without its own "Not answered:", which the headline
+  already says (as in §28.18). The lead approved it.
+- **Conservativity (the lead):** inputs `routeExpr6` answers today keep its answer, since it comes first.
+  - These include products of square roots such as `√x·√(x + 1)`, `0·√x·√(x + 1)`, `√x + √(x + 1)` and
+    `1/(√(x − 1)·√(x + 1))`. The spec's §5 listed some of them as C7b's.
+  - So C7b's tool reach is its library reach minus what `routeExpr6` already answers. GC reports the two separately;
+    the README and coverage use the tool figure.
+- **A display fix found here** (`Tool/CbrtDisplay.lean`). The two-sided check of §28.18 now counts a side of `U`'s
+  sign only where the integrand is defined. Before, with `√x` beside `∛x`, the side `x < 0` had no defined points, so
+  the check failed and `∛x·√x`'s answer kept the internal `x·(x²)^(−1/3)`. Now it prints `(6/11)·x·(√x·∛x)`.
+- **Results:**
+  - `√(1/x)·√(x + 1)`: `integral`, printed in `√(1/x)` and `√(x + 1)`.
+  - `∛x·√x`: `integral`.
+  - `√(1 − 2x)·(3x + 2)^(5/2)·√(5x + 3)` and `√(x² + 1)·√(x² − 1)`: `notElementary`, 0.3–0.4 s.
+  - `√x·√(4x)`: the dependent refusal.
+  - `√x + √(4x)`: unchanged (not C7b's).
+- **Tests:** `Test/Adr65C7bTool.lean`.
+  - Guards: C7b's inputs never reach `toXY`; C7b's answers, readings, printing and refusal; 11 inputs pinned for
+    conservativity (`routeExpr6` and C7a, routes and verdicts taken from `main`'s binary).
+  - Negative controls: the dependent refusal, and a branch-dependent merge that never reaches C7b.
+  - With the branch merged on a build of `adr65-c7b`: the 50 `Tool` test files, this file and GC's `Test/Adr65C7b.lean`
+    all pass.
+- **`adr65-c7b` at `5583a0bc8` did not build.** `Risch/C7b/Front.lean:1024`: `′` was used before `open scoped
+  Differential`. The proof helpers were placed above the file's `open Polynomial CompPoly` and `open scoped
+  Differential`. With those two lines moved to the top, the whole build passes (13,161 jobs, no `sorry`). That fix is
+  GC's to commit, and was reported via the lead. This branch's tests ran on it, uncommitted.
+- **Gate:** after C7b's own gate merges.
+- **Update (2026-12-21): GC's fix and the reach.** `adr65-c7b` now carries the `Front.lean` fix (merged here; the
+  local copy was dropped) and the signed trust-base package (`08a47f41b`). GC's tool reach (spec §6 (b), ADR 0065
+  §28.46): of the 768 multi-radical corpus entries that `routeExpr6` and C7a do not answer, C7b decides 689 within
+  300 s (685 within 60 s): 45 `integral`, 644 `notElementary`; it agrees with `routeExpr6` on all 531 entries both
+  decide. README ("Not covered" and the algebraic paragraph), `coverage.json` (the `algebraic` row, citing
+  `Risch.C7b.integrateMC_readsM`, checked by `Test/Adr70CoverageNames.lean`) and CHANGELOG use these figures, with the
+  framing that most new answers are proofs of non-elementarity (the lead, 2026-12-21).
+  - **Examples, checked on the built tool.** `∫ √(x² + 1)/√(1 − x²) dx`: not elementary. `∫ ∛x·√x dx =
+    (6/11)·x·(√x·∛x) + C`. The draft's `∫ √x·√(x + 1)` is answered by `routeExpr6` (a numerically checked formula, in
+    `√x` and `√(x + 1)`), not by C7b, so it is not the C7b example. The draft's dependent example `√(x²)·√x` is
+    answered (`integral`, `(2/5)·x·(√(x²)·√x)`); `√(2x² + 2)·√(x² + 1)` is the one refused as dependent.
+  - **Refusal texts for roots no route answers** (the lead, 2026-12-21: "the nested-root refusal names it plainly";
+    "remove the stale 'until the planned front end (C7) is built'"; "check that no other Explain text still says roots
+    aren't handled generally"). `Explain.radical` said "Integrals with roots or fractional powers of non-constant
+    expressions are not answered by this version yet" for every `rootOverLog` report no route replaced, inaccurate
+    since C7a. Three shapes reach it, so the text now depends on `Run.rootCase` (on the lowered expression):
+    - nested (a radicand contains a root): "The integrand contains √(x + √x). Nested roots (a root inside a root, like
+      √(x + √x)) are not answered by this version yet." The culprit is the outer root. When a `∛` is inside it, whose internal
+      form `x·(x²)^(−1/3)` would show, the `∛` is named as typed instead ("∛x inside another root"; §28.9's rule,
+      `Test/Adr70ReadAsInput.lean`);
+    - roots with exp or log (`exp(x)·√(x³ + 1)`, `√x·exp(√(x + 1))`): "Roots together with exp or log are answered in
+      many cases where there is a single root that a change of variables removes; this integral is not answered by
+      this version yet.";
+    - several roots that do not combine (`√(x³ + 1) + √(x³ + 2)`): "Integrals with several such roots are not
+      answered by this version yet."; otherwise one root "in a form this version does not answer yet".
+
+    `Explain.milestone3` now ends "can't reach this one from a typed formula yet". The other root texts in `Explain`
+    name a specific shape (a fractional power of an exponential, a log of a root, a constant root), and the help and
+    tutorial make no general claim. Guards: `Test/Adr65C7bTool.lean` (each shape, the inner-`∛` case, and controls:
+    no text says "non-constant expressions", the nested sentence never reaches a non-nested input, the exp/log
+    sentence never reaches one without exp or log); `Test/Adr70U1.lean` and `Test/Adr70Gloss.lean` take the case.
+  - **Changed test expectation** (rule 14): the conservativity pin `x^6·(1 − x³)^(1/3)/((1 − x³)(1 + x³))` was
+    `runC7a`, `notAnswered` (taken from `main`'s binary before the c7a-rootsum merge); it is now `runC7a`, `integral`.
+    Why: c7a-rootsum (`834cdd2`, ADR 0065 §29.17) prints its sum over roots, so the proved integral is shown; `main`'s
+    seed build at `834cdd2` gives the same. Not an `integral`/`notElementary` flip.
+
 ## 29. Standing goal for the scope theorems: the guarantee starts at "Read as" (the lead, 2026-12-20)
 
 **The lead (2026-12-20), verbatim:**
