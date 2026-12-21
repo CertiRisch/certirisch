@@ -6,7 +6,7 @@ import Tool.Run
 A typed curve's answer whose blocks have `μ` of degree 3 or more is printed as `Σ_{P(α) = 0} (C(α))*log(U(α))` in `x`
 and `y` (`C7a.printTypedWithSums`), after `C7aRootSum.checkXY`: along each real branch of the curve (Sturm-isolated, followed
 by Newton's method), the derivative of the printed text, summed over the complex roots of `P`, against the integrand,
-with at least `minGood` (6) accepted points spread over at least `minSpread` (1) in `x`.
+with at least `minGood` (6) accepted points spread over the defined ones in `x` (`spreadOk`).
 - **Printed:** the typed forms of 1.2.1.2:1106 (`y³ = 27x² + 4`) and 1.1.2.3:247 (`y³ = 1 − x²`).
 - **Negative controls (rules 9, 9b),** each near the honest 1106 sum: a wrong coefficient (`α/4`), a wrong polynomial
   (`431α³ − 1`), `y` replaced by `−y` in the argument, the honest sum against a different integrand (`1/((3x + 2)·y²)`),

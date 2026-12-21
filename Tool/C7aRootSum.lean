@@ -173,11 +173,18 @@ def sumsDeriv (v : String) (ss : List Sum) (x h : Float) : Option C := do
       tot := tot + pqAt s.Cf α * C.div (C.div (up - um) (C.ofF (2 * h))) u0
   pure tot
 
-/-- The least number of accepted points (well-conditioned and agreeing), and the least spread (largest minus smallest
-accepted point) for `check` (lead, 2026-12-21: a check that skips ill-conditioned points must still rest on at least six
-points spread over the interval; with fewer, the answer stays proved and is not printed). -/
+/-- The least number of accepted points (well-conditioned and agreeing) for `check` (lead, 2026-12-21: a check that
+skips ill-conditioned points must still rest on at least six points spread over the interval; with fewer, the answer
+stays proved and is not printed). -/
 def minGood : Nat := 6
-def minSpread : Float := 1
+
+/-- The spread rule: the accepted points span (largest minus smallest) at least half of what the defined points span
+(the points where the integrand and every piece are defined: accepted, failed or skipped). Relative, not absolute, so
+that a display defined only on a short interval (`(0, 1)` for 1.1.3.4:880's exact form) can pass, while accepted
+points bunched in one part of the interval, the rest skipped, cannot. -/
+def spreadOk (good defined : List Float) : Bool :=
+  let span (xs : List Float) : Float := xs.foldl max (-1e300) - xs.foldl min 1e300
+  !good.isEmpty && 2 * span good ≥ span defined
 
 /-- **The sample points of a display with sums**, classified: `(accepted, failed, skipped)`. At a point where the
 integrand is finite (and not huge) and every piece is defined, the derivative of the display (the explicit part's
@@ -214,13 +221,12 @@ def classify (disp : String) (integrand : Src) (v : String) (pts : List Float :=
     return some (good.reverse, bad.reverse, skip.reverse)
 
 /-- **The check of a display with sums** (`classify`): no point failed, at least `minGood` points accepted, and the
-accepted points spread over at least `minSpread`. -/
+accepted points spread over the defined ones (`spreadOk`). -/
 def check (disp : String) (integrand : Src) (v : String) (pts : List Float := SelfCheck.candidates) : Bool :=
   match classify disp integrand v pts with
   | none => false
-  | some (good, bad, _) =>
-    bad.isEmpty && good.length ≥ minGood &&
-      (good.foldl max (-1e300) - good.foldl min 1e300) ≥ minSpread
+  | some (good, bad, skip) =>
+    bad.isEmpty && good.length ≥ minGood && spreadOk good (good ++ bad ++ skip)
 
 /-! ## On a typed curve: the check along each real branch -/
 
@@ -274,13 +280,12 @@ def classifyXY (disp : String) (integrand : Src) (fib : ℚ → Poly ℚ) (fibF 
     return some (good.reverse, bad.reverse, skip.reverse)
 
 /-- **The check of a display with sums on a typed curve** (`classifyXY`): no point failed, at least `minGood` points
-accepted, spread over at least `minSpread` in `x`. -/
+accepted, spread over the defined ones in `x` (`spreadOk`). -/
 def checkXY (disp : String) (integrand : Src) (fib : ℚ → Poly ℚ) (fibF : Float → List Float) : Bool :=
   match classifyXY disp integrand fib fibF with
   | none => false
-  | some (good, bad, _) =>
-    bad.isEmpty && good.length ≥ minGood &&
-      (good.foldl max (-1e300) - good.foldl min 1e300) ≥ minSpread
+  | some (good, bad, skip) =>
+    bad.isEmpty && good.length ≥ minGood && spreadOk good (good ++ bad ++ skip)
 
 /-! ## Printing a block as a sum -/
 
