@@ -21,6 +21,7 @@ import Tool.Param
 import Tool.RoundTrip
 import Tool.Routed
 import Tool.C7a
+import Tool.C7b
 import Tool.RadDisplay
 import Tool.Prod.Sq
 import Tool.Prod.G0K
@@ -1346,6 +1347,10 @@ partial def runCoreD (depth : ℕ) (s : String) (probe : Bool := false) : Outcom
             match C7a.form3? src e v probe with
             | some o => c7aOutcome base o
             | none =>
+            -- ADR 0065 C7b: several radicals that merge into one (GC's wiring spec), before the refusals
+            match C7b.outcome? src e v probe with
+            | some o => { c7aOutcome base o with route := "runC7b" }
+            | none =>
             match m3Refusal? e v with
             | some m =>
               let why := "milestone 3 (ADR 0060) decides this curve's integrals; typed input reaches them with C7 (ADR 0065)"
@@ -1537,7 +1542,7 @@ def Outcome.toResult (o : Outcome) (front : String := "cli") : Result :=
   -- (U5's parametric answers state their status in their own line, decision 5)
   -- (C7a's notElementary sentences carry "(--details for the theorem)" themselves; the lead, 2026-12-20: one line)
   let o := if (o.verdict == "integral" || o.verdict == "notElementary") && o.route != "runE" && o.route != "routeExpr6" &&
-      !(o.route == "runC7a" && o.verdict == "notElementary") && !o.notes.any proofLines.contains then
+      !((o.route == "runC7a" || o.route == "runC7b") && o.verdict == "notElementary") && !o.notes.any proofLines.contains then
     { o with notes := o.notes ++ [if o.verdict == "integral" && !o.checked then Explain.provedCompact else Explain.provedShort] }
     else o
   let integrand := o.integrand.getD o.input
@@ -1561,7 +1566,7 @@ def Outcome.toResult (o : Outcome) (front : String := "cli") : Result :=
   -- C7a's budget (the lead, 2026-12-20): no specific --time-limit is promised, since the class runs can need more than
   -- 5× (1/((1 − x²)^(1/3)·(x² + 3)): about 290 s, past the 225 s budget of --time-limit 300)
   let limitHint := if o.kind != "timeLimit" || web then "" else
-    if o.route == "runC7a" then
+    if o.route == "runC7a" || o.route == "runC7b" then
       if repl then " These runs can take several minutes: start certirisch with a longer --time-limit to give them more room."
       else " These runs can take several minutes; a longer --time-limit gives them more room."
     else if repl then s!" Some integrals take longer: start certirisch with --time-limit {o.limitSecs * 5}."
