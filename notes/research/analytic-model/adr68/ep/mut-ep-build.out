@@ -1,0 +1,27 @@
+proofs sorried (rule 12): 38; kept: ['bEval_bPow (equations)', 'bEval_foldr (equations)']
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (10.8 s, peak 6437 MB)
+E1 exponent test dropped: 9 #guard failures, 0 other errors -> caught
+E2 exponent test with ≤ (α = 1 allowed): 4 #guard failures, 0 other errors -> caught
+E3 no Bézout for q (q(a) ≠ 0 unchecked): 4 #guard failures, 0 other errors -> caught
+E4 no root of s in the cell: 3 #guard failures, 0 other errors -> caught
+E5 identity not checked: 2 #guard failures, 0 other errors -> caught
+E6 leading coefficient may be zero: 0 #guard failures, 0 other errors -> survives (equivalent: implied: cₙ = s^d·q with u′·s + v′·q = 1 forces q ≠ 0, and rootInCell forces s to have a root (s ≠ 0), so cₙ ≠ 0; kept in checkEnd for readability)
+E7 no Bézout for s, s′ (double roots allowed): 1 #guard failures, 0 other errors -> caught
+E8 s need not divide E: 1 #guard failures, 0 other errors -> caught
+E9 jₖ divisibility unchecked: 1 #guard failures, 0 other errors -> caught
+E10 rootInCell with a weak sign change (<= 0): 2 #guard failures, 0 other errors -> caught
+summary: 9 caught, 1 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+BASE (proofs on): 0 #guard failures, 0 other errors (15.4 s, peak 6349 MB)
+P1 EP-B with alpha <= 1: 0 #guard failures, 2 other errors -> caught (proofs on)
+P2 EP-G without integrability: 0 #guard failures, 3 other errors -> caught (proofs on)
+P3 EP-F with |z| <= M: 0 #guard failures, 2 other errors -> caught (proofs on)
+P4 EP-W with alpha < 0: 0 #guard failures, 3 other errors -> caught (proofs on)
+P5 EP-A with L - F t: 0 #guard failures, 2 other errors -> caught (proofs on)
+P6 EP-A' with the limit from outside the gap: 0 #guard failures, 2 other errors -> caught (proofs on)
+P7 EP-U3 with the integrand doubled: 0 #guard failures, 3 other errors -> caught (proofs on)
+proofs-on summary: 7 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+
+real	3m55.909s
+user	2m39.984s
+sys	0m36.219s
