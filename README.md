@@ -97,14 +97,17 @@ Or run it with no arguments for the interactive prompt `∫`, with `:help`, `:tu
   `integrateMC0` (`integrateMC0_sound`, `integrateMC0_refused`); genus ≥ 1 is `integrateMC1` (`integrateMC1_sound`,
   `integrateMC1_refused`), through the torsion criterion by reduction modulo primes, over `ℚ` and over every number
   field, at a prime of degree one (`torsion_iff_red_C`, `torsion_iff_red_C_K`), and the places and residue divisors
-  over number fields (`suppFacts_bcSupp`, `resDivCK_spec`). The `certirisch` tool still calls the genus-0 run only;
-  genus ≥ 1 in the tool comes in the next release.
+  over number fields (`suppFacts_bcSupp`, `resDivCK_spec`). The `certirisch` tool runs `integrateMC` itself (C7a's
+  run `runC7a` is `integrateMC` by definition, ADR 0065 §29.15), so it decides class C at every genus too.
 - **Typed algebraic input** (ADR 0065, C7a). One radical such as `x^2/(x^3+1)^(2/3)`, an integrand on a curve you give
-  (`y/x where y^2 = x^3 - x`), or `RootOf(…)` goes to milestones 3 and 4 and to class C's genus-0 run. Each answer is
-  read back as a claim about the typed expression (the transfer theorem `runC7a_reads`, with `monic_reads` and
-  `toXY_g0_root`), as germs (`runC7a_germ`), and on computed real intervals with the user's own root (ADR 0068 AC-4:
-  `real_reading_form3`, `notElementary_form3`, `real_reading_form12`, `notElementary_form12`). Several radicals are
-  not yet combined into one curve (known debt 46).
+  (`y/x where y^2 = x^3 - x`), or `RootOf(…)` goes to `integrateMC` (milestones 3 and 4, then class C's run by
+  genus). An integral on a curve you give is printed in `x` and `y`, for example
+  `∫ y dx = (5/6)·x·y − (1/3)·y² + C, where y⁵ + y = x`, after a numeric check along each real branch of the curve
+  (ADR 0065 §29.16); integrals that need a sum over the roots of a polynomial of degree 3 or more are proved but not
+  printed yet. Each answer is read back as a claim about the typed expression (the transfer theorem `runC7a_reads`,
+  with `monic_reads` and `toXY_g0_root`), as germs (`runC7a_germ`), and on computed real intervals with the user's
+  own root (ADR 0068 AC-4: `real_reading_form3`, `notElementary_form3`, `real_reading_form12`,
+  `notElementary_form12`). Several radicals are not yet combined into one curve (known debt 46).
 - Rational functions of `sin x` and `cos x` (the trig route, ADR 0022, run as `routeTrig3`, ADR 0024): every answer
   holds (`routeTrig3_sound`). The substitution `t = tan(qx/2)` takes `q` as the gcd of the multiples (ADR 0022
   amendment T2-gcd, `chooseQ_spec`), so products such as `sin(2x)·cos(3x)` are answered. On rational functions of
@@ -150,8 +153,8 @@ to exist but is not printed. A single real semantics for printed formulas is now
 function on an interval, with the existence of continuous readings (`DForm.exists_readsOn`). It is the ground for
 proving printed formulas end to end (U12); no printed formula is proved yet.
 
-**In progress.** The `certirisch` tool on class C curves of genus ≥ 1 (the library decides them, `completeOn_MC`; the
-tool calls the genus-0 run only, until the next release); the tool's stages (ADR 0070): printing routed trigonometric
+**In progress.** Printing class C and C7a answers that need a sum over the roots of a polynomial of degree 3 or more
+(proved, not printed yet; ADR 0065 §29.16); the tool's stages (ADR 0070): printing routed trigonometric
 answers, and producers for the routed run's general-curve routes (G0-F and GC: the library checks their certificates,
 but the tool cannot produce them yet, so those inputs go on to C7a's runs or are refused).
 
@@ -162,7 +165,7 @@ Covered (each with the exact class and theorem below):
 - **Algebraic functions** over `ℚ`: integrands on superelliptic curves `yⁿ = T(x)` (milestones 1–3)
   and on smooth plane curves `F(x, y) = 0` (milestone 4), of genus at least 1; and every absolutely irreducible plane
   curve (class C, singular ones included), at every genus. Typed as one radical, as `… where F(x, y) = 0`, or with
-  `RootOf` (C7a); the tool reaches class C's genus 0 so far.
+  `RootOf` (C7a), in the library and in the tool.
 - **Rational functions of `sin x` and `cos x`:** every answer proved; many inputs answered, among them products whose
   multiples do not divide one another, such as `sin(2x)·cos(3x)` (T2-gcd).
 - **Exp/log towers** over the constants:
@@ -185,8 +188,6 @@ under the algebraic independence of constants such as `log 2` and `e^{√2}`
 
 - Several radicals in one integrand, such as `√x + ∛(x + 1)`, except where a route certifies an answer: they are not
   yet combined into one curve (known debt 46).
-- In the `certirisch` tool: class C curves of genus ≥ 1 (the library decides them, `completeOn_MC`; the tool calls the
-  genus-0 run only, until the next release).
 - Mixed algebraic–transcendental towers, such as `√x` inside `exp` or `log`.
 - Trigonometric functions mixed with `exp`/`log` of `x`.
 - Radical constants beyond the proved part of N1: the signed completeness theorem for them is
@@ -304,7 +305,8 @@ In every milestone the integrand is `(Σ numᵢ(x)·yⁱ)/den(x)` with `den ≠ 
 The curve is superelliptic in milestones 1–3; milestone 4 adds smooth plane curves.
 
 The input is an `AlgInput`: the curve and the integrand's coefficients in `y`. Since ADR 0065's C7a, typed input
-reaches milestones 3 and 4 and class C's genus-0 run (one radical, `r(x, y) where F(x, y) = 0`, or `RootOf(F)`), and
+reaches `integrateMC`, milestones 3 and 4 and then class C's run by genus (one radical, `r(x, y) where F(x, y) = 0`, or
+`RootOf(F)`), and
 each answer reads as a claim about the typed expression (`runC7a_reads`, *pinned*).
 
 | Milestone | Headline | Curves |
@@ -412,10 +414,7 @@ with an elementary germ there.
   an elementary antiderivative there. Read back to the user's own root (P3): `real_reading_form3` for one radical
   `p(x)^(k/n)` where `p > 0` (P3-3), `notElementary_form3` for its `notElementary` answers (P3-3N), and
   `real_reading_form12` for `r(x, y) where F(x, y) = 0` and `RootOf`, along a real branch of `F` (P3-12), and
-  `notElementary_form12` for their `notElementary` answers (P3-12N). The same readings hold for class C's run at every
-  genus, `integrateMC` (AC4-MC, ADR 0068 §17.14, through `completeOn_MC`; *pinned*): `interval_gap_MC` for an
-  `integral` answer along every branch on a gap, `notElementary_gap_MC` for a `notElementary` answer, and
-  `real_interval_gap_MC` for the real reading along a real branch.
+  `notElementary_form12` for their `notElementary` answers (P3-12N).
 - **Routed algebraic `integral` answers as germs** (AC-2b). `g0_germ6`, `sub_germ6`, `g0f_germ6`,
   `g0k_germ6`, `sq_germ6`, `g0x_germ6`, `gc_germ6` and `gc5a_germ6` (*pinned*): at any point where
   the expression is defined, a realization of the routed problem exists in a differential field
@@ -613,8 +612,8 @@ stages, so it reaches less than the library decides:
 | exp/log expressions | decides | decides | a few inputs are not answered, with the reason stated: constants such as log 2 or e^2, and roots inside exp or log |
 | rational functions of sin, cos | answers many inputs, not yet as a decision | answers many inputs, not yet as a decision | rational functions of sin, cos, tan, cot, sec, csc of nonzero rational multiples of x, with no radicals: always answered (routeTrig3_complete_T0, the trig route; the tool's lowering is checked by a round-trip test); some inputs can take longer than the time limit |
 | exp/log with symbolic constants | decides, under the conditions below | answers many inputs, not yet as a decision | integral answers: for every value of the constants off the listed exclusions (ADR 0073), else for generic values; notElementary answers: for generic values; some answers assume constants such as log 2 and e algebraically independent (the Schanuel boundary) |
-| roots on curves yⁿ = T(x) and smooth plane curves | decides | answers many inputs, not yet as a decision | typed forms (one radical, r(x, y) where F(x, y) = 0, RootOf) are decided within the time limit when the curve is one the milestones cover (some proved integrals are not printed yet); other inputs with roots are answered where a route certifies them; principal branches of roots (the usual real value of each root) |
-| plane curves (class C, singular ones included) | decides | decides, under the conditions below | the tool: genus 0 only (genus 1 and higher in the next release); the library: every genus |
+| roots on curves yⁿ = T(x) and smooth plane curves | decides | answers many inputs, not yet as a decision | typed forms (one radical, r(x, y) where F(x, y) = 0, RootOf) are decided within the time limit when the curve is a single curve over the complex numbers (some proved integrals are not printed yet); other inputs with roots are answered where a route certifies them; principal branches of roots (the usual real value of each root) |
+| plane curves (class C, singular ones included) | decides | decides | within the time limit; integrals are printed after a numeric check (on a typed curve, along each of its real branches); some proved integrals are not printed yet (those needing a sum over the roots of a polynomial of degree 3 or more, and RootOf inputs) |
 | roots inside exp/log | not yet | not yet from typed input |  |
 <!-- coverage:end -->
 

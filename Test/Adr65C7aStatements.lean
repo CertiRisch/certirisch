@@ -272,12 +272,12 @@ example (p : XYProblem) (inp : AlgInput) : _root_.Risch.C7a.checkSrc3 p inp =
   (decide (inp.C.n = (curveOf p).n) && decide (inp.C.low = (curveOf p).low) &&
     checkSrcGC p ⟨inp.num, inp.den, 0, 0, 0, 0, 0, 0⟩) := rfl
 
--- runC7a (C7a-D3)
+-- runC7a (C7a-D3; since §29.15 its last step is `integrateMCc`, the lead's switch of 2026-12-20; before, `integrateMC0`)
 example (inp : AlgInput) : _root_.Risch.C7a.runC7a inp =
   (match Risch.AlgC.M3.integrateM3 inp with
   | .refused _ =>
     match Risch.AlgC.M4.P8.integrateM4 inp with
-    | .refused _ => Risch.GC.C6c.integrateMC0 inp
+    | .refused _ => Risch.GC.C6c7.integrateMCc inp
     | r => r
   | r => r) := rfl
 

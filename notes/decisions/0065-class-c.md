@@ -10782,6 +10782,176 @@ x = y⁵ + y, dx = (5y⁴ + 1) dy, so ∫ y dx = ∫ (5y⁵ + y) dy = **5y⁶/6 
 - `y where y^3 + y = x`: **3y⁴/4 + y²/2** (dx = (3y² + 1) dy).
 - `1/(3*y^2 + 1) where y^3 + y = x`: **y** (the integrand is dy/dx: an exact derivative).
 
+### 29.15 C7a's switch to class C's full run (the lead, 2026-12-20)
+
+**The lead (2026-12-20), verbatim:**
+
+> The class C headline is on main (9c8b7d6): integrateMC with completeOn_MC. Swap it into the tool in place of
+> integrateMC0 in runC7a's last step (C6c-7's S6 says wherever runC7a answers, integrateMC gives the same answer, so no
+> existing answer changes; confirm with a conservativity run). Genus ≥ 1 singular curves then get decided. Update the
+> transfer/reading citations, coverage.json ("genus 1 and higher in progress" → decided), and tests. For the release
+> after Preview.2.
+
+**The change (branch `c7a-mc`).**
+
+- **C7a-D3 `runC7a`**, signed text (§29.7): the last step `Risch.GC.C6c.integrateMC0 inp` becomes
+  `Risch.GC.C6c7.integrateMCc inp` (C6c-7-D1: `integrateMC0` at genus 0, `integrateMC1` otherwise). Nothing else in
+  the body changes, so `runC7a` is now C6c-7-D2 `integrateMC` by definition (`runC7a_eq_integrateMC`, by unfolding).
+  The body pin in `Test/Adr65C7aStatements.lean` is updated to the new body. That is the only change to pinned text.
+  The negative-control script's row label now reads "M3, M4, MCc; MC0 until §29.15"; its logic is unchanged. The
+  script passes: 2 positive and 27 negative controls.
+- **The signed statements S1–S4 are unchanged; only their proofs change.**
+  - S2 `runC7a_sound` now follows from `completeOn_MC.sound`.
+  - S4 `runC7a_refused` (meaning for `SC ∧ genus = 0`) follows from `completeOn_MC.refused_meaning` (meaning for
+    `SC`). `outOfScope` claims `¬ SC`, which implies `¬ (SC ∧ genus = 0)`; the other three reasons do not depend on
+    the scope.
+  - S1 `runC7a_reads` and S3 `runC7a_germ` are unchanged, since they rest on S2.
+  - The citations in `Risch/C7a/Run.lean`'s header now name `completeOn_MC`.
+- **S4′ `runC7a_refused_SC`** (new, unpinned): a refusal's reason is true of the input for `SC`, at every genus. It
+  is the stronger form that the tool's refusal text uses.
+- **C6c-7's S6 `integrateMC_eq_runC7a`**: same statement, now proved by unfolding. Its original proof is kept as
+  `new_eq_old` in `Test/Adr65C7aMC.lean`, against `runC7aOld`, a verbatim copy of the body signed at §29.7. So the
+  switch's own argument stays machine-checked: wherever the old run answered, the new run gives the same answer
+  (checklist item 11). The file's guards:
+  - two genus-1 inputs outside milestones 3 and 4 (`y³ − y = x²`, C6c-7's `Ib1` and `Ib2`) were refused by the old
+    body and are decided by the new one;
+  - milestone 3 (`y² = x³ + 1`), milestone 4 (`y³ + xy + x³ + 1 = 0`) and genus 0 (`y² = x² + 1`) answer as before;
+  - `y² + x² = 0` (not absolutely irreducible) is still refused.
+
+  Negative control (scratch): with the copy's last step changed to `integrateMCc`, the two "old body refused" guards
+  fail. The file takes 12 s.
+
+**The tool** (`Tool/C7a.lean`; no change to the main session's files).
+
+- `runC7a` is called as before, so the swap reaches both form 3 and forms 1–2 with no dispatch change.
+- An `outOfScope` refusal used to print `genusRefusal`, which said genus ≥ 1 curves "come in a later version". After
+  the switch that text is no longer true. It now prints `scopeRefusal`: the curve is not a single curve over ℂ (S4′;
+  the tool's inputs have a nonzero denominator and a valid curve). `genusRefusal` is removed.
+- On the probes, the new genus ≥ 1 answers take 0.2–0.4 s each.
+
+**Changed expectations (rule 14).** No flip between `integral` and `notElementary`; every change is from a refusal.
+
+| test | input | before | after |
+|---|---|---|---|
+| `Test/Adr70U6.lean` | `1/((x^3+1)*(x^2+1)^2)^(1/3)` (genus ≥ 1, class K2) | notAnswered, `genusRefusal` | `notElementary`, route `runC7a` |
+| `Test/Adr65C6c7.lean` (6) | `runC7a Ib1`, `runC7a Ib2` (`y³ − y = x²`) | refused (kind 2) | integral, notElementary (= `integrateMC`) |
+| `Test/Adr65C7aTool.lean` (new) | `1/(3*y^2 - 1) where y^3 - y = x^2` | (refused, genus ≥ 1) | `notElementary` |
+| `Test/Adr65C7aTool.lean` (new) | `1/y where y^2 = x^2*(x^3+1)` (singular, genus 1) | (refused, genus ≥ 1) | proved, not printed |
+| `Test/Adr65C7aTool.lean`, `Test/Adr70U6.lean` (new) | `1/y where y^2 + x^2 = 0`, `1/(-x^2)^(1/2)` | refused, `otherRefusal` | refused, `scopeRefusal` |
+
+**coverage.json**, as asked:
+
+- Class `singular`: the library theorem is `Risch.GC.C6c7.completeOn_MC` (was `integrateMC0_sound` and
+  `integrateMC0_refused`), with the note "every genus".
+- The tool status changes from `decides-conditional` (banner condition "genus 0") to `decides`, with the condition
+  "within the time limit; some proved integrals are not printed yet".
+- Class `algebraic`: the notes say class C's run decides at every genus, and only a curve that is not a single curve
+  over ℂ is refused.
+- The README's generated coverage block is regenerated.
+- `Test/Adr70Coverage.lean`:
+  - class C now appears in the Decides line of the banner and of the summary, with no conditional line;
+  - the missing-condition control and the conditional banner line are kept, run on a manifest where class C is made
+    conditional, so they are not vacuous.
+- `Test/Adr70CoverageNames.lean` imports `Risch.GC.C6c7.Main`. Both files pass.
+
+**Not changed (for the lead).** The README's prose still describes class C as genus 0 only, with genus ≥ 1 in progress,
+at lines 93–96, 102, 160, 183, 303, 312 (the theorem table) and 406. They are outside this request and are listed here
+instead.
+
+**Conservativity run** (rule 14, item 11; untrusted, correctness mode, no lock): the old CLI (main 9c8b7d6's code, `runC7a` with `integrateMC0`) and the new (`c7a-mc`) on the 2,299 radical entries
+of `today-f4195699.json` and 29 typed inputs (the tool tests' typed examples, §29.14's showcase candidates, genus ≥ 1
+singular curves, an off-`SC` curve), 60 s limit, 8 jobs (`~/scratch/c7a/mc/consmc.py`, `consmc.json`). Result: 2,328
+inputs; **2,324 identical** (verdict, kind and antiderivative); **0 answers changed**; 4 gained; 0 errors:
+  - three typed inputs refused before (genus ≥ 1, outside milestones 3 and 4), decided now in 0.18–0.25 s:
+    `1/(3*y^2 - 1) where y^3 - y = x^2` and `1/y where y^3 = x^2*(x^4+1)` notElementary,
+    `(8*x + 18*x^3*y - 12*x*y^2)/(27*x^4-4) where y^3 - y = x^2` integral (proved, not printed: typed);
+  - `1.1.2.4:1655` timeLimit → proved, not printed at 44.95 s: a milestone-3 answer at the 45 s budget's edge under 8
+    parallel jobs (§29.11's 43.8 s class), timing, not the switch.
+
+No radical entry of the corpus was refused for its genus before, so the corpus gains nothing from the switch; its gains
+are typed inputs (none in the corpus, §29.14).
+
+### 29.16 Printing typed curves' answers: step 1, and the twelve genus-0 μ (the lead, 2026-12-20)
+
+**The lead (2026-12-20), verbatim:**
+
+> Census and plan approved, in your order: step 1 (typed printing via y's real branches, Sturm-isolated, with DispCheck
+> along each branch and the round trip), then step 2 (sums over roots), reusing the existing RootSums compact form and
+> its checks where possible. Before step 2, check cheaply whether the 12 genus-0 μ's split into quadratics over ℚ(√d);
+> if so, print those without a root sum. #515/#1707 stay withheld. Both steps for the release after Preview.2.
+
+**The census it approves** (`~/scratch/c7a/census`, 2026-12-20). All 79 form-3 answers of §29.11 that are proved but
+not printed are integral.
+- **77 need a sum over the roots of μ.** The printer takes μ of degree 1 or 2 only. The largest degrees are:
+  - 3 for 46 entries (milestone 3, genus 1);
+  - 4 for 19 entries (milestone 3, genus 1);
+  - 4 for 12 entries (genus-0 run, Rubi 1.2.1.9 #785–815).
+- **2 have every μ of degree ≤ 2 but fail the numeric check and the round trip:** #515 and #1707, whose radicand
+  `−3x² − 1` is negative for every real x.
+- The corpus has no typed inputs.
+
+**Step 1, built (branch `c7a-typedprint`, stacked on `c7a-mc`).** Everything is in the tool and untrusted; no change
+to the main session's files.
+
+- **The answer, printed in `x` and `y`.** `answerInT` is given the run's answer rewritten from `Y = a_F·y` into `y`.
+  `scaleAnt` multiplies the coefficient of `Yⁱ` by `a_Fⁱ`, which is exact, so on `x·y² = 1` the answer prints
+  `−2·y`, not `−2·(x·y)/x`.
+  - It is rendered with a placeholder for `y`, which is then written `y`. A placeholder left anywhere blocks printing.
+  - Only typed answers get `tidy`: constants folded, and negative addends printed as subtractions.
+  - The main session's headline already adds `, where F` after an integral's formula.
+- **The checks** (`Tool/C7aPrint.lean`). A formula is printed only if all three pass:
+  - `branchCheck`: at rational sample points `t`, the real roots of `F(t, ·)` are isolated by Sturm sequences over ℚ
+    (`RealRoots.realRoots`, to 1e-12). Points where two roots lie within 1e-6 are left out. Each branch is followed
+    to `t ± h` by Newton's method. The formula's central difference along the branch must match the integrand at
+    every branch point where both are defined, with at least three such points.
+  - `displayOkXY`: the round trip against the exact form at the same points.
+  - the Unicode check.
+- **`RootOf` inputs** stay proved but not printed, with the hint to write `r where F = 0` (`rootOfNotPrinted`).
+- **`answerInT`, which form 3 shares:**
+  - in the real-roots quadratic case, zero parts and `log 1` are left out, and a part that does not depend on the
+    root becomes one term whose coefficient is the trace `2c₀ + 2p·c₁`;
+  - in the complex case, `log 1` is left out.
+- **Tests.** `Test/Adr65C7aTypedPrint.lean` (51 s) pins:
+  - §29.14's showcase: the Bring radical `(5/6)*x*y - (1/3)*y^2` (equal to 5y⁶/6 + y²/2 on the curve); the nodal
+    cubic's `log|(-(1/2)*x - 1)/x + y/x^2|` and `2*y/x`; `y³ + y = x`'s `y` and `1/(3y² + 1)` → `y`;
+  - the non-monic `x·y² = 1`, and a singular genus-1 curve.
+
+  Its negative controls (rules 9, 9b):
+  - a forgery right on one branch only, `(2/3)·x·|y|` on `y² = x`;
+  - a wrong coefficient, and a constant multiple of the right answer;
+  - a different exact form;
+  - a curve with no real points, where nothing passes.
+
+**Changed expectations (rule 14).** No flip between `integral` and `notElementary`.
+
+| test | input | before | after |
+|---|---|---|---|
+| `Test/Adr65C7aTool.lean` | `x*RootOf(y^3 - x - 1)` | proved, not printed (`notPrinted`) | proved, not printed (`rootOfNotPrinted`) |
+| `Test/Adr65C7aTool.lean` | `1/y where y^2 = x^2*(x^3+1)` | proved, not printed (§29.15) | integral, printed |
+
+**Display comparison** (untrusted, correctness mode, no lock; `~/scratch/c7a/tp/dispcmp.py`). The CLIs of `c7a-mc`
+and `c7a-typedprint` were run on the 395 entries that take route `runC7a` or time out in §29.15's run (366 corpus
+entries, 29 typed inputs), with a 60 s limit and 8 jobs. **344 are identical and 51 differ:**
+- 12 typed inputs go from proved-not-printed to printed (§29.14's showcase among them);
+- 38 corpus answers keep their verdict and their display loses the zero parts, for example #514:
+  `(0 + 0*(0 + (sqrt(6)/12)))*log(1 + 0*(0 + (sqrt(6)/12))) − …` becomes
+  `(sqrt(6)/24)*log|…| + …`. Each new display passed the numeric check and the round trip;
+- #1699 went from timeLimit to `notElementary`. Printing cannot change a `notElementary` verdict, so this is timing
+  near the 45 s budget, with the two CLIs run side by side under 8 jobs.
+
+No answer printed before is withheld now.
+
+**The twelve genus-0 μ (before step 2).** The genus-0 run's μ of degree 4 for the 12 entries #785–815 were read off
+the run (`~/scratch/c7a/tp/Mu.lean`).
+- Each is biquadratic, `z⁴ + b·z² + c`, with `b < 0`, `c > 0` and `D = b² − 4c > 0`.
+- None of `c`, `D` and `c·D` is a rational square, so the Galois group is D₄.
+- So each splits into quadratics only over ℚ(√D), as `(z² − r₁)(z² − r₂)` with `r = (−b ± √D)/2 > 0`. It does not
+  split over ℚ(√c). Its four roots are real, the nested radicals `±√((−b ± √D)/2)`.
+- Printing these without a root sum therefore needs the quadratic printer over ℚ(√D) (coefficients `α + β√D`) rather
+  than over ℚ. This is planned as the first part of step 2, before the general sums over roots.
+
+**Not printed after both steps:** #515 and #1707, whose radicand is negative everywhere, stay withheld.
+
 ## Note (2026-12-19): section hypotheses the proved statements leave out (`Risch.Lint.DroppedHyp`)
 
 - `Risch.GC.C5b.iota_vD` leaves out `hR`: none is among its binders, so the proved theorem is the signed text without them. It is more general than its text and implies it; it is proved, so nothing false is claimed.
