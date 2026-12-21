@@ -20,7 +20,7 @@ header a { color: var(--accent); text-decoration: none; font-size: .9rem; }
 footer { bottom: 0; border-top: 1px solid var(--line); padding: .6rem 1rem; }
 form { max-width: 60rem; margin: 0 auto; display: flex; align-items: center; gap: .5rem; }
 .prompt { font-size: 1.35rem; color: var(--accent); user-select: none; }
-#line { flex: 1; font: 1rem var(--mono); color: var(--fg); background: transparent; border: none; outline: none;
+#line { flex: 1; font: max(16px, 1rem) var(--mono); color: var(--fg); background: transparent; border: none; outline: none;
   padding: .35rem 0; }
 #busy { color: var(--muted); font-size: .85rem; white-space: nowrap; }
 kbd { font: .8rem var(--mono); border: 1px solid var(--line); border-radius: .25rem; padding: 0 .25rem; }
