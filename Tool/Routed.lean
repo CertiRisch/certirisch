@@ -63,7 +63,7 @@ def render (a : InT) (r : Expr) (v : String) : String × String × String :=
   let absArgs := (a.logArgs.map (substX r)).filter fun u => !alwaysPos u
   let atanText (disp : Bool) (t : RootSums.Atan) : String :=
     let arg := substX r t.arg
-    let argT := if disp then printFamiliar arg v else printExpr arg
+    let argT := if disp then printFamiliar arg v else pr (fun _ => false) arg 0 false v
     match t.coef with
     | none => s!"arctan({argT})"
     | some c => s!"{pr (fun _ => false) (substX r c) 2 disp v}*arctan({argT})"
@@ -73,6 +73,8 @@ def render (a : InT) (r : Expr) (v : String) : String × String × String :=
       let tx := atanText disp t
       out := if out = "" then (if t.neg then "-" ++ tx else tx) else out ++ (if t.neg then " - " else " + ") ++ tx
     return if out = "" then "0" else out
-  (join (printReal absArgs G v) true, join (printExpr G) false, join (pr (fun _ => false) G 0 false v) false)
+  -- the exact form in the user's variable, as the display (it read `x` for every variable: the round trip failed)
+  (join (printReal absArgs G v) true, join (pr (fun _ => false) G 0 false v) false,
+   join (pr (fun _ => false) G 0 false v) false)
 
 end Risch.Tool.Routed
