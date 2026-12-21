@@ -10952,6 +10952,82 @@ the run (`~/scratch/c7a/tp/Mu.lean`).
 
 **Not printed after both steps:** #515 and #1707, whose radicand is negative everywhere, stay withheld.
 
+### 29.17 Printing step 2: sums over the roots of μ (2026-12-21; branch `c7a-rootsum`)
+
+**The lead (2026-12-20), verbatim** (§29.16 has the approval of the plan):
+
+> Target for the speed-ups and root-sum printing: the Rubi entries that the library answers and FriCAS doesn't (main
+> is writing a note; the list includes 1.1.2.3:241/244/247/248/271/275/496/497, 1.1.3.8:1229,
+> 1.2.1.2:1106/1127/1130/3828/3836, 1.3.2:1877). Measure after each step how many the tool answers and prints within
+> the time limit; these are the Preview.3 showcase for "computes what FriCAS can't".
+
+**Built** (untrusted display; no change to the main session's files):
+- `Tool/C7aRootSum.lean` (new). A block whose `μ` has degree 3 or more is printed as
+  `Σ_{P(α) = 0} (C(α))*log(U(α))`, in the tool's root-sum notation (`rootSumText`): `P` is `μ` scaled to integer
+  coefficients, and `C` and `U`'s coefficients are reduced modulo `μ` (the same values at its roots). A term whose
+  coefficient is `0` modulo `μ` is left out.
+- **The check reads the printed text back** (`C7aRootSum.check`). `sumsOf` splits the display into its explicit part
+  and its sums and parses each piece again: `P` and `C` exactly, as polynomials in `α`; `U` as a source tree. At the
+  sample points, the explicit part's derivative plus `Re Σ_α C(α)·U′(α)/U(α)` over the complex roots of `P`
+  (Durand–Kerner) must equal the integrand, and the imaginary part must vanish (both to `1e-5·(1 + |f|)`; at least
+  three points, none failing). Derivatives are central differences with Richardson's extrapolation, at two step sizes;
+  a point where the two disagree is ill-conditioned in doubles and is skipped.
+  - Why the skip: on 1.1.2.3:244 at `x = 1.73`, `U(α)` for the real root `α ≈ −0.182` is `1.2·10⁻⁸` after
+    cancellation, and doubles give 88.767, 88.781 or 91.69 for the derivative as the step shrinks, against the
+    integrand's 88.7794. The formula itself is right there: at 40 digits (mpmath, untrusted) its derivative is
+    88.7793934170473, as is the integrand. A wrong formula is wrong at every step size, so it still fails.
+- `Tool/C7a.lean`: `answerInT`'s `skipHigh` leaves those blocks out of the explicit part; `printWithSums` joins the
+  two and requires the check on both the display and the exact form, and the round trip and the Unicode check on the
+  explicit part; `form3?` tries it before "proved, not printed". The note under the answer says how many of `P`'s roots
+  are real (`sumLine`).
+- **Not built yet:** typed curves (`r where F = 0`) with `μ` of degree 3 or more (the check needs `y` along each real
+  branch, as step 1's `branchCheck`); the twelve genus-0 biquadratic `μ` written with nested radicals over `ℚ(√D)`
+  (§29.16): they are printed as sums for now.
+
+**Tests.** `Test/Adr65C7aRootSum.lean` (20 s):
+- printed: 1.2.1.2:1106 (exact display) and 1.1.2.3:247 (`μ` of degree 3, with the note under the sum);
+- the check on a hand-written sum, `∫ 1/(x³ − 2) dx = Σ_{α³ − 2 = 0} (α/6)·log(x − α)`, alone and after an explicit
+  part;
+- negative controls (rules 9, 9b), each near the honest sum: a wrong coefficient (`1/5`), a wrong polynomial
+  (`α³ − 3`), a wrong argument (`x + α`), a wrong explicit part (`x³` for `x²`), text after the sum, a constant
+  polynomial, and a display with no sum.
+
+**Changed expectations (rule 14).** No flip between `integral` and `notElementary`.
+
+| test | input | before | after |
+|---|---|---|---|
+| `Test/Adr70U6.lean` | `x^6/((1-x^3)^(2/3)*(1+x^3))` | proved, not printed (`notPrinted`) | integral, printed with `Σ_{108α³ − 1 = 0}` |
+
+**The lead's 15 entries** (`~/scratch/c7a/fricas15.py`, the CLI, default 60 s limit and 45 s C7a budget, one at a time
+under the gate lock):
+
+| build | printed | proved, not printed | time limit |
+|---|---|---|---|
+| Preview.2 (the FriCAS note, 300 s limit) | 3 | 10 | 2 |
+| main `248385607` (speed-ups, typed printing) | 3 | 10 | 2 |
+| `c7a-rootsum` (this step) | **13** | 0 | 2 |
+
+- Printed with a sum: `μ` of degree 3 (247, 248, 1106, 3828, 3836, 1877), 4 (271, 496, 497) and 6 (244, at 28.7 s,
+  the slowest). 271 also has two quadratic blocks, printed with arctangents as before. 275, 1127 and 1130 print as
+  before.
+- At the time limit: 241 (263 s on the pre-speed-up code) and 1229 (64 s): they need the run to be faster, not the
+  printer.
+
+**Display comparison** (untrusted, correctness mode, no lock; `~/scratch/c7a/rs/dispcmp.py`, 8 jobs, 60 s limit). The
+CLIs of main (`248385607`) and `c7a-rootsum` were run on §29.16's 395 entries (route `runC7a` or timed out in §29.15's
+run):
+- 317 identical; **no flip** between `integral` and `notElementary`; **no display that main prints changed**;
+- 75 proved, not printed → printed with a sum (of §29.16's census of 77 needing a sum: the other two are timing, below);
+- 2 time limit → printed (1.1.2.4:1724, 1725): timing near the budget under the parallel run;
+- 1 proved, not printed → time limit (1.1.2.4:1656): timing. Alone it prints in 40.7 s (main's build took 42.9 s to
+  reach "proved, not printed"), near the 45 s budget, and the parallel run pushed it over;
+- still proved, not printed: #515 and #1707 (radicand never real, withheld as §29.16 planned) and one typed input
+  (`typed:23`, a sum on a typed curve: not built yet).
+
+**Coverage and README.** `coverage.json`'s class C condition and the README's typed-input bullet and "In progress"
+line now say that sums of degree 3 or more are printed with `Σ` for one radical, and not yet on a typed curve or for
+`RootOf`. The README's generated block was regenerated (`certirisch --coverage-markdown`).
+
 ## Note (2026-12-19): section hypotheses the proved statements leave out (`Risch.Lint.DroppedHyp`)
 
 - `Risch.GC.C5b.iota_vD` leaves out `hR`: none is among its binders, so the proved theorem is the signed text without them. It is more general than its text and implies it; it is proved, so nothing false is claimed.

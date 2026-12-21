@@ -142,7 +142,7 @@
         "note": "since C7a: from a typed curve (r(x, y) where F(x, y) = 0, or RootOf(F)) or one radical, at every genus (C7a's run is integrateMC); a typed curve's integral is printed in x and y"
       },
       "conditions": [
-        "within the time limit; integrals are printed after a numeric check (on a typed curve, along each of its real branches); some proved integrals are not printed yet (those needing a sum over the roots of a polynomial of degree 3 or more, and RootOf inputs)"
+        "within the time limit; integrals are printed after a numeric check (on a typed curve, along each of its real branches); a sum over the roots of a polynomial of degree 3 or more is printed with Σ for one radical, after a numeric check over its complex roots; some proved integrals are not printed yet (a sum on a typed curve, and RootOf inputs)"
       ],
       "read_more": [
         "README: The algebraic side"
