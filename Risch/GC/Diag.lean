@@ -2,6 +2,7 @@ import Mathlib.Data.Matrix.Mul
 import Mathlib.Data.Matrix.Basis
 import Mathlib.Data.List.MinMax
 import Mathlib.Data.List.FinRange
+import Risch.Lint.DroppedHyp
 
 /-!
 # D1: diagonalization over a Euclidean ring, with transforms (ADR 0065, C1)

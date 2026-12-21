@@ -2,6 +2,7 @@ import Mathlib.FieldTheory.RatFunc.AsPolynomial
 import Mathlib.RingTheory.Polynomial.Content
 import Mathlib.Algebra.Polynomial.FieldDivision
 import Mathlib.RingTheory.UniqueFactorizationDomain.NormalizedFactors
+import Risch.Lint.DroppedHyp
 
 /-!
 # One level of the nested purity argument (ADR 0063 step 2, draft)

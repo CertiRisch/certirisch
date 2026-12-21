@@ -88,12 +88,13 @@ def intSentence (curve root : String) : String :=
   "integrand and the formula are defined, the formula's derivative is the integrand (--details for the theorem)."
 def neSentence (curve root : String) : String :=
   s!"No elementary formula has this derivative, for y any root of {curve}, in particular the principal root {root}: " ++
-  "proved in Lean, not a failed search."
+  "proved in Lean, not a failed search (--details for the theorem)."
 def intSentenceF (curve : String) : String :=
   s!"Proved in Lean, for y any root of {curve}: near each point where the integrand and the formula are defined, the " ++
   "formula's derivative is the integrand (--details for the theorem)."
 def neSentenceF (curve : String) : String :=
-  s!"No elementary formula has this derivative, for y any root of {curve}: proved in Lean, not a failed search."
+  s!"No elementary formula has this derivative, for y any root of {curve}: proved in Lean, not a failed search " ++
+  "(--details for the theorem)."
 /-- The text for an `outOfScope` refusal. Since C7a's switch to `integrateMCc` (ADR 0065 §29.15) the run refuses
 only inputs outside class C (`runC7a_refused_SC`), at every genus: the tool's inputs have a nonzero denominator and a
 valid curve, so the curve is not a single curve over `ℂ`. Before the switch this was a genus refusal. -/

@@ -4,6 +4,7 @@ import Mathlib.Algebra.Polynomial.FieldDivision
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import Mathlib.RingTheory.Coprime.Ideal
 import Mathlib.RingTheory.PowerSeries.Inverse
+import Risch.Lint.DroppedHyp
 
 /-!
 # ADR 0062 PK′, steps 2–4: generic algebra

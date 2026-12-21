@@ -6,6 +6,7 @@ import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import Mathlib.Algebra.Squarefree.Basic
 import Mathlib.Combinatorics.Pigeonhole
 import Mathlib.Algebra.CharP.Algebra
+import Risch.Lint.DroppedHyp
 
 /-!
 # T5: zero power traces ⇒ nilpotent mod `p`, in characteristic 0 (ADR 0065 §11.4, C1 totality)

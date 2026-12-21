@@ -1,4 +1,5 @@
 import Mathlib.Algebra.MvPolynomial.Basic
+import Risch.Lint.DroppedHyp
 
 /-!
 # ADR 0047 part P: sparse recursive polynomials over `ℤ` with their meaning

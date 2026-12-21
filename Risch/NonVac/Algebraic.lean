@@ -2,6 +2,7 @@ import Mathlib.FieldTheory.Differential.Basic
 import Mathlib.FieldTheory.IsAlgClosed.Basic
 import Mathlib.FieldTheory.Minpoly.Field
 import Mathlib.RingTheory.Derivation.MapCoeffs
+import Risch.Lint.DroppedHyp
 
 /-!
 # ADR 0030: constants of an algebraic extension (a proved helper of L2)

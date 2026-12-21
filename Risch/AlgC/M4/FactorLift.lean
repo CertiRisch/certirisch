@@ -3,6 +3,7 @@ import Mathlib.RingTheory.Polynomial.Basic
 import Mathlib.Algebra.Polynomial.Div
 import Mathlib.Algebra.Polynomial.Lifts
 import Mathlib.Tactic.LinearCombination
+import Risch.Lint.DroppedHyp
 
 /-!
 # ADR 0062: coprime factor lifting over an `I`-adically complete ring (for Lemma 5)

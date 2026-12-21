@@ -2202,3 +2202,102 @@ notElementary get their interval lines.
     superseded rows, 22 headlines checked, 1694 signed-off statements checked (2 exempt), 0 warnings, 4 external names
     checked)";
   - `scripts/ci_local/preflight.sh`: passed.
+
+### 17.14 AC4-MC: interval readings for `integrateMC`, frozen draft (2026-12-20), proofs complete, for sign-off
+
+**The lead (2026-12-20), verbatim:**
+
+```
+The class C headline is on main (integrateMC). When convenient, add
+AC-4's interval instances for integrateMC (genus ≥ 1 via
+integrateMC1), so its answers get the same per-gap readings as the
+genus-0 run. Small, via algAnti_along; plan first.
+```
+
+```
+Plan approved: AC4-MC, AC4-MCN, AC4-MCR in Coverage4d.lean, stop at
+300. For the genus ≥ 1 tests, use curves that milestones 3 and 4
+refuse (singular plane curves, not superelliptic, not class P), so the
+answers really come from integrateMC1; take them from general curves'
+C6c-5/C6c-7 probes and #guard that M3 and M4 refuse.
+```
+
+**What was built** (branch `adr68-ac4-mc`, not merged):
+- `Risch/Analytic/Coverage4d.lean` (72 lines, imported from `Risch.lean`);
+- `Test/Adr68MC.lean` (81 lines, 8 s).
+
+The three statements mirror AC4-M and AC4-RM (§17.2, §17.5) with `integrateMC` in place of C7a's three runs. Their
+proofs use C6c-7's headline `completeOn_MC`, whose soundness covers all of `integrateMC`'s branches: milestone 3,
+milestone 4, `integrateMC0` at genus `0`, and `integrateMC1` at genus `≥ 1`. The helper `integrateMC_holds` states that
+soundness in AC-4's form.
+
+**Statements (for sign-off).**
+- **AC4-MC `interval_gap_MC`:** from `integrateMC inp = .integral a`, a computed gap, and a root `c` of the fibre at the
+  sample: a branch `Y` continued along the gap with `Y(sample) = c`, an `F` with `F′ = gFn inp Y` on the gap, and, for
+  every continuous logarithm, `F − algAntiFn` with jumps in `algJumpLattice`. This is AC4-G's `interval_gap`, through
+  `algAnti_along`.
+- **AC4-MCN `notElementary_gap_MC`:** from `integrateMC inp = .notElementary`, along every branch continued along a
+  gap, no function elementary on the gap is an antiderivative. This is AC4-N's `notElementary_gap`.
+- **AC4-MCR `real_interval_gap_MC`:** from `integrateMC inp = .integral a` and a real root `c` at the sample: a real
+  branch through `c` (`Im Y = 0` on the gap), a real `F` with `F′ = Re gFn` (and `Im gFn = 0`), and, for every
+  continuous argument, `F − realAlgFn` with jumps in `realJumpLattice`. This is `real_branch_exists` plus AC4-RF's
+  `real_interval_gap`.
+
+**Tests** (C6c-7's probe curve `Cb`: `y³ − y − x² = 0`; genus 1; not milestone 2's class, so not superelliptic; not
+K1; not class P):
+- `#guard`s show that milestones 3 and 4 refuse both inputs, so `integrateMC`'s answers are `integrateMC1`'s:
+  - `y′` (`Ib1`) is answered `integral`;
+  - `dx/(3y² − 1)` (`Ib2`, a differential of the first kind) is answered `notElementary`;
+  - `genusMC Ib1 = 1`, and `integrateMC0` refuses `Ib1`.
+- The producer's gaps have samples `−62/27, 0, 62/27`.
+- Path theorems `path_mcr`, `path_mc` and `path_mcn` instantiate the three statements on these inputs.
+- **Honest control:** a genus-0 input (`1/(x² + 1)` on `y² = x`) keeps its answer under `integrateMC` and under
+  `integrateMC0`.
+
+**Rule 9c.** No new witness. The only witness is part 1's separability witness `w`, checked inside `ac4Gaps`. The run's
+answer is the run's own, computed from `inp`. `c`, `Y` and `ℓ` (or `θ`) are quantified.
+
+**Failure sites (item 7).**
+
+| # | failure site | excluded by |
+|---|---|---|
+| MC-F1 | an `integral` answer from `integrateMC1` (genus `≥ 1`) has no per-gap reading | `interval_gap_MC`, `integrateMC_holds` |
+| MC-F2 | a `notElementary` answer from `integrateMC1` is read on a gap without its meaning | `notElementary_gap_MC`, `integrateMC_holds` |
+| MC-F3 | an answer that `integrateMC` takes from milestone 3 or 4 is not covered (the existing instances name those runs separately) | `integrateMC_holds` |
+| MC-F4 | the real reading taken through a complex root | `real_interval_gap_MC` |
+| MC-F5 | a refused answer receives a reading | `interval_gap_MC`, `real_interval_gap_MC` |
+| MC-F6 | no realization: no real branch through the sample (non-vacuity, item 10) | `real_interval_gap_MC` |
+
+**Checklist.**
+- **Item 2, degenerate settings:** a refused input gets no instance (the hypotheses name `integral` or
+  `notElementary`). A gap with no real root at the sample has AC4-MCR's hypothesis unmet, while AC4-MC still applies
+  through complex roots. `Cb`'s fibre is a real cubic, so every sample has a real root.
+- **Items 3 and 5, honest inputs and path coverage:** `Ib1` and `Ib2` flow through `integrateMC` (M3 and M4 refuse,
+  `integrateMC1` answers) and the producer's gaps, pinned by `#guard`. The genus-0 control keeps `integrateMC0`'s answer.
+- **Item 10, non-vacuity:** the hypotheses are met: `integrateMC Ib1 = integral` (`#guard`), and the gaps and real roots
+  at the samples exist.
+- **Rule 14:** the statement-check rows (`Test/Adr68Statements.lean`, `scripts/test_adr68_statements.py`) go in at the
+  build after sign-off.
+
+**Size:** library 72 and tests 81: 153, against the stop at 300.
+
+`python3 scripts/check_failure_sites.py notes/decisions/0068-analytic-coverage.md --section "17.14 AC4-MC"
+--draft Risch/Analytic/Coverage4d.lean`: "failure-site check passed (6 rows, draft Risch/Analytic/Coverage4d.lean)", exit 0.
+
+**Mutation table (item 8).** `scripts/heavy_run.sh --light python3 scripts/mutate_common.py
+notes/research/analytic-model/adr68/ac4/mc/mutants-mc.json --root . --strict-listings` (`mut-mc.out`), **exit
+0**. All 6 mutants are statement mutations, run with proofs on:
+
+| mutant | result |
+|---|---|
+| P1 AC4-MC without integrateMC = integral a | caught (proofs on) |
+| P2 AC4-MC with Y(sample) = c + 1 | caught (proofs on) |
+| P3 AC4-MCN without the negation | caught (proofs on) |
+| P4 AC4-MCN with integral in place of notElementary | caught (proofs on) |
+| P5 AC4-MCR with F′ = 2·Re g | caught (proofs on) |
+| P6 AC4-MCR jumps in the zero lattice | caught (proofs on) |
+
+Both BASEs are clean (helpers `sorry`'d: 0 errors; proofs on: 0 errors).
+
+**Frozen:** `Risch/Analytic/Coverage4d.lean` sha256 `50ef82d16f6102ed781fd5d390bed627868b4684ccb6380e21f86f582c54a02b` (branch `adr68-ac4-mc`), proofs complete, axioms
+`propext`, `Classical.choice`, `Quot.sound` only.
