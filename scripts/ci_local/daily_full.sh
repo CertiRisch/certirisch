@@ -41,6 +41,23 @@ log() { echo "daily_full: [$(date -Is)] $*"; }
 # one line: date, PASS / FAIL / NOT-RUN, the record path. $BASE/daily.last holds the latest (the main
 # session reads it each morning and reports anything but PASS to the lead); $BASE/daily.history
 # keeps every line
+# 6. housekeeping (lead, 2026-12-20, standing cleanup rules 2 and 4), after the record is pushed; it never
+# changes the result: the sweep of self-test dirs older than 3 days (scripts/scratch_sweep.sh; its output in
+# $BASE/sweep.last), and once a week (no report in the last 6 days) the dry-run cleanup report
+# (scripts/scratch_report.py) into $DAILY_REPORT_DIR (default ~/scratch/cleanup-logs)/report-<date>.txt, which
+# the main session reads with daily.last and brings to the lead before anything is removed.
+housekeeping() {
+  if [ -f scripts/scratch_sweep.sh ]; then
+    bash scripts/scratch_sweep.sh >"$BASE/sweep.last" 2>&1 9>&-
+    log "scratch sweep: $(tail -n 1 "$BASE/sweep.last")"
+  fi
+  local rd=${DAILY_REPORT_DIR:-$HOME/scratch/cleanup-logs}
+  if [ -f scripts/scratch_report.py ] && [ -z "$(find "$rd" -maxdepth 1 -name 'report-*.txt' -mtime -6 2>/dev/null)" ]; then
+    mkdir -p "$rd" && python3 scripts/scratch_report.py --repo "$REPO" >"$rd/report-$(date +%F).txt" 2>&1 9>&-
+    log "weekly scratch report: $rd/report-$(date +%F).txt"
+  fi
+  return 0
+}
 summary() {
   mkdir -p "$BASE" && echo "$(date -Is) $*" | tee -a "$BASE/daily.history" >"$BASE/daily.last"
 }
@@ -116,6 +133,7 @@ NEW=$(git rev-parse origin/main)
 [ "$NEW" = "$OLD" ] || fail "main moved during the run ($OLD -> $NEW); nothing pushed; record kept: $WT/$REC"
 git push -q origin HEAD:main 9>&- || fail "git push rejected; nothing pushed; record kept: $WT/$REC"
 log "pushed the record of ${OLD:0:7}: $result"
+housekeeping
 case "$result" in
   passed) summary "PASS ${OLD:0:12} record $REC (pushed; copy $BASE/records/$OLD.md)"; exit 0 ;;
   *) echo "daily_full: the full run on ${OLD:0:12} did not pass: $result (record pushed)" >&2
