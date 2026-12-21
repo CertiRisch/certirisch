@@ -7,7 +7,8 @@
 #             and a `run_` process), a live writer in the source (a `lean` and a `lake` process),
 #             the same directory twice, and a source without .lake/build are refused, each with
 #             its exit code and nothing copied.
-# Fake processes are `bash -c 'sleep 120; :'` started under another name (`exec -a`; uutils' multicall
+# Fake processes are `bash -c 'sleep 120; :' TEST_SYNC_BUILD_FAKE` (the marker: `ps` shows e.g.
+# `lean -c sleep 120; : TEST_SYNC_BUILD_FAKE`, cwd under ~/scratch/test_sync_build-*) started under another name (`exec -a`; uutils' multicall
 # `sleep` refuses a renamed argv0), killed by their PID.
 set -u
 cd "$(dirname "$(readlink -f "$0")")/.."
@@ -31,7 +32,9 @@ reset() {
   echo tgt-only > "$work/tgt/.lake/build/lib/B.olean"
 }
 spawn() {  # spawn DIR NAME: a process named NAME with working directory DIR; records its PID in $last
-  ( cd "$1" && exec -a "$2" bash -c 'sleep 120; :' ) &
+  # marked for other sessions' process checks (lead, 2026-12-20): its arguments end in TEST_SYNC_BUILD_FAKE
+  # and its working directory is under this test's temp dir ($work, ~/scratch/test_sync_build-*)
+  ( cd "$1" && exec -a "$2" bash -c 'sleep 120; :' TEST_SYNC_BUILD_FAKE ) &
   last=$!; pids+=("$last")
   sleep 0.3
 }
@@ -48,6 +51,13 @@ expect() {  # expect NAME CODE [args...]
 copied() { [ "$(cat "$work/tgt/.lake/build/lib/A.olean")" = src-olean ]; }
 untouched() { [ "$(cat "$work/tgt/.lake/build/lib/A.olean")" = old-olean ]; }
 no_copy() { untouched || { echo "FAIL $1: the target was changed"; fails=$((fails+1)); }; }
+
+# the marker is visible to other sessions' process checks (ps args and cwd)
+reset; spawn "$work/src" lean; r=$last
+a=$(ps -o args= -p "$r"); c=$(readlink "/proc/$r/cwd")
+if [[ "$a" == "lean "*TEST_SYNC_BUILD_FAKE* && "$c" == "$work"/* ]]; then echo "ok   fake process marked ($a)"
+else echo "FAIL fake process marker: args '$a', cwd '$c'"; fails=$((fails+1)); fi
+kill "$r" 2>/dev/null
 
 # positive: clean copy
 reset
