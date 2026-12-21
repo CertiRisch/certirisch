@@ -53,4 +53,12 @@ def runC7b (e : Expr) : Option (Σ inp : AlgInput, Risch.AlgC.M2.AlgResult2 inp)
   let (ex, inp) ← prodM p
   if checkSrcM p ex inp then pure ⟨inp, Risch.GC.C6c7.integrateMC inp⟩ else none
 
+/-- The pipeline with what the printer needs: the problem `p` (radicals `bᵢ`, kinds, indices `nᵢ`), the exponents
+`ex` (so `w = q·∏ rᵢ^eᵢ`, `q = qM p ex`), the input and the run's answer. The same check as `runC7b`. -/
+def runC7bFull (e : Expr) :
+    Option (XYMProblem × List ℕ × (Σ inp : AlgInput, Risch.AlgC.M2.AlgResult2 inp)) := do
+  let p ← toXYm e
+  let (ex, inp) ← prodM p
+  if checkSrcM p ex inp then pure (p, ex, ⟨inp, Risch.GC.C6c7.integrateMC inp⟩) else none
+
 end Risch.C7b
