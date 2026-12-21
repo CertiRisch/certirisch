@@ -10914,6 +10914,19 @@ sets.
 - SR, SR-odd: pointwise (signs read at `t`); an `example` applies SR-odd at every `t` to a jumping `q = a = ±1`.
 **No other statement fails.**
 
+### 28.44 After C7b: the order (lead, 2026-12-21)
+
+Remaining class C items listed for the lead (C7b-0 spike's universe of 1,308): nested `x^(1/q)` (44 entries, via
+`x = t^q`), nested towers (24), the primitive-element fallback (6 non-nested, up to ~32 nested degree 4), dependent
+radicals (4), constant and hidden-constant radicals (2 + 6), one degree-30 entry; C8 (systems), C6-9 and C6-RT
+(optional), S9 (deferred proof), debts (mc-dispatch-slow, timeout-only mutants, FFRed and RelMap0/RelMapK
+duplication), the amended SP (deferred candidate).
+
+**Lead (2026-12-21).** "Agreed on the picture. Order: finish C7b (gate, tool wiring, reach through the Lean entry
+points); then the parallel M3/M4 dispatch (2026-12-20-mc-dispatch-slow), since it helps every timed-out class C input.
+Bring a short design with its size and the measured gain on the timeout entries first. C7c (x = t^q plus the
+primitive-element fallback) after that. Items 4–6 not now."
+
 ## 29. Amendment C7a/C7b: C7 split; C7a's transfer theorem (frozen draft v1, 2026-12-19, for the lead's sign-off)
 
 **Decision (the lead, 2026-12-19, approved in principle; the general-curves session agreed the same day).** Stage C7
