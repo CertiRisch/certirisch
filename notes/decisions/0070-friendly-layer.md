@@ -3926,6 +3926,31 @@ The lead's four decisions on §28.17's follow-ups.
       lines, so the gloss check no longer found it. The gloss is now a line of its own (`Content.helpGloss`).
     - My pre-gate checks had run only 4 of the test files that import `Tool`. All 50 pass after the fix.
 
+### 28.20 Web pages: the wasm compiled as soon as the worker starts (the lead, 2026-12-21)
+
+- **The change.** Both workers call Lasm's `preload()` as soon as they start: one streaming fetch and compile, cached
+  for every `mount` of the worker. Lasm calls it by itself only where there is a `document`, which a worker has not.
+  `ready` waits for the compiled module, in the worker; the page is not blocked, and a run asked for meanwhile waits
+  as `pending`. A wasm that cannot load still ends in the reload line (`loadFailed`). This replaces §28.16's download
+  before `ready`, which discarded the bytes.
+- **What §28.16's prefetch cost** (found by this measurement): on a cold cache, the server served the wasm **twice**:
+  the prefetch, then the app's own fetch for its compile. Preview.2 (published) and this change serve it once. That
+  prefetch is on `main` but was never published.
+- **Time to first answer** (`web/parity/ttfa.mjs`, under the gate lock; a cold cache per trial; an example button
+  clicked as soon as it exists, or 5 s later; medians):
+
+  | | Preview.2 (published) | `main` (§28.16) | this change |
+  |---|---:|---:|---:|
+  | localhost, click at once (5 trials) | 132 ms | 158 ms | 126 ms |
+  | 20 Mbps / 40 ms, click at once (5 trials) | 4,487 ms | 8,614 ms | 4,461 ms |
+  | 20 Mbps / 40 ms, click 5 s after load (3 trials) | 4,234 ms | 4,248 ms | **71 ms** |
+  | `.wasm` requests served, cold load | 1 | 2 | 1 |
+
+  The download (10.2 MB) dominates; the compile takes tens of milliseconds. A click at once still waits for the
+  download. A click a few seconds later is answered at once.
+- **Checks on the dev site:** the pairing tests, 23 of 23 (T1–T4 with their controls, the reload line); `history.mjs`
+  on both pages, with both controls caught.
+
 ## 29. Standing goal for the scope theorems: the guarantee starts at "Read as" (the lead, 2026-12-20)
 
 **The lead (2026-12-20), verbatim:**
