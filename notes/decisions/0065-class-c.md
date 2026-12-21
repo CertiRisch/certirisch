@@ -10865,6 +10865,24 @@ summary: 23 caught, 0 equivalent, 0 required by a statement, 0 unexplained survi
 Frozen: `Draft.v1.1.lean` (c7773c8234849a26…), `Tests.v1.1.lean` (45339c1082bf1c33…), `mutants.json`
 (5b70b32d3522e1d5…).
 
+### 28.43 C7b build: the sign lemma's SP is false as signed (2026-12-21, stop and report)
+
+The sign-lemma sub-agent (`~/scratch/adr65/c7b/build/sign/Sign.lean`) proved SR′, SR-odd, SG, SR and SP2 (no
+`sorry`; axioms `propext`, `Classical.choice`, `Quot.sound`; statements verbatim, `verify_stmts.py` six `ok`; the
+diff against the pristine copy removes only five `sorry` lines), and found **SP (`sign_principal`, §28.39) false**:
+it assumes `q` and `aᵢ` nonzero on `J` but not continuous, so their signs can jump inside `J` while `ζ` is read at
+`t₀`. Machine-checked counterexample `sign_principal_counterexample` (compiles; axioms the three): `J = ℝ`, `k = 1`,
+`n = 2`, `e = 1`, `a ≡ 1`, `q t = −1` for `t < 0` and `1` otherwise, `t₀ = 0` (`ζ = 1`), `t = −1`: left side `−1`,
+right side `1`. Re-checked by me (compile rc 0; `#print axioms` as stated).
+
+Why §28.39's checks missed it: the numerical checks of SP used only continuous `q`, `aᵢ` (intervals between zeros),
+so a sign jump inside `J` was never tried (item 16's adversarial instance should have been a discontinuous `q`).
+SR′ has `ContinuousOn q J` (added at §28.39 for exactly this reason); SP did not get the same hypothesis.
+SP is not on the critical path (analytic: "correct, not used"); nothing else cites it.
+
+Proposed repair (for the lead): SP with `(hqc : ContinuousOn q J) (hac : ∀ i, ContinuousOn (a i) J)` added after
+`hq`; its proof is being attempted as a proposal (`SignSPfix.lean`). Alternative: drop SP from the library (SP2 stays).
+
 ## 29. Amendment C7a/C7b: C7 split; C7a's transfer theorem (frozen draft v1, 2026-12-19, for the lead's sign-off)
 
 **Decision (the lead, 2026-12-19, approved in principle; the general-curves session agreed the same day).** Stage C7
