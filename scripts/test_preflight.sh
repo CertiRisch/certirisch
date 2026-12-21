@@ -67,7 +67,7 @@ T=$(mktemp -d "$HOME/scratch/test_preflight.XXXXXX")
 # unless the run ends with failures (T_KEEP=1), which keep it for diagnosis (scripts/scratch_sweep.sh
 # removes it after 3 days)
 T_KEEP=0
-t_cleanup() { [ "${T_KEEP:-0}" = 1 ] || rm -rf "$T"; }
+t_cleanup() { if [ "${T_KEEP:-0}" = 1 ]; then echo "$(basename "$0") failed, $(date -Is)" >"$T/.selftest-failed" 2>/dev/null; else rm -rf "$T"; fi; }
 trap t_cleanup EXIT
 trap 'exit 143' TERM
 trap 'exit 130' INT
