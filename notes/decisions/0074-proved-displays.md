@@ -373,3 +373,56 @@ notes/research/adr74/mutants-adr74-p1.json --root . --strict-listings` (`mut-adr
 
 **Size:** part 1: library 862 and tests 84. With part 2's frozen 134 lines and its estimated proofs (about 400),
 the ADR stands at about 1600 of its stop at 2,600.
+
+## 16. Part 2 build log (2026-12-20; branch `adr74-display-core`)
+
+**Code** (`Risch/Display/Radical.lean`, 698 lines, imported from `Risch.lean`). It is the frozen v1 text (signed
+sha256 `0026b8ce…1276`, kept at `notes/research/adr74/Radical.frozen.lean`), with the proofs added. Every frozen line
+is still there, in order (checked by script); the header now says "proved", and one `open Polynomial` line opens a
+proof section.
+- **Generic evaluation** (`GoodG`, over any `K →+* L`): a rational function is *good* at `z` when its reduced
+  denominator does not vanish there. Sums, products, negatives, inverses (with a nonzero value), powers and integer
+  powers stay good, and `RatFunc.eval` commutes with them (`denom_add_dvd`, `denom_mul_dvd`, `denom_div_dvd`).
+- **`encQ_sound`:** by induction, as `encT_sound`.
+- **The quotient at a point:** `evalR_eq` (a finite sum over `i < n`), then `goodR_add`, `goodR_neg`, `goodR_mul`
+  and `goodR_pow`. `goodR_mul` reduces `y^(i+j)` to `p·y^(i+j−n)` when `i + j ≥ n`, through
+  `y^n = p(t)` (`yAt_pow`, from `Real.rpow_inv_natCast_pow`; needs `p(t) > 0`).
+- **`invStep`:** the inverse of a `y`-free element is the inverse of its constant term in `ℚ(x)`, which needs a
+  nonzero value (`defCond`'s `ne0`). Any other inverse is a witness `v` with `eqR n (u·v) [1]`, so
+  `evalR u · evalR v = 1`; `v` is good by `witConds`.
+- **`rpow_step`:** `p^(m/n)` with `m = q·n` encoded as `p^⌊m/n⌋ · y^(m mod n)`; its value is `p(t)^q` by
+  `rpow_add`, `rpow_mul` and `m = n·⌊m/n⌋ + (m mod n)`. An integer power is `[c^q]`, by `rpow_intCast`.
+- **D-S2R `encR_sound`:** `encR_aux`, by induction (the invariant: the first `n` coefficients are good and
+  `evalR` gives the value), with `p` good from `hpd` and the witnesses good from `witConds`.
+- **D-S3R `checkR_antiderivOn`:** `radOf_conds`: the radical's base is the base of a non-integer `rpow` in the
+  display's derivative or in the integrand, so `defCond`'s `pos` makes `p(t) > 0`, and `encQ_sound` makes it good.
+  Then D-S1 for the display and D-S2R on both sides of the checked equality, as for D-S3T.
+- `#print axioms` `encR_sound`, `checkR_antiderivOn`: `propext`, `Classical.choice`, `Quot.sound` only.
+
+**Tests** (`Test/Adr74Display.lean`, 158 lines; part 2 adds 74):
+- frozen v1's part 2 `#guard`s (Chebyshev's `∫ x/√(x⁴ + 10x² − 96x − 71)` passes `checkR` with the witnesses
+  `(A + B·y)⁻¹ = (A − B·y)/N`, `y⁻¹ = y/p`, the norm `N = 143327232` a constant; the forged witness sign, the
+  wrong sign of `y` and no witnesses are refused; a wrong candidate before the right ones is skipped);
+- new controls: zero witnesses are refused; a trig answer (no radical) is refused;
+- **D-S4 (part 2):** `sq_conds`, `sq_antiderivOn`: `√(x² + 1)` is an antiderivative of `x/√(x² + 1)` on all of `ℝ`,
+  through D-S3R, with `checkR` closed by `decide +kernel`; two forgeries (the wrong power, the wrong constant) are refused.
+- **Change from the plan (for the lead):** D-S4 on Chebyshev's answer on `(5, ∞)` is not included. Closing
+  `checkR (form cheb) chebF wit = true` by `decide +kernel` ran over 10 minutes and reached 18.9 GB, so I stopped it.
+  The kernel would be normalizing degree-8 rational functions in `Frac ℚ`, which computes gcds, and the kernel rule
+  forbids that. Chebyshev's check is therefore a compiled `#guard`, and a radical D-S4 on `√(x² + 1)` takes its place.
+  On `(5, ∞)` the conditions would hold: `P`, `A` and `B` at `x = 5 + s` have positive coefficients.
+
+**Statement check (rule 14):** part 2's definitions (D-4, D-5R, `evalQ`, `evalR`, `Cond.Holds` on `denNe0`) are
+pinned by `rfl` equations, and D-S2R and D-S3R are copied in `∀`-form with `type_of%` and `#same_binders`.
+`scripts/test_adr74_statements.py` gains 13 rows and 5 path entries in its established pattern; its logic is
+unchanged. Result: "Adr74Statements negative control passed (2 positive, 32 negative controls; path-test statement check passed (13 statements and #guards), 2 negative controls)", exit 0.
+
+**Mutation (item 8):** `scripts/heavy_run.sh --light python3 scripts/mutate_common.py
+notes/research/adr74/mutants-adr74-p2.json --root . --strict-listings` (`mut-adr74-p2.out`): **exit 0**: 5 definition mutants caught by `#guard`s (M4, frozen v1's `derivD` `rpow` rule, now reached by part 2's tests; M13 `RElt.mul` without `p` at wrap-around; M14 `encR` `rpow` with `p^(m/n+1)`; M15 an unchecked witness; M16 `witConds` empty), and 5 of 5 statement mutants caught with proofs on (P7–P9 D-S2R without `p(t) > 0`, the witnesses' conditions, `p`'s denominator; P10 D-S3R without the witnesses' conditions; P11 D-S3R for 2·the integrand). BASE clean both ways.
+
+**Failure sites (item 7):** §12 against `Risch/Display/Radical.lean`: "failure-site check passed (4 rows, draft
+Risch/Display/Radical.lean)", exit 0; §11 against `Core.lean`: 8 rows, exit 0.
+
+**Lemma map:** row `RISCH-0074-2`.
+
+**Size:** part 1 946 (library 862, tests 84); part 2 772 (library 698, tests 74); total 1,718 of the stop at 2,600.
