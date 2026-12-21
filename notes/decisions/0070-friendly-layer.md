@@ -3769,6 +3769,35 @@ deleted (the lead's OK; `archive/preview2-release-abandoned`, `dc3dbc144`, stays
     names, a page–worker handshake, and tests of both mixed pairings with negative controls) is the first item of the
     next release (the lead, 2026-12-20).
 
+### 28.16 Web pages: one release's files per page (design v0, the lead, 2026-12-20)
+
+The fix for §28.15's returning-visitor failure. The live site sends `cache-control: max-age=600` on every file,
+hashed or not (checked with `curl -I`, 2026-12-20).
+- **Approved** (the lead): content-hashed names for each page's script, worker and stylesheet (`web/finish_site.py`,
+  run by `build_web.sh`; the worker imports `app.<hash>.js` directly, so Lasm's fixed-name `app.js` stub is gone);
+  `index.html` is the only unhashed entry.
+  - **Carry-over** following the published `index.html` pages (`web/carry_over.py`), with Preview.2's fixed names
+    kept once, its real `worker.js` among them.
+  - **Handshake as the backstop.** The worker's first message is `{ready, build}` (or `{loadFailed, build}`, with the
+    wasm fetched before `ready`); every reply carries `build`.
+  - **The reload line** "CertiRisch has been updated. Please reload the page." (the lead's wording) on a mismatch, on
+    a load failure, and on a missing page script (`onerror`). Never a run's answer or a browser error.
+  - **The permanent `worker.js` stub** answers old-protocol pages with the line (the lead: yes).
+- **Pairing tests** (`web/parity/pairing.mjs`, run by `publish_web.sh` before the push; replaces `cached.mjs`):
+  - **T1:** the new page with Preview.2's and Preview.1's workers. Control: the handshake disabled; with Preview.1's
+    worker it reproduces the "looks like LaTeX" failure.
+  - **T2:** the old page with the new tree, with and without the carry-over. Control: no stub.
+  - **T3:** an old `index.html` after a publish, with a real browser cache; and the `onerror` path. Control: no
+    `onerror`.
+  - **T4:** a tab open across a publish. Its Stop restarts the worker.
+  - Each test ends in a correct answer or the reload line, on both pages.
+- **Checked on a dev site** (the published build's app with the new sources, finished by `finish_site.py`):
+  - parity 126 of 126, the REPL's 126 replies and its session, every page check and negative control;
+  - pairing 23 of 23;
+  - `publish_web.sh` end to end against a local bare copy of the site repository (`SITE_URL`), declined at the
+    prompt.
+- **Before the next publish** (the lead): screenshots of the reload line on both pages, and T1's control output.
+
 ## 29. Standing goal for the scope theorems: the guarantee starts at "Read as" (the lead, 2026-12-20)
 
 **The lead (2026-12-20), verbatim:**

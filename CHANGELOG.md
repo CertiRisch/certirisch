@@ -4,6 +4,14 @@ Public previews of CertiRisch, newest first. Each preview is one push to the pub
 version (`certirisch --version`, the REPL banner, `--json`'s `tool` field and the web page's footer). Versions follow
 [SemVer](https://semver.org/): `3.0.0-preview.N` comes before the `3.0.0` release.
 
+## Unreleased
+
+- **Fixed: the web pages right after an update.** After Preview.2's publish, a browser that had cached Preview.1's
+  worker could pair it with the new page, and every answer became Preview.1's "looks like LaTeX" refusal until the
+  cache expired (about 20 minutes). Now each page loads only its own release's files (content-hashed names), the
+  previous release's files stay served for one release, and a page that meets another release's files says
+  "CertiRisch has been updated. Please reload the page." instead of answering.
+
 ## 3.0.0-preview.2 (2026-12-19)
 
 - **Fixed: wrong formulas for answers with symbolic constants in a variable other than x.** Preview.1 could display a
