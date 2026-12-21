@@ -3951,6 +3951,50 @@ The lead's four decisions on §28.17's follow-ups.
 - **Checks on the dev site:** the pairing tests, 23 of 23 (T1–T4 with their controls, the reload line); `history.mjs`
   on both pages, with both controls caught.
 
+### 28.21 C7b in the tool: several radicals that merge into one (GC's wiring spec, the lead, 2026-12-21)
+
+- **Where:** `Tool/C7b.lean`'s `outcome?`, in `Tool/Run.lean` after C7a's form 3 and before the milestone-3 refusal.
+  `routeExpr6` stays first.
+  - The probe (the budget's first pass) runs only C7b's trusted front end (`toXYm`, `prodM`, `checkSrcM`) and answers
+    `pending`.
+  - The run is `runC7bFull`, under C7a's budget mechanism.
+- **Printing:** the answer is in `(x, w)`, `w^m = T`. It is printed with `w = q·∏ rᵢ^eᵢ` in the input's own radicals
+  (`√b`, `b^(k/n)`, `∛u` and its powers), never as `T^(1/m)`. The substitution is exact for every choice of the roots
+  (S4). It goes through C7a's `printChecked`: DispCheck and the round trip, and the `∛` rewrite of §28.18.
+- **Text:**
+  - the spec's two reading sentences ("for any choice of each root (in particular the principal roots; ∛ is the real
+    cube root)");
+  - "The interval reading is unavailable for this input.";
+  - the readings `Risch.C7b.integrateMC_readsM` and, with a cube root, `Risch.C7b.cube_real`;
+  - the merge (`w = …, w^m = T`) under `--details`.
+- **The refusal** for dependent radicals is the spec's text without its own "Not answered:", which the headline
+  already says (as in §28.18). The lead approved it.
+- **Conservativity (the lead):** inputs `routeExpr6` answers today keep its answer, since it comes first.
+  - These include products of square roots such as `√x·√(x + 1)`, `0·√x·√(x + 1)`, `√x + √(x + 1)` and
+    `1/(√(x − 1)·√(x + 1))`. The spec's §5 listed some of them as C7b's.
+  - So C7b's tool reach is its library reach minus what `routeExpr6` already answers. GC reports the two separately;
+    the README and coverage use the tool figure.
+- **A display fix found here** (`Tool/CbrtDisplay.lean`). The two-sided check of §28.18 now counts a side of `U`'s
+  sign only where the integrand is defined. Before, with `√x` beside `∛x`, the side `x < 0` had no defined points, so
+  the check failed and `∛x·√x`'s answer kept the internal `x·(x²)^(−1/3)`. Now it prints `(6/11)·x·(√x·∛x)`.
+- **Results:**
+  - `√(1/x)·√(x + 1)`: `integral`, printed in `√(1/x)` and `√(x + 1)`.
+  - `∛x·√x`: `integral`.
+  - `√(1 − 2x)·(3x + 2)^(5/2)·√(5x + 3)` and `√(x² + 1)·√(x² − 1)`: `notElementary`, 0.3–0.4 s.
+  - `√x·√(4x)`: the dependent refusal.
+  - `√x + √(4x)`: unchanged (not C7b's).
+- **Tests:** `Test/Adr65C7bTool.lean`.
+  - Guards: C7b's inputs never reach `toXY`; C7b's answers, readings, printing and refusal; 11 inputs pinned for
+    conservativity (`routeExpr6` and C7a, routes and verdicts taken from `main`'s binary).
+  - Negative controls: the dependent refusal, and a branch-dependent merge that never reaches C7b.
+  - With the branch merged on a build of `adr65-c7b`: the 50 `Tool` test files, this file and GC's `Test/Adr65C7b.lean`
+    all pass.
+- **`adr65-c7b` at `5583a0bc8` did not build.** `Risch/C7b/Front.lean:1024`: `′` was used before `open scoped
+  Differential`. The proof helpers were placed above the file's `open Polynomial CompPoly` and `open scoped
+  Differential`. With those two lines moved to the top, the whole build passes (13,161 jobs, no `sorry`). That fix is
+  GC's to commit, and was reported via the lead. This branch's tests ran on it, uncommitted.
+- **Gate:** after C7b's own gate merges.
+
 ## 29. Standing goal for the scope theorems: the guarantee starts at "Read as" (the lead, 2026-12-20)
 
 **The lead (2026-12-20), verbatim:**
