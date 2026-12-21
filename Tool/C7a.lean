@@ -5,12 +5,14 @@ import Risch.C7a.AC4
 import Risch.C7a.Run
 import Risch.Analytic.SepWitProd
 import Tool.RealRoots
+import Tool.C7aPrint
+import Tool.CbrtDisplay
 
 /-!
 # ADR 0065 C7a, milestone B: the tool's front end for one radical (form 3) and typed curves (forms 1–2)
 
 Signed off by the lead, 2026-12-19 (the milestone B proposal, with three conditions). An input that the routes do not
-answer goes to `runC7a` (milestone 3, then 4, then the genus-0 run):
+answer goes to `runC7a` (milestone 3, then 4, then class C's run `integrateMCc`, at every genus since §29.15):
 - **form 3** through `toXY`, `inpOf3` and `checkSrc3`;
 - **forms 1–2** through `rOfXY` and `monicModel`.
 The run's answer is read back by the signed transfer theorems (`runC7a_reads`, `runC7a_germ`; `monic_reads`,
@@ -94,15 +96,23 @@ def intSentenceF (curve : String) : String :=
 def neSentenceF (curve : String) : String :=
   s!"No elementary formula has this derivative, for y any root of {curve}: proved in Lean, not a failed search " ++
   "(--details for the theorem)."
-def genusRefusal : String :=
-  "Not answered yet: this curve has genus 1 or more, and outside the classes decided so far (yⁿ = p(x) and smooth " ++
-  "plane curves) such curves come in a later version."
+/-- The text for an `outOfScope` refusal. Since C7a's switch to `integrateMCc` (ADR 0065 §29.15) the run refuses
+only inputs outside class C (`runC7a_refused_SC`), at every genus: the tool's inputs have a nonzero denominator and a
+valid curve, so the curve is not a single curve over `ℂ`. Before the switch this was a genus refusal. -/
+def scopeRefusal : String :=
+  "This curve is not a single curve over the complex numbers (its polynomial factors over ℂ, as " ++
+  "y² + x² = (y + ix)(y − ix) does), and the library decides integrals on a single curve; give one factor's curve " ++
+  "instead."
 def otherRefusal : String :=
-  "Not answered: the library's runs for algebraic integrands refused this input."
+  "The library's runs for algebraic integrands refused this input."
 def notPrinted : String :=
   "An elementary antiderivative is proved (see the reading), but this version cannot print it yet: it needs a sum " ++
   "over the roots of a polynomial, or the printed form did not pass the numeric check and the round trip."
 def intervalUnavailable : String := "The interval reading is unavailable for this input."
+/-- A `RootOf` input's integral is not printed (its formula would need `y` named): the hint to write it with `where`. -/
+def rootOfNotPrinted : String :=
+  "An elementary antiderivative is proved (see the reading), but this version prints it only for input written " ++
+  "r where F = 0, with y named: try that form."
 
 /-- **The per-run budget** (the lead, 2026-12-19, option (a)): with `probe`, the front end stops just before
 `runC7a` and returns this marker; the CLI's child then runs the class runs in a grandchild under the budget. -/
@@ -287,6 +297,53 @@ def sqrtQ (q : ℚ) : Expr :=
     let (k, m) := RootSums.sqfDecomp (q.num.natAbs * q.den)
     .mul (.rat ((k : ℚ) / q.den)) (Routed.rootE 2 (.rat m))
 
+/-- `q·e`, with rational factors folded (`q·(k·r) = (q·k)·r`, `q·(−e) = (−q)·e`): display only (§29.16). -/
+def smulE (q : ℚ) : Expr → Expr
+  | .rat k => .rat (q * k)
+  | .neg e => smulE (-q) e
+  | .mul (.rat k) e => smulE (q * k) e
+  | e => if q = 1 then e else .mul (.rat q) e
+
+/-- Constants folded bottom-up (`a·b` for rationals, `1·e`, `e + 0`, signs moved onto rational factors): display only;
+the printed form is still checked numerically (§29.16). -/
+partial def tidy : Expr → Expr
+  | .add a b =>
+    match tidy a, tidy b with
+    | .rat 0, e => e
+    | e, .rat 0 => e
+    | .rat p, .rat q => .rat (p + q)
+    -- a negative addend printed as a subtraction
+    | e, .rat q => if q < 0 then .add e (.neg (.rat (-q))) else .add e (.rat q)
+    | e, .mul (.rat q) f => if q < 0 then .add e (.neg (if q = -1 then f else .mul (.rat (-q)) f)) else .add e (.mul (.rat q) f)
+    | e, f => .add e f
+  | .mul a b =>
+    match tidy a, tidy b with
+    | .rat p, .rat q => .rat (p * q)
+    | .rat 1, e => e
+    | e, .rat 1 => e
+    | .rat p, .neg e => tidy (.mul (.rat (-p)) e)
+    | .neg e, .rat p => tidy (.mul (.rat (-p)) e)
+    | .rat p, .mul (.rat q) e => tidy (.mul (.rat (p * q)) e)
+    | e, .rat p => if p = 0 then .rat 0 else .mul (.rat p) e
+    | .rat 0, _ => .rat 0
+    | e, f => .mul e f
+  | .neg a =>
+    match tidy a with
+    | .rat q => .rat (-q)
+    | .neg e => e
+    | .mul (.rat q) e => .mul (.rat (-q)) e
+    | e => .neg e
+  | .zpow a k => match tidy a with | .rat q => .rat (q ^ k) | e => .zpow e k
+  | .inv a => match tidy a with | .rat q => .rat q⁻¹ | e => .inv e
+  | .log a => .log (tidy a)
+  | .exp a => .exp (tidy a)
+  | e => e
+
+/-- `tidy` throughout an `InT`. -/
+def tidyInT (it : Routed.InT) : Routed.InT :=
+  { terms := it.terms.map fun (n, e) => (n, tidy e), logArgs := it.logArgs.map tidy,
+    atans := it.atans.map fun a => { a with coef := a.coef.map tidy, arg := tidy a.arg } }
+
 /-- The answer as an `InT`: `v` at `z = 0`, and each block over the roots of `μ`:
 - `μ` linear: `c(ρ)·log u(ρ)` with `ρ` rational;
 - `μ` quadratic with complex roots `p ± i·s`: the pair in real form, `Re c·log|N|² − 2·Im c·arctan(Im N/Re N)` for the
@@ -321,10 +378,11 @@ def answerInT (a : AlgAntider2) (yE : Expr) : Option Routed.InT := do
           let sE := sqrtQ t
           let reC := cr0 + cr1 * p
           for (sg, X0, X1) in [(false, N0, N1), (true, D0, D1)] do
-            let A : Expr := if p = 0 || X1 = .rat 0 then X0 else .add X0 (.mul (.rat p) X1)
+            let A : Expr := if p = 0 || X1 = .rat 0 then X0 else
+              .add X0 (match X1 with | .rat q => .rat (p * q) | _ => .mul (.rat p) X1)
             if X1 = .rat 0 then
               -- `N(ρ) = A` real: `2·Re c·log|A|`, no arctangent
-              if reC ≠ 0 && A ≠ .rat 0 then
+              if reC ≠ 0 && A ≠ .rat 0 && A ≠ .rat 1 then
                 terms := terms ++ [(decide (reC < 0) != sg, .mul (.rat (2 * |reC|)) (.log A))]
                 logArgs := logArgs ++ [A]
             else
@@ -343,12 +401,25 @@ def answerInT (a : AlgAntider2) (yE : Expr) : Option Routed.InT := do
                                       arg := .mul B (.inv (.add (Routed.rootE 2 norm) A)) }]
         else
           let sE := sqrtQ (disc / 4)
-          for r in [Expr.add (.rat p) sE, Expr.add (.rat p) (.neg sE)] do
-            let cE : Expr := .add (.rat cr0) (.mul (.rat cr1) r)
-            let NE : Expr := .add N0 (.mul N1 r)
-            let DE : Expr := .add D0 (.mul D1 r)
-            terms := terms ++ [(false, .mul cE (.log NE)), (true, .mul cE (.log DE))]
-            logArgs := logArgs ++ [NE, DE]
+          -- zero parts left out (§29.16): `0·…` terms, `+ 0`, and `log 1`
+          let lin (a : Expr) (b : Expr) (r : Expr) : Expr :=
+            let br : Expr := match b with | .rat q => smulE q r | _ => .mul b r
+            if b = .rat 0 then a else if a = .rat 0 then br else .add a br
+          if cr0 ≠ 0 || cr1 ≠ 0 then
+            -- a part that does not depend on the root (`N₁ = 0` or `D₁ = 0`) gets one term, its coefficient the
+            -- trace `c(r₁) + c(r₂) = 2·c₀ + 2p·c₁`
+            let tr := 2 * cr0 + 2 * p * cr1
+            for (sg, X0, X1) in [(false, N0, N1), (true, D0, D1)] do
+              if X1 = .rat 0 && X0 ≠ .rat 1 && X0 ≠ .rat 0 && tr ≠ 0 then
+                terms := terms ++ [(decide (tr < 0) != sg, .mul (.rat |tr|) (.log X0))]
+                logArgs := logArgs ++ [X0]
+            for r in (if p = 0 then [sE, Expr.neg sE] else [Expr.add (.rat p) sE, Expr.add (.rat p) (.neg sE)]) do
+              let cE : Expr := lin (.rat cr0) (.rat cr1) r
+              for (sg, X0, X1) in [(false, N0, N1), (true, D0, D1)] do
+                if X1 ≠ .rat 0 then
+                  let XE := lin X0 X1 r
+                  terms := terms ++ [(sg, .mul cE (.log XE))]
+                  logArgs := logArgs ++ [XE]
     else none
   pure { terms := terms, logArgs := logArgs, atans := atans }
 
@@ -358,9 +429,11 @@ def printChecked (a : AlgAntider2) (yE : Expr) (src : Src) (v : String) : Option
   let (shown, exact, ascii) := Routed.render it .x v
   let pts : List Float := SelfCheck.candidates ++ [-0.93, -0.71, -0.42, -0.17, 0.08, 0.21, 0.46, 0.58, 0.69, 0.94, 1.12,
     1.73, -1.07, -1.21, -1.36, -1.53, -1.84, 1.07, 1.21, 1.36, 1.53, 1.84]
-  if DispCheck.check shown src v pts && RoundTrip.displayOk shown exact v pts && RoundTrip.unicodeOk shown then
-    pure (shown, exact, ascii)
-  else none
+  let ok (t : String) : Bool := DispCheck.check t src v pts && RoundTrip.displayOk t exact v pts && RoundTrip.unicodeOk t
+  -- an input with `∛`: the answer rewritten with `∛` first (§28.18), else as printed
+  match CbrtDisplay.rewriteAnswer shown src v with
+  | some t => if ok t then pure (t, exact, ascii) else if ok shown then pure (shown, exact, ascii) else none
+  | none => if ok shown then pure (shown, exact, ascii) else none
 
 /-! ## The reducible refusal (condition 2: the factorization is multiplied back exactly) -/
 
@@ -410,9 +483,9 @@ def reducibleText (n : ℕ) (a : Lvl 0) (v : String) : Option String := do
   let bT := Display.uniMath (printFamiliar (toExpr 0 #[] b) v)
   let curve := s!"{Display.uniMath s!"y^{n}"} = {aT}"
   if d = 2 && k = 1 then
-    pure s!"Not answered: {curve} factors (y = ±{bT}), so it is not a single curve; simplify the radical first."
+    pure s!"{curve} factors (y = ±{bT}), so it is not a single curve; simplify the radical first."
   else
-    pure s!"Not answered: {curve} factors, {Display.uniMath s!"y^{n}"} − ({aT}) = ({wpText f1 v})·({wpText f2 v}), so it is not a single curve; simplify the radical first."
+    pure s!"{curve} factors, {Display.uniMath s!"y^{n}"} − ({aT}) = ({wpText f1 v})·({wpText f2 v}), so it is not a single curve; simplify the radical first."
 
 /-! ## Form 3 -/
 
@@ -447,7 +520,7 @@ def form3? (src : Src) (e : Expr) (v : String) (probe : Bool := false) : Option 
   | .refused w =>
     let why := match reducibleText p.n p.a v with
       | some t => t
-      | none => if Risch.GC.C6c.genusMC inp ≥ 1 then genusRefusal else otherRefusal
+      | none => if w == .outOfScope then scopeRefusal else otherRefusal
     some { verdict := "refused", plainReason := some why, reason := some s!"runC7a: refused ({repr w})" }
 
 /-! ## Forms 1–2: `r where F = 0`, and `RootOf(F)` -/
@@ -537,11 +610,62 @@ def pyText (u : List PQ) (v : String) : String :=
 /-- `F(x, y) = 0` printed for the sentences. -/
 def curveText (Fsrc : String) : String := s!"{Display.uniMath Fsrc} = 0"
 
+/-- The placeholder the typed printer renders for the curve's `y` (a constant the run never produces), and its text. -/
+def yTok : Expr := .exp (.rat 7919)
+def yTokText : String := "exp(7919)"
+
+/-- `F`'s coefficients in `y` at a double `x`. -/
+def fibF (F : List PQ) (x : Float) : List Float :=
+  F.map fun c => ((List.range (c.natDegree + 1)).map fun j =>
+    (Float.ofInt (c.coeff j).num / Float.ofNat (c.coeff j).den) * x ^ (Float.ofNat j)).sum
+
+/-- A row `Σ_j r_j(z)·xʲ` times `p(x)`. -/
+def rowMul (row : List PQ) (p : PQ) : List PQ :=
+  if row.isEmpty then [] else
+  (List.range (row.length + p.natDegree)).map fun k =>
+    ((List.range (k + 1)).map fun j => row.getD j 0 * CompPoly.CPolynomial.C (p.coeff (k - j))).sum
+
+/-- An element in the run's `Y = a·y`, rewritten in `y`: the coefficient of `Yⁱ` times `aⁱ` (exact). -/
+def scaleAElt (aF : PQ) (e : AElt) : AElt :=
+  { e with num := e.num.zipIdx.map fun (r, i) => rowMul r (aF ^ i) }
+
+/-- An answer in `Y = a·y`, rewritten in `y`, `v` and every logarithm's argument. -/
+def scaleAnt (aF : PQ) (a : AlgAntider2) : AlgAntider2 :=
+  { v := scaleAElt aF a.v, blocks := a.blocks.map fun (μ, cus) => (μ, cus.map fun (c, u) => (c, scaleAElt aF u)) }
+
+/-- **A typed curve's answer, printed and checked** (ADR 0065 §29.16, step 1): `answerInT` with the run's `Y = a_F·y`,
+rendered with `y` as a placeholder that is then written `y`; printed only if it passes the branch check
+(`C7aPrint.branchCheck`: along each real branch, Sturm-isolated), the round trip in `x` and `y` and the Unicode check.
+`μ` of degree 3 or more: `none` (a sum over roots, step 2). -/
+def printTyped (a : AlgAntider2) (aF : PQ) (F : List PQ) (rSrc : Src) : Option (String × String × String) := do
+  let it := tidyInT (← answerInT (scaleAnt aF a) yTok)
+  let (shown, exact, ascii) := Routed.render it .x "x"
+  let sub (t : String) : String := t.replace yTokText "y"
+  let (shown, exact, ascii) := (sub shown, sub exact, sub ascii)
+  -- a placeholder left anywhere (rendered some other way): not printed
+  if (shown.splitOn "7919").length > 1 || (exact.splitOn "7919").length > 1 then none
+  if C7aPrint.branchCheck shown rSrc (fibreAt F) (fibF F) && C7aPrint.displayOkXY shown exact (fibreAt F) &&
+      RoundTrip.unicodeOk shown then
+    pure (shown, exact, ascii)
+  else none
+
+/-- A typed curve's input split at its one " where ": `(r, F)`, with one comma before " where " dropped (`r, where F`,
+as the "Read as" line prints it; the lead, 2026-12-20). `none` unless " where " occurs exactly once. Every reader of
+the form (this file's `typedOutcome?`, `Run.whereSplit`) splits through it, so they agree. -/
+def whereParts? (s : String) : Option (String × String) :=
+  match s.splitOn " where " with
+  | [r, f] =>
+    let sp (c : Char) : Bool := c == ' '
+    let l := r.toList.reverse.dropWhile sp
+    let l := match l with | ',' :: t => t.dropWhile sp | _ => l
+    some (String.ofList l.reverse, f)
+  | _ => none
+
 /-- **Forms 1–2**: `r where F = 0` (or `r where L = R`, read as `L − R = 0`), or `r` with `RootOf(F)` standing for
 `y`. `none` when the input is neither (the usual run then reads it). -/
 def typedOutcome? (s : String) (probe : Bool := false) : Option Out := do
-  let (rS, FS) ← match s.splitOn " where " with
-    | [r, f] =>
+  let (rS, FS) ← match whereParts? s with
+    | some (r, f) =>
       match f.splitOn "=" with
       | [l, rhs] => some (r, if rhs.replace " " "" = "0" then l else s!"({l}) - ({rhs})")
       | _ => none
@@ -550,30 +674,51 @@ def typedOutcome? (s : String) (probe : Bool := false) : Option Out := do
       match parseRaw s with
       | .ok src => (rootOfArg src).map fun a => (s, toString (repr a))
       | .error _ => none
-  let rSrc ← (parseRaw rS).toOption
-  let r ← toXYE true rSrc
-  let fSrc ← match s.splitOn " where " with
-    | [_, _] => (parseRaw FS).toOption
-    | _ => (parseRaw s).toOption.bind rootOfArg
-  let fE ← toXYE false fSrc
-  let F ← curveOfXY? fE
-  let curve := match s.splitOn " where " with
-    | [_, f] => Display.uniMath f
+  -- the `where` form is only this reader's: an input it cannot read gets the reason here, in the input's terms (not
+  -- the usual run's "unexpected character '='"; the lead, 2026-12-21)
+  let isW := (whereParts? s).isSome
+  let refuseW (m : String) : Option Out :=
+    if isW then some { verdict := "refused", plainReason := some m, reason := some "typed curve: not read" } else none
+  let some rSrc := (parseRaw rS).toOption
+    | refuseW s!"I could not read {rS.trimAscii.toString} (the part before \"where\")."
+  let some r := toXYE true rSrc
+    | refuseW ("In r where F = 0, r must be built from x, y and numbers with + − · / and integer " ++
+        "powers (no √, ∛, exp or log there): name such a root y instead.")
+  let some fSrc := (match whereParts? s with
+    | some _ => (parseRaw FS).toOption
+    | _ => (parseRaw s).toOption.bind rootOfArg)
+    | refuseW s!"I could not read the curve {FS.trimAscii.toString}."
+  let some fE := toXYE false fSrc
+    | refuseW "The curve after \"where\" must be a polynomial equation in x and y."
+  let some F := curveOfXY? fE
+    | refuseW "The curve after \"where\" must be a polynomial equation in x and y, with y in it."
+  let curve := match whereParts? s with
+    | some (_, f) => Display.uniMath f
     | _ => curveText (srcText fSrc)
   let some (rNum, rDen) := rOfXY F r
-    | some { verdict := "refused", plainReason := some s!"Not answered: the integrand could not be written over {curve} (a denominator vanishes on the curve, or the curve is not a polynomial in y).",
+    | some { verdict := "refused", plainReason := some s!"The integrand could not be written over {curve} (a denominator vanishes on the curve, or the curve is not a polynomial in y).",
              reason := some "rOfXY: none" }
   let some (inp, aF) := monicModel F rNum rDen
-    | some { verdict := "refused", plainReason := some s!"Not answered: {curve} is not a curve the runs take (y must appear with degree 2 or more).",
+    | some { verdict := "refused", plainReason := some s!"{curve} is not a curve the runs take (y must appear with degree 2 or more).",
              reason := some "monicModel: none" }
   let interval := if (Risch.Analytic.AC4.ac4GapsOf inp).isNone then [intervalUnavailable] else []
   if probe then return pending
   match runC7a inp with
   | .integral a =>
-    some { verdict := "unsupported", plainReason := some notPrinted,
-           reason := some "runC7a (typed curve): integral, not printed (the display check for a typed curve is not built yet)",
-           notes := [intSentenceF curve] ++ gapLines12 inp F aF curve (realCoeffs a), main := some rC7aGerm,
-           also := [rC7aReads, rC7aMonic, rC7aValue, rP3Form12] }
+    let isWhere := (whereParts? s).isSome
+    match (if isWhere then printTyped a aF F rSrc else none) with
+    | some (shown, exact, ascii) =>
+      some { verdict := "integral", display := some shown, answer := some exact, asciiForm := some ascii,
+             notes := [intSentenceF curve] ++ gapLines12 inp F aF curve (realCoeffs a), main := some rC7aGerm,
+             also := [rC7aReads, rC7aMonic, rC7aValue, rP3Form12],
+             holds := "Holds along each real branch y of the curve, near each point where the integrand and the " ++
+               "formula are defined (C may differ on each interval)." }
+    | none =>
+      some { verdict := "unsupported", plainReason := some (if isWhere then notPrinted else rootOfNotPrinted),
+             reason := some ("runC7a (typed curve): integral, not printed (" ++ (if isWhere then
+               "a root sum, or no printed form passed the branch check and the round trip)" else "a RootOf input)")),
+             notes := [intSentenceF curve] ++ gapLines12 inp F aF curve (realCoeffs a), main := some rC7aGerm,
+             also := [rC7aReads, rC7aMonic, rC7aValue, rP3Form12] }
   | .notElementary =>
     some { verdict := "notElementary", notes := [neSentenceF curve] ++ interval, main := some rC7aReads,
            also := [rC7aGerm, rC7aMonic, rC7aValue] }
@@ -581,8 +726,8 @@ def typedOutcome? (s : String) (probe : Bool := false) : Option Out := do
     let why := match linFactor? F with
       | some (b, Q) =>
         let lin := pyText [-b, 1] "x"
-        s!"Not answered: {curve} factors, {pyText F "x"} = ({lin})·({pyText Q "x"}), so it is not a single curve; give one factor's curve instead."
-      | none => if Risch.GC.C6c.genusMC inp ≥ 1 then genusRefusal else otherRefusal
+        s!"{curve} factors, {pyText F "x"} = ({lin})·({pyText Q "x"}), so it is not a single curve; give one factor's curve instead."
+      | none => if w == .outOfScope then scopeRefusal else otherRefusal
     some { verdict := "refused", plainReason := some why, reason := some s!"runC7a (typed curve): refused ({repr w})" }
 
 end Risch.Tool.C7a

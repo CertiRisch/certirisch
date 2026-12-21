@@ -516,6 +516,7 @@ import Risch.Route.EvenPart
 import Risch.Trig.Run3
 import Risch.Trig.T0
 import Risch.Display.Core
+import Risch.Display.Radical
 import Risch.NLM.Defs
 import Risch.NLM.Basic
 import Risch.NLM.EvenPart
@@ -1583,6 +1584,8 @@ import Risch.Analytic.SepWitProd
 import Risch.Analytic.Coverage4b
 import Risch.Analytic.Coverage4c
 import Risch.Analytic.Coverage4d
+import Risch.Analytic.Endpoint
+import Risch.Analytic.EndpointProducer
 import Risch.Analytic.Rioboo
 import Risch.Analytic.FloorForm
 import Risch.Analytic.Improper

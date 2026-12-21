@@ -228,6 +228,11 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       origin/main` on the branch first, then rebuild and run pre-flight on the
       result, so the gate tests what you have already built and checked, and a
       conflict or a breakage from `main` shows up on the branch, not in the gate.
+    - **Changes to the tool's own texts run every `Tool` test before the gate** (lead, 2026-12-21): any change to
+      `coverage.json` or to the help or `:about` text runs all the `Test/*.lean` files that import `Tool`
+      (`grep -l '^import Tool' Test/*.lean`), never a subset. Why: gate `a2962452` failed on `Test/Adr70Gloss.lean`
+      (a gloss missing from a new coverage row, and one wrapped across lines by a longer `:help` sentence) after a
+      pre-gate run of 4 of those files.
     - Merges to `main` go through `scripts/ci_local/gate_merge.sh BRANCH
       [MESSAGE]` (lead, 2026-11-08). Holding the gate lock throughout, it
       fetches, merges `origin/BRANCH` into `origin/main` in a fresh detached
@@ -702,6 +707,29 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
     `~/scratch`. Pre-flight refuses a gate below 100 GiB free
     (`preflight.sh`'s "disk space" check, signed off 2026-12-16, branch
     `preflight-disk`, merged with the next gate).
+    - **Standing cleanup rules** (lead, 2026-12-20, after the disk reached 91 %):
+      (1) after a passed push, `gate_merge.sh` names the merged branch's worktree to remove, and
+      pre-flight warns above 3 stale merged worktrees; (2) self-tests remove their `~/scratch/test_*`
+      work dirs on every exit, keeping them only when a run ends with failures, and
+      `scripts/scratch_sweep.sh` (run by the daily run) removes those older than 3 days; (3)
+      `ci_local.sh` removes its clones on every exit path; (4) the daily run writes a dry-run report
+      (`scripts/scratch_report.py`) once a week to `~/scratch/cleanup-logs/`, which the main session
+      brings to the lead before anything else is removed, and pre-flight warns above 85 % full.
+    - **Before removing anything, search for references to its path** (the repository and
+      `~/scratch`'s scripts and data files) and skip what is referenced; merged, clean and idle is
+      not enough (2026-12-20: a removed worktree's `node_modules` was in use by the web parity setup).
+      Uncommitted files go to a pushed `archive/<name>` branch first. Removals are logged in
+      `~/scratch/cleanup-logs/` (`recreate-index.tsv`; `notes/ci-local.md` §7 says how to recreate one).
+    - **The automatic sweep is the only exception to the lead's approval** (lead, 2026-12-21, at
+      `cleanup-rules`' sign-off). `scripts/scratch_sweep.sh` may delete only `~/scratch/test_*` and
+      `~/scratch/test-*` directories that self-tests create, older than 3 days, not in use (no process
+      with its working directory inside) and not referenced (a `git grep` of the directory's name over
+      the repository, and a search of `~/scratch`'s scripts and data files, as the weekly report does).
+      It logs every removal (name, age, and whether the run that created it failed: the self-tests'
+      EXIT traps leave a `.selftest-failed` marker when they keep a dir for failures) to
+      `~/scratch/cleanup-logs/sweep.log`. The standing approvals are (a) worktree removal after a
+      merge (rule 23), (b) self-tests deleting their own work dirs on a passing exit, and (c) the
+      sweep, as scoped here. Every other deletion still needs the lead's approval.
 
 ## Definitions need human sign-off
 

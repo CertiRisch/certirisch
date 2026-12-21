@@ -20,7 +20,7 @@ the formal guarantees are described in the <a href="https://github.com/CertiRisc
 
 <form id="form" autocomplete="off">
   <label for="input" hidden>Integrand</label>
-  <input type="text" id="input" spellcheck="false" placeholder="an integrand in x, e.g. x*exp(x)" autofocus>
+  <input type="text" id="input" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="go" placeholder="an integrand in x, e.g. x*exp(x)" autofocus>
   <button type="submit" id="go" class="primary">Integrate</button>
   <button type="button" id="stop" disabled>Stop</button>
 </form>
@@ -46,6 +46,6 @@ the formal guarantees are described in the <a href="https://github.com/CertiRisc
   <p id="build"></p>
 </footer>
 </main>
-<script type="module" src="page.js"></script>
+<script type="module" src="page.js" onerror="document.getElementById('status').textContent = ''; document.getElementById('out').textContent = '__CERTIRISCH_RELOAD__'"></script>
 </body>
 </html>

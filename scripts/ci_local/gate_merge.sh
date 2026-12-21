@@ -15,7 +15,8 @@
 #    GATE_QUIET_CORES busy cores, default 4, over GATE_QUIET_WINDOW s, default 60; lead, 2026-11-26),
 #    so a gate is not started into contention. After GATE_QUIET_MAX_SECS (default 3600) it starts
 #    anyway. How long it waited, and the load, go into the record's "Load wait" line
-#    (CI_LOCAL_LOAD_WAIT). A failed measurement: exit 2, nothing started.
+#    (CI_LOCAL_LOAD_WAIT). A failed measurement: exit 2, nothing started. How long it waited for the
+#    lock itself goes into the record's "Lock wait" line (CI_LOCAL_LOCK_WAIT; lead, 2026-12-20).
 # 2. git fetch origin; a fresh detached worktree at origin/main ($CI_LOCAL_DIR/merge, replaced on
 #    each run); git merge --no-ff origin/BRANCH (MESSAGE, default "Merge BRANCH ...").
 # 3. Pre-flight tier 0 (scripts/ci_local/preflight.sh, the merge result's own). Stops if it fails:
@@ -87,13 +88,20 @@ trap 'on_signal TERM 143' TERM
 trap 'on_signal INT 130' INT
 trap 'on_signal HUP 129' HUP
 # the wait and the moment the lock is taken are logged separately, with wall-clock times (lead, 2026-12-16)
-wait_t0=$(date +%s)
+wait_t0=$(date +%s); wait_since=$(date -u +%FT%TZ); lock_was_held=no
 if ! flock -n 9; then
-  echo "gate_merge: [$(date +%s.%N)] another run holds $BASE/lock; waiting (since $(date -u +%FT%TZ))" >&2
-  flock 9
+  echo "gate_merge: [$(date +%s.%N)] another run holds $BASE/lock; waiting (since $wait_since)" >&2
+  flock 9; lock_was_held=yes
 fi
 export RISCH_GATE_LOCK_HELD=1
-log "holding $BASE/lock: taken at $(date -u +%FT%TZ) after $(( $(date +%s) - wait_t0 )) s waiting"
+lock_waited=$(( $(date +%s) - wait_t0 ))
+log "holding $BASE/lock: taken at $(date -u +%FT%TZ) after $lock_waited s waiting"
+# the record's "Lock wait" line (lead, 2026-12-20: the merge-train measurement's queue waits)
+if [ "$lock_was_held" = yes ]; then
+  export CI_LOCAL_LOCK_WAIT="waited $lock_waited s (another run held the lock; waiting from $wait_since, taken at $(date -u +%FT%TZ))"
+else
+  export CI_LOCAL_LOCK_WAIT="waited 0 s (the lock was free)"
+fi
 
 # 1b. memory: never start a gate into a squeeze
 # shellcheck source=scripts/ci_local/mem_wait.sh
@@ -179,6 +187,11 @@ fi
 log "pushing $(git rev-parse --short HEAD) (the merge ${GATED:0:7} and its record) to origin/main"
 run git push -q origin HEAD:main || fail "git push rejected; nothing pushed; record kept: $WT/$REC"
 log "pushed"
+# standing cleanup rule 1 (lead, 2026-12-20; CLAUDE.md rule 23): name the merged branch's worktree(s) to remove
+git worktree list --porcelain 2>/dev/null | awk -v b="branch refs/heads/$BRANCH" '/^worktree /{w=substr($0,10)} $0 == b {print w}' \
+  | while IFS= read -r w; do
+      log "remove the merged branch's worktree now (CLAUDE.md rule 23): git worktree remove $w"
+    done
 # T1: the pushed merge's own container build becomes the current seed
 if [ -d "$PENDING/build" ]; then
   if seed_promote "$PENDING" "$GATED" "$(git rev-parse "$GATED^{tree}")" "$(cat "$PENDING/image" 2>/dev/null)" \

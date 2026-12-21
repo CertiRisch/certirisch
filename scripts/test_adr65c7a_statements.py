@@ -103,7 +103,7 @@ PERTURB = [
     ("runC7a body with M4 first",
      "  (match Risch.AlgC.M3.integrateM3 inp with\n  | .refused _ =>\n    match Risch.AlgC.M4.P8.integrateM4 inp with",
      "  (match Risch.AlgC.M4.P8.integrateM4 inp with\n  | .refused _ =>\n    match Risch.AlgC.M3.integrateM3 inp with",
-     "a different definition (the signed order is M3, M4, MC0)"),
+     "a different definition (the signed order is M3, M4, MCc; MC0 until §29.15)"),
     ("Reads notElementary without the negation",
      "    ¬ HasElementaryIntegralAnyConstants L (e.eval S X) := rfl",
      "    HasElementaryIntegralAnyConstants L (e.eval S X) := rfl",

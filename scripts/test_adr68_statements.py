@@ -60,6 +60,14 @@ tests (`path_ell`, `path_nm3` and their four `#guard`s) in `Test/Adr68P3.lean`. 
 **Stage AC-4 MC** (§17.14) adds rows in the same pattern: AC4-MC without the run's `integral` answer and with
 `Y(sample) = c + 1`; AC4-MCN without the negation and with `Y` explicit; AC4-MCR with `F′ = 2·Re g` and through a
 complex root; the path tests `path_mcr`, `path_mc`, `path_mcn` and four `#guard`s in `Test/Adr68MC.lean`.
+
+**Step (1), EP** (§17.17, signed off §17.18) adds rows in the same pattern: body pins of `checkEnd` (the exponent test
+with `≤`; without the Bézout check for `s`, `s′`), `rootInCell` (a weak sign change) and `endLhs` (`den^k`) perturbed;
+EP-G without integrability and EP-G′ with `L + F c`; EP-F with `‖z‖ ≤ M`; EP-B with `α ≤ 1` and EP-B′ with the bound at
+the other end; EP-W without `checkEnd` and with `α < 0`; EP-A without `checkEnd` and with `L − F t`; EP-A′ with the limit
+from outside the gap; EP-U3 without `F` an antiderivative and without `a > 0`; EP-U3′ with `cert` explicit; the path
+tests (`path_ep_Ib1_left`, `path_ep_Ib1_right`, `path_ep_inv_left`, `path_ep_inv_right`) and their `#guard`s in
+`Test/Adr68EP.lean`. No path control is added.
 """
 
 import os
@@ -319,6 +327,43 @@ PERTURB = [
     ('AC4-MCR through a complex root', 'real_interval_gap_MC',
      '{c : ℝ} (hc : (fibreC inp.C ((g.sample : ℚ) : ℝ)).IsRoot (c : ℂ))',
      '{c : ℂ} (hc : (fibreC inp.C ((g.sample : ℚ) : ℝ)).IsRoot c)', 'a false statement'),
+    ('EP D-EC2 with the exponent test d <= j + (n - k) (alpha = 1 allowed)', None,
+     '(w.G.getD k 0 == 0 || decide (w.d < w.j.getD k 0 + (n - k)))) := rfl',
+     '(w.G.getD k 0 == 0 || decide (w.d ≤ w.j.getD k 0 + (n - k)))) := rfl', 'a definition change'),
+    ('EP D-EC2 without the Bezout check for s, s′', None,
+     'E == w.s * w.sE && w.su * w.s + w.sv * CompPoly.CPolynomial.derivative w.s == 1 && rootInCell w.s c &&',
+     'E == w.s * w.sE && rootInCell w.s c &&', 'a definition change'),
+    ('EP rootInCell with a weak sign change (<= 0)', None,
+     'rootInCell s (.ivl l u) = decide (s.eval l * s.eval u < 0) := rfl',
+     'rootInCell s (.ivl l u) = decide (s.eval l * s.eval u ≤ 0) := rfl', 'a definition change'),
+    ('EP endLhs with den^k (not den^(n - k))', None,
+     '(fun k acc => bAdd (bScale (G.getD k 0 * inp.den ^ (n - k)) (bPow inp.num k)) acc) []) := rfl',
+     '(fun k acc => bAdd (bScale (G.getD k 0 * inp.den ^ k) (bPow inp.num k)) acc) []) := rfl', 'a definition change'),
+    ('EP-G without integrability (false: F = 1/x on (0, 1))', 'limit_left_of_integrable',
+     '(hi : ∀ c ∈ Ioo a b, IntervalIntegrable f volume a c)', '(hi : True)', 'a false statement'),
+    ('EP-G′ with the integral L + F c', 'limit_right_of_integrable', '∫ t in c..b, f t = L - F c',
+     '∫ t in c..b, f t = L + F c', 'a false statement'),
+    ('EP-F with |z| <= M (false: z² − z − 2 = 0, M = √2, z = 2)', 'fujiwara',
+     '‖z‖ ≤ 2 * M', '‖z‖ ≤ M', 'a false statement'),
+    ('EP-B with alpha <= 1 (false: 1/t on (0, 1))', 'integrable_left_of_bound', '(hα : α < 1)', '(hα : α ≤ 1)',
+     'a false statement'),
+    ('EP-B′ with the bound at the left end', 'integrable_right_of_bound',
+     '‖f t‖ ≤ K * (b - t) ^ (-α)', '‖f t‖ ≤ K * (t - a) ^ (-α)', 'a false statement'),
+    ('EP-W without checkEnd (false: 1/(x − 1) at 1)', 'checkEnd_bound', '(hce : checkEnd inp E c cert = true)',
+     '(hce : True)', 'a false statement'),
+    ('EP-W with alpha < 0 (false: 1/sqrt(1 − x²) at 1)', 'checkEnd_bound', 'α < 1 ∧ ∀ Y', 'α < 0 ∧ ∀ Y',
+     'a false statement'),
+    ('EP-A without checkEnd (false: an integrand with a pole at the end)', 'endpoint_left_MC',
+     '(hce : checkEnd inp E cl cert = true)', '(hce : True)', 'a false statement'),
+    ('EP-A with the integral L − F t', 'endpoint_left_MC', '(gFn inp Y s).re = F t - L', '(gFn inp Y s).re = L - F t',
+     'a false statement'),
+    ('EP-A′ with the limit from the right (outside the gap)', 'endpoint_right_MC', 'Tendsto F (𝓝[<] (cellRoot E cr))',
+     'Tendsto F (𝓝[>] (cellRoot E cr))', 'a false statement'),
+    ('EP-U3 without F an antiderivative (false: F = 0)', 'endpoint_left_form3',
+     '(hF : ∀ t ∈ g.set E, HasDerivAt F (realValAt t e) t)', '(hF : True)', 'a false statement'),
+    ('EP-U3 without a > 0 at the sample (the branch is not the user value)', 'endpoint_left_form3',
+     '(hpos : 0 < aAt p ((g.sample : ℚ) : ℝ))', '(hpos : True)', 'a false statement'),
+    ('EP-U3′ with cert explicit', 'endpoint_right_form3', '{cert : EndCert}', '(cert : EndCert)', 'a binder change'),
 ]
 HONEST = [('unchanged', None, None),
           ('whitespace only', 'theorem integrateK_germ :', 'theorem  integrateK_germ :')]
@@ -337,6 +382,8 @@ PATHS += [(T4, s) for s in ['theorem path_mcr (a : AlgAntider2) (h : Risch.GC.C6
 T3 = 'Test/Adr68P3.lean'
 PATHS += [(T3, s) for s in ['theorem path_ell {rNum : List PQ} {rDen : PQ} (hr : rOfXY Fell (.inv .y) = some (rNum, rDen)) {inp : AlgInput}\n    {aF : PQ} (hm : monicModel Fell rNum rDen = some (inp, aF)) (ha : runC7a inp = .notElementary)\n    {w : SepWit} {E : PQ} {gs : List Gap} (hw : ac4Gaps inp w = some (E, gs)) {g : Gap} (hg : g ∈ gs) {c : ℝ}\n    (hc : evalXY Fell ((g.sample : ℚ) : ℝ) c = 0) :\n    ∃ y : ℝ → ℝ, y ((g.sample : ℚ) : ℝ) = c ∧ (∀ t ∈ g.set E, y t ^ 2 = t ^ 3 - t) ∧\n    ∃ Y : ℂ → ℂ, (∀ t ∈ g.set E, Y t = (y t : ℂ)) ∧\n      (∀ t ∈ g.set E, y t ≠ 0 → (gFn inp Y t).re = (y t)⁻¹) ∧\n      ¬ ∃ Fn : ℂ → ℂ, ElementaryOn (g.set E) Fn ∧ ∀ t ∈ g.set E, ∀ᶠ z in 𝓝 (t : ℂ), deriv Fn z = gFn inp Y z := by', 'theorem path_nm3 {rNum : List PQ} {rDen : PQ} (hr : rOfXY Fnm3 (.inv .y) = some (rNum, rDen))\n    {inp : AlgInput} {aF : PQ} (hm : monicModel Fnm3 rNum rDen = some (inp, aF)) (ha : runC7a inp = .notElementary)\n    {w : SepWit} {E : PQ} {gs : List Gap} (hw : ac4Gaps inp w = some (E, gs))\n    {g : Gap} (hg : g ∈ gs) (h0 : ∀ t ∈ g.set E, t ≠ 0) {c : ℝ} (hc : evalXY Fnm3 ((g.sample : ℚ) : ℝ) c = 0) :\n    ∃ y : ℝ → ℝ, y ((g.sample : ℚ) : ℝ) = c ∧\n    ∃ Y : ℂ → ℂ, (∀ t ∈ g.set E, Y t = ((t * y t : ℝ) : ℂ)) ∧\n      (∀ t ∈ g.set E, y t ≠ 0 → (gFn inp Y t).re = (y t)⁻¹) ∧\n      ¬ ∃ Fn : ℂ → ℂ, ElementaryOn (g.set E) Fn ∧ ∀ t ∈ g.set E, ∀ᶠ z in 𝓝 (t : ℂ), deriv Fn z = gFn inp Y z := by', '#guard info12 Fell (.inv .y) = some ("notElementary", 1, [-5 / 2, -3 / 8, 3 / 8, 5 / 2], true)', '#guard info12 Fnm3 (.inv .y) = some ("notElementary", pq [0, 1], [-5 / 2, -3 / 8, 3 / 8, 5 / 2], true)', '#guard info12 Fnm2 (.inv .y) = some ("integral", pq [0, 1], [-5 / 2, -3 / 8, 1], true)', '#guard info12 Fnm2 (.mul .y (.inv .x)) = some ("notElementary", pq [0, 1], [-2, -1 / 2, 1], true)']]
 PATHS += [(T3, s) for s in ['theorem path_e13 {p : XYProblem} (hp : toXY e13 = some p) {inp : AlgInput} (hi : inpOf3 p = some inp)\n    (hs : checkSrc3 p inp = true) (a : AlgAntider2) (ha : runC7a inp = .integral a) {E : PQ} {gs : List Gap}\n    (hw : ac4GapsOf inp = some (E, gs)) {g : Gap} (hg : g ∈ gs) (hpos : 0 < aAt p ((g.sample : ℚ) : ℝ)) :\n    ∃ Y : ℂ → ℂ, (∀ t ∈ g.set E, Y t = ((qAt p t * aAt p t ^ ((1 : ℝ) / p.n) : ℝ) : ℂ)) ∧\n      (∀ t ∈ g.set E, (Risch.Printed.DExpr.ofExpr e13).DefinedAt (fun _ => 0) t →\n        (gFn inp Y t).re = realValAt t e13) ∧\n      ∃ F : ℝ → ℝ, ∀ t ∈ g.set E, HasDerivAt F (gFn inp Y t).re t := by', 'theorem path_eE1 {p : XYProblem} (hp : toXY eE1 = some p) {inp : AlgInput} (hi : inpOf3 p = some inp)\n    (hs : checkSrc3 p inp = true) (ha : runC7a inp = .notElementary) {w : SepWit} {E : PQ} {gs : List Gap}\n    (hw : ac4Gaps inp w = some (E, gs)) {g : Gap} (hg : g ∈ gs) (hpos : 0 < aAt p ((g.sample : ℚ) : ℝ)) :\n    ∃ Y : ℂ → ℂ, (∀ t ∈ g.set E, (Risch.Printed.DExpr.ofExpr eE1).DefinedAt (fun _ => 0) t →\n        (gFn inp Y t).re = realValAt t eE1) ∧\n      ¬ ∃ F : ℂ → ℂ, ElementaryOn (g.set E) F ∧ ∀ t ∈ g.set E, ∀ᶠ z in 𝓝 (t : ℂ), deriv F z = gFn inp Y z := by', 'theorem path_cub {rNum : List PQ} {rDen : PQ} (hr : rOfXY Fcub (.mul .x .y) = some (rNum, rDen)) {inp : AlgInput}\n    {aF : PQ} (hm : monicModel Fcub rNum rDen = some (inp, aF)) (a : AlgAntider2) (ha : runC7a inp = .integral a)\n    {w : SepWit} {E : PQ} {gs : List Gap} (hw : ac4Gaps inp w = some (E, gs)) {g : Gap} (hg : g ∈ gs) {c : ℝ}\n    (hc : evalXY Fcub ((g.sample : ℚ) : ℝ) c = 0) :\n    ∃ y : ℝ → ℝ, y ((g.sample : ℚ) : ℝ) = c ∧ (∀ t ∈ g.set E, y t ^ 3 = t + 1) ∧\n    ∃ Y : ℂ → ℂ, BranchAlong inp.C (g.set E) Y ∧ (∀ t ∈ g.set E, Y t = (y t : ℂ)) ∧\n      ∀ t ∈ g.set E, (gFn inp Y t).re = t * y t := by', 'theorem path_nm {rNum : List PQ} {rDen : PQ} (hr : rOfXY Fnm (.mul .y (.inv .x)) = some (rNum, rDen))\n    {inp : AlgInput} {aF : PQ} (hm : monicModel Fnm rNum rDen = some (inp, aF)) (a : AlgAntider2)\n    (ha : runC7a inp = .integral a) {w : SepWit} {E : PQ} {gs : List Gap} (hw : ac4Gaps inp w = some (E, gs))\n    {g : Gap} (hg : g ∈ gs) (h0 : ∀ t ∈ g.set E, t ≠ 0) {c : ℝ} (hc : evalXY Fnm ((g.sample : ℚ) : ℝ) c = 0) :\n    ∃ y : ℝ → ℝ, y ((g.sample : ℚ) : ℝ) = c ∧\n    ∃ Y : ℂ → ℂ, BranchAlong inp.C (g.set E) Y ∧ (∀ t ∈ g.set E, Y t = ((t * y t : ℝ) : ℂ)) ∧\n      ∀ t ∈ g.set E, (gFn inp Y t).re = y t / t := by', '#guard info3 e13 = some ("integral", [(-3, 28), (0, 1), (3, -26)])', '#guard info3 eE1 = some ("notElementary", [(-5 / 2, -105 / 8), (-3 / 8, 165 / 512), (3 / 8, -165 / 512),', '#guard info12 Fcub (.mul .x .y) = some ("integral", 1, [-3, 3], false)', '#guard info12 Fnm (.mul .y (.inv .x)) = some ("integral", pq [0, 1], [-2, 2], true)']]
+T5 = 'Test/Adr68EP.lean'
+PATHS += [(T5, s) for s in ['theorem path_ep_Ib1_left (a : AlgAntider2) (h : Risch.GC.C6c7.integrateMC Ib1 = .integral a) {E : PQ}\n    {gs : List Gap} (hw : ac4GapsOf Ib1 = some (E, gs)) {g : Gap} (hg : g ∈ gs) {c : ℝ}\n    (hc : (fibreC Ib1.C ((g.sample : ℚ) : ℝ)).IsRoot (c : ℂ)) {cl : Cell} (hlo : g.lo = some cl) {cert : EndCert}\n    (_hce : Producer.endCertOf Ib1 E cl = some cert) (hok : checkEnd Ib1 E cl cert = true) :\n    ∃ Y : ℂ → ℂ, BranchAlong Ib1.C (g.set E) Y ∧ Y ((g.sample : ℚ) : ℝ) = c ∧\n      ∃ F : ℝ → ℝ, (∀ t ∈ g.set E, HasDerivAt F (gFn Ib1 Y t).re t) ∧\n        ∃ L : ℝ, Tendsto F (𝓝[>] (cellRoot E cl)) (𝓝 L) ∧\n          ∀ t ∈ g.set E, ∫ s in (cellRoot E cl)..t, (gFn Ib1 Y s).re = F t - L := by', 'theorem path_ep_Ib1_right (a : AlgAntider2) (h : Risch.GC.C6c7.integrateMC Ib1 = .integral a) {E : PQ}\n    {gs : List Gap} (hw : ac4GapsOf Ib1 = some (E, gs)) {g : Gap} (hg : g ∈ gs) {c : ℝ}\n    (hc : (fibreC Ib1.C ((g.sample : ℚ) : ℝ)).IsRoot (c : ℂ)) {cr : Cell} (hhi : g.hi = some cr) {cert : EndCert}\n    (_hce : Producer.endCertOf Ib1 E cr = some cert) (hok : checkEnd Ib1 E cr cert = true) :\n    ∃ Y : ℂ → ℂ, BranchAlong Ib1.C (g.set E) Y ∧ Y ((g.sample : ℚ) : ℝ) = c ∧\n      ∃ F : ℝ → ℝ, (∀ t ∈ g.set E, HasDerivAt F (gFn Ib1 Y t).re t) ∧\n        ∃ L : ℝ, Tendsto F (𝓝[<] (cellRoot E cr)) (𝓝 L) ∧\n          ∀ t ∈ g.set E, ∫ s in t..(cellRoot E cr), (gFn Ib1 Y s).re = L - F t := by', 'theorem path_ep_inv_left {p : XYProblem} (hp : toXY eInv = some p) {inp : AlgInput} (hi : inpOf3 p = some inp)\n    (hs : checkSrc3 p inp = true) {E : PQ} {gs : List Gap} (hw : ac4GapsOf inp = some (E, gs)) {g : Gap}\n    (hg : g ∈ gs) (hpos : 0 < aAt p ((g.sample : ℚ) : ℝ))\n    (hd : ∀ t ∈ g.set E, (Risch.Printed.DExpr.ofExpr eInv).DefinedAt (fun _ => 0) t)\n    {cl : Cell} (hlo : g.lo = some cl) {cert : EndCert} (_hce : Producer.endCertOf inp E cl = some cert)\n    (hok : checkEnd inp E cl cert = true) {F : ℝ → ℝ} (hF : ∀ t ∈ g.set E, HasDerivAt F (realValAt t eInv) t) :\n    ∃ L : ℝ, Tendsto F (𝓝[>] (cellRoot E cl)) (𝓝 L) ∧\n      ∀ t ∈ g.set E, ∫ s in (cellRoot E cl)..t, realValAt s eInv = F t - L := by', 'theorem path_ep_inv_right {p : XYProblem} (hp : toXY eInv = some p) {inp : AlgInput} (hi : inpOf3 p = some inp)\n    (hs : checkSrc3 p inp = true) {E : PQ} {gs : List Gap} (hw : ac4GapsOf inp = some (E, gs)) {g : Gap}\n    (hg : g ∈ gs) (hpos : 0 < aAt p ((g.sample : ℚ) : ℝ))\n    (hd : ∀ t ∈ g.set E, (Risch.Printed.DExpr.ofExpr eInv).DefinedAt (fun _ => 0) t)\n    {cr : Cell} (hhi : g.hi = some cr) {cert : EndCert} (_hce : Producer.endCertOf inp E cr = some cert)\n    (hok : checkEnd inp E cr cert = true) {F : ℝ → ℝ} (hF : ∀ t ∈ g.set E, HasDerivAt F (realValAt t eInv) t) :\n    ∃ L : ℝ, Tendsto F (𝓝[<] (cellRoot E cr)) (𝓝 L) ∧\n      ∀ t ∈ g.set E, ∫ s in t..(cellRoot E cr), realValAt s eInv = L - F t := by', '#guard checkEnd Iinv (E1 Iinv) cellm1 certInvL', '#guard checkEnd Icb (E1 Icb) cell0 certCb', '#guard !checkEnd Icb4 (E1 Icb4) cell0 certCb4 && allButExp Icb4 (E1 Icb4) cell0 certCb4', '#guard !checkEnd Icb (E1 Icb) cell0 { certCb with', '#guard !checkEnd Icb4 (E1 Icb4) cell0 { certCb4 with d := 2, q := X ^ 2 }', '#guard !checkEnd Ione (E1 Ione) cell0 certOne', '#guard allButExp Ione (E1 Ione) cell0 certOne', '#guard !checkEnd Ione (E1 Ione) cell0 { certOne with d := 1, q := X }', '#guard prodOk Iinv == some [true, true, true, true]', '#guard prodOk Isq == some [true, true, true, true]', '#guard prodOk Icb == some [true, true]', '#guard prodOk I32 == some [false, false, false, false]', '#guard prodOk Icb4 == some [false, false]', '#guard prodOk Ione == some [false, false]', '#guard isIntegral (Risch.GC.C6c7.integrateMC Ib1)', '#guard prodOk Ib1 == some [true, true, true, true]', '#guard info3 eInv == some ([(-4, -15), (0, 1), (4, -15)], [true, true, true, true])']]
 FILES = sorted({f for f, _ in PATHS})
 
 

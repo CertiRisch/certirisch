@@ -4,6 +4,7 @@ import Risch.GC.C6c.RunARef
 import Risch.AlgC.M3.CompleteM3
 import Risch.AlgC.M4.P8.CompleteM4
 import Risch.S2b.RadDyn
+import Risch.GC.C6c7.Run
 
 /-!
 # ADR 0065 C7a: typed input to the class runs (definitions C7a-D1..D4)
@@ -61,13 +62,15 @@ def checkSrc3 (p : XYProblem) (inp : AlgInput) : Bool :=
   decide (inp.C.n = (curveOf p).n) && decide (inp.C.low = (curveOf p).low) &&
     checkSrcGC p ⟨inp.num, inp.den, 0, 0, 0, 0, 0, 0⟩
 
-/-- **C7a-D3. The run** (the order `integrateMC` will use, Q1): milestone 3, then milestone 4, each taken only when it
-does not refuse, then the genus-0 run. -/
+/-- **C7a-D3. The run** (the order `integrateMC` uses, Q1): milestone 3, then milestone 4, each taken only when it
+does not refuse, then class C's run `integrateMCc` (genus 0 and genus `≥ 1`). Until C6c-7 the last step was the
+genus-0 run `integrateMC0`; C6c-7's S6 `integrateMC_eq_runC7a` showed the swap changes no answer the old body gave
+(ADR 0065 §29.15). Since the swap, `runC7a` is `integrateMC` by definition. -/
 def runC7a (inp : AlgInput) : AlgResult2 inp :=
   match Risch.AlgC.M3.integrateM3 inp with
   | .refused _ =>
     match Risch.AlgC.M4.P8.integrateM4 inp with
-    | .refused _ => Risch.GC.C6c.integrateMC0 inp
+    | .refused _ => Risch.GC.C6c7.integrateMCc inp
     | r => r
   | r => r
 

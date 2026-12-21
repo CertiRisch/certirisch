@@ -63,6 +63,15 @@ cd "$(dirname "$(readlink -f "$0")")/.."
 ROOT=$PWD
 mkdir -p "$HOME/scratch"
 T=$(mktemp -d "$HOME/scratch/test_preflight.XXXXXX")
+# standing cleanup rule 2 (lead, 2026-12-20): the work dir goes on every exit, an interrupt included,
+# unless the run ends with failures (T_KEEP=1), which keep it for diagnosis (scripts/scratch_sweep.sh
+# removes it after 3 days)
+T_KEEP=0
+t_cleanup() { if [ "${T_KEEP:-0}" = 1 ]; then echo "$(basename "$0") failed, $(date -Is)" >"$T/.selftest-failed" 2>/dev/null; else rm -rf "$T"; fi; }
+trap t_cleanup EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
+trap 'exit 129' HUP
 fails=0
 
 fresh() {  # fresh NAME: a copy of what tier 0 reads, in $T/NAME
@@ -303,7 +312,18 @@ git show 43bcdf6c:Test/Adr57K03Binders.lean >"$D/Test/Adr57K03Binders.lean"
 expect t8-scope-43bcdf6c-prefixes 2 'setup error: the scan.s inScope prefixes' python3 scripts/check_t8_scope.py
 sed -i 's/^      (`Risch.AlgC.M2).isPrefixOf env.header.moduleNames\[i.toNat\]!$/& ||\n      (`Risch.AlgC.M3).isPrefixOf env.header.moduleNames[i.toNat]! ||\n      (`Risch.AlgC.M4).isPrefixOf env.header.moduleNames[i.toNat]!/' "$D/Test/Adr57K03Binders.lean"
 nm34=$(find Risch/AlgC/M3 Risch/AlgC/M4 -name '*.lean' 2>/dev/null | wc -l)
-expect t8-scope-43bcdf6c 1 "^check_t8_scope: $((41 + nm34)) module\\(s\\)" python3 scripts/check_t8_scope.py
+# an RB/ module added after 43bcdf6c can never be imported by its scan file: each adds one missing module
+# (lead, 2026-12-20, after record 30ee78d1: c7a-speed's two new RB/ modules made the count 493, not 491)
+nrbnew=$(comm -13 <(git ls-tree -r --name-only 43bcdf6c -- Risch/AlgC/M2/RB | grep '\.lean$' | sort) \
+                  <(find Risch/AlgC/M2/RB -name '*.lean' | sort) | wc -l)
+expect t8-scope-43bcdf6c 1 "^check_t8_scope: $((41 + nrbnew + nm34)) module\\(s\\)" python3 scripts/check_t8_scope.py
+# control: when RB/ has new modules, the count without them (nrbnew forced to 0) must not match
+if [ "$nrbnew" -gt 0 ]; then
+  out=$(cd "$D" && python3 scripts/check_t8_scope.py 2>&1)
+  if printf '%s\n' "$out" | grep -Eq "^check_t8_scope: $((41 + nm34)) module\\(s\\)"; then
+    echo "FAIL t8-scope-43bcdf6c-nonew: the count without the $nrbnew new RB/ module(s) matched"; fails=$((fails + 1))
+  else echo "ok   t8-scope-43bcdf6c-nonew ($nrbnew new RB/ module(s); $((41 + nm34)) rejected)"; fi
+fi
 expect t8-scope-43bcdf6c-rb 1 'Risch/AlgC/M2/RB/Run2.lean' python3 scripts/check_t8_scope.py
 
 # 22-25. test_docs_only.sh when scripts/ changed, with a stub test_docs_only.sh
@@ -355,6 +375,24 @@ else
   echo "FAIL docsonly-incident-050ce8e5: setup (git worktree add)"; fails=$((fails + 1))
 fi
 
+# stale merged worktrees (lead, 2026-12-20; standing cleanup rule 1): with git, in a detached worktree of HEAD
+# (this checkout's pre-flight and scratch_report.py copied in): a threshold below any count warns and passes;
+# a huge one gives no warning
+WT="$T/stale-wt"
+if git -C "$ROOT" worktree add -q --detach "$WT" HEAD 2>/dev/null; then
+  cp "$ROOT/scripts/ci_local/preflight.sh" "$WT/scripts/ci_local/preflight.sh"
+  cp "$ROOT/scripts/scratch_report.py" "$WT/scripts/scratch_report.py"
+  D="$WT"
+  RISCH_PREFLIGHT_STALE_MAX=-1 expect stale-warn 0 'preflight: WARN [0-9]+ stale merged worktrees \(more than -1\)' bash $PF
+  RISCH_PREFLIGHT_STALE_MAX=1000000 expect stale-nowarn 0 'preflight: passed' bash $PF
+  o=$(cd "$D" && RISCH_PREFLIGHT_STALE_MAX=1000000 bash $PF 2>&1)
+  if ! grep -q 'stale merged worktrees' <<<"$o"; then echo "ok   stale-nowarn-line"
+  else echo "FAIL stale-nowarn-line: a stale-worktree warning under a huge threshold"; fails=$((fails + 1)); fi
+  git -C "$ROOT" worktree remove --force "$WT"
+else
+  echo "FAIL stale-warn: setup (git worktree add)"; fails=$((fails + 1))
+fi
+
 # 27. check 1t, the incident (gate of 81f886b3, 2026-12-10): 5c42b846's RISCH-0051-18 row, citing six
 #     declarations its branch had deleted, in today's map with today's Risch/: --text-only reports
 #     exactly those six, and pre-flight fails; with 3f400d4a's fixed row it passes. 5c42b846 and
@@ -389,11 +427,17 @@ RISCH_PREFLIGHT_AVAIL_KIB= RISCH_PREFLIGHT_MIN_FREE_GIB=0 expect disk-real 0 'Gi
 RISCH_PREFLIGHT_AVAIL_KIB= RISCH_PREFLIGHT_MIN_FREE_GIB=1000000 expect disk-real-low 1 'FAIL disk space' $PF
 RISCH_PREFLIGHT_AVAIL_KIB=12a expect disk-unreadable 1 "cannot read the free space of .*'12a'" $PF
 RISCH_PREFLIGHT_MIN_FREE_GIB=lots expect disk-bad-min 1 'is not a number' $PF
+# warnings (lead, 2026-12-20): above 85 % full warns but passes; at 85 % no warning
+RISCH_PREFLIGHT_USE_PCT=86 expect disk-warn-86 0 "WARN .*filesystem is 86 % full \\(above 85 %\\)" $PF
+RISCH_PREFLIGHT_USE_PCT=85 expect disk-nowarn-85 0 'preflight: passed' $PF
+o=$(cd "$D" && RISCH_PREFLIGHT_USE_PCT=85 bash $PF 2>&1)
+if ! grep -q 'WARN .*full' <<<"$o"; then echo "ok   disk-nowarn-85-line"
+else echo "FAIL disk-nowarn-85-line: a warning at 85 %"; fails=$((fails + 1)); fi
 
 if [ "$fails" -eq 0 ]; then
   echo "test_preflight: all cases ok"
   rm -rf "$T"
 else
-  echo "test_preflight: $fails case(s) failed; work files in $T"
+  T_KEEP=1; echo "test_preflight: $fails case(s) failed; work files in $T"
   exit 1
 fi

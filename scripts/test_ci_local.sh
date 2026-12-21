@@ -16,6 +16,15 @@ cd "$(dirname "$(readlink -f "$0")")/.."
 REPO=$PWD
 mkdir -p "$HOME/scratch"
 T=$(mktemp -d "$HOME/scratch/test_ci_local.XXXXXX")
+# standing cleanup rule 2 (lead, 2026-12-20): the work dir goes on every exit, an interrupt included,
+# unless the run ends with failures (T_KEEP=1), which keep it for diagnosis (scripts/scratch_sweep.sh
+# removes it after 3 days)
+T_KEEP=0
+t_cleanup() { if [ "${T_KEEP:-0}" = 1 ]; then echo "$(basename "$0") failed, $(date -Is)" >"$T/.selftest-failed" 2>/dev/null; else rm -rf "$T"; fi; }
+trap t_cleanup EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
+trap 'exit 129' HUP
 export CI_LOCAL_DIR="$T/ci" CI_LOCAL_RECORD_DIR="$T/records" CI_LOCAL_CPUS=2
 # no memory wait here (its cases are in test_gate_merge.sh and test_gate_lock.py): a busy machine
 # must not make these cases wait
@@ -24,7 +33,7 @@ export RISCH_MEM_WAIT_GB=0
 # $T, never the real rischbuild.slice or ~/scratch/ci-local/timing.d (no "-": systemd reads a dash in
 # a slice name as nesting)
 export RISCH_BUILD_SLICE="rischbuildcitest$$.slice" RISCH_TIMING_DIR="$T/timing.d"
-trap 'systemctl --user thaw "$RISCH_BUILD_SLICE" 2>/dev/null; systemctl --user stop "$RISCH_BUILD_SLICE" 2>/dev/null' EXIT
+trap 'systemctl --user thaw "$RISCH_BUILD_SLICE" 2>/dev/null; systemctl --user stop "$RISCH_BUILD_SLICE" 2>/dev/null; t_cleanup' EXIT
 fails=0
 
 # mkcommit FILE...: commit = HEAD's tree with ci.yml := $T/ci.yml and the given edits.
@@ -44,6 +53,8 @@ fails=0
 # else one that exits 0 (the real one needs systemd-run --user).
 # scripts/test_build_run.sh and scripts/test_check_known_debt.py (host self-tests since 2026-12-17)
 # are stubs too: $BUILDRUN_STUB (bash) / $KDCHECK_STUB (Python) if set, else ones that exit 0.
+# The eight host self-tests wired on 2026-12-20 (the producers' front ends, test_rubi_no_result.py,
+# test_sync_build.sh, test_new_worktree.sh) are stubs too, exiting 0 unless $NEWHOST_FAIL names one.
 # scripts/ci_local/m3timeguard.sh (ADR 0060's timing guard, 2026-12-07) is always a stub too:
 # $M3TIME_STUB (bash) if set, else one that exits 0 (the real one builds and runs Lean).
 # scripts/ci_local/routecheck.sh (the routed check's step) is always a stub: $ROUTECHECK_STUB (bash)
@@ -65,6 +76,16 @@ mkcommit() {
   printf '%s\n' "${BUILDRUN_STUB:-echo test_build_run stub}" >"$T/test_build_run.sh"
   printf '%s\n' "${DEPS_STUB:-echo test_deps stub}" >"$T/test_deps.sh"
   printf '%s\n' "${KDCHECK_STUB:-print(\"test_check_known_debt stub\")}" >"$T/test_check_known_debt.py"
+  # the eight host self-tests wired on 2026-12-20 (lead): stubs too, $NEWHOST_FAIL naming one to fail
+  for nh in test_g0k_frontend.py test_hyp_frontend.py test_g0q_frontend.py test_g0q_sub_frontend.py \
+            test_sup_frontend.py test_rubi_no_result.py test_sync_build.sh test_new_worktree.sh \
+            test_scratch_sweep.sh test_scratch_report.sh; do
+    if [ "${NEWHOST_FAIL:-}" = "$nh" ]; then
+      case $nh in *.py) printf 'import sys; print("%s stub fails"); sys.exit(1)\n' "$nh" ;; *) printf 'echo %s stub fails; exit 1\n' "$nh" ;; esac
+    else
+      case $nh in *.py) printf 'print("%s stub")\n' "$nh" ;; *) printf 'echo %s stub\n' "$nh" ;; esac
+    fi >"$T/$nh"
+  done
   GIT_INDEX_FILE=$idx git read-tree "${MK_PARENT:-HEAD}"
   GIT_INDEX_FILE=$idx git update-index --cacheinfo "100644,$(git hash-object -w "$T/ci.yml"),.github/workflows/ci.yml"
   GIT_INDEX_FILE=$idx git update-index --cacheinfo "100644,$(git hash-object -w "$T/run_tests.py"),scripts/run_tests.py"
@@ -80,6 +101,12 @@ mkcommit() {
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100755,$(git hash-object -w "$T/test_build_run.sh"),scripts/test_build_run.sh"
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100755,$(git hash-object -w "$T/test_deps.sh"),scripts/ci_local/test_deps.sh"
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100644,$(git hash-object -w "$T/test_check_known_debt.py"),scripts/test_check_known_debt.py"
+  for nh in test_g0k_frontend.py test_hyp_frontend.py test_g0q_frontend.py test_g0q_sub_frontend.py \
+            test_sup_frontend.py test_rubi_no_result.py test_sync_build.sh test_new_worktree.sh \
+            test_scratch_sweep.sh test_scratch_report.sh; do
+    case $nh in *.py) m=100644 ;; *) m=100755 ;; esac
+    GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "$m,$(git hash-object -w "$T/$nh"),scripts/$nh"
+  done
   for e in "$@"; do
     case "$e" in
       rm:*) GIT_INDEX_FILE=$idx git update-index --force-remove "${e#rm:}" ;;
@@ -244,6 +271,36 @@ if [ "$rc" -eq 2 ] && grep -q "the gate's outer timeout, 10 s" "$T/records/$sha.
    && [ "$left" -eq 0 ]; then echo "ok   outer-timeout (exit $rc)"
 else echo "FAIL outer-timeout: exit $rc, containers left $left (output $T/outer-timeout.out)"
   fails=$((fails + 1)); fi
+rm -f "$T/records/$sha.md"
+
+# standing cleanup rule 3 (lead, 2026-12-20): ci_local.sh's process group killed (TERM) while its container runs: the run's
+# clones ($RUN/src, $RUN/host) and leaves no container; its logs ($RUN/out) stay. Control: with CI_LOCAL_KEEP=1 the
+# clone stays.
+workflow '      - name: hang
+        run: sleep 120'
+sha=$(mkcommit)
+for keep in 0 1; do
+  # its own session and process group, signalled as a whole as gate_merge.sh's interrupt does
+  CI_LOCAL_KEEP=$keep setsid scripts/ci_local.sh "$sha" >"$T/term-$keep.out" 2>&1 & cpid=$!
+  up=no
+  for _ in $(seq 120); do
+    if podman ps --format '{{.Names}}' | grep -q "^risch-ci-local-${sha:0:12}-"; then up=yes; break; fi; sleep 1
+  done
+  kill -TERM -- "-$cpid"; wait "$cpid"; trc=$?
+  run=$(ls -dt "$T/ci/runs/${sha:0:12}-"* 2>/dev/null | head -1)
+  left=$(podman ps -a --format '{{.Names}}' | grep -c "^risch-ci-local-${sha:0:12}-")
+  if [ "$keep" = 0 ]; then
+    if [ "$up" = yes ] && [ -n "$run" ] && [ ! -e "$run/src" ] && [ ! -e "$run/host" ] && [ -d "$run/out" ] && [ "$left" -eq 0 ]; then
+      echo "ok   term-removes-clone (exit $trc)"
+    else echo "FAIL term-removes-clone: up $up, run '$run', src $([ -e "$run/src" ] && echo kept || echo gone), containers left $left ($T/term-0.out)"
+      fails=$((fails + 1)); fi
+  else
+    if [ "$up" = yes ] && [ -d "$run/src" ]; then echo "ok   term-keep-control (CI_LOCAL_KEEP=1 keeps the clone)"
+    else echo "FAIL term-keep-control: up $up, run '$run' ($T/term-1.out)"; fails=$((fails + 1)); fi
+    [ -n "$run" ] && podman unshare rm -rf "$run/src" 2>/dev/null; rm -rf "$run/host"
+    podman rm -f -t 5 $(podman ps -a --format '{{.Names}}' | grep "^risch-ci-local-${sha:0:12}-") >/dev/null 2>&1
+  fi
+done
 rm -f "$T/records/$sha.md"
 
 # CPU priority (lead, 2026-12-08, signed off): by default the container runs in rischgate.slice, set
@@ -843,6 +900,16 @@ expect net-default-value 0 "^- Container: .*; podman's default network; out of m
 expect net-reason 0 "^- Container: .*; podman's default network \(lake-manifest.json changed: test\); out of memory" \
   CI_LOCAL_NETWORK=default "CI_LOCAL_NETWORK_REASON=lake-manifest.json changed: test"
 expect host-rows-h9 0 '^\| H9 \| Host self-test: scripts/test_check_known_debt.py \| passed \| 0 \|'
+# the eight host self-tests wired on 2026-12-20 (lead): rows H11-H18, and a failing one fails the run
+expect host-rows-h11 0 '^\| H11 \| Host self-test: scripts/test_g0k_frontend.py \| passed \| 0 \|'
+expect host-rows-h18 0 '^\| H18 \| Host self-test: scripts/test_new_worktree.sh \| passed \| 0 \|'
+expect host-rows-h20 0 '^\| H20 \| Host self-test: scripts/test_scratch_report.sh \| passed \| 0 \|'
+NEWHOST_FAIL=test_scratch_sweep.sh \
+  expect host-h19-fails 1 '^\| H19 \| Host self-test: scripts/test_scratch_sweep.sh \| FAILED \| 1 \|'
+NEWHOST_FAIL=test_sync_build.sh \
+  expect host-h17-fails 1 '^\| H17 \| Host self-test: scripts/test_sync_build.sh \| FAILED \| 1 \|'
+NEWHOST_FAIL=test_rubi_no_result.py \
+  expect host-h16-fails 1 '^\| H16 \| Host self-test: scripts/test_rubi_no_result.py \| FAILED \| 1 \|'
 KDCHECK_STUB='import sys; print("known-debt check stub fails"); sys.exit(1)' \
   expect host-h9-fails 1 '^\| H9 \| Host self-test: scripts/test_check_known_debt.py \| FAILED \| 1 \|'
 # the record names how the host clone got its Lean packages (lead, 2026-11-24): the stub repository
@@ -980,6 +1047,6 @@ if [ "$fails" -eq 0 ]; then
   echo "test_ci_local: all cases ok"
   rm -rf "$T"
 else
-  echo "test_ci_local: $fails case(s) failed; work files in $T"
+  T_KEEP=1; echo "test_ci_local: $fails case(s) failed; work files in $T"
   exit 1
 fi

@@ -123,6 +123,9 @@ def If1 : AlgInput := ⟨Cf, [1, 0, 0], X⟩
 #guard dat (integrateMC Ie) == dat (Risch.C7a.runC7a Ie)
 #guard dat (integrateMC Ip1) == dat (Risch.C7a.runC7a Ip1)
 #guard dat (integrateMC If1) == dat (Risch.C7a.runC7a If1)
-#guard kind (Risch.C7a.runC7a Ib1) == 2 && kind (Risch.C7a.runC7a Ib2) == 2
+-- Before C7a's switch (ADR 0065 §29.15) `runC7a` refused `Ib1` and `Ib2` (kind 2); since the switch it is `integrateMC`.
+-- The old body's refusals are pinned in `Test/Adr65C7aMC.lean` against a verbatim copy.
+#guard kind (Risch.C7a.runC7a Ib1) == 0 && kind (Risch.C7a.runC7a Ib2) == 1
+#guard dat (integrateMC Ib1) == dat (Risch.C7a.runC7a Ib1)
 
 end C6c7Probes

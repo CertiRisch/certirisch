@@ -49,11 +49,22 @@
 #     quiet host: no wait, the record's "Load wait" line says 0 s; 15 busy, then quiet: it waits, the
 #     record says how long; 16 busy past GATE_QUIET_MAX_SECS: it starts anyway, the record says
 #     "timed out"; 17 (negative) a failing measurement: exit 2, nothing fetched, no gate run, no push.
+#   14 also checks the record's "Lock wait" line says 0 s (the lock was free); 14b (positive; lead,
+#     2026-12-20) another run holds the gate lock for about 5 s: the "Lock wait" line says it waited >= 4 s.
 set -u
 cd "$(dirname "$(readlink -f "$0")")/.."
 REPO=$PWD
 mkdir -p "$HOME/scratch"
 T=$(mktemp -d "$HOME/scratch/test_gate_merge.XXXXXX")
+# standing cleanup rule 2 (lead, 2026-12-20): the work dir goes on every exit, an interrupt included,
+# unless the run ends with failures (T_KEEP=1), which keep it for diagnosis (scripts/scratch_sweep.sh
+# removes it after 3 days)
+T_KEEP=0
+t_cleanup() { if [ "${T_KEEP:-0}" = 1 ]; then echo "$(basename "$0") failed, $(date -Is)" >"$T/.selftest-failed" 2>/dev/null; else rm -rf "$T"; fi; }
+trap t_cleanup EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
+trap 'exit 129' HUP
 # the user-level hook check (pre-flight): a valid fake install under $T, never the real ~/.claude
 # copy (lead, 2026-12-12); case 6b makes it stale
 export RISCH_HOOK_HOME="$T/home" RISCH_HOOK_REF="$T/hook-ref.py"
@@ -179,6 +190,7 @@ elif [ "$(readlink "$CI_LOCAL_DIR/seed/current")" != "$(git -C "$ORIGIN" rev-par
      || [ "$(cat "$CI_LOCAL_DIR/seed/current/build/lib/lean/SeedSelftest.olean" 2>/dev/null)" != seed ]; then
   bad "$CASE: T1: the pushed merge's build is not the current seed ($(ls -l "$CI_LOCAL_DIR/seed" 2>&1 | tr '\n' ' '))"
 elif ls -d "$CI_LOCAL_DIR"/seed/pending-* >/dev/null 2>&1; then bad "$CASE: T1: a pending seed was left behind"
+elif out_has "remove the merged branch's worktree now"; then bad "$CASE: a worktree named for removal, but b8 has none"
 else ok; fi
 lock_free || bad "$CASE: lock still held"
 
@@ -386,10 +398,25 @@ rec_of() { local g; g=$(sed -n 's/^gate_merge: \[[0-9.]*\] gate: scripts\/ci_loc
   [ -n "$g" ] && cat "$CI_LOCAL_DIR/records/$g.md" 2>/dev/null; }
 # 14 (positive): quiet: no wait
 CASE=load-quiet; reset_main; branch b14 'true'; echo 1.0 >"$LD"
+# standing cleanup rule 1 (lead, 2026-12-20): the branch has a worktree, which the passed push names for removal
+git -C "$T/work" fetch -q origin b14 && git -C "$T/work" worktree add -q -b b14 "$T/wt-b14" FETCH_HEAD
 GATE_QUIET_CORES=4 RISCH_LOAD_CMD="$T/loadstub.sh" gm b14; rc=$?
 if [ "$rc" -ne 0 ]; then bad "$CASE: exit $rc ($T/$CASE.out)"
+elif ! out_has "remove the merged branch's worktree now (CLAUDE.md rule 23): git worktree remove $T/wt-b14"; then bad "$CASE: the branch's worktree was not named for removal"
 elif out_has 'waiting:'; then bad "$CASE: waited on a quiet host"
 elif ! rec_of | grep -q '^- Load wait (gate_merge.sh, before the gate): waited 0 s (busy cores at start 1.0'; then bad "$CASE: no 'waited 0 s' line in the record"
+elif ! rec_of | grep -q '^- Lock wait (gate_merge.sh, the gate lock): waited 0 s (the lock was free)$'; then bad "$CASE: no lock-free 'Lock wait' line in the record"
+else ok; fi
+# 14b (positive; lead, 2026-12-20): another run holds the gate lock for 6 s: the record's "Lock wait" line says it waited
+CASE=lock-waits; reset_main; branch b14b 'true'; echo 1.0 >"$LD"
+( exec 8>"$CI_LOCAL_DIR/lock"; flock 8; exec sleep 6 ) & holder=$!
+sleep 1
+GATE_QUIET_CORES=4 RISCH_LOAD_CMD="$T/loadstub.sh" gm b14b; rc=$?
+wait "$holder" 2>/dev/null
+w=$(rec_of | sed -n 's/^- Lock wait (gate_merge.sh, the gate lock): waited \([0-9]*\) s (another run held the lock; waiting from .*, taken at .*)$/\1/p')
+if [ "$rc" -ne 0 ]; then bad "$CASE: exit $rc ($T/$CASE.out)"
+elif [ -z "$w" ]; then bad "$CASE: no 'Lock wait ... another run held the lock' line in the record"
+elif [ "$w" -lt 4 ]; then bad "$CASE: the record says it waited $w s, the holder held the lock about 5 s"
 else ok; fi
 # 15 (positive): busy, then quiet: waits; the record says how long
 CASE=load-waits; reset_main; branch b15 'true'; echo 9.0 >"$LD"
@@ -426,6 +453,6 @@ if [ "$fails" -eq 0 ]; then
   chmod -R u+w "$T/ci/seed" 2>/dev/null  # T1 seeds are read-only by design
   rm -rf "$T"
 else
-  echo "test_gate_merge: $fails case(s) failed; work files in $T"
+  T_KEEP=1; echo "test_gate_merge: $fails case(s) failed; work files in $T"
   exit 1
 fi

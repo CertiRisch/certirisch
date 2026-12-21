@@ -145,6 +145,16 @@ jobs:
         # ADR 0065 C7a's test_adr65c7a_statements.py (Test/Adr65C7aStatements.lean: §29.7 v2.1's and §29.8's signed
         # texts, 15 theorems, the signed definitions' bodies pinned, recursive ones by their equations); the lead,
         # 2026-12-19 (ADR 0065 §29.7, §29.8).
+        # ADR 0065's test_adr65_statements.py and its seven stage pieces (Test/Adr65Statements.lean: C1, C2, C3;
+        # test_adr65c4_statements.py, Test/Adr65C4Statements.lean: C4a, C4b, C5a; test_adr65c5b_statements.py,
+        # Test/Adr65C5bStatements.lean: C5b, C5c-1, C5c-4 and C6-7b's P1-P3, one piece since P2/P3 compare against the
+        # C5b/C5c-4 copies; test_adr65c6a_statements.py, Test/Adr65C6aStatements.lean: C6-7b's C6de, C6a, C6a-3, C6a-4;
+        # test_adr65c6c_statements.py, Test/Adr65C6cStatements.lean: C6c-1+2, C6c-6; test_adr65c6c4_statements.py,
+        # Test/Adr65C6c4Statements.lean: C6c-4, C6c-3; test_adr65c6c4b_statements.py, Test/Adr65C6c4bStatements.lean:
+        # C6c-4b; test_adr65c6c5_statements.py, Test/Adr65C6c5Statements.lean: C6c-3b, C6c-5): the stages' signed texts
+        # verbatim, the bodies pinned. Split by stage from the one file, whose 306 sequential compiles were in no gate;
+        # sections and rows moved unchanged, so every statement script runs well under 75% of its limit; the lead,
+        # 2026-12-20.
         # ADR 0065 C6c-7's test_adr65c6c7_statements.py (Test/Adr65C6c7Statements.lean: the headline completeOn_MC in
         # forall-form, the bodies of integrateMCc and integrateMC pinned; its own file so that it is gated while
         # Test/Adr65Statements.lean is split by stage); signed off by the lead, 2026-12-20 (ADR 0065 §28.33).
@@ -238,6 +248,14 @@ jobs:
             scripts/test_adr71_statements.py \
             scripts/test_adr72_statements.py \
             scripts/test_adr73_statements.py \
+            scripts/test_adr65_statements.py \
+            scripts/test_adr65c4_statements.py \
+            scripts/test_adr65c5b_statements.py \
+            scripts/test_adr65c6a_statements.py \
+            scripts/test_adr65c6c_statements.py \
+            scripts/test_adr65c6c4_statements.py \
+            scripts/test_adr65c6c4b_statements.py \
+            scripts/test_adr65c6c5_statements.py \
             scripts/test_adr75_statements.py \
             scripts/test_adr74_statements.py \
             scripts/test_adr65c7a_statements.py \
@@ -251,7 +269,8 @@ jobs:
             scripts/test_adr53_statements.py \
             scripts/test_no_pattern_kill.py \
             scripts/test_install_user_hook.py scripts/test_lemma_map_merge.sh \
-            scripts/test_heavy_run.sh
+            scripts/test_heavy_run.sh \
+            scripts/test_check_budget_headroom.py scripts/test_check_memory_headroom.py
 
       - name: Failure-site check self-test (scripts/check_failure_sites.py)
         # test_lean_ident.py: Lean's identifier syntax shared by check_failure_sites.py,

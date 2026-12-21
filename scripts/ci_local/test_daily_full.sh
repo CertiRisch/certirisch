@@ -11,11 +11,23 @@
 # Negative: never quiet: exit 3, nothing pushed; a FAILED run: exit 1 and the record pushed (the
 # finding); no record written: exit 1, nothing pushed; main moved during the run: exit 1, nothing
 # pushed; an argument: exit 2.
+# Housekeeping (lead, 2026-12-20): with the scripts on main, the sweep removes an old test_* dir and keeps a
+# new one, and one report is written a week (a second run writes none); without them, it is skipped.
 set -u
+SELFDIR=$(dirname "$(readlink -f "$0")")
 cd "$(dirname "$(readlink -f "$0")")/../.."
 SRC=$PWD
 mkdir -p "$HOME/scratch"
 T=$(mktemp -d "$HOME/scratch/test_daily_full.XXXXXX")
+# standing cleanup rule 2 (lead, 2026-12-20): the work dir goes on every exit, an interrupt included,
+# unless the run ends with failures (T_KEEP=1), which keep it for diagnosis (scripts/scratch_sweep.sh
+# removes it after 3 days)
+T_KEEP=0
+t_cleanup() { if [ "${T_KEEP:-0}" = 1 ]; then echo "$(basename "$0") failed, $(date -Is)" >"$T/.selftest-failed" 2>/dev/null; else rm -rf "$T"; fi; }
+trap t_cleanup EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
+trap 'exit 129' HUP
 fails=0
 G() { git -c user.name=t -c user.email=t@t "$@"; }
 git init -q --bare -b main "$T/origin.git"
@@ -98,6 +110,19 @@ if [ "$(wc -l <"$T/ci/daily.history")" -eq 8 ] && [ "$(wc -l <"$T/ci/daily.last"
    && [ "$(tail -1 "$T/ci/daily.history")" = "$(cat "$T/ci/daily.last")" ]
 then echo "ok   history (8 lines, the last one in daily.last)"
 else echo "FAIL history: $(wc -l <"$T/ci/daily.history") lines"; fails=$((fails + 1)); fi
+
+# housekeeping (lead, 2026-12-20, standing cleanup rules 2 and 4): with scratch_sweep.sh and scratch_report.py on
+# main, a passed run sweeps an old test_* dir (a new one stays) and writes one report; a second run within six
+# days writes no second report; the result is unchanged (exit 0, the record pushed)
+(cd "$T/mover" && git pull -q origin main && mkdir -p scripts && cp "$SELFDIR/../scratch_sweep.sh" "$SELFDIR/../scratch_report.py" scripts/ \
+  && G add scripts && G commit -q -m "housekeeping scripts" && git push -q origin HEAD:main)
+mkdir -p "$T/scr/test_old.X" "$T/scr/test_new.Y" && touch -d '5 days ago' "$T/scr/test_old.X"
+case_ housekeeping 0 'pushed_record && [ ! -e "$T/scr/test_old.X" ] && [ -d "$T/scr/test_new.Y" ] &&
+  grep -q "scratch sweep: scratch_sweep: removed 1," "$T/housekeeping.out" && [ "$(ls "$T/reports" | grep -c "^report-")" -eq 1 ] &&
+  [ "$(grep -c "removed	$T/scr/test_old.X	age " "$T/sweeplog/sweep.log")" -eq 1 ]' \
+  SCRATCH_DIR="$T/scr" DAILY_REPORT_DIR="$T/reports" SWEEP_LOG_DIR="$T/sweeplog"
+case_ housekeeping-weekly 0 'pushed_record && [ "$(ls "$T/reports" | grep -c "^report-")" -eq 1 ] &&
+  ! grep -q "weekly scratch report" "$T/housekeeping-weekly.out"' SCRATCH_DIR="$T/scr" DAILY_REPORT_DIR="$T/reports" SWEEP_LOG_DIR="$T/sweeplog"
 if "$T/repo/scripts/ci_local/daily_full.sh" extra >"$T/usage.out" 2>&1; then
   echo "FAIL usage: an argument accepted"; fails=$((fails + 1))
 else
@@ -109,6 +134,6 @@ if [ "$fails" -eq 0 ]; then
   git -C "$T/repo" worktree remove --force "$T/ci/daily" 2>/dev/null
   rm -rf "$T"
 else
-  echo "test_daily_full: $fails case(s) failed; work files in $T"
+  T_KEEP=1; echo "test_daily_full: $fails case(s) failed; work files in $T"
   exit 1
 fi
