@@ -36,7 +36,7 @@ async function ask(req) {
     const timer = setTimeout(() => stop(true), LIMIT_MS);
     running = { id, resolve: data => { clearTimeout(timer); running = null; setBusy(false); resolve(data); } };
     setBusy(true);
-    worker.postMessage({ id, input: JSON.stringify(req) });
+    worker.postMessage({ id, input: JSON.stringify(req), wantStage: true });
   }).then(data => {
     if (data.stopped) return data.c7a ? { stoppedC7a: true } : null;
     if (!data.ok) throw new Error(data.error);

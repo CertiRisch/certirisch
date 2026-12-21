@@ -56,15 +56,18 @@
       "library": {
         "status": "answers-some",
         "theorems": [
-          "Risch.Trig.routeTrig3_sound"
+          "Risch.Trig.routeTrig3_sound",
+          "Risch.Trig.T0.routeTrig3_complete_T0"
         ],
-        "note": "every answer is proved (routeTrig3_sound); no theorem yet that every input of the class is answered"
+        "note": "every answer is proved (routeTrig3_sound); every input with no radicals is answered (routeTrig3_complete_T0, ADR 0075 T0); with radicals, no theorem yet that every input is answered"
       },
       "tool": {
         "status": "answers-some",
         "note": "on the whole real line the printed formula is proved; where the integrand has poles, an antiderivative is proved to exist on each interval and the printed formula is checked numerically; some answers are not printed yet"
       },
-      "conditions": [],
+      "conditions": [
+        "rational functions of sin, cos, tan, cot, sec, csc of nonzero rational multiples of x, with no radicals: always answered (routeTrig3_complete_T0, the trig route; the tool's lowering is checked by a round-trip test); some inputs can take longer than the time limit"
+      ],
       "read_more": [
         "README: Real intervals (the trig route)"
       ],
@@ -124,21 +127,22 @@
     {
       "id": "singular",
       "short": "plane curves (class C, singular ones included)",
-      "plain": "Roots leading to plane curves outside the classes above, singular ones included (class C); the library decides those of genus 0 (where a change of variables removes the root).",
+      "plain": "Roots leading to plane curves outside the classes above, singular ones included (class C); the library decides them at every genus, the tool those of genus 0 so far.",
       "library": {
         "status": "decides",
         "theorems": [
+          "Risch.GC.C6c7.completeOn_MC",
           "Risch.GC.C6c.integrateMC0_sound",
           "Risch.GC.C6c.integrateMC0_refused"
         ],
-        "note": "genus 0 only, for an input given as the curve and its coefficients, and since C7a from a typed curve or one radical; genus 1 and higher in progress (the run is merged, its completeness theorem not yet)"
+        "note": "every genus (completeOn_MC, C6c-7), for an input given as the curve and its coefficients, and since C7a from a typed curve or one radical"
       },
       "tool": {
         "status": "decides-conditional",
         "note": "since C7a: from a typed curve (r(x, y) where F(x, y) = 0, or RootOf(F)) or one radical"
       },
       "conditions": [
-        "genus 0 only (genus 1 and higher in progress)"
+        "the tool: genus 0 only (genus 1 and higher in the next release); the library: every genus"
       ],
       "read_more": [
         "README: Not covered"

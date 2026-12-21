@@ -559,7 +559,7 @@ def render (C : Ctx) (u y : Expr) (pc : Pieces) (v : String) : String × String 
     | some i => acc.modify i (fun w => { w with coef := ⟨w.coef.σ, E.add w.coef.w t.coef.w⟩ })
     | none => acc ++ [t]) []).filter (fun t => !t.coef.w.isZero)
   let trigText (disp : Bool) (t : TrigT) : Bool × String :=
-    let argT := if disp then printFamiliar (trigArg C u y t) v else printExpr (trigArg C u y t)
+    let argT := if disp then printFamiliar (trigArg C u y t) v else pr (fun _ => false) (trigArg C u y t) 0 false v
     match exprCoef (seExpr C.a u y t.coef) with
     | some (n, .rat 1) => (n, s!"{t.fn}({argT})")
     | some (n, k) => (n, s!"{pr (fun _ => false) k 2 disp v}*{t.fn}({argT})")
@@ -571,7 +571,9 @@ def render (C : Ctx) (u y : Expr) (pc : Pieces) (v : String) : String × String 
       if tx != "" then
         out := if out = "" then (if n then "-" ++ tx else tx) else out ++ (if n then " - " else " + ") ++ tx
     return if out = "" then "0" else out
-  (join (printReal absArgs G v) true, join (printExpr G) false, join (pr (fun _ => false) G 0 false v) false)
+  -- the exact form in the user's variable, as the display
+  (join (printReal absArgs G v) true, join (pr (fun _ => false) G 0 false v) false,
+   join (pr (fun _ => false) G 0 false v) false)
 
 /-- Lower an element of level `m` that does not involve the tower's generators to `ℚ(t)`. -/
 def lower : (m : ℕ) → Lvl m → Option Q0

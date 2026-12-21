@@ -38,6 +38,15 @@ python3 -I web/parity/compare.py check $W/native-$S.json $W/wasm-$S.json $W/nati
 web/publish_web.sh $W/site-$S $W/native-$S.json $W/wasm-$S.json $W/native-repl-$S.json   # the lead: "publish <sha12>"
 ```
 
+**Publishing keeps the previous release's hashed files** (the lead, 2026-12-20). GitHub Pages lets browsers cache the
+unhashed files (`index.html`, `page.js`, `worker.js`, `app.js`) for about 10 minutes, so right after a publish a
+returning visitor's cached `app.js` may ask for the previous release's `app.<hash>.js` and `.wasm`. `publish_web.sh`
+carries over exactly the hashed files the published release's `app.js` loads, in `/` and `repl/`, for one release
+(older ones drop out), and before pushing runs `web/parity/cached.mjs` on the new tree with the published release's
+unhashed files put back: both pages must still answer, and, as its control, must fail without the carried files. The
+worker sends the class runs' stage note only to a page that asks for it (`wantStage`), so a cached older page never
+mistakes it for an answer.
+
 **Parity** (§26.4): over the 108 inputs, every answer's whole JSON, its text and its details must equal the native
 build's of the same commit, run with `--time-limit 0`; and every REPL reply, and a scripted 21-line session
 (commands, `!n`, `:details`, `:json`, `:as ascii`, `:about`, an unknown command), must equal the native REPL's

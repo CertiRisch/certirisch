@@ -216,7 +216,8 @@ def readIn (t v : String) : Option Expr :=
 def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Tower n) (f : Lvl n) (c : TowerIntegralCert T f) :
     Outcome :=
   let g := gensOf T
-  let ex := c.roots.map (RootSums.expand g)
+  -- the compact sums printed in the user's variable (they read x for every variable; the lead, 2026-12-20)
+  let ex := c.roots.map (fun rs => RootSums.expand g rs v)
   -- U3b: an irreducible quartic factor split over ℚ(√d) and written out (self-checked below)
   let splitRes := (ex.flatMap (·.compact)).map fun cc =>
     match cc.degree, cc.sPolys with
@@ -239,7 +240,7 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
     -- fall back to the certificate's own root sums
     c.roots.map fun rs =>
       let cc : RootSums.Compact :=
-        { text := rootSumText g rs, poly := polyText ratCoef "α" (intPoly rs.R), degree := rs.R.natDegree,
+        { text := rootSumText g rs v, poly := polyText ratCoef "α" (intPoly rs.R), degree := rs.R.natDegree,
           real := RealRoots.countReal rs.R }
       cc
   let extra := if selfOk then extra0 else []
@@ -260,7 +261,7 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
   let exprOnly := compact.isEmpty && atans.isEmpty
   let x₀ := if exprOnly then closure e txt else none
   let atanText (disp : Bool) (t : RootSums.Atan) : String :=
-    let arg := if disp then printFamiliar t.arg v else printExpr t.arg
+    let arg := if disp then printFamiliar t.arg v else pr (fun _ => false) t.arg 0 false v
     match t.coef with
     | none => s!"arctan({arg})"
     | some c => s!"{pr (fun _ => false) c 2 disp v}*arctan({arg})"
@@ -335,8 +336,9 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
     { base with
       verdict := "integral", display := some (if shown = "" then "0" else shown),
       -- a zero non-log part is dropped (the lead, 2026-12-18: not "0 + Σ…")
-      answer := some (let rs := " + ".intercalate (c.roots.map (rootSumText g))
-        if c.roots.isEmpty then printExpr baseE else if baseE = .rat 0 then rs else printExpr baseE ++ " + " ++ rs),
+      answer := some (let rs := " + ".intercalate (c.roots.map (rootSumText g · v))
+        let bT := pr (fun _ => false) baseE 0 false v
+        if c.roots.isEmpty then bT else if baseE = .rat 0 then rs else bT ++ " + " ++ rs),
       checked := true, sample := none, answerExpr := some G, asciiForm := none,
       notes := [Explain.provedShort], holds := w.line v, main := some { rLineQ with thm := cert.theorem_ },
       also := [rExprInt, { rCross with cond := s!"{condTxt}; {gapCond}" }],
@@ -368,9 +370,10 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
     verdict := "integral"
     display := some (join0 true shown0)
     -- the checked form is the certificate's own (UT-2: the rewritten display was shown under "checked form")
-    answer := some (if exprOnly then join0 false txt else
-      let base := printExpr (antiderivative T f c)
-      let rs := c.roots.map (rootSumText g)
+    -- in the user's variable (`txt`, in x, stays the closure check's input: it is read back in x)
+    answer := some (if exprOnly then join0 false (pr (fun _ => false) G 0 false v) else
+      let base := pr (fun _ => false) (antiderivative T f c) 0 false v
+      let rs := c.roots.map (rootSumText g · v)
       if rs.isEmpty then base else (if antiderivative T f c = .rat 0 then "" else base ++ " + ") ++ " + ".intercalate rs)
     checked := x₀.isSome
     sample := x₀
@@ -780,7 +783,8 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
     let (eE, eSt) := (Param.exprOfK ns e).run {}
     let base := { base with
       obligations := oblE.map fun o => Param.unmark oblSt.texts (printFamiliar o v)
-      exact := some (Param.unmark eSt.texts (printExpr eE)) }
+      -- in the user's variable (a parameter may be named x; the lead, 2026-12-20)
+      exact := some (Param.unmark eSt.texts (pr (fun _ => false) eE 0 false v)) }
     let fromResult {n : ℕ} (T : TowerK (Risch.FF.FQ k) n) (top : LvlK (Risch.FF.FQ k) n)
         (r : Risch.S2.RischResultK T top) (loc : Bool := false) : Outcome :=
       match r with
@@ -875,7 +879,11 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
             if acc = "" || acc = "0" then t else acc ++ " + " ++ t) base0
         let explicitShown := Param.unmark st.texts (withAtans (printReal absArgs G v) (printFamiliar · v))
         let shown := joinSums explicitShown (fun e w => printFamiliar e w)
-        let exact := joinSums (Param.unmark st.texts (withAtans (printExpr G) printExpr)) (fun e _ => printExpr e)
+        -- the exact form in the user's variable: printed in `x`, it disagreed with the display for any other variable,
+        -- and the fallback below showed it unchecked (Preview.1's `∫ t^a dt = …log(x)…`; the lead, 2026-12-20)
+        let prV (e : Expr) : String := pr (fun _ => false) e 0 false v
+        -- (a sum's polynomial in α, its log argument in the variable: `joinSums` passes the name)
+        let exact := joinSums (Param.unmark st.texts (withAtans (prV G) prV)) (fun e w => pr (fun _ => false) e 0 false w)
         let ascii := Param.unmark st.texts (withAtans (pr (fun _ => false) G 0 false v) (pr (fun _ => false) · 0 false v))
         let (exclTexts0, exclVals0) := paramExcluded ps st.dens
         -- the integrand's own undefined values: reported, not re-run (the lead's control)
@@ -897,7 +905,7 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
             let rc := (List.range (rs.R.natDegree + 1)).map fun i => (Param.fqEval va (rs.R.coeff i)).map toF
             if rc.any Option.isNone then return false
             let roots := Param.rootsCF (rc.map (·.getD 0)).toArray
-            let sSrc := sCo.map fun e => parseE (Param.substText vals (Param.unmark st.texts (printExpr e)))
+            let sSrc := sCo.map fun e => parseE (Param.substText vals (Param.unmark st.texts (pr (fun _ => false) e 0 false v)))
             if sSrc.any Option.isNone then return false
             data := data ++ [(roots.map fun z => z, sSrc.map (·.getD (.num "0")))]
           let h : Float := 1e-5
@@ -954,7 +962,18 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
         -- read back; otherwise the exact form is shown
         let rtOk := sums.isEmpty → ((paramSamples ps).all (fun vals =>
             RoundTrip.displayOk (Param.substText vals shown) (Param.substText vals exact) v) && RoundTrip.unicodeOk shown)
-        let shown := if decide rtOk then shown else exact
+        -- a fallback is shown only if it passes the numerical check itself (the lead, 2026-12-20: a formula shown
+        -- under "checked numerically" must have passed that check); otherwise proved, not printed
+        -- the fallback written as a display (`1/(…)`, not `inv(…)`; the lead, 2026-12-20), shown if it passes the
+        -- numerical check itself; else the exact form if that passes; else proved, not printed
+        let prD (e : Expr) : String := pr (fun _ => false) e 0 true v
+        let exactD := Param.unmark st.texts (withAtans (prD G) prD)
+        let passes (t : String) : Bool := sums.isEmpty && (paramSamples ps).all fun vals =>
+          DispCheck.check (Param.substText vals t) (Param.substSrc vals src) v
+        let fallback : Option String := if passes exactD then some exactD else if passes exact then some exact else none
+        if !(decide rtOk) && fallback.isNone then
+          notShown "the display failed the round trip and the exact form failed the numerical check" else
+        let shown := if decide rtOk then shown else fallback.getD exact
         let specials : List String := if depth ≥ 2 then [] else
           exclVals.map fun (a, q) =>
             Explain.atValue a (ratStrPlain q) (specialText (sub (srcText (Param.substSrc [(a, q)] src))))
@@ -1356,10 +1375,45 @@ def roundTrip (o : Outcome) : Outcome :=
       -- the exact form in the input's variable (the display is in it too)
       let ex := pr (fun _ => false) G 0 false o.var
       if RoundTrip.exactOk printExpr G && (d == "0" || (RoundTrip.displayOk d ex o.var && RoundTrip.unicodeOk d)) then o
-      else { o with display := some ex, notes := o.notes ++ [Explain.roundTripFailed],
+      else
+      -- the exact form written as a display (`1/(…)`, not `inv(…)`; the lead, 2026-12-20) if it passes the same
+      -- checks the failed display did; else the exact form itself
+      let exD := pr (fun _ => false) G 0 true o.var
+      let shownFb := if RoundTrip.displayOk exD ex o.var && RoundTrip.unicodeOk exD then exD else ex
+      { o with display := some shownFb, notes := o.notes ++ [Explain.roundTripFailed],
                     caveats := o.caveats ++ ["internal check: the display did not pass the round trip"] }
     else o
   | _, _, _ => o
+
+/-- The words of a text: maximal runs of ASCII letters (`2x` gives `x`; `α`, `π`, `√` are not words). -/
+def asciiWords (s : String) : List String :=
+  let (ws, w) := s.toList.foldl (fun (acc : List String × String) c =>
+    if c.isAlpha && c.toNat < 128 then (acc.1, acc.2.push c)
+    else if acc.2 = "" then acc else (acc.1 ++ [acc.2], "")) ([], "")
+  if w = "" then ws else ws ++ [w]
+
+/-- The names a printed formula may use besides the input's own words. -/
+def printedNames : List String :=
+  ["exp", "log", "sin", "cos", "tan", "cot", "sec", "csc", "arctan", "arcsin", "arccos", "arccot", "arcsec", "arccsc",
+   "sinh", "cosh", "tanh", "coth", "sech", "csch", "arsinh", "arcosh", "artanh", "sqrt", "inv", "abs", "e", "i", "pi"]
+
+/-- A printed field's words that are neither the input's, the integration variable `v`, nor `printedNames`
+(the variable may be absent from the input: `∫ 5 dx = 5x`). -/
+def strangers (input field : String) (v : String := "x") : List String :=
+  let ok := v :: asciiWords input
+  ((asciiWords field).filter fun w => !ok.contains w && !printedNames.contains w).eraseDups
+
+/-- **The symbol guard** (the lead, 2026-12-20; after Preview.1's `∫ t^a dt = …log(x)…`): a safety net on every
+route. If an answer's display, ASCII form or checked form names a symbol that is not in the input (a free `x` when the
+variable is `t`, say) or a function name, the answer is proved, not printed: nothing is shown that could be in the
+wrong variable. -/
+def symbolGuard (o : Outcome) : Outcome :=
+  if o.verdict != "integral" then o else
+  let bad := ([o.display, o.asciiForm, o.answer].filterMap id).flatMap (strangers o.input · o.var) |>.eraseDups
+  if bad.isEmpty then o else
+  { o with verdict := "unsupported", display := none, answer := none, asciiForm := none, notes := [], holds := "",
+           plainReason := some Explain.routedNotShown,
+           reason := some s!"symbol guard: a printed field names {", ".intercalate bad}, not in the input" }
 
 /-- The run. With `probe` (ADR 0065 C7a's per-run budget, `Tool/Main.lean`), an input that would go to the class runs
 stops just before them, with verdict `pending`. -/
@@ -1368,6 +1422,7 @@ def run (s : String) (probe : Bool := false) : Outcome :=
   let o := match C7a.typedOutcome? s probe with
     | some c => c7aOutcome { input := s, verdict := "", readAs := some s } c
     | none => roundTrip (runCore s probe)
+  let o := symbolGuard o
   if ["refused", "unsupported", "needsInput", "parseError"].contains o.verdict then
     { o with kind := o.verdict, verdict := "notAnswered" }
   else o
@@ -1445,8 +1500,9 @@ def Outcome.toResult (o : Outcome) (front : String := "cli") : Result :=
   let proofLines := [Explain.provedShort, Explain.provedCompact, Explain.proved, Explain.existsChecked]
   let o := if o.verdict == "integral" && o.holds == "" then { o with holds := s!"Holds for every real {o.var}." } else o
   -- (U5's parametric answers state their status in their own line, decision 5)
+  -- (C7a's notElementary sentences carry "(--details for the theorem)" themselves; the lead, 2026-12-20: one line)
   let o := if (o.verdict == "integral" || o.verdict == "notElementary") && o.route != "runE" && o.route != "routeExpr6" &&
-      !o.notes.any proofLines.contains then
+      !(o.route == "runC7a" && o.verdict == "notElementary") && !o.notes.any proofLines.contains then
     { o with notes := o.notes ++ [if o.verdict == "integral" && !o.checked then Explain.provedCompact else Explain.provedShort] }
     else o
   let integrand := o.integrand.getD o.input

@@ -46,7 +46,7 @@ try {
       const t = setTimeout(() => { w.terminate(); resolve({ ok: false, error: 'timeout' }); }, ms);
       let stage = null;
       w.onmessage = ({ data }) => {
-        if (data.ready) { w.postMessage({ id: 1, input }); return; }
+        if (data.ready) { w.postMessage({ id: 1, input, wantStage: true }); return; }
         if (data.stage) { stage = data.stage; return; }   // the class runs' stage note: the run goes on
         clearTimeout(t); w.terminate(); resolve({ ...data, stage });
       };
