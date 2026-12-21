@@ -10324,6 +10324,89 @@ the user's original radicals (Reads/bridge3), with the sign carried along. Re-es
 primitive-element work is still needed for the fallback, given that at degree ≥ 6 it decided 0 of 467. Item 8: a
 mutation that drops the sign must fail."
 
+### 28.38 C7b-1: the sign lemma's statements, for the analytic session (2026-12-21, draft, not frozen)
+
+The merged radical is defined as a monomial in the user's radicals, `w = q(x)·∏ rᵢ^eᵢ` (`rᵢ^nᵢ = aᵢ`), and the
+trusted check confirms `w^m = T` as an exact identity in `ℚ(x)[r]/(rᵢ^nᵢ − aᵢ)`. So the algebraic reading (`Reads`,
+`bridge3`) needs no sign: it holds for every choice of the roots. The sign enters only where a reading names the
+branch of `w^m = T` as a chosen root of `T` (AC-4 P3-style readings): there the user's monomial is `ζ·W` with `ζ` a
+constant `m`-th root of unity on each interval (SG), computed for principal roots by SP (`ζ = sign q ·
+exp(iπ(Σ eᵢ[aᵢ<0]/nᵢ − [T<0]/m))`), with the lead's case SP2 (`√a·√b = −√(ab)` for `a, b < 0`) and the real
+positive-radicand case SR (`ζ = sign q`).
+
+Probe (`~/scratch/adr65/c7b/d1/SignProbe.v1.lean`, proofs `sorry`; compiles, rc 0, only the four `sorry`
+warnings). Numerical check of SP on 20,000 random cases (k ≤ 3 radicals, nᵢ ∈ {2,3,4,6}, eᵢ ≤ 7, random signs of
+`aᵢ` and `q`): 0 failures; control with `ζ` dropped: 12,038 failures.
+
+```lean
+import Mathlib
+
+/-!
+# C7b-1 sign lemma: statement probe (draft, proofs `sorry`; scratch only)
+
+The merged radical is `w = q(x) · ∏ rᵢ^eᵢ` (a monomial in the user's radicals `rᵢ`, `rᵢ^nᵢ = aᵢ`), with
+`w^m = T` an exact identity checked by the trusted check. The algebraic reading (`Reads`) needs no sign: `w` is
+defined as the monomial. The sign enters only when a reading names the branch of `w^m = T` as a chosen root of `T`.
+-/
+
+open Complex
+
+namespace C7bSign
+
+/-- The principal `n`-th root, `exp(Log z / n)` (the complex reading's convention). -/
+noncomputable def proot (n : ℕ) (z : ℂ) : ℂ := Complex.exp (Complex.log z / n)
+
+/-- The merged monomial at `t`, for any choice of roots `r`. -/
+noncomputable def mono {k : ℕ} (e : Fin k → ℕ) (q : ℝ → ℝ) (r : Fin k → ℝ → ℂ) (t : ℝ) : ℂ :=
+  (q t : ℂ) * ∏ i, r i t ^ e i
+
+/-- **C7b-SG (general).** On a preconnected set where `T ≠ 0`, any continuous choice of the user's roots gives a
+monomial that is a constant `m`-th root of unity times any continuous branch `W` of `W^m = T`. -/
+theorem sign_general {J : Set ℝ} (hJ : IsPreconnected J) {k m : ℕ} (hm : 0 < m) (e : Fin k → ℕ)
+    (q T : ℝ → ℝ) (r : Fin k → ℝ → ℂ) (W : ℝ → ℂ)
+    (hmono : ∀ t ∈ J, mono e q r t ^ m = T t) (hW : ∀ t ∈ J, W t ^ m = T t)
+    (hc : ContinuousOn (mono e q r) J) (hWc : ContinuousOn W J) (hT : ∀ t ∈ J, T t ≠ 0) :
+    ∃ ζ : ℂ, ζ ^ m = 1 ∧ ∀ t ∈ J, mono e q r t = ζ * W t := by
+  sorry
+
+/-- Whether a real number is negative, as `0` or `1`. -/
+noncomputable def neg01 (x : ℝ) : ℝ := if x < 0 then 1 else 0
+
+/-- The constant for principal roots, read at one point `t` of the interval. -/
+noncomputable def zetaP {k : ℕ} (n e : Fin k → ℕ) (a : Fin k → ℝ → ℝ) (q T : ℝ → ℝ) (m : ℕ) (t : ℝ) : ℂ :=
+  (SignType.sign (q t) : ℂ) *
+    Complex.exp (Real.pi * I * ((∑ i, (e i : ℝ) * neg01 (a i t) / n i) - neg01 (T t) / m : ℝ))
+
+/-- **C7b-SP (principal roots).** On an interval where no `aᵢ`, `q` vanishes, with `T = q^m ∏ aᵢ^(m·eᵢ/nᵢ)`
+(`nᵢ ∣ m·eᵢ`), the principal roots' monomial is `ζ · proot m T`, `ζ = zetaP` (constant on the interval). -/
+theorem sign_principal {J : Set ℝ} (hJ : IsPreconnected J) {k m : ℕ} (hm : 0 < m) (n e : Fin k → ℕ)
+    (hn : ∀ i, 0 < n i) (hdiv : ∀ i, n i ∣ m * e i) (a : Fin k → ℝ → ℝ) (q T : ℝ → ℝ)
+    (hTdef : ∀ t, T t = q t ^ m * ∏ i, a i t ^ (m * e i / n i))
+    (ha : ∀ i, ∀ t ∈ J, a i t ≠ 0) (hq : ∀ t ∈ J, q t ≠ 0) {t₀ : ℝ} (ht₀ : t₀ ∈ J) :
+    zetaP n e a q T m t₀ ^ m = 1 ∧ ∀ t ∈ J,
+      mono e q (fun i t => proot (n i) (a i t)) t = zetaP n e a q T m t₀ * proot m (T t) := by
+  sorry
+
+/-- **C7b-SP2 (the lead's case).** Two principal square roots of negative reals: `√a·√b = −√(ab)`. -/
+theorem sqrt_neg_neg {a b : ℝ} (ha : a < 0) (hb : b < 0) :
+    proot 2 a * proot 2 b = - proot 2 (a * b) := by
+  sorry
+
+/-- **C7b-SR (real roots, positive radicands).** With `aᵢ > 0` on the interval, the real roots' monomial is
+`sign q · T^(1/m)` (`Real.rpow`; the reading AC-4's form 3 uses). -/
+theorem sign_real_pos {J : Set ℝ} {k m : ℕ} (hm : 0 < m) (n e : Fin k → ℕ) (hn : ∀ i, 0 < n i)
+    (hdiv : ∀ i, n i ∣ m * e i) (a : Fin k → ℝ → ℝ) (q T : ℝ → ℝ)
+    (hTdef : ∀ t, T t = q t ^ m * ∏ i, a i t ^ (m * e i / n i)) (ha : ∀ i, ∀ t ∈ J, 0 < a i t) :
+    ∀ t ∈ J, q t * ∏ i, (a i t ^ ((1 : ℝ) / n i)) ^ e i = SignType.sign (q t) * |T t| ^ ((1 : ℝ) / m) := by
+  sorry
+
+end C7bSign
+```
+
+Open for the draft: degenerate cases (a radicand vanishing at an interval's endpoint: SG/SP on the open interval,
+the identity at the endpoint is `0 = ζ·0`; `T` with repeated factors), odd real roots of negative radicands (the
+convention depends on what the tool's real reading defines there), and the item-8 mutation dropping `ζ`.
+
 ## 29. Amendment C7a/C7b: C7 split; C7a's transfer theorem (frozen draft v1, 2026-12-19, for the lead's sign-off)
 
 **Decision (the lead, 2026-12-19, approved in principle; the general-curves session agreed the same day).** Stage C7
