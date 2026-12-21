@@ -10693,6 +10693,14 @@ Expected reach (spike): 1,215 of 1,236 non-nested entries within 60 s, 1,219 wit
 open gap); a forged `inp` (the integrand changed in one coefficient: (iv) rejects); a forged `e` (a wrong exponent:
 (ii) or (iv) rejects).
 
+**Lead (2026-12-21).** "Approved: primitive-element fallback deferred to the nested-radical step; C7b's first cut
+is merge-only. Draft the Lean statements on that basis (3,100–6,100 lines, stop at 8,000). In the draft: toXYm's
+spec: show that grouping radicals with the same base (e.g. √x and ∛x into one x^(1/6)) and the dependent-radical
+refusal are both stated, so nothing that should refuse slips through. Item 2: a radical with exponent 0, repeated
+identical radicals, and radicands differing only by a constant factor. Test the empty-integrand prediction
+(integral 0) rather than leaving it a prediction. Item 8: a forged eᵢ, a wrong m, and a source identity off by a
+sign must each fail checkSrcM."
+
 ## 29. Amendment C7a/C7b: C7 split; C7a's transfer theorem (frozen draft v1, 2026-12-19, for the lead's sign-off)
 
 **Decision (the lead, 2026-12-19, approved in principle; the general-curves session agreed the same day).** Stage C7
