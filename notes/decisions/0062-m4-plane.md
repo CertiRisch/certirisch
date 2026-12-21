@@ -2637,7 +2637,7 @@ order `≥ 0`.
     smoothness);
   - at infinity, the `n` branches.
 - It also needs `L ≅ Frac(Ck[x, y]/F)`. That uses `R.gen`, `x′ = 1` (so `x` is transcendental), and **absolute
-  irreducibility**, which is `SmoothIrr.factor_trivial_of_smooth` (proved, §2.20 item 5).
+  irreducibility**, which is `SmoothIrr.factor_trivial_of_smooth` (proved; `notes/mathlib-feedback.md` §3, item 5).
 
 #### 2.24.1a Ramified finite points: what `m` is (the lead's check, 2026-12-10)
 
@@ -8872,28 +8872,7 @@ example) stays recorded as such, and P8-D4 stays deferred.
 
 ### 2.20 General results that could go upstream to Mathlib (list started 2026-12-08, lead)
 
-Results proved for milestone 4 that are not specific to this project. Each was checked absent from the pinned Mathlib
-(v4.35.0) when written; none has been checked against Mathlib master yet.
-
-1. **A Noetherian local ring whose maximal ideal is `(π)`, `π` not nilpotent, is a domain**
-   (`LocalDVR.isDomain_of_maximalIdeal_eq_span`; every nonzero element is `πⁿ·unit` by Krull's intersection theorem).
-   With `IsDiscreteValuationRing.TFAE` it gives a DVR without assuming `IsDomain` first
-   (`isDVR_of_maximalIdeal_eq_span`). Mathlib's characterizations all assume `IsDomain`.
-2. **Hensel's lemma without monicity** in an `I`-adically complete ring (`Hensel.exists_root_of_isAdicComplete`;
-   also `GC/Places/Hensel.lean`): Mathlib's `IsAdicComplete.henselianRing` proof, minus the unused `Monic`.
-3. **Coprime factor lifting** over an `I`-adically complete ring (`FactorLift.lift2`, `FactorLift.liftMany`; proved,
-   used for Lemma 5): a monic `P ≡ ∏ ḡ_i` mod `I` with the `ḡ_i` monic and pairwise coprime is `∏ g_i` with monic lifts.
-   Mathlib's `HenselianRing` covers only simple roots. Newton's iteration on one factor, coefficientwise limits by
-   precompleteness, exactness by Hausdorffness (lead, 2026-12-08: on the list).
-4. **Units of `R[y]/(F)`, `F` monic over a local ring:** `mk g` is a unit iff `g` is coprime to `F` mod the maximal ideal
-   (`ReducedTube.isUnit_mk_iff_isCoprime`, through the resultant).
-5. **A smooth projective plane curve is irreducible** (`SmoothIrr.factor_trivial_of_smooth`; proved): over an
-   algebraically closed field, `F` monic in `y` with every monomial of total degree `≤ deg_y F`, smooth at its affine
-   points and at its points at infinity, has no nontrivial monic factorization. Bézout-free: weights through
-   `x ↦ t, y ↦ tY`, the resultant, and Bézout's identity with degree bounds (lead, 2026-12-08: on the list).
-6. **`∂/∂x` on `K[x][y]` as a derivation** (`dXL_add'`, `dXL_mul`, `dXL_C`, `dXL_pow`). Mathlib has no partial
-   derivative on iterated polynomial rings, only `MvPolynomial.pderiv`. A Mathlib version would more likely be a
-   statement about `Polynomial.map derivative`.
+Moved on 2026-12-21 (the lead) to `notes/mathlib-feedback.md` §3, items 1–6, in that file's format.
 
 ### 2.21 T8: milestone 4's class rows (signed off by the lead by group, 2026-12-09: σ, G, X, A∃)
 
@@ -9317,7 +9296,7 @@ end Risch.AlgC.M4.P2
   witnessed place: `resW`, `eq_placeW`, `placeIs_eq_of_check_of`, `wdivFun_inl_of`. The characteristic polynomial is
   computed by interpolating `det(c·I − M_α)` at `c = 0, …, k − 1`, using CompPoly's `CLagrange.interpolate`, which is
   proved equal to Mathlib's. Mathlib's `smulTower_leftMulMatrix_algebraMap` gives
-  `charpoly = minpoly^[L : K(a)]`; that lemma could go upstream (§2.20).
+  `charpoly = minpoly^[L : K(a)]`; that lemma could go upstream (`notes/mathlib-feedback.md` §3).
 - **The base-point test is `deg μ = 1`, `e = 1`.** H10 replaces milestone 3's `ȳ_A` unit. `e = 1` is not used by the
   soundness proof. It is kept because the design states it and it is complete (§2.22a).
 - **H4's identities are on lists of `y`-coefficients** (`affK`, with `eqL`), not CompPoly's bivariate type.

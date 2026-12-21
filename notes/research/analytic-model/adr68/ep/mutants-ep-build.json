@@ -1,0 +1,102 @@
+{
+ "draft": [
+  "../../../../../Risch/Analytic/Endpoint.lean",
+  "../../../../../Risch/Analytic/EndpointProducer.lean"
+ ],
+ "tests": [
+  "../../../../../Test/Adr68EP.lean"
+ ],
+ "helpers": [],
+ "mutants": [
+  {
+   "name": "E1 exponent test dropped",
+   "old": "    (w.G.getD k 0 == 0 || decide (w.d < w.j.getD k 0 + (n - k)))",
+   "new": "    true"
+  },
+  {
+   "name": "E2 exponent test with ≤ (α = 1 allowed)",
+   "old": "decide (w.d < w.j.getD k 0 + (n - k))",
+   "new": "decide (w.d ≤ w.j.getD k 0 + (n - k))"
+  },
+  {
+   "name": "E3 no Bézout for q (q(a) ≠ 0 unchecked)",
+   "old": "w.qu * w.s + w.qv * w.q == 1 &&\n  w.j.length",
+   "new": "w.j.length"
+  },
+  {
+   "name": "E4 no root of s in the cell",
+   "old": "CPolynomial.derivative w.s == 1 && rootInCell w.s c &&",
+   "new": "CPolynomial.derivative w.s == 1 &&"
+  },
+  {
+   "name": "E5 identity not checked",
+   "old": "  (bAdd (endLhs inp w.G) (bScale (-1) (bMul w.H (curveList inp.C)))).all (· == 0) &&\n  E == w.s * w.sE",
+   "new": "  E == w.s * w.sE"
+  },
+  {
+   "name": "E6 leading coefficient may be zero",
+   "old": "decide (1 ≤ n) && w.G.getLastD 0 != 0 &&",
+   "new": "decide (1 ≤ n) &&"
+  },
+  {
+   "name": "E7 no Bézout for s, s′ (double roots allowed)",
+   "old": "w.su * w.s + w.sv * CPolynomial.derivative w.s == 1 && rootInCell",
+   "new": "rootInCell"
+  },
+  {
+   "name": "E8 s need not divide E",
+   "old": "  E == w.s * w.sE && w.su",
+   "new": "  w.su"
+  },
+  {
+   "name": "E9 jₖ divisibility unchecked",
+   "old": "    w.G.getD k 0 == w.s ^ w.j.getD k 0 * w.qs.getD k 0 &&\n    (w.G",
+   "new": "    (w.G"
+  },
+  {
+   "name": "E10 rootInCell with a weak sign change (<= 0)",
+   "old": "  | .ivl l u => decide (s.eval l * s.eval u < 0)",
+   "new": "  | .ivl l u => decide (s.eval l * s.eval u ≤ 0)"
+  }
+ ],
+ "equivalent": {
+  "E6": "implied: cₙ = s^d·q with u′·s + v′·q = 1 forces q ≠ 0, and rootInCell forces s to have a root (s ≠ 0), so cₙ ≠ 0; kept in checkEnd for readability"
+ },
+ "prop_mutants": [
+  {
+   "name": "P1 EP-B with alpha <= 1",
+   "old": "    {δ K α : ℝ} (hδ : 0 < δ) (hα : α < 1) (hb : ∀ t ∈ Ioo a b, t - a < δ → ‖f t‖ ≤ K * (t - a) ^ (-α)) :",
+   "new": "    {δ K α : ℝ} (hδ : 0 < δ) (hα : α ≤ 1) (hb : ∀ t ∈ Ioo a b, t - a < δ → ‖f t‖ ≤ K * (t - a) ^ (-α)) :"
+  },
+  {
+   "name": "P2 EP-G without integrability",
+   "old": "    (hF : ∀ t ∈ Ioo a b, HasDerivAt F (f t) t) (hi : ∀ c ∈ Ioo a b, IntervalIntegrable f volume a c) :",
+   "new": "    (hF : ∀ t ∈ Ioo a b, HasDerivAt F (f t) t) (hi : True) :"
+  },
+  {
+   "name": "P3 EP-F with |z| <= M",
+   "old": "    ‖z‖ ≤ 2 * M := by",
+   "new": "    ‖z‖ ≤ M := by"
+  },
+  {
+   "name": "P4 EP-W with alpha < 0",
+   "old": "    ∃ δ > 0, ∃ K α : ℝ, α < 1 ∧ ∀ Y : ℂ → ℂ, ∀ t ∈ g.set E, |t - cellRoot E c| < δ →",
+   "new": "    ∃ δ > 0, ∃ K α : ℝ, α < 0 ∧ ∀ Y : ℂ → ℂ, ∀ t ∈ g.set E, |t - cellRoot E c| < δ →"
+  },
+  {
+   "name": "P5 EP-A with L - F t",
+   "old": "          ∀ t ∈ g.set E, ∫ s in (cellRoot E cl)..t, (gFn inp Y s).re = F t - L := by",
+   "new": "          ∀ t ∈ g.set E, ∫ s in (cellRoot E cl)..t, (gFn inp Y s).re = L - F t := by"
+  },
+  {
+   "name": "P6 EP-A' with the limit from outside the gap",
+   "old": "        ∃ L : ℝ, Tendsto F (𝓝[<] (cellRoot E cr)) (𝓝 L) ∧\n          ∀ t ∈ g.set E, ∫ s in t..(cellRoot E cr), (gFn inp Y s).re = L - F t := by",
+   "new": "        ∃ L : ℝ, Tendsto F (𝓝[>] (cellRoot E cr)) (𝓝 L) ∧\n          ∀ t ∈ g.set E, ∫ s in t..(cellRoot E cr), (gFn inp Y s).re = L - F t := by"
+  },
+  {
+   "name": "P7 EP-U3 with the integrand doubled",
+   "old": "    ∃ L : ℝ, Tendsto F (𝓝[>] (cellRoot E cl)) (𝓝 L) ∧\n      ∀ t ∈ g.set E, ∫ s in (cellRoot E cl)..t, realValAt s e = F t - L := by",
+   "new": "    ∃ L : ℝ, Tendsto F (𝓝[>] (cellRoot E cl)) (𝓝 L) ∧\n      ∀ t ∈ g.set E, ∫ s in (cellRoot E cl)..t, 2 * realValAt s e = F t - L := by"
+  }
+ ]
+}

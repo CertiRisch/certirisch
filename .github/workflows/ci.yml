@@ -155,6 +155,9 @@ jobs:
         # verbatim, the bodies pinned. Split by stage from the one file, whose 306 sequential compiles were in no gate;
         # sections and rows moved unchanged, so every statement script runs well under 75% of its limit; the lead,
         # 2026-12-20.
+        # ADR 0065 C7b's test_adr65c7b_statements.py (Test/Adr65C7bStatements.lean: several radicals merged into one,
+        # S1-S7 and cube_real, the sign lemma's SG, SP2, SR', SR, SR-odd, the definitions' bodies pinned; 76
+        # perturbations); for the lead's sign-off (ADR 0065 §28.46).
         # ADR 0065 C6c-7's test_adr65c6c7_statements.py (Test/Adr65C6c7Statements.lean: the headline completeOn_MC in
         # forall-form, the bodies of integrateMCc and integrateMC pinned; its own file so that it is gated while
         # Test/Adr65Statements.lean is split by stage); signed off by the lead, 2026-12-20 (ADR 0065 §28.33).
@@ -260,6 +263,7 @@ jobs:
             scripts/test_adr74_statements.py \
             scripts/test_adr65c7a_statements.py \
             scripts/test_adr65c6c7_statements.py \
+            scripts/test_adr65c7b_statements.py \
             scripts/test_schanuel_statement.py \
             scripts/test_release_statements.py \
             scripts/test_k0_compat.py scripts/test_k0_iface.py scripts/test_k0_wrappers.py scripts/test_k0g5_wrappers.py \

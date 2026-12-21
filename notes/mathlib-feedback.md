@@ -521,22 +521,49 @@ gap above costs a proof of equality as well as an implementation. Upstream `@[cs
 
 ## 3. Results we proved that could go upstream
 
-From ADR 0062 §2.20 (list started 2026-12-08). Each item was checked absent on the pin, not yet
-against master.
-1. **A Noetherian local ring whose maximal ideal is `(π)`, `π` not nilpotent, is a domain**
-   (`LocalDVR.isDomain_of_maximalIdeal_eq_span`). With `IsDiscreteValuationRing.TFAE` it gives a
-   DVR without assuming `IsDomain` (`isDVR_of_maximalIdeal_eq_span`).
-2. **Hensel's lemma without monicity** in an `I`-adically complete ring
-   (`Hensel.exists_root_of_isAdicComplete`; also `Risch/GC/Places/Hensel.lean`). This is Mathlib's
-   `IsAdicComplete.henselianRing` proof minus the unused `Monic`.
-3. **Coprime factor lifting** over an `I`-adically complete ring (`FactorLift.lift2`,
-   `FactorLift.liftMany`). A monic `P ≡ ∏ ḡᵢ` mod `I`, with the `ḡᵢ` monic and pairwise coprime,
-   is `∏ gᵢ` with monic lifts.
-4. **Units of `R[y]/(F)`, `F` monic over a local ring:** `mk g` is a unit iff `g` is coprime to `F`
-   mod the maximal ideal (`ReducedTube.isUnit_mk_iff_isCoprime`).
-5. **A smooth projective plane curve is irreducible** (`SmoothIrr.factor_trivial_of_smooth`),
-   without Bézout's theorem.
-6. **`∂/∂x` on `K[x][y]` as a derivation** (`dXL_add'`, `dXL_mul`, `dXL_C`, `dXL_pow`).
+Moved here from ADR 0062 §2.20 on 2026-12-21 (the lead; that list was started 2026-12-08). Each item was checked
+absent on the pin when written, not yet against master. For these items, "workaround" is the proof we wrote. "Cost"
+gives no figure from the project's text, since none was recorded: the Lean file's length, measured on 2026-12-21, is
+an upper bound. Items 1–6 are milestone 4's, ADR 0062 (where each was used is in that ADR).
+
+1. **A Noetherian local ring whose maximal ideal is `(π)`, `π` not nilpotent, is a domain.**
+   - **What is missing:** Mathlib's characterizations of a DVR all assume `IsDomain`.
+   - **Where:** ADR 0062 (milestone 4); `Risch/AlgC/M4/LocalDVR.lean` (`LocalDVR.isDomain_of_maximalIdeal_eq_span`,
+     `isDVR_of_maximalIdeal_eq_span`).
+   - **Workaround:** every nonzero element is `πⁿ·unit`, by Krull's intersection theorem. With
+     `IsDiscreteValuationRing.TFAE`, that gives a DVR without assuming `IsDomain` first.
+   - **Cost:** not recorded; the file is 70 lines.
+2. **Hensel's lemma without monicity** in an `I`-adically complete ring.
+   - **What is missing:** Mathlib's `IsAdicComplete.henselianRing` assumes `Monic`, which its proof does not use.
+   - **Where:** ADR 0062 (milestone 4); `Risch/AlgC/M4/Hensel.lean` (`Hensel.exists_root_of_isAdicComplete`), and
+     `Risch/GC/Places/Hensel.lean`.
+   - **Workaround:** Mathlib's proof, without the unused hypothesis.
+   - **Cost:** not recorded; the files are 104 and 140 lines.
+3. **Coprime factor lifting** over an `I`-adically complete ring.
+   - **What is missing:** a monic `P ≡ ∏ ḡᵢ` mod `I`, with the `ḡᵢ` monic and pairwise coprime, is `∏ gᵢ` with monic
+     lifts. Mathlib's `HenselianRing` covers only simple roots.
+   - **Where:** ADR 0062 (milestone 4; used for its Lemma 5); `Risch/AlgC/M4/FactorLift.lean` (`FactorLift.lift2`,
+     `FactorLift.liftMany`).
+   - **Workaround:** Newton's iteration on one factor, coefficientwise limits by precompleteness, exactness by
+     Hausdorffness.
+   - **Cost:** not recorded; the file is 238 lines.
+4. **Units of `R[y]/(F)`, `F` monic over a local ring.**
+   - **What is missing:** `mk g` is a unit iff `g` is coprime to `F` mod the maximal ideal.
+   - **Where:** ADR 0062 (milestone 4); `Risch/AlgC/M4/ReducedTube.lean` (`ReducedTube.isUnit_mk_iff_isCoprime`).
+   - **Workaround:** proved through the resultant.
+   - **Cost:** not recorded; the file is 441 lines (it also holds the reduced tubes themselves).
+5. **A smooth projective plane curve is irreducible**, without Bézout's theorem.
+   - **What is missing:** over an algebraically closed field, `F` monic in `y` with every monomial of total degree
+     `≤ deg_y F`, smooth at its affine points and at its points at infinity, has no nontrivial monic factorization.
+   - **Where:** ADR 0062 (milestone 4); `Risch/AlgC/M4/SmoothIrr.lean` (`SmoothIrr.factor_trivial_of_smooth`).
+   - **Workaround:** weights through `x ↦ t, y ↦ tY`, the resultant, and Bézout's identity with degree bounds.
+   - **Cost:** not recorded; the file is 288 lines.
+6. **`∂/∂x` on `K[x][y]` as a derivation.**
+   - **What is missing:** a partial derivative on iterated polynomial rings; Mathlib has only `MvPolynomial.pderiv`.
+     A Mathlib version would more likely be a statement about `Polynomial.map derivative`.
+   - **Where:** ADR 0062 (milestone 4); `Risch/AlgC/M4/Normality.lean` (`dXL_add'`, `dXL_mul`, `dXL_C`, `dXL_pow`).
+   - **Workaround:** the four lemmas, proved directly.
+   - **Cost:** not recorded (a few lemmas in a larger file).
 7. **Riemann's inequality for smooth plane curves**, over any perfect field and in any characteristic
    (`Risch.AlgC.M4.P6.riemann_P`, `Risch/AlgC/M4/P6/Riemann.lean`; ADR 0062 §2.27.7; added at the lead's
    request, 2026-12-10).

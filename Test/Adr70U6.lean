@@ -49,8 +49,11 @@ def rowQ : List String :=
 -- is now C7a's answer. Old: notAnswered with the milestone-3 text; new: the class run proves an antiderivative (its
 -- display needs a sum over the roots of a cubic: proved, not printed), with §29.5's sentence.
 -- (one evaluation: milestone 3 takes about 10 s compiled on this input, much longer interpreted)
+-- Changed again by ADR 0065 §29.17 (printing step 2; rule 14 record there): old: notAnswered, proved, not printed
+-- (`C7a.notPrinted`); new: integral, printed with a sum over the roots of 108α³ − 1 (not a flip).
 #guard (let o := r "x^6/((1-x^3)^(2/3)*(1+x^3))"
-  o.verdict == "notAnswered" && o.plainReason == some C7a.notPrinted && o.route == "runC7a")
+  o.verdict == "integral" && o.route == "runC7a" &&
+  o.display == some "-(1/2)*x*(1 - x^3)^(1/3) + Σ_{108*α^3 - 1 = 0} ((1/6)*α)*log((3*α^2 + 6*α^2*x^3 + 3*α^2*x^6 + 3*α*(x*(1 - x^3)^(1/3)) - 3*α*(x^4*(1 - x^3)^(1/3)) + x^2*((1 - x^3)^(1/3))^2)/(1 + 2*x^3 + x^6))")
 -- old: notAnswered (milestone 3, "genus 4"); new: notElementary by milestone 3 through C7a (not a flip)
 #guard (r "1/(x^5+1)^(1/3)").verdict == "notElementary" && (r "1/(x^5+1)^(1/3)").route == "runC7a"
 -- negative control: the same shape on a genus-0 curve does not claim milestone 3 (the route proves an antiderivative

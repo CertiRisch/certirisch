@@ -1,5 +1,6 @@
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.SpecialFunctions.Complex.Log
+import Risch.Lint.DroppedHyp
 
 /-!
 # ADR 0065 C7b: the sign lemma (frozen v2, ADR 0065 §28.39; copied verbatim from
