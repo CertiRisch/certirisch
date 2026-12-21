@@ -2398,3 +2398,15 @@ Both BASEs are clean (helpers `sorry`'d: 0 errors; proofs on: 0 errors).
 statement-check rows included.
 
 **When to build:** when main announces that the tool calls `integrateMC` (the lead's order).
+
+### 17.16 P3-MC signed off (the lead, 2026-12-21), verbatim
+
+```
+Signed off: P3-MC's four statements as frozen in ADR 0068 §17.15
+(adr68-p3mc, 581c6661e), stop at 400 lines. Build after main/[FRONT]
+switches the tool to integrateMC (c7a-mc). At build time, confirm the
+statements name the function the tool actually calls, and add the e13 /
+1/√(x³−x) agreement #guard. The merged-radical readings for C7b come
+later, after you and GC agree the sign lemma. Go ahead with drafting
+step (1).
+```
