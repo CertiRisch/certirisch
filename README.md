@@ -412,7 +412,10 @@ with an elementary germ there.
   an elementary antiderivative there. Read back to the user's own root (P3): `real_reading_form3` for one radical
   `p(x)^(k/n)` where `p > 0` (P3-3), `notElementary_form3` for its `notElementary` answers (P3-3N), and
   `real_reading_form12` for `r(x, y) where F(x, y) = 0` and `RootOf`, along a real branch of `F` (P3-12), and
-  `notElementary_form12` for their `notElementary` answers (P3-12N).
+  `notElementary_form12` for their `notElementary` answers (P3-12N). The same readings hold for class C's run at every
+  genus, `integrateMC` (AC4-MC, ADR 0068 §17.14, through `completeOn_MC`; *pinned*): `interval_gap_MC` for an
+  `integral` answer along every branch on a gap, `notElementary_gap_MC` for a `notElementary` answer, and
+  `real_interval_gap_MC` for the real reading along a real branch.
 - **Routed algebraic `integral` answers as germs** (AC-2b). `g0_germ6`, `sub_germ6`, `g0f_germ6`,
   `g0k_germ6`, `sq_germ6`, `g0x_germ6`, `gc_germ6` and `gc5a_germ6` (*pinned*): at any point where
   the expression is defined, a realization of the routed problem exists in a differential field
