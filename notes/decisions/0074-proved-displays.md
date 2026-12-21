@@ -411,6 +411,8 @@ proof section.
   The kernel would be normalizing degree-8 rational functions in `Frac ℚ`, which computes gcds, and the kernel rule
   forbids that. Chebyshev's check is therefore a compiled `#guard`, and a radical D-S4 on `√(x² + 1)` takes its place.
   On `(5, ∞)` the conditions would hold: `P`, `A` and `B` at `x = 5 + s` have positive coefficients.
+  **Accepted by the lead (2026-12-20):** `sq_antiderivOn` is part 2's D-S4 (non-vacuity, kernel-proved), with
+  Chebyshev's check kept as a compiled `#guard` together with its forgeries.
 
 **Statement check (rule 14):** part 2's definitions (D-4, D-5R, `evalQ`, `evalR`, `Cond.Holds` on `denNe0`) are
 pinned by `rfl` equations, and D-S2R and D-S3R are copied in `∀`-form with `type_of%` and `#same_binders`.
