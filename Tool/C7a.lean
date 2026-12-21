@@ -6,6 +6,7 @@ import Risch.C7a.Run
 import Risch.Analytic.SepWitProd
 import Tool.RealRoots
 import Tool.C7aPrint
+import Tool.C7aRootSum
 
 /-!
 # ADR 0065 C7a, milestone B: the tool's front end for one radical (form 3) and typed curves (forms 1–2)
@@ -348,8 +349,9 @@ def tidyInT (it : Routed.InT) : Routed.InT :=
 - `μ` quadratic with complex roots `p ± i·s`: the pair in real form, `Re c·log|N|² − 2·Im c·arctan(Im N/Re N)` for the
   numerator `N` of `u`, minus the same for its denominator;
 - `μ` quadratic with real roots `p ± s`: the two logs, with `√` in the coefficients.
-`none` for `μ` of degree 3 or more (a sum over roots, not printed yet). -/
-def answerInT (a : AlgAntider2) (yE : Expr) : Option Routed.InT := do
+`none` for `μ` of degree 3 or more (a sum over roots), unless `skipHigh`: then those blocks are left out
+(`printWithSums` prints them, ADR 0065 §29.17). -/
+def answerInT (a : AlgAntider2) (yE : Expr) (skipHigh : Bool := false) : Option Routed.InT := do
   let v := aeltE 0 a.v yE
   let mut terms : List (Bool × Expr) := if v = .rat 0 then [] else [(false, v)]
   let mut logArgs : List Expr := []
@@ -419,7 +421,7 @@ def answerInT (a : AlgAntider2) (yE : Expr) : Option Routed.InT := do
                   let XE := lin X0 X1 r
                   terms := terms ++ [(sg, .mul cE (.log XE))]
                   logArgs := logArgs ++ [XE]
-    else none
+    else if !skipHigh then none
   pure { terms := terms, logArgs := logArgs, atans := atans }
 
 /-- The printed answer, checked: the display passes `DispCheck` against the input and the round trip. -/
@@ -431,6 +433,39 @@ def printChecked (a : AlgAntider2) (yE : Expr) (src : Src) (v : String) : Option
   if DispCheck.check shown src v pts && RoundTrip.displayOk shown exact v pts && RoundTrip.unicodeOk shown then
     pure (shown, exact, ascii)
   else none
+
+/-- The line under a printed sum over the roots of `P` (degree `d`, `r` real roots). -/
+def sumLine (d r : ℕ) (P : String) : String :=
+  let howMany := if r = d then s!"all {d} real" else if r = 0 then s!"all {d} complex, in conjugate pairs"
+    else s!"{r} real and {d - r} complex, in conjugate pairs"
+  s!"Σ runs over the {d} roots α of {Display.uniMath P} = 0 ({howMany}); together the terms are real, and the " ++
+  "formula's derivative was checked numerically over them."
+
+/-- **Step 2 (ADR 0065 §29.17): an answer with sums over roots.** The blocks with `μ` of degree 3 or more printed as
+`Σ_{P(α) = 0} (C(α))*log(U(α))` (`C7aRootSum.sumText`) after the explicit part (`answerInT` with `skipHigh`). The
+display passes `C7aRootSum.check` (the printed text read back, the sums over the complex roots of `P`) in both forms,
+and the explicit part passes the round trip. `none` when no block needs a sum. -/
+def printWithSums (a : AlgAntider2) (yE : Expr) (src : Src) (v : String) :
+    Option (String × String × String × List (ℕ × ℕ × String)) := do
+  let high := a.blocks.filter fun b => b.1.natDegree ≥ 3
+  if high.isEmpty then none
+  let it ← answerInT a yE (skipHigh := true)
+  let (s0, e0, _) := Routed.render it .x v
+  -- a term whose coefficient is `0` modulo `μ` contributes nothing (§29.17: no `(0)*log(…)`)
+  let sums := high.flatMap fun (μ, cus) => cus.filterMap fun (c, u) =>
+    if C7aRootSum.modMu μ c = 0 then none else some (C7aRootSum.sumText μ c u.num u.den yE v)
+  if sums.isEmpty then none
+  let join (base : String) (xs : List String) : String :=
+    " + ".intercalate ((if base = "0" then [] else [base]) ++ xs)
+  let shown := join s0 (sums.map (·.1))
+  let exact := join e0 (sums.map (·.2))
+  let pts : List Float := SelfCheck.candidates ++ [-0.93, -0.71, -0.42, -0.17, 0.08, 0.21, 0.46, 0.58, 0.69, 0.94, 1.12,
+    1.73, -1.07, -1.21, -1.36, -1.53, -1.84, 1.07, 1.21, 1.36, 1.53, 1.84]
+  if !(C7aRootSum.check shown src v pts && C7aRootSum.check exact src v pts) then none
+  if s0 ≠ "0" && !(RoundTrip.displayOk s0 e0 v pts && RoundTrip.unicodeOk s0) then none
+  let info := high.map fun (μ, _) =>
+    (μ.natDegree, RealRoots.countReal μ, polyText ratCoef "α" (intPoly μ) v)
+  pure (shown, exact, exact, info)
 
 /-! ## The reducible refusal (condition 2: the factorization is multiplied back exactly) -/
 
@@ -504,6 +539,14 @@ def form3? (src : Src) (e : Expr) (v : String) (probe : Bool := false) : Option 
     | some (shown, exact, ascii) =>
       some { verdict := "integral", display := some shown, answer := some exact, asciiForm := some ascii,
              notes := [intSentence curve root] ++ gapLines3 inp p root (some (realCoeffs a)), main := some rC7aGerm,
+             also := [rC7aReads, rC7aRoot, rP3Form3],
+             holds := "Holds near each point where the integrand and the formula are defined (C may differ on each interval)." }
+    | none =>
+    match printWithSums a wE src v with
+    | some (shown, exact, ascii, info) =>
+      some { verdict := "integral", display := some shown, answer := some exact, asciiForm := some ascii,
+             notes := [intSentence curve root] ++ info.map (fun (d, r, P) => sumLine d r P) ++
+               gapLines3 inp p root (some (realCoeffs a)), main := some rC7aGerm,
              also := [rC7aReads, rC7aRoot, rP3Form3],
              holds := "Holds near each point where the integrand and the formula are defined (C may differ on each interval)." }
     | none =>
