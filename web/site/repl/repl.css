@@ -16,7 +16,7 @@ header .name { font-weight: 600; }
 header .spacer { flex: 1; }
 header a { color: var(--accent); text-decoration: none; font-size: .9rem; }
 /* narrow screens (a phone at 360–430 px): the avatar stands for the name, so the badge and the three links fit on
-   the one fixed line (the lead, 2026-12-21: "Licence" was cut off at 390 px) */
+   the one fixed line (the lead, 2026-12-21: the License link was cut off at 390 px) */
 @media (max-width: 520px) {
   header { gap: .45rem; padding: 0 .6rem; }
   header .name { display: none; }

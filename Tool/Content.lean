@@ -65,7 +65,7 @@ def help : String :=
   "  :about             what this tool and the library cover\n" ++
   "  :version           the version line\n" ++
   "  :tutorial          a short guided tour\n" ++
-  "  :license           CertiRisch's licence, the third-party notices, the logo's provenance\n" ++
+  "  :license           CertiRisch's license, the third-party notices, the logo's provenance\n" ++
   "  :quit (or :q)      leave (end of input, Ctrl-D, also leaves)\n"
 
 
