@@ -25,6 +25,7 @@ import Tool.RadDisplay
 import Tool.Prod.Sq
 import Tool.Prod.G0K
 import Tool.Prod.HypK
+import Tool.CbrtDisplay
 import Risch.GCRoute.Defs
 import Lean.Data.Json
 
@@ -1431,6 +1432,29 @@ def run (s : String) (probe : Bool := false) : Outcome :=
     | some c => c7aOutcome { input := s, verdict := "", readAs := some s } c
     | none => roundTrip (runCore s probe)
   let o := symbolGuard o
+  -- an answer to a `∛` input printed with `∛` (§28.18), checked on both signs of the radicand, else unchanged: the
+  -- run's own printed formula rewritten; failing that, the principal twin's formula read on the real branch (display
+  -- only; it also prints an answer the run proved but could not print, as for `1/(x·∛(x³ + 1))`)
+  let cb := s.contains '∛' || (s.splitOn "cbrt").length > 1
+  let notPrinted := o.verdict == "unsupported" && (o.reason.getD "").contains "integral, not printed"
+  let o := if cb && (o.verdict == "integral" || notPrinted) then
+      match (parseD s).toOption with
+      | none => o
+      | some (src, _) =>
+        match o.display.bind fun d => CbrtDisplay.rewriteAnswer d src o.var with
+        | some d' => { o with display := some d', provedForm := o.provedForm <|> o.display }
+        | none =>
+          let o2 := runCore (srcText (CbrtDisplay.toPrincipal src)) probe
+          match o2.verdict, o2.display with
+          | "integral", some d2 =>
+            match CbrtDisplay.rewriteAnswer d2 src o.var (principal := true) with
+            | some d' =>
+              if o.verdict == "integral" then { o with display := some d', provedForm := o.provedForm <|> o.display }
+              else { o with verdict := "integral", display := some d', plainReason := none, reason := none,
+                            holds := o2.holds }
+            | none => o
+          | _, _ => o
+    else o
   -- `∛` is read as the real cube root, unlike `^(1/3)` (the lead, 2026-12-21): the "Read as" line says so
   let o := if o.readAs.isSome && (s.contains '∛' || (s.splitOn "cbrt").length > 1) && !o.readNotes.contains cbrtClause
     then { o with readNotes := o.readNotes ++ [cbrtClause] } else o

@@ -53,6 +53,9 @@
 #     least RISCH_PREFLIGHT_MIN_FREE_GIB GiB free (default 100), read with `df -Pk`. An unreadable or
 #     non-numeric value fails the check. RISCH_PREFLIGHT_AVAIL_KIB replaces df's answer and
 #     RISCH_PREFLIGHT_SCRATCH the scratch path (self-test only).
+#   - warnings, never failures (lead, 2026-12-20, standing cleanup rules 1 and 4): either filesystem above
+#     85 % full (RISCH_PREFLIGHT_USE_PCT replaces df's percentage, self-test only), and more than
+#     RISCH_PREFLIGHT_STALE_MAX (default 3) stale merged worktrees, as scripts/scratch_report.py counts them.
 #
 # Runs every check even after a failure; exits 1 if any failed, 0 if all passed, 2 on a usage or
 # setup error. Self-test: scripts/test_preflight.sh.
@@ -114,6 +117,22 @@ disk_ok() {
   done
 }
 check "disk space" disk_ok
+
+# warnings, never failures (lead, 2026-12-20, standing cleanup rules 1 and 4): a filesystem above 85 % full,
+# and more than RISCH_PREFLIGHT_STALE_MAX (default 3) stale merged worktrees (scripts/scratch_report.py)
+for p in "$PWD" "${RISCH_PREFLIGHT_SCRATCH:-$HOME/scratch}"; do
+  [ -e "$p" ] || continue
+  if [ -n "${RISCH_PREFLIGHT_USE_PCT:-}" ]; then u=$RISCH_PREFLIGHT_USE_PCT
+  else u=$(df -Pk "$p" 2>/dev/null | awk 'NR == 2 {sub(/%/, "", $5); print $5}'); fi
+  case "$u" in ''|*[!0-9]*) echo "preflight: note: cannot read how full $p is: '$u'";;
+    *) if [ "$u" -gt 85 ]; then echo "preflight: WARN $p's filesystem is $u % full (above 85 %): see scripts/scratch_report.py"; fi;; esac
+done
+if stale=$(python3 scripts/scratch_report.py --repo "$PWD" --stale-only --warn-above "${RISCH_PREFLIGHT_STALE_MAX:-3}" 2>/dev/null); then
+  w=$(printf '%s\n' "$stale" | sed -n 's/^WARNING: //p')
+  [ -n "$w" ] && echo "preflight: WARN $w"
+else
+  echo "preflight: note: stale merged worktrees not counted (scripts/scratch_report.py failed)"
+fi
 
 # test_docs_only.sh when scripts/ changed (or when the changes cannot be determined)
 if [ -n "${RISCH_PREFLIGHT_CHANGED:-}" ]; then

@@ -65,6 +65,9 @@ partial def lexAux (cs : List Char) (acc : Array Tok) : Except String (Array Tok
     -- `∛` is the real cube root (`cbrt`, as typed in ASCII), `∜` the fourth root of a radicand ≥ 0 (the lead, 2026-12-21)
     else if c == '∛' then lexAux rest (acc.push (.ident "cbrt"))
     else if c == '∜' then lexAux rest (acc.push (.ident "∜"))
+    -- `⌊u⌋` (the floor, as trigonometric answers print it): read as `floor(u)`, refused by name (the lead, 2026-12-21)
+    else if c == '⌊' then lexAux rest ((acc.push (.ident "floor")).push (.op '('))
+    else if c == '⌋' then lexAux rest (acc.push (.op ')'))
     -- superscript exponents, as the display prints them (`x²`, `x⁻¹`; the lead, 2026-12-16: the parser reads
     -- back everything the default display prints)
     else if c == '⁻' || c == '⁺' || (supVal c).isSome then
@@ -124,7 +127,7 @@ inductive Src where
 /-- The function names the parser applies (others are refused with a message). -/
 def fnNames : List String :=
   ["exp", "log", "ln", "sqrt", "cbrt", "∜", "inv", "sinh", "cosh", "tanh", "coth", "sech", "csch",
-   "sin", "cos", "tan", "cot", "sec", "csc", "asin", "acos", "atan", "arcsin", "arccos", "arctan", "abs"]
+   "sin", "cos", "tan", "cot", "sec", "csc", "asin", "acos", "atan", "arcsin", "arccos", "arctan", "abs", "floor"]
 
 /-! ## The parser (recursive descent) -/
 
@@ -188,6 +191,26 @@ mutual
           let a ← pExpr
           expect ')'
           pure (.app f a)
+        -- `tan⁻¹(x)`, `tan^-1 x`: the inverse function, kept under the name as written (`tan⁻¹`) and refused by
+        -- name when lowered, with a plain reason (the lead, 2026-12-21); never a parse error
+        | some (.op '^') =>
+          let st ← get
+          let ahead (n : Nat) : List Tok := (st.toks.extract st.pos (st.pos + n)).toList
+          let n := if ahead 5 == [.op '^', .op '(', .op '-', .num "1", .op ')'] then 5
+            else if ahead 3 == [.op '^', .op '-', .num "1"] then 3 else 0
+          -- (the trigonometric and hyperbolic names, as `trigNames ++ hypNames` below)
+          let inv := ["sin", "cos", "tan", "cot", "sec", "csc", "sinh", "cosh", "tanh", "coth", "sech", "csch"]
+          if n == 0 || f ∉ inv then throw s!"'{f}' needs an argument, found '^'" else
+          set { st with pos := st.pos + n }
+          match ← peek with
+          | some (.op '(') =>
+            advance
+            let a ← pExpr
+            expect ')'
+            pure (.app (f ++ "⁻¹") a)
+          | some (.op c) => throw s!"'{f}⁻¹' needs an argument, found '{c}'"
+          | none => throw s!"'{f}⁻¹' needs an argument"
+          | _ => pure (.app (f ++ "⁻¹") (← pPower))
         | some (.op c) => throw s!"'{f}' needs an argument, found '{c}'"
         | none => throw s!"'{f}' needs an argument"
         | _ => pure (.app f (← pPower))       -- `log x`, `sqrt 2`, `sin x^2` = sin(x^2)
@@ -306,7 +329,10 @@ structure Lowered where
 def trigNames : List String := ["sin", "cos", "tan", "cot", "sec", "csc"]
 /-- Names recognized but not read as input yet (ADR 0070 stage U11): the inverse trigonometric functions and
 `abs`. Answers may still contain `arctan` (from root sums, U3). -/
-def notYetInputNames : List String := ["asin", "acos", "atan", "arcsin", "arccos", "arctan", "abs"]
+def notYetInputNames : List String := ["asin", "acos", "atan", "arcsin", "arccos", "arctan", "abs", "floor"]
+
+/-- A function refused by name as input: `notYetInputNames`, or an inverse written `f⁻¹` (`tan⁻¹`). -/
+def notYetInput? (f : String) : Bool := f ∈ notYetInputNames || f.endsWith "⁻¹"
 def hypNames : List String := ["sinh", "cosh", "tanh", "coth", "sech", "csch"]
 
 /-- An integer literal written directly (not in parentheses), possibly folded from `-n`. -/
@@ -505,7 +531,7 @@ partial def lowerIn (v : String) (s : Src) : Except Unsupported Lowered := do
         pure ⟨.exp (.mul b.expr (.log a.expr)), a.obligations ++ b.obligations ++ [a.expr]⟩
   | .app f a =>
     if f ∈ trigNames then throw (.trig f) else
-    if f ∈ notYetInputNames then throw (.notYetInput f) else
+    if notYetInput? f then throw (.notYetInput f) else
     let a ← lowerIn v a
     match f with
     | "exp" => pure ⟨.exp a.expr, a.obligations⟩

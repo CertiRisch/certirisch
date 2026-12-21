@@ -180,7 +180,7 @@ def about (m : Manifest := manifest) : String :=
   String.join cls ++ "\n" ++
   "Refusals say what they mean: an input outside these classes, or a case the run cannot settle, gets a plain " ++
   "reason instead of an answer.\n" ++
-  "Licence: :license shows CertiRisch's licence, the third-party notices and the logo's provenance.\n" ++
+  "License: :license shows CertiRisch's license, the third-party notices and the logo's provenance.\n" ++
   "Conditional answers: answers for symbolic constants (letters standing for unknown numbers) hold for generic values, with special values printed " ++
   "separately; some assume constants such as log 2 and e algebraically independent (no polynomial relation " ++
   "with rational coefficients between them: the Schanuel boundary).\n"

@@ -490,7 +490,7 @@ partial def lowerP {k : ℕ} (v : String) (ps : List String) (s : Src) : Except 
       return ⟨r.expr, a.obligations ++ b.obligations ++ r.obligations⟩
   | .app f a =>
     if f ∈ trigNames then throw (.trig f) else
-    if f ∈ notYetInputNames then throw (.notYetInput f) else
+    if notYetInput? f then throw (.notYetInput f) else
     let a ← lowerP v ps a
     match f with
     | "exp" => return ⟨.exp a.expr, a.obligations⟩

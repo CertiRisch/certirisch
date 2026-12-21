@@ -42,7 +42,7 @@
         "status": "decides"
       },
       "conditions": [
-        "a few inputs are not answered, with the reason stated: constants such as log 2 or e^2, and roots inside exp or log"
+        "a few inputs are not answered, with the reason stated: constants such as log 2 or e^2 (roots inside exp or log: the last class)"
       ],
       "read_more": [
         "README: The transcendental side"
@@ -142,7 +142,7 @@
         "note": "since C7a: from a typed curve (r(x, y) where F(x, y) = 0, or RootOf(F)) or one radical, at every genus (C7a's run is integrateMC); a typed curve's integral is printed in x and y"
       },
       "conditions": [
-        "within the time limit; integrals are printed after a numeric check (on a typed curve, along each of its real branches); some proved integrals are not printed yet (those needing a sum over the roots of a polynomial of degree 3 or more, and RootOf inputs)"
+        "within the time limit; integrals are printed after a numeric check (on a typed curve, along each of its real branches); a sum over the roots of a polynomial of degree 3 or more is printed with Σ, after a numeric check over its complex roots (on a typed curve, along each real branch); some proved integrals are not printed yet (RootOf inputs)"
       ],
       "read_more": [
         "README: The algebraic side"
@@ -152,14 +152,19 @@
     {
       "id": "mixed",
       "short": "roots inside exp/log",
-      "plain": "Roots mixed with exp and log, such as exp(sqrt(x)).",
+      "plain": "Roots mixed with exp and log, such as exp(sqrt(x)): answered when a change of variables removes the root (in the jargon, the root's curve has genus 0); not yet at genus 1 or more, where integrals usually aren't elementary.",
       "library": {
-        "status": "not-yet"
+        "status": "answers-some",
+        "theorems": [
+          "Risch.GCRoute.routeExpr6_sound"
+        ]
       },
       "tool": {
-        "status": "not-yet"
+        "status": "answers-some"
       },
-      "conditions": [],
+      "conditions": [
+        "one radical that a change of variables removes (genus 0); not at genus 1 or more, where integrals usually aren't elementary (e.g. exp(x)*sqrt(x^3+1)), nor with several radicals"
+      ],
       "read_more": [
         "README: Not covered"
       ],

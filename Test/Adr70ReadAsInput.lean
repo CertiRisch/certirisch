@@ -110,4 +110,27 @@ def mentions (s t : String) : Bool := (((r s).plainReason.getD "").splitOn t).le
 #guard (r "∜(-16)").kind == "unsupported"
 #guard (Repl.evalHere "∜(x^2+1)").verdict == (Repl.evalHere "(x^2+1)^(1/4)").verdict
 
+/-! ## Forms answers print, refused as input with a plain reason, never a parse error (the lead, 2026-12-21) -/
+
+def plain (s : String) : String := (r s).plainReason.getD ""
+def refusedPlainly (s : String) : Bool := (r s).kind == "unsupported" && !(plain s).startsWith "I could not read"
+#guard ["arctan(x)", "atan(x)", "tan⁻¹(x)", "tan^-1(x)", "tan^(-1) x", "sin⁻¹(x)", "sinh⁻¹(x)", "|x|", "abs(x)",
+  "pi*x", "π*x", "⌊x⌋", "floor(x)", "x*⌊x⌋"].all refusedPlainly
+-- the inverse is read under its written name, which "Read as" shows (and ASCII prints `tan^(-1)(x)`, read back the same)
+#guard ["tan⁻¹(x)", "tan^-1(x)", "tan^(-1) x", "tan^(-1)(x)"].all fun s => (r s).readAs == some "tan⁻¹(x)"
+#guard plain "tan⁻¹(x)" == Explain.notYetInput "tan⁻¹" && (plain "tan⁻¹(x)").startsWith "tan⁻¹ (the inverse of tan)"
+#guard plain "⌊x⌋" == Explain.notYetInput "floor" && plain "floor(x)" == Explain.notYetInput "floor"
+#guard Display.asciiText "tan⁻¹(x)" == "tan^(-1)(x)"
+-- negative controls: only a trigonometric or hyperbolic name takes `⁻¹`, and only `^-1`: these stay parse errors
+#guard (r "exp^-1(x)").kind == "parseError" && (r "tan^-2(x)").kind == "parseError"
+
+/-! ## One "Not answered." (the lead, 2026-12-21) and the LaTeX hint for `\sqrt[3]` -/
+
+-- the C7a curve refusals no longer repeat the headline's "Not answered."
+#guard !(plain "(x^2)^(1/2)").startsWith "Not answered" && !(plain "y/x where y^2 = x^2").startsWith "Not answered"
+#guard (plain "y/x where y^2 = x^2").startsWith "y² = x² factors"
+-- `\sqrt[3]{a}` is suggested as the real cube root; other indices as the power
+#guard Latex.toPlain "\\sqrt[3]{x+1}" == some "∛(x+1)"
+#guard Latex.toPlain "\\sqrt[4]{x}" == some "x^(1/4)"
+
 end Risch.Tool.TestReadAsInput
