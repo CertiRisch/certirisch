@@ -3,6 +3,7 @@ import Mathlib.Data.ZMod.Basic
 import Mathlib.RingTheory.Nilpotent.Basic
 import Mathlib.RingTheory.Polynomial.Nilpotent
 import Mathlib.RingTheory.Coprime.Basic
+import Risch.Lint.DroppedHyp
 
 /-!
 # General number fields: the proof core of `checkIrrZ`'s soundness (ADR 0033, N1: S1c–S1e)

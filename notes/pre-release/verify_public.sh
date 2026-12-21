@@ -16,7 +16,8 @@
 #   1. refs: refs/heads/main only, no tag, no other ref, no remote;
 #   2. no PDF anywhere in the public history, by path and by content (%PDF); control: the private clone has some;
 #   3. no commit touches sources/*.pdf; control: the private clone has such commits;
-#   4. gitleaks finds nothing in the whole public history; control: it finds a planted fake token;
+#   4. gitleaks finds nothing in the whole public history, apart from the reviewed false positives listed by
+#      fingerprint in gitleaks-ignore beside this script; control: it finds a planted fake token, also with that list;
 #   5. LICENSE (the pinned Apache-2.0 text), NOTICE, THIRD_PARTY_NOTICES, the SymPy notice and the logo on main;
 #   6. README.md: no draft marker, the licence files named, no private repository URL, every relative link resolves;
 #   7. scripts/test_docs_only.sh and scripts/test_preflight.sh pass on the public tree (the latter replays the
@@ -75,9 +76,11 @@ if [ "$cc" -gt 0 ]; then ok "control: $cc private main commits touch sources/*.p
 
 # 4. gitleaks on the whole public history; control: a planted fake token is found
 if command -v "$GITLEAKS" >/dev/null; then
-  if "$GITLEAKS" git --no-banner --redact --log-opts=--all --report-format json \
+  IGN="$HERE/gitleaks-ignore"
+  [ -s "$IGN" ] || bad "no gitleaks-ignore beside this script"
+  if "$GITLEAKS" git --no-banner --redact --log-opts=--all --gitleaks-ignore-path "$IGN" --report-format json \
        --report-path "$WORK/gitleaks.json" "$T" > "$WORK/gitleaks.log" 2>&1; then
-    ok "gitleaks: no leak in the public history ($("$GITLEAKS" version))"
+    ok "gitleaks: no leak in the public history ($("$GITLEAKS" version); $(grep -vc '^#' "$IGN") reviewed fingerprints ignored)"
   else bad "gitleaks found leaks (see $WORK/gitleaks.json)"; fi
   ctl=$(mktemp -d)
   ( cd "$ctl" && git init -q && git config user.email t@example.invalid && git config user.name t &&
@@ -85,6 +88,9 @@ if command -v "$GITLEAKS" >/dev/null; then
 print("token = \"ghp_" + "".join(r.choice(a) for _ in range(36)) + "\"")' > cfg.py && git add cfg.py && git commit -qm c )
   if "$GITLEAKS" git --no-banner --log-opts=--all "$ctl" > /dev/null 2>&1; then bad "control: gitleaks missed a planted token"
   else ok "control: gitleaks finds a planted GitHub token"; fi
+  if "$GITLEAKS" git --no-banner --log-opts=--all --gitleaks-ignore-path "$IGN" "$ctl" > /dev/null 2>&1; then
+    bad "control: the ignore list hides a planted token"
+  else ok "control: gitleaks finds the planted token with the ignore list too"; fi
   rm -rf "$ctl"
 else bad "gitleaks not found (GITLEAKS=$GITLEAKS)"; fi
 

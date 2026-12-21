@@ -19,6 +19,10 @@ die() { echo "publish_public: $*" >&2; exit 1; }
 [ -z "${CI:-}" ] || die "refusing to run under CI: publishing needs a person's confirmation"
 [ -t 0 ] && [ -t 1 ] || die "refusing to run without an interactive terminal: publishing needs a person's confirmation"
 
+SRC_BRANCH=$(awk '$1=="source_branch"{print $2}' "$WORK/source.txt")
+SRC_KIND=$(awk '$1=="source_kind"{print $2}' "$WORK/source.txt")
+if [ -z "$SRC_KIND" ] && [ "$SRC_BRANCH" = main ]; then SRC_KIND=main; fi  # a work directory from before source_kind
+case "$SRC_KIND" in main|release) ;; *) die "source.txt: $SRC_BRANCH is a ${SRC_KIND:-unrecorded} source, not main or a release: nothing pushed";; esac
 bash "$HERE/verify_public.sh" "$WORK" || die "verify_public.sh failed: nothing pushed"
 [ -s "$WORK/verify.ok" ] || die "no verify.ok: nothing pushed"
 NEW=$(cut -d' ' -f1 "$WORK/verify.ok")
@@ -28,7 +32,7 @@ SRC_MAIN=$(awk '$1=="source_main"{print $2}' "$WORK/source.txt")
 
 echo
 echo "About to push to $PUBLIC_URL (refs/heads/main only; no tags, no force):"
-echo "  private main (source): $SRC_MAIN"
+echo "  private source:        $SRC_MAIN (branch $SRC_BRANCH, $SRC_KIND)"
 echo "  public main, new:      $NEW"
 if [ -z "$OLD" ]; then echo "  public main, now:      (none: first publication, $(git -C "$WORK/risch-public.git" rev-list --count main) commits)"
 else echo "  public main, now:      $OLD ($(git -C "$WORK/risch-public.git" rev-list --count "$OLD..$NEW" 2>/dev/null || echo '?') new commits)"; fi

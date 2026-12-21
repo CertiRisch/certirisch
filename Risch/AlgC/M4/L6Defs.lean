@@ -2,6 +2,7 @@ import Mathlib.NumberTheory.Padics.Complex
 import Mathlib.NumberTheory.Padics.RingHoms
 import Mathlib.RingTheory.Polynomial.Resultant.Basic
 import Mathlib.RingTheory.PowerSeries.Order
+import Risch.Lint.DroppedHyp
 
 /-!
 # ADR 0062: Lemma 6′ (statements signed off provisionally, 2026-12-08, as internal statements; proofs in progress)

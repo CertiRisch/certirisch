@@ -3,6 +3,7 @@ import Mathlib.RingTheory.Polynomial.Vieta
 import Mathlib.FieldTheory.IsAlgClosed.Basic
 import Mathlib.Data.List.GetD
 import Mathlib.Data.Rat.Cast.Lemmas
+import Risch.Lint.DroppedHyp
 
 /-!
 # Power sums of the roots, computed by Newton's identities (ADR 0005 P10b, S14′)

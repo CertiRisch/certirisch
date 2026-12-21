@@ -1,5 +1,6 @@
 import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.AdicCompletion.Completeness
+import Risch.Lint.DroppedHyp
 
 /-!
 # ADR 0062: Hensel's lemma without monicity, in an adically complete ring

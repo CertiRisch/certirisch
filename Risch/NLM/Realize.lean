@@ -722,13 +722,14 @@ theorem toG0X_sound [CharZero L] (e : Expr) (P : G0XProblem) (hP : toG0X e = som
   have hn0 : n ≠ 0 := by omega
   have hnL : (n : L) ≠ 0 := by exact_mod_cast hn0
   -- `θ = E(qX)`
-  have hqmem := (Trig.chooseQ_spec hq).1
   have hq0 := Core.chooseQ_ne_zero hq
+  -- T2-gcd: `q` is an integer combination of the exponents (S-T2a), each `r·X ∈ S.A` (S-T2b's twin)
   have hqA : (q : L) * X ∈ S.A := by
-    obtain ⟨s', hs', hl⟩ := mem_thetaRs hqmem
+    refine Trig.ratCast_mul_mem_of_closure S X (fun r hr => ?_) (Trig.chooseQ_spec hq).2.1
+    obtain ⟨s', hs', hl⟩ := mem_thetaRs hr
     have hd := defined_of_mem_subterms hs' hdef
-    rcases linExp?_spec hl with ⟨rfl, rfl⟩ | rfl
-    · simp only [Expr.Defined, Expr.eval] at hd; rw [Rat.cast_one, one_mul]; exact hd.2
+    rcases linExp?_spec hl with ⟨rfl, hr1⟩ | rfl
+    · simp only [Expr.Defined, Expr.eval] at hd; rw [hr1, Rat.cast_one, one_mul]; exact hd.2
     · simp only [Expr.Defined, Expr.eval] at hd; exact hd.2
   obtain ⟨φ0, hφ0D, hφ0x⟩ := exists_base X hX
   set θ := S.E ((q : L) * X) with hθdef

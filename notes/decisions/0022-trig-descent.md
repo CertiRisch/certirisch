@@ -1264,3 +1264,114 @@ P7 realQ: denominator not checked (read as num): 4 #guard failures, 0 other erro
 summary: 24 caught, 3 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings []
 exit 0
 ```
+
+## Amendment T2-gcd: the generator's q is the gcd of the multiples (signed off 2026-12-19)
+
+**The bug** (the lead, 2026-12-19): `∫ sin(2x)·cos(3x) dx` was refused, though its answer is cos(x)/2 − cos(5x)/10 + C.
+T2's `chooseQ` took, as `q`, the first input multiple of least `|r|` that divides every multiple. For {2, 3} none does,
+so `toTrig` returned `none`. Same cause: `cos(x/2)·cos(x/3)`, `sin(4x)·cos(6x)`, and ADR 0028's NLM (X5 uses this
+`chooseQ` on `thetaRs`).
+
+**The change (T2-gcd).** `chooseQ rs = some (s·g)`: `g` the gcd of the `|r|` (`ratGcd`: the gcd of the cross numerators
+over the product of the denominators), `s` the sign of the first `r` of least `|r|` (`leastAbs`, the old tie rule);
+`none` when `rs = []` or `g = 0`. The sign rule makes the new `chooseQ` agree with the old one wherever the old one
+answered on lists without `0` (S-T2c), so every input answered today keeps its `q`, its `u = e^{iqx}`, its problem in
+`t` and its printed form; only inputs refused today change.
+
+**Signed-off statements** (the lead, 2026-12-19: draft v0 as drafted, then S-T2c with `h0`):
+- **S-T2a `chooseQ_spec`** (replaces the signed spec's `q ∈ rs`): `chooseQ rs = some q → q ≠ 0 ∧ q ∈
+  AddSubgroup.closure {r | r ∈ rs} ∧ ∀ r ∈ rs, (r / q).den = 1`.
+- **S-T2b `sigma_mul_mem_of_closure`**: if `σ(ι·r)·X ∈ S.A` for every `r ∈ rs`, then `σ(ι·q)·X ∈ S.A` for every `q`
+  in the closure (`S.A` is an `AddSubgroup`, ADR 0008's `ExpLog`); **NLM's twin `ratCast_mul_mem_of_closure`** with
+  `r ↦ r·X`. So `e^{iqx}` is reached as an integer combination of the nodes' exponents.
+- **S-T2c `chooseQ_eq_old`** (conservativity), with **`h0 : ∀ r ∈ rs, r ≠ 0`**: `chooseQOld rs = some q → chooseQ rs =
+  some q`. `chooseQOld` (the old body) lives in a test file only.
+- No other statement changes: `toTrig`, `nf`, the Möbius map, ADR 0022's S1–S6 and ADR 0028's statements keep their
+  text; only proofs that read `q ∈ rs` change.
+
+**Why `h0`** (the numerical check before freezing, the zero-multipliers row): in Lean `r / 0 = 0`, so the old body counts
+`0` as dividing everything and returns `some 0` on any list containing `0` (`chooseQOld [0, 2] = some 0`), where the new
+body returns `2` (S-T2a needs `q ≠ 0`). Over 3,258 lists of one to three elements, S-T2c without `h0` failed on 351, all
+containing `0`, and on none without `0`; S-T2a held on all 3,258. `trigRs` (`trigNode?_spec`) and `thetaRs` (ADR 0028
+N-2) never contain `0`. A negative control in the tests shows the statement without `h0` is false (`[0, 2]`).
+
+**Frozen Lean text:** `~/scratch/trig-gcd/frozen-v1/DraftT2gcd.lean`, sha256
+`a8a4bfc9e376ffd24e517723cf8250b159b72c02ca85bae679e43959edf9e25b` (type-checked against `main` with only `sorry`
+warnings; its 13 `#guard`s pass, among them the zero case and the two mutant controls).
+
+**Build** (the lead): re-proofs where `q ∈ rs` is read (`Risch/Trig/Transfer.lean`, `Risch/Analytic/TrigRouted.lean`,
+`Risch/NLM/{Side,SoundNE,Realize}.lean`); the neighbour tests; the rule-14 scan of the trig and NLM corpora through the
+Lean entry points; checklist items 2, 8 (mutants M4, M5, M7 re-targeted, plus "least |r|" and "no sign",
+`--strict-listings`) and 11; stop at 700 lines; gate after Preview.2.
+
+### T2-gcd build record (2026-12-20, branch `adr22-t2gcd`)
+
+**Code** (`aab7a8137`, `b988dc4c6`): `Risch/Trig/Defs.lean` (`ratGcd`, `leastAbs`, the new `chooseQ`),
+`Risch/Trig/TransferLemmas.lean` (S-T2a `chooseQ_spec`, S-T2b `sigma_mul_mem_of_closure`, its twin
+`ratCast_mul_mem_of_closure`, and helpers), re-proofs in `Risch/Trig/Transfer.lean`, `Risch/Analytic/TrigRouted.lean`,
+`Risch/NLM/{Side,SoundNE,Realize}.lean`. No `sorry`; no other statement changed. Size: 586 Lean lines added, 44 deleted
+(184 of the added in `Risch/`), against the stop at 700.
+
+**Frozen text kept:** the definitions (`ratGcd`, `leastAbs`, `chooseQ`, `chooseQOld`, bodies included) and the four
+statements, whitespace-normalized, are identical to the frozen draft (sha256 `a8a4bfc9…f9e25b`, re-hashed before
+comparing; script `~/scratch/trig-gcd/cmp_frozen.py`).
+
+**Tests.**
+- `Test/Adr22T2gcd.lean`: S-T2c `chooseQ_eq_old` proved with `h0`; the negative control (the statement without `h0` is
+  false, at `[0, 2]`: `chooseQOld [0, 2] = some 0`, `chooseQ [0, 2] = some 2`); the frozen draft's guards; item 2's
+  degenerate rows (`[]`, `[0]`, `[0, 0]`, one element, repeated, a zero beside nonzeros, mixed signs, denominators).
+- `Test/Adr22Statements.lean`: the bodies of `ratGcd`, `leastAbs`, `chooseQ` pinned by `rfl` against copies of the
+  frozen text; S-T2a, S-T2b and its twin pinned by type and binders. `scripts/test_adr22_statements.py`: 9 rows added in
+  its established pattern, logic unchanged (no sign; answering on `g = 0`; the tie rule; a wrong `ratGcd`; S-T2a with the
+  old `q ∈ rs`; S-T2a without `q ≠ 0`; S-T2b without `h`; the twin over a larger set; S-T2b with `q` explicit): 2
+  positive and 23 negative controls pass.
+- `Test/TrigChecks.lean`: the `chooseQ` guards (they catch the mutants below).
+- `Test/Adr70TrigGcd.lean` (the tool, the neighbours): `sin(2x)·cos(3x)` and its spellings, `cos(x/2)·cos(x/3)`,
+  `sin(4x)·cos(6x)`, `sin(2x)·cos(−3x)` (the sign rule), S-T2c's unchanged `sin(x)·sin(2x)` and `sin(2x)²·cos(x)`; each
+  expected form checked by hand with the product-to-sum identities.
+
+**Rule 14: one changed expectation, no integral↔notElementary flip.** `Test/TrigChecks.lean`'s guard "exponents with no
+common divisor among them (2 and 3)": old `(toTrig (.mul (sinE 2) (cosE 3))).isNone`, new `… .map (·.q) == some 1`.
+Why: T2-gcd answers exactly this case (the lead's bug).
+
+**Rule-14 scan, through the Lean entry points** (checklist item 9), the branch against the committed records:
+- `route_trig_entries.json` (107): 0 changes of verdict, raw answer or issue. (The runner's 6,144 MB cap no longer fits
+  its whole-`Risch` probe file, peak 6,151 MB, also on `main`; run with the cap raised to 12,288 MB from outside the
+  script. Its exit 1 is the recorded STOP reach, 5 of 107, unchanged since ADR 0022.)
+- `trig26_entries.json` (26): 26 of 26 integral, controls 3 of 3, as recorded.
+- `run_g0x_corpus.py` (NLM): 16 answered (10 integral, 6 notElementary), 244 refused, all as ADR 0028's table.
+- The trig2, bq and ADR 0018 corpora go through `integrateK` (`Risch/M2I/Run.lean`), whose 220 transitive `Risch`
+  imports include no `Risch/Trig`, `Risch/NLM` or `Risch/Analytic` module: unaffected by construction, not run.
+- The tool (`certirisch --json`, 426 inputs: the 320-entry CLI corpus, the 100-entry textbook benchmark, the neighbours),
+  the branch against `main` with the same `Tool/Conditions.lean` fix: 3 verdict changes, all new answers
+  (`notAnswered` → `integral`: `sin(2x)·cos(3x)`, `cos(x/2)·cos(x/3)`, `sin(4x)·cos(6x)`), and 1 other change
+  (`sin(−2x)·cos(3x)`: refused before, now proved elementary but not printed). No change on any corpus input.
+
+**Item 8, mutation table** (`notes/decisions/0022-mutants.json` re-targeted: M4 and M5's old patterns are gone with the
+old body, so M4 is now "no gcd, g the largest |r|" and M5 "leastAbs reversed"; M20 "least |r|" and M21 "no sign" added;
+M7's equivalence argument restated through S-T2a):
+
+```
+$ python3 scripts/mutate_common.py notes/decisions/0022-mutants.json --strict-listings
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (2.6 s, peak 4124 MB)
+M4 chooseQ (T2-gcd): no gcd, g the largest |r|: 13 #guard failures, 0 other errors -> caught
+M5 chooseQ (T2-gcd): sign of the largest |r| (leastAbs reversed): 3 #guard failures, 0 other errors -> caught
+M7 nf: no multiple-of-q check: 0 #guard failures, 0 other errors -> survives (equivalent: chooseQ only returns a q dividing every exponent (S-T2a: ∀ r ∈ rs, (r / q).den = 1), so the check in nf never fails)
+M20 chooseQ (T2-gcd): least |r| (q = m, no gcd): 6 #guard failures, 0 other errors -> caught
+M21 chooseQ (T2-gcd): no sign: 2 #guard failures, 0 other errors -> caught
+summary: 28 caught, 1 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], …
+exit 0
+```
+(the other 24 rows as before, all caught; full log `~/scratch/trig-gcd/mutate.log`).
+
+**Item 11, routing conservativity:** S-T2c (the new `chooseQ` agrees with the old one wherever the old one answered, on
+lists without 0, which `trigRs` and `thetaRs` never contain), and the tool guards on answers given through the producers
+today (`sin(x)·sin(2x)`, `sin(2x)²·cos(x)` in `Test/Adr70TrigGcd.lean`), unchanged.
+
+**Found, not changed here:**
+- **q < 0 is not printed.** When the least `|r|` is negative (`sin(−x)·cos(2x)`, `sin(−2x)·cos(4x)`, before T2-gcd too),
+  the run proves the integral elementary but the display cannot print it ("cannot print it yet"). T2-gcd adds
+  `sin(−2x)·cos(3x)` to that set. Pinned as today in `Test/Adr70TrigGcd.lean`; a display fix is a separate change.
+- **The where-check was exponential** (`Tool/Conditions.lean`'s `alwaysPos`/`nonneg`): `sin(2x)·cos(3x)` took 65 s
+  with T2-gcd alone, past the tool's 60 s default. Fixed on branch `tool-pos-linear` (`posNonneg`, the same values in
+  one pass; `Test/Adr70PosLinear.lean`), merged into this branch: every neighbour now takes about 0.1 s.

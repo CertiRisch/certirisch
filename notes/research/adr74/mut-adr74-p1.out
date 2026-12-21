@@ -1,0 +1,25 @@
+proofs sorried (rule 12): 32; kept: []
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (8.2 s, peak 5779 MB)
+M1 derivD sin: −cos: 1 #guard failures, 0 other errors -> caught
+M2 derivD tan: sec (no square): 2 #guard failures, 0 other errors -> caught
+M3 derivD log|a|: a′·a: 5 #guard failures, 1 other errors -> caught
+M5 derivD c·a: drops c: 2 #guard failures, 0 other errors -> caught
+M6 derivD product rule: drops a·b′: 1 #guard failures, 0 other errors -> caught
+M7 defCond abs: no a ≠ 0: 1 #guard failures, 1 other errors -> caught
+M8 defCond tan: no cos ≠ 0: 1 #guard failures, 1 other errors -> caught
+M9 defCond log: no a > 0: 2 #guard failures, 2 other errors -> caught
+M10 sinE: + for −: 2 #guard failures, 0 other errors -> caught
+M11 encT tan = cos/sin: 4 #guard failures, 1 other errors -> caught
+M12 linX: c·a read as a: 1 #guard failures, 0 other errors -> caught
+M17 checkT without the sums test: 0 #guard failures, 1 other errors -> survives (equivalent: no #guard can build a root sum (RootSum.A : ℚ[X] is noncomputable); the sums test is pinned by the theorem `example (r : RootSum) : checkT ⟨_, [r]⟩ _ = false` in the tests (a proof, run with proofs on at the build) and by D-S3T's statement)
+summary: 11 caught, 1 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+BASE (proofs on): 0 #guard failures, 0 other errors (10.9 s, peak 5893 MB)
+P1 D-S1 without the conditions: 0 #guard failures, 1 other errors -> caught (proofs on)
+P2 D-S1 with derivative 2·derivD: 0 #guard failures, 1 other errors -> caught (proofs on)
+P3 D-S2T without the conditions: 0 #guard failures, 1 other errors -> caught (proofs on)
+P4 D-S3T without the display's conditions: 0 #guard failures, 2 other errors -> caught (proofs on)
+P5 D-S3T for 2·the integrand: 0 #guard failures, 2 other errors -> caught (proofs on)
+P6 (was M4) derivD rpow: exponent q (rpow is outside the trig encoding: no part 1 #guard reaches it; D-S1's proof needs the rule): 0 #guard failures, 1 other errors -> caught (proofs on)
+proofs-on summary: 6 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+exit 0

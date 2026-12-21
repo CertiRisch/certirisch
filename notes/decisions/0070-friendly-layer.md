@@ -3729,3 +3729,70 @@ files the tests run, to the rule's path list in `scripts/ci_local.sh`.
 - **Changed test expectations** (rule 14; layout only, no answer changed): `docs/tutorial.md`'s Chebyshev example
   (checked by `Test/Adr70Tutorial.lean`) now shows the new layout at 100 columns; its former second line ran to 104
   columns, past the width.
+
+### 28.15 Preview.2: published (2026-12-20)
+
+This supersedes §28.12's commit: the Preview.2 of 2026-12-19 was withdrawn (§28.13), and `preview2-release` was
+deleted (the lead's OK; `archive/preview2-release-abandoned`, `dc3dbc144`, stays on origin).
+- **What is published:** private `main` `a41b3c24e`, which is the gate merge `3debea5` of `pv2-cache` (local CI
+  passed in 27 min) and its CI record. Version `3.0.0-preview.2`.
+  - Built since §28.13, all gated to `main` the same day: `pv2-main` (the exp display fix), `adr22-t2gcd`, `pv2-web`
+    (the stage note, the 60 s texts, the web toolchain, the README), `pv2-curve` (the clause after `dx`, the
+    Lemniscate and Abelian buttons), and `pv2-cache`.
+  - `pv2-cache` brought the carry-over of hashed assets, the cached-page check, the opt-in stage note, the T0 and
+    class C coverage text, the C7a one-line proof sentence, the non-x variable fix with the symbol guard, the `1/(…)`
+    display fallbacks, and the AC4-MC README sentence.
+  - Also in it from the other sessions: C7a milestone B, T0, class C `completeOn_MC` (C6c-7) and AC4-MC.
+- **The repository:** the lead ran `publish_public.sh` with `~/scratch/publish-20261220-pv2` (prepared and verified
+  by `~/scratch/pv2c.sh` from the same commit, `SRC_BRANCH=main`, `source_kind main`).
+  - Public `main` is `20f8e71cb62a`, a fast-forward of `9f3bfca0` by 484 commits.
+  - `verify_public.sh`: 31 checks ok, including no PDF in the history and gitleaks clean with its two planted-token
+    controls flagged. The repeat run gave the same public `main`.
+- **The site:** the lead ran `web/publish_web.sh`, and the site repository's `main` is `731d64c`.
+  - It is byte-identical to `~/scratch/uwp/site-a41b3c24eb95` (`web/build_web.sh a41b3c24e` with `~/scratch/web-tools`:
+    Lasm 0.11.0, Node 24.24.0), plus the four hashed files carried over from Preview.1: `app.4f0e584441e7.js`,
+    `app.dc4fc350be99.wasm`, and in `repl/` `app.2999ab4dd25e.js` and `app.e23994f1f01a.wasm`.
+- **Parity** (`~/scratch/uwp/{native,native-repl,wasm}-a41b3c24eb95.json`):
+  - 126 of 126 answers equal, with the 12 C7a inputs and the two trig-gcd inputs among them. The REPL's 126 replies
+    and its 21-line session are equal.
+  - The page checks pass: the three named buttons (Chebyshev 0.05 s, Lemniscate 0.01 s, Abelian 0.42 s), Stop with
+    the worker restarted, the refusal, the 60 s texts on both pages, and the layout.
+  - Every negative control was flagged: "parity check: PASSED".
+- **A returning visitor right after the publish** (the lead): a normal browser showed every answer as the old
+  `certirisch '…'` refusal of a "LaTeX" input `{"input":…,"width":89}`. The cause was the cached old `worker.js`
+  and `app.js` paired with the new `page.js`.
+  - A hard refresh did not fetch the worker again, a private window worked, and it cleared on its own after about
+    20 minutes.
+  - `web/parity/cached.mjs` checked only an all-old cached set (old page, worker and app), never a new page with an
+    old worker.
+  - A quick `?v=` patch was considered and dropped once the cache expired (the lead). The fix (version tags or hashed
+    names, a page–worker handshake, and tests of both mixed pairings with negative controls) is the first item of the
+    next release (the lead, 2026-12-20).
+
+## 29. Standing goal for the scope theorems: the guarantee starts at "Read as" (the lead, 2026-12-20)
+
+**The lead (2026-12-20), verbatim:**
+
+```
+Standing goal for the scope theorems (record in ADR 0070): the
+guarantee starts at the "Read as" line. Everything from the parsed tree
+onward must be proved (lowering included: make the partial defs on the
+refusal/answer path total, with correspondence lemmas); parsing from
+text stays untrusted, covered by "Read as" and a round-trip check that
+parsing the printed "Read as" line gives back the same tree (as a test,
+and ideally a run-time check on every input).
+```
+
+**What it means for the tool.**
+- **Proved, from the parsed tree onward.** This covers the lowering from the parsed tree (`Src`) to the library's input
+  (`Tool/Trig.lean`'s `lowerK`, and the ordinary lowering), then the route and the printed answer. Every `partial def`
+  on the path to a refusal or an answer is made total (structural or well-founded recursion), with a correspondence
+  lemma tying its output to the expression the scope theorem is about. For the trig route, that expression is ADR
+  0075's `T0Expr.toK`.
+- **Untrusted: parsing from text.** The user checks the "Read as" line. A round-trip check covers the parser: printing
+  the parsed tree as the "Read as" line and parsing that line again must give back the same tree. It runs as a test,
+  and ideally as a run-time check on every input.
+- **First instance.** ADR 0075 T0's failure site T0-F9 (the tool's lowering against `toK`) is covered for now by a
+  round-trip test, `Test/Adr75Lower.lean`, which is not a proof. The total `lowerK` with its correspondence lemmas is
+  the first piece of this goal. It is due when the scope theorems need the tool-level claim (ADR 0075, the lead's
+  decision of 2026-12-20).

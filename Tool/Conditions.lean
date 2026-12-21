@@ -67,34 +67,45 @@ def realZeros (p : Poly ℚ) : List ℚ × List ℚ :=
 def ratAlwaysPos (p q : Poly ℚ) : Bool :=
   p ≠ 0 && countReal p == 0 && countReal q == 0 && evalQ p 0 * evalQ q 0 > 0
 
-mutual
-/-- `e > 0` at every real point where it is defined (a syntactic sufficient test). -/
-partial def alwaysPos (e : Expr) : Bool :=
-  structPos e || (match ratFn e with
+/-- `(alwaysPos e, nonneg e)`, computed once per subterm. The two tests are mutually recursive (a sum is positive if one
+summand is positive and the other nonnegative), and calling them separately re-evaluates each subterm about three
+times per level, each time with a Sturm count: for the trig path's sums in `tan(x/2)` that was exponential in the number
+of summands (`sin(2x)·cos(3x)`: about 60 s in this test alone). Same values as the separate definitions. -/
+partial def posNonneg (e : Expr) : Bool × Bool :=
+  let ratPos : Unit → Bool := fun _ => match ratFn e with
     | some (p, q) => ratAlwaysPos p q
-    | none => false)
-/-- The syntactic part of `alwaysPos`. -/
-partial def structPos (e : Expr) : Bool :=
+    | none => false
   match e with
-  | .rat q => q > 0
-  | .exp _ => true
-  | .add a b => (alwaysPos a && nonneg b) || (nonneg a && alwaysPos b)
-  | .mul a b => (alwaysPos a && alwaysPos b)
-  | .inv a => alwaysPos a
-  | .zpow a k => alwaysPos a || (k % 2 == 0 && match ratFn a with
+  | .rat q =>
+    let pos := q > 0 || ratPos ()
+    (pos, pos || q ≥ 0)
+  | .exp _ => (true, true)
+  | .add a b =>
+    let (pa, na) := posNonneg a
+    let (pb, nb) := posNonneg b
+    let pos := (pa && nb) || (na && pb) || ratPos ()
+    (pos, pos || (na && nb))
+  | .mul a b =>
+    let (pa, na) := posNonneg a
+    let (pb, nb) := posNonneg b
+    let pos := (pa && pb) || ratPos ()
+    (pos, pos || (na && nb))
+  | .inv a =>
+    let pos := (posNonneg a).1 || ratPos ()
+    (pos, pos)
+  | .zpow a k =>
+    let pos := (posNonneg a).1 || (k % 2 == 0 && match ratFn a with
       | some (p, q) => countReal p == 0 && countReal q == 0 && p ≠ 0
-      | none => false)
-  | _ => false
-/-- `e ≥ 0` wherever it is defined (syntactic). -/
-partial def nonneg (e : Expr) : Bool :=
-  alwaysPos e || match e with
-    | .zpow _ k => k % 2 == 0
-    | .add a b => nonneg a && nonneg b
-    | .mul a b => nonneg a && nonneg b
-    | .rat q => q ≥ 0
-    | _ => false
-end
+      | none => false) || ratPos ()
+    (pos, pos || k % 2 == 0)
+  | _ =>
+    let pos := ratPos ()
+    (pos, pos)
 
+/-- `e > 0` at every real point where it is defined (a syntactic sufficient test). -/
+def alwaysPos (e : Expr) : Bool := (posNonneg e).1
+/-- `e ≥ 0` wherever it is defined (syntactic). -/
+def nonneg (e : Expr) : Bool := (posNonneg e).2
 /-- Where the answer holds, gathered. -/
 structure Where where
   /-- rational points where the integrand is undefined -/

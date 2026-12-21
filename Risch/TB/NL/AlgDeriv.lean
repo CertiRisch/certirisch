@@ -1,5 +1,6 @@
 import Mathlib.FieldTheory.Differential.Liouville
 import Mathlib.FieldTheory.Minpoly.Field
+import Risch.Lint.DroppedHyp
 
 /-!
 # ADR 0063 step 3: an algebraic element with derivative in `F` lies in `F`

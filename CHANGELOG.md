@@ -6,6 +6,12 @@ version (`certirisch --version`, the REPL banner, `--json`'s `tool` field and th
 
 ## 3.0.0-preview.2 (2026-12-19)
 
+- **Fixed: wrong formulas for answers with symbolic constants in a variable other than x.** Preview.1 could display a
+  wrong formula, marked "checked numerically", for such answers: `∫ t^a dt` showed `inv(a + 1)·exp((a + 1)·log(x))`,
+  and `∫ y^x dy` (a constant named x) mixed up the constant and the variable. The check had passed on a different,
+  correct form; the one shown had not been checked. Now `∫ t^a dt = t^(a + 1)/(a + 1)`, and any formula shown must
+  itself pass the check, or the tool says the antiderivative is proved but not printed. Square roots and other roots
+  in a variable other than x, proved but not printed in Preview.1 for the same reason, are now printed.
 - **Not-elementary answers with symbolic constants** say so in the headline: "For symbolic n, ∫ x^n·exp(x) dx is not
   an elementary function.", and the note says what "symbolic" means (no polynomial relation over ℚ, such as n = π;
   particular values can differ). `--json` has `headline.qualifier = "symbolic"` and `headline.qualifier_text`.
@@ -15,6 +21,9 @@ version (`certirisch --version`, the REPL banner, `--json`'s `tool` field and th
   "Proved for all parameter values with a ≠ 0; values with a = 0 are not covered by this proof." (ADR 0073's
   localization route, `Risch.Loc.loc_real`), instead of "for a treated as a symbol". The old wording stays where the
   check of the exclusions does not pass; answers that are not elementary keep their wording.
+- **Two more example buttons on the web page:** "Lemniscate", ∫ dx/√(1 − x⁴), the lemniscate integral (proved not
+  elementary; its story is in the tutorial), and "Abelian", the typed-curve syntax on a curve no single radical gives,
+  `1/(3*y^2 + 1) where y^3 + y = x^3 + 1` (an elliptic integral of the first kind, proved not elementary).
 - **Chebyshev's integral** as an example ("Chebyshev") on the web page; its story in the tutorial and the README:
   ∫ x/√(x⁴ + 10x² − 96x − 71) dx is elementary (a single logarithm), and (x + 1)/√(…), which adds an elliptic
   integral of the first kind, is proved not elementary.
@@ -31,6 +40,30 @@ version (`certirisch --version`, the REPL banner, `--json`'s `tool` field and th
 - **Messages name what you typed:** a radical of an expression that is 0 everywhere is named as typed (`√(x − x)`),
   never by an internal form such as `log(0)`.
 - **Web page:** when an input is not answered, the page shows the message only, without `certirisch '…'` commands.
+- **Web pages, the 60 s limit:** a run stopped while the algebraic-curve runs were working says so ("Stopped after 60 s
+  while CertiRisch's algebraic-curve runs were working on this integral; some take longer. The command-line tool
+  allows a longer time limit."), on the page and in the REPL; a time-limit message now stays until the next run
+  instead of being replaced by "Ready.".
+- **Algebraic integrands through the class runs** (ADR 0065 C7a): a single radical such as `x^2/(x^3+1)^(2/3)` or
+  `1/(x^2+1)^(1/3)`, an integrand on a curve you give (`y/x where y^2 = x^3 - x`), and `RootOf(…)` (`x*RootOf(y^3 - x - 1)`)
+  are now decided where the earlier routes did not answer: proved not elementary, or proved elementary, with the
+  formula shown only after it is checked (some answers need a sum over the roots of a polynomial and are not printed
+  yet). Where the root is not real on part of the line, the answer says on which intervals it holds. A curve that
+  factors is refused with the factorization, multiplied back to check it; other curves of genus 1 or more are refused
+  for now.
+- **A per-run budget for those runs:** in the command-line tool they get 3/4 of `--time-limit` (45 s of the default
+  60 s); a run that does not finish says so and suggests `--time-limit 300`. The web page has its own 60 s limit.
+- **Trigonometric integrands whose multiples do not divide one another** are answered: `∫ sin(2x)·cos(3x) dx =
+  (1/2)·cos(x) − (1/10)·cos(5x)`, `∫ cos(x/2)·cos(x/3) dx = 3·sin(x/6) + (3/5)·sin(5x/6)`. The substitution
+  `t = tan(qx/2)` now takes q as the gcd of the multiples (ADR 0022 amendment T2-gcd), where it used to need one
+  multiple dividing all the others.
+- **Trigonometric integrands are always answered** when they are rational functions of sin, cos, tan, cot, sec and
+  csc of nonzero rational multiples of x, with no radicals (ADR 0075 T0, proved in Lean: `routeTrig3_complete_T0`);
+  some inputs can take longer than the time limit.
+- **Faster checks of an answer's conditions:** the test that an expression stays positive was exponential on sums;
+  `∫ sin(2x)²·cos(x) dx` took 85 s and now takes 0.1 s.
+- **Exponentials with different multiples print in x:** `∫ exp(2x)·exp(3x) dx = (1/5)·exp(x)⁵`, and likewise
+  `exp(2x) + exp(3x)` and `exp(3x)/(1 + exp(2x))`, where the display wrote `exp(log(exp(x)))` for `exp(x)`.
 
 ## 3.0.0-preview.1 (2026-12-19)
 

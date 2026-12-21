@@ -83,16 +83,30 @@ def dataOf (inp : AlgInput) : Option (OrderBasis × MaxCert × OrderBasis × Max
     | none => none
   | _ => none
 
-/-- All rows over the support (finite fibres against `C`, `B`; the fibre at infinity against `C.atInf`, `Bi`,
-`πj = X`). -/
+/-- All rows over the support (finite fibres against `C`, `B`; the fibre at infinity against `C.atInf` and the
+support's `Bs`, `πj = X`, as `GateAt`'s `FibreAt R C.atInf Bs s.inf` (§28.27 (A); moved from the accepted `Bi`,
+2026-12-20). -/
 def allRows (inp : AlgInput) : Option (List (List Bool)) := do
+  let (B, mc, Bi, mci, _, s, _) ← dataOf inp
+  let (Bs, mcs) ← R2.finite inp.C.atInf
+  let (C0, B0, _, _, _, Bs0, _) ← redAll R inp.C B mc Bi mci Bs mcs
+  pure ((s.fins.flatMap fun fw => fw.places.flatMap fun w => rows R inp.C B C0 B0 (facZp R.p (redP0 R fw.π)) w) ++
+    (s.inf.places.flatMap fun w => rows R inp.C.atInf Bs C0.atInf Bs0 [pXK] w))
+
+def layerOK (inp : AlgInput) : Option Bool := (allRows R inp).map fun r => !r.isEmpty && r.all (·.all id)
+
+-- (10) The fibre at infinity against the support's `Bs` (§28.27 (A); moved from `Bi`, 2026-12-20, ADR 0065 §28.33):
+-- on the two-pair regression curves (`Bi ≠ Bs`; `Test/Adr65TwoPair.lean`) the rows at infinity pass on `Bs`, and the
+-- control `allRowsBi` (the previous text, rows at infinity on the accepted `Bi`) fails there. On every probe above the
+-- two texts give the same rows (rule-14 record: no expected value changed).
+/-- The control: `allRows`'s previous text, the fibre at infinity against the accepted `Bi`. -/
+def allRowsBi (inp : AlgInput) : Option (List (List Bool)) := do
   let (B, mc, Bi, mci, _, s, _) ← dataOf inp
   let (Bs, mcs) ← R2.finite inp.C.atInf
   let (C0, B0, _, Bi0, _, _, _) ← redAll R inp.C B mc Bi mci Bs mcs
   pure ((s.fins.flatMap fun fw => fw.places.flatMap fun w => rows R inp.C B C0 B0 (facZp R.p (redP0 R fw.π)) w) ++
     (s.inf.places.flatMap fun w => rows R inp.C.atInf Bi C0.atInf Bi0 [pXK] w))
-
-def layerOK (inp : AlgInput) : Option Bool := (allRows R inp).map fun r => !r.isEmpty && r.all (·.all id)
+def layerOKBi (inp : AlgInput) : Option Bool := (allRowsBi R inp).map fun r => !r.isEmpty && r.all (·.all id)
 
 /-- `[intSuppC, goodRedCK, redGateC]`. -/
 def gate (inp : AlgInput) : Option (List Bool) := do
@@ -255,6 +269,16 @@ def dropEx : ℕ × Bool :=
 #guard [layerOK (Rp 5) I5, layerOK (Rp 5) I6, fsumOK (Rp 5) I5, fsumOK (Rp 5) I6] == List.replicate 4 (some true)
 -- (9) L1-6 with a degree drop (p ∣ lc a): 7x² + x + 1 reduces to x + 1 at 7, and Horner is still related
 #guard dropEx == (1, true)
+instance : Fact (Nat.Prime 13) := ⟨by norm_num⟩
+instance : Fact (Nat.Prime 17) := ⟨by norm_num⟩
+/-- `y⁴ = x² + 1` and `y⁴ = 2x² + 1` (`Test/Adr65TwoPair.lean`'s `Cq2`, `Cq2b`), `dx/x`. -/
+def Iq2 : AlgInput := ⟨⟨4, [-(X ^ 2) - 1, 0, 0, 0]⟩, [1, 0, 0, 0], X⟩
+def Iq2b : AlgInput := ⟨⟨4, [-(2 * X ^ 2) - 1, 0, 0, 0]⟩, [1, 0, 0, 0], X⟩
+#guard [layerOK (Rp 13) Iq2, layerOK (Rp 7) Iq2b, layerOK (Rp 17) Iq2b] == List.replicate 3 (some true)
+#guard [layerOKBi (Rp 13) Iq2, layerOKBi (Rp 7) Iq2b, layerOKBi (Rp 17) Iq2b] == List.replicate 3 (some false)
+#guard [allRows (Rp 5) Ie == allRowsBi (Rp 5) Ie, allRows (Rp 7) Im == allRowsBi (Rp 7) Im,
+  allRows (Rp 7) I3 == allRowsBi (Rp 7) I3] == [true, true, true]
+
 end C6c4bProbes
 
 /-! # Extra probes (checklist item 8, 2026-12-18): the draft's Prop-valued definitions (proofs-on mode)

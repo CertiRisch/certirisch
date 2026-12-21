@@ -5,6 +5,7 @@ import Mathlib.Order.Filter.Germ.Basic
 import Mathlib.RingTheory.Derivation.DifferentialRing
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Algebra.CharP.Algebra
+import Risch.Lint.DroppedHyp
 
 /-!
 # ADR 0037 D-G: the field of meromorphic germs at a point
