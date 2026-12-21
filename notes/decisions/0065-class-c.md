@@ -10701,6 +10701,130 @@ identical radicals, and radicands differing only by a constant factor. Test the 
 (integral 0) rather than leaving it a prediction. Item 8: a forged eᵢ, a wrong m, and a source identity off by a
 sign must each fail checkSrcM."
 
+### 28.41 C7b-1: statement draft v1 (2026-12-21, merge-only; checklist)
+
+Draft `~/scratch/adr65/c7b/d1/stmt/Draft.lean` (statements `sorry`; computable definitions), probes `Tests.lean`
+(45 `#guard`s), compiled together against the built tree (`lake env lean -DautoImplicit=false`, rc 0, 6.4 s, peak
+5.5 GB; only `sorry` warnings). Negative control: two guards flipped give exactly 2 `#guard` failures.
+
+**Definitions (to be signed).** C7b-D0 `MExpr`, `MStep`, `MSource`, `MExpr.eval`, `MDef`; C7b-D1 `radBases`
+(grouping), `nodeBases`, `atomsM`, `trM`, `stepNodesM`, `srcStepM`, `isConstQ`, `XYMProblem`, `toXYm`; C7b-D3
+`mergeM`, `qM`, `curveTM`, `curveM`; C7b-D4 `AP` and its arithmetic (`apMono`, `apMul`, `apPow`, …), `fracGCm`, `wA`,
+`checkSrcM`; C7b-D5 `ProducerM` (untrusted). Trusted: `toXYm` (problem data) and `checkSrcM`; the producer's output
+is a witness.
+
+**Statements.** S1 `toXYm_groups` (grouping and scope: radicands pairwise distinct, `≥ 2`, each `nᵢ` the lcm of its
+nodes' denominators and `≥ 2`, every non-integer radical node in its base's radical, radicands free of `exp`/`log`,
+computed in `ℚ(x)`, not constant); S2 `toXYm_def` (semantics: `rᵢ = E(Lg(bᵢ)/nᵢ)`, `rᵢ ≠ 0`, `rᵢ^nᵢ = aᵢ(X)`, the
+steps' laws, the source's value is `e`'s, the generated fields, definedness); S3 `notAbsIrr_of_pow` (dependent
+radicals: `T = c·U^d`, `d ≥ 2`, `d ∣ m` ⟹ not in `SC`); S4 `checkSrcM_eval` (trusted check's meaning, for every
+`r` with `rᵢ^nᵢ = aᵢ`: `w^m = T`, the source's value is `Σ numⱼ w^j/den`); S5 `bridgeM`; S6 `readsM_of_sound`; S7
+`integrateMC_readsM`. The sign lemma: §28.39 (separate frozen draft).
+
+**How the lead's points are met.**
+- *Grouping stated:* S1's `Nodup` and lcm conjuncts; guard `e2` (`√x·∛x·√(x+1)` → bases `[x, x+1]`, `n = [6, 2]`).
+- *Dependent-radical refusal stated:* the check is an identity in `A`, so a branch-dependent merge is rejected
+  (guard `e6`: `√x + √(4x)` with `√(4x) = 2√x`: `checkSrcM` false); an honest merge of dependent radicals gives a
+  curve outside `SC` (S3), and the run refuses it (guards `e5` `√x·√(4x)` and `e7` `√(4x²+2)·√(6x²+3)`: `refused`).
+  S3 is the direction needed (dependent ⟹ not `SC`); an answer the run gave anyway would still read (S6), so nothing
+  unsound can slip through; that the run refuses is tested, not stated (`total` promises nothing outside `SC`).
+- *Item 2:* exponent 0 (`e4`: `exp(0·log x)` reads 1, `x` is no radicand); repeated identical radicals (`e3`: one
+  radical per base); radicands differing by a constant factor (`e5`, `e6`); also one radical (C7a's: `toXYm` none),
+  a constant radical (none), a nested radical (none), `e = 0` (`m = 1`, rejected), `eᵢ ≥ nᵢ` (rejected), too few
+  exponents (rejected), `den = 0` (rejected), a trailing zero (rejected); a radicand with a denominator (`e8`: `√(1/x)·√(x+1)`, `q = x`); an index with
+  `gcd(nᵢ, eᵢ) > 1` (`e9`); a radical-free integrand with `m = 1` (`e10`, rejected); a short exponent list (`e11`,
+  rejected: non-canonical).
+- *Empty integrand tested:* `0·√x·√(x+1)` with `num = [0, 0]`: `checkSrcM` true, `integrateMC` answers
+  `integral 0` (guard `e0`; the prediction holds).
+- *Item 8:* a forged `eᵢ`, a wrong `m`, and a source identity off by a sign each fail `checkSrcM` (guards), and their
+  mutants (M1–M5) are caught (table below).
+
+**Checklist.**
+1. *Rule 9c.* Problem data computed from `e`: `XYMProblem` (`toXYm`), `m`, `q`, `T`, the curve, `w` (D3), the source
+   fraction (`fracGCm`). Witnesses: `ex` (exponents) and `inp` (`num`, `den`), checked by `checkSrcM`. Nothing else
+   is supplied.
+2. *Degenerate settings:* the rows above, each a `#guard`; zero integrand (accepted, `integral 0`); `m = 1` and
+   `eᵢ ≥ nᵢ` (rejected). Characteristic `p`/zero derivation: not applicable to the check (it is over `ℚ(x)`); S2,
+   S4–S7 take `CharZero L` as C7a's.
+3. *Honest controls:* `e1`, `e0`, `e2`, `e3`, `e4`, `e5`, `e7` pass `checkSrcM`; `e1`'s run answers `integral`.
+4. *No unstated signatures:* every trusted definition has S1, S2 or S4; the producer is untrusted (signature only).
+5. *Path:* `e1` flows through `toXYm`, `checkSrcM` and `integrateMC` (`integral`); `e5`/`e7` through the refusal.
+6. *Stand-ins:* the witnesses `ex` and `inp` in the probes are hand-supplied (the producer is C7b-5's); to be
+   re-run with the computed output before C7b's completeness is signed.
+7. *Failure sites:* the table below; `check_failure_sites.py` output after it.
+8. *Mutation:* below.
+9. *Reach through the Lean entry points:* the spike's figures (§28.37) are untrusted estimates (no `checkSrcM`
+   then); C7b-5 measures reach through `toXYm`, the producer, `checkSrcM` and `integrateMC`.
+10. *Non-vacuity:* `bridgeM` gives a realization (`R : AlgReal inp C K`); failure-site row "no realization exists".
+11. *Routing conservativity:* guards: C7a's form-3 example keeps its route (`toXY` and `inpOf3` answer, `toXYm`
+    none); `toXY` refuses `e1`, `e5`, `e7` (two radicals), where `toXYm` answers.
+12. *Controls non-vacuous:* each forgery differs from the honest `i1` in one place (an exponent, the degree, a sign,
+    a coefficient, a power, a trailing zero, the denominator), and `e6`'s merge is the natural wrong one.
+13. *`ImplSound`:* not applicable (no level questions).
+14. *Statement check in `ci.yml` with `fullsuite.sh`:* at the trust-base package (its own statement file and script).
+15. *Generalization keeps hypotheses:* `bridgeM`/`readsM_of_sound`/`integrateMC_readsM` restate `bridge3`/
+    `reads_of_sound`/`runC7a_reads` with every hypothesis except `hi : inpOf3 p = some inp` (unused in `bridge3`
+    too: "only `checkSrc3` is trusted") and with `toXY`/`checkSrc3` replaced by `toXYm`/`checkSrcM` (+ `ex`).
+16. *Adversarial instances:* (a) an exp/log structure whose `Lg(4x) = Lg 4 + Lg x` up to a shift making
+    `√(4x) = −2√x`: the merge `√(4x) = 2√x` is not an identity in `A` and `checkSrcM` rejects it (`e6`); S4
+    quantifies over every `r` with `rᵢ^nᵢ = aᵢ`, so every branch is covered; (b) forged witnesses: the item-8
+    guards; (c) a realization in another field: S6/S7 take any (`Reads` as C7a's).
+17. *Section hypotheses:* `scan_omit.py Draft.lean`: no findings (exit 0); every statement states its hypotheses.
+18. *`Prop` structures:* none new (`MDef` is a definition, body-pinned at the package).
+
+**Item 8** (`scripts/mutate_common.py mutants.json --strict-listings --root <built tree>`, under `heavy_run.sh` and
+`capped.sh 16384`). **First run: 12 of 20 caught, 8 survivors** (M1, M3, M4, M6, M7, M10, M15, M17; `mut.v0.out`).
+Resolutions: M1 found a real gap in the tests: with `eᵢ ≥ nᵢ` and a radicand with a denominator, `curveTM`'s `m − k`
+truncates and the check (without `eᵢ < nᵢ`) accepts a wrong curve (`√(1/x)·√(x+1)`, `e = (3, 1)`: `w² = x + 1`
+accepted, truly `w² = (x+1)/x`); the check has the conjunct, no guard reached it; guard added (`e8`). M3, M4, M6, M7,
+M10, M17: each existing guard was rejected for another reason first, or no example exercised the case (every radicand
+had denominator 1, every gcd was 1); targeted guards added (`e1` degree 3; `e9` gcd 3; `e1` scaled `T`; `e10` `m = 1`;
+`e11` a short exponent list, non-canonical; `e8` honest with `q = x`). M15 (nested radicals admitted): the check was
+redundant (`toLvl0` with no atoms fails on any `exp`/`log`), so it was removed from `toXYm` and the mutant dropped; S1
+still states the property. **Second run: 19 of 19 caught, exit 0:**
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (6.1 s, peak 6213 MB)
+M1 forged e: exponent range unchecked: 1 #guard failures, 0 other errors -> caught
+M2 forged e: w ignores the exponents: 5 #guard failures, 0 other errors -> caught
+M3 wrong m: degree of the curve unchecked: 1 #guard failures, 0 other errors -> caught
+M4 wrong m: mergeM without the gcd: 1 #guard failures, 0 other errors -> caught
+M5 identity off by a sign: 10 #guard failures, 0 other errors -> caught
+M6 curve's T unchecked: 1 #guard failures, 0 other errors -> caught
+M7 m >= 2 unchecked: 1 #guard failures, 0 other errors -> caught
+M8 den != 0 unchecked: 1 #guard failures, 0 other errors -> caught
+M9 coefficient count unchecked: 1 #guard failures, 0 other errors -> caught
+M10 exponent count unchecked: 1 #guard failures, 0 other errors -> caught
+M11 reduction drops the radicand factor: 1 #guard failures, 0 other errors -> caught
+M12 grouping: first denominator only: 4 #guard failures, 0 other errors -> caught
+M13 grouping off: same base twice: 4 #guard failures, 0 other errors -> caught
+M14 constant radicals admitted: 1 #guard failures, 0 other errors -> caught
+M16 one radical admitted: 2 #guard failures, 0 other errors -> caught
+M17 q forgotten: 1 #guard failures, 0 other errors -> caught
+M18 T's exponent k off: 2 #guard failures, 0 other errors -> caught
+M19 exponent-0 node of another base dropped: 1 #guard failures, 0 other errors -> caught
+M20 radical atom's power ignores n: 2 #guard failures, 0 other errors -> caught
+summary: 19 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+```
+Frozen files: `Draft.v1.lean` (sha256 `1b426168a687ce7c…`), `Tests.v1.lean` (`5b171a56d57f15b3…`), `mutants.json` (`097eb3e2c2179e1d…`).
+
+**Failure sites.**
+
+| failure site | excluded by |
+|---|---|
+| two radical nodes with the same base read as independent radicals | `toXYm_groups` |
+| a nested, constant or single radical given a problem | `toXYm_groups` |
+| a radical's index not the lcm of its nodes' denominators | `toXYm_groups` |
+| `rᵢ` not a root of its radicand, or not the user's root | `toXYm_def` |
+| the source's value is not `e`'s | `toXYm_def` |
+| an inverse of zero in the source | `toXYm_def`, `checkSrcM_eval` |
+| a forged exponent, a wrong `m` or a wrong curve accepted | `checkSrcM_eval` |
+| a merge true on one branch only (`√(4x) = 2√x`) | `checkSrcM_eval` |
+| `K = C(x, w)` not `D`-stable | `bridgeM` |
+| `L` not elementary over `K` (the `rᵢ` need not lie in `K`) | `bridgeM` |
+| no realization exists | `bridgeM` |
+| dependent radicals treated as independent | `notAbsIrr_of_pow` |
+| an answer about the curve, not about `e` | `readsM_of_sound`, `integrateMC_readsM` |
+
 ## 29. Amendment C7a/C7b: C7 split; C7a's transfer theorem (frozen draft v1, 2026-12-19, for the lead's sign-off)
 
 **Decision (the lead, 2026-12-19, approved in principle; the general-curves session agreed the same day).** Stage C7
