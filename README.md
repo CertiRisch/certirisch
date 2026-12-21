@@ -189,7 +189,8 @@ under the algebraic independence of constants such as `log 2` and `e^{√2}`
 
 - Several radicals in one integrand, such as `√x + ∛(x + 1)`, except where a route certifies an answer: they are not
   yet combined into one curve (known debt 46).
-- Mixed algebraic–transcendental towers, such as `√x` inside `exp` or `log`.
+- Mixed algebraic–transcendental towers are covered when the only radical's curve has genus 0 (through its rational
+  parametrization); not at genus ≥ 1 (e.g. eˣ·√(x³+1)), nor with several radicals.
 - Trigonometric functions mixed with `exp`/`log` of `x`.
 - Radical constants beyond the proved part of N1: the signed completeness theorem for them is
   proved only under one extra hypothesis (R2; [Known debt](#known-debt)).
