@@ -158,7 +158,16 @@ case "${FULLSUITE_STEPS:-real}" in
     step "adr71 statements negative control" 1 python3 scripts/test_adr71_statements.py
     step "adr72 statements negative control" 1 python3 scripts/test_adr72_statements.py
     step "adr73 statements negative control" 1 python3 scripts/test_adr73_statements.py
+    step "adr65 statements negative control" 1 python3 scripts/test_adr65_statements.py
+    step "adr65c4 statements negative control" 1 python3 scripts/test_adr65c4_statements.py
+    step "adr65c5b statements negative control" 1 python3 scripts/test_adr65c5b_statements.py
+    step "adr65c6a statements negative control" 1 python3 scripts/test_adr65c6a_statements.py
+    step "adr65c6c statements negative control" 1 python3 scripts/test_adr65c6c_statements.py
+    step "adr65c6c4 statements negative control" 1 python3 scripts/test_adr65c6c4_statements.py
+    step "adr65c6c4b statements negative control" 1 python3 scripts/test_adr65c6c4b_statements.py
+    step "adr65c6c5 statements negative control" 1 python3 scripts/test_adr65c6c5_statements.py
     step "adr75 statements negative control" 1 python3 scripts/test_adr75_statements.py
+    step "adr74 statements negative control" 1 python3 scripts/test_adr74_statements.py
     step "adr65c7a statements negative control" 1 python3 scripts/test_adr65c7a_statements.py
     step "adr65c6c7 statements negative control" 1 python3 scripts/test_adr65c6c7_statements.py
     step "schanuel statement negative control" 1 python3 scripts/test_schanuel_statement.py

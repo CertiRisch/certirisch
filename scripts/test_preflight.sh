@@ -303,7 +303,18 @@ git show 43bcdf6c:Test/Adr57K03Binders.lean >"$D/Test/Adr57K03Binders.lean"
 expect t8-scope-43bcdf6c-prefixes 2 'setup error: the scan.s inScope prefixes' python3 scripts/check_t8_scope.py
 sed -i 's/^      (`Risch.AlgC.M2).isPrefixOf env.header.moduleNames\[i.toNat\]!$/& ||\n      (`Risch.AlgC.M3).isPrefixOf env.header.moduleNames[i.toNat]! ||\n      (`Risch.AlgC.M4).isPrefixOf env.header.moduleNames[i.toNat]!/' "$D/Test/Adr57K03Binders.lean"
 nm34=$(find Risch/AlgC/M3 Risch/AlgC/M4 -name '*.lean' 2>/dev/null | wc -l)
-expect t8-scope-43bcdf6c 1 "^check_t8_scope: $((41 + nm34)) module\\(s\\)" python3 scripts/check_t8_scope.py
+# an RB/ module added after 43bcdf6c can never be imported by its scan file: each adds one missing module
+# (lead, 2026-12-20, after record 30ee78d1: c7a-speed's two new RB/ modules made the count 493, not 491)
+nrbnew=$(comm -13 <(git ls-tree -r --name-only 43bcdf6c -- Risch/AlgC/M2/RB | grep '\.lean$' | sort) \
+                  <(find Risch/AlgC/M2/RB -name '*.lean' | sort) | wc -l)
+expect t8-scope-43bcdf6c 1 "^check_t8_scope: $((41 + nrbnew + nm34)) module\\(s\\)" python3 scripts/check_t8_scope.py
+# control: when RB/ has new modules, the count without them (nrbnew forced to 0) must not match
+if [ "$nrbnew" -gt 0 ]; then
+  out=$(cd "$D" && python3 scripts/check_t8_scope.py 2>&1)
+  if printf '%s\n' "$out" | grep -Eq "^check_t8_scope: $((41 + nm34)) module\\(s\\)"; then
+    echo "FAIL t8-scope-43bcdf6c-nonew: the count without the $nrbnew new RB/ module(s) matched"; fails=$((fails + 1))
+  else echo "ok   t8-scope-43bcdf6c-nonew ($nrbnew new RB/ module(s); $((41 + nm34)) rejected)"; fi
+fi
 expect t8-scope-43bcdf6c-rb 1 'Risch/AlgC/M2/RB/Run2.lean' python3 scripts/check_t8_scope.py
 
 # 22-25. test_docs_only.sh when scripts/ changed, with a stub test_docs_only.sh

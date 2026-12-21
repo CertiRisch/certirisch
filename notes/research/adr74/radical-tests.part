@@ -1,0 +1,34 @@
+/-! ## Part 2: Chebyshev's integral -/
+
+/-- `Σ cᵢ·xⁱ` (coefficients lowest first). -/
+def poly (cs : List ℚ) : DExpr :=
+  ((List.range cs.length).map fun i => DExpr.mul (.rat (cs.getD i 0)) (.zpow x i)).foldl .add (.rat 0)
+def P : DExpr := poly [-71, -96, 10, 0, 1]
+def y : DExpr := .rpow P (1 / 2)
+def A : DExpr := poly [10001, 0, 3124, -1408, 54, -128, 20, 0, 1]
+def B : DExpr := poly [781, -528, 27, -80, 15, 0, 1]
+def cheb : DExpr := .mul (.rat (1 / 8)) (.log (.abs (.add A (.mul B y))))
+def chebF : DExpr := .mul x (.inv y)
+
+def pQ : Lvl 0 := (encQ P).getD 0
+def aQ : Lvl 0 := (encQ A).getD 0
+def bQ : Lvl 0 := (encQ B).getD 0
+def nQ : Lvl 0 := aQ ^ 2 - bQ ^ 2 * pQ
+/-- The witnesses (untrusted, computed here): `(A + B·y)⁻¹ = (A − B·y)/N`, `y⁻¹ = y/p`. -/
+def wit : List RElt := [[aQ * nQ⁻¹, -bQ * nQ⁻¹], [0, pQ⁻¹]]
+
+-- the unit's norm `N = A² − B²·p` is a constant (so `witConds` asks nothing)
+#eval ((show Frac ℚ from nQ).1.num.natDegree, (show Frac ℚ from nQ).1.den.natDegree, (show Frac ℚ from nQ).1.num.coeff 0)
+#guard radOf (derivD cheb) == some (pQ, 2)
+#guard checkR (form cheb) chebF wit
+-- forged witness (sign), the wrong sign of y, no witnesses
+#guard !checkR (form cheb) chebF [[aQ * nQ⁻¹, bQ * nQ⁻¹], [0, pQ⁻¹]]
+#guard !checkR (form (.mul (.rat (1 / 8)) (.log (.abs (.add A (.neg (.mul B y))))))) chebF wit
+#guard !checkR (form cheb) chebF []
+-- the witness check is what picks the inverse: a wrong candidate before the right ones is skipped
+#guard checkR (form cheb) chebF ([[1, 1]] ++ wit)
+-- the witnesses' denominators are conditions (decision 2): one per coefficient
+#guard (witConds wit).length = 4
+-- the claim needs p > 0 (the radical's base) and A + B·y ≠ 0
+#guard (tags cheb).contains "pos" && (tags cheb).contains "ne0"
+

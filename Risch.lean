@@ -515,6 +515,8 @@ import Risch.Route.Run3
 import Risch.Route.EvenPart
 import Risch.Trig.Run3
 import Risch.Trig.T0
+import Risch.Display.Core
+import Risch.Display.Radical
 import Risch.NLM.Defs
 import Risch.NLM.Basic
 import Risch.NLM.EvenPart
