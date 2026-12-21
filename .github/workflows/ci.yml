@@ -128,6 +128,11 @@ jobs:
         # ADR 0068's test_adr68_statements.py (Test/Adr68Statements.lean: stage AC-1's signed texts, 22 theorems in
         # forall-form, body pins of ElementaryOn, ratFnC, polyQ; the D-EO positive controls); signed off by the lead
         # with AC-1, 2026-12-14.
+        # ADR 0068's test_adr68b_statements.py (Test/Adr68bStatements.lean: AC-4 P3, P3-12N, AC4-MC and EP, split from
+        # test_adr68_statements.py when its run reached the 900 s limit; rows moved unchanged); the lead, 2026-12-21.
+        # ADR 0068's test_adr68c_statements.py (Test/Adr68cStatements.lean: AC-3, AC-4 parts 1 and 2, split from
+        # test_adr68_statements.py so every part runs well under 70% of the limit; rows moved unchanged); the lead,
+        # 2026-12-21.
         # ADR 0069's test_adr69_statements.py (Test/Adr69Statements.lean: stage R1's signed texts, 10 theorems in
         # forall-form, pins of RiobooChain (constructors, recursor) and atanSum); signed off by the lead with R1,
         # 2026-12-15.
@@ -242,6 +247,8 @@ jobs:
             scripts/test_adr66_statements.py \
             scripts/test_adr67_statements.py \
             scripts/test_adr68_statements.py \
+            scripts/test_adr68b_statements.py \
+            scripts/test_adr68c_statements.py \
             scripts/test_adr69_statements.py \
             scripts/test_adr69b_statements.py \
             scripts/test_adr69c_statements.py \
