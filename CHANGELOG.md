@@ -24,6 +24,9 @@ version (`certirisch --version`, the REPL banner, `--json`'s `tool` field and th
 - **Clearer refusals.** `tan⁻¹(x)` (also `tan^-1(x)`) and `⌊x⌋` are refused with a plain reason instead of a parse
   error. Refusals for curves no longer say "Not answered." twice. The LaTeX hint suggests `∛(a)` for `\sqrt[3]{a}`.
 
+- **The web pages' Back and Forward.** Each submitted integral is a history entry: Back returns to the previous
+  integral and its answer (from this visit, without running it again) instead of leaving the site.
+
 ## 3.0.0-preview.2 (2026-12-19)
 
 - **Fixed: wrong formulas for answers with symbolic constants in a variable other than x.** Preview.1 could display a

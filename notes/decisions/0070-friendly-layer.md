@@ -3891,6 +3891,35 @@ The lead's four decisions on §28.17's follow-ups.
    `Test/Adr65C7aTool` pins the new text.
 4. **The LaTeX hint** suggests `∛(a)` for `\sqrt[3]{a}`; other indices still `(a)^(1/n)`.
 
+### 28.19 Web pages: Back and Forward; the coverage rows for mixed towers (the lead, 2026-12-21)
+
+- **Back and Forward.** Before this, the page updated the URL per integral with `replaceState`, so Back left the
+  site. Now:
+  - each submitted integral (Integrate or an example button; on the REPL, each integrand line) adds one history
+    entry (`pushState`);
+  - a keystroke, a command or a resubmission of the integral already shown adds none, and a shared `?q=` link
+    replaces the page's own entry;
+  - on `popstate`, the main page restores the input and shows the answer kept from this visit (by input and layout
+    width), running it again only when there is none;
+  - the REPL scrolls to the integrand's transcript entry and marks it (`.entry.current`, with
+    `history.scrollRestoration = 'manual'`, since the browser's restoration overrode the scroll on Forward), running
+    it again only when the page has no answer for it.
+  - **The test** `web/parity/history.mjs` (run by `publish_web.sh` before the push), on both pages: three integrals,
+    a resubmission, keystrokes (and on the REPL a command); the history grows by exactly three; Back twice gives the
+    first integral's input and answer, Forward the second's; no run is asked again. **Negative control:** `pushState`
+    disabled (the earlier behaviour) must fail on each page.
+  - **Results on a dev site** (Preview.2's app with these sources, finished by `finish_site.py`): every check
+    passed, and both controls were caught. The share-link form (`%20`) is unchanged.
+  - The lead asked to see it locally before a release: screenshots in `~/scratch/webhist/shots/`.
+- **Coverage rows** (`coverage.json`).
+  - "Roots inside exp/log" is now `answers-some` for the library (`routeExpr6_sound`) and the tool: one radical whose
+    curve has genus 0, through its rational parametrization; not at genus ≥ 1, nor with several radicals. Its example
+    stays `exp(sqrt(x))`.
+  - The exp/log row's condition points to that class instead of listing it as unanswered.
+  - The README table is regenerated.
+  - `decides` may follow if a completeness statement for genus-0 mixed towers exists. The lead is asking the GC
+    session.
+
 ## 29. Standing goal for the scope theorems: the guarantee starts at "Read as" (the lead, 2026-12-20)
 
 **The lead (2026-12-20), verbatim:**
