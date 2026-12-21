@@ -5,6 +5,8 @@ import Risch.AlgC.M2.RB.SupportNKDefs
 import Risch.AlgC.M2.RB.OrdK
 import Risch.AlgC.M2.RB.PsiOf
 import Risch.NatFindImpl
+import Risch.AlgC.M2.RB.PrinKFast
+import Risch.AlgC.M2.RB.RemFast
 
 /-!
 # ADR 0058 part B, B4: the run — M2-D2b `resBranch2` (body S5's, for sign-off) and M2-D2 `integrateM2`

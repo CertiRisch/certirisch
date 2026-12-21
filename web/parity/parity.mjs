@@ -1,6 +1,6 @@
 // UW-preview: the wasm side of the native-vs-wasm parity check (ADR 0070 §26.4, §28).
 // Usage: node parity.mjs SITE_DIR INPUTS.json OUT.json [PER_QUERY_S]
-// Serves SITE_DIR on 127.0.0.1, opens its index.html (the simple page) in headless Chrome, and drives the site's own worker.js (the
+// Serves SITE_DIR on 127.0.0.1, opens its index.html (the simple page) in headless Chrome, and drives the site's own worker (the
 // published worker and wasm) over every input: one fresh Lean instance per query, as the page does, with a per-query
 // limit (default 300 s, not the page's 60 s, so slow entries such as T-l05 are compared too). Then a UI smoke test:
 // an example button, a run through the page, and Stop. Then the REPL page (repl/): every input and the
@@ -32,8 +32,13 @@ const base = `http://127.0.0.1:${server.address().port}/`;
 const browser = await puppeteer.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', headless: true,
   args: ['--no-sandbox'] });
 const errors = [];
+// each page's worker, by the content-hashed name web/finish_site.py gave it (build.json's `files`; the fixed name
+// worker.js is the permanent stub for old pages since the lead's design v0, 2026-12-20)
+const files = JSON.parse(fs.readFileSync(path.join(dir, 'build.json'), 'utf8')).files;
+if (!files) { console.error('parity: build.json has no files (the site was not finished by web/finish_site.py)'); process.exit(2); }
+const withWorker = async (t, w) => { await t.evaluateOnNewDocument(w => { window.__certirischWorker = w; }, w); return t; };
 try {
-  const tab = await browser.newPage();
+  const tab = await withWorker(await browser.newPage(), files['/'].worker);
   tab.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
   await tab.goto(base);
   await tab.waitForFunction(() => document.getElementById('status').textContent === 'Ready.', { timeout: 60000 });
@@ -42,7 +47,7 @@ try {
   const answers = [];
   for (const r of rows) {
     const a = await tab.evaluate((input, ms) => new Promise(resolve => {
-      const w = new Worker('worker.js', { type: 'module' });
+      const w = new Worker(window.__certirischWorker, { type: 'module' });
       const t = setTimeout(() => { w.terminate(); resolve({ ok: false, error: 'timeout' }); }, ms);
       let stage = null;
       w.onmessage = ({ data }) => {
@@ -56,7 +61,7 @@ try {
     if (a.ok) { try { msg = JSON.parse(a.line); } catch { a.ok = false; a.error = 'unreadable JSON line'; } }
     // the same input laid out at width 40 (the page's flags form), for the narrow-layout parity
     const a40 = await tab.evaluate((input, ms) => new Promise(resolve => {
-      const w = new Worker('worker.js', { type: 'module' });
+      const w = new Worker(window.__certirischWorker, { type: 'module' });
       const t = setTimeout(() => { w.terminate(); resolve({ ok: false }); }, ms);
       w.onmessage = ({ data }) => {
         if (data.ready) { w.postMessage({ id: 1, input: JSON.stringify({ input, width: 40 }) }); return; }
@@ -128,7 +133,7 @@ try {
   const layout = [];
   for (const [vw, vh] of [[1280, 800], [360, 740]]) {
     for (const [form, search] of Object.entries(forms)) {
-      const lt = await browser.newPage();
+      const lt = await withWorker(await browser.newPage(), files['/'].worker);
       lt.on('pageerror', e => errors.push(`layout pageerror: ${e.message}`));
       await lt.setViewport({ width: vw, height: vh });
       await lt.goto(base + search);
@@ -152,7 +157,7 @@ try {
       });
       // the core's own layout of the same input at the width the page measured (what the page must show)
       const ref = await lt.evaluate((input, width) => new Promise(resolve => {
-        const w = new Worker('worker.js', { type: 'module' });
+        const w = new Worker(window.__certirischWorker, { type: 'module' });
         w.onmessage = ({ data }) => {
           if (data.ready) { w.postMessage({ id: 1, input: JSON.stringify({ input, width }) }); return; }
           if (data.stage) return;   // the class runs' stage note
@@ -179,12 +184,12 @@ try {
   // 3. the REPL (repl/): every input as a one-line session, then the scripted session, through the root's
   // own worker, the state carried as JSON as the page does
   const session = JSON.parse(process.env.REPL_SESSION || '[]');
-  const rtab = await browser.newPage();
+  const rtab = await withWorker(await browser.newPage(), files['repl/'].worker);
   rtab.on('pageerror', e => errors.push(`repl pageerror: ${e.message}`));
   await rtab.goto(base + 'repl/');
   await rtab.waitForFunction(() => !document.getElementById('banner').hidden, { timeout: 60000 });
   const replAsk = (req, ms) => rtab.evaluate((req, ms) => new Promise(resolve => {
-    const w = new Worker('worker.js', { type: 'module' });
+    const w = new Worker(window.__certirischWorker, { type: 'module' });
     const t = setTimeout(() => { w.terminate(); resolve({ ok: false, error: 'timeout' }); }, ms);
     w.onmessage = ({ data }) => {
       if (data.ready) { w.postMessage({ id: 1, input: JSON.stringify(req) }); return; }

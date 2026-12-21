@@ -1,8 +1,10 @@
 """Negative control for Test/Adr74Statements.lean, and its path-test statement check (run: python3 scripts/test_adr74_statements.py).
 
-ADR 0074 part 1 (the display checker). The check file pins D-1 `derivD`, D-2 `Cond.Holds` and `defCond`, D-3 `sinE`,
-`cosE`, `okMult`, `linX`, `encT` and D-5T `checkT` by their equations (case by case), and copies D-S1
-`derivD_hasDerivAt`, D-S2T `encT_sound` and D-S3T `checkT_antiderivOn` in `∀`-form. Each perturbed copy below must
+ADR 0074 (the display checker). The check file pins D-1 `derivD`, D-2 `Cond.Holds` and `defCond`, D-3 `sinE`,
+`cosE`, `okMult`, `linX`, `encT`, D-5T `checkT`, and part 2's D-4 `RElt` operations, `encQ`, `radOf`, `encR`,
+`witConds`, D-5R `checkR`, `evalQ`, `evalR` by their equations (case by case), and copies D-S1
+`derivD_hasDerivAt`, D-S2T `encT_sound`, D-S3T `checkT_antiderivOn`, D-S2R `encR_sound` and D-S3R
+`checkR_antiderivOn` in `∀`-form. Each perturbed copy below must
 **fail** to compile, and the unmodified copy (and a whitespace-only change) must pass (CLAUDE.md rules 9, 9b). Copies
 are compiled from the repo root in a fresh per-run directory ~/scratch/test_adr74_statements-XXXXXXXX/ (rule 8),
 removed when the run passes and kept when it fails. The code is `scripts/test_adr73_statements.py`'s.
@@ -64,6 +66,25 @@ PERTURB = [
      'a different definition'),
     ('checkT without the root-sum test', None, 'checkT d fD = (d.sums.isEmpty &&', 'checkT d fD = (true &&',
      'a different definition'),
+    ('D-S2R without p(t) > 0 (false: rpow at p < 0)', 'encR_sound', '(hp : 0 < evalQ p t) ', '', 'a different statement'),
+    ('D-S2R without the witnesses\' conditions', 'encR_sound', ' (hw : CondsAt env t (witConds wit))', '',
+     'a different statement'),
+    ('D-S2R without p\'s denominator', 'encR_sound', ' (hpd : Cond.Holds env t (.denNe0 p))', '', 'a different statement'),
+    ('D-S2R without the conditions', 'encR_sound', ' (hd : CondsAt env t (defCond a))', '', 'a different statement'),
+    ('D-S2R with n ≥ 1', 'encR_sound', '(hn : 2 ≤ n)', '(hn : 1 ≤ n)', 'a different statement'),
+    ('D-S3R without the witnesses\' conditions (decision 2)', 'checkR_antiderivOn', ' ∧\n      CondsAt env t (witConds wit))', ')',
+     'a different statement'),
+    ('D-S3R for 2·the integrand', 'checkR_antiderivOn', '(fun t => fD.val env t) I', '(fun t => 2 * fD.val env t) I',
+     'a different statement'),
+    ('RElt.mul without yⁿ = p', None, '(if n ≤ i + j then p else 1)', '(if n ≤ i + j then 1 else 1)', 'a different definition'),
+    ('encR inv: an unchecked witness', None, '      else wit.find? fun v => RElt.eqR n (RElt.mul n p u v) [1]) := rfl',
+     '      else wit.head?) := rfl', 'a different definition'),
+    ('radOf: an integer power as the radical', None, 'radOf (.rpow a q) = if q.den ≠ 1 then', 'radOf (.rpow a q) = if True then',
+     'a different definition'),
+    ('checkR without p ≠ 0', None, 'decide (2 ≤ n) && decide (p ≠ 0) &&', 'decide (2 ≤ n) &&', 'a different definition'),
+    ('witConds empty', None, 'witConds wit = wit.flatMap fun v => v.map Cond.denNe0', 'witConds wit = []',
+     'a different definition'),
+    ('evalR: y read as p', None, 'Real.rpow (evalQ p t) ((1 : ℝ) / n) ^ i', 'evalQ p t ^ i', 'a different definition'),
 ]
 HONEST = [('unchanged', None, None),
           ('whitespace only', 'theorem encT_sound :', 'theorem  encT_sound :')]
@@ -78,6 +99,11 @@ PATHS = [(T, s) for s in [
     '#guard checkT (form (.mul (.tan x) (.cos x))) (.cos x)',
     '#guard tags (.mul (.tan x) (.cos x)) = ["cosNe0"]',
     'theorem tan_antiderivOn :',
+    '#guard checkR (form cheb) chebF wit',
+    '#guard !checkR (form cheb) chebF [[aQ * nQ⁻¹, bQ * nQ⁻¹], [0, pQ⁻¹]]',
+    '#guard !checkR (form cheb) chebF [[0, 0], [0, 0]]',
+    '#guard checkR (form sq) sqF []',
+    'theorem sq_antiderivOn :',
 ]]
 FILES = sorted({f for f, _ in PATHS})
 
