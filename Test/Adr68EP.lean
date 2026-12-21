@@ -187,6 +187,12 @@ def certF10 : EndCert where
   decide (certF10.d < 0 + 2)].all id
 
 
+-- F11: the root moved onto the cell's boundary (`.ivl 1 3`: `s(1)·s(3) = 0`, no sign change inside).
+#guard !checkEnd Iinv (E1 Iinv) (.ivl 1 3) certInv
+-- non-vacuity: every clause but the root's sign change holds
+#guard [decide ((s1.eval 1) * (s1.eval 3) ≤ 0), !rootInCell s1 (.ivl 1 3),
+  allButExp Iinv (E1 Iinv) cell1 certInv].all id
+
 /-! ## Widened tests (§17.18) -/
 
 /-! ### The left endpoint `x = −1` -/
