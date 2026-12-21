@@ -17,7 +17,10 @@ Lean's `linter.unusedSectionVars` covers the opposite direction (included but un
   the theorem includes.
 
 (`checkPlaceK_red`: `hR : R.Realizes σ` with `σ` also dropped and `σ`'s type mentioning `R`, included.)
-A hypothesis about variables the theorem does not use at all is not flagged.
+A hypothesis about variables the theorem does not use at all is not flagged. Nor is one the theorem
+restates (the lead, 2026-12-20): it binds the same name with a definitionally equal type, after the
+section variables in that type are replaced by the theorem's binders (`restatedVars`); a same-named binder
+with a different type is still flagged.
 
 **Opt-out:** `omit h in` before the theorem (a deliberate generalization, written in the source); or
 `include h in` to keep it. The check is an error, under the option `risch.linter.droppedHyp` (default
@@ -138,6 +141,43 @@ def includedVars (vars : Array Expr) (ty : Expr) (limit : Nat) : MetaM (Array Bo
     | _ => inc := inc.push false
   return inc
 
+/-- The dropped section variables the theorem restates (the lead, 2026-12-20): the theorem binds the same
+name among its own binders (positions `limit … limit + own.size` of `ty`), with a definitionally equal type
+once the section variables are replaced by the theorem's binders: the included ones by the binders they
+matched, and dropped ones by the theorem's same-named binders when those are restated themselves (in
+section order, so `hf : superF C = some f` maps over the theorem's own `C`, `f`). A same-named binder whose
+type differs is not a restatement. -/
+def restatedVars (vars : Array Expr) (inc : Array Bool) (ty : Expr) (limit nOwn : Nat) :
+    MetaM (Array Bool) :=
+  forallBoundedTelescope ty (some (limit + nOwn)) fun xs _ => do
+    let mut src : Array Expr := #[]
+    let mut dst : Array Expr := #[]
+    let mut k := 0
+    for v in vars, b in inc do
+      if b then
+        if h : k < xs.size then src := src.push v; dst := dst.push xs[k]
+        k := k + 1
+    let mut out : Array Bool := #[]
+    for v in vars, b in inc do
+      if b then out := out.push false; continue
+      let d ← v.fvarId!.getDecl
+      let vty := (← instantiateMVars d.type).replaceFVars src dst
+      let mut found : Option Expr := none
+      for j in [limit:min (limit + nOwn) xs.size] do
+        let x := xs[j]!
+        let xd ← x.fvarId!.getDecl
+        if xd.userName == d.userName && !d.userName.hasMacroScopes then found := some x
+      match found with
+      | none => out := out.push false
+      | some x =>
+        -- every section variable in the type must have been replaced
+        let foreign := vars.any fun w => vty.containsFVar w.fvarId!
+        let ok ← if foreign then pure false else
+          try isDefEq vty (← x.fvarId!.getType) catch _ => pure false
+        if ok then src := src.push v; dst := dst.push x
+        out := out.push ok
+    return out
+
 /-- The baseline as a map (built once). -/
 def baselineMap : Std.HashMap Name (List Name) := Std.HashMap.ofList droppedHypBaseline
 
@@ -174,6 +214,9 @@ partial def checkCmd (stx : Syntax) (omitted : Array Name) : CommandElabM Unit :
     let limit := if own.isEmpty then g else (ownStart own info.type g).getD g
     let inc ← if limit == g then pure greedy else includedVars vars info.type limit
     let decls ← vars.mapM (·.fvarId!.getDecl)
+    -- dropped variables the theorem restates with the same name and a definitionally equal type
+    let restated ← if own.isEmpty then pure (vars.map fun _ => false) else
+      restatedVars vars inc info.type limit own.size
     -- dropped variables reachable from each dropped one through types (fvar ids)
     let droppedIds := (vars.zip inc).filterMap fun (v, b) => if b then none else some v.fvarId!
     let incIds := (vars.zip inc).filterMap fun (v, b) => if b then some v.fvarId! else none
@@ -196,8 +239,8 @@ partial def checkCmd (stx : Syntax) (omitted : Array Name) : CommandElabM Unit :
       return false
     -- each flagged hypothesis, with the dropped variables its type mentions, if any (`hR (with σ)`)
     let mut out : Array (Name × MessageData) := #[]
-    for d in decls, b in inc, ty in types do
-      if b || omitted.contains d.userName || d.binderInfo.isInstImplicit then continue
+    for d in decls, b in inc, ty in types, r in restated do
+      if b || r || omitted.contains d.userName || d.binderInfo.isInstImplicit then continue
       unless ← Meta.isProp d.type do continue
       if reachesIncluded d.fvarId then
         -- printed here, in the variables' context (a `MessageData` printed later shows `_fvar.…`)

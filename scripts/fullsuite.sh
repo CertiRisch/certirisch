@@ -113,6 +113,17 @@ case "${FULLSUITE_STEPS:-real}" in
     step "adr35 statements negative control" 1 python3 scripts/test_adr35_statements.py
     step "adr37 statements negative control" 1 python3 scripts/test_adr37_statements.py
     step "const frontend compiled-runs merge selftest" 1 python3 scripts/test_const_frontend.py
+    # the ten self-tests the general-curves audit found run nowhere (lead, 2026-12-20)
+    step "g0k frontend selftest" 1 python3 scripts/test_g0k_frontend.py
+    step "hyp frontend selftest" 1 python3 scripts/test_hyp_frontend.py
+    step "g0q frontend selftest" 1 python3 scripts/test_g0q_frontend.py
+    step "g0q substitution frontend selftest" 1 python3 scripts/test_g0q_sub_frontend.py
+    step "sup frontend selftest" 1 python3 scripts/test_sup_frontend.py
+    step "rubi no-result selftest" 1 python3 scripts/test_rubi_no_result.py
+    step "budget headroom selftest" 1 python3 scripts/test_check_budget_headroom.py
+    step "memory headroom selftest" 1 python3 scripts/test_check_memory_headroom.py
+    step "sync_build selftest" 1 bash scripts/test_sync_build.sh
+    step "new_worktree selftest" 1 bash scripts/test_new_worktree.sh
     step "adr36 statements negative control" 1 python3 scripts/test_adr36_statements.py
     step "adr38 statements negative control" 1 python3 scripts/test_adr38_statements.py
     step "adr39 statements negative control" 1 python3 scripts/test_adr39_statements.py
