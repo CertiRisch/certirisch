@@ -2056,3 +2056,248 @@ global `instance`; §17.9's D-P3r and failure site F9 describe it.
     superseded rows, 22 headlines checked, 1676 signed-off statements checked (2 exempt), 0 warnings, 4 external names
     checked)";
   - `Test/Adr68P3.lean`: compiles, 55 s; every `#print axioms` is `propext`, `Classical.choice`, `Quot.sound`.
+
+### 17.12 P3-12N: frozen draft (2026-12-20), proofs complete, for sign-off
+
+**The lead (2026-12-20), verbatim:**
+
+```
+Meanwhile: the front-end session
+reports typed curves (forms 1–2) answered notElementary get no interval
+lines, because P3 has no theorem for that case. Draft P3-12N, the
+notElementary counterpart of real_reading_form12 (along each real
+branch on a gap, no function elementary on the gap is an antiderivative),
+frozen with items 7/8, for sign-off.
+```
+
+**What was built** (branch `adr68-ac4-p3n`, not merged):
+- `Risch/Analytic/Coverage4c.lean` (739, was 709 lines): one new lemma, one new statement, and P3-12's proof split
+  in two. **P3-12's statement text is unchanged** (signed off §17.10); only its proof moved, into `form12_branch`.
+- `Test/Adr68P3.lean` (+50 lines): two path tests and four `#guard`s.
+
+**Statement (for sign-off).**
+- **P3-12N `notElementary_form12` (forms 1–2, `notElementary`):** P3-12's hypotheses with `runC7a inp =
+  notElementary` in place of `integral a`: `rOfXY F r = some (rNum, rDen)`, `monicModel F rNum rDen = some (inp, a_F)`,
+  a computed gap where `a_F ≠ 0`, and a real root `c` of `F(sample, ·)`. Then P3-12's first four conclusions:
+  - a continuous real branch `y` of `F` on the gap with `y(sample) = c` and `F(t, y(t)) = 0`;
+  - `Y = a_F·y` is a branch of `inp`'s curve continued along the gap;
+  - wherever `r` is defined at `(t, y(t))` (`XYDef`), `Re gFn(t) = r(t, y(t))`, including the zeros of `rDen`;
+  - and, in place of P3-12's antiderivative and jumps, P3-3N's conclusion: **no `Fn : ℂ → ℂ` elementary on the gap
+    (`ElementaryOn`) has `Fn′ = gFn inp Y` near every point of the gap.**
+
+```lean
+theorem notElementary_form12 {F rNum : List PQ} {rDen : PQ} {r : XYExpr} (hr : rOfXY F r = some (rNum, rDen))
+    {inp : AlgInput} {aF : PQ} (hm : monicModel F rNum rDen = some (inp, aF)) (ha : runC7a inp = .notElementary)
+    {w : SepWit} {E : PQ} {gs : List Gap} (hw : ac4Gaps inp w = some (E, gs)) {g : Gap} (hg : g ∈ gs)
+    (haF : ∀ t ∈ g.set E, (toR aF).eval t ≠ 0) {c : ℝ} (hc : evalXY F ((g.sample : ℚ) : ℝ) c = 0) :
+    ∃ y : ℝ → ℝ, ContinuousOn y (g.set E) ∧ y ((g.sample : ℚ) : ℝ) = c ∧ (∀ t ∈ g.set E, evalXY F t (y t) = 0) ∧
+    ∃ Y : ℂ → ℂ, BranchAlong inp.C (g.set E) Y ∧ (∀ t ∈ g.set E, Y t = (((toR aF).eval t * y t : ℝ) : ℂ)) ∧
+      (∀ t ∈ g.set E, XYDef (t : ℝ) (y t) (fun _ => 0) r → (gFn inp Y t).re = r.eval (t : ℝ) (y t) (fun _ => 0)) ∧
+      ¬ ∃ Fn : ℂ → ℂ, ElementaryOn (g.set E) Fn ∧
+        ∀ t ∈ g.set E, ∀ᶠ z in 𝓝 (t : ℂ), deriv Fn z = gFn inp Y z
+```
+
+"Along each real branch": `c` is universally quantified, so the statement holds for the branch through every real root
+at the sample. That is every real branch on the gap: the gap is preconnected and the fibre is separable there, so a
+real branch is fixed by its value at the sample.
+
+**Helper (proved, not a signed statement):** `form12_branch`: P3-12's branch and value part, which uses no run answer.
+Its proof is P3-12's former proof up to the `real_interval_gap` call, unchanged. It also returns `Im Y = 0` on the gap,
+which `real_interval_gap` needs. P3-12 is now `form12_branch` plus `real_interval_gap`. P3-12N is `form12_branch`
+plus AC4-N's `notElementary_gap`, with `runC7a_sound`, exactly as P3-3N.
+
+**Rule 9c.** As §17.9: the only witness is part 1's separability witness `w` (checked by `checkSep` inside `ac4Gaps`).
+`(rNum, rDen)` come from `rOfXY` (checked by `checkR`) and `(inp, a_F)` from `monicModel` (checked inside it). `c` is
+quantified. `y`, `Y` are provided by the statement. The negation quantifies over every `Fn`.
+
+**Failure sites (item 7).**
+
+| # | failure site | excluded by |
+|---|---|---|
+| N-F1 | the run answers `notElementary` while some function elementary on the gap is an antiderivative there | `notElementary_form12`, `notElementary_gap`, `runC7a_sound` |
+| N-F2 | `a_F` vanishes inside the gap, so `y = Y/a_F` is undefined | `form12_branch`, `notElementary_form12` |
+| N-F3 | the branch the claim is about is not `a_F·y` for the user's `y` (another root of the monic model) | `form12_branch`, `form12_point` |
+| N-F4 | `rDen` vanishes at a point where `r` is defined, so the integrand is not `r` there | `form12_branch`, `xy_cont`, `poly_eventually_ne` |
+| N-F5 | no real root of `F(sample, ·)`: no real reading on the gap (the tool prints no line) | `notElementary_form12` |
+| N-F6 | the claim covers one real branch only, not each one through a real root | `notElementary_form12` |
+| N-F7 | no realization: no real branch through the sample (non-vacuity, item 10) | `form12_branch`, `real_branch_exists` |
+| N-F8 | the split of P3-12's proof changes P3-12's statement | `real_reading_form12`, `form12_branch` |
+
+**Checklist.**
+- **Item 2, degenerate settings:**
+  - `a_F = 1` (monic): `haF` is discharged (`path_ell`);
+  - `a_F = x`, with `0` a root of `E` (non-monic): the gaps avoid `0` (`path_nm3`, `#guard` `E(0) = 0`);
+  - a curve where the same `F` gives `integral` for one `r` and `notElementary` for another: `x·y² = x³ + 1` with `1/y`
+    (`integral`, `(2/3)·asinh(x^(3/2))`) and with `y/x` (`notElementary`), both pinned by `#guard`. P3-12N's `ha` holds
+    only for the second;
+  - `rDen(t) = 0` at a defined point: covered by `form12_branch`'s continuity argument (N-F4), as in P3-12.
+- **Item 3, honest inputs, and item 5, path coverage:** `1/y` on `y² = x³ − x` (monic, genus 1: `notElementary`, four
+  gaps, samples `±5/2`, `±3/8`, each with real `y`) and `1/y` on `x·y² = x⁴ − 1` (non-monic, `Y² = x⁵ − x`:
+  `notElementary`, the same samples) flow through `rOfXY`, `monicModel`, `runC7a` and the producer's gaps, pinned by
+  `#guard`. The path theorems `path_ell` and `path_nm3` instantiate P3-12N on them: the integrand along the branch is
+  `1/y` and no elementary antiderivative exists on the gap.
+- **Item 10, non-vacuity:** the hypotheses are met: each example has real roots at its samples (for `y² = x³ − x`,
+  `(5/2)³ − 5/2 > 0` and `(−3/8)³ + 3/8 > 0`), and the real branch exists (`form12_branch`, from AC4-RX's
+  `real_branch_exists`).
+- **Rule 14:** the statement-check rows (`Test/Adr68Statements.lean`: a copy of P3-12N with `type_of%` and
+  `#same_binders`; `scripts/test_adr68_statements.py`: perturbations, and the two path tests and four `#guard`s in its
+  path list) are added at the build after sign-off, as for §17.11.
+
+**Size:** library +30, tests +50. AC-4 then stands at about 2,400 of its stop at 3,100.
+
+`python3 scripts/check_failure_sites.py notes/decisions/0068-analytic-coverage.md --section "17.12 P3-12N: frozen draft"
+--draft Risch/Analytic/Coverage4c.lean`: "failure-site check passed (8 rows, draft Risch/Analytic/Coverage4c.lean)", exit 0.
+
+**Tests:** `Test/Adr68P3.lean` compiles (57 s); every `#print axioms`, including P3-12N's and the two new path
+tests', is `propext`, `Classical.choice`, `Quot.sound`.
+
+**Mutation table (item 8).** `scripts/heavy_run.sh --light python3 scripts/mutate_common.py
+notes/research/analytic-model/adr68/ac4/p3/mutants-p3n.json --root . --strict-listings` (`mut-p3n.out`), **exit
+0**. The draft is the library file with `Test/Adr68P3.lean`. All 8 mutants are statement mutations of P3-12N
+run with proofs on, each making its statement false:
+
+| mutant | result |
+|---|---|
+| N1 P3-12N without the negation | caught (proofs on) |
+| N2 P3-12N without runC7a = notElementary | caught (proofs on) |
+| N3 P3-12N without a_F ≠ 0 | caught (proofs on) |
+| N4 P3-12N Y = y (no a_F) | caught (proofs on) |
+| N5 P3-12N value 2·r | caught (proofs on) |
+| N6 P3-12N y(sample) = c + 1 | caught (proofs on) |
+| N7 P3-12N F(t, y) = 0 dropped to y = 0 | caught (proofs on) |
+| N8 P3-12N value without XYDef | caught (proofs on) |
+
+Both BASEs are clean (helpers `sorry`'d: 0 errors, 62.1 s; proofs on: 0 errors, 62.8 s). Summary: "8 caught, 0 listed
+survivors, 0 unexplained survivors".
+
+**Frozen:** `Risch/Analytic/Coverage4c.lean` sha256 `3709620c2e10cc83b1eb6d6f107e65e85f958f5cded194fe190a59ff5ce4e714` (branch `adr68-ac4-p3n`), proofs complete, axioms
+`propext`, `Classical.choice`, `Quot.sound` only.
+
+### 17.13 P3-12N signed off (the lead, 2026-12-20), verbatim; build log
+
+```
+Signed off: P3-12N notElementary_form12 as frozen (Coverage4c.lean,
+sha256 3709620c…e714, ADR 0068 §17.12), with P3-12's proof refactored
+through form12_branch (statement unchanged; confirm via the statement
+check). Add the statement-check rows and path entries, gate it, and
+tell the front-end session when it's on main so typed curves answered
+notElementary get their interval lines.
+```
+
+- **Code:** `Risch/Analytic/Coverage4c.lean` exactly as frozen (sha256 `3709620c…e714`); main merged into the branch
+  (`f8300f962`, T2-gcd and later; no conflict).
+- **P3-12's statement unchanged (confirmed):** `Test/Adr68Statements.lean`'s copy of `real_reading_form12`, unchanged
+  since §17.11, still passes its `type_of%` equality and `#same_binders` against the refactored library.
+- **Statement check (rule 14):** `Adr68CheckAC4P3` gains a copy of P3-12N with `type_of%` and `#same_binders`.
+  `scripts/test_adr68_statements.py` gains 6 rows in its established pattern (logic unchanged; reported): P3-12N
+  without the negation, without `runC7a = notElementary`, without `a_F ≠ 0`, with `Y = y`, with the value `2·r`, and
+  with `c` explicit. Its path list gains `path_ell`, `path_nm3` and their four `#guard`s. Both already run in `ci.yml`
+  and `fullsuite.sh`.
+- **Lemma map:** row `RISCH-0068-16`.
+- **Checks run on the branch:**
+  - `scripts/heavy_run.sh --light python3 scripts/test_adr68_statements.py`: "Adr68Statements negative control passed (2
+    positive, 93 negative controls; path-test statement check passed (70 statements and #guards), 8 negative
+    controls)", exit 0 (87 → 93, 64 → 70);
+  - `python3 scripts/check_lemma_map.py` (full, after `lake build Risch`): "lemma-map check passed (525 proved rows, 24
+    superseded rows, 22 headlines checked, 1694 signed-off statements checked (2 exempt), 0 warnings, 4 external names
+    checked)";
+  - `scripts/ci_local/preflight.sh`: passed.
+
+### 17.14 AC4-MC: interval readings for `integrateMC`, frozen draft (2026-12-20), proofs complete, for sign-off
+
+**The lead (2026-12-20), verbatim:**
+
+```
+The class C headline is on main (integrateMC). When convenient, add
+AC-4's interval instances for integrateMC (genus ≥ 1 via
+integrateMC1), so its answers get the same per-gap readings as the
+genus-0 run. Small, via algAnti_along; plan first.
+```
+
+```
+Plan approved: AC4-MC, AC4-MCN, AC4-MCR in Coverage4d.lean, stop at
+300. For the genus ≥ 1 tests, use curves that milestones 3 and 4
+refuse (singular plane curves, not superelliptic, not class P), so the
+answers really come from integrateMC1; take them from general curves'
+C6c-5/C6c-7 probes and #guard that M3 and M4 refuse.
+```
+
+**What was built** (branch `adr68-ac4-mc`, not merged):
+- `Risch/Analytic/Coverage4d.lean` (72 lines, imported from `Risch.lean`);
+- `Test/Adr68MC.lean` (81 lines, 8 s).
+
+The three statements mirror AC4-M and AC4-RM (§17.2, §17.5) with `integrateMC` in place of C7a's three runs. Their
+proofs use C6c-7's headline `completeOn_MC`, whose soundness covers all of `integrateMC`'s branches: milestone 3,
+milestone 4, `integrateMC0` at genus `0`, and `integrateMC1` at genus `≥ 1`. The helper `integrateMC_holds` states that
+soundness in AC-4's form.
+
+**Statements (for sign-off).**
+- **AC4-MC `interval_gap_MC`:** from `integrateMC inp = .integral a`, a computed gap, and a root `c` of the fibre at the
+  sample: a branch `Y` continued along the gap with `Y(sample) = c`, an `F` with `F′ = gFn inp Y` on the gap, and, for
+  every continuous logarithm, `F − algAntiFn` with jumps in `algJumpLattice`. This is AC4-G's `interval_gap`, through
+  `algAnti_along`.
+- **AC4-MCN `notElementary_gap_MC`:** from `integrateMC inp = .notElementary`, along every branch continued along a
+  gap, no function elementary on the gap is an antiderivative. This is AC4-N's `notElementary_gap`.
+- **AC4-MCR `real_interval_gap_MC`:** from `integrateMC inp = .integral a` and a real root `c` at the sample: a real
+  branch through `c` (`Im Y = 0` on the gap), a real `F` with `F′ = Re gFn` (and `Im gFn = 0`), and, for every
+  continuous argument, `F − realAlgFn` with jumps in `realJumpLattice`. This is `real_branch_exists` plus AC4-RF's
+  `real_interval_gap`.
+
+**Tests** (C6c-7's probe curve `Cb`: `y³ − y − x² = 0`; genus 1; not milestone 2's class, so not superelliptic; not
+K1; not class P):
+- `#guard`s show that milestones 3 and 4 refuse both inputs, so `integrateMC`'s answers are `integrateMC1`'s:
+  - `y′` (`Ib1`) is answered `integral`;
+  - `dx/(3y² − 1)` (`Ib2`, a differential of the first kind) is answered `notElementary`;
+  - `genusMC Ib1 = 1`, and `integrateMC0` refuses `Ib1`.
+- The producer's gaps have samples `−62/27, 0, 62/27`.
+- Path theorems `path_mcr`, `path_mc` and `path_mcn` instantiate the three statements on these inputs.
+- **Honest control:** a genus-0 input (`1/(x² + 1)` on `y² = x`) keeps its answer under `integrateMC` and under
+  `integrateMC0`.
+
+**Rule 9c.** No new witness. The only witness is part 1's separability witness `w`, checked inside `ac4Gaps`. The run's
+answer is the run's own, computed from `inp`. `c`, `Y` and `ℓ` (or `θ`) are quantified.
+
+**Failure sites (item 7).**
+
+| # | failure site | excluded by |
+|---|---|---|
+| MC-F1 | an `integral` answer from `integrateMC1` (genus `≥ 1`) has no per-gap reading | `interval_gap_MC`, `integrateMC_holds` |
+| MC-F2 | a `notElementary` answer from `integrateMC1` is read on a gap without its meaning | `notElementary_gap_MC`, `integrateMC_holds` |
+| MC-F3 | an answer that `integrateMC` takes from milestone 3 or 4 is not covered (the existing instances name those runs separately) | `integrateMC_holds` |
+| MC-F4 | the real reading taken through a complex root | `real_interval_gap_MC` |
+| MC-F5 | a refused answer receives a reading | `interval_gap_MC`, `real_interval_gap_MC` |
+| MC-F6 | no realization: no real branch through the sample (non-vacuity, item 10) | `real_interval_gap_MC` |
+
+**Checklist.**
+- **Item 2, degenerate settings:** a refused input gets no instance (the hypotheses name `integral` or
+  `notElementary`). A gap with no real root at the sample has AC4-MCR's hypothesis unmet, while AC4-MC still applies
+  through complex roots. `Cb`'s fibre is a real cubic, so every sample has a real root.
+- **Items 3 and 5, honest inputs and path coverage:** `Ib1` and `Ib2` flow through `integrateMC` (M3 and M4 refuse,
+  `integrateMC1` answers) and the producer's gaps, pinned by `#guard`. The genus-0 control keeps `integrateMC0`'s answer.
+- **Item 10, non-vacuity:** the hypotheses are met: `integrateMC Ib1 = integral` (`#guard`), and the gaps and real roots
+  at the samples exist.
+- **Rule 14:** the statement-check rows (`Test/Adr68Statements.lean`, `scripts/test_adr68_statements.py`) go in at the
+  build after sign-off.
+
+**Size:** library 72 and tests 81: 153, against the stop at 300.
+
+`python3 scripts/check_failure_sites.py notes/decisions/0068-analytic-coverage.md --section "17.14 AC4-MC"
+--draft Risch/Analytic/Coverage4d.lean`: "failure-site check passed (6 rows, draft Risch/Analytic/Coverage4d.lean)", exit 0.
+
+**Mutation table (item 8).** `scripts/heavy_run.sh --light python3 scripts/mutate_common.py
+notes/research/analytic-model/adr68/ac4/mc/mutants-mc.json --root . --strict-listings` (`mut-mc.out`), **exit
+0**. All 6 mutants are statement mutations, run with proofs on:
+
+| mutant | result |
+|---|---|
+| P1 AC4-MC without integrateMC = integral a | caught (proofs on) |
+| P2 AC4-MC with Y(sample) = c + 1 | caught (proofs on) |
+| P3 AC4-MCN without the negation | caught (proofs on) |
+| P4 AC4-MCN with integral in place of notElementary | caught (proofs on) |
+| P5 AC4-MCR with F′ = 2·Re g | caught (proofs on) |
+| P6 AC4-MCR jumps in the zero lattice | caught (proofs on) |
+
+Both BASEs are clean (helpers `sorry`'d: 0 errors; proofs on: 0 errors).
+
+**Frozen:** `Risch/Analytic/Coverage4d.lean` sha256 `50ef82d16f6102ed781fd5d390bed627868b4684ccb6380e21f86f582c54a02b` (branch `adr68-ac4-mc`), proofs complete, axioms
+`propext`, `Classical.choice`, `Quot.sound` only.

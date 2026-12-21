@@ -29,7 +29,9 @@ def statuses : List String := ["decides", "decides-conditional", "answers-some",
 
 def wellFormed (m : Manifest) : Bool :=
   !m.classes.isEmpty && m.classes.all fun c =>
-    statuses.contains c.library.status && statuses.contains c.tool.status && c.short != "" && c.plain != ""
+    statuses.contains c.library.status && statuses.contains c.tool.status && c.short != "" && c.plain != "" &&
+    -- a conditional class names its condition, for the banner (the lead, 2026-12-20)
+    (c.tool.status != "decides-conditional" || c.bannerCondition != "")
 
 #guard (parse raw).isOk
 #guard wellFormed manifest
@@ -42,6 +44,19 @@ def wellFormed (m : Manifest) : Bool :=
 #guard !wellFormed { manifest with
   classes := manifest.classes.map fun c => { c with tool := { c.tool with status := "decides-mostly" } } }
 #guard !(parse "{\"project\": {}}").isOk
+-- a conditional class without its banner condition is rejected
+#guard !wellFormed { manifest with
+  classes := manifest.classes.map fun c => if c.tool.status == "decides-conditional" then { c with bannerCondition := "" } else c }
+-- the banner and the summary say each conditional class's own condition (class C: genus 0, not "generic constants")
+#guard bannerText.contains "Decides for genus 0: class C curves"
+#guard !(bannerText.any (·.startsWith "Decides for generic"))
+#guard (summary manifest).contains "  Decides for genus 0: plane curves (class C, singular ones included)"
+-- grouping control: two conditional classes with different conditions give two lines, with the same condition one
+#guard (condLines { manifest with classes := [
+    { (default : Class) with banner := "A", tool := { status := "decides-conditional" }, bannerCondition := "genus 0" },
+    { (default : Class) with banner := "B", tool := { status := "decides-conditional" }, bannerCondition := "generic constants" },
+    { (default : Class) with banner := "C", tool := { status := "decides-conditional" }, bannerCondition := "genus 0" }] }
+  (·.banner) " · ") == [("for genus 0", "A · C"), ("for generic constants", "B")]
 
 -- the embedded copy and the README block
 #eval show IO Unit from do

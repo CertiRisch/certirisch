@@ -1252,8 +1252,11 @@ entry.
 - **What:** on an accepted curve of genus 0, an integrand whose Hermite remainder `r` has every residue zero always has
   an algebraic antiderivative (second-kind differentials on genus 0 are exact). Nothing in the library proves it, so
   C4b's `notElementary` exit (sound through C6-6) is not proved never to fire on genus 0.
-- **Where:** ADR 0065 §20.4 (CG-5); the corollary `integral_of_genus0` (to be drafted at C6) is stated, per D-CG-3
-  (iii), only for genus-0 inputs with a nonzero residue or with C4b's system consistent.
+- **Where:** ADR 0065 §20.4 (CG-5), §28.33. The full genus-0 corollary, C6c-7's S9 `integral_of_genus0` (hypotheses
+  `CG5C` and `ResThmC`), is stated in the ADR, deferred, and not in `Risch/`. The library has only the zero-residue case:
+  `Risch.GC.C6c7.integral_of_genus0_resZero` (`Risch/GC/C6c7/Genus0.lean`, through `integrateMC`) and
+  `Risch.GC.C6c.integral_of_genus0_MC0_resZero` (`Risch/GC/C6c/CompRun.lean`), both under `CG5C` only. (Corrected
+  2026-12-20: the earlier text cited D-CG-3 (iii)'s narrowed corollary, superseded by §20.5 and §28.12.)
 - **Why it is debt:** the headline claim of §13.3 (never `notElementary` on genus 0) is narrowed until CG-5 is proved.
   The run's answers are sound either way.
 - **Suggested fix:** the different and the canonical divisor (holomorphic at the finite places ⇔ `r ∈ span wᵢ*`,
@@ -1266,6 +1269,10 @@ entry.
   `integral` at genus 0") depends on CG-5. It is kept as an **unpinned** lemma with the hypotheses `CG5C` and `ResThmC`,
   and is pinned only when both are discharged (C6-9 and C6-RT; see known debt 2026-12-17-curve-residue-thm). The text
   of D-CG-3 (iii) is corrected in §20.5: its nonzero-residue case needs CG-5 too.
+- **Status (2026-12-20, ADR 0065 §28.33, the lead's sign-off of C6c-7):** `completeOn_MC` is built with no extra
+  hypothesis. Making the genus-0 corollary unconditional needs three pieces: C6-9 (CG-5, 2,000–4,000 lines), C6-RT
+  (known debt 2026-12-17-curve-residue-thm, 2,500–5,000) and the rest of the class C residue calculus (known debt
+  2026-12-17-residue-calculus-c, well over 1,000). None is being built now. The corollary changes no answer of the run.
 
 
 ## 52. ADR 0065 C6-7: C5's ℚ chains are duplicated by their `K`-copies
@@ -1516,8 +1523,12 @@ entry.
   `ResThmC` (`Risch/GC/C6c/Defs.lean`), stated in C4's residue readings over the run's residue support. Nothing in the
   library proves it for general curves; only the Kummer cases (M1/M2/M3) are proved, where the sums vanish fibre by
   fibre.
-- **Where:** `Risch.GC.C6c.ResThmC`. It is a hypothesis of S9 `degWK_resDiv_eq_zero` (R-C6c-2) and of the unpinned
-  genus-0 corollary `integral_of_genus0_MC0` (ADR 0065 §28.10–§28.12).
+- **Where:** `Risch.GC.C6c.ResThmC`. It is a hypothesis of `Risch.GC.C6c.degWK_resDiv_eq_zero` (C6c-1+2's S9,
+  R-C6c-2) and of C6c-7's deferred full genus-0 corollary S9 `integral_of_genus0` (ADR 0065 §28.33; stated in the ADR,
+  not in `Risch/`). (Corrected 2026-12-20: the earlier text cited `integral_of_genus0_MC0`, which does not exist; the
+  library's zero-residue corollaries `integral_of_genus0_MC0_resZero` and `Risch.GC.C6c7.integral_of_genus0_resZero` do
+  not take `ResThmC`.) See also known debt 51 and 2026-12-17-residue-calculus-c, the other two pieces the corollary
+  needs.
 - **Why it is debt:** without it the library cannot prove that the residue divisor's degree gate never fails, so the
   strong genus-0 corollary ("always `integral` at genus 0") stays a hypothesised, unpinned lemma. `completeOn_MC` does
   not need it: a failed gate answers `notElementary`, proved through `deg_divOf` (a principal divisor has degree 0) and
@@ -1709,6 +1720,9 @@ entry.
   - Then run the 20 entries again under the tool's budget.
 - **Found by:** ADR 0065 C7a, milestone B's conservativity run (§29.10); the lead, 2026-12-19, asked for this entry
   and the profile.
+- **Showcase when fixed** (the lead, 2026-12-20): once `1/((1 − x²)^(1/3)·(x² + 3))` answers within the budget, use it
+  as a showcase example (a classical pseudo-elliptic integral: elementary, through the class runs); today it ends at
+  the 45 s budget in the command-line tool and at the page's 60 s limit in the browser.
 ## 2026-12-19-trig-t0-slow. A small in-scope trig input runs for over an hour in the trig route (ADR 0075 T0's random test)
 
 - **What:** `(cot²(4x)·(cos x + csc x))⁻¹`, that is `tan²(4x)·sin x/(sin x·cos x + 1)`, which is in T0's scope
@@ -1742,7 +1756,41 @@ entry.
     `e_t` in `t` with an irreducible denominator factor of degree 4 or more (quartics twice, a degree-10 factor once),
     which points again at the log part's algebraic residues; the measurement (`~/scratch/adr75/EtDeg.lean`,
     `EtDeg2.lean`) is `toTrig` alone, the profile is still to be done.
+- **A fourth slow input, after T2-gcd** (added at the lead's request, 2026-12-20): `(cos 3x·sin 2x + 1/cos 2x)⁻¹`, input
+  167 of case multiples `{2, 3}`, depth 3, seed 99 (`~/scratch/adr75/randG_g1_3_99.log`), in scope with `q = 1` (the gcd
+  of 2 and 3, newly reachable since T2-gcd). No answer after 24 minutes (compiled), when the run was stopped to rerun
+  with a per-input time limit. `e_t`: one term, numerator degree 12, denominator degree 14, the denominator one
+  irreducible polynomial over ℚ of degree 14 (`t¹⁴ + 4t¹³ + 7t¹² − 88t¹¹ + 21t¹⁰ + 508t⁹ + 35t⁸ − 848t⁷ + 35t⁶ + 508t⁵ +
+  21t⁴ − 88t³ + 7t² + 4t + 1`; `~/scratch/adr75/EtDeg3.lean`). The same shape as the others: a reciprocal of a sum of
+  products, with a high-degree irreducible denominator in `t`.
+- **Inputs over 60 s in the depth-3 reruns with a per-input time limit** (the lead, 2026-12-20; `~/scratch/adr75/RandT.lean`,
+  logs `~/scratch/adr75/randT_*.log`). Each input runs on its own thread with a 60 s limit; a slow one is recorded and
+  skipped. Every input that finished answered `integral` (0 counterexamples). Ten inputs went past the limit, all in
+  scope, none answered:
+  - multiples `{2, 3}`, seed 99 (281 in scope): 167 `(cos 3x·sin 2x + 1/cos 2x)⁻¹` (above), 183
+    `(cos 2x·(cos 3x + csc 3x))⁻¹`, 235 `tan 2x/(cos 3x + csc 3x)`;
+  - multiples `{1/2, 1/3}`, seed 2024 (274 in scope): 253 `(cos(x/2) + cos(x/3) + cot(x/2))⁻¹`;
+  - multiples `{1, 2, 4}`, seed 99 (464 in scope; the run that stopped at input 158): 158 (the first entry above), 167
+    `(cos 2x·sin 4x + 1/cos 4x)⁻¹`, 183 `(cos 4x·(cos x + csc 2x))⁻¹`, 197 `(sec x + cos 4x)·(1 + cot 2x)·(sin x·csc 4x +
+    sec 4x)`, 210 `(sec 4x·sin x + sec x + 1)⁻¹`, 235 `tan x/(cos x + csc 4x)`.
+  Input 125 of the last case (70.3 s above) took 75.3 s here and finished, past the nominal limit: the limit is a timer
+  task, which the busy host delayed. The seed fixes the expression's shape, so seed 99 gives the same shapes for
+  `{2, 3}` and `{1, 2, 4}`. Every one is a reciprocal (or quotient) of a sum mixing different multiples.
 
+## 2026-12-20-mc-dispatch-slow. `integrateMC` tries milestones 3 and 4 before class C's run, which can be much slower
+
+- **What:** ADR 0065 C6c-7's `integrateMC` runs `integrateM3`, then `integrateM4`, then class C's own run
+  `integrateMCc`, taking the first that does not refuse. Milestones 3 and 4 can be far slower than `integrateMCc` on the
+  same input: on `y² = x³ − 2` with `y/(x − 3)·dx`, `integrateM3` did not finish within 400 s, while `integrateMC1`
+  decides it inside a 98 s test file (`Test/Adr65C6c5*.lean`). One class P candidate took 111 s in `integrateM4`.
+- **Where:** `Risch.GC.C6c7.integrateMC` (`Risch/GC/C6c7/Run.lean`); ADR 0065 §28.33.
+- **Why it is debt:** the order is kept so that `integrateMC` gives the same answer as `runC7a` wherever `runC7a`
+  answers (S6 `integrateMC_eq_runC7a`), and `integrateMCc` alone is complete on `SC` (S5 `completeOn_MCc`), so the
+  milestones cost time without being needed for any verdict.
+- **Suggested fix:** at the tool level, run `integrateMCc` in parallel with the milestone chain and take the first
+  answer (both are sound, so either answer is correct; only the answer's form can differ). The run's statements need
+  no change.
+- **Found by:** ADR 0065 C6c-7's design (2026-12-20); recorded at the lead's sign-off, 2026-12-20.
 ## 2026-12-20-trig-negative-q. A trig answer whose substitution multiple `q` is negative is proved but not printed
 
 - **What:** the tool's trig display prints an answer only when the route's multiple `q` (the substitution
@@ -1777,3 +1825,19 @@ entry.
   its own runs) or a measured peak plus margin, and keep `RSS_MB` only as `time_tests`' memory bound; or narrow the
   probe file's imports (CLAUDE.md, "New test files import only the Risch modules they use").
 - **Found by:** the T2-gcd build's rule-14 scan, 2026-12-20; recorded at the lead's request.
+
+## 2026-12-20-c7a-long-display. A C7a answer over a quadratic μ prints as a ten-line formula
+
+- **What:** `∫ 1/(x·(x³ + 1)^(1/3)) dx` is answered (C7a, form 3, μ = z² + z + 1) with a checked formula of about ten
+  lines at width 100: the real logarithm `(1/6)·log|A² + (3/4)·B²|` and the arctangent's argument repeat the
+  subexpressions `B = −(1/3)·x³ − 1 + (x³ + 1)^(1/3)` and `A = −(2/3)·x³ − 1 + ((x³ + 1)^(1/3))² − (1/2)·B` several
+  times, and `((x³ + 1)^(1/3))²` is not written `(x³ + 1)^(2/3)`. Correct (DispCheck and
+  the round trip pass); only long.
+- **Where:** `Tool/C7a.lean` (the form-3 printing of `runC7a`'s certificate: real logs and the half-angle arctangent
+  over a quadratic μ) and the shared printers it calls (`Routed.render`, `RootSums.expand`).
+- **Why it is debt:** a reader cannot check or reuse the answer; the same certificate has a short form.
+- **Suggested fix:** with the later display work (ADR 0074): print in `y` first (name `y = (x³ + 1)^(1/3)` once, as the
+  curve forms do), simplify `(a^(1/n))^k` to `a^(k/n)`, and give the arctangent the norm form `|A + B·ω|` instead of
+  repeating its square-root expansion; keep DispCheck and the round trip as the gate.
+- **Found by:** the Preview.2 C7a parity candidates (main session, 2026-12-20); the lead: fine for Preview.2, note it for
+  later display work.

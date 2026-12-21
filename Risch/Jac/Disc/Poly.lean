@@ -1,5 +1,6 @@
 import Mathlib.Algebra.Polynomial.Derivative
 import Mathlib.Algebra.Polynomial.RingDivision
+import Risch.Lint.DroppedHyp
 
 /-!
 # Tiny Abel, part 1: the residue of a polynomial fraction `Q / W` (`W` monic)

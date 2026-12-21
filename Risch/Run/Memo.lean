@@ -1,3 +1,4 @@
+import Risch.Lint.DroppedHyp
 /-!
 # A function on `Fin m`, read from an array evaluated once per index
 

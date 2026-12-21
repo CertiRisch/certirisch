@@ -33,6 +33,11 @@ def stateOfJson (j : Json) : Repl.State :=
     history := (j.getObjValAs? (Array String) "history").toOption.getD #[],
     last := (j.getObjVal? "last").toOption.bind fun v => (Result.ofJson? v).toOption }
 
+def lineJson (st' : Repl.State) (r : Repl.Reply) : Json :=
+  Json.mkObj [("state", stateToJson st'), ("out", Json.str r.out), ("quit", toJson r.quit),
+    ("tutorial", toJson r.tutorial), ("logo", toJson r.logo),
+    ("offer", match r.offer with | some o => Json.str o | none => Json.null)]
+
 def answer (req : Json) : Json :=
   let st := stateOfJson ((req.getObjVal? "state").toOption.getD Json.null)
   match (req.getObjValAs? String "mode").toOption.getD "" with
@@ -41,9 +46,7 @@ def answer (req : Json) : Json :=
   | "line" =>
     let line := (req.getObjValAs? String "line").toOption.getD ""
     let (st', r) := Repl.step st line
-    Json.mkObj [("state", stateToJson st'), ("out", Json.str r.out), ("quit", toJson r.quit),
-      ("tutorial", toJson r.tutorial), ("logo", toJson r.logo),
-      ("offer", match r.offer with | some o => Json.str o | none => Json.null)]
+    lineJson st' r
   | "tour" =>
     let tour := Tutorial.tour
     let i := (req.getObjValAs? Nat "i").toOption.getD 1
@@ -57,9 +60,27 @@ def answer (req : Json) : Json :=
     (Content.json k).getD (Json.mkObj [("error", Json.str s!"unknown content key {k}")])
   | m => Json.mkObj [("error", Json.str s!"unknown mode {m}")]
 
+/-- The stage note the worker forwards to the page (`worker.js`): the run has entered C7a's class runs. -/
+def stageC7a : String := "certirisch-stage: c7a"
+
+/-- **A line, with the class runs' stage note** (the lead, 2026-12-20; as `web/Preview.lean`): the line goes through
+`Repl.step` with the probing run (it stops just before C7a's class runs, verdict `pending`). If it stopped there, the
+worker is told (`stageC7a` on stderr) and the line goes through `Repl.step` again with the full run; otherwise the
+probing run's answer is the answer (it never reached the class runs, so it is the full run's). -/
+def answerIO (req : Json) : IO Json := do
+  if (req.getObjValAs? String "mode").toOption != some "line" then return answer req
+  let st := stateOfJson ((req.getObjVal? "state").toOption.getD Json.null)
+  let line := (req.getObjValAs? String "line").toOption.getD ""
+  let (st1, r1) := Repl.step st line (fun s => (run s (probe := true)).toResult "repl")
+  if st1.last.map (·.verdict) != some "pending" then return lineJson st1 r1
+  IO.eprintln stageC7a
+  (← IO.getStderr).flush
+  let (st', r) := Repl.step st line
+  return lineJson st' r
+
 end Risch.Tool.WebRepl
 
 def main : IO Unit := do
   let s ← Lasm.UI.Mount.flags String
   let req := (Json.parse s).toOption.getD Json.null
-  IO.println (Risch.Tool.WebRepl.answer req).compress
+  IO.println (← Risch.Tool.WebRepl.answerIO req).compress

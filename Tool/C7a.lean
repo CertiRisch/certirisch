@@ -87,12 +87,13 @@ def intSentence (curve root : String) : String :=
   "integrand and the formula are defined, the formula's derivative is the integrand (--details for the theorem)."
 def neSentence (curve root : String) : String :=
   s!"No elementary formula has this derivative, for y any root of {curve}, in particular the principal root {root}: " ++
-  "proved in Lean, not a failed search."
+  "proved in Lean, not a failed search (--details for the theorem)."
 def intSentenceF (curve : String) : String :=
   s!"Proved in Lean, for y any root of {curve}: near each point where the integrand and the formula are defined, the " ++
   "formula's derivative is the integrand (--details for the theorem)."
 def neSentenceF (curve : String) : String :=
-  s!"No elementary formula has this derivative, for y any root of {curve}: proved in Lean, not a failed search."
+  s!"No elementary formula has this derivative, for y any root of {curve}: proved in Lean, not a failed search " ++
+  "(--details for the theorem)."
 def genusRefusal : String :=
   "Not answered yet: this curve has genus 1 or more, and outside the classes decided so far (yⁿ = p(x) and smooth " ++
   "plane curves) such curves come in a later version."

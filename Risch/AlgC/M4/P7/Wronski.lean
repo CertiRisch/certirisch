@@ -4,6 +4,7 @@ import Mathlib.RingTheory.PowerSeries.Order
 import Mathlib.LinearAlgebra.Matrix.Block
 import Mathlib.LinearAlgebra.LinearIndependent.Defs
 import Mathlib.Algebra.BigOperators.NatAntidiagonal
+import Risch.Lint.DroppedHyp
 
 /-!
 # ADR 0062 P7 (B, P7-S3's first step): the Wronskian of linearly independent power series is nonzero

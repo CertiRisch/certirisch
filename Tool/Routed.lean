@@ -28,8 +28,10 @@ def substX (r : Expr) : Expr → Expr
   | .exp a => .exp (substX r a)
   | .log a => .log (substX r a)
 
-/-- The principal `n`-th root `a^(1/n)` as an expression (`exp((1/n)·log a)`, printed `sqrt(a)` or `a^(1/n)`). -/
-def rootE (n : ℕ) (a : Expr) : Expr := .exp (.mul (.rat ((1 : ℚ) / n)) (.log a))
+/-- The principal `n`-th root `a^(1/n)` as an expression (`exp((1/n)·log a)`, printed `sqrt(a)` or `a^(1/n)`); for
+`n = 1`, `a` itself (G0.Sub's trivial curve `y = θ₀`, as for `exp(2x)·exp(3x)`: before this case the display printed
+`exp(log(exp(x)))`). -/
+def rootE (n : ℕ) (a : Expr) : Expr := if n = 1 then a else .exp (.mul (.rat ((1 : ℚ) / n)) (.log a))
 
 /-- `t = Σ coordᵢ(u)·yⁱ`, the coordinate in `u` (`x` for G0; `θ₀ = exp(q·x)` or `log x` for G0.Sub) and `y`. -/
 def coordE (coord : List (Lvl 0)) (u y : Expr) : Expr :=
@@ -61,7 +63,7 @@ def render (a : InT) (r : Expr) (v : String) : String × String × String :=
   let absArgs := (a.logArgs.map (substX r)).filter fun u => !alwaysPos u
   let atanText (disp : Bool) (t : RootSums.Atan) : String :=
     let arg := substX r t.arg
-    let argT := if disp then printFamiliar arg v else printExpr arg
+    let argT := if disp then printFamiliar arg v else pr (fun _ => false) arg 0 false v
     match t.coef with
     | none => s!"arctan({argT})"
     | some c => s!"{pr (fun _ => false) (substX r c) 2 disp v}*arctan({argT})"
@@ -71,6 +73,8 @@ def render (a : InT) (r : Expr) (v : String) : String × String × String :=
       let tx := atanText disp t
       out := if out = "" then (if t.neg then "-" ++ tx else tx) else out ++ (if t.neg then " - " else " + ") ++ tx
     return if out = "" then "0" else out
-  (join (printReal absArgs G v) true, join (printExpr G) false, join (pr (fun _ => false) G 0 false v) false)
+  -- the exact form in the user's variable, as the display (it read `x` for every variable: the round trip failed)
+  (join (printReal absArgs G v) true, join (pr (fun _ => false) G 0 false v) false,
+   join (pr (fun _ => false) G 0 false v) false)
 
 end Risch.Tool.Routed

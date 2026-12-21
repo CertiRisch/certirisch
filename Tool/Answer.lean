@@ -88,12 +88,12 @@ def antiderivative {n : ℕ} (T : Tower n) (f : Lvl n) (c : TowerIntegralCert T 
   sumE (antiTerms T f c)
 
 /-- A polynomial in a named variable with `Expr` coefficients, as text (root sums only). -/
-def polyText {K : Type} [Field K] [DecidableEq K] (coef : K → Option (Bool × Expr)) (v : String) (p : Poly K) :
-    String :=
+def polyText {K : Type} [Field K] [DecidableEq K] (coef : K → Option (Bool × Expr)) (v : String) (p : Poly K)
+    (xv : String := "x") : String :=
   let terms := (List.range (p.natDegree + 1)).reverse.filterMap fun k =>
     (coef (p.coeff k)).map fun (n, c) =>
       let cs := if c = .rat 1 && k ≠ 0 then "" else
-        if k = 0 then pr (fun _ => false) c 1 else s!"{pr (fun _ => false) c 3}*"
+        if k = 0 then pr (fun _ => false) c 1 false xv else s!"{pr (fun _ => false) c 3 false xv}*"
       let vs := if k = 0 then "" else if k = 1 then v else s!"{v}^{k}"
       (n, cs ++ vs)
   match terms with
@@ -110,16 +110,16 @@ partial def sumTerms : Expr → List (Bool × Expr)
 
 /-- `S(a)` with the variable's terms first, then the terms in `a`, then the constants (`x + 4a + 3`; the lead,
 2026-12-16). -/
-def rootArgText {n : ℕ} (g : Array Expr) (S : Poly (Lvl n)) (av : String := "α") : String :=
+def rootArgText {n : ℕ} (g : Array Expr) (S : Poly (Lvl n)) (av : String := "α") (xv : String := "x") : String :=
   let c0 := toExpr n g (S.coeff 0)
   let ts0 := (sumTerms c0).filter fun (_, t) => t != .rat 0
   let isConst (t : Expr) : Bool := match t with | .rat _ => true | _ => false
   let higher : Poly (Lvl n) := S - CompPoly.CPolynomial.C (S.coeff 0)
-  let aPart := if higher = 0 then "" else polyText (fun c => exprCoef (toExpr n g c)) av higher
+  let aPart := if higher = 0 then "" else polyText (fun c => exprCoef (toExpr n g c)) av higher xv
   let show_ (first : Bool) (nt : Bool × Expr) : String :=
     let body := match nt.2 with
       | .rat q => ratStr q true
-      | t => pr (fun _ => false) t 2
+      | t => pr (fun _ => false) t 2 false xv
     if first then (if nt.1 then "-" else "") ++ body else (if nt.1 then " - " else " + ") ++ body
   let vars := ts0.filter (!isConst ·.2)
   let consts := ts0.filter (isConst ·.2)
@@ -141,8 +141,8 @@ def intPoly (R : Poly ℚ) : Poly ℚ :=
 
 /-- A root sum `Σ_{R(α)=0} α·log S(α)`, as text (display only; the lead, 2026-12-16: `Σ` notation, `α`, integer
 coefficients, the explanation on a line of its own). -/
-def rootSumText {n : ℕ} (g : Array Expr) (rs : RootSumX n) : String :=
-  "Σ_{" ++ polyText ratCoef "α" (intPoly rs.R) ++ " = 0} α*log(" ++ rootArgText g rs.S ++ ")"
+def rootSumText {n : ℕ} (g : Array Expr) (rs : RootSumX n) (xv : String := "x") : String :=
+  "Σ_{" ++ polyText ratCoef "α" (intPoly rs.R) ++ " = 0} α*log(" ++ rootArgText g rs.S "α" xv ++ ")"
 
 /-! ## The closure check -/
 

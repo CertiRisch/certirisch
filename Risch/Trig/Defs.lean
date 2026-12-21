@@ -63,13 +63,28 @@ def radNodeK? : ExprK QI → Option (ℚ × ExprK QI)
 /-- **T2.** The trig exponents `r` of `e` (subterms order, with repetitions). -/
 def trigRs (e : ExprK QI) : List ℚ := e.subterms.filterMap trigNode?
 
-/-- **T2.** `q`: the first `r` (in `trigRs` order) of least `|r|` that divides every `r`
-(`r/q ∈ ℤ`); `none` if there is none. `u = e^{iqx}` is then a node's value or its inverse. -/
-def chooseQ (rs : List ℚ) : Option ℚ :=
-  let cands := rs.filter fun q => rs.all fun r => (r / q).den = 1
-  cands.foldl (fun acc q => match acc with
+/-- The gcd of `|a|` and `|b|` in `ℚ`: the gcd of the cross numerators over the product of the denominators.
+`ratGcd a 0 = |a|`, `ratGcd 0 0 = 0`. (ADR 0022 amendment T2-gcd.) -/
+def ratGcd (a b : ℚ) : ℚ :=
+  ((Int.gcd (a.num * b.den) (b.num * a.den) : ℕ) : ℚ) / ((a.den * b.den : ℕ) : ℚ)
+
+/-- The first element of least `|r|` (an earlier element wins ties). -/
+def leastAbs (rs : List ℚ) : Option ℚ :=
+  rs.foldl (fun acc q => match acc with
     | none => some q
     | some p => if |q| < |p| then some q else some p) none
+
+/-- **T2 (amendment T2-gcd, signed off 2026-12-19).** `q = s·g`: `g` the gcd of the `|r|`, `s` the sign of the first
+`r` of least `|r|`; `none` if `rs` is empty or `g = 0`. Every `r` is an integer multiple of `q`, and `q` is an integer
+combination of the `r` (`chooseQ_spec`), so `u = e^{iqx}` is reached from the nodes' values. Where the former body (the
+first `r` of least `|r|` dividing every `r`) answered, this one gives the same `q` (`chooseQ_eq_old`, for lists
+without `0`). -/
+def chooseQ (rs : List ℚ) : Option ℚ :=
+  let g := rs.foldl ratGcd 0
+  if g = 0 then none else
+    match leastAbs rs with
+    | none => none
+    | some m => some (if m < 0 then -g else g)
 
 /-! ## T3: the normal form `Σ c(u)·A^γ` -/
 

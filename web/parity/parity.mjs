@@ -9,7 +9,11 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import puppeteer from 'puppeteer-core';
+// puppeteer-core from the web toolchain (web/web_tools.sh link; web/README.md, "Web toolchain")
+const puppeteer = await import('puppeteer-core').then(m => m.default, () => {
+  console.error('parity: puppeteer-core not found: run web/web_tools.sh link (web/README.md, "Web toolchain")');
+  process.exit(2);
+});
 
 const [dir0, inputsFile, outFile, perQuery = '300'] = process.argv.slice(2);
 const dir = path.resolve(dir0);
@@ -40,9 +44,11 @@ try {
     const a = await tab.evaluate((input, ms) => new Promise(resolve => {
       const w = new Worker('worker.js', { type: 'module' });
       const t = setTimeout(() => { w.terminate(); resolve({ ok: false, error: 'timeout' }); }, ms);
+      let stage = null;
       w.onmessage = ({ data }) => {
-        if (data.ready) { w.postMessage({ id: 1, input }); return; }
-        clearTimeout(t); w.terminate(); resolve(data);
+        if (data.ready) { w.postMessage({ id: 1, input, wantStage: true }); return; }
+        if (data.stage) { stage = data.stage; return; }   // the class runs' stage note: the run goes on
+        clearTimeout(t); w.terminate(); resolve({ ...data, stage });
       };
       w.onerror = e => { clearTimeout(t); w.terminate(); resolve({ ok: false, error: e.message }); };
     }), r.input, Number(perQuery) * 1000);
@@ -54,24 +60,42 @@ try {
       const t = setTimeout(() => { w.terminate(); resolve({ ok: false }); }, ms);
       w.onmessage = ({ data }) => {
         if (data.ready) { w.postMessage({ id: 1, input: JSON.stringify({ input, width: 40 }) }); return; }
+        if (data.stage) return;   // the class runs' stage note
         clearTimeout(t); w.terminate(); resolve(data);
       };
     }), r.input, Number(perQuery) * 1000);
     let text40 = null;
     if (a40.ok) { try { text40 = JSON.parse(a40.line).text; } catch { text40 = null; } }
-    answers.push({ id: r.id, input: r.input, ok: a.ok, error: a.error ?? null, ms: a.ms ?? null, msg, text40 });
-    process.stderr.write(`${r.id} ${a.ok ? 'ok' : a.error} ${a.ms ? (a.ms / 1000).toFixed(2) + ' s' : ''}\n`);
+    answers.push({ id: r.id, input: r.input, ok: a.ok, error: a.error ?? null, ms: a.ms ?? null, stage: a.stage ?? null, msg,
+      text40 });
+    process.stderr.write(`${r.id} ${a.ok ? 'ok' : a.error} ${a.ms ? (a.ms / 1000).toFixed(2) + ' s' : ''}${a.stage ? ' (stage ' + a.stage + ')' : ''}\n`);
   }
 
+  // the slow inputs: C7A_SLOW reaches C7a's class runs (about 290 s natively); OTHER_SLOW, the 60 s control, never does
+  // (the trig route; over 420 s natively, known debt 2026-12-19-trig-t0-slow; measured 2026-12-20)
+  const C7A_SLOW = '1/((1 - x^2)^(1/3)*(x^2 + 3))', OTHER_SLOW = '1/(cot(4*x)^2*(cos(x)+csc(x)))';
   // 2. the page itself: an example button, then Stop during a run
   const ui = {};
   await tab.click('#examples button');
   await tab.waitForFunction(() => /^Done in/.test(document.getElementById('status').textContent), { timeout: 60000 });
   ui.example = { input: await tab.$eval('#input', e => e.value), out: await tab.$eval('#out', e => e.textContent) };
-  // Stop needs a run still going after 1.5 s: sin(2x)²·cos(x) takes about 85 s natively (Preview.2). The former input,
-  // 1/(x*log(x)), finishes in 0.27 s since the Taylor fix (dbd4cc5), so Stop had nothing to stop. If a speedup makes
-  // this input fast too, say so instead of timing out below.
-  await tab.$eval('#input', e => { e.value = 'sin(2*x)^2*cos(x)'; });
+  // the named buttons (Chebyshev, Lemniscate, Abelian; the lead, 2026-12-20): each one's input and the page's answer
+  ui.named = [];
+  for (const label of ['Chebyshev', 'Lemniscate', 'Abelian']) {
+    const found = await tab.evaluate(l => {
+      const b = [...document.querySelectorAll('#examples button')].find(b => b.textContent === l);
+      if (b) b.click();
+      return !!b;
+    }, label);
+    if (found) await tab.waitForFunction(() => /^Done in/.test(document.getElementById('status').textContent), { timeout: 60000 });
+    ui.named.push({ label, found, input: await tab.$eval('#input', e => e.value), out: await tab.$eval('#out', e => e.textContent),
+                    status: await tab.$eval('#status', e => e.textContent) });
+  }
+  // Stop needs a run still going after 1.5 s: C7A_SLOW (C7a's class runs, about 290 s natively; known debt
+  // 2026-12-19-c7a-pseudoelliptic-time; the lead, 2026-12-20). The former inputs became fast: 1/(x*log(x)) with the
+  // Taylor fix (dbd4cc5), sin(2x)²·cos(x) with posNonneg (T2-gcd's branch). If a speedup makes this one fast too, say
+  // so instead of timing out below.
+  await tab.$eval('#input', (e, v) => { e.value = v; }, C7A_SLOW);
   await tab.click('#go');
   await new Promise(r => setTimeout(r, 1500));
   ui.during = await tab.$eval('#status', e => e.textContent);
@@ -81,6 +105,21 @@ try {
   ui.afterStop = await tab.$eval('#status', e => e.textContent);
   await tab.waitForFunction(() => document.getElementById('status').textContent === 'Ready.', { timeout: 60000 });
   ui.readyAgain = true;
+
+  // 2a. the 60 s limit (the lead, 2026-12-20): during C7a's class runs the stop names them (the worker's stage note);
+  // the control is a slow input outside the class runs (OTHER_SLOW), which keeps the generic text.
+  const limitStop = async (tb, s) => {
+    await tb.$eval('#input', (e, v) => { e.value = v; }, s);
+    await tb.click('#go');
+    await new Promise(r => setTimeout(r, 2000));
+    await tb.waitForFunction(() => !/^Running/.test(document.getElementById('status').textContent), { timeout: 90000 });
+    const st = await tb.$eval('#status', e => e.textContent);
+    // what the user sees a moment later, once the fresh worker is ready: the stop's message must still be there
+    await new Promise(r => setTimeout(r, 3000));
+    const later = await tb.$eval('#status', e => e.textContent);
+    return { status: st, statusLater: later, out: await tb.$eval('#out', e => e.textContent) };
+  };
+  const limitUi = { page: { c7a: await limitStop(tab, C7A_SLOW), other: await limitStop(tab, OTHER_SLOW) } };
 
   // 2b. the layout: the page at a desktop and a phone width, opened by Chebyshev's link in both encodings
   const CHEB = 'x/√(x⁴ + 10x² − 96x − 71)';
@@ -116,6 +155,7 @@ try {
         const w = new Worker('worker.js', { type: 'module' });
         w.onmessage = ({ data }) => {
           if (data.ready) { w.postMessage({ id: 1, input: JSON.stringify({ input, width }) }); return; }
+          if (data.stage) return;   // the class runs' stage note
           w.terminate(); resolve(data.ok ? JSON.parse(data.line).text : null);
         };
       }), r.input, r.cols);
@@ -148,6 +188,7 @@ try {
     const t = setTimeout(() => { w.terminate(); resolve({ ok: false, error: 'timeout' }); }, ms);
     w.onmessage = ({ data }) => {
       if (data.ready) { w.postMessage({ id: 1, input: JSON.stringify(req) }); return; }
+      if (data.stage) return;   // the class runs' stage note: the run goes on
       clearTimeout(t); w.terminate();
       resolve(data.ok ? { ok: true, reply: JSON.parse(data.line), ms: data.ms } : { ok: false, error: data.error });
     };
@@ -173,14 +214,26 @@ try {
   await rtab.waitForFunction(() => document.getElementById('busy').hidden, { timeout: 60000 });
   replUi.transcript = await rtab.$eval('#transcript', e => e.textContent);
   replUi.url = rtab.url();
-  await rtab.type('#line', '1/(x*log(x))'); await rtab.keyboard.press('Enter');
+  // Esc during a run that is still going (C7A_SLOW, as the page's Stop test; 1/(x*log(x)) finished before Esc)
+  await rtab.type('#line', C7A_SLOW); await rtab.keyboard.press('Enter');
   await new Promise(r => setTimeout(r, 1500));
+  const busyBeforeEsc = !(await rtab.$eval('#busy', e => e.hidden));
   await rtab.keyboard.press('Escape');
   await rtab.waitForFunction(() => document.getElementById('busy').hidden, { timeout: 10000 });
-  replUi.stopped = (await rtab.$$eval('.entry', es => es[es.length - 1].textContent)).includes('1/(x*log(x))');
+  const escEntry = await rtab.$$eval('.entry', es => es[es.length - 1].textContent);
+  replUi.stopped = busyBeforeEsc && escEntry.includes(C7A_SLOW) && !escEntry.includes('algebraic-curve');
+  // 2a on the REPL page: the 60 s limit during C7a's class runs, and the control
+  const replLimit = async s => {
+    await rtab.type('#line', s); await rtab.keyboard.press('Enter');
+    await new Promise(r => setTimeout(r, 2000));
+    await rtab.waitForFunction(() => document.getElementById('busy').hidden, { timeout: 90000 });
+    return await rtab.$$eval('.entry', es => es[es.length - 1].textContent);
+  };
+  limitUi.repl = { c7a: await replLimit(C7A_SLOW), other: await replLimit(OTHER_SLOW) };
+  limitUi.inputs = { c7a: C7A_SLOW, other: OTHER_SLOW };
   var repl = { lines: replLines, session: { lines: session, out: sessOut } };
   const site_commit = JSON.parse(fs.readFileSync(path.join(dir, 'build.json'), 'utf8')).commit;
-  fs.writeFileSync(outFile, JSON.stringify({ site_commit, base, answers, ui, layout, refusalUi, repl, replUi, errors }, null, 1));
+  fs.writeFileSync(outFile, JSON.stringify({ site_commit, base, answers, ui, layout, refusalUi, limitUi, repl, replUi, errors }, null, 1));
   console.log(JSON.stringify({ answered: answers.filter(a => a.ok).length, of: rows.length, ui,
     replAnswered: repl.lines.filter(a => a.ok).length, replUi: { ...replUi, transcript: undefined }, errors }));
 } finally {

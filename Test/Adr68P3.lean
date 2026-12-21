@@ -148,12 +148,73 @@ theorem path_nm {rNum : List PQ} {rDen : PQ} (hr : rOfXY Fnm (.mul .y (.inv .x))
   show y t * t⁻¹ = y t / t
   rw [div_eq_mul_inv]
 
+/-! ## Forms 1–2, `notElementary` (P3-12N) -/
+
+/-- `y² − x³ + x` (monic, genus 1). -/
+def Fell : List PQ := [pq [0, 1, 0, -1], 0, 1]
+/-- `x·y² − x⁴ + 1` (non-monic: `a_F = x`; `Y = x·y` lies on `Y² = x⁵ − x`). -/
+def Fnm3 : List PQ := [pq [1, 0, 0, 0, -1], 0, pq [0, 1]]
+/-- `x·y² − x³ − 1`, where C7a answers `integral` for `1/y` (`(2/3)·asinh(x^(3/2))`) and `notElementary` for `y/x`. -/
+def Fnm2 : List PQ := [pq [-1, 0, 0, -1], 0, pq [0, 1]]
+
+#guard info12 Fell (.inv .y) = some ("notElementary", 1, [-5 / 2, -3 / 8, 3 / 8, 5 / 2], true)
+#guard info12 Fnm3 (.inv .y) = some ("notElementary", pq [0, 1], [-5 / 2, -3 / 8, 3 / 8, 5 / 2], true)
+-- honest controls: the same curve shape answered both ways; P3-12N's `ha` holds only for `y/x`
+#guard info12 Fnm2 (.inv .y) = some ("integral", pq [0, 1], [-5 / 2, -3 / 8, 1], true)
+#guard info12 Fnm2 (.mul .y (.inv .x)) = some ("notElementary", pq [0, 1], [-2, -1 / 2, 1], true)
+
+/-- **Path (P3-12N, monic):** `1/y` on `y² = x³ − x`: through each real root at each gap's sample, the integrand is
+`1/y` along the branch, and no function elementary on the gap is an antiderivative. -/
+theorem path_ell {rNum : List PQ} {rDen : PQ} (hr : rOfXY Fell (.inv .y) = some (rNum, rDen)) {inp : AlgInput}
+    {aF : PQ} (hm : monicModel Fell rNum rDen = some (inp, aF)) (ha : runC7a inp = .notElementary)
+    {w : SepWit} {E : PQ} {gs : List Gap} (hw : ac4Gaps inp w = some (E, gs)) {g : Gap} (hg : g ∈ gs) {c : ℝ}
+    (hc : evalXY Fell ((g.sample : ℚ) : ℝ) c = 0) :
+    ∃ y : ℝ → ℝ, y ((g.sample : ℚ) : ℝ) = c ∧ (∀ t ∈ g.set E, y t ^ 2 = t ^ 3 - t) ∧
+    ∃ Y : ℂ → ℂ, (∀ t ∈ g.set E, Y t = (y t : ℂ)) ∧
+      (∀ t ∈ g.set E, y t ≠ 0 → (gFn inp Y t).re = (y t)⁻¹) ∧
+      ¬ ∃ Fn : ℂ → ℂ, ElementaryOn (g.set E) Fn ∧ ∀ t ∈ g.set E, ∀ᶠ z in 𝓝 (t : ℂ), deriv Fn z = gFn inp Y z := by
+  have haF : aF = 1 := by
+    have := (monicModel_spec hm).2.1
+    rw [this]; rfl
+  subst haF
+  have h1 : ∀ t : ℝ, (toR (1 : PQ)).eval t = 1 := fun t => by simp [toR]
+  obtain ⟨y, -, hys, hyF, Y, -, hYa, hv, hne⟩ :=
+    notElementary_form12 hr hm ha hw hg (fun t _ => by rw [h1]; exact one_ne_zero) hc
+  refine ⟨y, hys, fun t ht => ?_, Y, fun t ht => by rw [hYa t ht, h1, one_mul], fun t ht h0 => ?_, hne⟩
+  · have := hyF t ht
+    rw [show evalXY Fell t (y t) = y t ^ 2 - t ^ 3 + t by
+      simp [evalXY, Fell, pq, toR, List.range_succ, List.getD]; ring] at this
+    linarith
+  · rw [hv t ht ⟨trivial, h0⟩]; rfl
+
+/-- **Path (P3-12N, non-monic):** `1/y` on `x·y² = x⁴ − 1` (`a_F = x`, `Y = x·y`), on a gap avoiding `0`. -/
+theorem path_nm3 {rNum : List PQ} {rDen : PQ} (hr : rOfXY Fnm3 (.inv .y) = some (rNum, rDen))
+    {inp : AlgInput} {aF : PQ} (hm : monicModel Fnm3 rNum rDen = some (inp, aF)) (ha : runC7a inp = .notElementary)
+    {w : SepWit} {E : PQ} {gs : List Gap} (hw : ac4Gaps inp w = some (E, gs))
+    {g : Gap} (hg : g ∈ gs) (h0 : ∀ t ∈ g.set E, t ≠ 0) {c : ℝ} (hc : evalXY Fnm3 ((g.sample : ℚ) : ℝ) c = 0) :
+    ∃ y : ℝ → ℝ, y ((g.sample : ℚ) : ℝ) = c ∧
+    ∃ Y : ℂ → ℂ, (∀ t ∈ g.set E, Y t = ((t * y t : ℝ) : ℂ)) ∧
+      (∀ t ∈ g.set E, y t ≠ 0 → (gFn inp Y t).re = (y t)⁻¹) ∧
+      ¬ ∃ Fn : ℂ → ℂ, ElementaryOn (g.set E) Fn ∧ ∀ t ∈ g.set E, ∀ᶠ z in 𝓝 (t : ℂ), deriv Fn z = gFn inp Y z := by
+  have haF : aF = pq [0, 1] := by
+    have := (monicModel_spec hm).2.1
+    rw [this]; rfl
+  subst haF
+  have hx : ∀ t : ℝ, (toR (pq [0, 1])).eval t = t := fun t => by simp [toR, pq, List.range_succ]
+  obtain ⟨y, -, hys, -, Y, -, hYa, hv, hne⟩ :=
+    notElementary_form12 hr hm ha hw hg (fun t ht => by rw [hx]; exact h0 t ht) hc
+  refine ⟨y, hys, Y, fun t ht => by rw [hYa t ht, hx], fun t ht hy => ?_, hne⟩
+  rw [hv t ht ⟨trivial, hy⟩]; rfl
+
 end Risch.Analytic.AC4.P3.Tests
 
 #print axioms Risch.Analytic.AC4.P3.real_reading_form3
 #print axioms Risch.Analytic.AC4.P3.notElementary_form3
 #print axioms Risch.Analytic.AC4.P3.real_reading_form12
+#print axioms Risch.Analytic.AC4.P3.notElementary_form12
 #print axioms Risch.Analytic.AC4.P3.Tests.path_e13
 #print axioms Risch.Analytic.AC4.P3.Tests.path_eE1
 #print axioms Risch.Analytic.AC4.P3.Tests.path_cub
 #print axioms Risch.Analytic.AC4.P3.Tests.path_nm
+#print axioms Risch.Analytic.AC4.P3.Tests.path_ell
+#print axioms Risch.Analytic.AC4.P3.Tests.path_nm3

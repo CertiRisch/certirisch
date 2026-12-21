@@ -1,6 +1,7 @@
 import Mathlib.RingTheory.Henselian
 import Mathlib.RingTheory.AdicCompletion.Completeness
 import Mathlib.RingTheory.PowerSeries.Inverse
+import Risch.Lint.DroppedHyp
 
 /-!
 # Hensel's lemma without monicity (ADR 0025, S6)
