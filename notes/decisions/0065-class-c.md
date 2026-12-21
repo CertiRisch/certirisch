@@ -11022,11 +11022,87 @@ run):
 - 1 proved, not printed → time limit (1.1.2.4:1656): timing. Alone it prints in 40.7 s (main's build took 42.9 s to
   reach "proved, not printed"), near the 45 s budget, and the parallel run pushed it over;
 - still proved, not printed: #515 and #1707 (radicand never real, withheld as §29.16 planned) and one typed input
-  (`typed:23`, a sum on a typed curve: not built yet).
+  (`typed:23`, `1/y where y^3 + x*y + x^3 + 1 = 0`). **Correction (2026-12-21):** this line first said `typed:23`
+  needs a sum on a typed curve. It does not: its two blocks both have `μ` of degree 2. Step 1's checks refuse its
+  explicit display (5,189 characters, polynomials of degree 12 in `x`): both the branch check and the round trip in
+  `x` and `y` fail (`~/scratch/c7a/rs/P5.lean`). Whether that is ill-conditioning in doubles or a wrong display has not
+  been investigated.
 
 **Coverage and README.** `coverage.json`'s class C condition and the README's typed-input bullet and "In progress"
 line now say that sums of degree 3 or more are printed with `Σ` for one radical, and not yet on a typed curve or for
 `RootOf`. The README's generated block was regenerated (`certirisch --coverage-markdown`).
+
+#### 29.17a The lead's answers (2026-12-21): six points, typed-curve sums
+
+**The lead (2026-12-21), verbatim:**
+
+> 1. Before gating: the check must require at least k accepted points (say k = 6, spread over the interval) after
+>    skipping ill-conditioned ones; with fewer, don't print ("proved, not printed"). Add a negative control: a wrong
+>    formula where every point disagrees between step sizes must not print. Then gate c7a-rootsum.
+> 2. Σ is enough for the 12 genus-0 μ's for now; nested radicals over ℚ(√D) later, as polish.
+> 3. Next: typed-curve sums, following y along each real branch as in step 1.
+> 4. 241/1229: no more speed work for now; keep them in the measurement. Note 1656's near-budget timing in §29.17,
+>    and make sure no test depends on it finishing within 45 s.
+>
+> Later: printed root sums should go through ADR 0074's checker once it covers them, so they're proved rather than
+> checked numerically. Main owns that wiring.
+
+**1. Six points, spread.** `C7aRootSum.classify` sorts the sample points into accepted, failed and skipped (as before:
+skipped when the two step sizes disagree; a point where the integrand or a piece is undefined is in none). `check`
+now requires no failed point, at least `minGood = 6` accepted points, and `spreadOk`: the accepted points span (largest
+minus smallest) at least half of what the defined points (accepted, failed or skipped) span. It was: at least 3
+accepted, none failed. One radical's printer passes it 32 points (`SelfCheck.candidates` and 22 more in
+`[−1.84, 1.84]`).
+- **Why relative, not absolute.** A first version required the accepted points to span at least 1. On the display
+  comparison (rs3 = `c477db482` against that version, the 395 entries, 8 jobs) it refused four entries that printed
+  before, 1.1.3.4:880, 881, 901 and 902. Their exact forms write the root as `exp((1/3)*log(1 − x³))` beside
+  `log(x³)`, so they are defined only on `(0, 1)`: 880's has 7 accepted points there (`0.21` to `0.94`), none failed,
+  one skipped, spanning `0.73`. An absolute spread cannot be met on a short interval; a relative one still refuses
+  accepted points bunched in one part while the rest are skipped, which is what the rule guards against. With
+  `spreadOk` the four print again, with the same displays as before.
+- Controls in `Test/Adr65C7aRootSum.lean`: a wrong sum (coefficient `10¹²·α` for `α/6`) whose derivative disagrees
+  between the step sizes at every point: `classify` shows all 10 points skipped and none failed, so the count alone
+  rejects it; the honest sum on 5 spread points (all accepted: rejected by the count); six accepted points in
+  `[0.1, 0.6]` with defined points at `−3.7` and `6.9` (rejected by `spreadOk`); the honest sum on 6 spread points,
+  and 880's exact form on the 32 points (every accepted point in `(0, 1)`), pass.
+
+Effect on the display comparison (`~/scratch/c7a/rs/dispcmp3.py`: rs3 = `c477db482` against the final build, the
+395 entries, 8 jobs, 60 s limit, correctness mode): **all 395 identical** (verdict, kind and display), so the stricter
+check refuses nothing that §29.17 printed. In the first version's comparison, 1.1.2.4:1724 and 1725 timed out on the new side, and run alone under load both
+builds timed out on them (45.2 s); here both print on both sides: they are near the 45 s budget, like 1656.
+
+**3. Typed-curve sums (built).** `C7a.printTypedWithSums`: in `typedOutcome?`, when step 1's `printTyped` gives no
+display, the blocks with `μ` of degree 3 or more are printed as `Σ_{P(α) = 0} (C(α))*log(U(α))` in `x` and `y` (the
+run's `Y = a_F·y` rewritten in `y`, as `printTyped`), after the explicit part. The check is
+`C7aRootSum.checkXY`: at step 1's branch points (`C7aPrint.branchPoints`: real roots of `F(t, ·)` Sturm-isolated,
+away from branch points), `y` is followed by Newton's method to `t ± h/2` and `t ± h`, and the derivative along the
+branch (the explicit part plus `Σ_α C(α)·ΔU/(2h·U)` over the complex roots of `P`, each extrapolated) is taken at the
+two step sizes; skipped, accepted and failed as in `classify`, with the same six points and `spreadOk` (in `x`). Both forms must
+pass it, and the explicit part the round trip in `x` and `y` and the Unicode check. The note under the answer says how
+many of `P`'s roots are real (`sumLine`). `RootOf(…)` inputs are still not printed.
+- `Test/Adr65C7aRootSumTyped.lean` (30 s): the typed forms of 1106 (`y³ = 27x² + 4`, exact display) and 247
+  (`y³ = 1 − x²`, with the note) print; negative controls on 1106's sum: a wrong coefficient (`α/4`), a wrong
+  polynomial (`431α³ − 1`), `−y` for `y` in the argument, the honest sum against `1/((3x + 2)·y²)`, and the
+  `10¹²·α` sum skipped at every branch point (none accepted, none failed).
+- The comparison's typed entries had none needing a sum (`typed:23` above), so the corpus count does not change.
+
+**4. 1.1.2.4:1656's timing.** `1/(x^3*(3*x^2 - 2)*(3*x^2 - 1)^(1/4))` prints alone in 40.7 s, 4.3 s under the 45 s C7a
+budget, and timed out in the 8-job comparison. No test names it (`grep` for `1656` and for its radicand over
+`Test/`, `scripts/`, `Tool/`, `coverage.json` and the README: no match), so no test depends on its finishing within
+45 s.
+
+**The lead's 15 entries again** (`fricas15.py`, under the gate lock, the final build merged with main `3e6735134`):
+13 printed, 2 at the time limit (241, 1229; no speed work for now, item 4), as before; 244 at 30.2 s is the slowest
+printed. (None of the 15 is a typed curve, so step 3 does not change this count.)
+
+**2 and later.** The twelve genus-0 biquadratic `μ` stay printed as sums (nested radicals over `ℚ(√D)` are later
+polish). Printed sums are checked numerically, not proved; routing them through ADR 0074's checker is the main
+session's.
+
+**Coverage and README.** `coverage.json`'s condition: "a sum over the roots of a polynomial of degree 3 or more is
+printed with Σ, after a numeric check over its complex roots (on a typed curve, along each real branch); some proved
+integrals are not printed yet (RootOf inputs)". The README's typed-input bullet says the same, and its "In progress"
+line now names only `RootOf(…)` input; the generated block was regenerated.
 
 ## Note (2026-12-19): section hypotheses the proved statements leave out (`Risch.Lint.DroppedHyp`)
 
