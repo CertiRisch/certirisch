@@ -10948,6 +10948,36 @@ how often routeExpr6's producer fails to find a parametrization on genus-0 singl
 (corpus + mixed sections once extracted), and how often the transformed tower is irregular. If both are rare, the
 conditional route-level statement (items 1 and 4) becomes worth building; coverage stays answers-some until then."
 
+**Correction (2026-12-21, after analytic's (4b) measurement and the lead's reconcile).** The scope put arctan first
+"because the trig layer already integrates over ℚ(i)". That was wrong. ADR 0018's M2-I (`integrateK`) only checks a
+supplied antiderivative over ℚ(i) (answers `integral` or `refused`); ADR 0022 decides only integrands in trig of `q·x`,
+by descent to `ℚ(t)`, `t = tan(qx/2)`, so `∫ eˣ·sin x` (a second monomial `eˣ`; `x` not rational in `t`) is outside it;
+the tool answers none of the 76 mixed entries. A first draft of the reconcile then proposed building full M2 over `K`
+(ADR 0018 F1, 12–20 days); that was also wrong, since F1 predates ADR 0039/0051 (S2b), which made the run generic.
+**What exists:** S2b's run `rischK₀E` (`Risch/S2b/Run.lean`) is generic over any char-0 `K₀` with `DecidableEq`
+(`ConstSpan` for the tower check `checkTowerS`); B-S2 `rischK₀E_sound` (both answers, every realization over `K₀`) and
+B-S3 `rischK₀E_total` (given `TotalE`) are generic; B-S7 `RunParamsE.dyn_total` gives `TotalE` for `dyn F` from a
+complete root finder `F` and E2-S1 `dynOrc_sound` (generic). Discharged on `main` at `ℚ` (`ofQ_total`) and `FQ k`
+(`dyn_total_FQ`, S2b's headline); nothing on `main` instantiated it at a number field.
+
+**Step 0 probe (lead: "run step 0 now in scratch"; 2026-12-21).** `~/scratch/probe-qi/Probe.lean`, compiled with
+`lake env lean` against `adr65-c7b`'s build (main at `77239042e`), 29 s, rc 0. `K₀ = NF Pi`, `Pi = z² + 1` (`Fact`
+by `decide +kernel` on `zcertOf`), run `rischK₀E (RunParamsE.dyn (rootSystemNF Pi).toRootFinder) checkTowerS`. Nine
+`#guard`s, all pass:
+- `integral`: `e^{(1+i)x}`; `eˣ·sin x = (e^{(1+i)x} − e^{(1−i)x})/(2i)` and `eˣ·cos x` on the tower
+  `ℚ(i)(x)(e^{(1+i)x})(e^{(1−i)x})`; `x·e^{(1+i)x}` (each certificate checked by `checkTowerIntegralK` inside the run);
+- `notElementary`: `e^{ix²}`, `e^{(1+i)x}/x`, `e^{x²}`;
+- `invalidTower`: `e^{(2+2i)x}` after `e^{(1+i)x}`; `e^{(1+i)x}` after `eˣ`, `e^{ix}` (the check uses `ℚ(i)`'s
+  coordinates).
+Totality over `ℚ(i)`, and over every number field, is three lines: `RunParamsE.dyn_total _ (rootSystemNF P).complete
+(fun orc h => RunParamsE.dynOrc_sound _ orc h)`, then `rischK₀E_total` with `checkTowerS_regular` gives
+`rischK₀E … ≠ .unknown` on every tower; axioms `propext`, `Classical.choice`, `Quot.sound`. Harness control: the same
+file with one expectation flipped (`e^{ix²}` expected `integral`) fails at that guard (rc 1).
+**So ∫ eˣ·sin x lacks only a front end (trig → complex exponentials over ℚ(i), tower building over `NF P`), real
+readings (back-substitution; Rioboo for complex-residue logs) and a tool route.** Totality is not a separate stage.
+Per the lead, this path becomes item 4.1, replacing "arctan first"; arcsin/arccos at genus 0 stay early; ownership
+is the lead's; C7b's gate, wiring and the dispatch design keep priority. Not built; nothing on a branch.
+
 ### 28.46 C7b: build and trust-base package (2026-12-21, for the lead's sign-off)
 
 **Build** (branch `adr65-c7b`). All signed statements proved by sub-agents, verified by me (statements verbatim by
