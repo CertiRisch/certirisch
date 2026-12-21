@@ -2,6 +2,7 @@ import Mathlib.RingTheory.MvPolynomial.Basic
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.Algebra.Field.Subfield.Basic
 import Mathlib.LinearAlgebra.LinearIndependent.Basic
+import Risch.Lint.DroppedHyp
 
 /-!
 # ADR 0064 N1-S4: box reduction modulo the Kummer relations

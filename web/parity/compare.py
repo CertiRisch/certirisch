@@ -3,6 +3,7 @@
 CI step (making it one is trust-base work, for sign-off with full UW).
 
   compare.py inputs OUT.json REPO                    the inputs: corpus/textbook.json (100) + docs/tutorial.md (8)
+                                                     + web/parity/extra_inputs.json (C7a's front end, T2-gcd)
   compare.py native CERTIRISCH INPUTS.json OUT.json  the native answers: `--json`, the text and `--details`, each in
                                                      its own process with --time-limit 0 (no limit, as in the worker)
   compare.py session                                 the scripted session, as JSON (parity.mjs's REPL_SESSION)
@@ -32,6 +33,10 @@ def inputs(out, repo):
         m = re.search(r'```input\n(.*?)\n```', b, re.S)
         if m:
             rows.append({'id': f'tut-{k:02d}', 'input': m.group(1)})
+    # Preview.2's additions (the lead, 2026-12-20): C7a's inputs (explicit curves, RootOf, single radicals, a perturbed
+    # Chebyshev radicand, a genus refusal) and T2-gcd's (sin(2x)·cos(3x), cos(x/2)·cos(x/3)); each finishes well inside
+    # the page's 60 s limit (slower inputs are page checks, not parity)
+    rows += [{'id': e['id'], 'input': e['input']} for e in json.load(open(f'{repo}/web/parity/extra_inputs.json'))]
     json.dump(rows, open(out, 'w'), indent=0)
     print(f'{len(rows)} inputs')
 
@@ -168,6 +173,36 @@ def check(natf, wasmf, nreplf=None):
     nat_ex = next((n for n in nat if n['input'] == ex.get('input')), None)
     if nat_ex and ex.get('out') != nat_ex['text']:
         ui_ok = False
+    # the named buttons (the lead, 2026-12-20): each is on the page, runs its input, and the page shows the native text
+    # for that input (content: the page lays it out at its measured width, which the layout check covers)
+    NAMED = {'Chebyshev': 'x/sqrt(x^4 + 10*x^2 - 96*x - 71)', 'Lemniscate': '1/sqrt(1 - x^4)',
+             'Abelian': '1/(3*y^2 + 1) where y^3 + y = x^3 + 1'}
+    # all whitespace dropped: the page breaks formulas at its own width (also before ·), which the layout check covers
+    flat = lambda t: ''.join((t or '').split())
+
+    def named_ok(named):
+        got = {b.get('label'): b for b in named or []}
+        for label, inp in NAMED.items():
+            b, n = got.get(label, {}), next((n for n in nat if n['input'] == inp), None)
+            if not (b.get('found') and b.get('input') == inp and n is not None and flat(b.get('out')) == flat(n['text'])):
+                return False
+        return True
+    nm_ok = named_ok(ui.get('named'))
+    if not nm_ok:
+        ui_ok = False
+    print(f"page: the named buttons (Chebyshev, Lemniscate, Abelian): {'ok' if nm_ok else 'FAILED'} "
+          f"({[(b.get('label'), b.get('found'), b.get('status')) for b in ui.get('named') or []]})")
+    # its controls: a changed answer under a button, and a missing button
+    for label, edit_ in [("a named button's answer changed", lambda c: c[-1].__setitem__('out', c[-1].get('out', '') + ' changed')),
+                         ('a named button missing', lambda c: c[1].__setitem__('found', False))]:
+        c = copy.deepcopy(ui.get('named') or [])
+        try:
+            edit_(c)
+            flagged = not named_ok(c)
+        except (IndexError, KeyError):
+            flagged = False
+        neg_ok_layout.append(flagged)
+        print(f'negctl {label}: {"flagged" if flagged else "NOT FLAGGED"}')
     print(f'page: example button, Stop, worker restarted: {"ok" if ui_ok else "FAILED"} ({ui})')
     if wasm.get('errors'):
         print('page errors:', wasm['errors'])
@@ -188,6 +223,37 @@ def check(natf, wasmf, nreplf=None):
         neg_ok_layout.append(flagged)
         print(f'negctl refusal {label}: {"flagged" if flagged else "NOT FLAGGED"}')
     ui_ok = ui_ok and rf_ok
+    # the 60 s limit (the lead, 2026-12-20): the class runs' stop text during C7a, the generic text otherwise, on both pages
+    C7A_STOP = ("Stopped after 60 s while CertiRisch's algebraic-curve runs were working on this integral; some take longer. "
+                "The command-line tool allows a longer time limit.")
+    GENERIC = "Stopped after 60 s (the page's time limit)."
+
+    def limit_ok(lu):
+        p, r = lu.get('page', {}), lu.get('repl', {})
+        return (p.get('c7a', {}).get('status') == C7A_STOP and p.get('c7a', {}).get('statusLater') == C7A_STOP
+                and p.get('c7a', {}).get('out') == ''
+                and p.get('other', {}).get('status') == GENERIC and p.get('other', {}).get('statusLater') == GENERIC
+                and C7A_STOP in r.get('c7a', '') and 'algebraic-curve' not in r.get('other', '')
+                and lu.get('inputs', {}).get('c7a', '?') in r.get('c7a', '')
+                and lu.get('inputs', {}).get('other', '?') in r.get('other', ''))
+    lu = wasm.get('limitUi') or {}
+    lim_ok = limit_ok(lu)
+    print(f"60 s limit: the class runs' text during C7a, the generic text otherwise (page and REPL): "
+          f"{'ok' if lim_ok else 'FAILED'} ({lu})")
+    for label, edit_ in [('the generic text during C7a', lambda u: u['page']['c7a'].__setitem__('status', GENERIC)),
+                         ("the class runs' text outside C7a", lambda u: u['page']['other'].__setitem__('status', C7A_STOP)),
+                         ("the stop's message replaced by 'Ready.' a moment later", lambda u: u['page']['c7a'].__setitem__('statusLater', 'Ready.')),
+                         ("the REPL's class-runs text outside C7a", lambda u: u['repl'].__setitem__('other', u['repl']['other'] + C7A_STOP)),
+                         ("no class-runs text in the REPL", lambda u: u['repl'].__setitem__('c7a', u['repl']['c7a'].replace(C7A_STOP, '')))]:
+        c = copy.deepcopy(lu)
+        try:
+            edit_(c)
+            flagged = not limit_ok(c)
+        except (KeyError, TypeError, AttributeError):
+            flagged = False
+        neg_ok_layout.append(flagged)
+        print(f'negctl limit {label}: {"flagged" if flagged else "NOT FLAGGED"}')
+    ui_ok = ui_ok and lim_ok
     lay_ok, lay_msgs = layout_ok(wasm.get('layout'))
     print(f"page layout (measured width, no re-wrap, both ?q= forms, %20 share links): {'ok' if lay_ok else 'FAILED'}")
     for m in lay_msgs:

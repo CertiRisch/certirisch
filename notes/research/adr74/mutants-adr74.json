@@ -1,0 +1,100 @@
+{
+ "draft": [
+  "../../../Risch/Display/Core.lean",
+  "../../../Risch/Display/Radical.lean"
+ ],
+ "tests": [
+  "../../../Test/Adr74Display.lean"
+ ],
+ "helpers": [],
+ "equivalent": {
+  "M17": "no #guard can build a root sum (RootSum.A : ℚ[X] is noncomputable); the sums test is pinned by the theorem `example (r : RootSum) : checkT ⟨_, [r]⟩ _ = false` in the tests (a proof, run with proofs on at the build) and by D-S3T's statement"
+ },
+ "mutants": [
+  {
+   "name": "M1 derivD sin: −cos",
+   "old": "  | .sin a => .mul (.cos a) (derivD a)",
+   "new": "  | .sin a => .neg (.mul (.cos a) (derivD a))"
+  },
+  {
+   "name": "M2 derivD tan: sec (no square)",
+   "old": "  | .tan a => .mul (.zpow (.sec a) 2) (derivD a)",
+   "new": "  | .tan a => .mul (.sec a) (derivD a)"
+  },
+  {
+   "name": "M3 derivD log|a|: a′·a",
+   "old": "  | .log (.abs a) => .mul (derivD a) (.inv a)",
+   "new": "  | .log (.abs a) => .mul (derivD a) a"
+  },
+  {
+   "name": "M4 derivD rpow: exponent q",
+   "old": "  | .rpow a q => .mul (.mul (.rat q) (.rpow a (q - 1))) (derivD a)",
+   "new": "  | .rpow a q => .mul (.mul (.rat q) (.rpow a q)) (derivD a)"
+  },
+  {
+   "name": "M5 derivD c·a: drops c",
+   "old": "  | .mul (.rat c) a => .mul (.rat c) (derivD a)",
+   "new": "  | .mul (.rat c) a => derivD a"
+  },
+  {
+   "name": "M6 derivD product rule: drops a·b′",
+   "old": "  | .mul a b => .add (.mul (derivD a) b) (.mul a (derivD b))",
+   "new": "  | .mul a b => .mul (derivD a) b"
+  },
+  {
+   "name": "M7 defCond abs: no a ≠ 0",
+   "old": "  | .abs a => .ne0 a :: defCond a",
+   "new": "  | .abs a => defCond a"
+  },
+  {
+   "name": "M8 defCond tan: no cos ≠ 0",
+   "old": "  | .tan a | .sec a => .cosNe0 a :: defCond a",
+   "new": "  | .tan a | .sec a => defCond a"
+  },
+  {
+   "name": "M9 defCond log: no a > 0",
+   "old": "  | .rpow a _ | .log a => .pos a :: defCond a",
+   "new": "  | .rpow a _ | .log a => defCond a"
+  },
+  {
+   "name": "M10 sinE: + for −",
+   "old": "  (LvlK.x 0 ^ (r / q).num - LvlK.x 0 ^ (-(r / q).num)) * (LvlK.const 2 * LvlK.const ι)⁻¹",
+   "new": "  (LvlK.x 0 ^ (r / q).num + LvlK.x 0 ^ (-(r / q).num)) * (LvlK.const 2 * LvlK.const ι)⁻¹"
+  },
+  {
+   "name": "M11 encT tan = cos/sin",
+   "old": "if okMult q r then pure (sinE q r * (cosE q r)⁻¹) else none",
+   "new": "if okMult q r then pure (cosE q r * (sinE q r)⁻¹) else none"
+  },
+  {
+   "name": "M12 linX: c·a read as a",
+   "old": "  | .mul (.rat c) a => (c * ·) <$> linX a",
+   "new": "  | .mul (.rat c) a => linX a"
+  },
+  {
+   "name": "M13 RElt.mul: no p at wrap-around",
+   "old": "v.coef i * w.coef j * (if n ≤ i + j then p else 1)",
+   "new": "v.coef i * w.coef j"
+  },
+  {
+   "name": "M14 encR rpow: p^(m/n + 1)",
+   "old": "pure ((List.range (m % n).toNat).map (fun _ => (0 : Lvl 0)) ++ [p ^ (m / n)])",
+   "new": "pure ((List.range (m % n).toNat).map (fun _ => (0 : Lvl 0)) ++ [p ^ (m / n + 1)])"
+  },
+  {
+   "name": "M15 encR inverse: first witness, unchecked",
+   "old": "      else wit.find? fun v => RElt.eqR n (RElt.mul n p u v) [1]\n  | .zpow",
+   "new": "      else wit.head?\n  | .zpow"
+  },
+  {
+   "name": "M16 witConds empty",
+   "old": "def witConds (wit : List RElt) : List Cond := wit.flatMap fun v => v.map Cond.denNe0",
+   "new": "def witConds (wit : List RElt) : List Cond := []"
+  },
+  {
+   "name": "M17 checkT without the sums test",
+   "old": "  d.sums.isEmpty &&\n    match chooseQ",
+   "new": "  true &&\n    match chooseQ"
+  }
+ ]
+}

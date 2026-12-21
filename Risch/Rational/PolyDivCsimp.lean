@@ -1,5 +1,6 @@
 import CompPoly.Univariate.Basic
 import CompPoly.Univariate.Raw.Proofs
+import Risch.Lint.DroppedHyp
 
 /-!
 # Fast CompPoly division, as `@[csimp]` (ADR 0065 amendment D, G5; known-debt 44's F4)

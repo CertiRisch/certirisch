@@ -1,5 +1,6 @@
 import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.Algebra.Polynomial.RingDivision
+import Risch.Lint.DroppedHyp
 
 /-!
 # ADR 0062 P7 (A1, P7-S2's first step): Euler's identity and weights, in any characteristic

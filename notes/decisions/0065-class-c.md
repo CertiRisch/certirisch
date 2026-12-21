@@ -10072,6 +10072,165 @@ Branch `adr65-c6c5`, commits `66b55293` (pins), `0735b7d0` (perturbations), `fd0
 > 25 perturbations, row RISCH-0065-82; the fully qualified primeSearchC_spec in ordAtC's body pin is fine. Gate
 > adr65-c6c5. Then C6c-7.
 
+### 28.33 C6c-7: design and statement draft v1 (2026-12-20, for the lead's sign-off)
+
+Files: `~/scratch/adr65/c6c/d7/` (`DESIGN.md`, `CHECKLIST.md`, `Draft.lean`, `ProofCheck.lean`, probes, `mutants.json`,
+`section.md`; checksums in `SHA256SUMS`, `sha256sum -c` all OK). Base: `adr65-c6c5` at `54b3cd54d`; `git diff HEAD
+origin/main -- Risch/C7a Risch/GC Risch/AlgC` is empty (C7a milestone B changed none of the cited files).
+
+**Definitions (bodies pinned at the build).**
+- D1 `integrateMCc inp := if genusMC inp = 0 then integrateMC0 inp else integrateMC1 inp`.
+- D2 `integrateMC`: `integrateM3`; if it refuses, `integrateM4`; if that refuses, `integrateMCc` (§29.2 Q1's order,
+  i.e. `runC7a`'s body with `integrateMC0` replaced by `integrateMCc`).
+
+**Statements.**
+- T `completeOn_MC : CompleteOn2 SC integrateMC`: the headline, unconditional (no `CG5C`, no `ResThmC`). Pinned alone,
+  with the two bodies.
+- S1–S4 `integrateMCc_{sound,refused,total,refused_of_invalid}`, S5 `completeOn_MCc` (the class C run alone is
+  `CompleteOn2 SC`; milestones 3/4 are not needed for totality).
+- S6 `integrateMC_eq_runC7a`: wherever `runC7a` answers, `integrateMC` gives the same answer (item 11; C7a's later
+  switch to `integrateMC` changes no answer, so rule 14 cannot fire).
+- S7 `AlgResult2.elementary_of_holds`; S8 `integral_of_genus0_resZero` (unpinned, `CG5C` only); S10 `SC_of_inSCB`
+  (R1 probes).
+- S9 `integral_of_genus0` (full genus-0 corollary with `CG5C` and `ResThmC`): stated, **deferred, not built**. This
+  departs from §28.3's C6c-7 row; it needs C6-9 (debt 51), C6-RT (`2026-12-17-curve-residue-thm`) and the class C
+  residue calculus (`2026-12-17-residue-calculus-c`).
+
+**Dispatch order: departure from §5.** §5 puts class P before K1. On inputs both K1 and class P the two orders give
+different answer forms (probe `y³ + x³ = 1`), so with §5's order S6 fails. The draft keeps §29.2 Q1's order (M3, M4,
+class C). Cost: M3 first can be slow where `integrateMC1` is fast (C6c-5's `y² = x³ − 2`, `y/(x − 3)`: M3 did not
+finish in 400 s; `integrateMC1` decides it inside a 98 s test file). Speed only; no verdict changes.
+
+**Verification (mine, 2026-12-20, in `wt-adr65c6c5`).** `timeout 1800 scripts/heavy_run.sh --light scripts/capped.sh
+16384 -- lake env lean -DautoImplicit=false`:
+- `Draft.lean`: exit 0, 11 `declaration uses sorry` (T, S1–S10), no error.
+- `ProofCheck.lean`: exit 0, one `sorry` (line 292, S9); `#print axioms` of `completeOn_MC`, `integrateMC_eq_runC7a`,
+  `integral_of_genus0_resZero`: `[propext, Classical.choice, Quot.sound]`.
+
+**Checklist (agent's runs; outputs in `CHECKLIST.md`).**
+- Probes: `Probes.lean` 36 `#guard`s, exit 0, 61.6 s; `ProbesB.lean` 3, exit 0, 72.3 s; `ProbesC.lean` 1, exit 0,
+  88.5 s (load 18.7; not measured under a gate); negative control `ProbesNeg.lean` (2 guards flipped) exit 1 with
+  exactly 2 `#guard` failures.
+- Item 7: `check_failure_sites.py … --section "28.33 item 7"`: 16 rows, exit 0; control (2 rows broken) exit 1.
+- Item 8: `mutate_common.py --strict-listings` (spec first), tries 1–3 exit 75 (lock), try 4 exit 0: 7 caught, 2
+  equivalent (M5, M8: milestone 4 skipped/ignored; listed before the run, reason in the spec), 0 unexplained, 0 stale.
+- Item 17: `scan_omit.py` flags nothing, exit 0; control flags `hX`.
+- Item 18: no new `Prop` structure (`CompleteOn2.mk`, `SC`, `genusMC`, `AlgRefuse.Meaning` already pinned).
+- Items 1–6, 9–16: `CHECKLIST.md`; 6, 13, 15 not applicable.
+
+**Item-14 finding (trust base, not fixed).** `scripts/test_adr65_statements.py` (306 negative controls) is in neither
+`ci.yml`'s trust-base step nor `scripts/fullsuite.sh`, on `origin/main` (`grep` finds only
+`test_adr65c7a_statements.py`). `scripts/run_selftests.py` takes its list from `ci.yml`, so the script has run in no
+gate since it was added (5fae1822d, 2026-12-13); the C6c-5 record `bf8b4e22…md` lists 89 statement scripts and not
+this one. `Test/Adr65Statements.lean` compiles as a test, so the positive pins are gated; the perturbations were run
+only locally at each package. Wiring it in is a change to `ci.yml` and `fullsuite.sh` (trust base: sign-off), and may
+need a `LIMITS` entry in `run_selftests.py` (its gate runtime is not yet measured).
+
+**Debt review.** The headline uses no debt-gated statement.
+- 51 (CG-5): keep open; update "Where" (D-CG-3 (iii)'s narrowed corollary is stale). Unconditional genus-0 corollary
+  needs C6-9 (2,000–4,000 lines), C6-RT (2,500–5,000) and the rest of residue-calculus-c (> 1,000). Recommend not
+  building C6-9 now.
+- `2026-12-17-curve-residue-thm`: keep open; its "Where" cites `integral_of_genus0_MC0`, which does not exist (only
+  `_resZero`, which does not take `ResThmC`). Recommend not building C6-RT now.
+- Cross-reference both to `2026-12-17-residue-calculus-c`.
+
+**Estimate.** Library 280–400, tests 200–350, trust-base package 80–200: 560–950 lines (inside §28.3's 500–1,200).
+Stop at 1,235.
+
+**Unverified.** Which of `m`, `N` gives the torsion probe's constant 1/2; whether MC1's `notPrin` on the non-torsion
+probe comes from the degree gate or `prinOfC`; the genus split of C7a's measurement; whether milestone 2's class
+refuses every genus-0 input.
+
+**Sign-off (lead, 2026-12-20).** Signed off: C6c-7 draft v1 (this section, 42f6d751): `integrateMCc`, `integrateMC`
+with dispatch M3 → M4 → class C (to keep S6), the headline `completeOn_MC` with no extra hypotheses, S1–S8 and S10;
+S9 stated and deferred; stop at 1,235. Known debt: record that milestones 3/4's slowness means a tool-level parallel
+run of `integrateMCc` (first answer wins) could help later; correct debt 51's and `2026-12-17-curve-residue-thm`'s
+"Where". Approved: add `test_adr65_statements.py` to `ci.yml` and `fullsuite.sh` (with a `run_selftests.py` time
+limit after measuring it under load), as a trust-base change for the lead's sign-off; audit every
+`scripts/test_*statements*` script against `ci.yml` and `fullsuite.sh`.
+
+**Audit (2026-12-20, `origin/main` 8cc8bf0a).** 72 statement scripts in the tree; 71 are in both `ci.yml` and
+`fullsuite.sh`; the only one missing from both is `test_adr65_statements.py`. Cross-check: the C6c-5 record has 71
+statement-script rows (the record's 89 = these 71 + 18 other self-tests).
+
+**Wiring `test_adr65_statements.py`: measurement (2026-12-20, `wt-adr65c6c5`, files identical to `origin/main`).**
+The driver compiles 308 copies of `Test/Adr65Statements.lean` (4,059 lines) one after another (2 honest, 306
+perturbed). One compile, under the gate lock, load 1.6: 11.6 s wall, peak 5.75 GB (`/usr/bin/time`); an
+imports-only file (`import Risch`): 2.2 s, 5.5 GB. So a run is about 308 × 11.6 ≈ 3,570 s solo (≈ 60 min), about
+twice that under a gate's load. The largest existing limit is `test_s2b_statements.py`'s 2,400 s (≈ 2.3× its solo
+time); the default is 900 s. A limit alone does not fit: proposed instead (for the lead's decision) to split the Lean
+file by stage and the script to match (precedent `test_adr69{,b,c}_statements.py`), so that each compile elaborates
+only its own part, with a check that the split files restate exactly the old file's declarations; then measure each
+piece under load and set limits.
+
+### 28.34 C6c-7: build and trust-base package (2026-12-20, for the lead's sign-off)
+
+**Build** (branch `adr65-c6c7`): `Risch/GC/C6c7/{Run,Core,Main,Genus0,InSC}.lean` (381 lines) and
+`Test/Adr65C6c7{,B,C}.lean` (201 lines; 40 `#guard`s, 49.6 / 50.6 / 72.0 s alone). Every D/S/H text from the signed
+draft appears verbatim (scripted check; S9 not in `Risch/`). `lake build` rc 0; `check_axioms.sh` passed; `#print
+axioms` of `completeOn_MC`, `integrateMC_eq_runC7a`, `integral_of_genus0_resZero`: `[propext, Classical.choice,
+Quot.sound]`; preflight passed; negative control (2 guards flipped) exactly 2 failures. Known debt (dc6c7130): 51's and
+`2026-12-17-curve-residue-thm`'s "Where" corrected, new `2026-12-20-mc-dispatch-slow`. Lemma map RISCH-0065-83
+(6a93ce87; `check_lemma_map.py` passed). Follow-up of §28.30 merged in (984964f5): `Test/Adr65C6c4b.lean`'s
+`allRows` builds the fibre at infinity on `Bs` (rule-14 record: identical rows on all 13 earlier probe cases; new
+guards on `y⁴ = x² + 1` at 13 and `y⁴ = 2x² + 1` at 7, 17 pass on `Bs` and fail on the previous `Bi` text, kept as a
+control; reverting `allRows` fails exactly that guard).
+
+**Trust-base package** (the lead, 2026-12-20: its own statement file and script, gated from day one; 062ca15f):
+`Test/Adr65C6c7Statements.lean`: T `completeOn_MC` (`type_of%` `rfl`, `#same_binders`), body pins of D1 `integrateMCc`
+and D2 `integrateMC` (`rfl`). `scripts/test_adr65c6c7_statements.py`: C7a's driver (`diff`: identical apart from
+names), 2 honest and 10 perturbations: T's scope `SC ∧ genus 0`, T's scope `Valid`, T on `integrateMCc`; D1 `≤ 1`,
+branches swapped, `integrateMC0` at every genus; D2 milestones swapped (§5's order), milestone 4 skipped (mutant M5:
+only the pin catches it), milestone 4's refusal returned, `integrateMC0` for the class C run. Each fails with one
+`Type mismatch` at its pin line (no unknown identifier, no parse error). Run: passed (2 positive, 10 negative), 34.0 s
+solo under the lock; 33.5 s at `run_selftests.py --jobs 4` with `test_adr65c7a`, `test_adr60`, `test_adr73` (they took
+100.2, 185.7, 65.3 s). Default 900 s limit, no `LIMITS` entry. Wired into `ci.yml` (list + comment) and
+`fullsuite.sh`.
+
+### 28.35 The statement check split by stage (2026-12-20, for the lead's sign-off)
+
+Branch `adr65-stmt-ci` (9c6624ca, 0784b403, 5c8d41fa). `Test/Adr65Statements.lean` and its script are split into 8
+pieces, each the old header (lines 1–39) + a consecutive run of the old sections + `end Adr65Check`, verbatim; all 306
+rows moved unchanged; drivers identical apart from names.
+
+| piece | sections | rows | solo | `--jobs 4` | limit |
+|---|---|---|---|---|---|
+| `Adr65Statements` | K … C3 | 40 | 185 s | 192 / 195 s | 900 |
+| `Adr65C4Statements` | C4, C4b, C5a | 34 | 129 | 137 / 143 | 900 |
+| `Adr65C5bStatements` | C5b, C5c1, C5c4, C6b, C6c | 61 | 372 | 397 / 404 | **1,200 (proposed)** |
+| `Adr65C6aStatements` | C6de, C6a … | 27 | 164 | 175 / 176 | 900 |
+| `Adr65C6cStatements` | C6c12 … C6c6Body | 29 | 128 | 140 | 900 |
+| `Adr65C6c4Statements` | C6c4 … C6c3Body | 28 | 127 | 139 | 900 |
+| `Adr65C6c4bStatements` | C6c4b, C6c4bBody | 59 | 228 | 239 / 247 | 900 |
+| `Adr65C6c5Statements` | C6c3b, C6c5, C6c5Body | 28 | 119 | 124 / 123 | 900 |
+
+The gate ratio: `test_adr60` took 200 s in the same runs and median 318, worst 379 s in gates since 2026-12-17
+(×1.59–1.89). At ×1.89 the C5b piece projects to ≈ 763 s (85% of 900, 64% of 1,200); the next is C6c-4b at ≈ 466 s
+(52% of 900). The C5b piece cannot be cut further: C6-7b's P2/P3 compare against the copies in C5b and C5c-4
+(compiled alone, C6b fails with ``Unknown constant `ckPrime` ``).
+
+**Equality check** (`~/scratch/adr65/stmtsplit/check_split.py`, against `git show origin/main:`): exit 0, bodies
+concatenate byte-identically to the old body (245,272 bytes), 306 rows as before, HONEST rows per piece, each row's
+`old` once in its piece. Controls, each exit 1: a `#same_binders` line dropped, a `type_of%` pin dropped, a row
+dropped, the header changed, a row moved to the wrong script. Re-run by me (2026-12-20): exit 0 against current
+`origin/main`; my own control (the third `#same_binders` of `Adr65C6c5Statements.lean` dropped): exit 1, "(b) bodies
+differ". Self-tests on the branch's tree, all exit 0: `test_ci_local.sh`, `test_docs_only.sh`, `test_gate_merge.sh`,
+`test_preflight.sh`, `test_run_selftests.py`, `preflight.sh`, `check_imports.py`.
+
+**Open points.** (1) The `LIMITS` entry `test_adr65c5b_statements.py: 1200` (proposed). (2) Each piece's header still
+says "Negative control: `scripts/test_adr65_statements.py`" (verbatim copy); correcting it to each piece's own script
+is a header-text change (no pin). (3) `check_lemma_map.py`'s 3b glob `Test/*Statements.lean` misses the existing
+`Test/Adr69StatementsB.lean`, `Adr69StatementsC.lean` (the new pieces are named to match it). (4) `adr65-c6c7` and
+`adr65-stmt-ci` both add lines at the same place in `ci.yml` and `fullsuite.sh`: additive conflicts, resolved at
+whichever merges second.
+
+**Sign-off (lead, 2026-12-20).** (1) The C6c-7 trust-base package (§28.34); gate `adr65-c6c7` once the four queued
+self-tests pass. (2) The statement-check split (§28.35), including the 1,200 s limit for
+`test_adr65c5b_statements.py`. (3) Each piece's header corrected to name its own script. Also: fix
+`check_lemma_map.py`'s glob so it covers `Test/Adr69StatementsB.lean` and `Adr69StatementsC.lean` (e.g.
+`Test/*Statements*.lean`), with a control showing a row missing from one of them is now caught; a small separate
+change for sign-off.
+
 ## 29. Amendment C7a/C7b: C7 split; C7a's transfer theorem (frozen draft v1, 2026-12-19, for the lead's sign-off)
 
 **Decision (the lead, 2026-12-19, approved in principle; the general-curves session agreed the same day).** Stage C7
@@ -10542,6 +10701,256 @@ lock: the first's total was 339 s, the second's 264 s. Known debt `2026-12-19-c7
 with the suggested fixes:
 - share the linear algebra over the one support across the six principal tests;
 - compute each block's trace once per factor, or modulo primes.
+
+### 29.12 The pseudo-elliptic speed-ups (2026-12-20; branch `c7a-speed`)
+
+**The lead (2026-12-20), verbatim:**
+
+> Approved: proved @[csimp] versions of the principality test's column building (series expanded once per
+> place, shared across unknowns and divisors) and remBlocks' matrix (entries computed once into an array), in new
+> files, with import lines added to Run2.lean only. Include a test comparing compiled outputs with the original
+> definitions on sample inputs, and a control. If a faster determinant needs a real proof against Matrix.det, come
+> back to me first. Then measure the 20 and the 43.8 s case.
+
+**Inside the two steps** (before the change; `1/((1 − x²)^(1/3)·(x² + 3))`, compiled, `~/scratch/c7a/prof`):
+- `prinOfK`, divisor 1 (27 unknowns): the 27 columns 64.0 s, `kernelF` 0.25 s, `invOfK` 1.4 s,
+  `checkPrinRest` 5.3 s. One `condAllK` call on the zero element alone took 2.0–2.7 s: each call re-expanded
+  the places' `y`-powers.
+- `remBlocks`: `zInv` (one column of the 6×6 adjugate) 72.9, 27.2 and 15.4 s, and the determinant 13.5, 5.2 and
+  3.0 s, for the three nonconstant terms; the traces under 0.5 s. `zMat` is a function, so every read of an entry
+  by `Matrix.det` recomputed `(zʲ·N) mod μ`.
+
+**Built** (no signed text changed; `Run2.lean` gains two `import` lines only):
+- `Risch/AlgC/M2/RB/PrinKFast.lean`: `@[csimp] prinOfK_eq_F : @prinOfK = @prinOfKF`. `prinOfKF` expands each
+  place's `y`-powers once (`supPre`) for the row count and every column (`condAllK_eq`).
+- `Risch/AlgC/M2/RB/RemFast.lean`: `@[csimp] remBlocks_eq_F : @remBlocks = @remBlocksF`. `ldTrF` computes the
+  columns `(zʲ·N) mod μ` once into an array (`zCols`, `zMat_eq_cols`); the determinant is still Mathlib's.
+- **Not built: sharing across divisors.** A `@[csimp]` acts only on code compiled after it is imported, and
+  `rbFactor`, which calls `prinOfK` once per divisor, is itself in `Run2.lean`; sharing the expansions across
+  divisors needs a `@[csimp]` on a caller of `rbFactor` and so an import line in a file other than `Run2.lean`.
+  It would save about 1.3 s per divisor (`supPre`, below).
+- `Test/Adr65C7aFast.lean` (73 s, peak 4.58 GB): verbatim copies of the signed bodies (`prinOfKOrig`,
+  `remBlocksOrig`, each `= the signed definition` by `rfl`) against the compiled fast code, on every divisor and
+  log block that R-B builds for `1/(x·(x²+1)^(1/3))` (two divisors with 6 unknowns, both principal; a residue
+  factor of degree 2) and `1/((x−2)·(x²+1)^(1/3))` (three divisors, one not principal, so the `none` answer); every
+  column compared too. Controls: the `y`-powers reversed, and the columns shifted by one power of `z`, each shown
+  to differ from the signed body on the same samples; a wrong shape is rejected by the check's own reading. Both
+  runs answer as with the old build (`integral`, 3 blocks; `notElementary`; old build: 0.9 s and 1.5 s).
+- Also passed: `Test/Adr58BB3Statements.lean`, `Test/Adr58BB4Statements.lean` (the signed statements),
+  `Test/Adr58BB5Unreduced.lean` (rule 9d), `Test/Adr65C7aTool.lean`; full `lake build` (12977 jobs).
+
+**After** (same example, `~/scratch/c7a/prof2`): `remBlocks` 124.5 → 2.6 s; the six principal tests 130.5 → 51.2 s
+(3.7, 23.1, 3.4, 3.5, 14.0, 3.5 s). Inside divisor 1: `supPre` 1.3 s, the row count 0.3 s, the 27 columns 16.2 s
+(0.6 s each: one dense truncated product per place), `invOfK` 1.3 s, `checkPrinRest` 4.5 s. Milestone 3's
+R-B path on this example: psiOf 3.0 s, `resDivNFC` 5.1 s, `supportNK` 10.8 s, principal tests 51.2 s, remainder
+2.6 s: about 76 s (before: 264–339 s).
+
+**The 20 and the slowest kept answers** (`~/scratch/c7a/cons/cons3.py`, the CLI with both `@[csimp]`s, 60 s limit,
+45 s budget, one at a time under the gate lock):
+- **1 of the 20 now finishes within the budget:** `1.1.2.3:244` `1/((3 − x²)·(x² + 1)^(1/3))`, refused
+  (`unsupported`) in 30.2 s. It is not answered. The other **19 still end at the budget** (45.07–45.11 s).
+- **The 43.8 s case** (`1.2.2.3:650`, `notElementary`): 41.65 s, margin 3.35 s (was 1.19 s).
+- The next four slowest kept answers (`unsupported`): 39.2–41.0 s (were 42.7–43.3 s).
+
+### 29.14 The planned showcase for typed-curve printing (the lead, 2026-12-20)
+
+**The lead (2026-12-20), verbatim:**
+
+> When typed-curve printing lands, propose 1–2 showcase examples in the where syntax with a short, verifiable
+> elementary answer (e.g. on the nodal cubic y² = x²(x+1), or an exact derivative on a curve whose y isn't a single
+> radical), for the page/tutorial.
+
+> Record the showcase candidates in the repository, not just scratch: add them to ADR 0065 §29 (or the known-debt
+> entry for typed-curve printing) as the planned showcase once typed printing lands, highlighting
+> `y where y^5 + y = x` (the Bring radical: y not expressible by radicals, integral 5y⁶/6 + y²/2) as the lead example,
+> with the lead's note (2026-12-20). Docs-only merge.
+
+**Status today.** Typed-curve answers that are `integral` are proved but not printed: `typedOutcome?` withholds every
+one ("the display check for a typed curve is not built yet"). Each candidate below is answered `integral` by the CLI
+today (main plus the C7a speed-up branch, 2026-12-20), and is withheld for that reason. Each expected answer was checked
+by hand and in SymPy (untrusted): its derivative along the curve equals the integrand. When typed printing lands, the
+showcase is whatever the tool prints, after `DispCheck` and the round trip, compared with the answer below.
+
+**The lead example: the Bring radical.** `y where y^5 + y = x`. Here y is not expressible by radicals. From
+x = y⁵ + y, dx = (5y⁴ + 1) dy, so ∫ y dx = ∫ (5y⁵ + y) dy = **5y⁶/6 + y²/2**. Check: d/dx (5y⁶/6 + y²/2) =
+(5y⁵ + y)·y′ = y(5y⁴ + 1)·1/(5y⁴ + 1) = y.
+
+**Other candidates:**
+- `1/y where y^2 = x^2*(x+1)` (the nodal cubic): **log|(y − x)/(y + x)|**. With y = x√(x + 1), this is
+  log|(√(x+1) − 1)/(√(x+1) + 1)|, the familiar antiderivative of 1/(x√(x + 1)).
+- `x/y where y^2 = x^2*(x+1)`: **2y/x** (that is, 2√(x + 1)).
+- `y where y^3 + y = x`: **3y⁴/4 + y²/2** (dx = (3y² + 1) dy).
+- `1/(3*y^2 + 1) where y^3 + y = x`: **y** (the integrand is dy/dx: an exact derivative).
+
+### 29.15 C7a's switch to class C's full run (the lead, 2026-12-20)
+
+**The lead (2026-12-20), verbatim:**
+
+> The class C headline is on main (9c8b7d6): integrateMC with completeOn_MC. Swap it into the tool in place of
+> integrateMC0 in runC7a's last step (C6c-7's S6 says wherever runC7a answers, integrateMC gives the same answer, so no
+> existing answer changes; confirm with a conservativity run). Genus ≥ 1 singular curves then get decided. Update the
+> transfer/reading citations, coverage.json ("genus 1 and higher in progress" → decided), and tests. For the release
+> after Preview.2.
+
+**The change (branch `c7a-mc`).**
+
+- **C7a-D3 `runC7a`**, signed text (§29.7): the last step `Risch.GC.C6c.integrateMC0 inp` becomes
+  `Risch.GC.C6c7.integrateMCc inp` (C6c-7-D1: `integrateMC0` at genus 0, `integrateMC1` otherwise). Nothing else in
+  the body changes, so `runC7a` is now C6c-7-D2 `integrateMC` by definition (`runC7a_eq_integrateMC`, by unfolding).
+  The body pin in `Test/Adr65C7aStatements.lean` is updated to the new body. That is the only change to pinned text.
+  The negative-control script's row label now reads "M3, M4, MCc; MC0 until §29.15"; its logic is unchanged. The
+  script passes: 2 positive and 27 negative controls.
+- **The signed statements S1–S4 are unchanged; only their proofs change.**
+  - S2 `runC7a_sound` now follows from `completeOn_MC.sound`.
+  - S4 `runC7a_refused` (meaning for `SC ∧ genus = 0`) follows from `completeOn_MC.refused_meaning` (meaning for
+    `SC`). `outOfScope` claims `¬ SC`, which implies `¬ (SC ∧ genus = 0)`; the other three reasons do not depend on
+    the scope.
+  - S1 `runC7a_reads` and S3 `runC7a_germ` are unchanged, since they rest on S2.
+  - The citations in `Risch/C7a/Run.lean`'s header now name `completeOn_MC`.
+- **S4′ `runC7a_refused_SC`** (new, unpinned): a refusal's reason is true of the input for `SC`, at every genus. It
+  is the stronger form that the tool's refusal text uses.
+- **C6c-7's S6 `integrateMC_eq_runC7a`**: same statement, now proved by unfolding. Its original proof is kept as
+  `new_eq_old` in `Test/Adr65C7aMC.lean`, against `runC7aOld`, a verbatim copy of the body signed at §29.7. So the
+  switch's own argument stays machine-checked: wherever the old run answered, the new run gives the same answer
+  (checklist item 11). The file's guards:
+  - two genus-1 inputs outside milestones 3 and 4 (`y³ − y = x²`, C6c-7's `Ib1` and `Ib2`) were refused by the old
+    body and are decided by the new one;
+  - milestone 3 (`y² = x³ + 1`), milestone 4 (`y³ + xy + x³ + 1 = 0`) and genus 0 (`y² = x² + 1`) answer as before;
+  - `y² + x² = 0` (not absolutely irreducible) is still refused.
+
+  Negative control (scratch): with the copy's last step changed to `integrateMCc`, the two "old body refused" guards
+  fail. The file takes 12 s.
+
+**The tool** (`Tool/C7a.lean`; no change to the main session's files).
+
+- `runC7a` is called as before, so the swap reaches both form 3 and forms 1–2 with no dispatch change.
+- An `outOfScope` refusal used to print `genusRefusal`, which said genus ≥ 1 curves "come in a later version". After
+  the switch that text is no longer true. It now prints `scopeRefusal`: the curve is not a single curve over ℂ (S4′;
+  the tool's inputs have a nonzero denominator and a valid curve). `genusRefusal` is removed.
+- On the probes, the new genus ≥ 1 answers take 0.2–0.4 s each.
+
+**Changed expectations (rule 14).** No flip between `integral` and `notElementary`; every change is from a refusal.
+
+| test | input | before | after |
+|---|---|---|---|
+| `Test/Adr70U6.lean` | `1/((x^3+1)*(x^2+1)^2)^(1/3)` (genus ≥ 1, class K2) | notAnswered, `genusRefusal` | `notElementary`, route `runC7a` |
+| `Test/Adr65C6c7.lean` (6) | `runC7a Ib1`, `runC7a Ib2` (`y³ − y = x²`) | refused (kind 2) | integral, notElementary (= `integrateMC`) |
+| `Test/Adr65C7aTool.lean` (new) | `1/(3*y^2 - 1) where y^3 - y = x^2` | (refused, genus ≥ 1) | `notElementary` |
+| `Test/Adr65C7aTool.lean` (new) | `1/y where y^2 = x^2*(x^3+1)` (singular, genus 1) | (refused, genus ≥ 1) | proved, not printed |
+| `Test/Adr65C7aTool.lean`, `Test/Adr70U6.lean` (new) | `1/y where y^2 + x^2 = 0`, `1/(-x^2)^(1/2)` | refused, `otherRefusal` | refused, `scopeRefusal` |
+
+**coverage.json**, as asked:
+
+- Class `singular`: the library theorem is `Risch.GC.C6c7.completeOn_MC` (was `integrateMC0_sound` and
+  `integrateMC0_refused`), with the note "every genus".
+- The tool status changes from `decides-conditional` (banner condition "genus 0") to `decides`, with the condition
+  "within the time limit; some proved integrals are not printed yet".
+- Class `algebraic`: the notes say class C's run decides at every genus, and only a curve that is not a single curve
+  over ℂ is refused.
+- The README's generated coverage block is regenerated.
+- `Test/Adr70Coverage.lean`:
+  - class C now appears in the Decides line of the banner and of the summary, with no conditional line;
+  - the missing-condition control and the conditional banner line are kept, run on a manifest where class C is made
+    conditional, so they are not vacuous.
+- `Test/Adr70CoverageNames.lean` imports `Risch.GC.C6c7.Main`. Both files pass.
+
+**Not changed (for the lead).** The README's prose still describes class C as genus 0 only, with genus ≥ 1 in progress,
+at lines 93–96, 102, 160, 183, 303, 312 (the theorem table) and 406. They are outside this request and are listed here
+instead.
+
+**Conservativity run** (rule 14, item 11; untrusted, correctness mode, no lock): the old CLI (main 9c8b7d6's code, `runC7a` with `integrateMC0`) and the new (`c7a-mc`) on the 2,299 radical entries
+of `today-f4195699.json` and 29 typed inputs (the tool tests' typed examples, §29.14's showcase candidates, genus ≥ 1
+singular curves, an off-`SC` curve), 60 s limit, 8 jobs (`~/scratch/c7a/mc/consmc.py`, `consmc.json`). Result: 2,328
+inputs; **2,324 identical** (verdict, kind and antiderivative); **0 answers changed**; 4 gained; 0 errors:
+  - three typed inputs refused before (genus ≥ 1, outside milestones 3 and 4), decided now in 0.18–0.25 s:
+    `1/(3*y^2 - 1) where y^3 - y = x^2` and `1/y where y^3 = x^2*(x^4+1)` notElementary,
+    `(8*x + 18*x^3*y - 12*x*y^2)/(27*x^4-4) where y^3 - y = x^2` integral (proved, not printed: typed);
+  - `1.1.2.4:1655` timeLimit → proved, not printed at 44.95 s: a milestone-3 answer at the 45 s budget's edge under 8
+    parallel jobs (§29.11's 43.8 s class), timing, not the switch.
+
+No radical entry of the corpus was refused for its genus before, so the corpus gains nothing from the switch; its gains
+are typed inputs (none in the corpus, §29.14).
+
+### 29.16 Printing typed curves' answers: step 1, and the twelve genus-0 μ (the lead, 2026-12-20)
+
+**The lead (2026-12-20), verbatim:**
+
+> Census and plan approved, in your order: step 1 (typed printing via y's real branches, Sturm-isolated, with DispCheck
+> along each branch and the round trip), then step 2 (sums over roots), reusing the existing RootSums compact form and
+> its checks where possible. Before step 2, check cheaply whether the 12 genus-0 μ's split into quadratics over ℚ(√d);
+> if so, print those without a root sum. #515/#1707 stay withheld. Both steps for the release after Preview.2.
+
+**The census it approves** (`~/scratch/c7a/census`, 2026-12-20). All 79 form-3 answers of §29.11 that are proved but
+not printed are integral.
+- **77 need a sum over the roots of μ.** The printer takes μ of degree 1 or 2 only. The largest degrees are:
+  - 3 for 46 entries (milestone 3, genus 1);
+  - 4 for 19 entries (milestone 3, genus 1);
+  - 4 for 12 entries (genus-0 run, Rubi 1.2.1.9 #785–815).
+- **2 have every μ of degree ≤ 2 but fail the numeric check and the round trip:** #515 and #1707, whose radicand
+  `−3x² − 1` is negative for every real x.
+- The corpus has no typed inputs.
+
+**Step 1, built (branch `c7a-typedprint`, stacked on `c7a-mc`).** Everything is in the tool and untrusted; no change
+to the main session's files.
+
+- **The answer, printed in `x` and `y`.** `answerInT` is given the run's answer rewritten from `Y = a_F·y` into `y`.
+  `scaleAnt` multiplies the coefficient of `Yⁱ` by `a_Fⁱ`, which is exact, so on `x·y² = 1` the answer prints
+  `−2·y`, not `−2·(x·y)/x`.
+  - It is rendered with a placeholder for `y`, which is then written `y`. A placeholder left anywhere blocks printing.
+  - Only typed answers get `tidy`: constants folded, and negative addends printed as subtractions.
+  - The main session's headline already adds `, where F` after an integral's formula.
+- **The checks** (`Tool/C7aPrint.lean`). A formula is printed only if all three pass:
+  - `branchCheck`: at rational sample points `t`, the real roots of `F(t, ·)` are isolated by Sturm sequences over ℚ
+    (`RealRoots.realRoots`, to 1e-12). Points where two roots lie within 1e-6 are left out. Each branch is followed
+    to `t ± h` by Newton's method. The formula's central difference along the branch must match the integrand at
+    every branch point where both are defined, with at least three such points.
+  - `displayOkXY`: the round trip against the exact form at the same points.
+  - the Unicode check.
+- **`RootOf` inputs** stay proved but not printed, with the hint to write `r where F = 0` (`rootOfNotPrinted`).
+- **`answerInT`, which form 3 shares:**
+  - in the real-roots quadratic case, zero parts and `log 1` are left out, and a part that does not depend on the
+    root becomes one term whose coefficient is the trace `2c₀ + 2p·c₁`;
+  - in the complex case, `log 1` is left out.
+- **Tests.** `Test/Adr65C7aTypedPrint.lean` (51 s) pins:
+  - §29.14's showcase: the Bring radical `(5/6)*x*y - (1/3)*y^2` (equal to 5y⁶/6 + y²/2 on the curve); the nodal
+    cubic's `log|(-(1/2)*x - 1)/x + y/x^2|` and `2*y/x`; `y³ + y = x`'s `y` and `1/(3y² + 1)` → `y`;
+  - the non-monic `x·y² = 1`, and a singular genus-1 curve.
+
+  Its negative controls (rules 9, 9b):
+  - a forgery right on one branch only, `(2/3)·x·|y|` on `y² = x`;
+  - a wrong coefficient, and a constant multiple of the right answer;
+  - a different exact form;
+  - a curve with no real points, where nothing passes.
+
+**Changed expectations (rule 14).** No flip between `integral` and `notElementary`.
+
+| test | input | before | after |
+|---|---|---|---|
+| `Test/Adr65C7aTool.lean` | `x*RootOf(y^3 - x - 1)` | proved, not printed (`notPrinted`) | proved, not printed (`rootOfNotPrinted`) |
+| `Test/Adr65C7aTool.lean` | `1/y where y^2 = x^2*(x^3+1)` | proved, not printed (§29.15) | integral, printed |
+
+**Display comparison** (untrusted, correctness mode, no lock; `~/scratch/c7a/tp/dispcmp.py`). The CLIs of `c7a-mc`
+and `c7a-typedprint` were run on the 395 entries that take route `runC7a` or time out in §29.15's run (366 corpus
+entries, 29 typed inputs), with a 60 s limit and 8 jobs. **344 are identical and 51 differ:**
+- 12 typed inputs go from proved-not-printed to printed (§29.14's showcase among them);
+- 38 corpus answers keep their verdict and their display loses the zero parts, for example #514:
+  `(0 + 0*(0 + (sqrt(6)/12)))*log(1 + 0*(0 + (sqrt(6)/12))) − …` becomes
+  `(sqrt(6)/24)*log|…| + …`. Each new display passed the numeric check and the round trip;
+- #1699 went from timeLimit to `notElementary`. Printing cannot change a `notElementary` verdict, so this is timing
+  near the 45 s budget, with the two CLIs run side by side under 8 jobs.
+
+No answer printed before is withheld now.
+
+**The twelve genus-0 μ (before step 2).** The genus-0 run's μ of degree 4 for the 12 entries #785–815 were read off
+the run (`~/scratch/c7a/tp/Mu.lean`).
+- Each is biquadratic, `z⁴ + b·z² + c`, with `b < 0`, `c > 0` and `D = b² − 4c > 0`.
+- None of `c`, `D` and `c·D` is a rational square, so the Galois group is D₄.
+- So each splits into quadratics only over ℚ(√D), as `(z² − r₁)(z² − r₂)` with `r = (−b ± √D)/2 > 0`. It does not
+  split over ℚ(√c). Its four roots are real, the nested radicals `±√((−b ± √D)/2)`.
+- Printing these without a root sum therefore needs the quadratic printer over ℚ(√D) (coefficients `α + β√D`) rather
+  than over ℚ. This is planned as the first part of step 2, before the general sums over roots.
+
+**Not printed after both steps:** #515 and #1707, whose radicand is negative everywhere, stay withheld.
 
 ## Note (2026-12-19): section hypotheses the proved statements leave out (`Risch.Lint.DroppedHyp`)
 

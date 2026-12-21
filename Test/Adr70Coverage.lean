@@ -29,19 +29,42 @@ def statuses : List String := ["decides", "decides-conditional", "answers-some",
 
 def wellFormed (m : Manifest) : Bool :=
   !m.classes.isEmpty && m.classes.all fun c =>
-    statuses.contains c.library.status && statuses.contains c.tool.status && c.short != "" && c.plain != ""
+    statuses.contains c.library.status && statuses.contains c.tool.status && c.short != "" && c.plain != "" &&
+    -- a conditional class names its condition, for the banner (the lead, 2026-12-20)
+    (c.tool.status != "decides-conditional" || c.bannerCondition != "")
 
 #guard (parse raw).isOk
 #guard wellFormed manifest
 #guard manifest.classes.length == 7
--- the summary is about the tool: today it decides two classes
-#guard (summary manifest).contains "    rational functions · exp/log expressions"
+-- the summary is about the tool: today it decides three classes (class C at every genus since ADR 0065 §29.15)
+#guard (summary manifest).contains "    rational functions · exp/log expressions · plane curves (class C, singular ones included)"
 
 -- controls for the well-formedness check
 #guard !wellFormed { manifest with classes := [] }
 #guard !wellFormed { manifest with
   classes := manifest.classes.map fun c => { c with tool := { c.tool with status := "decides-mostly" } } }
 #guard !(parse "{\"project\": {}}").isOk
+-- a conditional class without its banner condition is rejected (class C made conditional, as before §29.15)
+#guard !wellFormed { manifest with
+  classes := manifest.classes.map fun c => if c.id == "singular" then
+    { c with tool := { c.tool with status := "decides-conditional" }, bannerCondition := "" } else c }
+#guard wellFormed { manifest with
+  classes := manifest.classes.map fun c => if c.id == "singular" then
+    { c with tool := { c.tool with status := "decides-conditional" }, bannerCondition := "genus 0" } else c }
+-- class C is decided at every genus (ADR 0065 §29.15): in the banner's Decides line, and no conditional line
+#guard bannerText.contains "Decides: rational functions · exp/log expressions · class C curves"
+#guard !(bannerText.any (·.startsWith "Decides for"))
+#guard !((summary manifest).any (·.startsWith "  Decides for"))
+-- the banner and the summary say each conditional class's own condition (the conditional form, as before §29.15)
+#guard (bannerText { manifest with classes := manifest.classes.map fun c => if c.id == "singular" then
+    { c with tool := { c.tool with status := "decides-conditional" }, bannerCondition := "genus 0" } else c }).contains
+  "Decides for genus 0: class C curves"
+-- grouping control: two conditional classes with different conditions give two lines, with the same condition one
+#guard (condLines { manifest with classes := [
+    { (default : Class) with banner := "A", tool := { status := "decides-conditional" }, bannerCondition := "genus 0" },
+    { (default : Class) with banner := "B", tool := { status := "decides-conditional" }, bannerCondition := "generic constants" },
+    { (default : Class) with banner := "C", tool := { status := "decides-conditional" }, bannerCondition := "genus 0" }] }
+  (·.banner) " · ") == [("for genus 0", "A · C"), ("for generic constants", "B")]
 
 -- the embedded copy and the README block
 #eval show IO Unit from do

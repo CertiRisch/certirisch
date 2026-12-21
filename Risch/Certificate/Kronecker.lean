@@ -1,4 +1,5 @@
 import Mathlib.Algebra.MvPolynomial.Rename
+import Risch.Lint.DroppedHyp
 
 /-!
 # The Kronecker certificate checker (ADR 0005, S18–S22)

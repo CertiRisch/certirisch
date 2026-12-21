@@ -66,7 +66,12 @@ LIMITS = {"test_k0_wrappers.py": 1200,
           # where the host self-tests now overlap the lanes); test_adr55_statements.py 473 s solo (gates:
           # median 537 s, worst 756 s, 84% of 900 s)
           "test_pregate_t8.sh": 1500,
-          "test_adr55_statements.py": 1200}
+          "test_adr55_statements.py": 1200,
+          # (proposed for the lead's sign-off, 2026-12-20) the smallest piece test_adr65_statements.py's split
+          # allows (C5b to C6-7b's P3: P2/P3 compare against the C5b/C5c-4 copies): 372 s solo, 397 s and 404 s at
+          # --jobs 4 under the lock; x1.89, the gates' worst ratio for test_adr60_statements.py since 2026-12-17
+          # (379 s vs 200 s in the same runs), gives ~763 s, 85% of 900 s and 64% of 1,200 s
+          "test_adr65c5b_statements.py": 1200}
 
 
 def limit_for(script, default):

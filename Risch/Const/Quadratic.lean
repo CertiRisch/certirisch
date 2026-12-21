@@ -3,6 +3,7 @@ import Mathlib.RingTheory.Algebraic.Integral
 import Mathlib.RingTheory.Derivation.DifferentialRing
 import Mathlib.FieldTheory.Minpoly.Field
 import Mathlib.FieldTheory.Separable
+import Risch.Lint.DroppedHyp
 
 /-!
 # Quadratic constant fields (ADR 0012, Part Q, stage S2)

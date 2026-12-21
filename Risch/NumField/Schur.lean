@@ -11,6 +11,7 @@ import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 import Mathlib.RingTheory.Localization.Integral
 import Mathlib.NumberTheory.Padics.RingHoms
+import Risch.Lint.DroppedHyp
 
 /-!
 # ADR 0058 part A, S1: Schur's lemmas (ADR 0057 Appendix D.6 = A.11's K0-P1–K0-P3)

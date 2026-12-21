@@ -4,6 +4,7 @@ import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.LinearCombination
+import Risch.Lint.DroppedHyp
 
 /-!
 # Exact linear algebra with certificates (ADR 0005, P6)

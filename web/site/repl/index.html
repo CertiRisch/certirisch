@@ -33,6 +33,6 @@
     <span id="busy" hidden>running… <kbd>Esc</kbd> stops</span>
   </form>
 </footer>
-<script type="module" src="repl.js"></script>
+<script type="module" src="repl.js" onerror="const s = document.createElement('section'); s.className = 'entry reload'; const p = document.createElement('pre'); p.textContent = '__CERTIRISCH_RELOAD__'; s.append(p); document.getElementById('transcript').append(s)"></script>
 </body>
 </html>

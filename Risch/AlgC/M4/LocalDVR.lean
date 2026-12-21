@@ -1,5 +1,6 @@
 import Mathlib.RingTheory.DiscreteValuationRing.TFAE
 import Mathlib.RingTheory.Filtration
+import Risch.Lint.DroppedHyp
 
 /-!
 # ADR 0062: a Noetherian local ring whose maximal ideal is principal, with a non-nilpotent generator, is a DVR

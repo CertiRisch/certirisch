@@ -64,8 +64,9 @@ def eD' : E := .inv (sqrtE (cosE 1))
 -- `x` outside a trig node (also where reading `x` as `u` would be real: `(x + 1/x)·cos x`)
 #guard (toTrig (.mul X (sinE 1))).isNone
 #guard (toTrig (.mul (.add X (.inv X)) (cosE 1))).isNone
--- exponents with no common divisor among them (2 and 3)
-#guard (toTrig (.mul (sinE 2) (cosE 3))).isNone
+-- exponents 2 and 3, neither dividing the other: refused before amendment T2-gcd (`isNone`), now q = gcd = 1
+-- (rule 14, recorded in ADR 0022's amendment; the lead's bug ∫ sin(2x)·cos(3x))
+#guard ((toTrig (.mul (sinE 2) (cosE 3))).map (·.q)) == some 1
 -- a real exponential
 #guard (toTrig (.mul (sinE 1) (.exp X))).isNone
 -- two radicands
@@ -136,5 +137,24 @@ def none₃ : Producers := ⟨fun _ => none, fun _ => none, fun _ => none⟩
 #guard (routeTrig none₃ none₂ (.mul X (sinE 1))).verdict == none
 -- with no producers the routed `e_t` gives ADR 0008's own answer on it, or the report
 #guard (toTrig eC).isSome
+
+/-! ### Amendment T2-gcd (signed off 2026-12-19): `chooseQ` is the signed gcd of the multiples
+
+The new cases, the degenerate ones, and the former body's answers kept (S-T2c's cases; its proof is in
+`Test/Adr22T2gcd.lean`). These catch the spec's mutants M4 (no gcd), M5 (leastAbs reversed), M20 (least |r|) and
+M21 (no sign) (`notes/decisions/0022-mutants.json`). -/
+#guard chooseQ [2, 3] == some 1
+#guard chooseQ [1/2, 1/3] == some (1/6)
+#guard chooseQ [-2, 3] == some (-1)
+#guard chooseQ [4, 6] == some 2
+#guard chooseQ [] == none
+#guard chooseQ [0] == none
+#guard chooseQ [0, 0] == none
+#guard chooseQ [5] == some 5
+#guard chooseQ [2, 2, 2] == some 2
+#guard chooseQ [2, 1] == some 1
+#guard chooseQ [-2, 4] == some (-2)
+#guard chooseQ [3, -3] == some 3
+#guard chooseQ [-3/4, 1/6] == some (1/12)
 
 end Risch.Trig.Tests

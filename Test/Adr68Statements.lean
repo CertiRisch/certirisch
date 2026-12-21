@@ -3,6 +3,7 @@ import Risch.Analytic.Coverage2P
 import Risch.Analytic.Coverage4
 import Risch.Analytic.Coverage4b
 import Risch.Analytic.Coverage4c
+import Risch.Analytic.Coverage4d
 import Risch.Analytic.Coverage3c
 
 /-!
@@ -38,7 +39,7 @@ copies of AC-3a-S/C/U/I/N1, AC-3b-S/U/I and AC-3c-S.
 Part 2 (signed off 2026-12-19, §17.6): body pins of D-CA `ContArgAlg`, D-RA `realAlgFn`, D-RJ `realJumpLattice`;
 copies of AC4-RF, -RA, -RM.
 P3 (signed off 2026-12-19, §17.10; namespace `Adr68CheckAC4P3`): body pins of D-P3a `aAt`, D-P3q `qAt`, D-P3f
-`evalXY`, D-P3r `realExpLog`; copies of P3-3, P3-3N, P3-12.
+`evalXY`, D-P3r `realExpLog`; copies of P3-3, P3-3N, P3-12, P3-12N (§17.12).
 -/
 
 open Lean Elab Command in
@@ -1263,4 +1264,69 @@ theorem real_reading_form12 :
 example : type_of% @real_reading_form12 = type_of% @_root_.Risch.Analytic.AC4.P3.real_reading_form12 := rfl
 #same_binders real_reading_form12 _root_.Risch.Analytic.AC4.P3.real_reading_form12
 
+-- notElementary_form12
+theorem notElementary_form12 :
+    ∀ {F rNum : List PQ} {rDen : PQ} {r : XYExpr} (hr : rOfXY F r = some (rNum, rDen))
+    {inp : AlgInput} {aF : PQ} (hm : monicModel F rNum rDen = some (inp, aF)) (ha : runC7a inp = .notElementary)
+    {w : SepWit} {E : PQ} {gs : List Gap} (hw : ac4Gaps inp w = some (E, gs)) {g : Gap} (hg : g ∈ gs)
+    (haF : ∀ t ∈ g.set E, (toR aF).eval t ≠ 0) {c : ℝ} (hc : evalXY F ((g.sample : ℚ) : ℝ) c = 0),
+    ∃ y : ℝ → ℝ, ContinuousOn y (g.set E) ∧ y ((g.sample : ℚ) : ℝ) = c ∧ (∀ t ∈ g.set E, evalXY F t (y t) = 0) ∧
+    ∃ Y : ℂ → ℂ, BranchAlong inp.C (g.set E) Y ∧ (∀ t ∈ g.set E, Y t = (((toR aF).eval t * y t : ℝ) : ℂ)) ∧
+      (∀ t ∈ g.set E, XYDef (t : ℝ) (y t) (fun _ => 0) r → (gFn inp Y t).re = r.eval (t : ℝ) (y t) (fun _ => 0)) ∧
+      ¬ ∃ Fn : ℂ → ℂ, ElementaryOn (g.set E) Fn ∧
+        ∀ t ∈ g.set E, ∀ᶠ z in 𝓝 (t : ℂ), deriv Fn z = gFn inp Y z :=
+  @_root_.Risch.Analytic.AC4.P3.notElementary_form12
+example : type_of% @notElementary_form12 = type_of% @_root_.Risch.Analytic.AC4.P3.notElementary_form12 := rfl
+#same_binders notElementary_form12 _root_.Risch.Analytic.AC4.P3.notElementary_form12
+
 end Adr68CheckAC4P3
+
+/-! ## ADR 0068 AC-4 §17.14: AC4-MC, interval readings for `integrateMC` -/
+
+namespace Adr68CheckAC4MC
+
+open Risch Risch.GC Risch.AlgC Risch.AlgC.M2 Risch.Analytic Risch.Analytic.AC2 Risch.Analytic.AC4 Risch.Analytic.A8
+  Risch.Analytic.AC1 Polynomial Filter Topology
+open scoped Differential
+
+-- interval_gap_MC
+theorem interval_gap_MC :
+    ∀ {inp : AlgInput} (hv : inp.C.Valid = true) (a : AlgAntider2)
+    (h : Risch.GC.C6c7.integrateMC inp = .integral a)
+    {w : SepWit} {E : PQ} {gs : List Gap} (hw : ac4Gaps inp w = some (E, gs)) {g : Gap} (hg : g ∈ gs)
+    {c : ℂ} (hc : (fibreC inp.C ((g.sample : ℚ) : ℝ)).IsRoot c),
+    ∃ Y : ℂ → ℂ, BranchAlong inp.C (g.set E) Y ∧ Y ((g.sample : ℚ) : ℝ) = c ∧
+      ∃ F : ℝ → ℂ, (∀ t ∈ g.set E, HasDerivAt F (gFn inp Y t) t) ∧
+        ∀ ℓ, ContLogAlg a Y (g.set E) (exclAlg a Y (g.set E)) ℓ →
+          ∀ t₁ ∈ g.set E \ exclAlg a Y (g.set E), ∀ t₂ ∈ g.set E \ exclAlg a Y (g.set E),
+            (F t₂ - algAntiFn a Y ℓ t₂) - (F t₁ - algAntiFn a Y ℓ t₁) ∈ algJumpLattice a :=
+  @_root_.Risch.Analytic.AC4.interval_gap_MC
+example : type_of% @interval_gap_MC = type_of% @_root_.Risch.Analytic.AC4.interval_gap_MC := rfl
+#same_binders interval_gap_MC _root_.Risch.Analytic.AC4.interval_gap_MC
+
+-- notElementary_gap_MC
+theorem notElementary_gap_MC :
+    ∀ {inp : AlgInput} (h : Risch.GC.C6c7.integrateMC inp = .notElementary)
+    {w : SepWit} {E : PQ} {gs : List Gap} (hw : ac4Gaps inp w = some (E, gs)) {g : Gap} (hg : g ∈ gs)
+    {Y : ℂ → ℂ} (hY : BranchAlong inp.C (g.set E) Y),
+    ¬ ∃ F : ℂ → ℂ, ElementaryOn (g.set E) F ∧ ∀ t ∈ g.set E, ∀ᶠ z in 𝓝 (t : ℂ), deriv F z = gFn inp Y z :=
+  @_root_.Risch.Analytic.AC4.notElementary_gap_MC
+example : type_of% @notElementary_gap_MC = type_of% @_root_.Risch.Analytic.AC4.notElementary_gap_MC := rfl
+#same_binders notElementary_gap_MC _root_.Risch.Analytic.AC4.notElementary_gap_MC
+
+-- real_interval_gap_MC
+theorem real_interval_gap_MC :
+    ∀ {inp : AlgInput} (hv : inp.C.Valid = true) (a : AlgAntider2)
+    (h : Risch.GC.C6c7.integrateMC inp = .integral a)
+    {w : SepWit} {E : PQ} {gs : List Gap} (hw : ac4Gaps inp w = some (E, gs)) {g : Gap} (hg : g ∈ gs)
+    {c : ℝ} (hc : (fibreC inp.C ((g.sample : ℚ) : ℝ)).IsRoot (c : ℂ)),
+    ∃ Y : ℂ → ℂ, BranchAlong inp.C (g.set E) Y ∧ Y ((g.sample : ℚ) : ℝ) = c ∧ (∀ t ∈ g.set E, (Y t).im = 0) ∧
+      ∃ F : ℝ → ℝ, (∀ t ∈ g.set E, HasDerivAt F (gFn inp Y t).re t ∧ (gFn inp Y t).im = 0) ∧
+        ∀ θ, ContArgAlg a Y (g.set E) (exclAlg a Y (g.set E)) θ →
+          ∀ t₁ ∈ g.set E \ exclAlg a Y (g.set E), ∀ t₂ ∈ g.set E \ exclAlg a Y (g.set E),
+            (F t₂ - realAlgFn a Y θ t₂) - (F t₁ - realAlgFn a Y θ t₁) ∈ realJumpLattice a :=
+  @_root_.Risch.Analytic.AC4.real_interval_gap_MC
+example : type_of% @real_interval_gap_MC = type_of% @_root_.Risch.Analytic.AC4.real_interval_gap_MC := rfl
+#same_binders real_interval_gap_MC _root_.Risch.Analytic.AC4.real_interval_gap_MC
+
+end Adr68CheckAC4MC

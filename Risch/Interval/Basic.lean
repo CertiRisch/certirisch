@@ -1,6 +1,7 @@
 import Mathlib.Tactic.Inclusion.Extension.IntervalDyadicReal.Rational
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Real.Pi.Bounds
+import Risch.Lint.DroppedHyp
 
 /-!
 # The interval layer, part 1: dyadic intervals and the elementary functions (ADR 0026, I1–I6)

@@ -4,6 +4,7 @@ import Mathlib.Algebra.Polynomial.Derivative
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Algebra.Polynomial.Div
 import Mathlib.Algebra.Polynomial.Inductions
+import Risch.Lint.DroppedHyp
 
 /-!
 # ADR 0027 K2/K3: fixed points of `X`-adic contractions of power series

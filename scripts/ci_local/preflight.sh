@@ -44,6 +44,10 @@
 #     tree, and untracked files). When that cannot be determined (no git, no origin/main), it runs anyway.
 #     RISCH_PREFLIGHT_CHANGED (a file listing changed paths, one per line) replaces the git query (self-test
 #     only).
+#   - scripts/check_lint_baseline.py (the lead, 2026-12-19): Risch.Lint.DroppedHyp's baseline
+#     (Risch/Lint/DroppedHypBaseline.lean) gains no entry against the merge-base with origin/main (in a
+#     gate, the merge's first parent): it can only shrink. RISCH_PREFLIGHT_LINT_BASE replaces the base and
+#     RISCH_PREFLIGHT_LINT_SKIP=1 skips it, saying so (self-test only: its copies have no git).
 #   - free disk space (signed off by the lead, 2026-12-16, after the disk reached 96 %): the
 #     filesystems of this checkout and of ~/scratch (worktrees, build copies, gate runs) must each have at
 #     least RISCH_PREFLIGHT_MIN_FREE_GIB GiB free (default 100), read with `df -Pk`. An unreadable or
@@ -89,6 +93,12 @@ check "T8 binder scan scope" python3 scripts/check_t8_scope.py
 check "known-debt entry IDs" python3 scripts/check_known_debt.py
 check "user-level hook" python3 scripts/hooks/install_user_hook.py --check \
   ${RISCH_HOOK_HOME:+--home "$RISCH_HOOK_HOME"} ${RISCH_HOOK_REF:+--ref-file "$RISCH_HOOK_REF"}
+
+# the linter's baseline only shrinks (lead, 2026-12-19)
+if [ -n "${RISCH_PREFLIGHT_LINT_SKIP:-}" ]; then echo "preflight: skip lint baseline (RISCH_PREFLIGHT_LINT_SKIP, self-test)"
+else check "lint baseline only shrinks" python3 scripts/check_lint_baseline.py \
+  ${RISCH_PREFLIGHT_LINT_BASE:+--base "$RISCH_PREFLIGHT_LINT_BASE"}
+fi
 
 # free disk space on the checkout's and ~/scratch's filesystems
 disk_ok() {

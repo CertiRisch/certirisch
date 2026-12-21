@@ -1,6 +1,7 @@
 import Mathlib.FieldTheory.Minpoly.Field
 import Mathlib.RingTheory.Derivation.DifferentialRing
 import Mathlib.FieldTheory.Differential.Basic
+import Risch.Lint.DroppedHyp
 
 /-!
 # ADR 0008, S3: the minimal-polynomial core of the embedding lemma

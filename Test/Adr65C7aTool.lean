@@ -70,12 +70,44 @@ example := @Risch.C7a.rOfXY_value
   o.verdict == "notElementary" && o.route == "runC7a" &&
   o.notes.head? == some (C7a.neSentenceF "y² = x³ − x"))
 #guard (let o := run "x*RootOf(y^3 - x - 1)"
-  o.kind == "unsupported" && o.route == "runC7a" && o.plainReason == some C7a.notPrinted)
+  o.kind == "unsupported" && o.route == "runC7a" && o.plainReason == some C7a.rootOfNotPrinted)
 #guard (let o := run "y/x where y^3 + y^2 - x^3 - x^2 = 0"
   o.kind == "refused" && (o.plainReason.map (·.contains "= (y − x)·(y² + (x + 1)·y + x² + x)")) == some true)
 -- rule 9d: an unreduced integrand (y³ = y·(x³ − x) on the curve) answers as the reduced one
 #guard (run "y^3/x where y^2 = x^3 - x").verdict == (run "(x^2 - 1)*y where y^2 = x^3 - x").verdict
 #guard (run "y^3/x where y^2 = x^3 - x").verdict == "notElementary"
+
+/-! ## The typed curve's clause after `dx` (the lead, 2026-12-20) -/
+-- "∫ y/x dx, where y² = x³ − x, is not an elementary function.", and "Read as:  y/x, where y² = x³ − x"
+#guard (let r := (run "y/x where y^2 = x^3 - x").toResult "cli"
+  r.headline.lhs == "∫ y/x dx, where y^2 = x^3 - x," && r.read_formula == some "y/x, where y^2 = x^3 - x" &&
+  (r.toText).contains "∫ y/x dx, where y² = x³ − x, is not an elementary function." &&
+  (r.toText).contains "Read as:  y/x, where y² = x³ − x")
+-- the REPL's text too
+#guard ((run "y/x where y^2 = x^3 - x").toResult "repl").toText.contains "∫ y/x dx, where y² = x³ − x, is not"
+-- controls: no curve, no clause (an exp/log answer and a single radical keep their headline)
+#guard ((run "exp(x^2)").toResult "cli").headline.lhs == "∫ exp(x^2) dx"
+#guard (((run "x^2/(x^3+1)^(2/3)").toResult "cli").headline.lhs.splitOn ", where").length == 1
+-- an integral on a typed curve: the clause after the formula (the helper; typed-curve integrals are not printed yet)
+#guard whereSplit "x*y where y^3 = x + 1" == ("x*y", some "y^3 = x + 1") && whereSplit "x*y" == ("x*y", none)
+#guard whereComma "x*y where y^3 = x + 1" == "x*y, where y^3 = x + 1" && whereComma "exp(x)" == "exp(x)"
+
+/-! ## One proof line on C7a's notElementary answers (the lead, 2026-12-20) -/
+-- the sentence ends with "(--details for the theorem)" and no generic "Proved in Lean (--details …)" line follows
+def countSub (s t : String) : Nat := (s.splitOn t).length - 1
+-- the text wraps at its width: compare with the line breaks flattened
+def flat (s : String) : String :=
+  String.mk ((s.toList.foldl (fun (acc : List Char) c =>
+    let c := if c.isWhitespace then ' ' else c
+    if c == ' ' && acc.head? == some ' ' then acc else c :: acc) []).reverse)
+#guard (let t := flat ((run "1/(3*y^2 + 1) where y^3 + y = x^3 + 1").toResult "cli").toText
+  t.contains "proved in Lean, not a failed search (--details for the theorem)." &&
+  countSub t "(--details for the theorem)" == 1 && !t.contains "Proved in Lean (--details for the theorem).")
+#guard (let t := flat ((run "1/(x^2+1)^(1/3)").toResult "cli").toText
+  countSub t "(--details for the theorem)" == 1 && !t.contains "Proved in Lean (--details for the theorem).")
+-- controls: a C7a integral keeps its display note; a non-C7a notElementary keeps the generic line
+#guard ((run "x^2/(x^3+1)^(2/3)").toResult "cli").toText.contains "this display rewrites it algebraically"
+#guard ((run "exp(x^2)").toResult "cli").toText.contains "Proved in Lean (--details for the theorem)."
 
 /-! ## Conservativity (checklist item 11) -/
 
@@ -157,7 +189,13 @@ open CompPoly in
 #guard (let o := c7aTimeOutcome "1/((1-x^2)^(1/3)*(x^2+3))" 60 45
   o.kind == "timeLimit" && o.route == "runC7a" && o.limitSecs == 60 &&
   (o.plainReason.map fun r => r.contains "was tried" && r.contains "did not finish within 45 s") == some true)
-#guard ((c7aTimeOutcome "e" 60 45).toResult "cli").refusal.map (·.message.contains "try --time-limit 300") == some true
+-- the hint names no specific --time-limit (the lead, 2026-12-20: 5× need not suffice for the class runs); the other
+-- time limits keep theirs (control)
+#guard ((c7aTimeOutcome "e" 60 45).toResult "cli").refusal.map (fun r =>
+  r.message.contains "These runs can take several minutes; a longer --time-limit gives them more room." &&
+  !r.message.contains "--time-limit 300") == some true
+#guard ((c7aTimeOutcome "e" 60 45).toResult "repl").refusal.map (·.message.contains "start certirisch with a longer --time-limit") == some true
+#guard ((timeLimitOutcome "e" 60).toResult "cli").refusal.map (·.message.contains "try --time-limit 300") == some true
 
 /-! ## Negative controls -/
 
@@ -167,5 +205,21 @@ open CompPoly in
 #guard ((run "y where y - x = 0").plainReason.map (·.contains "degree 2 or more")) == some true
 -- an irreducible curve's refusal prints no factorization (none is checked)
 #guard (C7a.linFactor? [CompPoly.CPolynomial.C (-1) * CompPoly.CPolynomial.X ^ 3 - 1, 0, 1]).isNone
+
+/-! ## C7a's switch to class C's full run (ADR 0065 §29.15; the lead, 2026-12-20) -/
+
+-- genus 1, outside milestones 3 and 4 (y³ − y = x²): refused before the switch (genus ≥ 1), now decided
+#guard (let o := run "1/(3*y^2 - 1) where y^3 - y = x^2"
+  o.verdict == "notElementary" && o.route == "runC7a")
+-- a singular genus-1 curve (y² = x²(x³ + 1)): no longer refused (§29.15); printed since §29.16 (typed printing)
+#guard (let o := run "1/y where y^2 = x^2*(x^3+1)"
+  o.verdict == "integral" && o.route == "runC7a" && o.display.isSome)
+-- where milestone 3 or 4 answers, the answer is unchanged (item 11): a smooth plane cubic through milestone 4
+#guard (let o := run "1/(3*y^2 + 1) where y^3 + y = x^3 + 1"
+  o.verdict == "notElementary" && o.route == "runC7a")
+-- outside class C: still refused, now with the scope text (y² + x² = 0 splits over ℂ); control: not the generic text
+#guard (let o := run "1/y where y^2 + x^2 = 0"
+  o.kind == "refused" && o.plainReason == some C7a.scopeRefusal && o.plainReason != some C7a.otherRefusal)
+#guard (run "1/(-x^2)^(1/2)").plainReason == some C7a.scopeRefusal
 
 end Risch.Tool.TestC7aTool
