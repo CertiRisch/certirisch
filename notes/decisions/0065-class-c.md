@@ -10825,6 +10825,46 @@ Frozen files: `Draft.v1.lean` (sha256 `1b426168a687ce7c…`), `Tests.v1.lean` (`
 | dependent radicals treated as independent | `notAbsIrr_of_pow` |
 | an answer about the curve, not about `e` | `readsM_of_sound`, `integrateMC_readsM` |
 
+### 28.42 C7b-1: signed off; amendment v1.1 for the real cube root (2026-12-21)
+
+**Sign-off (lead, 2026-12-21).** "Signed off: C7b-1 statement draft v1 (ADR §28.41, 47b33737a), with one item before
+the build: Main now lowers ∛u (real cube root) to u·(u²)^(−1/3). As written, toXYm sees base u², so ∛x·√x (bases x², x)
+would be refused as dependent. Have toXYm recognize that lowered pattern as one radical r with r³ = u (the check's
+identity holds for every root, the real one included), and state in S2 which realization ∛ nodes get (the real cube
+root where u ≠ 0). Guards: ∛x·√x, ∛x·√(x+1), ∛(x−1)·∛(x+1), plus a negative control showing x·(x²)^(−1/3) written by
+hand gets the same treatment, or a documented different one. Then start the build (stop at 8,000)."
+
+**The change (v1 → v1.1).** Main's lowering is `cbrtE u = u·exp((−1/3)·log(u²))` (`Tool/Syntax.lean`, outside the
+library; restated in the draft as `cbrtE`). New: `cubeBases e` (each `u` with `cbrtE u` a subterm) and `cubeNode?`
+(a node `exp(c·log(u²))` of a cube `u` with `3c ∈ ℤ`). A cube radical is a radical of index 3, kind cube
+(`XYMProblem.cube`, after the plain ones); its nodes read `(r/u)^(−3c)`, so `cbrtE u` reads `u·(r/u) = r`;
+`radBases` skips them. S1: radicals are distinct (base, kind) pairs; a cube entry has index 3 and `cbrtE u ∈ e`;
+every `cbrtE u` is a cube radical. S2: a cube radical is `r = u·E(−⅓·Lg(u²))` (from definedness `u² ∈ P`, so
+`u ≠ 0`, and `r³ = u³·E(−Lg u²) = u`). New S2c `cube_real`: over `ℝ`, `u ≠ 0`: `u·exp(−⅓·log u²) =
+sign u·|u|^(1/3)` (the real cube root) and its cube is `u`. The check is unchanged: its identity in `A` holds for
+every root, the real one included.
+
+**Guards (11 new, 56 in all, all pass).** `∛x·√x`: radicals `[x (plain, 2), x (cube, 3)]`, not dependent; `e = (1,
+1)`, `m = 6`, `T = x⁵`, check true, the run answers `integral`. `∛x·√(x+1)`: `T = (x+1)³x²`, check true.
+`∛(x−1)·∛(x+1)`: two cube radicals, `m = 3`, `T = x² − 1`, check true; a forged exponent `(1, 2)` rejected. Negative
+control: `x·(x²)^(−1/3)` written by hand is the same `Expr` as `cbrtE x` (guard `hand == cbrtE .x`) and gets the same
+radicals. Documented different treatment: `(x²)^(−1/3)` without the factor `x` is a plain radical of base `x²`, index 3.
+
+**Checks.** Draft and tests compile (rc 0). Mutation (4 new mutants for the cube path), 23 of 23 caught, exit 0:
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (18.2 s, peak 6217 MB)
+M2 forged e: w ignores the exponents: 5 #guard failures, 0 other errors -> caught
+M20 radical atom's power ignores n: 2 #guard failures, 0 other errors -> caught
+M21 cube roots not recognized: 6 #guard failures, 0 other errors -> caught
+M22 cube atom's exponent sign flipped: 3 #guard failures, 0 other errors -> caught
+M23 cube nodes also made plain radicals: 6 #guard failures, 0 other errors -> caught
+M24 cube atom points at the wrong radical: 2 #guard failures, 0 other errors -> caught
+summary: 23 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+```
+`scan_omit.py`: no findings. Failure sites: unchanged rows (S1/S2 carry the cube conjuncts); re-run below.
+Frozen: `Draft.v1.1.lean` (c7773c8234849a26…), `Tests.v1.1.lean` (45339c1082bf1c33…), `mutants.json`
+(5b70b32d3522e1d5…).
+
 ## 29. Amendment C7a/C7b: C7 split; C7a's transfer theorem (frozen draft v1, 2026-12-19, for the lead's sign-off)
 
 **Decision (the lead, 2026-12-19, approved in principle; the general-curves session agreed the same day).** Stage C7
