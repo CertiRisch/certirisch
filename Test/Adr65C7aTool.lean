@@ -62,7 +62,7 @@ example := @Risch.C7a.rOfXY_value
 -- the reducible control: the factorization (y = ±x) is printed only after it is multiplied back
 #guard (let o := run "(x^2)^(1/2)"
   o.verdict == "notAnswered" &&
-  o.plainReason == some "Not answered: y² = x² factors (y = ±x), so it is not a single curve; simplify the radical first.")
+  o.plainReason == some "y² = x² factors (y = ±x), so it is not a single curve; simplify the radical first.")
 
 /-! ## Forms 1–2 -/
 

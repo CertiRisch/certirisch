@@ -99,11 +99,11 @@ def neSentenceF (curve : String) : String :=
 only inputs outside class C (`runC7a_refused_SC`), at every genus: the tool's inputs have a nonzero denominator and a
 valid curve, so the curve is not a single curve over `ℂ`. Before the switch this was a genus refusal. -/
 def scopeRefusal : String :=
-  "Not answered: this curve is not a single curve over the complex numbers (its polynomial factors over ℂ, as " ++
+  "This curve is not a single curve over the complex numbers (its polynomial factors over ℂ, as " ++
   "y² + x² = (y + ix)(y − ix) does), and the library decides integrals on a single curve; give one factor's curve " ++
   "instead."
 def otherRefusal : String :=
-  "Not answered: the library's runs for algebraic integrands refused this input."
+  "The library's runs for algebraic integrands refused this input."
 def notPrinted : String :=
   "An elementary antiderivative is proved (see the reading), but this version cannot print it yet: it needs a sum " ++
   "over the roots of a polynomial, or the printed form did not pass the numeric check and the round trip."
@@ -480,9 +480,9 @@ def reducibleText (n : ℕ) (a : Lvl 0) (v : String) : Option String := do
   let bT := Display.uniMath (printFamiliar (toExpr 0 #[] b) v)
   let curve := s!"{Display.uniMath s!"y^{n}"} = {aT}"
   if d = 2 && k = 1 then
-    pure s!"Not answered: {curve} factors (y = ±{bT}), so it is not a single curve; simplify the radical first."
+    pure s!"{curve} factors (y = ±{bT}), so it is not a single curve; simplify the radical first."
   else
-    pure s!"Not answered: {curve} factors, {Display.uniMath s!"y^{n}"} − ({aT}) = ({wpText f1 v})·({wpText f2 v}), so it is not a single curve; simplify the radical first."
+    pure s!"{curve} factors, {Display.uniMath s!"y^{n}"} − ({aT}) = ({wpText f1 v})·({wpText f2 v}), so it is not a single curve; simplify the radical first."
 
 /-! ## Form 3 -/
 
@@ -693,10 +693,10 @@ def typedOutcome? (s : String) (probe : Bool := false) : Option Out := do
     | some (_, f) => Display.uniMath f
     | _ => curveText (srcText fSrc)
   let some (rNum, rDen) := rOfXY F r
-    | some { verdict := "refused", plainReason := some s!"Not answered: the integrand could not be written over {curve} (a denominator vanishes on the curve, or the curve is not a polynomial in y).",
+    | some { verdict := "refused", plainReason := some s!"The integrand could not be written over {curve} (a denominator vanishes on the curve, or the curve is not a polynomial in y).",
              reason := some "rOfXY: none" }
   let some (inp, aF) := monicModel F rNum rDen
-    | some { verdict := "refused", plainReason := some s!"Not answered: {curve} is not a curve the runs take (y must appear with degree 2 or more).",
+    | some { verdict := "refused", plainReason := some s!"{curve} is not a curve the runs take (y must appear with degree 2 or more).",
              reason := some "monicModel: none" }
   let interval := if (Risch.Analytic.AC4.ac4GapsOf inp).isNone then [intervalUnavailable] else []
   if probe then return pending
@@ -723,7 +723,7 @@ def typedOutcome? (s : String) (probe : Bool := false) : Option Out := do
     let why := match linFactor? F with
       | some (b, Q) =>
         let lin := pyText [-b, 1] "x"
-        s!"Not answered: {curve} factors, {pyText F "x"} = ({lin})·({pyText Q "x"}), so it is not a single curve; give one factor's curve instead."
+        s!"{curve} factors, {pyText F "x"} = ({lin})·({pyText Q "x"}), so it is not a single curve; give one factor's curve instead."
       | none => if w == .outOfScope then scopeRefusal else otherRefusal
     some { verdict := "refused", plainReason := some why, reason := some s!"runC7a (typed curve): refused ({repr w})" }
 
