@@ -85,8 +85,10 @@ jobs:
         # test_adr57_statements.py (Test/Adr57Statements.lean, the amended generic texts; amendments review).
         # ADR 0057 K0-3's test_adr57k03_statements.py (Test/Adr57K03Statements.lean, Appendix D's texts ported in
         # build steps 1-4; proposed for the lead's sign-off, 2026-11-25).
-        # ADR 0057 K0-3's test_adr57k03_scans.py (Test/Adr57K03Binders.lean, Test/Adr57K03HiddenMaps.lean: the
-        # binder, hidden-map and reuse scans pinned, T8); signed off by the lead, 2026-11-25.
+        # ADR 0057 K0-3's scan controls (the binder, hidden-map and reuse scans pinned, T8; signed off by the lead,
+        # 2026-11-25), split by scanned file (the lead, 2026-12-21: 77% of the 900 s limit, rising; cases unchanged):
+        # test_adr57k03_scans_binders.py (Test/Adr57K03Binders.lean) and test_adr57k03_scans_hidden.py
+        # (Test/Adr57K03HiddenMaps.lean).
         # ADR 0058 part A S1's test_adr58as1_statements.py (Test/Adr58AS1Statements.lean, ADR 0057 Appendix D.1's
         # service and D.6's Schur lemmas as signed); signed off by the lead, 2026-11-28.
         # ADR 0058 part A S2's test_adr58as2_statements.py (Test/Adr58AS2Statements.lean, ADR 0057 Appendix D's
@@ -229,7 +231,8 @@ jobs:
             scripts/test_adr56_statements.py \
             scripts/test_adr57_statements.py \
             scripts/test_adr57k03_statements.py \
-            scripts/test_adr57k03_scans.py \
+            scripts/test_adr57k03_scans_binders.py \
+            scripts/test_adr57k03_scans_hidden.py \
             scripts/test_adr58as1_statements.py \
             scripts/test_adr58as2_statements.py \
             scripts/test_adr58as3_statements.py \
