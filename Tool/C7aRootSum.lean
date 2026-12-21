@@ -1,6 +1,7 @@
 import Tool.DispCheck
 import Tool.Answer
 import Tool.RealRoots
+import Tool.C7aPrint
 
 /-!
 # ADR 0065 C7a, step 2: sums over the roots of `μ` (untrusted display, checked numerically)
@@ -67,23 +68,26 @@ def realApp (f : String) (y : Float) : Option Float :=
 /-- A source tree in complex doubles: `v` at the real `x`, `α` at the complex `a`. A real subexpression is evaluated as
 `DispCheck.evalSrc` does (so roots and fractional powers are the principal real ones, undefined for a negative base);
 a complex one admits only `+ − × ÷`, integer powers and `exp`. `none` where undefined or not finite. -/
-partial def evalC (v : String) (a : C) (s : Src) (x : Float) : Option C := do
+partial def evalC (v : String) (a : C) (s : Src) (x : Float) (y : Option Float := none) : Option C := do
   let r ← match s with
     | .num t => (parseNum t).map fun q => C.ofF (Float.ofInt q.num / Float.ofNat q.den)
     | .ident n =>
-      if n == aName then some a else (DispCheck.evalSrc v (.ident n) x).map C.ofF
-    | .paren b => evalC v a b x
-    | .add b c => return (← evalC v a b x) + (← evalC v a c x)
-    | .sub b c => return (← evalC v a b x) - (← evalC v a c x)
-    | .mul b c => return (← evalC v a b x) * (← evalC v a c x)
+      if n == aName then some a else
+      match y with
+      | some yv => if n == "y" then some (C.ofF yv) else (C7aPrint.evalXY (.ident n) x yv).map C.ofF
+      | none => (DispCheck.evalSrc v (.ident n) x).map C.ofF
+    | .paren b => evalC v a b x y
+    | .add b c => return (← evalC v a b x y) + (← evalC v a c x y)
+    | .sub b c => return (← evalC v a b x y) - (← evalC v a c x y)
+    | .mul b c => return (← evalC v a b x y) * (← evalC v a c x y)
     | .div b c => do
-      let d ← evalC v a c x
-      if d.abs == 0 then none else return C.div (← evalC v a b x) d
-    | .neg b => do let z ← evalC v a b x; return ⟨-z.re, -z.im⟩
+      let d ← evalC v a c x y
+      if d.abs == 0 then none else return C.div (← evalC v a b x y) d
+    | .neg b => do let z ← evalC v a b x y; return ⟨-z.re, -z.im⟩
     | .pow b e => do
-      let ev ← evalC v a e x
+      let ev ← evalC v a e x y
       if ev.im != 0 then none
-      let z ← evalC v a b x
+      let z ← evalC v a b x y
       if z.im == 0 then
         let r := Float.pow z.re ev.re
         if r.isNaN || r.isInf then none else return C.ofF r
@@ -91,7 +95,7 @@ partial def evalC (v : String) (a : C) (s : Src) (x : Float) : Option C := do
       if Float.abs (ev.re - k) > 1e-12 then none
       cpow z (if k < 0 then -((-k).toUInt64.toNat : Int) else (k.toUInt64.toNat : Int))
     | .app f b => do
-      let z ← evalC v a b x
+      let z ← evalC v a b x y
       if z.im == 0 then (realApp f z.re).map C.ofF
       else if f == "exp" then
         let m := Float.exp z.re
@@ -213,6 +217,66 @@ def classify (disp : String) (integrand : Src) (v : String) (pts : List Float :=
 accepted points spread over at least `minSpread`. -/
 def check (disp : String) (integrand : Src) (v : String) (pts : List Float := SelfCheck.candidates) : Bool :=
   match classify disp integrand v pts with
+  | none => false
+  | some (good, bad, _) =>
+    bad.isEmpty && good.length ≥ minGood &&
+      (good.foldl max (-1e300) - good.foldl min 1e300) ≥ minSpread
+
+/-! ## On a typed curve: the check along each real branch -/
+
+/-- **The sample points of a display with sums on a typed curve** (`r where F = 0`, in `x` and `y`), classified as
+`classify` does: `(accepted, failed, skipped)`, each by its `x`. The points are `C7aPrint.branchPoints` (the real
+roots `y₀` of `F(t, ·)`, Sturm-isolated, away from branch points); `y` is followed along each branch to `t ± h/2` and
+`t ± h` by Newton's method (`C7aPrint.newton`), and the derivative of the display along the branch (the explicit
+part's central difference plus `Σ_α C(α)·(U(t + h, y₊) − U(t − h, y₋))/(2h·U(t, y₀))`, each extrapolated) is taken at
+the two step sizes `1e-6·(1 + |t|)` and `1e-4·(1 + |t|)`. Ill-conditioned points are skipped, the rest accepted or
+failed against the integrand `r(t, y₀)`, as in `classify`. `none` when the display is not a sum display. -/
+def classifyXY (disp : String) (integrand : Src) (fib : ℚ → Poly ℚ) (fibF : Float → List Float) :
+    Option (List Float × List Float × List Float) :=
+  match sumsOf disp with
+  | none => none
+  | some (expl, ss) => Id.run do
+    let mut good : List Float := []
+    let mut bad : List Float := []
+    let mut skip : List Float := []
+    for (x, y₀) in C7aPrint.branchPoints fib do
+      -- the branch at `x + k` (`k` small), and the display's two pieces' differences along it
+      let yAt (k : Float) : Option Float := C7aPrint.newton (fibF (x + k)) y₀ 1e-2
+      let deriv (h : Float) : Option C := do
+        let cd (h : Float) : Option C := do
+          let yp ← yAt h
+          let ym ← yAt (-h)
+          let e ← match expl with
+            | none => some 0
+            | some F => do pure (((← C7aPrint.evalXY F (x + h) yp) - (← C7aPrint.evalXY F (x - h) ym)) / (2 * h))
+          let mut tot : C := ⟨e, 0⟩
+          for s in ss do
+            let rs := roots ((List.range (s.P.natDegree + 1)).map fun k =>
+              let q := s.P.coeff k; Float.ofInt q.num / Float.ofNat q.den)
+            for α in rs do
+              let u0 ← evalC "x" α s.U x (some y₀)
+              let up ← evalC "x" α s.U (x + h) (some yp)
+              let um ← evalC "x" α s.U (x - h) (some ym)
+              if u0.abs < 1e-12 then none
+              tot := tot + pqAt s.Cf α * C.div (C.div (up - um) (C.ofF (2 * h))) u0
+          pure tot
+        let a ← cd (h / 2)
+        let b ← cd h
+        pure ⟨(4 * a.re - b.re) / 3, (4 * a.im - b.im) / 3⟩
+      match C7aPrint.evalXY integrand x y₀, deriv (1e-6 * (1 + Float.abs x)), deriv (1e-4 * (1 + Float.abs x)) with
+      | some f, some d1, some d2 =>
+        let tol := 1e-5 * (1 + Float.abs f)
+        if Float.abs f < 1e4 then
+          if Float.abs (d1.re - d2.re) ≤ tol && Float.abs (d1.im - d2.im) ≤ tol then
+            if Float.abs (d1.re - f) > tol || Float.abs d1.im > tol then bad := x :: bad else good := x :: good
+          else skip := x :: skip
+      | _, _, _ => pure ()
+    return some (good.reverse, bad.reverse, skip.reverse)
+
+/-- **The check of a display with sums on a typed curve** (`classifyXY`): no point failed, at least `minGood` points
+accepted, spread over at least `minSpread` in `x`. -/
+def checkXY (disp : String) (integrand : Src) (fib : ℚ → Poly ℚ) (fibF : Float → List Float) : Bool :=
+  match classifyXY disp integrand fib fibF with
   | none => false
   | some (good, bad, _) =>
     bad.isEmpty && good.length ≥ minGood &&

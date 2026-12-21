@@ -676,7 +676,7 @@ def scaleAnt (aF : PQ) (a : AlgAntider2) : AlgAntider2 :=
 /-- **A typed curve's answer, printed and checked** (ADR 0065 §29.16, step 1): `answerInT` with the run's `Y = a_F·y`,
 rendered with `y` as a placeholder that is then written `y`; printed only if it passes the branch check
 (`C7aPrint.branchCheck`: along each real branch, Sturm-isolated), the round trip in `x` and `y` and the Unicode check.
-`μ` of degree 3 or more: `none` (a sum over roots, step 2). -/
+`μ` of degree 3 or more: `none` (a sum over roots: `printTypedWithSums`). -/
 def printTyped (a : AlgAntider2) (aF : PQ) (F : List PQ) (rSrc : Src) : Option (String × String × String) := do
   let it := tidyInT (← answerInT (scaleAnt aF a) yTok)
   let (shown, exact, ascii) := Routed.render it .x "x"
@@ -688,6 +688,38 @@ def printTyped (a : AlgAntider2) (aF : PQ) (F : List PQ) (rSrc : Src) : Option (
       RoundTrip.unicodeOk shown then
     pure (shown, exact, ascii)
   else none
+
+/-- **A typed curve's answer with sums over roots** (ADR 0065 §29.17, the lead, 2026-12-21): the blocks with `μ` of
+degree 3 or more printed as `Σ_{P(α) = 0} (C(α))*log(U(α))` in `x` and `y` after the explicit part (`answerInT` with
+`skipHigh`, in the run's `Y = a_F·y` rewritten in `y`). Printed only if both forms pass `C7aRootSum.checkXY` (along each
+real branch, the sums over the complex roots of `P`), and the explicit part passes the round trip in `x` and `y` and
+the Unicode check. `none` when no block needs a sum. -/
+def printTypedWithSums (a : AlgAntider2) (aF : PQ) (F : List PQ) (rSrc : Src) :
+    Option (String × String × String × List (ℕ × ℕ × String)) := do
+  let a := scaleAnt aF a
+  let high := a.blocks.filter fun b => b.1.natDegree ≥ 3
+  if high.isEmpty then none
+  let it := tidyInT (← answerInT a yTok (skipHigh := true))
+  let sub (t : String) : String := t.replace yTokText "y"
+  let (s0, e0, _) := Routed.render it .x "x"
+  let (s0, e0) := (sub s0, sub e0)
+  let sums := high.flatMap fun (μ, cus) => cus.filterMap fun (c, u) =>
+    if C7aRootSum.modMu μ c = 0 then none else
+    let (sh, ex) := C7aRootSum.sumText μ c u.num u.den yTok "x"
+    some (sub sh, sub ex)
+  if sums.isEmpty then none
+  let join (base : String) (xs : List String) : String :=
+    " + ".intercalate ((if base = "0" then [] else [base]) ++ xs)
+  let shown := join s0 (sums.map (·.1))
+  let exact := join e0 (sums.map (·.2))
+  -- a placeholder left anywhere (rendered some other way): not printed
+  if (shown.splitOn "7919").length > 1 || (exact.splitOn "7919").length > 1 then none
+  if !(C7aRootSum.checkXY shown rSrc (fibreAt F) (fibF F) && C7aRootSum.checkXY exact rSrc (fibreAt F) (fibF F)) then
+    none
+  if s0 ≠ "0" && !(C7aPrint.displayOkXY s0 e0 (fibreAt F) && RoundTrip.unicodeOk s0) then none
+  let info := high.map fun (μ, _) =>
+    (μ.natDegree, RealRoots.countReal μ, polyText ratCoef "α" (intPoly μ) "x")
+  pure (shown, exact, exact, info)
 
 /-- **Forms 1–2**: `r where F = 0` (or `r where L = R`, read as `L − R = 0`), or `r` with `RootOf(F)` standing for
 `y`. `none` when the input is neither (the usual run then reads it). -/
@@ -723,10 +755,15 @@ def typedOutcome? (s : String) (probe : Bool := false) : Option Out := do
   match runC7a inp with
   | .integral a =>
     let isWhere := (s.splitOn " where ").length == 2
-    match (if isWhere then printTyped a aF F rSrc else none) with
-    | some (shown, exact, ascii) =>
+    let printed : Option (String × String × String × List (ℕ × ℕ × String)) := if !isWhere then none else
+      match printTyped a aF F rSrc with
+      | some (shown, exact, ascii) => some (shown, exact, ascii, [])
+      | none => printTypedWithSums a aF F rSrc
+    match printed with
+    | some (shown, exact, ascii, info) =>
       some { verdict := "integral", display := some shown, answer := some exact, asciiForm := some ascii,
-             notes := [intSentenceF curve] ++ gapLines12 inp F aF curve (realCoeffs a), main := some rC7aGerm,
+             notes := [intSentenceF curve] ++ info.map (fun (d, r, P) => sumLine d r P) ++
+               gapLines12 inp F aF curve (realCoeffs a), main := some rC7aGerm,
              also := [rC7aReads, rC7aMonic, rC7aValue, rP3Form12],
              holds := "Holds along each real branch y of the curve, near each point where the integrand and the " ++
                "formula are defined (C may differ on each interval)." }
