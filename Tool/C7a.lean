@@ -687,7 +687,7 @@ def printTyped (a : AlgAntider2) (aF : PQ) (F : List PQ) (rSrc : Src) : Option (
   let (shown, exact, ascii) := (sub shown, sub exact, sub ascii)
   -- a placeholder left anywhere (rendered some other way): not printed
   if (shown.splitOn "7919").length > 1 || (exact.splitOn "7919").length > 1 then none
-  if C7aPrint.branchCheck shown rSrc (fibreAt F) (fibF F) && C7aPrint.displayOkXY shown exact (fibreAt F) &&
+  if C7aPrint.branchCheck shown rSrc (fibreAt F) (fibF F) && C7aPrint.displayOkXY shown exact (fibreAt F) (fibF F) &&
       RoundTrip.unicodeOk shown then
     pure (shown, exact, ascii)
   else none
@@ -719,7 +719,7 @@ def printTypedWithSums (a : AlgAntider2) (aF : PQ) (F : List PQ) (rSrc : Src) :
   if (shown.splitOn "7919").length > 1 || (exact.splitOn "7919").length > 1 then none
   if !(C7aRootSum.checkXY shown rSrc (fibreAt F) (fibF F) && C7aRootSum.checkXY exact rSrc (fibreAt F) (fibF F)) then
     none
-  if s0 ≠ "0" && !(C7aPrint.displayOkXY s0 e0 (fibreAt F) && RoundTrip.unicodeOk s0) then none
+  if s0 ≠ "0" && !(C7aPrint.displayOkXY s0 e0 (fibreAt F) (fibF F) && RoundTrip.unicodeOk s0) then none
   let info := high.map fun (μ, _) =>
     (μ.natDegree, RealRoots.countReal μ, polyText ratCoef "α" (intPoly μ) "x")
   pure (shown, exact, exact, info)
