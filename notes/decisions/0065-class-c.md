@@ -10941,6 +10941,13 @@ routeExpr6); (2) algebraic constants; (3) symbolic parameters after a spike; (4)
 exponential half last. All after C7b and the parallel dispatch, with the section-5 and mixed-section extraction first.
 README goes to main; I'm forwarding your wording."
 
+**Queued (lead, 2026-12-21).** A route-level completeness statement for `routeExpr6`'s genus-0 single-radical mixed
+towers does not exist (the G0 level has `rischG0_ne_unknown` and `rischG0_correct_logTower`, relative to a passing
+certificate). "Thanks, clear. Not now. Queue for after C7b and the dispatch: measure, through the Lean entry points,
+how often routeExpr6's producer fails to find a parametrization on genus-0 single-radical inputs that toXY accepts
+(corpus + mixed sections once extracted), and how often the transformed tower is irregular. If both are rare, the
+conditional route-level statement (items 1 and 4) becomes worth building; coverage stays answers-some until then."
+
 ## 29. Amendment C7a/C7b: C7 split; C7a's transfer theorem (frozen draft v1, 2026-12-19, for the lead's sign-off)
 
 **Decision (the lead, 2026-12-19, approved in principle; the general-curves session agreed the same day).** Stage C7
