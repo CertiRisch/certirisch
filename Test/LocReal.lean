@@ -233,7 +233,7 @@ def dOf (e : ExprK (FQ 0)) : List String :=
 #guard withRun eExp id == some true
 #guard withRun eAtan id == some true
 #guard withRun eExp (fun w => dropFactor w 0) == some false
-#guard (List.range 4).all fun i => withRun eAtan (fun w => dropFactor w i) == some false
+-- `eAtan`'s factors: below `dW` (over `D`'s actual length)
 #guard withRun eExp (fun w => ⟨w.D.set 0 FQpair.pzero, w.tbl⟩) == some false
 #guard withRun eExp (fun w => ⟨w.D ++ [FQpair.pzero], w.tbl⟩) == some false
 -- `zn := 0` (a nonzero claim with a zero numerator witness) is refused where nonzero is needed
@@ -301,7 +301,13 @@ def claimOf (e : ExprK (FQ 0)) : String := Print.claimText Print.defaultNames (d
 #guard (let (F, fs) := Print.factorD (dW eAtan)
   !Print.checkFactored (dW eAtan) F (fs.modifyHead fun fa => ⟨0, fa.exps⟩))
 -- `4a²` prints as `a ≠ 0` (content and power removed)
-#guard (dW eAtan).map (fun d => spStr d.val) == ["(4*c0^2)", "(4*c0^4)", "(2*c0^2)", "(8*c0^4)"]
+-- ADR 0039 amendment F (§19, rule 14): was ["(4*c0^2)", "(4*c0^4)", "(2*c0^2)", "(8*c0^4)"]; the exact-division
+-- evidence gives one factor, with the same condition (`a`, below)
+#guard (dW eAtan).map (fun d => spStr d.val) == ["(4*c0^2)"]
+-- every factor of `eAtan`'s `D`, over its actual length (one since ADR 0039 amendment F; four before it), and the
+-- length pinned, so a shorter `D` cannot leave a drop past its end (a no-op, the honest witness) passing as a control
+#guard (dW eAtan).length == 1
+#guard (List.range (dW eAtan).length).all fun i => withRun eAtan (fun w => dropFactor w i) == some false
 #guard (Print.conditionFactors (dW eAtan)).map (Print.spText Print.defaultNames) == ["a"]
 
 /-! ### Checker-level forgeries (each against a near-honest accepted control) -/
