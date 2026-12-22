@@ -118,11 +118,9 @@ noncomputable def lam0K (k : ℕ) (j : Fin (ClassCBase.d K)) : algSubK K Ck →�
     show Risch.GK.C6a.crdKQ π.natDegree w _ k j = Risch.GK.C6a.crdKQ π.natDegree w _ k j +
       Risch.GK.C6a.crdKQ π.natDegree w _ k j
     rw [he]
-    unfold Risch.GK.C6a.crdKQ
-    have := crdK_add π w h hm ρ hρ (Classical.choose (avgOverF_mem_rangeK π w h hm ρ hρ v))
-      (Classical.choose (avgOverF_mem_rangeK π w h hm ρ hρ v')) k
-    unfold Risch.GK.M2.crdK at this
-    rw [this, ClassCBase.coordQ_add, Pi.add_apply]
+    show coordLin j (Risch.GK.M2.crdK π.natDegree w _ k) = coordLin j (Risch.GK.M2.crdK π.natDegree w _ k) +
+      coordLin j (Risch.GK.M2.crdK π.natDegree w _ k)
+    rw [crdK_add π w h hm ρ hρ, map_add]
   map_smul' q v := by
     have hv := Classical.choose_spec (avgOverF_mem_rangeK π w h hm ρ hρ v)
     have hqv := Classical.choose_spec (avgOverF_mem_rangeK π w h hm ρ hρ (q • v))
@@ -137,10 +135,8 @@ noncomputable def lam0K (k : ℕ) (j : Fin (ClassCBase.d K)) : algSubK K Ck →�
       exact Risch.GK.M2.avgOverF_smul ρ _ _ (isAlgebraic_of_mem_algSubK v.2)
     show Risch.GK.C6a.crdKQ π.natDegree w _ k j = q • Risch.GK.C6a.crdKQ π.natDegree w _ k j
     rw [he]
-    unfold Risch.GK.C6a.crdKQ
-    have := crdK_presHom_mul π w h hm ρ hρ (q : K) (Classical.choose (avgOverF_mem_rangeK π w h hm ρ hρ v)) k
-    unfold Risch.GK.M2.crdK at this
-    rw [this, ClassCBase.coordQ_ratMul, Pi.smul_apply, smul_eq_mul]
+    show coordLin j (Risch.GK.M2.crdK π.natDegree w _ k) = q • coordLin j (Risch.GK.M2.crdK π.natDegree w _ k)
+    rw [crdK_presHom_mul π w h hm ρ hρ, ← Rat.smul_def, map_smul]
 
 /-- **The functional `λ` over `K`**: `lam0K` extended to `Ck`. -/
 noncomputable def lamKK (k : ℕ) (j : Fin (ClassCBase.d K)) : Ck →ₗ[ℚ] ℚ :=
