@@ -11703,3 +11703,37 @@ instances) and the Trager-style generalized rational branch as decision 1's desi
 if it needs a change); group 1 (amended) gates as one package with updated pins and perturbations, at its turn after
 oom-guard; the amendment counts in group 1's budget, the branch in group 5's; report before group 5 would pass its stop;
 the three `√2` tests and the ℚ regressions become permanent guards.
+
+### 28.53 Field-generic class C, stage 1: overnight decisions and the group 1 package sign-off (2026-12-22)
+
+Built overnight on `adr65-gk5` (not merged; groups 1–5 chain `adr65-gk1` ← … ← `adr65-gk5`): the generalized rational
+branch over `K` (run side `901dce29e`; soundness and totality of both genera through C6c's semantic layer over `K`,
+`ba9fde64d`: `ratBranchC0K_holds`/`_ne_refused`, `ratBranchC1K_holds`/`_ne_refused`, internal); the genus ≥ 1
+base-point search over `K` (`63e2fae82`, `afc96be60`: `xASearchK`, `baseSearchK_spec`, `ratBranchC1Ks_holds`/`_ne_refused`).
+
+**Item 17 (lead): the base point when `deg π · d < 2`.** Option (a), triggered exactly when `deg π · d < 2`:
+present `K[z]/(z² + 1)` (irreducible over `K` when `d = 1`), `K′ = NF M`, `y_A = ι(−π₀)` (C6c-4 departure 5's analogue).
+When `deg π · d ≥ 2` and `presOf` returns none, that `x` is rejected and the search moves on, as the ℚ code's
+`checkFlat` guard (never the fallback; unreachable under `PresComplete`). Tests: a `d = 1` input with a linear first
+factor (M = z² + 1), a `d ≥ 2` input that never uses it, and the mutant "fall back whenever `presOf` fails", caught
+by a broken-producer test (`mutate_common.py`: 1 caught, exit 0). Item 18 (lead): that reading confirmed.
+
+**Lead (2026-12-22): signed off** the amended group 1 package (`adr65-gk1` at `99de68df4`: amendment A in
+`Risch/GK/Defs.lean`; `Test/Adr65GKStatements.lean` with the old D-K1 pins dropped and S-K6/S-K7a/b, the D-K1a body
+pins, instance fields and constructor types added; negative control in four parts a 26, b 24, c 22, d 25 (85 s,
+78 s, 74 s, 82 s under the lock); part d wired in `ci.yml`/`fullsuite.sh`; RISCH-0065-88). Merge main and gate next.
+
+**Lead (2026-12-22): decisions.** (1) Group 4 next (group 2 was already built). (2) Group 3's fibre producer presents
+residue fields through `ClassCBase (NF P)` instead of M1's `alphaIn` route (an untrusted producer; output passes
+`checkFibreK`). (3) The generic run's services are fixed (`Fk = ClassCBase.fs`, `Sk`, `FDk = factorSystemNF`), to be
+confirmed again at D-K2's sign-off. (4) Group 4's budget: estimate 7,000, stop 8,500; the overall stop (37,000)
+unchanged. (5) Root-block divisors over `K` are split by `coordQ` (`deg Rᵢ · d` divisors per factor, log coefficients
+`c_k · basis_j`). (6) Mixed linear and nonlinear factors mirror ℚ, "linear" meaning linear over `K`, the averaging
+map relative to `K`: the rational branch when every residue is in `K`, otherwise the root-block branch, folding the
+`K`-residues in. (7) Base change `K → Kᵢ = NF(presField w)` by a computable coefficient map through `ιOf`, with S-K6's
+`ι` in proofs. (9) The semantic layer counts in group 5. (10) Accepted: coordinates with divisor 0 are skipped; the
+base point is a witness checked by `baseCheckC`. (16b) `ratBranchC1K_holds`/`_ne_refused` keep the stronger form
+(no genus hypothesis). Addition for (5)–(6): a permanent test over ℚ(√2) where a linear factor carries residue `√2`
+(or `1 + √2`) and another factor is nonlinear, so the mixed branch folds a residue in `K∖ℚ` into the root-block run;
+an integral case and a not-elementary case (the `√2` coordinate deciding it) if both can be found; stop and report if
+it needs anything beyond (5)–(6).
