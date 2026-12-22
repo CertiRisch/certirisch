@@ -1,10 +1,11 @@
 """Negative control for Test/Adr76Statements.lean, and its path-test statement check (run: python3 scripts/test_adr76_statements.py).
 
 ADR 0076 (the ℚ(i) transcendental path). The check file pins QI-D0 (mi, Pi, KI, ιI, PE), QI-D1 (InQI), QI-D2 (sinQ,
-cosQ, lowerQ), QI-D6 (cvalκ, cvalP, LprinK, KHypsκ) and QI-D7 (realFormK, RealReadOn), and pins QI-D3–D5 (v2), and copies
-15 statements in `∀`-form (Q1: cvalκ_σC, kbridgeκ, lowerQ_isSome, lowerQ_none, lowerQ_real, cvalκ_conj,
+cosQ, lowerQ), QI-D6 (cvalκ, cvalP, LprinK, KHypsκ) and QI-D7 (realFormK, RealReadOn), and pins QI-D3–D5 (v2) and QI-D8 (val0, AdmQ; option (a)), and copies
+18 statements in `∀`-form (Q1: cvalκ_σC, kbridgeκ, lowerQ_isSome, lowerQ_none, lowerQ_real, cvalκ_conj,
 realFormK_conj; Q2: rebase_germ, runQ_ne_unknown, runQ_ne_invalid, runQ_ne_buildFailed, runQ_integral_germ,
-runQ_notElementary_germ, runQ_real_on, runQ_refused). Each
+runQ_notElementary_germ, runQ_real_on, runQ_refused; option (a): runQ_khyps_exist, runQ_notElementary_on,
+runQ_real_nonvacuous, each with hadm). Each
 perturbed copy below must **fail** to compile, and the unmodified copy (and a whitespace-only change) must pass
 (CLAUDE.md rules 9, 9b). Copies are compiled from the repo root in a fresh per-run directory
 ~/scratch/test_adr76_statements-XXXXXXXX/ (rule 8), removed when the run passes and kept when it fails. The code is
@@ -76,6 +77,22 @@ PERTURB = [
      'if w.coords.isEmpty then runOn P k', 'a different definition'),
     ('QI-D4 runOn reporting buildFailed for a report', None, '    | .report rw => .refused (.report rw.rep)\n',
      '    | .report rw => .refused .buildFailed\n', 'a different definition'),
+    ('QI-NV without hadm (option (a))', 'runQ_khyps_exist', ' (hadm : AdmQ e = true)', '', 'a different statement'),
+    ('QI-NE without hadm (option (a))', 'runQ_notElementary_on', ' (hadm : AdmQ e = true)', '', 'a different statement'),
+    ('QI-NV (real reading) without hadm (option (a))', 'runQ_real_nonvacuous', ' (hadm : AdmQ e = true)', '',
+     'a different statement'),
+    ('QI-NE with hadm implicit', 'runQ_notElementary_on', '(hadm : AdmQ e = true)', '{hadm : AdmQ e = true}',
+     'a binder change'),
+    ('QI-D8 AdmQ not checking a sin argument', None,
+     'example (a : DExpr) : AdmQ (.sin a) = ((val0 a).isSome && AdmQ a) := rfl',
+     'example (a : DExpr) : AdmQ (.sin a) = AdmQ a := rfl', 'a different definition'),
+    ('QI-D8 val0 reading log as 0 (admits sin(log x), singular at 0)', None,
+     'example (a : DExpr) : val0 (.log a) = none := rfl', 'example (a : DExpr) : val0 (.log a) = some 0 := rfl',
+     'a different definition'),
+    ('QI-D8 val0 accepting exp of a nonzero value (e^(x+1) is e at 0, not rational)', None,
+     'example (a : DExpr) : val0 (.exp a) = if val0 a = some 0 then some 1 else none := rfl',
+     'example (a : DExpr) : val0 (.exp a) = if (val0 a).isSome then some 1 else none := rfl', 'a different definition'),
+    ('QI-D8 val0 inverting 0', None, 'if q ≠ 0 then some q⁻¹ else none', 'some q⁻¹', 'a different definition'),
 ]
 HONEST = [('unchanged', None, None),
           ('whitespace only', 'theorem lowerQ_real :', 'theorem  lowerQ_real :')]
