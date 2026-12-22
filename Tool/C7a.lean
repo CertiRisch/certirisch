@@ -857,9 +857,37 @@ def whereParts? (s : String) : Option (String × String) :=
     some (String.ofList l.reverse, f)
   | _ => none
 
+/-- A `where` input that `whereParts?` cannot split, or whose curve is not one equation (the lead, 2026-12-22): its
+plain reason, so that no `where` input falls through to the usual run's "unexpected character '='". `none` when the
+input has no "where" (any case), or has the shape `r where L = R` with something before "where". -/
+def whereShapeReason? (s : String) : Option String :=
+  let nW := (s.toLower.splitOn "where").length - 1
+  if nW == 0 then none
+  else if nW > 1 then some "Write \"where\" once: r where F(x, y) = 0, with one equation."
+  else if s.trimAscii.toString.toLower.startsWith "where" then
+    some "Nothing before \"where\": write the integrand first, as r where F(x, y) = 0."
+  else match whereParts? s with
+    | none => some ("Write a typed curve as r where F(x, y) = 0, with \"where\" in lower case and a space on each " ++
+        "side of it.")
+    | some (r, f) =>
+      let nEq := (f.splitOn "=").length - 1
+      if r.trimAscii.isEmpty then some "Nothing before \"where\": write the integrand first, as r where F(x, y) = 0."
+      else if nEq == 0 then some "After \"where\", write the curve as an equation in x and y, such as y^2 = x."
+      else if nEq > 1 then some "After \"where\", write one equation in x and y, with one \"=\", such as y^2 = x."
+      else none
+
+/-- The first function applied in a typed integrand's text (`exp(`, `log(`, `sin(`, …), if any: the reason a typed
+integrand with one is refused names it (the lead, 2026-12-22). Longer names come first (`arctan` before `tan`). -/
+def typedFunction? (r : String) : Option String :=
+  ["arcsin", "arccos", "arctan", "asin", "acos", "atan", "sinh", "cosh", "tanh", "exp", "log", "ln", "sin", "cos",
+   "tan", "sec", "csc", "cot"].find? fun n => (r.splitOn (n ++ "(")).length > 1
+
 /-- **Forms 1–2**: `r where F = 0` (or `r where L = R`, read as `L − R = 0`), or `r` with `RootOf(F)` standing for
 `y`. `none` when the input is neither (the usual run then reads it). -/
 def typedOutcome? (s : String) (probe : Bool := false) : Option Out := do
+  -- a `where` input of another shape gets its reason here (the lead, 2026-12-22)
+  if let some m := whereShapeReason? s then
+    return { verdict := "refused", plainReason := some m, reason := some "typed curve: not read" }
   let (rS, FS) ← match whereParts? s with
     | some (r, f) =>
       match f.splitOn "=" with
@@ -878,8 +906,11 @@ def typedOutcome? (s : String) (probe : Bool := false) : Option Out := do
   let some rSrc := (parseRaw rS).toOption
     | refuseW s!"I could not read {rS.trimAscii.toString} (the part before \"where\")."
   let some r := toXYE true rSrc
-    | refuseW ("In r where F = 0, r must be built from x, y and numbers with + − · / and integer " ++
-        "powers (no √, ∛, exp or log there): name such a root y instead.")
+    | refuseW (match typedFunction? rS with
+        | some f => s!"Functions like {f} aren't supported together with \"where\" yet: before \"where\", use only " ++
+            "x, y, numbers, + − · / and integer powers."
+        | none => "In r where F = 0, r must be built from x, y and numbers with + − · / and integer " ++
+            "powers (no √, ∛, exp or log there): name such a root y instead.")
   let some fSrc := (match whereParts? s with
     | some _ => (parseRaw FS).toOption
     | _ => (parseRaw s).toOption.bind rootOfArg)

@@ -4178,6 +4178,45 @@ The lead's four decisions on §28.17's follow-ups.
   - A stale Preview.2 tab still gives Preview.2's refusals, e.g. "unexpected character '='" for
     `exp(1/(3*y^2 + 1)) where y = x`, which Preview.3 answers with the typed-curve reason.
 
+### 28.26 Every `where` input gets a plain reason (the lead, 2026-12-22)
+
+- **The report:** `exp(1/(3*y^2 + 1)) where y = x` was refused with "unexpected character '='". That was Preview.2's
+  answer; a stale Preview.2 tab still gives it (§28.25). Preview.3 gave the typed-curve reason "… (no √, ∛, exp or log
+  there): name such a root y instead", which is wrong for a function: exp is not a root to name.
+- **Two changes, both in `Tool/C7a.lean`, refusals only:**
+  - **A function in `r`** (`typedFunction?`, the first of exp, log, ln, trig, hyperbolic and inverse trig applied in
+    `r`'s text): "Functions like exp aren't supported together with "where" yet: before "where", use only x, y,
+    numbers, + − · / and integer powers." A root in `r` keeps the old reason.
+  - **The shape** (`whereShapeReason?`, checked first by `typedOutcome?`): any input with the word "where", in any
+    case, that `whereParts?` cannot split, or whose curve is not one equation, is refused by the typed-curve reader.
+    Before, these inputs fell through to the usual run, whose parser said "unexpected character '='".
+
+| Input (release `a12cd43e8`) | Before | After |
+|---|---|---|
+| `exp(1/(3*y^2 + 1)) where y = x`, `log(y) where y^2 = x`, `sin(y) where y^3 + y = x` | "… name such a root y instead" | "Functions like exp (log, sin) aren't supported together with "where" yet …" |
+| `y where y^2 == x`, `y where y^2 = x = 1`, `y where y^2 = x and z = 1` | "unexpected character '='" | "After "where", write one equation in x and y, with one "=" …" |
+| `y where y^2 = x where y = 2` | "unexpected character '='" | "Write "where" once …" |
+| `y WHERE …`, `y Where …`, a tab before `where`, `where(`, `,where` | "unexpected character '='" | "Write a typed curve as r where F(x, y) = 0, with "where" in lower case and a space on each side of it." |
+| `where y^2 = x` | "unexpected character '='" | "Nothing before "where" …" |
+| `y where y^2 - x`, `y where` | "'where' is not something this tool knows …" | "After "where", write the curve as an equation …" (resp. the shape sentence) |
+
+- **No answer changes.** No existing test expectation changed. The 7 other test files with `where` inputs pass
+  unchanged (`Adr65C7aRootSumTyped`, `Adr65C7aTool`, `Adr65C7aTypedPrint`, `Adr70Gloss`, `Adr70ReadAsInput`,
+  `Adr70U4`, `Adr70U4c`).
+- **Test** `Test/Adr70WhereRefusals.lean`:
+  - each input above is refused by the typed-curve reader (kind `refused`, reason `typed curve: not read`) with the
+    sentence shown, never "unexpected character";
+  - controls: `1/(3*y^2 + 1) where y^3 + y = x^3 + 1` is still `notElementary`, `y where y^2 = x` and
+    `y, where y^2 = x` are still `integral`, and inputs without "where" are untouched.
+  - Mutation control: with both checks switched off, 21 of its guards fail.
+- **Seen, not changed** (rule 6), for a later item:
+  - `y dx where y^2 = x` answers but prints "∫ y dx dx".
+  - `y where y^2 = x dx` and `y where y^2 = t dt` read the `dx`/`dt` as part of the curve and get the
+    polynomial-curve reason.
+  - `y where y^2 = x,` shows the internal form "(y^2 ) - ( x,)".
+  - A double space before the curve is kept in the display ("where  y² = x").
+  - `y = sqrt(x)`, with no "where", still gets "unexpected character '='".
+
 ## 29. Standing goal for the scope theorems: the guarantee starts at "Read as" (the lead, 2026-12-20)
 
 **The lead (2026-12-20), verbatim:**
