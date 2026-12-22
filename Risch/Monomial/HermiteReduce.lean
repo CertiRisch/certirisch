@@ -112,6 +112,45 @@ def hinner (η U V : Poly K) : ℕ → Poly K → RatFn K × Poly K
     let r := hinner η U V m BA.2
     (fracPow BA.1 V (m + 1) + r.1, r.2)
 
+/-! ### `hinner` with its Bézout pair computed once (fastpow F4; the lead, 2026-12-22)
+
+`hstep` recomputes `bezout (U·DV) V`, which depends on `U` and `V` only, at each of `hinner`'s `m` steps.
+`hinner_eq_hinnerF` (`@[csimp]`): compiled code computes it once. `hinner`'s body is unchanged. Placed before `hlist`,
+`hinner`'s only caller. -/
+
+/-- `hstep` with its Bézout pair `ab = bezout (U·DV) V` given (it depends on `U`, `V` only). -/
+def hstepB (ab : Poly K × Poly K) (η A U V : Poly K) (m : ℕ) : Poly K × Poly K :=
+  let c : K := (-(m : K))⁻¹
+  let B₀ := C c * (ab.1 * A)
+  let q := B₀ / V
+  let B := B₀ - q * V
+  let Cc := ab.2 * A + C (-(m : K)) * q * U * polyDM η V
+  (B, Cc - U * polyDM η B)
+
+lemma hstep_eq_hstepB (η A U V : Poly K) (m : ℕ) :
+    hstep η A U V m = hstepB (bezout (U * polyDM η V) V) η A U V m := rfl
+
+/-- `hinner` with the Bézout pair given. -/
+def hinnerB (ab : Poly K × Poly K) (η U V : Poly K) : ℕ → Poly K → RatFn K × Poly K
+  | 0, A => (0, A)
+  | m + 1, A =>
+    let BA := hstepB ab η A U V (m + 1)
+    let r := hinnerB ab η U V m BA.2
+    (fracPow BA.1 V (m + 1) + r.1, r.2)
+
+/-- `hinner` with the Bézout pair computed once, not at every step. -/
+def hinnerF (η U V : Poly K) (m : ℕ) (A : Poly K) : RatFn K × Poly K :=
+  hinnerB (bezout (U * polyDM η V) V) η U V m A
+
+theorem hinner_eq_hinnerB (η U V : Poly K) (m : ℕ) (A : Poly K) :
+    hinner η U V m A = hinnerB (bezout (U * polyDM η V) V) η U V m A := by
+  induction m generalizing A with
+  | zero => rfl
+  | succ m ih => simp only [hinner, hinnerB, hstep_eq_hstepB, ih]
+
+@[csimp] theorem hinner_eq_hinnerF : @hinner = @hinnerF := by
+  funext K _ _ _ η U V m A; exact hinner_eq_hinnerB η U V m A
+
 /-- Reduce `A/(W·∏ vᵉ)` to `Δ g + A'/(W·∏ v)`, one factor at a time. -/
 def hlist (η : Poly K) : Poly K → List (Poly K × ℕ) → Poly K → RatFn K × Poly K
   | _, [], A => (0, A)

@@ -18,6 +18,7 @@ declaration) and checks which functions it calls:
 - fastpow F1: `Frac.instField`'s `npow`/`zpow` call `Frac.powH`/`Frac.zpowH`, not `npowRec`/`zpowRec`; `FQ.instField`'s
   call `FQpair.npowSq`, not `FQpair.npow`.
 - fastpow F3: `visitOrder` calls `powRatioD`, not `powRatio`.
+- fastpow F4: `hlist` calls `hinnerF`, not `hinner`.
 Control: a copy in this file whose fast version and `@[csimp]` come after its caller: the same check finds the slow
 call there, so the check can fail.
 -/
@@ -88,6 +89,37 @@ def callsOk (mod caller : Name) (yes no : List Name) : CoreM Bool := do
   let cs := callsIn (← getEnv) mod caller
   return !cs.isEmpty && yes.all cs.contains && !no.any cs.contains
 
+/-- The functions `caller`'s compiled code calls, by their full IR names (helpers followed as in `callsIn`). -/
+partial def callsInRaw (env : Environment) (mod caller : Name) : List Name := Id.run do
+  let mut todo : List FnBody := (declsOf env mod caller).filterMap fun
+    | .fdecl (body := b) .. => some b
+    | _ => none
+  let mut seen : List Name := []
+  let mut out : List Name := []
+  let mut fuel := 10000
+  while fuel > 0 do
+    fuel := fuel - 1
+    match todo with
+    | [] => break
+    | b :: rest =>
+      todo := rest
+      for c in bodyCallees b do
+        out := c :: out
+        if isHelper c && !seen.contains c then
+          seen := c :: seen
+          match IR.findEnvDecl env c with
+          | some (.fdecl (body := b') ..) => todo := b' :: todo
+          | _ => pure ()
+  return out
+
+/-- As `callsOk`, but `no` counts only calls of the function itself (`f`, `f._redArg`, `f._boxed`), not helpers the
+compiler shares under its name (`hlist` uses `hinner._redArg._lam_3`, `polyDM`'s coefficient map, shared). -/
+def callsOkExact (mod caller : Name) (yes no : List Name) : CoreM Bool := do
+  let raw := callsInRaw (← getEnv) mod caller
+  let cs := raw.map baseName
+  let selfOf (f : Name) : List Name := [f, f ++ `_redArg, f ++ `_boxed, f ++ `_redArg ++ `_boxed]
+  return !cs.isEmpty && yes.all cs.contains && !no.any fun f => (selfOf f).any raw.contains
+
 def run2 : Name := `Risch.AlgC.M2.RB.Run2
 def runK1 : Name := `Risch.AlgC.M3.RunK1
 
@@ -143,6 +175,10 @@ def prinK3Fast : Name := `Risch.AlgC.M3.PrinK3Fast
 #guard_msgs in #eval do
   unless ← callsOk `Risch.Build.Builder `Risch.Build.visitOrder [`Risch.Build.powRatioD]
       [`Risch.Build.powRatio] do throwError "visitOrder"
+-- fastpow F4: Hermite's `hlist` calls `hinnerF` (the Bézout pair once), not `hinner`
+#guard_msgs in #eval do
+  unless ← callsOkExact `Risch.Monomial.HermiteReduce `Risch.Poly.hlist [`Risch.Poly.hinnerF]
+      [`Risch.Poly.hinner] do throwError "hlist"
 
 /-! ### Controls -/
 
@@ -155,6 +191,11 @@ def prinK3Fast : Name := `Risch.AlgC.M3.PrinK3Fast
 #guard_msgs in #eval do
   if ← callsOk `Risch.Tower.Frac `Risch.Frac.instField [`npowRec] [] then
     throwError "control: Frac.instField"
+
+-- `callsOkExact` rejects a direct call: `hlist` calls `hinnerF` itself
+#guard_msgs in #eval do
+  if ← callsOkExact `Risch.Monomial.HermiteReduce `Risch.Poly.hlist [] [`Risch.Poly.hinnerF] then
+    throwError "control: hlist exact"
 
 /-! The fast version after its caller -/
 
