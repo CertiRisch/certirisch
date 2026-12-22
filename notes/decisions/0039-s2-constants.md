@@ -2224,6 +2224,193 @@ Lemma-map row RISCH-0039-5 (`logStage_no_of_cond`, `logStageK_no_cond`, `ofFP_st
 `dyn_sound`; Bronstein Thm 5.6.1(ii), p. 149). M5 adds no signed-off statement, so
 `Test/Adr39Statements.lean` is unchanged.
 
+## 19. Amendment F: the fast root sums' evidence by exact division (DRAFT for sign-off; package complete 2026-12-22)
+
+**The lead (2026-12-21), verbatim:**
+
+> Approved: draft the ADR 0039 amendment: one shared exact-division helper for rootSumF and rootSumFK, C_rootSumFK's
+> pinned body updated, rootSumFK_ofQ re-proved, rootSumOfS unchanged for logPartB. For sign-off, bring:
+> - the frozen pinned-body diff;
+> - the comparison harness results over T0's random test, the parity set, CorpusCertificates and LogPartFast, with the
+>   three negative controls and the existing wrong-S forgery;
+> - the count of old-succeeds/new-refuses cases (expected 0; if not 0, list them and confirm logPartB gives the same
+>   answer);
+> - end-to-end times for the 12 slow inputs with the real fix;
+> - one timing of cos(2x)·sin(3x)/tan(5x), to settle whether main's printing gap is related.
+> Stop if any integral↔notElementary flip or printed-text change appears.
+
+### 19.1 Why (known debt 2026-12-19-trig-t0-slow)
+
+The fast root sum (ADR 0005 P10c status 14; unverified) took `S` from the subresultant PRS, then called `rootSumOfS`,
+which finds `A = B·S⁻¹` modulo `R` by extended Euclid over `K(t)`. Every `+` and `×` there runs a gcd over `K[t]`
+(`Frac`), and the coefficients swell: on T0 input 373, `A` had `t`-degree 35–36 and coefficients of about 1,190 bits,
+and the run's `rootOkG` then multiplied it (twice: in the stage, and again in `checkTowerIntegral`). Profile:
+`~/scratch/trigprof/REPORT.md`.
+
+### 19.2 The change
+
+- **`fastEvid`** (`Risch/Run/Run.lean`, new, unverified): for `S` monic in `t` over `K[z]/(R)`, `A = d / S` by exact
+  division over `K[z]/(R)` (`tDivMonic`; `none` if the remainder is nonzero), `B = d`, `Q = (S·A − B)/R`, and `g`, `H`
+  as `rootSumOfS` computes them. `S·A ≡ B (mod R)` holds by construction, and `A` is a polynomial in `t`.
+- **All four fast root sums use it**, each keeping its own Bézout pair `u, v` for `R, R′`: `rootSumF` (ℚ, `C η₀`),
+  `rootSumFK` (K₀, `C η₀`; pinned), `rootSumFT` (ℚ, `tp`; exp levels) and `rootSumFTK` (K₀, `tp`).
+  **Wider than the approval (two producers):** `logPartFK_eq_T` (`logPartFK` is `logPartFTK` at `tp = C η₀`, by
+  `rfl`) and `rootSumFTK_ofQ` tie the four together, and ADR 0039's and ADR 0051's `K₀` totality chains rest on those
+  bridges; changing two of the four makes the bridges false. Neither `rootSumFT` nor `rootSumFTK` is pinned by a
+  statement check.
+  **The lead (2026-12-21), verbatim:**
+  > OK: the shared exact-division helper covers all four producers (rootSumF, rootSumFK, rootSumFT, rootSumFTK), with
+  > the chaining equalities re-proved; record it in §19.2 for the sign-off. Make sure the comparison harness also
+  > reaches the exp-level root sums (rootSumFT/FTK), with their own count of inputs exercised; if the parity set and T0
+  > don't reach them, add inputs that do.
+- **Unchanged:** `rootSumOfS`, `rootSumOfSK`, `rootSumOfST`, `rootSumOfSTK` (the tail `logPartB` and its copies use
+  them), every checker, every signed statement.
+- **Re-proved:** `rootSumFK_ofQ`, `rootSumFTK_ofQ` (same shape: the Bézout pair and `fastEvid`'s call coincide at ℚ).
+- **Pinned text:** `C_rootSumFK` in `Test/Adr39Statements.lean` (§19.3).
+
+**Why this is safe without a proof:** a fast result is used only if every root sum passes `rootOkG` (`rootOkC`) and
+the remainder is a polynomial (Laurent at exp levels); otherwise the signed tail runs (P10c status 14). So a wrong
+`fastEvid` can only cost time (a fallback), never an answer; the comparison (§19.4) measures how often each happens.
+
+### 19.3 The frozen pinned-body diff
+
+`git diff 6d2276308 f10de3364 -- Test/Adr39Statements.lean` (sha256 of the diff text `17af139e…7a01`): `C_rootSumFK`'s `some li` branch only; every other pinned body is unchanged.
+
+```diff
+diff --git a/Test/Adr39Statements.lean b/Test/Adr39Statements.lean
+index 6657955c1..80288cf15 100644
+--- a/Test/Adr39Statements.lean
++++ b/Test/Adr39Statements.lean
+@@ -907,7 +907,13 @@ def C_rootSumFK (ι : K₀ →+* K) (η₀ : K) (a B d R : Poly K) (Ri : Poly K
+     let Gr := G.map (eRed RK)
+     match eInv RK (tLc Gr) with
+     | none => none
+-    | some li => rootSumOfSK ι η₀ Ri (Gr.map fun e => eRed RK (e * li))
++    | some li =>
++      let y := xgcdUFuel (Ri.val.size + Ri.val.size + 1) Ri (CPolynomial.derivative Ri) 1 0 0 1
++      if y.1 = 0 ∨ y.1.natDegree ≠ 0 then none else
++      (fastEvid (CPolynomial.C η₀) RK (CPolynomial.mapRingHom ((Frac.C : K →+* Frac K).comp ι) Ri) Ri.natDegree d
++          (Gr.map fun e => eRed RK (e * li))).map fun w =>
++        ⟨Ri, w.S, CPolynomial.C (y.1.coeff 0)⁻¹ * y.2.1, CPolynomial.C (y.1.coeff 0)⁻¹ * y.2.2,
++          w.A, w.B, w.Q, 1, w.g, w.H⟩
+ 
+ def C_logPartBodyFK (ι : K₀ →+* K) (fp : FactorProducer K₀ K) (η₀ : K) (a B d R : Poly K)
+     (Rm : Poly K₀) : Option (List (K₀ × Frac K) × List (RootSumC K₀ (Frac K))) :=
+```
+
+`scripts/test_adr39_statements.py` on the branch: "Adr39Statements negative control passed (2 positive, 126 negative
+controls; 128 compiles, 2 at a time)", rc 0 (2026-12-21).
+
+### 19.4 The comparison
+
+**Harness.** An instrumented build (branch `rootsumf-exact-cmp` at `e5125c787`, scratch only, never merged) adds
+`@[implemented_by]` twins of the four fast root sums. Each call computes today's result (`rootSumOfS*`, the old
+evidence) and amendment F's (`fastEvid`), runs the run's own acceptance on both (`rootOkG`/`rootOkC` on every root
+sum, and the polynomial or Laurent remainder), and prints one `RSFCMP` line: `old=`/`new=` (`accN` = accepted with
+`N` root sums, `rootOk-fail`, `rem-fail`, `none`), whether the root sums, logs, contributions and remainder are
+identical, and the three mutants of the new evidence run through the same acceptance:
+- `mutA2`: `A` doubled; `mutB1`: `B` replaced by `B + 1`;
+- `mutWrongS` (the existing wrong-S forgery of `Test/LogPartFast.lean`, moved to the new evidence): `fastEvid`
+  on `d` made monic, which divides `d` but is not the gcd; `wsEq` says whether it equals the true `S`.
+
+The CLI discards a child's stderr on success, so the instrumented CLI ran in-process (`--time-limit 0`, a 600 s
+external limit). Main's CLI (`certirisch` at main `6d2276308`'s build) ran the same lists with its own 300 s
+limit. Scripts and outputs: `~/scratch/rsfexact/cmp/` (`runcli.py`, `analyze.py`, `analysis-final.txt`).
+
+**Inputs** (2,619): T0's random test (`t0.json`, the `randG_*`, `randS_*`, `randT_*` families), the parity set
+(`parity.json`), the rational set (`rational.json`), the exp-level set (`explevel.json`, added for `rootSumFT/FTK`
+as the lead asked) and the 12 slow inputs (`slow12.json`). `Test/CorpusCertificates.lean` and
+`Test/LogPartFast.lean` were compiled on the branch (the real fix, not the instrumented build): both rc 0, every
+`#guard` passing (91 s and 78 s, 2026-12-22). The `K₀` producers, which the CLI reaches only through the parity
+set, were also called directly (`~/scratch/rsfexact/k0direct/RsfK0.lean`: `logStageK` and `expLogStageK` over
+`ℚ(c)`, `ℚ(i)`, `ℚ(√2)`), and through the library tests `Test/Adr39M1.lean`, `Test/Adr59FQ.lean`,
+`Test/S2bE1.lean`, `Test/S2bE2.lean` compiled against the instrumented build.
+
+**Answers** (main's CLI vs the instrumented CLI, whole JSON):
+
+| | inputs |
+|---|---|
+| compared | 2,619 |
+| identical JSON | 2,570 |
+| integral ↔ notElementary flips | **0** |
+| other verdict changes not explained by a time limit | **0** |
+| same verdict, different JSON (printed text) | **0** |
+| differences where a side hit its time limit | 49 |
+
+Of the 49: 39 are main `notAnswered` (300 s limit) and the instrumented build killed (600 s); 4 are main
+`integral` (112–217 s) and the instrumented build killed (it runs both evidences and three mutants per root sum);
+6 are main `notAnswered` (300 s) and the instrumented build `integral`. 
+
+**Rechecked** with a 2,400 s limit (2026-12-22, recording each run's CPU time): the plain branch CLI (the real fix)
+on the 4, and main's CLI on the 6. All 10 answer `integral` with JSON identical to the other side's: the 4 on the
+branch match main's answers (CPU 109–231 s against main's 112–217 s wall), and main's 6 match the instrumented
+build's (CPU 130–668 s). The 39 remain time-limited on both sides (no answer to compare). These runs shared the
+light slice (2 CPUs for every session's light jobs), and their wall times were 1–4× their CPU times, so the 300 s
+and 600 s limits above are limits on contended wall time, not on work.
+
+**Root sums** (`RSFCMP` lines; `rs` = at least one root sum accepted, `no-rs` = accepted with none):
+
+| producer | lines with root sums (inputs) | lines without (inputs) | old accepted, new refused | new accepted, old refused | both accepted, not identical |
+|---|---|---|---|---|---|
+| `rootSumF` (ℚ) | 1,087 (1,081) | 1,480 (1,443) + 95 neither accepted | 0 | 0 | 0 |
+| `rootSumFT` (ℚ, exp levels) | 19 (19) | 35 (25) | 0 | 0 | 0 |
+| `rootSumFK` (`K₀`), CLI | 10 (8) | 20 (13) | 0 | 0 | 0 |
+| `rootSumFTK` (`K₀`, exp), CLI | 1 (1) | 9 (9) | 0 | 0 | 0 |
+| `rootSumFK`, direct + library tests | 33 | 4 (+3 `none` on both) | 0 | 0 | 0 |
+| `rootSumFTK`, direct + library tests | 17 | 7 (+2 refused by both, +2 `none` on both) | 0 | 0 | 0 |
+
+So the count the lead asked for, old-succeeds/new-refuses, is **0** on every producer, and every accepted pair is
+identical (root sums, logs, contributions, remainder).
+
+**Negative controls** (on lines with root sums; the same acceptance as the run):
+
+| mutant | ℚ (`rootSumF`) | ℚ exp (`rootSumFT`) | `K₀` (`rootSumFK`/`FTK`, all sources) |
+|---|---|---|---|
+| `mutA2` | 1,087 of 1,087 refused (`rootOk`) | 19 of 19 | all refused |
+| `mutB1` | 1,087 of 1,087 refused (`rootOk`) | 19 of 19 | all refused |
+| `mutWrongS` | 1,182 of 1,182 refused (remainder) | 19 of 19 (remainder) | refused where `wsEq=false`; accepted only where `wsEq=true` |
+
+Every `mutWrongS` acceptance (5 CLI lines on parity T-p10, T-p13, T-p14 (2), T-p17, rerun with the `wsEq` build;
+and the direct/library lines) has `wsEq=true`: there `d` made monic **is** the gcd `S`, so the mutant equals the
+honest evidence and is not a forgery. Wherever the mutant differs from `S` (`wsEq=false`) it is refused. On the
+ℚ path a wrong `S` passes `rootOkG` and is refused by the remainder check, as `Test/LogPartFast.lean` documents for
+the old evidence; the `K₀` path refuses it at `rootOkC`.
+
+### 19.5 Timings
+
+The 12 slow inputs of debt 2026-12-19-trig-t0-slow, end to end through the CLI (`--json`, default child mode).
+**Branch** (the real fix, `81f01fc8d`'s build): under the gate lock, `--time-limit 600`
+(`~/scratch/rsfexact/timing/time12.py`, `times.jsonl`). **Main** (`6d2276308`): `slow:373` and `slow:125` under the
+lock (`time_main2.py`); the rest in the light slice with `--time-limit 7200` (`cmp/main-slow.jsonl`), so their wall
+times include contention.
+
+| input | branch (s) | main (s) | answers |
+|---|---|---|---|
+| slow:373 | 0.23 | 34.9 (lock) | identical JSON (`notAnswered`, trig: answer shape not printed) |
+| slow:125 | 0.33 | 63.8 (lock) | identical JSON (same) |
+| slow:158 | 1.87 | > 7,200 (limit) | branch: not printed; main: time limit |
+| slow:23-167 | 0.29 | > 7,200 (limit) | as above |
+| slow:23-183 | 0.86 | > 7,200 (limit) | as above |
+| slow:23-235 | 0.86 | > 7,200 (limit) | as above |
+| slow:h-253 | 0.39 | > 7,200 (limit) | as above |
+| slow:124-167 | 0.13 | 326.6 | identical JSON (not printed) |
+| slow:124-183 | 0.34 | 171.3 | identical JSON (not printed) |
+| slow:124-197 | 0.72 | 394.3 | identical JSON (not printed) |
+| slow:124-210 | 0.36 | 5690.7 | identical JSON (not printed) |
+| slow:124-235 | 0.13 | 60.6 | identical JSON (not printed) |
+
+All 12 answer within 2 s on the branch, every one `notAnswered` with the reason "trig: answer shape not printed"
+(the run proves an elementary antiderivative; the printer refuses its shape, §19.6). Where main finished, its JSON
+is identical. Where main hit the limit, there is no answer to compare; no flip is possible there (main gives no
+verdict).
+
+### 19.6 The trig printing gap
+
+Separate from this amendment. `cos(2*x)*sin(3*x)/tan(5*x)` answers in 0.18 s on main and 0.15 s on the branch, both
+`notAnswered`, route `routeTrig3`, reason "trig: answer shape not printed", identical JSON (timed under the gate
+lock, CLI `--json --time-limit 600`). The run is not slow there; the printer refuses the answer's shape. The 12 slow
+inputs end the same way on both builds (§19.5): the amendment makes them fast, not printed.
+
 ## Appendix A: `Draft.lean` (v2)
 
 ```lean
