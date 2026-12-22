@@ -4057,7 +4057,10 @@ The lead's four decisions on §28.17's follow-ups.
   a `Σ` display is the certificate's own form); the generic fallback reaches only C7a and C7b; the whole-line trig
   branch is the one above. Nothing false as shipped.
 - **Version** `3.0.0-preview.3`; CHANGELOG's FriCAS entry with the 20 entries rerun on this build under the gate lock
-  (`--time-limit 300`: 17 printed; default 60 s: 14; `~/scratch/c7bwire/gap20-pv3-*.json`).
+  (`--time-limit 300`: 17 printed, 13 as `Σ`; default 60 s: 15). Rerun after main's `c7a-prinK3fast` (`237248b`)
+  on the merged build: every answer's text unchanged; at the default limit 1.1.3.8:1229 now finishes (36.0 s; at
+  300 s 62.5 → 36.8 s), so 14 → 15, a timing change only (`~/scratch/c7bwire/gap20-pv3r-*.json`; before:
+  `gap20-pv3-*.json`).
 
 ## 29. Standing goal for the scope theorems: the guarantee starts at "Read as" (the lead, 2026-12-20)
 
