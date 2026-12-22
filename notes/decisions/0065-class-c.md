@@ -11697,3 +11697,9 @@ blocks.
 Item 7 output: `check_failure_sites.py … --section "28.52 Field-generic class C" --draft
 ~/scratch/adr65/s1/dk1a/Draft.lean`: 2 rows ok, "failure-site check passed", exit 0 (the instances' completeness is
 named by `presComplete_Q`, `presComplete_NF`, from which the instances are built).
+
+**Lead (2026-12-22): signed off** D-K1 amendment A (§28.52, `7b61464be`: D-K1a, D-K1a-W/C/P, S-K6, S-K7a/b, the two
+instances) and the Trager-style generalized rational branch as decision 1's design. Conditions: prove S-K6 first (stop
+if it needs a change); group 1 (amended) gates as one package with updated pins and perturbations, at its turn after
+oom-guard; the amendment counts in group 1's budget, the branch in group 5's; report before group 5 would pass its stop;
+the three `√2` tests and the ℚ regressions become permanent guards.
