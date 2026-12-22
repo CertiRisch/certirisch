@@ -2442,6 +2442,7 @@ import Risch.GK.M4.P8.RemBlocksP
 import Risch.GK.M4.P8.RemValP
 import Risch.GK.M2.RB.Run2
 import Risch.GK.C6c.Tail
+import Risch.GK.C4.ResDivK
 
 /-!
 # Risch: a verified integration procedure
