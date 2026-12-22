@@ -1587,6 +1587,9 @@ import Risch.Analytic.Coverage4d
 import Risch.Analytic.QI.Lower
 import Risch.Analytic.QI.RealFormK
 import Risch.Analytic.QI.Reading
+import Risch.Analytic.QI.Rebase
+import Risch.Analytic.QI.Run
+import Risch.BuildK.Totality
 import Risch.Analytic.Endpoint
 import Risch.Analytic.EndpointProducer
 import Risch.Analytic.Rioboo
