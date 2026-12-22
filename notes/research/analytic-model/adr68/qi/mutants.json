@@ -1,0 +1,93 @@
+{
+ "draft": "Draft.lean",
+ "tests": [
+  "Tests.lean"
+ ],
+ "helpers": [],
+ "mutants": [
+  {
+   "name": "M1 sinQ: minus sign dropped",
+   "old": "(.add (.exp (.mul (.cst ι) a)) (.neg (.exp (.neg (.mul (.cst ι) a)))))",
+   "new": "(.add (.exp (.mul (.cst ι) a)) (.exp (.neg (.mul (.cst ι) a))))"
+  },
+  {
+   "name": "M2 cosQ: 1/2 replaced by 1",
+   "old": "(.cst ((1 / 2 : ℚ) : K))",
+   "new": "(.cst ((1 : ℚ) : K))"
+  },
+  {
+   "name": "M3 tan without the inverse",
+   "old": "pure (.mul (sinQ ι b) (.inv (cosQ ι b)))",
+   "new": "pure (.mul (sinQ ι b) (cosQ ι b))"
+  },
+  {
+   "name": "M4 InQI accepts everything",
+   "old": "  | _ => false\n\n/-! ## QI-D2",
+   "new": "  | _ => true\n\n/-! ## QI-D2"
+  },
+  {
+   "name": "M5 rebase ignores the witness",
+   "old": "    | some m => monoW w m",
+   "new": "    | some _ => .exp (rebase w a)"
+  },
+  {
+   "name": "M6 idsZero always true",
+   "old": "(idsW w).all fun d => (o.vals.lookup ((packQ w e).subterms.idxOf d)) == some 0",
+   "new": "true"
+  },
+  {
+   "name": "M7 runQ skips the identity check",
+   "old": "if idsZero w k o then runOn P (packQ w k) else runOn P k",
+   "new": "runOn P (packQ w k)"
+  },
+  {
+   "name": "M8 runQ does not test InQI",
+   "old": "  if InQI e then\n    match lowerQ ι e with",
+   "new": "  if true then\n    match lowerQ ι e with"
+  },
+  {
+   "name": "M9 monomial exponent negated",
+   "old": ".mul (.zpow (.exp bk.1) bk.2) acc",
+   "new": ".mul (.zpow (.exp bk.1) (-bk.2)) acc"
+  },
+  {
+   "name": "M10 linear combination negated",
+   "old": ".add (.mul (.cst (bk.2 : K)) bk.1) acc",
+   "new": ".add (.mul (.cst (-(bk.2 : K))) bk.1) acc"
+  },
+  {
+   "name": "M11 packQ never packs",
+   "old": "  if w.coords.isEmpty then e\n",
+   "new": "  if true then e\n"
+  },
+  {
+   "name": "M12 log lowered as exp",
+   "old": "  | .log a => do pure (.log (← lowerQ ι a))",
+   "new": "  | .log a => do pure (.exp (← lowerQ ι a))"
+  },
+  {
+   "name": "M13 reports become buildFailed",
+   "old": "  | .report rw => .refused (.report rw.rep)",
+   "new": "  | .report rw => .refused .buildFailed"
+  },
+  {
+   "name": "M14 any identity value accepted",
+   "old": "== some 0",
+   "new": "!= none"
+  },
+  {
+   "name": "M15 sinQ divides by 2 only",
+   "old": "(.inv (.mul (.cst 2) (.cst ι)))",
+   "new": "(.inv (.cst 2))"
+  },
+  {
+   "name": "M16 basis coefficient negated",
+   "old": ".add (.mul (.cst (an.2 : K)) an.1) acc",
+   "new": ".add (.mul (.cst (-(an.2 : K))) an.1) acc"
+  }
+ ],
+ "equivalent": {
+  "M8": "lowerQ is none outside the fragment (QI-L1 lowerQ_none), so the InQI test only fixes the refusal's path, not its value"
+ },
+ "prop_mutants": []
+}
