@@ -838,3 +838,142 @@ has no printer of its own: the debug format lives in the test file.
   `Test/Adr76Tool.lean` through `route?` directly). Through the tool, `checkT` will judge `runQ`'s displays only with
   Q3b (`checkT` on towers). **Q3b is the next item after Q4 gates** (the lead, 2026-12-22): design and statements
   first, for sign-off.
+
+## 11. Q3b: the display check on the built towers (design and statements, for sign-off; 2026-12-22)
+
+**Why.** ADR 0074's `checkT` encodes a display only in `ℚ(i)(E)`, `E = e^{iqx}`: no x outside a trig function, no
+exp, no log, no non-linear trig argument. Every answer the ℚ(i) route gives through the tool has one of these, so none
+can be proved as printed today (§10). Q3b gives them a checker.
+
+**Design.** `checkQ` is a **new checker beside `checkT`**, not an edit to it. `checkT`, D-5T and D-S3T stay as signed.
+It reuses the run's own machinery instead of a new encoding:
+1. Form the difference: the display's derivative (`derivD`, ADR 0074 D-1) minus the integrand.
+2. Lower it to `ExprK ℚ(i)` with QI-D2's `lowerQ`, and require it admissible (QI-D8's `AdmQ`).
+3. Accept when a tower representation of it, checked by `repOfK` (ADR 0018), has value `0`.
+
+The representation's certificate is a witness, produced by `buildK` in the tool (untrusted). So is the order of the
+difference's two parts. The builder meets generators in order and refuses a later generator that is a root of an
+earlier one (`e^{iu}` after `e^{2iu}`), so either order can be the one that builds. S1 has one display of each kind.
+
+**Draft:** `notes/research/analytic-model/adr68/qi/q3b/DraftQ3b.lean` (sha256 prefix `2f761676bb9ca148`), tests in
+`TestsQ3b.lean` beside it. It compiles against `adr76-q4` with `sorry` only in the statement's proof, and every
+`#guard` passes.
+
+**Definitions (for sign-off).**
+
+```lean
+/-- **Q3b-D1.** The difference, in the order the witness chooses (`intFirst`: the integrand first). -/
+def diffQ (d : DForm) (fD : DExpr) (intFirst : Bool) : DExpr :=
+  if intFirst then .add (.neg fD) (derivD d.main) else .add (derivD d.main) (.neg fD)
+
+/-- **Q3b-W.** The witness: the order, and the builder's certificate for the difference in that order. -/
+structure CheckQW where
+  intFirst : Bool
+  rc : RepCertK
+
+/-- **Q3b-D2.** No root sums, the difference admissible, its lowering exists, and the certificate represents it with
+value `0`. -/
+def checkQ (d : DForm) (fD : DExpr) (w : CheckQW) : Bool :=
+  d.sums.isEmpty && AdmQ (diffQ d fD w.intFirst) &&
+    match lowerQ ιI (diffQ d fD w.intFirst) with
+    | none => false
+    | some k =>
+      match repOfK k w.rc with
+      | .ok o => decide (o.top = 0)
+      | .error _ => false
+```
+
+**Statement (for sign-off).** Q3b-S is D-S3T's reading, for `checkQ`, for any witness:
+
+```lean
+theorem checkQ_antiderivOn (env : ℕ → ℝ) {d : DForm} {fD : DExpr} {w : CheckQW} (h : checkQ d fD w = true)
+    {I : Set ℝ} (hI : ∀ t ∈ I, CondsAt env t (defCond d.main) ∧ CondsAt env t (defCond fD)) :
+    d.AntiderivOn env (fun t => fD.val env t) I
+```
+
+**Proof plan** (every link is a library theorem, at each `t ∈ I`):
+1. `conds_defined` and `derivD_conds` (ADR 0074) give `DefinedAt` of the difference.
+2. `lower_good` and `khyps_of_good` (option (a), using `AdmQ`) give `KHypsκ` at `t` with the principal branches.
+3. `kbridgeκ` and `repOfK_sound` give φ(o.top) = mk(reading), so `o.top = 0` makes the reading's germ 0.
+4. `cvalκ_LprinK` and `lowerQ_real` make the reading the real difference near `t`.
+5. `derivD_hasDerivAt` (D-S1) finishes.
+
+Two small lemmas are new:
+- `admQ_inQI`: `AdmQ` implies `InQI`;
+- `val_env`: the value of a parameter-free formula does not depend on `env`. `InQI` excludes parameters, so
+  `lowerQ_real`'s `fun _ => 0` meets the statement's `env`.
+
+**Trust-base implications.**
+- **New signed text:** Q3b-D1, Q3b-W, Q3b-D2 and Q3b-S, in a new file `Risch/Display/Tower.lean`. It imports
+  `Risch.Display.Core` and `Risch.Analytic.QI.Adm`, a new edge: Display now depends on the QI stack.
+- **Signed text it depends on, unchanged:** D-1 `derivD` and D-2 `defCond` (ADR 0074), QI-D2 `lowerQ` and QI-D8
+  `AdmQ` (this ADR), and `repOfK` (ADR 0018 CK).
+- **Statement check:** `Test/Adr76Statements.lean` pins Q3b-D1, Q3b-W and Q3b-D2 by their equations and copies Q3b-S
+  in ∀-form. `scripts/test_adr76_statements.py` gets rows in its established pattern (to be reported). The script is
+  already in `ci.yml` and `fullsuite.sh`.
+- **Option (a)'s limit carries over.** `checkQ` requires `AdmQ`, so a display whose difference is not admissible
+  (a log of x, which has no value at 0) can only be checked numerically, as today. If option (b) is built later and
+  restores the statements without `hadm`, dropping `AdmQ` from `checkQ` would be a change to signed text, with its
+  own sign-off.
+- **The integrand.** Q3b-S is about `fD`. In the tool, `fD` comes from the untrusted converter `ToDExpr.ofSrc`, and
+  `runQ`'s own verdict is already about the same `fD` (Q4). Its meaning as the user's input rests on "Read as" being
+  printed from it. That printing is main's single printer, with a round-trip test (ADR 0074's note on `fD`, as for
+  `checkT`).
+- **The tool** (untrusted wiring, after sign-off and Q4's merge): try `checkT`, then `checkQ` with the producer's
+  witness (both orders tried). Either pass is worded "proved as printed" with `checked` set; otherwise DispCheck
+  numerically, as today.
+
+**Checklist.**
+- **Item 1, rule 9c:** `d` is the claim (untrusted, judged). `fD` is problem data, the user's integrand.
+  `w.intFirst` and `w.rc` are witnesses: `rc` is checked by `repOfK`, and the order does not change the value.
+  Nothing else is supplied.
+- **Item 2, degenerate settings (tests):**
+  - a forged witness (the empty certificate) is refused in both orders;
+  - a sign flipped is refused;
+  - the dropped linear term (the principal-argument form) is refused;
+  - outside the fragment (π) is refused;
+  - an honest but inadmissible display (cos(log x)'s antiderivative) is refused;
+  - root sums: no `#guard` can build one (`RootSum.A` is noncomputable), so the test is pinned by the proof (mutant B1).
+- **Item 3, honest controls:**
+  - beside the inadmissible refusal, x·cos(x + 1) is admissible and accepted;
+  - eˣ·sin x, x·sin x and sin(eˣ)·eˣ are accepted (sin(eˣ)·eˣ is a case DispCheck cannot follow);
+  - so are 1/(5 + 3 cos x) with its arctan, and arctan(eˣ);
+  - beside the order refusal, the other order is accepted (log(½ − ½cos 2x)·cos x).
+- **Item 7, failure sites:**
+
+| failure site | excluded by |
+|---|---|
+| a display that is not an antiderivative is accepted | `checkQ_antiderivOn` |
+| a forged certificate makes a nonzero difference look zero | `repOfK_sound` (inside Q3b-S's proof) |
+| the lowering changes the difference | `lowerQ_real` |
+| a branch or domain mismatch at the point (logs, exponents) | `lower_good`, `khyps_of_good` (with `AdmQ`) |
+| root sums ignored | the `d.sums.isEmpty` test (Q3b-D2), required by Q3b-S |
+| a point where the display or the integrand is undefined | Q3b-S's `hI` (`defCond`) |
+| an inadmissible difference | `AdmQ` in Q3b-D2 |
+| a builder refusal read as a pass | `repOfK`'s `.error` → `false` |
+
+- **Item 8, mutations** (`mutants-q3b.json`, output `mut-q3b.out` beside the draft; `scripts/mutate_common.py … --root .
+  --memory-max 12288`; **exit 0**): 6 caught, 2 equivalent.
+  - **Caught (failing `#guard`s):**
+    - B2 no `AdmQ` (1);
+    - B3 any representation accepted (2);
+    - B4 a failed representation accepted (3);
+    - B6 the difference's sign (10);
+    - B7 the display instead of its derivative (9);
+    - B8 the order witness ignored (2).
+  - **Equivalent:**
+    - B1, no root-sums test: no `#guard` builds a root sum (as ADR 0074's M17), and the test is required by Q3b-S's
+      proof;
+    - B5, outside the fragment accepted: unreachable after `AdmQ` (`admQ_inQI`, then QI-L1 `lowerQ_isSome`).
+  - BASE peaks at 6.4 GB, over half the 12 GB cap.
+- **Item 9, reach through the Lean definition** (the draft's `checkQ` in `notes/research/analytic-model/adr68/qi/q3m`;
+  compiled; correctness run):
+  - S1: **58 of the 66 displays** `ofTower` builds for `runQ`'s integral answers pass, 57 with the integrand first and
+    1 with the display first. The 8 that do not are exactly the inadmissible ones (a log of x or of 3x + 6).
+  - The 11 trig-of-eˣ displays that DispCheck cannot follow all pass.
+  - T0's sets: 498 of 498.
+- **Item 10, non-vacuity:** at the build, eˣ·sin x on all of ℝ (its display has no conditions; `checkQ` true by
+  `#guard`, and by `decide +kernel` if the kernel can run `repOfK` on it; otherwise the statement is applied to the
+  `#guard`ed instance in a test).
+- **Size:** definitions about 30 lines, proof about 200, tests about 120, statement check about 40, tool wiring about
+  30: **about 420, stop 550.**
