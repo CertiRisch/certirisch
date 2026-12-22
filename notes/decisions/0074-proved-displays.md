@@ -428,3 +428,69 @@ Risch/Display/Radical.lean)", exit 0; §11 against `Core.lean`: 8 rows, exit 0.
 **Lemma map:** row `RISCH-0074-2`.
 
 **Size:** part 1 946 (library 862, tests 84); part 2 772 (library 698, tests 74); total 1,718 of the stop at 2,600.
+
+## 17. The wiring: display code on trees (the lead, 2026-12-22; plan approved, built after `typed-g0`)
+
+**Why.** §28.24 of ADR 0070 (`∫ (−cos 3x)⁰ dx` printed `x + (2/3)·arctan(tan(3x/2))`) came from rewriting a printed
+formula as a string. The lead's rule: **display code transforms formula trees, never their printed text.** This changes
+§14's wiring note: `d` is no longer read back from the displayed text; it is the tree that is printed.
+
+**Decisions (the lead, 2026-12-22).**
+1. **One tree type:** `Risch.Printed.DExpr`/`DForm` (ADR 0072 F1), the type `checkT` and `checkR` read, so the
+   tree that is checked is the tree that is printed. If `algRoot`'s or `RootSum.A`'s `ℚ[X]` cannot be built in
+   compiled code (step 0 checks), a computable mirror with an exact map into `DExpr`, tested over the comparison
+   sets.
+2. **Typed curves: F1's `DExpr` gains a curve variable** (decision (1b)). A draft comes for sign-off with the
+   analytic session's review: its meaning (y a root of F along a stated branch, as in the typed-curve readings)
+   and how `checkR` or a new checker handles it. **Until it is signed, typed curves keep the branch-wise numeric
+   check** (`C7aPrint.branchCheck`).
+3. **One printer, two outputs** (Unicode and ASCII), `DForm → text`. No other code produces formula text.
+   `Display.uniMath` and `Display.asciiText` disappear into it.
+4. **Coordination:** the analytic session's Q3a display (`RealForm.ofTower`) produces `DForm` trees for this
+   printer, not text (the lead tells it too).
+
+**The sites that rewrite printed formula text** (main's list, 2026-12-22; sizes in lines).
+- **A. Rewrites of printed text:**
+  - A1: `Run.trigOutcome` lines 563–700 and `substVar` (11); the bug site.
+  - A2–A4: `Run.paramOutcome`'s placeholder atoms `exp(2000000+j/999983)` and `exp(3000000/999983)`,
+    `Param.unmark` (16) and `Param.substText` (22), C7a's y token in `printTyped`/`printTypedWithSums` (47), and
+    `C7aRootSum.sumText`'s z token (9).
+  - A5–A6: `Display.uniMath` (about 55) and `asciiText` (about 35).
+  - A7–A8: `Run.piText` (11) and `Run.trigAscii` (15).
+- **B. Hand-built formulas with sign surgery** (about 175): `CbrtDisplay.kText`, `C7a.wpText`/`pyText`,
+  `Answer.rootArgText`, `Hyperbolic.rewrite`, `TrigSinCos.ratParts`, `TrigBack.text`, `Run.linText`.
+- **C. Decisions read from printed text** (about 40): `trigOutcome`'s holds and notes (`⌊`, `|`, `tan`), `Run`'s
+  `log(`/`log|` notes and printed-sign flip, `RadDisplay.bestTrig`'s count of "-".
+- **D. Line layout** (about 300): `Display.formula`, `termsAt`, and the text parser behind them.
+- **Out of scope:** readers of printed text by design, which check the exact form shown (`DispCheck.prep`,
+  `RoundTrip`, `C7aRootSum.sumsOf`); input parsing (`whereParts?`, `Latex`); message-only replacements.
+
+**Order and size** (new / deleted lines, rough):
+
+| Step | What | New / deleted |
+|---|---|---|
+| 0 | builders, computability check, printer, comparison harness | 650 / 150 |
+| A1 | trig route form as a tree | 250 / 150 |
+| A2–A4 | substitutions on trees, no planted tokens | 200 / 140 |
+| A7–A8 | `piText`, `trigAscii` | 40 / 25 |
+| B | hand-built formulas as trees | 250 / 175 |
+| C | decisions as tree predicates | 60 / 40 |
+| D | layout from the tree | 250 / 300 |
+| check | preflight scan with self-test and negative control | 160 |
+
+Total about 1,850 new and 980 deleted lines; 6–8 days; 4 gates (0+A1, A2–A8, B+C, D+check).
+
+**Every step compared.**
+- **Inputs:** the parity set, T0's inputs, the rescan's other inputs, the textbook and exp/log corpora, and the
+  MIT Integration Bee's indefinite integrands; about 1,700.
+- **Method:** the old and new binaries compared on CLI text and JSON. The text is identical, or each deliberate
+  change is recorded here (old, new, why; rule 14).
+- **Also on every step:** the final check and the rescan's independent derivative check run on the new output.
+
+**The preflight check.**
+- **What it fails:** string `replace`/`splitOn`/`startsWith`/`drop`/`take` and character walks in the display
+  modules.
+- **Allowlist:** only the named readers (`DispCheck.prep`, `RoundTrip`, `C7aRootSum.sumsOf`, and the input-side
+  `whereParts?`).
+- **Negative control:** a planted `.replace` in a display module, which must fail.
+- **Sign-off:** a trust-base change, signed off with the first conversion (step 0+A1).
