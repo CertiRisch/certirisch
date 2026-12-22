@@ -4261,6 +4261,23 @@ The lead's four decisions on §28.17's follow-ups.
   - Why: phase A answers exp/log on genus-0 curves.
 - **Unchanged:** the 6 typed parity inputs give the same verdict and formula as the release binary. The 9 test files
   with `where` inputs pass.
+- **Coverage (`coverage.json`; README regenerated; the lead, 2026-12-22):**
+  - The row "roots on curves yⁿ = T(x) and smooth plane curves": the tool's status goes from `answers-some` to
+    `decides`, "within the time limit", as the class C row. Its notes already said the typed forms are decided,
+    since the tool runs `integrateMC`.
+  - The row "roots inside exp/log" adds typed curves `yⁿ = a(x)` of genus 0 with exp or log in `r`, and lists
+    `Risch.G0.rischG0_sound`.
+  - README History: Preview.3 "built 2026-12-21, published 2026-12-22".
+  - The banner's Decides line (the lead, 2026-12-22, option (a)): "Decides: rational functions · exp/log expressions ·
+    roots · curves" (66 characters, under the 80 beside the logo). Class C's banner name goes from "class C curves" to
+    "curves"; the algebraic row's stays "roots".
+  - Changed test expectations (rule 14; no verdict changes), `Test/Adr70Coverage.lean`:
+    - the summary guard: old "rational functions · exp/log expressions · plane curves (class C, singular ones
+      included)"; new, with "roots on curves yⁿ = T(x) and smooth plane curves" before class C. Why: the algebraic
+      row now decides.
+    - the banner guard: old "Decides: rational functions · exp/log expressions · class C curves"; new "… · roots ·
+      curves". Why: the same, with the lead's wording.
+    - the conditional-form control: old "Decides for genus 0: class C curves", new "… : curves" (the banner name).
 
 ## 29. Standing goal for the scope theorems: the guarantee starts at "Read as" (the lead, 2026-12-20)
 

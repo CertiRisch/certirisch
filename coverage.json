@@ -113,11 +113,11 @@
         "note": "for an input given as the curve and its coefficients; since C7a, also from a typed formula: one radical, r(x, y) where F(x, y) = 0, or RootOf(F); since C7b, several radicals that combine into one"
       },
       "tool": {
-        "status": "answers-some",
+        "status": "decides",
         "note": "since U6: roots of x answered where a change of variables removes the root, and square roots of polynomials of degree 3 or more through their logarithm terms; since C7a: one radical, or a typed curve, decided by the library's runs (milestones 3 and 4, then class C's run at every genus; integral or not elementary, both proved), the formula printed when it passes the numeric check; only a curve that is not a single curve over the complex numbers is refused; since C7b: several radicals that combine into one radical, decided the same way and printed in the input's own radicals (of the corpus entries with several radicals that no earlier route answers, 689 of 768 decided, 644 of them not elementary)"
       },
       "conditions": [
-        "typed forms (one radical, r(x, y) where F(x, y) = 0, RootOf) are decided within the time limit when the curve is a single curve over the complex numbers (some proved integrals are not printed yet); several radicals that combine into one radical, likewise (C7b), printed in the input's own radicals; not nested radicals, nor radicals that depend on each other; other inputs with roots are answered where a route certifies them",
+        "within the time limit, for one radical, a typed curve (r(x, y) where F(x, y) = 0) or RootOf, when the curve is a single curve over the complex numbers (some proved integrals are not printed yet); several radicals that combine into one radical, likewise (C7b), printed in the input's own radicals; not nested radicals, nor radicals that depend on each other; other inputs with roots are answered where a route certifies them",
         "principal branches of roots (the usual real value of each root)"
       ],
       "read_more": [
@@ -148,7 +148,7 @@
       "read_more": [
         "README: The algebraic side"
       ],
-      "banner": "class C curves"
+      "banner": "curves"
     },
     {
       "id": "mixed",
@@ -157,14 +157,16 @@
       "library": {
         "status": "answers-some",
         "theorems": [
-          "Risch.GCRoute.routeExpr6_sound"
+          "Risch.GCRoute.routeExpr6_sound",
+          "Risch.G0.rischG0_sound"
         ]
       },
       "tool": {
-        "status": "answers-some"
+        "status": "answers-some",
+        "note": "since ADR 0070 §28.27: a typed curve r(x, y) where yⁿ = a(x) of genus 0 with exp or log in r, through ADR 0009's run (rischG0_sound); the translation from the typed input is tested, not yet proved (ADR 0070 §29)"
       },
       "conditions": [
-        "one radical that a change of variables removes (genus 0); not at genus 1 or more, where integrals usually aren't elementary (e.g. exp(x)*sqrt(x^3+1)), nor with several radicals"
+        "one radical that a change of variables removes (genus 0), or a typed curve r(x, y) where yⁿ = a(x) of genus 0 with exp or log in r; not at genus 1 or more, where integrals usually aren't elementary (e.g. exp(x)*sqrt(x^3+1)), nor with several radicals"
       ],
       "read_more": [
         "README: Not covered"
