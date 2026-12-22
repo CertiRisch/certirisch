@@ -1,0 +1,201 @@
+"""Negative control for Test/Adr76Statements.lean, and its path-test statement check (run: python3 scripts/test_adr76_statements.py).
+
+ADR 0076 (the ℚ(i) transcendental path). The check file pins QI-D0 (mi, Pi, KI, ιI, PE), QI-D1 (InQI), QI-D2 (sinQ,
+cosQ, lowerQ), QI-D6 (cvalκ, cvalP, LprinK, KHypsκ) and QI-D7 (realFormK, RealReadOn), and pins QI-D3–D5 (v2) and QI-D8 (val0, AdmQ; option (a)), and copies
+18 statements in `∀`-form (Q1: cvalκ_σC, kbridgeκ, lowerQ_isSome, lowerQ_none, lowerQ_real, cvalκ_conj,
+realFormK_conj; Q2: rebase_germ, runQ_ne_unknown, runQ_ne_invalid, runQ_ne_buildFailed, runQ_integral_germ,
+runQ_notElementary_germ, runQ_real_on, runQ_refused; option (a): runQ_khyps_exist, runQ_notElementary_on,
+runQ_real_nonvacuous, each with hadm). Each
+perturbed copy below must **fail** to compile, and the unmodified copy (and a whitespace-only change) must pass
+(CLAUDE.md rules 9, 9b). Copies are compiled from the repo root in a fresh per-run directory
+~/scratch/test_adr76_statements-XXXXXXXX/ (rule 8), removed when the run passes and kept when it fails. The code is
+`scripts/test_adr73_statements.py`'s.
+
+**The path-test statement check.** `path_check` asserts that each pinned test, probe and `#guard` occurs verbatim,
+exactly once, in `Test/Adr76Lower.lean`. Its negative controls: `sin_σC'` renamed, and a T0-agree guard's argument
+changed, must each fail it.
+"""
+
+import os
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import proclimit  # noqa: E402  (Lean's memory cap, CLAUDE.md rule 18)
+
+ROOT = Path(__file__).resolve().parent.parent
+SRC = ROOT / "Test" / "Adr76Statements.lean"
+SCRATCH = Path(os.path.expanduser("~/scratch"))
+
+# (name, in_stmt or None, old, new, why it must fail)
+PERTURB = [
+    ('QI-L without κ ι² = −1 (false: ι = 1 reads sinQ as sinh, Test/Adr76Lower.lean sinQ_one_ne)', 'lowerQ_real',
+     '(hκ : κ ι * κ ι = -1) ', '', 'a different statement'),
+    ('QI-L without the input defined at s (false at a pole: 1/x at 0)', 'lowerQ_real',
+     '\n      (hs : e.DefinedAt (fun _ => 0) s)', '', 'a different statement'),
+    ('QI-L with hκ implicit', 'lowerQ_real', '(hκ : κ ι * κ ι = -1)', '{hκ : κ ι * κ ι = -1}', 'a binder change'),
+    ('QI-KB with hk implicit', 'kbridgeκ', '(hk : KHypsκ κ e z₀ L D)', '{hk : KHypsκ κ e z₀ L D}', 'a binder change'),
+    ('QI-L1 lowerQ_none on the fragment (false: lowerQ ι .x = some .x)', 'lowerQ_none', '(h : InQI e = false)',
+     '(h : InQI e = true)', 'a different statement'),
+    ('QI-CJ without conjugating the branches', 'cvalκ_conj',
+     '(fun a z => (starRingEnd ℂ) (L a ((starRingEnd ℂ) z)))', 'L', 'a different statement'),
+    ('QI-CJ (real form) without negating the log arguments', 'realFormK_conj', '(fun u t => -θU u t)', 'θU',
+     'a different statement'),
+    ('QI-D0 with z² − 1 for z² + 1', None, 'example : mi = ofList [1, 0, 1] := rfl',
+     'example : mi = ofList [-1, 0, 1] := rfl', 'a different definition'),
+    ('QI-D1 InQI accepting π', None, 'example : InQI .pi = false := rfl', 'example : InQI .pi = true := rfl',
+     'a different definition'),
+    ('QI-D2 sinQ without the minus sign', None, '(.add (.exp (.mul (.cst ι) a)) (.neg (.exp (.neg (.mul (.cst ι) a)))))',
+     '(.add (.exp (.mul (.cst ι) a)) (.exp (.neg (.mul (.cst ι) a))))', 'a different definition'),
+    ('QI-D2 cosQ with 1 for 1/2', None, '(.cst ((1 / 2 : ℚ) : K))', '(.cst ((1 : ℚ) : K))', 'a different definition'),
+    ('QI-D2 tan without the inverse', None, 'pure (.mul (sinQ ι b) (.inv (cosQ ι b)))',
+     'pure (.mul (sinQ ι b) (cosQ ι b))', 'a different definition'),
+    ('QI-D6 cvalP with a shifted log branch', None,
+     'cvalP κ (.log a) = fun z => Complex.log (cvalP κ a z) := rfl',
+     'cvalP κ (.log a) = fun z => Complex.log (cvalP κ a z) + 1 := rfl', 'a different definition'),
+    ('QI-D6 KHypsκ without the nonzero conditions', None,
+     '    (∀ a, ExprK.Cond.nonzero a ∈ e.conditions → cvalκ κ L a z₀ ≠ 0) →\n', '', 'a different definition'),
+    ('QI-D7 realFormK with the argument term\'s sign flipped', None, '- (κ cu.1).im * θU cu.2 t',
+     '+ (κ cu.1).im * θU cu.2 t', 'a different definition'),
+    ('QI-D7 RealReadOn without ContArg for log terms (the lead\'s required condition)', None,
+     ' ∧\n    ContArg J (U cu.2) (θU cu.2))', ')', 'a different definition'),
+    ('QI-RB without the identity check (false: a forged witness, ADR 0076 §4 wBad1)', 'rebase_germ',
+     '(hz : idsZero w (chkQ w) o = true) ', '', 'a different statement'),
+    ('QI-RB without coordsIn (false as frozen v1: a listed 1/(x − 5), §4)', 'rebase_germ',
+     '(hco : coordsIn w k = true) ', '', 'a different statement'),
+    ('QI-R with a chosen cited expression (rule 9c)', 'runQ_refused',
+     "(k' = k ∨ k' = rebase (pr k) k) ∧", '', 'a different statement'),
+    ('QI-I without KHypsκ for the input', 'runQ_integral_germ', ' (hkh : KHypsκ κ k z₀ L D)', '',
+     'a different statement'),
+    ('QI-D3 idsZero checking only the sum (the lead\'s M18: identities cancel, wBad6)', None,
+     '(idsW w).all fun d => (o.vals.lookup', '[chkQ w].all fun d => (o.vals.lookup', 'a different definition'),
+    ('QI-D5 runQ with chkQ containing k (the lead\'s required mutant M17)', None,
+     '          let c := chkQ w\n', '          let c := ExprK.add k (chkQ w)\n', 'a different definition'),
+    ('QI-D5 runQ without coordsIn (M19, wBad7)', None, 'if w.coords.isEmpty || !coordsIn w k then runOn P k',
+     'if w.coords.isEmpty then runOn P k', 'a different definition'),
+    ('QI-D4 runOn reporting buildFailed for a report', None, '    | .report rw => .refused (.report rw.rep)\n',
+     '    | .report rw => .refused .buildFailed\n', 'a different definition'),
+    ('QI-NV without hadm (option (a))', 'runQ_khyps_exist', ' (hadm : AdmQ e = true)', '', 'a different statement'),
+    ('QI-NE without hadm (option (a))', 'runQ_notElementary_on', ' (hadm : AdmQ e = true)', '', 'a different statement'),
+    ('QI-NV (real reading) without hadm (option (a))', 'runQ_real_nonvacuous', ' (hadm : AdmQ e = true)', '',
+     'a different statement'),
+    ('QI-NE with hadm implicit', 'runQ_notElementary_on', '(hadm : AdmQ e = true)', '{hadm : AdmQ e = true}',
+     'a binder change'),
+    ('QI-D8 AdmQ not checking a sin argument', None,
+     'example (a : DExpr) : AdmQ (.sin a) = ((val0 a).isSome && AdmQ a) := rfl',
+     'example (a : DExpr) : AdmQ (.sin a) = AdmQ a := rfl', 'a different definition'),
+    ('QI-D8 val0 reading log as 0 (admits sin(log x), singular at 0)', None,
+     'example (a : DExpr) : val0 (.log a) = none := rfl', 'example (a : DExpr) : val0 (.log a) = some 0 := rfl',
+     'a different definition'),
+    ('QI-D8 val0 accepting exp of a nonzero value (e^(x+1) is e at 0, not rational)', None,
+     'example (a : DExpr) : val0 (.exp a) = if val0 a = some 0 then some 1 else none := rfl',
+     'example (a : DExpr) : val0 (.exp a) = if (val0 a).isSome then some 1 else none := rfl', 'a different definition'),
+    ('QI-D8 val0 inverting 0', None, 'if q ≠ 0 then some q⁻¹ else none', 'some q⁻¹', 'a different definition'),
+]
+HONEST = [('unchanged', None, None),
+          ('whitespace only', 'theorem lowerQ_real :', 'theorem  lowerQ_real :')]
+
+T = 'Test/Adr76Lower.lean'
+PATHS = [(T, s) for s in [
+    "theorem sin_σC' (z : ℂ) : cvalP σC' (sinQ ι .x) z = Complex.sin z := cvalP_sinQ σC' ι hσ' .x z",
+    "theorem cos_σC' (z : ℂ) : cvalP σC' (cosQ ι .x) z = Complex.cos z := cvalP_cosQ σC' ι hσ' .x z",
+    'theorem σC_ne : σC ι ≠ σC\' ι := by',
+    'theorem sinQ_one_ne : cvalP (Rat.castHom ℂ) (sinQ (1 : ℚ) .x) 1 ≠ Complex.sin 1 := by',
+    '#guard lowerQ (K := QI) ι (embT0 (.tan 3)) == some (Risch.Trig.T0.T0Expr.toK (.tan 3))',
+    '#guard (lowerQ ιI (.sin .pi)).isNone',
+]]
+FILES = sorted({f for f, _ in PATHS})
+
+
+def path_check(texts):
+    """Each path-test statement and `#guard` occurs exactly once in its file. Returns failures."""
+    fails = []
+    for f, stmt in PATHS:
+        n = texts.get(f, "").count(stmt)
+        if n != 1:
+            fails.append(f"path: {stmt.split()[1]} occurs {n} times in {f}")
+    return fails
+
+
+def path_controls(texts):
+    """Negative controls for path_check (each must fail it) and its honest run."""
+    fails = []
+    honest = path_check(texts)
+    if honest:
+        fails.append("path check fails on the repository: " + "; ".join(honest))
+    controls = [
+        ("sin_σC' renamed", "theorem sin_σC' (z", "theorem sin_σC'' (z"),
+        ("a T0-agree guard at another argument", '#guard lowerQ (K := QI) ι (embT0 (.tan 3))', '#guard lowerQ (K := QI) ι (embT0 (.tan 4))'),
+    ]
+    for name, old, new in controls:
+        # the control's file: the pinned file whose text contains the pattern (exactly one must)
+        hits = [f for f, t in texts.items() if old in t]
+        if len(hits) != 1:
+            fails.append(f"path control ({name}): its pattern is in {len(hits)} files, not 1")
+            continue
+        f = hits[0]
+        bad = texts[f].replace(old, new, 1)
+        if bad == texts[f] or not path_check({**texts, f: bad}):
+            fails.append(f"path control ({name}) was not rejected")
+    return fails
+
+
+def block(src, name):
+    """The span of the statement `name` in the check file: its `-- ` comment to the next one."""
+    i = src.index(f"\ntheorem {name} ") + 1
+    j = src.find("\n-- ", i)
+    return i, (len(src) if j < 0 else j)
+
+
+def compile_copy(work, name, text):
+    d = work / "".join(c if c.isalnum() else "_" for c in name)
+    d.mkdir(parents=True, exist_ok=True)
+    f = d / "Adr76Statements.lean"
+    f.write_text(text, encoding="utf-8")
+    r = proclimit.run_lean(["lake", "env", "lean", "-DautoImplicit=false", str(f)], cwd=ROOT, timeout=900)
+    return r.returncode, r.stdout + r.stderr
+
+
+def main():
+    SCRATCH.mkdir(parents=True, exist_ok=True)
+    work = Path(tempfile.mkdtemp(prefix="test_adr76_statements-", dir=SCRATCH))
+    src = SRC.read_text(encoding="utf-8")
+    fails = []
+    for name, old, new in HONEST:
+        text = src if old is None else src.replace(old, new)
+        if old is not None and src.count(old) != 1:
+            fails.append(f"{name}: pattern occurs {src.count(old)} times")
+            continue
+        rc, out = compile_copy(work, name, text)
+        if rc != 0 or "error" in out or "sorry" in out:
+            fails.append(f"{name}: expected to compile, got rc={rc}: {out[:300]}")
+    for name, stmt, old, new, why in PERTURB:
+        olds, news = (old, new) if isinstance(old, list) else ([old], [new])
+        i, j = block(src, stmt) if stmt else (0, len(src))
+        part = src[i:j]
+        bad = [o for o in olds if part.count(o) != 1]
+        if bad:
+            fails.append(f"{name}: a pattern does not occur exactly once (the file changed?): {bad[0][:60]!r}")
+            continue
+        for o, n in zip(olds, news):
+            part = part.replace(o, n)
+        rc, out = compile_copy(work, name, src[:i] + part + src[j:])
+        if rc == 0 and "error" not in out:
+            fails.append(f"{name}: perturbed copy compiled ({why})")
+    fails += path_controls({f: (ROOT / f).read_text(encoding="utf-8") for f in FILES})
+    if fails:
+        print("Adr76Statements negative control FAILED:")
+        print("\n".join("  " + f for f in fails))
+        print(f"copies kept in {work}")
+        return 1
+    shutil.rmtree(work, ignore_errors=True)
+    print(f"Adr76Statements negative control passed ({len(HONEST)} positive, {len(PERTURB)} "
+          f"negative controls; path-test statement check passed ({len(PATHS)} statements and "
+          f"#guards), 2 negative controls)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

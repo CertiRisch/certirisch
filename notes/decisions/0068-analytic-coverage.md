@@ -2699,3 +2699,6 @@ EP-B/B′, EP-W, EP-A/A′, EP-U3/U3′ with `#same_binders`. `scripts/test_adr6
 statements and `#guard`s; 8 path controls). The script is already in `ci.yml` and `fullsuite.sh`.
 
 **Lemma map:** RISCH-0068-19 (RISCH-0068-18 is left for P3-MC, signed off earlier, built later).
+
+
+## 18. The ℚ(i) transcendental path: moved to ADR 0076 (`notes/decisions/0076-qi-transcendental.md`), unchanged (the lead, 2026-12-21).

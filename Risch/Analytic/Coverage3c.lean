@@ -300,7 +300,7 @@ theorem realForm_hasDerivAt_gen_onK {f₀ : LvlK K₀ n} (κ' : K₀ →+* ℂ) 
 
 
 /-- A6c-E1 for any coherent family: the excluded set is closed and discrete in `J`. -/
-theorem exclSet_discrete_genK {f₀ : LvlK K₀ n} (κ' : K₀ →+* ℂ) (hκ' : RealK κ') (c : TowerIntegralCertK T f₀)
+theorem exclSet_discrete_genK {f₀ : LvlK K₀ n} (κ' : K₀ →+* ℂ) (c : TowerIntegralCertK T f₀)
     (hc : checkTowerIntegralK T f₀ c = true) (J : Set ℝ) (hJo : IsOpen J)
     (φ : ∀ s : ℝ, s ∈ J → (LvlK K₀ n →+* M (s : ℂ)))
     (hφc : ∀ s hs c, φ s hs (LvlK.cst n c) = algebraMap ℂ (M (s : ℂ)) (κ' c))
@@ -337,7 +337,7 @@ theorem exclSet_discrete_genK {f₀ : LvlK K₀ n} (κ' : K₀ →+* ℂ) (hκ' 
 
 /-- A6c-E for any coherent family with the certificate's identity: representatives and continuous
 arguments on `J \ Z` exist, `Z` the excluded set. -/
-theorem cross_reps_exist_genK {f₀ : LvlK K₀ n} (κ' : K₀ →+* ℂ) (hκ' : RealK κ') (c : TowerIntegralCertK T f₀)
+theorem cross_reps_exist_genK {f₀ : LvlK K₀ n} (κ' : K₀ →+* ℂ) (c : TowerIntegralCertK T f₀)
     (hc : checkTowerIntegralK T f₀ c = true) (J : Set ℝ) (hJo : IsOpen J)
     (φ : ∀ s : ℝ, s ∈ J → (LvlK K₀ n →+* M (s : ℂ)))
     (hφc : ∀ s hs c, φ s hs (LvlK.cst n c) = algebraMap ℂ (M (s : ℂ)) (κ' c))
@@ -358,7 +358,7 @@ theorem cross_reps_exist_genK {f₀ : LvlK K₀ n} (κ' : K₀ →+* ℂ) (hκ' 
       (∀ rs ∈ c.roots, ∀ α ∈ rootsCK κ' rs, ContArg (J \ exclSetK κ' J φ c) (S rs α) (θ rs α)) := by
   classical
   set Z := exclSetK κ' J φ c
-  have hJZ : IsOpen (J \ Z) := open_diff hJo (exclSet_discrete_genK κ' hκ' c hc J hJo φ hφc hcoh)
+  have hJZ : IsOpen (J \ Z) := open_diff hJo (exclSet_discrete_genK κ' c hc J hJo φ hφc hcoh)
   -- off `Z` every term has a branch
   have hlb : ∀ s (hs : s ∈ J \ Z), ∀ cu ∈ c.logs,
       ∃ b ∈ AnG (s : ℂ), expAn (s : ℂ) b = φ s hs.1 cu.2 := fun s hs cu hcu => by
@@ -458,10 +458,10 @@ theorem realForm_cross_K (κ' : K₀ →+* ℂ) (hκ' : RealK κ') (c : TowerInt
     refine List.map_congr_left fun cu _ => ?_
     rw [hφc]
   set Z := exclSetK κ' J φ c
-  have hZd := exclSet_discrete_genK κ' hκ' c hc J hJo φ hφc hcoh
+  have hZd := exclSet_discrete_genK κ' c hc J hJo φ hφc hcoh
   have hJZo := open_diff hJo hZd
   obtain ⟨V, U, S, θ, hV, hU, hS, hU0, hS0, hθ⟩ :=
-    cross_reps_exist_genK κ' hκ' c hc J hJo φ hφc hcoh Fc hF hid
+    cross_reps_exist_genK κ' c hc J hJo φ hφc hcoh Fc hF hid
   have hR := realForm_hasDerivAt_gen_onK κ' hκ' c J φ Fc hF hid Z V U S θ hV hU hS hU0 hS0
     (fun rs hrs α hα _ => hθ rs hrs α hα) hJZo
   -- an antiderivative of `Re Fc` on `J` (the FTC)
