@@ -106,22 +106,38 @@ def check (disp : String) (integrand : Src) (v : String) (pts : List Float := Se
       | _, _, _ => pure ()
     return good ≥ 3
 
-/-- **The final check's count** (the lead, 2026-12-22): `(agreeing, disagreeing)` sample points, as `check` counts
-them (where the integrand is finite and the formula defined on both sides). -/
+/-- **The final check's count** (the lead, 2026-12-22): `(agreeing, disagreeing)` sample points, where the integrand
+is finite and the formula defined on both sides. A point that disagrees at step `h` is tried at `10h` and `100h`:
+agreeing there, it agrees (`h` was too small for the formula's rounding, e.g. cancellation near a removable point);
+a **stable** wrong value (the estimates at `h` and `10h` agree with each other, not with the integrand) disagrees;
+an unstable one (a jump between `x − h` and `x + h`, or rounding noise) is not counted. So a formula whose derivative is
+wrong on an interval (as `x + (2/3)·arctan(tan(3x/2))` for 1) is caught, and one that is right but badly conditioned
+in doubles is not refused. -/
 def counts (disp : String) (integrand : Src) (v : String) (pts : List Float := SelfCheck.candidates) : Nat × Nat :=
   match parse (prep disp) with
   | .error _ => (0, 0)
   | .ok F => Id.run do
     let mut good := 0
     let mut bad := 0
+    let tol (f : Float) : Float := 1e-5 * (1 + Float.abs f)
     for x in pts do
+      let deriv (h : Float) : Option Float := do
+        let a ← evalSrc v F (x + h)
+        let b ← evalSrc v F (x - h)
+        pure ((a - b) / (2 * h))
       let h := 1e-5 * (1 + Float.abs x)
-      match evalSrc v integrand x, evalSrc v F (x + h), evalSrc v F (x - h) with
-      | some f, some a, some b =>
+      match evalSrc v integrand x, deriv h with
+      | some f, some d =>
         if Float.abs f < 1e4 then
-          let d := (a - b) / (2 * h)
-          if Float.abs (d - f) > 1e-5 * (1 + Float.abs f) then bad := bad + 1 else good := good + 1
-      | _, _, _ => pure ()
+          if Float.abs (d - f) ≤ tol f then good := good + 1 else
+          match deriv (10 * h), deriv (100 * h) with
+          | some d10, some d100 =>
+            if Float.abs (d10 - f) ≤ 1e-4 * (1 + Float.abs f) || Float.abs (d100 - f) ≤ 1e-3 * (1 + Float.abs f) then
+              good := good + 1
+            else if Float.abs (d10 - d) ≤ 1e-3 * (1 + Float.abs d) then bad := bad + 1
+            else pure ()
+          | _, _ => pure ()
+      | _, _ => pure ()
     return (good, bad)
 
 /-- **U4c: the jump check.** The points `x₀ = (2k + 1)π/q` (`|k| ≤ 3`), where `tan(qx/2)` is undefined, at which the

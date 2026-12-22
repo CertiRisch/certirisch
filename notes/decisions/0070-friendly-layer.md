@@ -4126,7 +4126,12 @@ The lead's four decisions on §28.17's follow-ups.
   nothing is collapsed. **The hole, closed:** `Run.finalCheck` checks every printed formula, in the exact form shown and
   after every rewriting step, against the "Read as" integrand (`DispCheck.counts` at `finalPts`); any disagreeing point:
   not printed ("proved, not printed"). Exempt (their printers check them, the check cannot read them): sums over roots,
-  typed curves, symbolic constants. Test: `Test/TrigFinalCheck.lean` (the three inputs print `x`; controls: the old
+  typed curves, symbolic constants. A disagreeing point is retried at 10h and 100h: agreeing there, it agrees (a step
+  too small for the formula's rounding); a stable wrong value disagrees; an unstable one (a jump between x − h and
+  x + h, or rounding noise) is not counted. Why: the first version stopped `1/(x·∛(x³ + 1))`'s correct formula, whose
+  logarithm's argument cancels to O(x⁹) near 0 (in doubles the estimate at x = 0.08 was 14.1 against 12.5); with the
+  retry it agrees at 32 points, while `x + (2/3)·arctan(tan(3x/2))` still disagrees (stably 2 against 1).
+  Test: `Test/TrigFinalCheck.lean` (the three inputs print `x`; controls: the old
   output fails the check and is not printed by `finalCheck`; a correct answer passes).
 
 ## 29. Standing goal for the scope theorems: the guarantee starts at "Read as" (the lead, 2026-12-20)
