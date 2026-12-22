@@ -1,0 +1,916 @@
+[
+{
+"tool": "cos(log(3*x + 6))",
+"id": "4.7.5:209",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 167,
+"wall_s": 0.23,
+"s0": "integral"
+},
+{
+"tool": "exp(x)*sin(x)^4",
+"id": "4.7.6:27",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 595,
+"wall_s": 0.73,
+"s0": "integral"
+},
+{
+"tool": "exp(x)*cos(x)^4",
+"id": "4.7.6:46",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 583,
+"wall_s": 0.74,
+"s0": "integral"
+},
+{
+"tool": "x*exp(x)*sin(x)",
+"id": "4.7.6:118",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 176,
+"wall_s": 0.34,
+"s0": "integral"
+},
+{
+"tool": "x^2*exp(x)*sin(x)",
+"id": "4.7.6:119",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 228,
+"wall_s": 0.35,
+"s0": "integral"
+},
+{
+"tool": "x*exp(x)*cos(x)",
+"id": "4.7.6:121",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 168,
+"wall_s": 0.24,
+"s0": "integral"
+},
+{
+"tool": "x^2*exp(x)*cos(x)",
+"id": "4.7.6:122",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 236,
+"wall_s": 0.34,
+"s0": "integral"
+},
+{
+"tool": "(2*sin(4*x) - 5*cos(4*x))*exp(3*x)",
+"id": "4.7.6:125",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 108,
+"wall_s": 0.24,
+"s0": "integral"
+},
+{
+"tool": "exp(x)*sin(x) + exp(-x)*sin(x)",
+"id": "4.7.6:127",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 237,
+"wall_s": 0.33,
+"s0": "integral"
+},
+{
+"tool": "x*exp(2*x^2)*cos(2*x^2)",
+"id": "4.7.6:145",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 159,
+"wall_s": 0.24,
+"s0": "integral"
+},
+{
+"tool": "exp(x)*sin(exp(x))",
+"id": "4.7.6:152",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 74,
+"wall_s": 0.23,
+"s0": "integral"
+},
+{
+"tool": "exp(x)*csc(exp(x))*sec(exp(x))",
+"id": "4.7.6:154",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 197,
+"wall_s": 0.34,
+"s0": "integral"
+},
+{
+"tool": "exp(x)*cos(exp(x))",
+"id": "4.7.6:155",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 74,
+"wall_s": 0.24,
+"s0": "integral"
+},
+{
+"tool": "exp(2*x)*cos(exp(2*x))",
+"id": "4.7.6:156",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 72,
+"wall_s": 0.24,
+"s0": "integral"
+},
+{
+"tool": "exp(-2*x)*cos(exp(-2*x))",
+"id": "4.7.6:157",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 73,
+"wall_s": 0.24,
+"s0": "integral"
+},
+{
+"tool": "exp(2*x)*cos(exp(x))",
+"id": "4.7.6:158",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 99,
+"wall_s": 0.23,
+"s0": "integral"
+},
+{
+"tool": "exp(3*x - 1)*sin(exp(3*x - 1) + 1)*cos(exp(3*x - 1))",
+"id": "4.7.6:159",
+"stage": "ran",
+"inQI": true,
+"result": "expConst",
+"ms": 23,
+"wall_s": 0.13,
+"s0": "expConst N=1"
+},
+{
+"tool": "exp(x)*tan(exp(x))",
+"id": "4.7.6:161",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 107,
+"wall_s": 0.24,
+"s0": "integral"
+},
+{
+"tool": "exp(x)*sec(exp(x))",
+"id": "4.7.6:163",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 112,
+"wall_s": 0.23,
+"s0": "integral"
+},
+{
+"tool": "exp(x)*tan(exp(x))*sec(exp(x))",
+"id": "4.7.6:164",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 85,
+"wall_s": 0.24,
+"s0": "integral"
+},
+{
+"tool": "exp(x)*csc(exp(x))^2",
+"id": "4.7.6:166",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 70,
+"wall_s": 0.24,
+"s0": "integral"
+},
+{
+"tool": "1/(x*(sin(log(x)) + 1))",
+"id": "4.7.7:69",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 81,
+"wall_s": 0.24,
+"s0": "integral"
+},
+{
+"tool": "exp(cos(3*x + 1))*sin(3*x + 1)*cos(3*x + 1)",
+"id": "4.7.7:1310",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 66,
+"wall_s": 0.14,
+"s0": "integral"
+},
+{
+"tool": "exp(sin(x))*sin(x)*cos(x)",
+"id": "4.7.7:1344",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 61,
+"wall_s": 0.14,
+"s0": "integral"
+},
+{
+"tool": "exp(sqrt(sin(x)))*cos(x)/sqrt(sin(x))",
+"id": "4.7.7:1348",
+"stage": "toD",
+"msg": "fn sqrt",
+"wall_s": 0.13,
+"s0": "notLowered"
+},
+{
+"tool": "exp(sin(x) + 4)*cos(x)",
+"id": "4.7.7:1349",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 47,
+"wall_s": 0.13,
+"s0": "integral"
+},
+{
+"tool": "exp(sin(x)*cos(x))*cos(2*x)",
+"id": "4.7.7:1352",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 178,
+"wall_s": 0.34,
+"s0": "integral"
+},
+{
+"tool": "exp(sin(x/2)*cos(x/2))*cos(x)",
+"id": "4.7.7:1353",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 182,
+"wall_s": 0.34,
+"s0": "integral"
+},
+{
+"tool": "exp(tan(x))*sec(x)^2",
+"id": "4.7.7:1394",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 66,
+"wall_s": 0.13,
+"s0": "integral"
+},
+{
+"tool": "exp(-cot(x))*csc(x)^2",
+"id": "4.7.7:1411",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 66,
+"wall_s": 0.13,
+"s0": "integral"
+},
+{
+"tool": "exp(sec(x))*tan(x)*sec(x)",
+"id": "4.7.7:1424",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 72,
+"wall_s": 0.24,
+"s0": "integral"
+},
+{
+"tool": "log(tan(x))*csc(x)*sec(x)",
+"id": "4.7.7:1468",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 115,
+"wall_s": 0.23,
+"s0": "integral"
+},
+{
+"tool": "log(tan(x))*csc(2*x)",
+"id": "4.7.7:1469",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 298,
+"wall_s": 0.44,
+"s0": "integral"
+},
+{
+"tool": "exp(sin(x)^2 + cos(x)^2)",
+"id": "4.7.7:1472",
+"stage": "ran",
+"inQI": true,
+"result": "expConst",
+"ms": 14,
+"wall_s": 0.14,
+"s0": "expConst N=1"
+},
+{
+"tool": "exp(-2*x)*tan(exp(-2*x))",
+"id": "4.7.7:1487",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 104,
+"wall_s": 0.24,
+"s0": "integral"
+},
+{
+"tool": "exp(-2*pi*x)*cos(2*pi*x)",
+"id": "4.7.7:1490",
+"stage": "toD",
+"msg": "ident pi",
+"wall_s": 0.14,
+"s0": "notLowered"
+},
+{
+"tool": "x^2*exp(-3*x^3)*sin(2*x^3)",
+"id": "4.7.7:1528",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 179,
+"wall_s": 0.34,
+"s0": "integral"
+},
+{
+"tool": "exp(-3*x)*cos(x)",
+"id": "4.7.7:1545",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 116,
+"wall_s": 0.24,
+"s0": "integral"
+},
+{
+"tool": "(x*cos(x)^3 - sin(x))*exp(sin(x))*sec(x)^2",
+"id": "4.7.7:1559",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 103,
+"wall_s": 0.24,
+"s0": "integral"
+},
+{
+"tool": "exp(-3*x)*cos(4*x)",
+"id": "4.7.7:1581",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 125,
+"wall_s": 0.23,
+"s0": "integral"
+},
+{
+"tool": "sin(log(x))^2*cos(log(x))^2/x",
+"id": "4.7.7:1668",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 194,
+"wall_s": 0.34,
+"s0": "integral"
+},
+{
+"tool": "-x^10*(5*x^4*log(x) + x^4)*sin(x^5*log(x)) + 10*x^9*cos(x^5*log(x))",
+"id": "4.7.7:1767",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 245,
+"wall_s": 0.34,
+"s0": "integral"
+},
+{
+"tool": "(sin(x) + cos(x))/(sin(x) + exp(-x))",
+"id": "4.7.7:1795",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 93,
+"wall_s": 0.24,
+"s0": "integral"
+},
+{
+"tool": "x^2*exp(4*x^3)*cos(7*x^3)",
+"id": "2.3:1097",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 182,
+"wall_s": 0.34,
+"s0": "integral"
+},
+{
+"tool": "exp(-x)*cos(3*x)",
+"id": "2.3:1124",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 122,
+"wall_s": 0.23,
+"s0": "integral"
+},
+{
+"tool": "exp(3*x)*cos(5*x)",
+"id": "2.3:1127",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 115,
+"wall_s": 0.21,
+"s0": "integral"
+},
+{
+"tool": "exp(x)*cos(3*x + 4)",
+"id": "2.3:1130",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 111,
+"wall_s": 0.22,
+"s0": "integral"
+},
+{
+"tool": "exp(x)*sec(exp(x) - 1)^3",
+"id": "2.3:1137",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 171,
+"wall_s": 0.34,
+"s0": "integral"
+},
+{
+"tool": "exp(6*x)*sin(3*x)",
+"id": "2.3:1182",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 118,
+"wall_s": 0.24,
+"s0": "integral"
+},
+{
+"tool": "sin(log(x))^2/x",
+"id": "3.5:282",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 154,
+"wall_s": 0.23,
+"s0": "integral"
+},
+{
+"tool": "log(x)*cos(x) + sin(x)/x",
+"id": "3.5:320",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 198,
+"wall_s": 0.33,
+"s0": "integral"
+},
+{
+"tool": "log(1/2 - cos(2*x)/2)*cos(x)",
+"id": "3.5:352",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 253,
+"wall_s": 0.34,
+"s0": "integral"
+},
+{
+"tool": "cot(x)/log(exp(sin(x)))",
+"id": "3.5:354",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 80,
+"wall_s": 0.24,
+"s0": "integral"
+},
+{
+"tool": "log(cos(x))*sec(x)^2",
+"id": "3.5:355",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 134,
+"wall_s": 0.23,
+"s0": "integral"
+},
+{
+"tool": "log(sin(x))*cot(x)",
+"id": "3.5:356",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 97,
+"wall_s": 0.23,
+"s0": "integral"
+},
+{
+"tool": "log(sin(x))*sin(x)^2*cos(x)",
+"id": "3.5:357",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 548,
+"wall_s": 0.63,
+"s0": "integral"
+},
+{
+"tool": "tan(x)/log(cos(x))",
+"id": "3.5:359",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 70,
+"wall_s": 0.24,
+"s0": "integral"
+},
+{
+"tool": "log(cos(x))*tan(x)",
+"id": "3.5:362",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 100,
+"wall_s": 0.24,
+"s0": "integral"
+},
+{
+"tool": "log(cos(x))*sin(x)",
+"id": "3.5:363",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 182,
+"wall_s": 0.34,
+"s0": "integral"
+},
+{
+"tool": "log(cos(x))*cos(x)",
+"id": "3.5:364",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 212,
+"wall_s": 0.33,
+"s0": "integral"
+},
+{
+"tool": "log(sin(x))*cos(x)",
+"id": "3.5:366",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 183,
+"wall_s": 0.34,
+"s0": "integral"
+},
+{
+"tool": "log(sin(x))*sin(x)^2",
+"id": "3.5:367",
+"stage": "ran",
+"inQI": true,
+"result": "notElementary",
+"ms": 316,
+"wall_s": 0.42,
+"s0": "notElementary"
+},
+{
+"tool": "log(sin(x))*sin(x)^3",
+"id": "3.5:368",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 602,
+"wall_s": 0.73,
+"s0": "integral"
+},
+{
+"tool": "log(sin(sqrt(x)))",
+"id": "3.5:369",
+"stage": "toD",
+"msg": "fn sqrt",
+"wall_s": 0.14,
+"s0": "notLowered"
+},
+{
+"tool": "log(sin(x))*csc(x)^2",
+"id": "3.5:370",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 150,
+"wall_s": 0.23,
+"s0": "integral"
+},
+{
+"tool": "log(x)*sin(x*log(x)) + sin(x*log(x))",
+"id": "3.5:531",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 93,
+"wall_s": 0.23,
+"s0": "integral"
+},
+{
+"tool": "x^2*log(log(x)*sin(x))",
+"id": "3.5:598",
+"stage": "ran",
+"inQI": true,
+"result": "notElementary",
+"ms": 3010,
+"wall_s": 3.14,
+"s0": "notElementary"
+},
+{
+"tool": "x*log(log(x)*sin(x))",
+"id": "3.5:599",
+"stage": "ran",
+"inQI": true,
+"result": "notElementary",
+"ms": 2788,
+"wall_s": 2.94,
+"s0": "notElementary"
+},
+{
+"tool": "log(log(x)*sin(x))",
+"id": "3.5:600",
+"stage": "ran",
+"inQI": true,
+"result": "notElementary",
+"ms": 2625,
+"wall_s": 2.75,
+"s0": "notElementary"
+},
+{
+"tool": "log(log(x)*sin(x))/x",
+"id": "3.5:601",
+"stage": "ran",
+"inQI": true,
+"result": "notElementary",
+"ms": 2727,
+"wall_s": 2.84,
+"s0": "notElementary"
+},
+{
+"tool": "log(log(x)*sin(x))/x^2",
+"id": "3.5:602",
+"stage": "ran",
+"inQI": true,
+"result": "notElementary",
+"ms": 2883,
+"wall_s": 3.04,
+"s0": "notElementary"
+},
+{
+"tool": "x^2*log(exp(x)*log(x)*sin(x))",
+"id": "3.5:605",
+"stage": "ran",
+"inQI": true,
+"result": "notElementary",
+"ms": 34980,
+"wall_s": 35.08,
+"s0": "notElementary"
+},
+{
+"tool": "x*log(exp(x)*log(x)*sin(x))",
+"id": "3.5:606",
+"stage": "ran",
+"inQI": true,
+"result": "notElementary",
+"ms": 33213,
+"wall_s": 33.37,
+"s0": "notElementary"
+},
+{
+"tool": "log(exp(x)*log(x)*sin(x))",
+"id": "3.5:607",
+"stage": "ran",
+"inQI": true,
+"result": "notElementary",
+"ms": 32044,
+"wall_s": 32.17,
+"s0": "notElementary"
+},
+{
+"tool": "log(exp(x)*log(x)*sin(x))/x",
+"id": "3.5:608",
+"stage": "ran",
+"inQI": true,
+"result": "notElementary",
+"ms": 32058,
+"wall_s": 32.16,
+"s0": "notElementary"
+},
+{
+"tool": "log(exp(x)*log(x)*sin(x))/x^2",
+"id": "3.5:609",
+"stage": "ran",
+"inQI": true,
+"result": "notElementary",
+"ms": 33227,
+"wall_s": 33.37,
+"s0": "notElementary"
+},
+{
+"tool": "exp(x)*sin(x)*sin(x/2)",
+"id": "x:rebase1",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 383,
+"wall_s": 0.54,
+"s0": "integral"
+},
+{
+"tool": "sin(x/2)*sin(x/3)",
+"id": "x:rebase2",
+"stage": "ran",
+"inQI": true,
+"result": "expRoot",
+"ms": 3,
+"wall_s": 0.14,
+"s0": "expRoot N=2"
+},
+{
+"tool": "exp(x/2)*exp(x/3)*cos(x)",
+"id": "x:rebase3",
+"stage": "ran",
+"inQI": true,
+"result": "expRoot",
+"ms": 13,
+"wall_s": 0.13,
+"s0": "integral"
+},
+{
+"tool": "1/(5+3*cos(x))",
+"id": "x:wind",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 37,
+"wall_s": 0.13,
+"s0": "integral"
+},
+{
+"tool": "exp(sin(x))*cos(x)",
+"id": "x:esinx",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 49,
+"wall_s": 0.12,
+"s0": "integral"
+},
+{
+"tool": "exp(sin(x))",
+"id": "x:esinx2",
+"stage": "ran",
+"inQI": true,
+"result": "notElementary",
+"ms": 39,
+"wall_s": 0.14,
+"s0": "notElementary"
+},
+{
+"tool": "sin(exp(x))",
+"id": "x:sinexp",
+"stage": "ran",
+"inQI": true,
+"result": "notElementary",
+"ms": 67,
+"wall_s": 0.12,
+"s0": "notElementary"
+},
+{
+"tool": "sin(log(x))",
+"id": "x:sinlog",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 159,
+"wall_s": 0.23,
+"s0": "integral"
+},
+{
+"tool": "log(sin(x))",
+"id": "x:logsin",
+"stage": "ran",
+"inQI": true,
+"result": "notElementary",
+"ms": 89,
+"wall_s": 0.24,
+"s0": "notElementary"
+},
+{
+"tool": "x*sin(log(x))",
+"id": "x:xi",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 211,
+"wall_s": 0.33,
+"s0": "integral"
+},
+{
+"tool": "exp(exp(sin(x)))*exp(sin(x))*cos(x)",
+"id": "x:eesin",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 263,
+"wall_s": 0.33,
+"s0": "integral"
+},
+{
+"tool": "sin(sin(x))*cos(x)",
+"id": "x:sinsin",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 125,
+"wall_s": 0.24,
+"s0": "integral"
+},
+{
+"tool": "sin(sin(x))",
+"id": "x:sinsinx",
+"stage": "ran",
+"inQI": true,
+"result": "notElementary",
+"ms": 103,
+"wall_s": 0.24,
+"s0": "notElementary"
+},
+{
+"tool": "exp(x)*sin(x**2)",
+"id": "x:esx2",
+"stage": "ran",
+"inQI": true,
+"result": "notElementary",
+"ms": 124,
+"wall_s": 0.23,
+"s0": "notElementary"
+},
+{
+"tool": "log(sin(x))*exp(sin(x))*cos(x)",
+"id": "x:lsinesin",
+"stage": "ran",
+"inQI": true,
+"result": "notElementary",
+"ms": 2700,
+"wall_s": 2.85,
+"s0": "notElementary"
+},
+{
+"tool": "exp(sin(exp(x)))*cos(exp(x))*exp(x)",
+"id": "x:depth3",
+"stage": "ran",
+"inQI": true,
+"result": "integral",
+"ms": 231,
+"wall_s": 0.33,
+"s0": "integral"
+}
+]

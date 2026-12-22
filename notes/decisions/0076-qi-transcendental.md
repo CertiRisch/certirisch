@@ -419,3 +419,16 @@ answers in Lean; the hand formulas are checked by the derivative computations sh
 - non-vacuity: `sinQ` and `cosQ` read differently at 0;
 - the hypothesis `κ ι² = −1` is needed: over `ℚ` with `ι = 1`, `sinQ` reads as `sinh` (`sinQ_one`), which is not
   `sin` at 1 (`sinQ_one_ne`).
+
+**The S0 entries rerun through Lean's `lowerQ` (the lead's point 3; item 6's stand-in removed).** Harness
+`notes/research/analytic-model/adr68/qi/s1/` (untrusted, measure only): the tool's parser (`Tool.Syntax.parse`), a
+syntax-only transcription to `DExpr` (no rewriting), the library's `InQI`/`lowerQ`, and the draft's `runQ` (Q2 is not
+in the library yet) with no witness. Light mode, one input at a time, 290 s each.
+- **The 76 mixed entries: 73 lowered: 60 `integral`, 11 `notElementary`, 2 `expConst`; 3 not lowered** (2 `sqrt`,
+  1 `π`; outside `InQI`). Every answer is the same as S0's.
+- **Correction:** §1.2 and the S0 paragraph say "the 71 entries it lowered". S0's own results have 73 (60 + 11 + 2 =
+  73, and 76 − 3 = 73); "71" was an arithmetic slip in the text. The count to quote is 73.
+- **S0's 16 extra inputs:** 14 answer as in S0. `x:rebase2` (sin(x/2)·sin(x/3)) is `expRoot` in both. `x:rebase3`
+  (e^{x/2}·e^{x/3}·cos x) is `expRoot` here but `integral` in S0: the Python lowering merged the two exponentials,
+  `lowerQ` keeps them as written, so the builder needs a rebasing witness. It becomes a rebasing test at Q2.
+- **Times:** the five height-4 entries (3.5:605–609) take 32.0–35.0 s; everything else is under 3 s.
