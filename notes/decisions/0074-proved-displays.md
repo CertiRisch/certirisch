@@ -609,3 +609,30 @@ The plan, when it comes, will cover:
     "with every answer checked by Lean". It is replaced by the README's wording in the description, the README and
     `about()`: answers proved in Lean; where a formula is rewritten for readability, it's checked numerically, and
     the tool says so. A trial build passed `twine check --strict` and `about()` ran; the trial files were deleted.
+- **The engine reuses the release's artifacts (the lead, 2026-12-22; plan only, after the display work).**
+
+  ```
+  Add to ADR 0074 §17.2's package plan: the package never has its own build.
+  It reuses the release's artifacts from the same commit: first the site's
+  WebAssembly app (one universal wheel, run through a WebAssembly runtime
+  package, which also works in Pyodide), later optionally the native Linux
+  x86 binary as a faster wheel. The release steps gain: build the wheel from
+  the release commit, run the parity set through the Python package, and I
+  upload it with the site and the repository. Plan only, after the display
+  work.
+  ```
+
+  - **The package has no build of its own.** Its engine is an artifact of the same release commit as the site and the
+    repository, never a separate compile.
+  - **First: one universal wheel.** It packages the site's WebAssembly app and runs it through a WebAssembly runtime
+    package from PyPI. The plan will name the runtime and check that it also runs under Pyodide. It replaces §17.2's
+    "native wheels per platform" option as the first engine.
+  - **Later, optional: a native Linux x86 wheel.** It packages the release's `certirisch` binary, as a faster
+    platform wheel beside the universal one.
+  - **Release steps gained** (joining `notes/pre-release/`'s publish steps when built):
+    1. build the wheel from the release commit's artifacts;
+    2. run the parity set through the Python package (`integrate()` on each input), and compare verdicts and printed
+       answers with the CLI's on the same commit;
+    3. the lead uploads it together with the site and the repository.
+  - The commit map and the publish record name the wheel's version and hashes beside the site's and the repository's
+    commits.
