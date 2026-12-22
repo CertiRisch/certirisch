@@ -2405,6 +2405,18 @@ import Risch.GK.C4.Mono
 import Risch.GK.C4.ResFin
 import Risch.GK.C4.NormPoly
 import Risch.GK.C4.ResInf
+import Risch.GK.M1.FibreDefs
+import Risch.GK.M4.P6.SupportP
+import Risch.GK.M4.P6.FibQAuxP
+import Risch.GK.M4.P6.FibQPlaceP
+import Risch.GK.M4.P6.FibQFibreP
+import Risch.GK.C2.ThetaSmooth
+import Risch.GK.M4.P5.Lin
+import Risch.GK.C4b.Defs
+import Risch.GK.C4b.Sound
+import Risch.GK.C4b.Bound
+import Risch.GK.C4b.Iff
+import Risch.GK.C4b.FinBound
 
 /-!
 # Risch: a verified integration procedure
