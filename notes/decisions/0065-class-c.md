@@ -11454,9 +11454,11 @@ the run needs degree-one primes of the residue fields `K′` (absolute number fi
 then dropped from the class (decided with O1).
 **What would change later for `ℚ(a, b)` (`FQ k`), not built now:** (1) a second torsion test, by good specialization of
 the parameters to rational values, with its own soundness and completeness proofs (the analogue of C6-7's CK′ for a
-function field over `ℚ`); (2) an absolute presentation over `FQ k` in place of `absPres` (no number field to flatten
-to); (3) D-K1 split into a torsion-system interface with two implementations (the p-adic one for `ℚ` and `NF P`, the
-specialization one for `FQ k`), the run taking the interface. S-K1's statement would not change; its proof would go
+function field over `ℚ`); (2) D-K1's `B` and `emb` replaced for `FQ k`: there is no absolute number field to embed it
+in, so residue fields would need a presentation over `FQ k` itself (v0.1: `B`/`emb` replaced `absPres`, and `dp`
+is gone, so these two fields are what changes); (3) D-K1 split into a torsion-system interface with two
+implementations (the p-adic one for `ℚ` and `NF P`, through `B`/`emb`; the specialization one for `FQ k`), the run
+taking the interface. S-K1's statement would not change; its proof would go
 through the interface's two soundness lemmas.
 
 **Draft v0.1 (2026-12-21; `Draft.lean` sha256 prefix in the commit message; compiles, `sorry` only in D-K2, S-K1,
