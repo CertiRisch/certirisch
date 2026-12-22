@@ -1009,3 +1009,57 @@ Build after Q4 merges; stop at 550.
 - **A display item for Q3a (readability, not correctness):** the normal form folds a linear term into a fraction
   (−x + tan(3x)/3 printed as one quotient). Splitting the polynomial part out would read better, and would also let
   `checkT` judge those 210.
+
+## 12. Q3b built; Q3a's polynomial-part rule (2026-12-22)
+
+**Q3a, the polynomial part kept separate** (the lead, 2026-12-22: −x + tan(3x)/3, not one quotient). In
+`Tool/RealForm.lean`, at level 0 and at a real generator the polynomial quotient is printed apart from the proper
+fraction (`pdivmod`). At a circular generator with a denominator not a power of t, the Laurent part of the quotient is
+printed apart from the rest, which keeps the old `Q`-multiplier path (`circFrac`). Before and after (q3m, the tool's
+converter):
+
+| Input | Before | After |
+|---|---|---|
+| tan²(3x) | `(-1/3)*(3*cos(3*x)*x - sin(3*x))/cos(3*x)` | `-x + (1/3)*sin(3*x)/cos(3*x)` |
+| −cot²(3x) | `(1/3)*(cos(3*x) + 3*sin(3*x)*x)/sin(3*x)` | `x + (1/3)*cos(3*x)/sin(3*x)` |
+| tan²(3x) + sec(3x) | `(-1/3)*(3*cos(3*x)*x - sin(3*x))/cos(3*x) - (1/6)*log(1 - sin(3*x)) + (1/6)*log(1 + sin(3*x))` | `-x + (1/3)*sin(3*x)/cos(3*x) - (1/6)*log(1 - sin(3*x)) + (1/6)*log(1 + sin(3*x))` |
+
+**Agreement rerun** (q3m against the library's `checkQ`, `q3mt3.jsonl`; 968 inputs, 1 min 50 s; compared with
+`q3mt.jsonl` by `~/scratch/qi/q3b/cmp.py`):
+- **T0's sets:** both checkers apply on **311** of the 498 displays (was 288) and both accept all 311. Of the 210
+  that `checkT` could not judge, **23 now can**, all accepted.
+- **Correction to §11:** it said all 210 had x outside a trig function. Only those 23 did. The other **187** have
+  trig arguments that are fractional multiples of x (x/2, x/3) in the input itself, which `checkT`'s encoding does not
+  cover whatever the display; `checkQ` accepts all 187.
+- **S1:** unchanged (1 where both apply, both accept; 58 of 66 pass `checkQ`, the 8 inadmissible do not).
+- **Disagreements where both apply: 0.** No verdict changed; the only display-class changes are those 23
+  (numeric → `checkT`).
+
+**Q3b built, as signed** (`Risch/Display/Tower.lean`, imported from `Risch.lean`):
+- **Condition 1:** Q3b-S (`checkQ_antiderivOn`) builds in the library with the §11 proof unchanged.
+- **Condition 2, the permanent test:** `Test/Adr76Display.lean` compares `checkT` and `checkQ` on a fixed sample
+  (honest displays accepted by both; wrong ones refused by both); the harness count is the agreement above.
+- **Condition 3:** the edge as recorded in §11; the merge with main (d8f575039) builds.
+- **Condition 4, the tool** (`Tool/QIRoute.lean`): the display is tried with `checkT`, then with `checkQ` and the
+  untrusted producer `wQ` (the builder's certificate in each order, the first that `checkQ` accepts). `checked`
+  (JSON `rechecked`) and the "Proved as printed" line are set from that outcome only, with `checkedBy` `checkT` or
+  `checkQ`. Otherwise DispCheck, worded "checked numerically" as before: the 8 inadmissible answers fail `checkQ`'s
+  `AdmQ` and stay numeric.
+- **Condition 5:** `Test/Adr76Statements.lean` pins `diffQ` (both orders), `CheckQW` (constructor and eta) and
+  `checkQ` (its body), and copies Q3b-S. `scripts/test_adr76_statements.py` gains 6 rows in the established pattern
+  (logic unchanged): Q3b-S without the integrand's conditions (genuinely false: `checkQ` accepts the display 0 for
+  (x−1)·(x−1)⁻¹ − 1, which reads −1 at 1; tested in `Test/Adr76Display.lean`), h implicit, `diffQ` without the minus,
+  `checkQ` without the root-sum guard, without `AdmQ`, and accepting any represented value. Run: **passed, 2
+  positive, 38 negative controls, 144 s.**
+- **Non-vacuity:** eˣ·sin x on all of ℝ: `Test/Adr76Display.lean` applies Q3b-S with `I = Set.univ`, the conditions
+  discharged by `simp` and `checkQ` by `native_decide` (in Test only).
+- **Mutation table** (`mutants-q3b-built.json` on the library file and the test file;
+  `python3 scripts/mutate_common.py mutants-q3b-built.json --root .`): 6 caught (B2–B4, B6–B8), 2 equivalent (B1,
+  B5, as in §11), 0 unexplained survivors, exit 0; BASE 12.2 s, peak 6.6 GB.
+- **Lemma map:** RISCH-0076-3.
+- **Changed test expectations (rule 14; no integral/notElementary flip):** `Test/Adr76Tool.lean`, eˣ·sin x: before,
+  "checked numerically" (`noteNumeric`, `checked` false); now "Proved as printed" (`noteCheckT`, `checked` true,
+  `checkedBy` `checkQ`), because `checkQ` accepts its display (condition 4). x·sin x likewise. New guards: the
+  inadmissible answers among the six germ-only inputs that have a display keep `noteNumeric` and `checked` false.
+- **Tests run before the gate:** all 57 Test files that import Tool plus `Test/Adr76Display.lean`, each with
+  `lake env lean`: 58 of 58 pass after the change above (`Adr76Tool` failed only on its two eˣ·sin x guards before it).
