@@ -2471,6 +2471,7 @@ import Risch.GK.C6a.ResDivK
 import Risch.GK.M2.RB.PsiK
 import Risch.GK.C6c.RBK
 import Risch.GK.C6c.MixedK
+import Risch.GK.C6c.RBKExits
 import Risch.GK.M2.RB.AvgK
 import Risch.GK.M2.RB.GaloisK
 import Risch.GK.M2.RB.PsiLinK
