@@ -2352,3 +2352,6 @@ import Risch.GC.C6c7.InSC
 
 Root module. Import the public API here as it is built.
 -/
+import Risch.GK.Defs
+import Risch.GK.Transfer
+import Risch.GK.Real
