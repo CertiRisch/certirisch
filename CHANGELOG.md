@@ -6,6 +6,10 @@ version (`certirisch --version`, the REPL banner, `--json`'s `tool` field and th
 
 ## 3.0.0-preview.3 (2026-12-21)
 
+- **Fixed: a wrong printed formula.** `∫ (−cos 3x)⁰ dx` (and other trigonometric integrands equal to a constant,
+  such as `sin(x)² + cos(x)²`) printed `x + (2/3)·arctan(tan(3x/2))`, whose derivative is 2, in Preview.2. The proof
+  was right; a display step was not. Every printed formula is now checked, in the form shown, against the integrand.
+
 - **Shorter notes under answers with roots.** Each fact once: what is proved and where (intervals with the same
   statement merged), that C may differ on each interval, and that a simplified display was checked numerically; the
   full statements are under `--details`. A `∛` input's curve is named with its own `∛`.
