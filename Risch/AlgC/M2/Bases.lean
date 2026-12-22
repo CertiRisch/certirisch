@@ -3,6 +3,7 @@ import Risch.AlgC.M2.BCData
 import Risch.AlgC.M1.P2
 import Risch.G5.K.IntBasis
 import Risch.GC.K.Maximal
+import Risch.GK.BC.Bases
 
 /-!
 # ADR 0058 part A, S3, bridge B2: the closed-form bases, base-changed to `K`
@@ -17,63 +18,46 @@ set_option linter.unusedSectionVars false
 namespace Risch.AlgC.M2
 
 open Polynomial CompPoly Risch.GC
+open scoped Risch.GK.BC.RatInst
 
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 
 lemma cb_lget_map (u : List PQ) (i : ℕ) :
-    lget (u.map (mapP (K := K))) i = (mapP (K := K)) (lget u i) := by
-  unfold lget
-  rw [← List.getD_map u 0 ((mapP (K := K))), map_zero]
+    lget (u.map (mapP (K := K))) i = (mapP (K := K)) (lget u i) :=
+  Risch.GK.BC.cb_lget_map (Rat.castHom K) u i
 
 lemma cb_getD_map_nil {α β : Type} (l : List (List α)) (f : α → β) (n : ℕ) :
-    (l.map (List.map f)).getD n [] = (l.getD n []).map f := by
-  have := List.getD_map l [] (n := n) (List.map f)
-  simpa using this
+    (l.map (List.map f)).getD n [] = (l.getD n []).map f :=
+  Risch.GK.BC.cb_getD_map_nil l f n
 
 lemma cb_num_bc (B : OrderBasis) (j : ℕ) :
     (OrderBasis.bc (K := K) B).num.getD j [] = (B.num.getD j []).map (mapP (K := K)) :=
-  cb_getD_map_nil B.num _ j
+  Risch.GK.BC.cb_num_bc (Rat.castHom K) B j
 
 lemma cb_den_bc (B : OrderBasis) (j : ℕ) :
     lget (OrderBasis.bc (K := K) B).den j = (mapP (K := K)) (lget B.den j) :=
-  cb_lget_map B.den j
+  Risch.GK.BC.cb_den_bc (Rat.castHom K) B j
 
 lemma cb_one_bc (mc : MaxCert) (j : ℕ) :
     lget (MaxCert.bc (K := K) mc).one j = (mapP (K := K)) (lget mc.one j) :=
-  cb_lget_map mc.one j
+  Risch.GK.BC.cb_one_bc (Rat.castHom K) mc j
 
 lemma cb_m3_bc (mc : MaxCert) (i j k : ℕ) :
-    m3 (MaxCert.bc (K := K) mc) i j k = (mapP (K := K)) (m3 mc i j k) := by
-  unfold m3
-  show lget (((mc.m.map (·.map (·.map (mapP (K := K))))).getD i []).getD j []) k = _
-  rw [cb_getD_map_nil, cb_getD_map_nil]
-  exact cb_lget_map _ k
+    m3 (MaxCert.bc (K := K) mc) i j k = (mapP (K := K)) (m3 mc i j k) :=
+  Risch.GK.BC.cb_m3_bc (Rat.castHom K) mc i j k
 
 /-! ### `mdet` commutes with ring homs -/
 
 lemma cb_detAux_map (a : ℕ → ℕ → PQ) (rs cols : List ℕ) :
-    detAux (fun i j => (mapP (K := K)) (a i j)) rs cols = (mapP (K := K)) (detAux a rs cols) := by
-  induction rs generalizing cols with
-  | nil => simp [detAux]
-  | cons r rs ih =>
-    simp only [detAux, map_list_sum, List.map_map]
-    congr 1
-    refine List.map_congr_left fun j _ => ?_
-    simp only [Function.comp_apply, map_mul, ih]
-    congr 2
-    split_ifs <;> simp
+    detAux (fun i j => (mapP (K := K)) (a i j)) rs cols = (mapP (K := K)) (detAux a rs cols) :=
+  Risch.GK.BC.cb_detAux_map (Rat.castHom K) a rs cols
 
 lemma cb_mget_map (A : Mat) (i j : ℕ) :
-    mget (A.map (List.map (mapP (K := K)))) i j = (mapP (K := K)) (mget A i j) := by
-  unfold mget
-  rw [cb_getD_map_nil]
-  exact cb_lget_map _ j
+    mget (A.map (List.map (mapP (K := K)))) i j = (mapP (K := K)) (mget A i j) :=
+  Risch.GK.BC.cb_mget_map (Rat.castHom K) A i j
 
-lemma cb_mdet_map (A : Mat) (n : ℕ) : mdet (A.map (List.map (mapP (K := K)))) n = (mapP (K := K)) (mdet A n) := by
-  unfold mdet
-  rw [show mget (A.map (List.map (mapP (K := K)))) = fun i j => (mapP (K := K)) (mget A i j) from
-    funext fun i => funext fun j => cb_mget_map A i j]
-  exact cb_detAux_map _ _ _
+lemma cb_mdet_map (A : Mat) (n : ℕ) : mdet (A.map (List.map (mapP (K := K)))) n = (mapP (K := K)) (mdet A n) :=
+  Risch.GK.BC.cb_mdet_map (Rat.castHom K) A n
 
 /-! ### The transfer of `BasisFacts` -/
 
@@ -85,57 +69,26 @@ variable (C : Curve) (D : Curve K) [Fact (Irreducible C.toPolyK)] [Fact (Irreduc
 
 include hr in
 lemma cb_psi_poly (p : ℚ[X]) :
-    ψ (algebraMap ℚ[X] (FF C) p) = algebraMap K[X] (FF D) (p.map (Rat.castHom K)) := by
-  rw [IsScalarTower.algebraMap_apply ℚ[X] (RatFunc ℚ) (FF C), hr, ratBC_algebraMap,
-    ← IsScalarTower.algebraMap_apply]
+    ψ (algebraMap ℚ[X] (FF C) p) = algebraMap K[X] (FF D) (p.map (Rat.castHom K)) :=
+  Risch.GK.BC.cb_psi_poly (Rat.castHom K) C D ψ hr p
 
 include hy hr in
 lemma cb_psi_yval (u : List PQ) :
-    ψ (Risch.GC.K.yval C u) = Risch.GC.K.yval D (u.map (mapP (K := K))) := by
-  simp only [Risch.GC.K.yval, Risch.GC.K.toPolyY, eval₂_finsetSum, eval₂_mul, eval₂_C,
-    eval₂_X_pow, map_sum, map_mul, map_pow, hy, List.length_map, cb_lget_map,
-    CPolynomial.toPoly_mapRingHom, cb_psi_poly C D ψ hr]
+    ψ (Risch.GC.K.yval C u) = Risch.GC.K.yval D (u.map (mapP (K := K))) :=
+  Risch.GK.BC.cb_psi_yval (Rat.castHom K) C D ψ hy hr u
 
 include hy hr in
 lemma cb_psi_bE (B : OrderBasis) (j : ℕ) :
-    ψ (Risch.GC.K.bE C B j) = Risch.GC.K.bE D (OrderBasis.bc (K := K) B) j := by
-  simp only [Risch.GC.K.bE, map_mul, map_inv₀, cb_psi_yval C D ψ hy hr, cb_psi_poly C D ψ hr,
-    cb_num_bc, cb_den_bc, CPolynomial.toPoly_mapRingHom]
+    ψ (Risch.GC.K.bE C B j) = Risch.GC.K.bE D (OrderBasis.bc (K := K) B) j :=
+  Risch.GK.BC.cb_psi_bE (Rat.castHom K) C D ψ hy hr B j
 
 include hy hr in
 /-- **The transfer of `BasisFacts`** along a ring hom `FF C → FF D` with `y ↦ y` and `ratBC` on
 `ℚ(x)`, for `D` the coefficientwise image of `C`. -/
 theorem cb_basisFacts_transfer (hn : D.n = C.n) (hlow : D.low = C.low.map (mapP (K := K)))
     {B : OrderBasis} {mc : MaxCert} (h : Risch.GC.K.BasisFacts C B mc) :
-    Risch.GC.K.BasisFacts D (OrderBasis.bc (K := K) B) (MaxCert.bc (K := K) mc) := by
-  obtain ⟨⟨hv, hlen, hden, hmul, hone⟩, hdet⟩ := h
-  refine ⟨⟨?_, ?_, ?_, ?_, ?_⟩, ?_⟩
-  · rw [hn, hlow, List.length_map]; exact hv
-  · intro j hj
-    rw [hn] at hj ⊢
-    rw [cb_num_bc, List.length_map]; exact hlen j hj
-  · intro j hj
-    rw [hn] at hj
-    rw [cb_den_bc]
-    exact fun h0 => hden j hj ((mapRingHom_eq_zero_iff K _).1 h0)
-  · intro i hi j hj
-    rw [hn] at hi hj ⊢
-    rw [← cb_psi_bE C D ψ hy hr, ← cb_psi_bE C D ψ hy hr, ← map_mul, hmul i hi j hj, map_sum]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [map_mul, cb_psi_bE C D ψ hy hr, cb_psi_poly C D ψ hr, cb_m3_bc,
-      CPolynomial.toPoly_mapRingHom]
-  · rw [hn, ← map_one ψ, hone, map_sum]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [map_mul, cb_psi_bE C D ψ hy hr, cb_psi_poly C D ψ hr, cb_one_bc,
-      CPolynomial.toPoly_mapRingHom]
-  · rw [hn]
-    simp only [cb_num_bc, cb_lget_map]
-    have e : ((List.range C.n).map fun i => (List.range C.n).map fun j =>
-        (mapP (K := K)) (lget (B.num.getD j []) i)) = ((List.range C.n).map fun i => (List.range C.n).map
-          fun j => lget (B.num.getD j []) i).map (List.map (mapP (K := K))) := by
-      simp only [List.map_map, Function.comp_def]
-    rw [e, cb_mdet_map]
-    exact fun h0 => hdet ((mapRingHom_eq_zero_iff K _).1 h0)
+    Risch.GC.K.BasisFacts D (OrderBasis.bc (K := K) B) (MaxCert.bc (K := K) mc) :=
+  Risch.GK.BC.cb_basisFacts_transfer (Rat.castHom K) C D ψ hy hr hn hlow h
 
 end Transfer
 
@@ -149,7 +102,7 @@ variable (C : Curve) [Fact (Irreducible C.toPolyK)] [Fact (Irreducible (C.baseCh
 lemma cb_bcMapInf_algebraMap (r : RatFunc ℚ) :
     bcMapInf K C (algebraMap (RatFunc ℚ) (FF C.atInf) r) =
       algebraMap (RatFunc K) (FF (C.baseChange K).atInf) (ratBC K r) :=
-  AdjoinRoot.lift_of _
+  Risch.GK.BC.cb_bcMapInf_algebraMap (Rat.castHom K) C r
 
 /-- `cb_basisFacts_powB` from (c0)–(c1) (generalized in place, ADR 0060 S3). -/
 theorem cb_basisFacts_powB_of (hC : M1.checkC01 C (powB C.n) (M1.mcPow C) = true) :
@@ -209,10 +162,8 @@ lemma cb_superF_bc (C : Curve) {f : PQ} (hf : G5.superF C = some f) :
 
 /-- `f` squarefree over ℚ stays squarefree over `K` (characteristic 0). -/
 lemma cb_squarefree_map {f : PQ} (hsq : Squarefree (CPolynomial.toPoly f)) :
-    Squarefree (CPolynomial.toPoly ((mapP (K := K)) f)) := by
-  rw [CPolynomial.toPoly_mapRingHom]
-  have hsep : (CPolynomial.toPoly f).Separable := PerfectField.separable_iff_squarefree.2 hsq
-  exact (hsep.map (f := Rat.castHom K)).squarefree
+    Squarefree (CPolynomial.toPoly ((mapP (K := K)) f)) :=
+  Risch.GK.BC.cb_squarefree_map (Rat.castHom K) hsq
 
 variable (C : Curve) [Fact (Irreducible (C.baseChange K).toPolyK)]
 
