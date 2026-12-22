@@ -30,7 +30,8 @@
 #      preview3-first-copy.txt: a full rewrite that changed 10 published ids) must both fail;
 #  12. the published main is the previous map's public_main;
 #  13. a later source gives the same ids: preparing from a later private commit (LATER_COMMIT, default the private main
-#      as cloned; when there is none yet, a local empty commit on the source in this work directory's own mirror)
+#      as cloned; when there is none yet, a local commit on the source in this work directory's own mirror, with a
+#      small change and a message naming an earlier commit that is not its ancestor)
 #      maps every commit of this release to the same public id;
 #  14. no new commits: preparing from the previous release's own source gives exactly the published main;
 #  15. rewrite_incremental.py's self-test (test_rewrite_incremental.sh: a PDF added and later deleted under sources/ is in
@@ -223,11 +224,23 @@ PY
   else bad "12. cannot read $PUBLIC_URL"; fi
   LATER=${LATER_COMMIT:-$(git -C "$P" rev-parse -q --verify refs/source/head || true)}
   # no later private commit yet (the source is the private main's head): a local one in this work directory's own
-  # private mirror (an empty commit on the source, never pushed), so the check still runs
+  # private mirror, never pushed, that tests what went wrong in Preview.3's first copy (the lead, 2026-12-21): a small
+  # change (so it is not pruned) and a message naming an earlier commit that is not one of its ancestors (a branch tip
+  # not merged into the source). Its own rewrite may translate that id or not; every commit up to the release must keep
+  # its id.
   if [ -z "$LATER" ] || [ "$LATER" = "$SRC_MAIN" ]; then
+    X=$(git -C "$P" for-each-ref --sort=-committerdate --format='%(objectname)' refs/heads | while read -r r; do
+      git -C "$P" merge-base --is-ancestor "$r" "$SRC_MAIN" || { echo "$r"; break; }; done)
+    LT=$(mktemp -d); mkdir "$LT/wt"
+    blob=$(echo "verify_public.sh: a later change (local)" | git -C "$P" hash-object -w --stdin)
+    tree=$(GIT_INDEX_FILE="$LT/index" GIT_WORK_TREE="$LT/wt" sh -c "git -C '$P' read-tree '$SRC_MAIN' &&
+      git -C '$P' update-index --add --cacheinfo 100644,$blob,notes/verify-later.txt && git -C '$P' write-tree")
+    rm -rf "$LT"
     LATER=$(GIT_AUTHOR_NAME=verify GIT_AUTHOR_EMAIL=verify@example.invalid GIT_COMMITTER_NAME=verify \
-      GIT_COMMITTER_EMAIL=verify@example.invalid git -C "$P" commit-tree -p "$SRC_MAIN" -m "verify_public: a later commit (local)" \
-      "$SRC_MAIN^{tree}") && git -C "$P" update-ref refs/verify/later "$LATER" && echo "13. a local later commit $LATER"
+      GIT_COMMITTER_EMAIL=verify@example.invalid git -C "$P" commit-tree -p "$SRC_MAIN" \
+      -m "verify_public: a later commit (local); it names ${X:0:9}, an earlier commit that is not one of its ancestors" \
+      "$tree") && git -C "$P" update-ref refs/verify/later "$LATER" &&
+      echo "13. a local later commit $LATER (adds notes/verify-later.txt; names ${X:0:9}, not an ancestor)"
   fi
   if [ -n "$LATER" ] && [ "$LATER" != "$SRC_MAIN" ] && git -C "$P" merge-base --is-ancestor "$SRC_MAIN" "$LATER"; then
     L="$WORK/later"; rm -rf "$L"
