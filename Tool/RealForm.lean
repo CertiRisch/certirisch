@@ -219,19 +219,26 @@ partial def simp : DExpr → DExpr
   | .inv a => let (c, fs) := factorize (.inv (simp a)); prodOf c fs
   | .zpow a k => .zpow (simp a) k
   | .exp a => .exp (simp a)
-  | .log (.abs a) => .log (.abs (dropC (simp a)))
-  | .log a => .log (dropC (simp a))
+  | .log a => .log (simp a)
   | .sin a => .sin (simp a)
   | .cos a => .cos (simp a)
   | .arctan a =>
     let (c, fs) := factorize (simp a)
     if c < 0 then prodOf (-1) [.arctan (prodOf (-c) fs)] else .arctan (prodOf c fs)
   | e => e
-where
-  /-- Drop a constant factor (inside `log`). -/
-  dropC (a : DExpr) : DExpr :=
-    let (_, fs) := factorize a
-    if fs.isEmpty then a else prodOf 1 fs
+
+/-- Drop a constant factor inside a log. Valid only for a log that is a whole term of the antiderivative (constant
+coefficient): `c·log|k·a| = c·log|a| + const`. Inside another function, or times a non-constant, it is wrong. -/
+def dropC (a : DExpr) : DExpr :=
+  let (_, fs) := factorize a
+  if fs.isEmpty then a else prodOf 1 fs
+
+/-- The normal form of an antiderivative: `simp`, then constant factors dropped inside the top-level log terms only. -/
+def simpTop (d : DExpr) : DExpr :=
+  sumOf ((terms (simp d)).map fun (c, fs) => match fs with
+    | [.log (.abs a)] => (c, [.log (.abs (dropC a))])
+    | [.log a] => (c, [.log (dropC a)])
+    | _ => (c, fs))
 
 end D
 
@@ -533,7 +540,7 @@ def ofTower (c : ConjK K) {n : ℕ} (T : TowerK K n) (v : LvlK K n) (logs : List
     let some (re, im) := c.reIm a | throw .nonRatConst
     if re != 0 then terms := terms ++ [D.mul (.rat re) (← logAbsD c gs n u)]
     if im != 0 then terms := terms ++ [D.mul (.rat (-im)) (← argD c gs n u)]
-  pure ⟨D.simp (D.sum terms), []⟩
+  pure ⟨D.simpTop (D.sum terms), []⟩
 
 /-! ## Numeric evaluation (tests, DispCheck-style sampling) -/
 

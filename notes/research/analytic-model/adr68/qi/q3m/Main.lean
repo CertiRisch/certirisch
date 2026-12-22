@@ -21,7 +21,7 @@ def classify (s : String) : String :=
         | .ok d =>
           if Risch.Display.checkT d e then "integral:display:checkT"
           else if DispCheck.check (ToDExpr.toText "x" d.main) src "x" then "integral:display:numeric"
-          else "integral:display:checkFailed"
+          else s!"integral:display:checkFailed:{esc (ToDExpr.toText "x" d.main)}"
         | .error r => s!"integral:refused:{reprStr r}"
       | _ => "other"
 

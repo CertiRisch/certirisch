@@ -150,6 +150,17 @@ def rx2 := ofTower conjQI .base 0
 def rlog := ofTower conjQI .base 0 [(1, LvlK.x 0 ^ 2 + 1)]
 #guard numCheck rlog (fun t => 2 * t / (t * t + 1)) pts
 
+/-! ## The normal form drops a constant inside a log only in a top-level log term (regression, 2026-12-22: it was
+dropped inside every log; the display checks caught `cos(log(3x + 6))` and `sin x·log(½ − ½cos 2x)`) -/
+
+def k2x : DExpr := .mul (.rat 2) .x
+-- top level, constant coefficient: dropped (changes the antiderivative by a constant)
+#guard fmt (D.simpTop (.mul (.rat 3) (.log k2x))) == "3*log(x)"
+-- times a non-constant: kept
+#guard fmt (D.simpTop (.mul (.sin .x) (.log k2x))) == "log(2*x)*sin(x)"
+-- inside another function: kept
+#guard fmt (D.simpTop (.cos (.log (.add (.mul (.rat 3) .x) (.rat 6))))) == "cos(log((3*x + 6)))"
+
 /-! ## Refusals (each with its message), and honest controls -/
 
 -- A mixed exponential is refused.
