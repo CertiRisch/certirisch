@@ -32,6 +32,8 @@
 #     with an inner quote) before the attribute, and variants (a `##` raw string, '\'', a '"' in an
 #     s! interpolant): each attribute reported at its line;
 #   16 (positive) its case G (the attribute text only inside a raw string), primes, bar"x": pass.
+#   16b (negative) the scan's prefilter: for each word of its WORDS, a file whose only occurrence of the
+#     word is the attribute is still caught (and WORDS is exactly implemented_by, extern);
 #   17-18 (negative) check_t8_scope.py: a module under Risch/AlgC/M2/, one under Risch/AlgC/M3/ (ADR 0060),
 #     one under Risch/AlgC/M4/ (ADR 0062; the directory need not exist yet), and one under Risch/G5/K/,
 #     imported by Risch.lean but not by the T8 binder scan;
@@ -280,6 +282,18 @@ def bar := x' + 1
 def w := (bar"x", "@[extern \"q\"]")
 LEAN
 scan case-G-raw-string-text 0 'no implemented_by/extern in Risch/'
+# 16b. the prefilter (the lead, 2026-12-21): for each word of the scan's WORDS, read from the script, a file whose
+#      only occurrence of that word is the attribute itself is still caught (the copy's other files contain none,
+#      so a prefilter that missed the word would skip this file and pass). Removing a word from the prefilter alone
+#      fails this case for that word.
+WORDS=$(cd "$D" && python3 -c 'import sys; sys.path.insert(0, "scripts"); import check_no_implemented_by as c; print(" ".join(c.WORDS))')
+if [ "$WORDS" != "implemented_by extern" ]; then
+  echo "FAIL prefilter-words: WORDS is '$WORDS', wanted 'implemented_by extern'"; fails=$((fails + 1))
+fi
+for w in $WORDS; do
+  printf 'def g (n : Nat) : Nat := n\n@[%s g] def f (n : Nat) : Nat := n\n' "$w" >"$CASE"
+  scan "prefilter-$w" 1 "PreflightCase.lean:2: @\\[$w\\]"
+done
 
 # 17-18. an in-scope module the T8 binder scan does not import (Risch.lean does, so only P1 fails)
 for sub in AlgC/M2/RB AlgC/M3 AlgC/M4 G5/K; do
