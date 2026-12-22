@@ -97,7 +97,7 @@ end D
 
 /-! ## Normal form: flattened sums of `c·(factors)`, like terms combined, rational content pulled out of sum
 factors, `arctan(−y) = −arctan y`, constant factors dropped inside `log` (they change only the constant). Factor
-equality is by `fmt` (the debug format), which is enough for an untrusted display that the caller checks. -/
+equality is by `key`, an internal string key (not a printer), which is enough for an untrusted display that the caller checks. -/
 
 namespace D
 
@@ -500,7 +500,7 @@ def ofTower (c : ConjK K) {n : ℕ} (T : TowerK K n) (v : LvlK K n) (logs : List
     if im != 0 then terms := terms ++ [D.mul (.rat (-im)) (← argD c gs n u)]
   pure ⟨D.simp (D.sum terms), []⟩
 
-/-! ## Numeric evaluation and a debug format (tests, DispCheck-style sampling) -/
+/-! ## Numeric evaluation (tests, DispCheck-style sampling) -/
 
 /-- The value at `t` in floating point (`none` off the domain or for constructs it does not read). -/
 partial def evalF (t : Float) : DExpr → Option Float
@@ -522,24 +522,5 @@ partial def evalF (t : Float) : DExpr → Option Float
   | .tan a => do pure (Float.tan (← evalF t a))
   | .arctan a => do pure (Float.atan (← evalF t a))
   | _ => none
-
-/-- A plain prefix-free format, for tests and debugging (not the tool's printer). -/
-partial def fmt : DExpr → String
-  | .x => "x"
-  | .rat q => if q.den == 1 then toString q.num else s!"({q.num}/{q.den})"
-  | .pi => "pi"
-  | .add a b => s!"({fmt a} + {fmt b})"
-  | .mul a b => s!"{fmt a}*{fmt b}"
-  | .neg a => s!"-{fmt a}"
-  | .inv a => s!"1/({fmt a})"
-  | .zpow a k => s!"{fmt a}^{k}"
-  | .exp a => s!"exp({fmt a})"
-  | .log a => s!"log({fmt a})"
-  | .abs a => s!"|{fmt a}|"
-  | .sin a => s!"sin({fmt a})"
-  | .cos a => s!"cos({fmt a})"
-  | .tan a => s!"tan({fmt a})"
-  | .arctan a => s!"arctan({fmt a})"
-  | _ => "?"
 
 end Risch.Tool.RealForm

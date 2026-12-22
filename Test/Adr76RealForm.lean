@@ -13,6 +13,26 @@ namespace Adr76RealForm
 
 open Risch Risch.Printed Risch.Trig Risch.Display Risch.Tool.RealForm
 
+/-- A plain format for pinning outputs in these tests only. Tool has no printer of its own here: main's single
+DForm printer prints the display (ADR 0074's wiring). -/
+partial def fmt : DExpr → String
+  | .x => "x"
+  | .rat q => if q.den == 1 then toString q.num else s!"({q.num}/{q.den})"
+  | .pi => "pi"
+  | .add a b => s!"({fmt a} + {fmt b})"
+  | .mul a b => s!"{fmt a}*{fmt b}"
+  | .neg a => s!"-{fmt a}"
+  | .inv a => s!"1/({fmt a})"
+  | .zpow a k => s!"{fmt a}^{k}"
+  | .exp a => s!"exp({fmt a})"
+  | .log a => s!"log({fmt a})"
+  | .abs a => s!"|{fmt a}|"
+  | .sin a => s!"sin({fmt a})"
+  | .cos a => s!"cos({fmt a})"
+  | .tan a => s!"tan({fmt a})"
+  | .arctan a => s!"arctan({fmt a})"
+  | _ => "?"
+
 /-- `a + b·i`. -/
 def qi (a b : ℚ) : QI := ⟨a, b⟩
 
