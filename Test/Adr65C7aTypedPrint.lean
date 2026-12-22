@@ -32,7 +32,9 @@ def disp (s : String) : Option String := (run s).display
 #guard disp "y/x where x*y^2 = 1" == some "-2*y"
 -- a singular genus-1 curve (decided since §29.15)
 #guard (run "1/y where y^2 = x^2*(x^3+1)").verdict == "integral"
-#guard ((run "y where y^5 + y = x").holds.startsWith "Holds along each real branch y of the curve")
+-- the short notes (the lead, 2026-12-21): where it is proved, along each real branch; no logarithm, so no log wording
+#guard ((run "y where y^5 + y = x").holds ==
+  C7a.intShort "on (−∞, ∞), along each real branch y of y⁵ + y = x" true false)
 -- the integral's clause after the formula (the main session's headline, unchanged)
 #guard (run "y where y^5 + y = x").route == "runC7a"
 -- RootOf: proved, not printed, with the hint

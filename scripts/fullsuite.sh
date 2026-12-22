@@ -193,7 +193,8 @@ case "${FULLSUITE_STEPS:-real}" in
     step "gk imports" 1 python3 scripts/check_gk_imports.py
     step "schanuel statement negative control" 1 python3 scripts/test_schanuel_statement.py
     step "release statements negative control" 1 python3 scripts/test_release_statements.py
-    step "adr57 K0-3 scans negative controls" 1 python3 scripts/test_adr57k03_scans.py
+    step "adr57 K0-3 binder/reuse scans negative controls" 1 python3 scripts/test_adr57k03_scans_binders.py
+    step "adr57 K0-3 hidden-map scan negative controls" 1 python3 scripts/test_adr57k03_scans_hidden.py
     step "t1 interleave selftest" 1 scripts/test_t1_interleave.sh
     step "k0 compatibility negative control" 1 python3 scripts/test_k0_compat.py
     step "k0 interface check negative controls" 1 python3 scripts/test_k0_iface.py
@@ -201,6 +202,7 @@ case "${FULLSUITE_STEPS:-real}" in
     step "k0 G5 wrappers negative controls" 1 python3 scripts/test_k0g5_wrappers.py
     step "t1 watch list and headroom table selftest" 1 python3 scripts/test_t1_watch.py
     step "run_selftests per-script limits selftest" 1 python3 scripts/test_run_selftests.py
+    step "gate record near-limit line selftest" 1 python3 scripts/ci_local/test_near_limit.py
     step "statement_perturb (T5: perturbed proofs replaced by sorry) selftest" 1 python3 scripts/test_statement_perturb.py
     step "kill-guard hook selftest" 1 python3 scripts/test_no_pattern_kill.py
     step "user-level hook install selftest" 1 python3 scripts/test_install_user_hook.py

@@ -85,8 +85,10 @@ jobs:
         # test_adr57_statements.py (Test/Adr57Statements.lean, the amended generic texts; amendments review).
         # ADR 0057 K0-3's test_adr57k03_statements.py (Test/Adr57K03Statements.lean, Appendix D's texts ported in
         # build steps 1-4; proposed for the lead's sign-off, 2026-11-25).
-        # ADR 0057 K0-3's test_adr57k03_scans.py (Test/Adr57K03Binders.lean, Test/Adr57K03HiddenMaps.lean: the
-        # binder, hidden-map and reuse scans pinned, T8); signed off by the lead, 2026-11-25.
+        # ADR 0057 K0-3's scan controls (the binder, hidden-map and reuse scans pinned, T8; signed off by the lead,
+        # 2026-11-25), split by scanned file (the lead, 2026-12-21: 77% of the 900 s limit, rising; cases unchanged):
+        # test_adr57k03_scans_binders.py (Test/Adr57K03Binders.lean) and test_adr57k03_scans_hidden.py
+        # (Test/Adr57K03HiddenMaps.lean).
         # ADR 0058 part A S1's test_adr58as1_statements.py (Test/Adr58AS1Statements.lean, ADR 0057 Appendix D.1's
         # service and D.6's Schur lemmas as signed); signed off by the lead, 2026-11-28.
         # ADR 0058 part A S2's test_adr58as2_statements.py (Test/Adr58AS2Statements.lean, ADR 0057 Appendix D's
@@ -189,6 +191,8 @@ jobs:
         # to the G5 imports; split from test_k0_wrappers.py, which outgrew the 900 s limit); lead, 2026-11-29.
         # test_run_selftests.py: this step's per-script limits (run_selftests.py's LIMITS: test_k0_wrappers.py
         # 1,200 s, the global 900 s unchanged; no Lean); lead, 2026-11-29.
+        # scripts/ci_local/test_near_limit.py: the gate record's near-limit line (scripts/ci_local/near_limit.py: every
+        # timed item at >= 80% of its limit; warns only; no Lean); lead, 2026-12-21.
         # test_statement_perturb.py: scripts/statement_perturb.py, which the statement scripts use to replace a
         # perturbed statement's proof by sorry so that only the pins judge it (T5's first piece; lead, 2026-12-18;
         # one small core-only Lean file, capped).
@@ -242,7 +246,8 @@ jobs:
             scripts/test_adr56_statements.py \
             scripts/test_adr57_statements.py \
             scripts/test_adr57k03_statements.py \
-            scripts/test_adr57k03_scans.py \
+            scripts/test_adr57k03_scans_binders.py \
+            scripts/test_adr57k03_scans_hidden.py \
             scripts/test_adr58as1_statements.py \
             scripts/test_adr58as2_statements.py \
             scripts/test_adr58as3_statements.py \
@@ -287,6 +292,7 @@ jobs:
             scripts/test_release_statements.py \
             scripts/test_k0_compat.py scripts/test_k0_iface.py scripts/test_k0_wrappers.py scripts/test_k0g5_wrappers.py \
             scripts/test_t1_watch.py scripts/test_run_selftests.py scripts/test_statement_perturb.py \
+            scripts/ci_local/test_near_limit.py \
             scripts/check_no_implemented_by.py \
             scripts/test_no_implemented_by_lean.py scripts/check_no_implemented_by_lean.py \
             scripts/test_adr53_statements.py \
