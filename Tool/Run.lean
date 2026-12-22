@@ -585,8 +585,20 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
           -- (`arctan(tan y) + π·⌊(2y + π)/(2π)⌋ = y` where `cos y ≠ 0`); on each interval they differ by a constant
           let (H, per) := match Rioboo.rationalAtanT p.et c with
             | some (cq, txt) =>
+              -- the term `txt` ("+ c*arctan(ŧ)" or "- c*arctan(ŧ)") is removed exactly, also when it is H's first
+              -- term (no sign before it); if it is not found, nothing is collapsed (the lead, 2026-12-22: the term
+              -- was kept while the linear term was added, so ∫ (−cos 3x)⁰ dx printed x + (2/3)·arctan(tan(3x/2)))
+              let core := (txt.drop 2).toString
+              let neg := txt.startsWith "- "
+              let found : Option String :=
+                if (H.splitOn txt).length > 1 then some (H.replace txt "").trimAscii.toString
+                else if !neg && H.startsWith core then some (H.drop core.length).toString.trimAscii.toString
+                else if neg && H.startsWith ("-" ++ core) then some (H.drop (core.length + 1)).toString.trimAscii.toString
+                else if neg && H.startsWith ("−" ++ core) then some (H.drop (core.length + 1)).toString.trimAscii.toString
+                else none
+              if found.isNone then (H, per0) else
               if per0.2 == 0 || !whole then
-                let rest := (H.replace txt "").trimAscii.toString
+                let rest := found.getD ""
                 let rest := if rest.startsWith "+ " then (rest.drop 2).toString else rest
                 let lin := cq * p.q / 2
                 let lin1 := linText |lin| v
@@ -1466,6 +1478,32 @@ def symbolGuard (o : Outcome) : Outcome :=
 /-- The "Read as" clause for an input with `∛` (`cbrt`): the real cube root, not the principal `^(1/3)`. -/
 def cbrtClause : String := "∛ is the real cube root: ∛(−8) = −2"
 
+/-- The final check's sample points: the shared ones, and denser ones in (−2, 2) for formulas defined on short
+intervals (as `C7a.printChecked`). -/
+def finalPts : List Float := SelfCheck.candidates ++ [-0.93, -0.71, -0.42, -0.17, 0.08, 0.21, 0.46, 0.58, 0.69, 0.94, 1.12,
+  1.73, -1.07, -1.21, -1.36, -1.53, -1.84, 1.07, 1.21, 1.36, 1.53, 1.84]
+
+/-- **The final check** (the lead, 2026-12-22): every printed formula is checked in the exact form shown, its derivative
+against the "Read as" integrand at sample points (`DispCheck.counts`), after every rewriting step. A disagreeing point:
+the formula is not printed ("proved, not printed"), whatever the route. Exempt, because the check cannot read them and
+their own printers check them numerically: sums over roots (`Σ`), typed curves (`y`, `RootOf`), symbolic constants.
+Why: ∫ (−cos 3x)⁰ dx printed x + (2/3)·arctan(tan(3x/2)) (derivative 2), produced after the route's checks. -/
+def finalCheck (s : String) (o : Outcome) : Outcome :=
+  if o.verdict != "integral" then o else
+  match o.display with
+  | none => o
+  | some d =>
+    if d.any (· == 'Σ') || (C7a.whereParts? s).isSome || (s.splitOn "RootOf").length > 1 || !o.symbolic.isEmpty ||
+        o.route == "runE" then o else
+    match (parseD s).toOption with
+    | none => o
+    | some (src, _) =>
+      let (_, bad) := DispCheck.counts d src o.var finalPts
+      if bad == 0 then o else
+      { o with verdict := "unsupported", display := none, answer := none, asciiForm := none, provedForm := none,
+               plainReason := some Explain.routedNotShown, notes := [],
+               reason := some s!"{o.route}: integral, not printed (the formula shown failed the final check: its derivative differs from the integrand at {bad} sample point(s))" }
+
 /-- The run. With `probe` (ADR 0065 C7a's per-run budget, `Tool/Main.lean`), an input that would go to the class runs
 stops just before them, with verdict `pending`. -/
 def run (s : String) (probe : Bool := false) : Outcome :=
@@ -1510,6 +1548,7 @@ def run (s : String) (probe : Bool := false) : Outcome :=
   -- `∛` is read as the real cube root, unlike `^(1/3)` (the lead, 2026-12-21): the "Read as" line says so
   let o := if o.readAs.isSome && (s.contains '∛' || (s.splitOn "cbrt").length > 1) && !o.readNotes.contains cbrtClause
     then { o with readNotes := o.readNotes ++ [cbrtClause] } else o
+  let o := finalCheck s o
   if ["refused", "unsupported", "needsInput", "parseError"].contains o.verdict then
     { o with kind := o.verdict, verdict := "notAnswered" }
   else o
