@@ -254,10 +254,38 @@ RUN_TESTS_STUB=$STUB EDITS="add:Test/Kernel/ZTrueGuard.lean" \
 
 workflow '      - name: hog
         run: python3 -c "b = bytearray(3 * 1024**3); print(len(b))"'
-# (the OOM killer picks the step's process, or the runner itself: FAILED or ERROR, never passed)
-expect memory-cap '1|2' 'out of memory: yes' CI_LOCAL_MEM=1g
+# (the OOM killer picks the step's process, or the runner itself: FAILED or ERROR, never passed). Its own
+# messages (the lead, 2026-12-21): "never reached the cap" when the hog was not killed, and "record missed it"
+# when it was killed but the record does not say so (conmon misses a kill whose scope systemd removed first;
+# ci_local.sh reads systemd's journal too). Exit 1 or 2 either way.
+oomcase() {  # oomcase NAME WANT_RC: run the hog workflow at a 1g cap and check the kill and the record
+  local name=$1 want=$2 sha rc rec run hog
+  sha=$(mkcommit)
+  env CI_LOCAL_MEM=1g scripts/ci_local.sh "$sha" >"$T/$name.out" 2>&1; rc=$?
+  rec="$T/records/$sha.md"
+  run=$(ls -dt "$T/ci/runs/${sha:0:12}-"* 2>/dev/null | head -1)
+  hog=$(awk -F'\t' '$2 == "hog" { print $3 " " $4 }' "$run/out/steps.tsv" 2>/dev/null)
+  if [ "$hog" != "FAILED -9" ] && [ "$hog" != "FAILED 137" ] && ! grep -q '^- Container:.*out of memory: yes' "$rec" 2>/dev/null; then
+    echo "FAIL $name: the test never reached the cap (hog step: '${hog:-no row}'; output $T/$name.out)"; fails=$((fails + 1))
+  elif ! grep -q '^- Container:.*out of memory: yes' "$rec" 2>/dev/null; then
+    echo "FAIL $name: the cap killed the hog ('$hog'), but the record does not say so (record $rec)"; fails=$((fails + 1))
+  elif ! [[ $rc =~ ^($want)$ ]]; then
+    echo "FAIL $name: exit $rc, wanted $want (output $T/$name.out)"; fails=$((fails + 1))
+  else echo "ok   $name (exit $rc; hog '$hog'; out of memory: yes)"; fi
+  rm -f "$rec"
+}
+oomcase memory-cap '1|2'
 # and the run leaves no stray `oom` file in the current directory (conmon writes one on OOM)
 if [ -e oom ]; then echo "FAIL memory-cap: stray ./oom"; fails=$((fails + 1)); rm -f oom; fi
+# a kill absorbed by a passing step (the lead, 2026-12-21): the hog behind `|| true`, so every step passes; the
+# memory cap killed a process, so the run is an ERROR, never passed (a kill can read as a negative control's pass)
+workflow '      - name: hog
+        run: python3 -c "b = bytearray(3 * 1024**3); print(len(b))" || true'
+expect oom-absorbed 2 '^## Run .*: ERROR \(the memory cap killed a process during a run whose steps all passed' CI_LOCAL_MEM=1g
+# control: the same workflow without a kill (a small allocation) passes
+workflow '      - name: hog
+        run: python3 -c "b = bytearray(10 * 1024**2); print(len(b))" || true'
+expect oom-absorbed-control 0 '^## Run .*: passed$' CI_LOCAL_MEM=1g
 
 # the outer timeout (lead, 2026-11-10): a step that outlives CI_LOCAL_TIMEOUT_SECS ends the run
 # with ERROR naming the timeout, and leaves no container behind

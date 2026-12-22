@@ -472,7 +472,7 @@ else
   cpuprio="podman's default cgroup: setting $GSLICE's CPUWeight failed (see the log)"
 fi
 lu0=$(light_usec)
-(cd "$RUN" && timeout --kill-after=120 "$GATE_SECS" podman run --rm --name "$NAME" "${cgp[@]}" \
+(cd "$RUN" && timeout --kill-after=120 "$GATE_SECS" podman run --rm --name "$NAME" --cidfile "$RUN/cid" "${cgp[@]}" \
   --memory "$MEM" --memory-swap "$MEM" --cpus "$CPUS" "${netargs[@]}" \
   -e CI_LOCAL_ROUTECHECK_DECISION="$rc_decision" -e CI_LOCAL_ROUTECHECK_WHY="$rc_why" \
   -e RISCH_MUTATE_SELFTEST_SCOPE="$ms_scope" -e RISCH_MUTATE_SELFTEST_WHY="$ms_why" \
@@ -496,7 +496,23 @@ fi
 for _ in $(seq 20); do kill -0 "$MON" 2>/dev/null || break; sleep 1; done
 kill "$MON" 2>/dev/null; wait "$MON" 2>/dev/null
 fi
-oom=$([ -e "$RUN/oom" ] && echo "yes: the memory cap killed a process" || echo no)
+# conmon misses an OOM kill when systemd has already removed the container's scope by the time conmon reads its
+# memory.events ("Failed to open cgroups file", 2026-12-21: test_ci_local's memory-cap case), so systemd's own
+# journal line for the scope is read too (the lead, 2026-12-21), by the container id (--cidfile), retried briefly.
+oom_journal() {
+  local cid j
+  cid=$(cat "$RUN/cid" 2>/dev/null) || return 1
+  [ -n "$cid" ] || return 1
+  for _ in 1 2 3; do
+    j=$(journalctl --user -q --no-pager -u "libpod-$cid.scope" 2>/dev/null)
+    case "$j" in *"killed by the OOM killer"*) return 0 ;; esac
+    sleep 1
+  done
+  return 1
+}
+if [ -e "$RUN/oom" ]; then oom="yes: the memory cap killed a process"
+elif oom_journal; then oom="yes: the memory cap killed a process (systemd's journal; conmon missed it)"
+else oom=no; fi
 t1=$(date +%s)
 : >"$CDONE"
 wait "$HOSTPID"
@@ -611,6 +627,12 @@ elif [ "$rc" -eq 0 ] && [ -s "$OUT/steps.tsv" ] && [ "$notpassed" -eq 0 ] && [ "
 elif [ "$rc" -eq 0 ] && [ -s "$OUT/steps.tsv" ] && [ "$notpassed" -eq 0 ] && [ "$stmt_ok" = no ]; then
   echo "ci_local: the statement checks' rows do not agree with their decisions: $stmt_seen" >&2
   result="ERROR (the statement checks' rows do not agree with their decisions)"
+  rc=2
+elif [ "$rc" -eq 0 ] && [ -s "$OUT/steps.tsv" ] && [ "$notpassed" -eq 0 ] && [ "${oom%%:*}" = yes ]; then
+  # the lead, 2026-12-21: a process killed by the memory cap can read as a passing negative control (a compile
+  # that "failed", as a perturbed copy must); every step passed, so a kill was absorbed somewhere
+  echo "ci_local: every step passed, but the memory cap killed a process during the run ($oom)" >&2
+  result="ERROR (the memory cap killed a process during a run whose steps all passed: a kill may have been read as a pass)"
   rc=2
 elif [ "$rc" -eq 0 ] && [ -s "$OUT/steps.tsv" ] && [ "$notpassed" -eq 0 ]; then result="passed"
 elif [ "$rc" -eq 1 ] && [ -s "$OUT/steps.tsv" ]; then result="FAILED"
