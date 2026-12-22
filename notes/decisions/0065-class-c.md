@@ -11179,6 +11179,50 @@ under the gate lock). Per-stage profiles of 241, 244, 496 and 1229 are the main 
 17 of 20 print at a 300 s limit (Preview.2: 3). At the default limit (60 s; C7a budget 45 s) 241, 1601 and 1229
 still stop at the time limit, as in §29.17's 15 (13 printed).
 
+### 29.18 C7a speed-up (a): `prinOfK3`'s y-powers once per call (2026-12-21; branch `c7a-prinK3fast`)
+
+**The lead (2026-12-21), verbatim:** "Go: (a) on c7a-prinK3fast, with the four identity checks as you list them. Gate
+it when they pass, unless an answer or display changes; then stop and report. It isn't part of Preview.3, so don't let
+it delay the release gates." The design (the same day): "(a) give prinOfK3 the fast path prinOfKF already has
+(y-powers once per call), with the same proof pattern as c7a-speed; (b) share supPre across calls; (c) whatever the
+probe shows for the slow outlier calls" — separate changes, each with its own measured gain.
+
+**The measurement behind it** (`~/scratch/c7a/pk`, a stage-by-stage copy of `prinOfKF` and `prinOfK3` on main
+`3d036b48c`, under the gate lock; `pk.log`). The slow `prinOfK` calls are the divisors with nonzero multiplicities
+(241: 27 and 18 unknowns, 23.6 s and 13.8 s; 1229: 14 and 10, 20.3 s and 13.1 s); their time is the number of
+columns times a per-column series cost (0.29 s on 241 with `supPre` shared; 1.1 s on 1229, where `prinOfK3` re-expands
+every place's `y`-powers for each column). Coefficients stay small (≤ 23 bits) and `kernelF` is ≤ 0.25 s. The calls
+with all-zero multiplicities (4 of 6 on 241, 6 of 8 on 1229) still cost 3.5–4.5 s each; within a factor their inputs
+(curve, support, multiplicities) are identical. `supPre` alone: 1.2–1.3 s per call on 241, 0.8–0.9 s on 1229.
+
+**Built.** `Risch/AlgC/M3/PrinK3Fast.lean`: `prinOfK3F` (M3-D35 `prinOfK3` with `M2.supPre` computed once per call and
+`M2.condAllKP` for the row count and every column; the rows at infinity, `condInfK3`, unchanged) and
+`@[csimp] prinOfK3_eq_F : @prinOfK3 = @prinOfK3F`, proved from `M2.condAllK_eq` as `prinOfK_eq_F` (§29.12).
+`RunK1.lean`, which calls `prinOfK3`, imports it (a `@[csimp]` changes only code compiled after its import). No
+signed statement or body changes; `prinOfK3` occurs in `Test/Adr60Statements.lean` only inside statements.
+
+**The four identity checks.**
+1. The theorem `prinOfK3_eq_F` (equality of functions).
+2. `Test/Adr65C7aFastK3.lean` (as `Test/Adr65C7aFast.lean`): a verbatim copy of the signed body, equal to it by `rfl`
+   and compiled without the `@[csimp]`, against the fast code on the divisors of `1/(x·(x³+1)^(1/3))` on
+   `integrateK1`'s R-B path (two divisors, 9 unknowns each, both principal): same certificates, same columns; a wrong
+   fast variant (each place's `y`-powers reversed) differs; a wrong shape is rejected; the run gives `integral 3`.
+3. The display comparison on the 395 C7a entries (`~/scratch/c7a/k3f/cmp395.py`, main's code against the branch's,
+   60 s limit, 8 jobs, correctness mode): **391 identical, 0 other differences, 4 time-limit only**: 1.1.2.4:1637,
+   1691, 1725 and 1.1.3.8:1229 time out on main and print on the branch. Main's binary run on those four with no
+   time limit (`four.py`) gives the same verdicts and displays as the branch (4 of 4 identical).
+4. The 20 FriCAS-gap entries under the gate lock, at 60 s and 300 s (§29.17c): every answer at 300 s identical.
+
+| | main 60 s | branch 60 s | main 300 s | branch 300 s |
+|---|---|---|---|---|
+| 1.1.3.8:1229 | time limit (45.1 s) | **printed 37.6 s** | 62.0 s | 35.7 s |
+| 1.1.2.3:496 / 497 / 1.1.2.4:1642 | 17.7 / 17.9 / 17.8 s | 12.0 / 12.6 / 12.5 s | 17.4 / 17.5 / 17.4 s | 11.1 / 11.5 / 11.6 s |
+| 1.1.2.3:241 / 1.1.2.4:1601 (M2 path, not changed) | time limit | time limit | 74.9 / 73.4 s | 79.6 / 76.5 s |
+| the other 13 | unchanged within noise | | | |
+
+**At the default limit 15 of 20 print** (main: 14); 241 and 1601 remain over C7a's 45 s budget: they go through
+M2's `prinOfK`, which already has the fast path; (b) and (c) are for them.
+
 ## Note (2026-12-19): section hypotheses the proved statements leave out (`Risch.Lint.DroppedHyp`)
 
 - `Risch.GC.C5b.iota_vD` leaves out `hR`: none is among its binders, so the proved theorem is the signed text without them. It is more general than its text and implies it; it is proved, so nothing false is claimed.
