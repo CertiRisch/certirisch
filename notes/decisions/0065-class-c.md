@@ -11794,3 +11794,12 @@ that the `√2` coordinate decides (the `√2`-coordinate divisor and its order 
 (396 s, 347 s) stay in scratch until the run is tuned, then are promoted; budget entries (≈ 500 s) only if the cheaper
 guard cannot isolate the `√2` coordinate's effect, and only after telling the lead. (3) `coordQ`: decided when D-K2's body
 comes for sign-off. Then group 4 is done, reported with inserted and net lines.
+
+**Lead (2026-12-22, night): OPT's speed-ups in the generic callers.** OPT's `integrateMCc` speed-ups are on main
+(`e69a972`): `Risch/GC/C4/LiftFast.lean` (`@[csimp] liftWN_eq_F`, `liftWNF`) and `Risch/GC/C6c/PrinFast.lean`
+(`@[csimp] prinOfC_eq_F`, `prinOfCF`). Every GK module whose compiled definitions call `liftWN` or `prinOfC` (the
+generic genus-0 and genus ≥ 1 callers: `RatK`, `RatK1`, `RBK`, `RBK1`, `C4/Defs`, `C4/ReadRes`, and any other found)
+imports both, on `adr65-gk6` (group 5; `adr65-gk5` stays frozen for its gate). A permanent compiled-callers test
+(`Test/Adr65GKCsimpCalls.lean`, modeled on FRONT's `Test/Adr65C7aCsimpCalls.lean`) reads the compiled IR and checks that
+each caller calls `liftWNF`/`prinOfCF` and not the old versions, with a control the check must reject. The IR check of
+`remBlocksP`'s fast version joins it once that exists.
