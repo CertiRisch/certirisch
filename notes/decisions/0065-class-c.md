@@ -11803,3 +11803,10 @@ imports both, on `adr65-gk6` (group 5; `adr65-gk5` stays frozen for its gate). A
 (`Test/Adr65GKCsimpCalls.lean`, modeled on FRONT's `Test/Adr65C7aCsimpCalls.lean`) reads the compiled IR and checks that
 each caller calls `liftWNF`/`prinOfCF` and not the old versions, with a control the check must reject. The IR check of
 `remBlocksP`'s fast version joins it once that exists.
+
+**Lead (2026-12-22, night): group 5 steps 1–3 questions.** (1) `FFRed` needs no restatement (already generic over any
+field map); its three parallel coefficient maps (`FFRed.bcMap`, M2 `bcMapK`, `GK.BC.bcMap`) are duplication debt,
+recorded in the group notes and the retirement map, to clear at stage 3 or during tuning. (2) The internal hypotheses
+`hεK` (`res_fin_bc`/`res_inf_bc`), `hτ` and `hK` (the root-block semantic layer) are accepted, provided each is
+discharged at the run by a named lemma (`embP_presHom`, `isAlgebraic_NF`, …) and none appears in a signed statement;
+each is listed with its discharging lemma in the group notes (`notes/adr65-gk-group5.md`).
