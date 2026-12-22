@@ -40,6 +40,9 @@ import os
 import re
 import shutil
 import subprocess
+import time
+import threading
+import signal
 import sys
 import tempfile
 from contextlib import redirect_stderr
@@ -214,6 +217,61 @@ def fullsuite_scope_problems(text):
     return [] if ok else [f"fullsuite.sh: build command {words} != {want}"]
 
 
+def kill_under_run_lean(f, target):
+    """Run `proclimit.run_lean(["lake", "env", "lean", f])` in a thread, SIGKILL its `target` process ("lean" or
+    "lake") once it is running, and return what run_lean did: "LeanCapError", or "returned exit N"."""
+    res = {}
+
+    def run():
+        try:
+            r = proclimit.run_lean(["lake", "env", "lean", str(f)], cwd=ROOT, timeout=120)
+            res["got"] = f"returned exit {r.returncode}"
+        except proclimit.LeanCapError:
+            res["got"] = "LeanCapError"
+        except BaseException as e:  # noqa: BLE001
+            res["got"] = type(e).__name__
+
+    th = threading.Thread(target=run)
+    th.start()
+    pid = None
+    for _ in range(300):
+        time.sleep(0.1)
+        pid = find_desc(os.getpid(), lambda c: (os.path.basename(c[0]) == "lean" and str(f) in c) if target == "lean"
+                        else os.path.basename(c[0]) == "lake")
+        if pid:
+            break
+    if pid is None:
+        th.join()
+        return f"{target} process not found ({res.get('got')})"
+    time.sleep(1.0)
+    os.kill(pid, signal.SIGKILL)  # this test's own child (rule 11: by PID, our own process)
+    th.join()
+    return res.get("got")
+
+
+def find_desc(root, pred):
+    """A descendant of `root` whose command line satisfies `pred`, or None."""
+    kids = {}
+    for p in os.listdir("/proc"):
+        if p.isdigit():
+            try:
+                ppid = int(open(f"/proc/{p}/stat").read().rsplit(")", 1)[1].split()[1])
+                kids.setdefault(ppid, []).append(int(p))
+            except (OSError, IndexError, ValueError):
+                pass
+    todo = list(kids.get(root, []))
+    while todo:
+        p = todo.pop()
+        try:
+            cmd = open(f"/proc/{p}/cmdline").read().split("\0")
+            if cmd and cmd[0] and pred(cmd):
+                return p
+        except OSError:
+            pass
+        todo += kids.get(p, [])
+    return None
+
+
 def main():
     bad = 0
 
@@ -334,6 +392,23 @@ def main():
             except Exception as e:  # noqa: BLE001
                 got = type(e).__name__
             chk(f"run_lean: {label}", got, exc.__name__)
+
+        # 4b (the lead, 2026-12-21): a Lean run killed from outside (a cgroup's OOM killer) is never a compile
+        # result. The real command (`lake env lean F`); the `lean` process itself is killed (lake reports 137),
+        # and, separately, `lake` (-9). Each must raise LeanCapError, not return a failed compile that a negative
+        # control would read as "rejected". An honest error still returns exit 1 (above).
+        slow = d / "Slow.lean"
+        slow.write_text("#eval IO.sleep 60000\n")
+        for target in ("lean", "lake"):
+            chk(f"run_lean: the {target} process killed by SIGKILL raises LeanCapError",
+                kill_under_run_lean(slow, target), "LeanCapError")
+        # an uncaught LeanCapError exits LEAN_CAP_EXIT (3), never 1 ("rejected" to a driver of negative controls)
+        r = subprocess.run([sys.executable, "-c", "import sys; sys.path.insert(0, 'scripts'); import proclimit; "
+                            "raise proclimit.LeanCapError('test')"], cwd=ROOT, capture_output=True, text=True)
+        chk("an uncaught LeanCapError exits 3, with its message", (r.returncode, "LeanCapError: test" in r.stderr),
+            (proclimit.LEAN_CAP_EXIT, True))
+        chk("killed_by_signal: 137 and -9 are SIGKILL; 0, 1, 2, 124 and 255 are not",
+            [proclimit.killed_by_signal(x) for x in (137, -9, 0, 1, 2, 124, 255)], [9, 9, None, None, None, None, None])
 
         # 5 functional: run_lake_build on a toy project
         proj = d / "proj"
