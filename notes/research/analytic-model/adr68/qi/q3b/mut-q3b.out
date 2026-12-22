@@ -1,0 +1,12 @@
+memory cap (rule 13): 12288 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (10.9 s, peak 6407 MB)
+WARNING: BASE's peak 6407 MB is over half the 12288 MB memory cap
+B1 checkQ without the root-sums test: 0 #guard failures, 0 other errors -> survives (equivalent: no #guard can build a root sum (RootSum.A : ℚ[X] is noncomputable; ADR 0074's M17, argued equivalent for checkT); the test is required by Q3b-S's proof (the reading has no sums))
+B2 checkQ without AdmQ: 1 #guard failures, 0 other errors -> caught
+B3 any representation accepted (value not compared): 2 #guard failures, 0 other errors -> caught
+B4 a failed representation accepted: 3 #guard failures, 0 other errors -> caught
+B5 outside the fragment accepted: 0 #guard failures, 0 other errors -> survives (equivalent: unreachable: AdmQ e = true implies InQI e = true (both accept the same constructors; lemma admQ_inQI, proved at the build), and lowerQ is some on InQI (QI-L1 lowerQ_isSome), so the none branch is never taken after AdmQ)
+B6 the difference's sign: derivative plus integrand: 10 #guard failures, 0 other errors -> caught
+B7 the display itself, not its derivative: 9 #guard failures, 0 other errors -> caught
+B8 the order witness ignored (integrand first always): 2 #guard failures, 0 other errors -> caught
+summary: 6 caught, 2 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
