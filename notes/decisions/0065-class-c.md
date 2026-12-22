@@ -11263,7 +11263,7 @@ lambdas and specializations, following compiler helpers shared between declarati
 `prinOfK3P` and `memoMapM`, and that `rbFactor`, `rbFactor3`, `rbFactorL` call `prinOfKF` / `prinOfK3F` and
 `rbBranch2`, `ratTail2`, `ratTail3`, `rbBranchL` `remBlocksF`, never the signed `prinOfK`, `prinOfK3`, `remBlocks`;
 controls: a false claim about `rbAt` is rejected; a copy whose theorem comes after its caller calls the slow version.
-(4) The 395 C7a entries: see below. (5) The 20 entries under the gate lock, 300 s limit, every answer identical:
+(4) The 395 C7a entries (`cmp395.py`, (a)'s build against (b) + c3, 60 s limit, 8 jobs): **391 identical, 0 other differences, 4 time-limit only** (1.1.2.4:1637, 1692, 1.1.3.3:255, 1.2.1.2:1153 time out on (a)'s binary under the 8-job load and print on the branch; (a)'s binary run on them with no time limit gives the same verdicts and displays, 4 of 4). (5) The 20 entries under the gate lock, 300 s limit, every answer identical:
 
 | | (a), main | (b) | (b) + c3 |
 |---|---|---|---|
@@ -11271,6 +11271,10 @@ controls: a false claim about `rbAt` is rejected; a copy whose theorem comes aft
 | 1.1.2.4:1601 (same integrand) | 76.5 s | 67.8 s | 67.3 s |
 | 1.1.3.8:1229 | 35.7 s | 29.7 s | 27.4 s |
 | 496 / 497 / 1642 | 11.1 / 11.5 / 11.6 s | 10.1 / 9.6 / 9.8 s | 8.3 / 8.6 / 8.9 s |
+
+**c3, repeated** (the lead: keep it if it saves at least about 1 s on 241 and 1229; `~/scratch/c7a/share/rep.py`,
+three rounds, the two binaries alternating, under the lock): 241 (b) 68.2 / 67.7 / 69.0 s, (b) + c3 62.4 / 62.6 / 62.8 s,
+median gain **5.6 s**; 1229 (b) 30.6 / 29.5 / 29.6 s, (b) + c3 24.1 / 25.4 / 24.4 s, median gain **5.1 s**. Kept.
 
 241 stays over C7a's 45 s budget. **c1's probe** (`~/scratch/c7a/pk/c1.log`): on 241's two slow divisors the columns'
 x-powers (Horner, `sevalQ` of `xʲ`) take 9.2 s (1,088 series products) and 3.9 s (512), the product with the `y`-power
