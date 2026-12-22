@@ -2480,6 +2480,8 @@ import Risch.GK.M2.RB.PsiBlockK
 import Risch.GK.M2.RB.PsiRowK
 import Risch.GK.M2.RB.PsiRowQK
 import Risch.GK.M2.RB.PsiSysK
+import Risch.GK.M2.RB.PsiSoundK
+import Risch.GK.M2.RB.PsiOfK
 
 /-!
 # Risch: a verified integration procedure
