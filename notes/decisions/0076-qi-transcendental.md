@@ -977,3 +977,35 @@ Two small lemmas are new:
   `#guard`ed instance in a test).
 - **Size:** definitions about 30 lines, proof about 200, tests about 120, statement check about 40, tool wiring about
   30: **about 420, stop 550.**
+
+**Signed off (the lead, 2026-12-22):** Q3b, ADR 0076 §11 at f292263a1: `diffQ`, `CheckQW`, `checkQ` and Q3b-S
+(`checkQ_antiderivOn`), in the new `Risch/Display/Tower.lean`. The conditions:
+1. Prove Q3b-S first; stop if it needs a change.
+2. Where both checkers apply (T0's sets), `checkT` and `checkQ` agree on every display, as a permanent test.
+3. No import cycle with main's display work; record the edge.
+4. "Proved as printed" only when `checkQ` (or `checkT`) accepted, read from the outcome's own field; the 8
+   inadmissible answers keep "checked numerically".
+5. Statement-check pins and rows in the existing pattern, with the script's time reported.
+
+Build after Q4 merges; stop at 550.
+
+**Before the build (2026-12-22):**
+- **Condition 1: Q3b-S is proved as signed** in scratch (`notes/research/analytic-model/adr68/qi/q3b/Q3bProof.lean`).
+  It depends on `propext`, `Classical.choice` and `Quot.sound` only, and needs no change. The proof follows §11's
+  plan, with the three helpers `admQ_inQI`, `val_env` and `defAt_env`.
+- **Condition 3: the import edge** `Risch.Display.Tower → Risch.Analytic.QI.Adm` (plus `Risch.BuildK.Rep` and
+  `Risch.Analytic.RealForm`). That import closure, 2,011 modules, contains no `Risch.Display` module. The only importer
+  of `Risch.Display.Core` today is `Risch/Display/Radical.lean`. Main's display branches touch neither `Risch/Display`
+  nor the QI files, and main's printer is Tool code, which `Risch` never imports. So there is no cycle.
+- **Condition 2: agreement, measured through both checkers' Lean definitions** (q3m, `q3mt.jsonl`). "Both apply"
+  means `checkT`'s encoding covers both the display's derivative and the integrand.
+  - **T0's sets:** both apply on 288 of the 498 displays, and both accept all 288. The other 210 contain x outside a
+    trig function, a linear term the normal form puts into a fraction (tan²(3x) gives
+    (3x·cos 3x − sin 3x)/(−3 cos 3x)), which `checkT`'s encoding refuses by design; `checkQ` accepts all 210.
+  - **S1:** both apply on 1 display, and both accept it.
+  - **Disagreements where both apply: 0.**
+  - The permanent test (at the build) runs this comparison on a fixed sample of T0's sets in Lean, with the full count
+    by the harness.
+- **A display item for Q3a (readability, not correctness):** the normal form folds a linear term into a fraction
+  (−x + tan(3x)/3 printed as one quotient). Splitting the polynomial part out would read better, and would also let
+  `checkT` judge those 210.
