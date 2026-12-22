@@ -1,0 +1,10 @@
+name = "qiq3m"
+packagesDir = "/home/claude/scratch/wt-q4/.lake/packages"
+
+[[require]]
+name = "CertiRisch"
+path = "/home/claude/scratch/wt-q4"
+
+[[lean_exe]]
+name = "q3m"
+root = "Main"

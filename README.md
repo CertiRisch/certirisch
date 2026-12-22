@@ -172,6 +172,9 @@ Covered (each with the exact class and theorem below):
   `RootOf` (C7a), in the library and in the tool.
 - **Rational functions of `sin x` and `cos x`:** every answer proved; many inputs answered, among them products whose
   multiples do not divide one another, such as `sin(2x)·cos(3x)` (T2-gcd).
+- **Trigonometric functions mixed with `exp` and `log`**, of any argument built from `x`, such as `eˣ·sin x`,
+  `x·sin x` and `cos(log x)` (ADR 0076: `sin x` written with `e^{ix}`, over `ℚ(i)`): `integral` and `notElementary`
+  answers proved, read on intervals where the input is admissible and near each point otherwise.
 - **Exp/log towers** over the constants:
   - over `ℚ(x)` with constants `ℚ`, nested to any depth, given as towers or as expressions in `x`;
   - exp towers over parametric constants `ℚ(c₀, …, c_k)` (S2b).
@@ -199,7 +202,9 @@ under the algebraic independence of constants such as `log 2` and `e^{√2}`
   (refused: simplify first) (known debt 46).
 - Mixed algebraic–transcendental towers are covered when the only radical's curve has genus 0 (through its rational
   parametrization); not at genus ≥ 1 (e.g. eˣ·√(x³+1)), nor with several radicals.
-- Trigonometric functions mixed with `exp`/`log` of `x`.
+- Trigonometric functions mixed with `exp`/`log` where the answer needs a new constant (`e^c`, `log c`) or a common
+  root of exponentials (`e^(x/2)` with `e^(x/3)`); trigonometric functions together with roots outside them, inverse
+  trigonometric functions, `|…|` or symbolic constants.
 - Radical constants beyond the proved part of N1: the signed completeness theorem for them is
   proved only under one extra hypothesis (R2; [Known debt](#known-debt)).
 - Real-interval readings beyond those listed under [Analytic readings](#analytic-readings).
@@ -623,7 +628,7 @@ stages, so it reaches less than the library decides:
 |---|---|---|---|
 | rational functions | decides | decides |  |
 | exp/log expressions | decides | decides | a few inputs are not answered, with the reason stated: constants such as log 2 or e^2 (roots inside exp or log: the last class) |
-| rational functions of sin, cos | answers many inputs, not yet as a decision | answers many inputs, not yet as a decision | rational functions of sin, cos, tan, cot, sec, csc of nonzero rational multiples of x, with no radicals: always answered (routeTrig3_complete_T0, the trig route; the tool's lowering is checked by a round-trip test); some inputs can take longer than the time limit |
+| trigonometric functions, with exp and log | answers many inputs, not yet as a decision | answers many inputs, not yet as a decision | rational functions of sin, cos, tan, cot, sec, csc of nonzero rational multiples of x, with no radicals: always answered (routeTrig3_complete_T0, the trig route; the tool's lowering is checked by a round-trip test); some inputs can take longer than the time limit; with exp and log (the ℚ(i) route, ADR 0076): an interval reading where the input is admissible, else a reading near each point; not yet: answers that need a new constant (e^c, log c) or a common root of exponentials (e^(x/2) with e^(x/3)), and trigonometric functions together with roots outside them, inverse trigonometric functions, |…| or symbolic constants |
 | exp/log with symbolic constants | decides, under the conditions below | answers many inputs, not yet as a decision | integral answers: for every value of the constants off the listed exclusions (ADR 0073), else for generic values; notElementary answers: for generic values; some answers assume constants such as log 2 and e algebraically independent (the Schanuel boundary) |
 | roots on curves yⁿ = T(x) and smooth plane curves | decides | decides | within the time limit, for one radical, a typed curve (r(x, y) where F(x, y) = 0) or RootOf, when the curve is a single curve over the complex numbers (some proved integrals are not printed yet); several radicals that combine into one radical, likewise (C7b), printed in the input's own radicals; not nested radicals, nor radicals that depend on each other; other inputs with roots are answered where a route certifies them; principal branches of roots (the usual real value of each root) |
 | plane curves (class C, singular ones included) | decides | decides | within the time limit; integrals are printed after a numeric check (on a typed curve, along each of its real branches); a sum over the roots of a polynomial of degree 3 or more is printed with Σ, after a numeric check over its complex roots (on a typed curve, along each real branch); some proved integrals are not printed yet (RootOf inputs) |

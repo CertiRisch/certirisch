@@ -1584,6 +1584,16 @@ import Risch.Analytic.SepWitProd
 import Risch.Analytic.Coverage4b
 import Risch.Analytic.Coverage4c
 import Risch.Analytic.Coverage4d
+import Risch.Analytic.QI.Lower
+import Risch.Analytic.QI.RealFormK
+import Risch.Analytic.QI.Reading
+import Risch.Analytic.QI.Rebase
+import Risch.Analytic.QI.Run
+import Risch.Analytic.QI.RealOn
+import Risch.Analytic.QI.Route
+import Risch.Analytic.QI.Adm
+import Risch.Analytic.QI.RealNV
+import Risch.BuildK.Totality
 import Risch.Analytic.Endpoint
 import Risch.Analytic.EndpointProducer
 import Risch.Analytic.Rioboo
@@ -2346,6 +2356,9 @@ import Risch.GC.C6c7.Core
 import Risch.GC.C6c7.Main
 import Risch.GC.C6c7.Genus0
 import Risch.GC.C6c7.InSC
+import Risch.GK.Defs
+import Risch.GK.Transfer
+import Risch.GK.Real
 
 /-!
 # Risch: a verified integration procedure

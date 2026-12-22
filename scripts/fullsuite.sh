@@ -183,9 +183,16 @@ case "${FULLSUITE_STEPS:-real}" in
     step "adr65c6c5 statements negative control" 1 python3 scripts/test_adr65c6c5_statements.py
     step "adr75 statements negative control" 1 python3 scripts/test_adr75_statements.py
     step "adr74 statements negative control" 1 python3 scripts/test_adr74_statements.py
+    step "adr76 statements negative control" 1 python3 scripts/test_adr76_statements.py
     step "adr65c7a statements negative control" 1 python3 scripts/test_adr65c7a_statements.py
     step "adr65c6c7 statements negative control" 1 python3 scripts/test_adr65c6c7_statements.py
     step "adr65c7b statements negative control" 1 python3 scripts/test_adr65c7b_statements.py
+    step "adr65gk statements negative control" 1 python3 scripts/test_adr65gk_statements.py
+    step "adr65gkb statements negative control" 1 python3 scripts/test_adr65gkb_statements.py
+    step "adr65gkc statements negative control" 1 python3 scripts/test_adr65gkc_statements.py
+    step "adr65gkd statements negative control" 1 python3 scripts/test_adr65gkd_statements.py
+    step "gk imports selftest" 1 python3 scripts/test_check_gk_imports.py
+    step "gk imports" 1 python3 scripts/check_gk_imports.py
     step "schanuel statement negative control" 1 python3 scripts/test_schanuel_statement.py
     step "release statements negative control" 1 python3 scripts/test_release_statements.py
     step "adr57 K0-3 binder/reuse scans negative controls" 1 python3 scripts/test_adr57k03_scans_binders.py

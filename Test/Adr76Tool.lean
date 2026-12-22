@@ -1,0 +1,127 @@
+import Tool.Run
+
+/-!
+# ADR 0076 Q4: the ℚ(i) route in the tool (§9)
+
+- **Readings:** each names a theorem of the library (`example := @name`).
+- **The converter** (`Tool/ToDExpr.lean`): `ofSrc` on the tool's parser output, and `toText` read back by the parser
+  (the round trip), on inputs and on displays.
+- **Where the route runs (§9.1):** only where the trig route has no answer. Inputs `routeTrig3` answers keep its
+  route, display and wording, including one answered through its producers (checklist item 11); exp/log inputs never
+  reach it. The full before/after comparison over T0's sets and the parity set is
+  `notes/research/analytic-model/adr68/qi/q4/conserv.py` (too slow for a test file; its result is in ADR 0076 §10).
+- **The wording rule (§8, §9.2)** on the tool's own outcomes: the interval forms only with `AdmQ`, the germ forms
+  otherwise; the six inadmissible S1 integral entries get the germ wording; controls for the other three.
+- **The display (§9.3):** `checkT` or DispCheck, said which; the fallback when neither applies; a refusal's text.
+-/
+
+open Risch Risch.Tool Risch.Printed
+
+namespace Risch.Tool.TestAdr76Tool
+
+/-! ## Readings -/
+
+example := @Risch.Analytic.QI.runQ_real_on
+example := @Risch.Analytic.QI.runQ_real_nonvacuous
+example := @Risch.Analytic.QI.runQ_integral_germ
+example := @Risch.Analytic.QI.runQ_notElementary_on
+example := @Risch.Analytic.QI.runQ_notElementary_germ
+#guard [QIRoute.rQIRE.thm, QIRoute.rQINV.thm, QIRoute.rQII.thm, QIRoute.rQINE.thm, QIRoute.rQINEg.thm] ==
+  ["Risch.Analytic.QI.runQ_real_on", "Risch.Analytic.QI.runQ_real_nonvacuous", "Risch.Analytic.QI.runQ_integral_germ",
+   "Risch.Analytic.QI.runQ_notElementary_on", "Risch.Analytic.QI.runQ_notElementary_germ"]
+
+/-! ## The converter -/
+
+def conv (s : String) : Option DExpr := (parseD s).toOption.bind fun (src, _) => ToDExpr.ofSrc "x" src
+def key? (d : Option DExpr) : String := (d.map RealForm.D.key).getD "none"
+
+#guard key? (conv "exp(x)*sin(x)") == key? (some (.mul (.exp .x) (.sin .x)))
+#guard key? (conv "x^(1/2)") == key? (some (.rpow .x (1 / 2)))
+#guard key? (conv "e^(2*x)") == key? (some (.exp (.mul (.rat 2) .x)))
+#guard key? (conv "1/(5 + 3*cos(x))") == key? (some (.mul (.rat 1) (.inv (.add (.rat 5) (.mul (.rat 3) (.cos .x))))))
+-- what DExpr cannot say, or the tool does not take here: refused
+#guard (conv "y*sin(x)").isNone
+#guard (conv "cbrt(x)").isNone
+#guard (conv "x^x").isNone
+-- the round trip: `toText` is read back to the same formula, up to Q3a's normal form (`(1/4)*x` is read as
+-- `1·4⁻¹·x`)
+def nf (d : Option DExpr) : String := key? (d.map RealForm.D.simp)
+def rt (d : DExpr) : Bool := nf (conv (ToDExpr.toText "x" d)) == nf (some d)
+-- control: a different formula does not pass
+#guard nf (conv (ToDExpr.toText "x" (.sin .x))) != nf (some (.cos .x))
+#guard rt (.add (.mul (.rat (1 / 4)) .x) (.mul (.rat (-1 / 2)) (.arctan (.mul (.sin .x) (.inv (.add (.rat 3) (.cos .x)))))))
+#guard rt (.mul (.rat (-1 / 2)) (.log (.add (.rat 1) (.cos (.mul (.rat 2) .x)))))
+#guard rt (.mul (.exp .x) (.add (.sin .x) (.neg (.cos .x))))
+#guard rt (.zpow (.sin .x) (-2))
+
+/-! ## Where the route runs -/
+
+def o (s : String) := run s
+
+-- answered by the trig route today: unchanged (route, verdict, display); 1/(5 + 3 cos x) goes through its producers
+#guard (o "1/(5+3*cos(x))").route == "routeTrig3" && (o "1/(5+3*cos(x))").verdict == "integral"
+#guard (o "sin(x)^2").route == "routeTrig3"
+#guard (o "tan(x)").route == "routeTrig3"
+-- exp/log inputs never reach it
+#guard (o "x*exp(x)").route != "runQ"
+#guard (o "exp(x^2)").route != "runQ" && (o "exp(x^2)").verdict == "notElementary"
+#guard (o "log(x)/x").route != "runQ"
+-- outside InQI: the trig route's own outcome is kept
+#guard (o "sin(x)^x").route != "runQ"
+
+/-! ## The wording rule -/
+
+def interval (s : String) : Bool := (o s).holds.startsWith "On every"
+def germ (s : String) : Bool := ((o s).holds.splitOn "No interval is claimed").length > 1 ||
+  ((o s).holds.splitOn "no interval is claimed").length > 1
+
+-- integral, AdmQ: the interval reading (QI-RE), with QI-NV and QI-I beside it
+#guard (o "x*exp(x)*sin(x)").verdict == "integral" && (o "x*exp(x)*sin(x)").route == "runQ"
+#guard interval "x*exp(x)*sin(x)"
+#guard ((o "x*exp(x)*sin(x)").main.map (·.thm)) == some "Risch.Analytic.QI.runQ_real_on"
+-- notElementary, AdmQ: the interval form (QI-NE) and §1's text
+#guard (o "exp(x)*sin(x^2)").verdict == "notElementary" && interval "exp(x)*sin(x^2)"
+#guard ((o "exp(x)*sin(x^2)").main.map (·.thm)) == some "Risch.Analytic.QI.runQ_notElementary_on"
+#guard (o "exp(sin(x))").notes.any (·.startsWith "No elementary formula has this derivative: proved")
+-- notElementary, not AdmQ: the germ form only
+#guard (o "sin(x*log(x))").verdict == "notElementary" && germ "sin(x*log(x))"
+#guard ((o "sin(x*log(x))").main.map (·.thm)) == some "Risch.Analytic.QI.runQ_notElementary_germ"
+-- integral, not AdmQ: the six inadmissible S1 entries (ADR 0076 §7) get the germ wording (QI-I) only
+def six : List String :=
+  ["cos(log(3*x + 6))", "1/(x*(sin(log(x)) + 1))", "sin(log(x))^2*cos(log(x))^2/x",
+   "-x^10*(5*x^4*log(x) + x^4)*sin(x^5*log(x)) + 10*x^9*cos(x^5*log(x))", "sin(log(x))^2/x",
+   "log(x)*sin(x*log(x)) + sin(x*log(x))"]
+#guard six.all fun s => (o s).route == "runQ" && germ s && !interval s
+#guard six.all fun s => ((o s).main.map (·.thm)) == some "Risch.Analytic.QI.runQ_integral_germ"
+
+/-! ## The display -/
+
+-- checked numerically (two generators: checkT does not cover it), and said so
+#guard (o "exp(x)*sin(x)").display.isSome
+#guard (o "exp(x)*sin(x)").notes.contains QIRoute.noteNumeric
+#guard !(o "exp(x)*sin(x)").checked
+-- one status line: main's `proofLines` lists the route's notes, so no generic line is added
+#guard (((o "exp(x)*sin(x)").toResult "cli").toText.splitOn "Proved").length == 2
+-- the logarithms' clause only with logarithms: x·sin x has none; eˣ·sin x has none either
+#guard (o "x*sin(x)").holds == "On every open interval where the integrand is defined."
+-- checkT through the route (not reachable through the tool, where routeTrig3 answers these first): checked
+-- the proved form is under --details
+#guard (o "exp(x)*sin(x)").provedForm.isSome
+-- a refusal: rebasing is needed and no producer is wired, so the builder's typed report is worded
+#guard (o "exp(x)*sin(x/2)*sin(x/3)").route == "runQ" && (o "exp(x)*sin(x/2)*sin(x/3)").verdict == "notAnswered"
+#guard ((o "exp(x)*sin(x/2)*sin(x/3)").plainReason.getD "").startsWith "The exponentials in the input would need"
+
+-- root sums (Q3a, 2026-12-22): runQ keeps log parts as root sums; those whose roots are all simple and in ℚ(i) are
+-- shown as log terms (here through the route itself: the tool answers these inputs by routeTrig3)
+def q (s : String) : Option QIRoute.Out := (parseD s).toOption.bind fun (src, _) => QIRoute.route? src "x"
+#guard ((q "1/(5+3*cos(x))").map (·.checkedBy)) == some "checkT"
+#guard ((q "1/(5+3*cos(x))").map (·.checked)) == some true
+#guard ((q "1/(5+3*cos(x))").map (·.notes)) == some [QIRoute.noteCheckT]
+-- with logarithms: the clause is there
+#guard ((q "1/(5+3*cos(x))").map (·.holds.endsWith "the logarithms' arguments are nonzero.")) == some true
+#guard ((q "tan(x)").map (·.checkedBy)) == some "checkT"
+-- roots outside ℚ(i) (−2 ± √3): plan B's; proved, not printed in real form
+#guard ((q "1/(2+cos(x))").map (·.verdict)) == some "unsupported"
+#guard ((q "1/(2+cos(x))").bind (·.reason)) == some "runQ: integral, not printed in real form"
+
+end Risch.Tool.TestAdr76Tool

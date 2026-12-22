@@ -51,22 +51,27 @@
     },
     {
       "id": "trig",
-      "short": "rational functions of sin, cos",
-      "plain": "Fractions built from sin, cos, tan, cot, sec and csc of a rational multiple of x, such as 1/(2 + cos x).",
+      "short": "trigonometric functions, with exp and log",
+      "plain": "Expressions built from sin, cos, tan, cot, sec and csc, such as 1/(2 + cos x), also together with exp and log, such as eˣ·sin x, x·sin x or cos(log x).",
       "library": {
         "status": "answers-some",
         "theorems": [
           "Risch.Trig.routeTrig3_sound",
-          "Risch.Trig.T0.routeTrig3_complete_T0"
+          "Risch.Trig.T0.routeTrig3_complete_T0",
+          "Risch.Analytic.QI.runQ_real_on",
+          "Risch.Analytic.QI.runQ_integral_germ",
+          "Risch.Analytic.QI.runQ_notElementary_on",
+          "Risch.Analytic.QI.runQ_notElementary_germ"
         ],
-        "note": "every answer is proved (routeTrig3_sound); every input with no radicals is answered (routeTrig3_complete_T0, ADR 0075 T0); with radicals, no theorem yet that every input is answered"
+        "note": "every answer is proved (routeTrig3_sound); every input with no radicals is answered (routeTrig3_complete_T0, ADR 0075 T0); with radicals, no theorem yet that every input is answered; since ADR 0076, sin, cos, … mixed with exp and log through ℚ(i) (runQ): integral and notElementary answers proved, never unknown (runQ_ne_unknown); refused with a stated reason where the answer needs a new constant such as e^c or log c, or a common root of exponentials"
       },
       "tool": {
         "status": "answers-some",
-        "note": "on the whole real line the printed formula is the theorem's own form; where the integrand has poles, an antiderivative is proved to exist on each interval and the printed formula is checked numerically; some answers are not printed yet"
+        "note": "on the whole real line the printed formula is the theorem's own form; where the integrand has poles, an antiderivative is proved to exist on each interval and the printed formula is checked numerically; some answers are not printed yet; since ADR 0076 Q4, inputs the trig route does not take go to the ℚ(i) route (sin, cos, … with exp and log, of any argument built from x): integral or not elementary, both proved, the real form printed after a check; some proved integrals are not printed yet (sums over roots outside ℚ(i))"
       },
       "conditions": [
-        "rational functions of sin, cos, tan, cot, sec, csc of nonzero rational multiples of x, with no radicals: always answered (routeTrig3_complete_T0, the trig route; the tool's lowering is checked by a round-trip test); some inputs can take longer than the time limit"
+        "rational functions of sin, cos, tan, cot, sec, csc of nonzero rational multiples of x, with no radicals: always answered (routeTrig3_complete_T0, the trig route; the tool's lowering is checked by a round-trip test); some inputs can take longer than the time limit",
+        "with exp and log (the ℚ(i) route, ADR 0076): an interval reading where the input is admissible, else a reading near each point; not yet: answers that need a new constant (e^c, log c) or a common root of exponentials (e^(x/2) with e^(x/3)), and trigonometric functions together with roots outside them, inverse trigonometric functions, |…| or symbolic constants"
       ],
       "read_more": [
         "README: Real intervals (the trig route)"

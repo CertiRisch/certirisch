@@ -112,8 +112,11 @@ theorem rootSumFTK_ofQ (tp : Poly K) (a B d R : Poly K) (Ri : Poly ℚ) :
     · rename_i heq2
       simp only [heq2, Option.map_none]
     · rename_i li heq2
-      simp only [heq2]
-      exact rootSumOfSTK_ofQ tp Ri _
+      simp only [heq2, Risch.S2.fracC_comp_castHom]
+      split_ifs
+      · rfl
+      · simp only [Option.map_map]
+        rfl
 
 theorem logPartBTK_ofQ (tp : Poly K) (a B d R : Poly K) :
     logPartBTK (Rat.castHom K) (FactorProducer.ofQ K) tp a B d R =
