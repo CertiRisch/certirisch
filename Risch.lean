@@ -2351,6 +2351,7 @@ import Risch.GK.Transfer
 import Risch.GK.Real
 import Risch.GK.GCInt.Defs
 import Risch.GK.GCInt.Herm
+import Risch.GK.GCInt.Real
 
 /-!
 # Risch: a verified integration procedure
