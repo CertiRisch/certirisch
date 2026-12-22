@@ -2390,6 +2390,8 @@ import Risch.GK.C3.Trager
 import Risch.GK.C3.DerivC
 import Risch.GK.C3.Lemma1
 import Risch.GK.C3.HermC
+import Risch.GK.C4.Defs
+import Risch.GK.C4.ReadRes
 
 /-!
 # Risch: a verified integration procedure
