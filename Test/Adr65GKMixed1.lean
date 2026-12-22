@@ -18,11 +18,11 @@ takes the root-block run. Here (this file, within the default test limit): the r
 (the divisor `(2, √6) − (2, −√6)` is `3`-torsion: `(2, 1)` on the twist `6y² = x³ − 2`, i.e. `(12, 36)` on
 `Y² = X³ − 432`), and the factor `z` (the residue `0` at infinity) the empty `ok`.
 
-**The `√2` coordinate deciding** (`M1`'s answer `notElementary`, from `z² − 6`'s run answering `notPrin`: the
-`(0, √2)` coordinate's divisor `(3, 5) − (3, −5)` is non-torsion, `(3, 5)` generating `E(ℚ)`; the linear factors
-`z ∓ √2` answer the empty `ok`, their residues folded into `z² − 6`'s divisors) takes about 350–400 s interpreted and
-needs a budget entry in `scripts/run_tests.py` (trust base, lead's sign-off): it is held in
-`~/scratch/adr65/s1/grp4/run1/` (`T2.lean`, `T4.lean`) until then. The ℚ regressions are in
+**The `√2` coordinate deciding** is guarded cheaply, step by step as the run computes it, in
+`Test/Adr65GKMixed1Sqrt2.lean` (the divisors: the `K∖ℚ` residues folded into `z² − 6`'s `(0, √2)` coordinate; `9·D`
+not principal) and `Test/Adr65GKMixed1Ord.lean` (the order `9`). The full-run guards (M1's per-factor outcomes, `z² − 6`
+answering `notPrin` and the linear factors the empty `ok`, 396 s; M1's `notElementary`, 347 s; interpreted) are kept in
+`~/scratch/adr65/s1/grp4/run1/Adr65GKMixed1Slow.lean`, to be promoted once the run is tuned. The ℚ regressions are in
 `Test/Adr65GKMixed1Q.lean`.
 -/
 
