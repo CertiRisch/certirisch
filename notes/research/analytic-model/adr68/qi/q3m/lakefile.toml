@@ -8,3 +8,6 @@ path = "/home/claude/scratch/wt-q4"
 [[lean_exe]]
 name = "q3m"
 root = "Main"
+
+[[lean_lib]]
+name = "QDraft"

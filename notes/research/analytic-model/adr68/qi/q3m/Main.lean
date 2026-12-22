@@ -1,4 +1,5 @@
 import Tool.QIRoute
+import QDraft
 -- scratch (ADR 0076 Q3a measurement; untrusted harness): for each input, the tool's parser and converter, the library's
 -- `runQ` over ℚ(i) (no rebasing producer, as in the tool), then Q3a's `RealForm.ofTower` on an integral answer.
 open Risch Risch.Tool Risch.Printed Risch.Analytic.QI Risch.Tool.RealForm Risch.Tool.QIRoute
@@ -19,6 +20,12 @@ def classify (s : String) : String :=
       | .ran _ _ o _ (.integral c _) =>
         match ofTower conjKI o.T c.v c.logs c.roots with
         | .ok d =>
+          let one (b : Bool) : Risch.Display.CheckQW := match lowerQ ιI (Risch.Display.diffQ d e b) with
+            | some k => match Risch.M2I.buildK k with | .rep rc => ⟨b, rc⟩ | _ => ⟨b, ⟨[]⟩⟩
+            | none => ⟨b, ⟨[]⟩⟩
+          let q := if Risch.Display.checkQ d e (one true) then ":checkQ:intFirst"
+            else if Risch.Display.checkQ d e (one false) then ":checkQ:dispFirst" else ":noCheckQ"
+          (fun (r : String) => r ++ q) <|
           if Risch.Display.checkT d e then "integral:display:checkT"
           else if DispCheck.check (ToDExpr.toText "x" d.main) src "x" then "integral:display:numeric"
           else s!"integral:display:checkFailed:{esc (ToDExpr.toText "x" d.main)}"
