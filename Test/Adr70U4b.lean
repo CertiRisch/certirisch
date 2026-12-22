@@ -118,4 +118,17 @@ def dc (d f : String) : Bool := match parse f with
 #guard !dc "log(1 + 2·sin(x))" "cos(x)/(2+sin(x))"
 #guard !dc "tan(x)²" "sin(x)/cos(x)^3"
 
+-- the whole-line trig branch (the lead, 2026-12-21): a sin/cos form is shown only with no jump at a pole of tan(qx/2).
+-- Negative control: a forged display with the right derivative (sin x plus a step) and a jump at each odd multiple of
+-- π, not longer than the proved form, passes the derivative check but not the choice, so the proved form is shown.
+def srcOf (s : String) : Option Src := (parse s).toOption
+def tformSin : String := "2*tan(x/2)/(1 + tan(x/2)^2)"
+def forged : String := "sin(x)+floor(x/(2*pi)+1/2)"
+#guard forged.length ≤ tformSin.length
+#guard (srcOf "cos(x)").any fun s => DispCheck.check forged s "x" && !(DispCheck.jumps forged s "x" 1).isEmpty
+#guard (srcOf "cos(x)").any fun s => !DispCheck.wholeLineOk forged tformSin s "x" 1
+-- positive control: the honest sin/cos form is chosen; and cos(x)/(2 + sin(x)) still prints log(2 + sin x)
+#guard (srcOf "cos(x)").any fun s => DispCheck.wholeLineOk "sin(x)" tformSin s "x" 1
+#guard (r "cos(x)/(2+sin(x))").display == some "log(2 + sin(x))"
+
 end Risch.Tool.TestU4b

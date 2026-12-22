@@ -31,9 +31,10 @@ def lowered (s : String) : Option Expr :=
   o.verdict == "integral" && o.route == "runC7b" && has d "sqrt(x + 1)" && o.notes.head? == some C7b.intSentenceB)
 #guard (let o := r "sqrt(x^2+1)*sqrt(x^2-1)"; o.route == "runC7b")
 #guard (let o := r "cbrt(x)*sqrt(x)"; o.verdict == "integral" && o.route == "runC7b" &&
-  (o.also.map (·.thm)).contains C7b.rC7bCube.thm)
+  (o.also.map (·.thm)).contains C7b.rC7bCube.thm && o.notes.contains C7a.dispChecked)
 #guard (let o := r "sqrt(1-2*x)*(3*x+2)^(5/2)*sqrt(5*x+3)"
-  o.verdict == "notElementary" && o.route == "runC7b" && o.notes.head? == some C7b.neSentenceB)
+  o.verdict == "notElementary" && o.route == "runC7b" && o.notes.head? == some C7b.neSentenceB &&
+  !o.notes.contains C7a.dispChecked)
 -- the reading cited is C7b's transfer theorem
 #guard ((r "sqrt(1/x)*sqrt(x+1)").main.map (·.thm)) == some "Risch.C7b.integrateMC_readsM"
 
@@ -50,7 +51,12 @@ def kept : List (String × String × String) :=
    ("1/sqrt(x^3+1)", "routeExpr6", "notElementary"), ("(x+1)^(1/3)/x", "routeExpr6", "integral"),
    ("x^2/(x^3+1)^(2/3)", "runC7a", "integral"), ("1/(x^2+1)^(1/3)", "runC7a", "notElementary"),
    ("x^6*(1-x^3)^(1/3)/((1-x^3)*(1+x^3))", "runC7a", "integral")]
-#guard kept.all fun (s, route, verdict) => let o := r s; o.route == route && o.verdict == verdict
+#guard kept.all fun (s, route, verdict) => let o := r s; o.route == route && o.verdict == verdict &&
+  (if route == "routeExpr6" then !o.notes.contains C7a.dispChecked
+   -- C7a's printed answers: the line exactly when printChecked printed it (no Σ; a Σ answer has its own checked line)
+   else if route == "runC7a" && verdict == "integral" then
+     o.notes.contains C7a.dispChecked == !(o.display.getD "").contains 'Σ'
+   else true)
 
 -- refusals of root inputs no route answers say which shape they are (the lead, 2026-12-21): nested roots name the
 -- outer root; roots with exp or log; several roots that do not combine; none says roots are not answered in general
@@ -65,5 +71,12 @@ def kept : List (String × String × String) :=
 -- controls: the nested sentence is not given to a non-nested input, nor the mixed one to an input without exp/log
 #guard !((r "sqrt(x^3+1)+sqrt(x^3+2)").plainReason.any (has · "Nested roots"))
 #guard !((r "sqrt(x+sqrt(x))").plainReason.any (has · "together with exp or log"))
+
+-- "The printed formula was checked numerically against the integrand." (`C7a.dispChecked`) only where DispCheck ran
+-- and passed (the lead, 2026-12-21). Folded into guards that already run their inputs: C7a's printed answer in `kept`
+-- and C7b's `cbrt(x)*sqrt(x)` (above) carry it; the negative controls, each a printed or decided answer that did not
+-- go through DispCheck, do not: the `routeExpr6` answers in `kept`, C7b's notElementary (above), an exp/log answer
+-- here, a sum over roots (Test/Adr65C7aRootSum.lean). The principal twin: Test/Adr70CbrtDisplay.lean.
+#guard (let o := r "x*exp(x)"; o.verdict == "integral" && o.display.isSome && !o.notes.contains C7a.dispChecked)
 
 end Risch.Tool.TestC7bTool

@@ -30,7 +30,9 @@ def has (hay needle : String) : Bool := (hay.splitOn needle).length ≥ 2
 -- proved but not printed before (its radicand-squared form failed the numeric check): printed now, from the
 -- principal twin's formula read on the real branch and checked on both signs
 #guard (let o := r "1/(x*∛(x^3+1))"; let d := o.display.getD ""
-  o.verdict == "integral" && has d "cbrt(x^3 + 1)" && !has d "^(1/3)")
+  o.verdict == "integral" && has d "cbrt(x^3 + 1)" && !has d "^(1/3)" &&
+  -- the twin's ∛ display passed DispCheck against the input (rewriteAnswer): it says so (§28.22)
+  o.notes.contains Risch.Tool.C7a.dispChecked)
 
 -- negative controls: principal inputs never print `∛`
 #guard ["x^(1/3)", "(x+1)^(1/3)/x", "x^2*(1-x^3)^(1/3)"].all fun s =>

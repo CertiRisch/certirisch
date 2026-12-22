@@ -4030,6 +4030,38 @@ The lead's four decisions on §28.17's follow-ups.
     Why: c7a-rootsum (`834cdd2`, ADR 0065 §29.17) prints its sum over roots, so the proved integral is shown; `main`'s
     seed build at `834cdd2` gives the same. Not an `integral`/`notElementary` flip.
 
+### 28.22 Preview.3's last changes (the lead, 2026-12-21)
+
+- **"The printed formula was checked numerically against the integrand."** (`C7a.dispChecked`) on every answer whose
+  printed formula passed `DispCheck` against the input, and only there: C7a's and C7b's `printChecked`, and a `∛`
+  rewrite of the principal twin's formula (`CbrtDisplay.rewriteAnswer` returns a display only after `DispCheck` passed
+  on at least one sign of the radicand). `Explain.provedCompact` is unchanged. Guards, folded into guards that already
+  run their inputs (each extra run in the interpreter costs minutes): in `Test/Adr65C7bTool.lean`'s conservativity
+  list, C7a's answers carry the line exactly when their display has no `Σ`, and the `routeExpr6` answers never do; C7b
+  (`cbrt(x)*sqrt(x)`) carries it; the twin (`Test/Adr70CbrtDisplay.lean`, `1/(x·∛(x³ + 1))`) carries it. Negative
+  controls, each a printed or decided answer that did not go through `DispCheck`: sums over roots (the conservativity
+  list, and `Test/Adr65C7aRootSum.lean`), an exp/log answer, the `routeExpr6` answers, a C7b `notElementary`.
+- **The whole-line trig branch's jump check** (`DispCheck.wholeLineOk`). The branch prints "Holds for every real x";
+  it showed the sin/cos form when it passed `DispCheck`'s derivative check, without the jump check the interval branch
+  already had. Now the sin/cos form is shown only with no jump at a pole of `tan(qx/2)`; otherwise the proved
+  `tan(qx/2)` form. Guards (`Test/Adr70U4b.lean`): a forged display `sin(x)+floor(x/(2*pi)+1/2)` for `cos x` (the right
+  derivative, a jump at each odd multiple of π, not longer than the proved form) passes the derivative check but is
+  refused; the honest `sin(x)` is chosen; `cos(x)/(2 + sin(x))` still prints `log(2 + sin(x))`.
+  - **Measured on T0's random inputs** (ADR 0075's generator, `Test/Adr75Lower.lean`'s copy; in scope: {2, 3} depth 2
+    seed 7, 378; {1/2, 1/3} depth 2 seed 12345, 375; {2, 3} depth 3 seed 99, 281; `~/scratch/trigwhole/`): before the
+    check, 6 of 1,034 answers used the sin/cos form (3, 2, 1), all continuous on ℝ (polynomials in sin and cos plus a
+    linear term, e.g. `−(1/2)·cos(2x) − 3x`). After it, none falls back, and every one of the 1,034 outputs is
+    unchanged. No test expectation changed (rule 14).
+- **The `provedCompact` audit** (read-only): on the exp/log route the line claims proof only of the form under
+  `--details` (a rewritten display is checked numerically against the library's form of the integrand by `SelfCheck`;
+  a `Σ` display is the certificate's own form); the generic fallback reaches only C7a and C7b; the whole-line trig
+  branch is the one above. Nothing false as shipped.
+- **Version** `3.0.0-preview.3`; CHANGELOG's FriCAS entry with the 20 entries rerun on this build under the gate lock
+  (`--time-limit 300`: 17 printed, 13 as `Σ`; default 60 s: 15). Rerun after main's `c7a-prinK3fast` (`237248b`)
+  on the merged build: every answer's text unchanged; at the default limit 1.1.3.8:1229 now finishes (36.0 s; at
+  300 s 62.5 → 36.8 s), so 14 → 15, a timing change only (`~/scratch/c7bwire/gap20-pv3r-*.json`; before:
+  `gap20-pv3-*.json`).
+
 ## 29. Standing goal for the scope theorems: the guarantee starts at "Read as" (the lead, 2026-12-20)
 
 **The lead (2026-12-20), verbatim:**
