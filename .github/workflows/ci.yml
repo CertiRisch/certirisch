@@ -165,11 +165,12 @@ jobs:
         # ADR 0065 C7b's test_adr65c7b_statements.py (Test/Adr65C7bStatements.lean: several radicals merged into one,
         # S1-S7 and cube_real, the sign lemma's SG, SP2, SR', SR, SR-odd, the definitions' bodies pinned; 76
         # perturbations); for the lead's sign-off (ADR 0065 §28.46).
-        # ADR 0065 GK-1's test_adr65gk_statements.py, test_adr65gkb_ and test_adr65gkc_statements.py (parts a-c;
-        # Test/Adr65GKStatements.lean: the field-generic class C, stage 1;
+        # ADR 0065 GK-1's test_adr65gk_statements.py, test_adr65gkb_, test_adr65gkc_ and test_adr65gkd_statements.py
+        # (parts a-d; Test/Adr65GKStatements.lean: the field-generic class C, stage 1;
         # S-K0's holds_ofK and completeOn2_of_K, S-K0b's CompleteOn2K.sound_hom, S-K5's exists_algRealK, the D-K0
         # definitions' bodies pinned, ClassCBase and its instances at ℚ and NF P by their fields); signed draft v1,
-        # ADR 0065 §28.49. With it check_gk_imports.py and its self-test test_check_gk_imports.py (no Risch/GK module
+        # ADR 0065 §28.49; D-K1 amendment A (S-K6 checkPres_sound, S-K7a/b presComplete_Q/NF, PresW, PresComplete,
+        # the check and the producers pinned), ADR 0065 §28.52. With it check_gk_imports.py and its self-test test_check_gk_imports.py (no Risch/GK module
         # imports, even transitively, Risch.GC.C6c7.Run/Core/InSC or Risch.C7a.*: the switch would be a module
         # cycle; the lead's condition 5 at the stage 1 sign-off, 2026-12-21). The check reads only sources, so it
         # runs after the self-tests in this step.
@@ -287,6 +288,7 @@ jobs:
             scripts/test_adr65gk_statements.py \
             scripts/test_adr65gkb_statements.py \
             scripts/test_adr65gkc_statements.py \
+            scripts/test_adr65gkd_statements.py \
             scripts/test_check_gk_imports.py \
             scripts/test_schanuel_statement.py \
             scripts/test_release_statements.py \
