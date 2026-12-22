@@ -1663,7 +1663,7 @@ def Outcome.toResult (o : Outcome) (front : String := "cli") : Result :=
   -- every answer states where it holds and its proof status (the lead, 2026-12-16); the builders always do (the holds
   -- audit, §27.4: 0 of 231 answers needed it), and these keep it so
   let proofLines := [Explain.provedShort, Explain.provedCompact, Explain.proved, Explain.existsChecked,
-    C7a.dispChecked, C7a.sumsChecked, C7a.branchChecked, Explain.separateChecked]
+    C7a.dispChecked, C7a.sumsChecked, C7a.branchChecked, Explain.separateChecked, QIRoute.noteCheckT, QIRoute.noteNumeric]
   let o := if o.verdict == "integral" && o.holds == "" then { o with holds := s!"Holds for every real {o.var}." } else o
   -- (U5's parametric answers state their status in their own line, decision 5)
   -- (C7a's notElementary sentences carry "(--details for the theorem)" themselves; the lead, 2026-12-20: one line)
