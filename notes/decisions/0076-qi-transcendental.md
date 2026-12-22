@@ -482,3 +482,18 @@ The rest of Q2 goes on: the mutation table (with the required proofs-on `ContArg
 antiderivative (`~/scratch/adr68/m4b/m2i/lean.out`: 59 `integral`), S1's `runQ` (§6, the signed v2 text, identical to
 the library's) answers `integral` on all 59. None is `notElementary` against a checked antiderivative, and none is
 refused.
+
+**Mutation table (Q2, the library).**
+- **Run:** spec `notes/research/analytic-model/adr68/qi/mutants-q2.json`, output `mut-q2.out` beside it. The draft is
+  the list of 8 library files (harness rule 10), and the tests are `Test/Adr76Lower.lean` and `Test/Adr76Run.lean`.
+  Command: `scripts/heavy_run.sh --light python3 scripts/mutate_common.py <spec> --root . --memory-max 12288
+  --strict-listings`; **exit 0**.
+- **BASE:** 0 failures, 242.4 s, peak 6,373 MB (over half the cap; the harness warns).
+- **Result: 18 caught, 1 equivalent** (M8, as in v1/v2). Among the caught are the lead's required M17 (`chkQ`
+  contains `k`; 4 `#guard`s fail, among them the rebased-path guard) and M18 (only the sum checked; 3).
+- **Proofs-on, 2 caught:**
+  - **P1 (the lead's required mutant):** `RealReadOn` without `ContArg` for log terms. `realFormK_hasDerivAt`'s proof
+    fails where it takes the `ContArg` hypothesis apart (checked separately).
+  - **P2:** the same for root-sum terms.
+  - As harness rule 8 says, proof breakage is weaker evidence than a `#guard`. That the condition is needed
+    mathematically is item 16(f)'s winding check.

@@ -1,0 +1,129 @@
+{
+ "draft": [
+  "../../../../../Risch/Analytic/QI/Reading.lean",
+  "../../../../../Risch/Analytic/QI/Lower.lean",
+  "../../../../../Risch/Analytic/QI/RealFormK.lean",
+  "../../../../../Risch/Analytic/QI/Rebase.lean",
+  "../../../../../Risch/BuildK/Totality.lean",
+  "../../../../../Risch/Analytic/QI/Run.lean",
+  "../../../../../Risch/Analytic/QI/RealOn.lean",
+  "../../../../../Risch/Analytic/QI/Route.lean"
+ ],
+ "tests": [
+  "../../../../../Test/Adr76Lower.lean",
+  "../../../../../Test/Adr76Run.lean"
+ ],
+ "helpers": [],
+ "equivalent": {
+  "M8": "lowerQ is none outside the fragment (QI-L1 lowerQ_none), so the InQI test only fixes the refusal's path, not its value"
+ },
+ "mutants": [
+  {
+   "name": "M1 sinQ: minus sign dropped",
+   "old": "(.add (.exp (.mul (.cst ι) a)) (.neg (.exp (.neg (.mul (.cst ι) a)))))",
+   "new": "(.add (.exp (.mul (.cst ι) a)) (.exp (.neg (.mul (.cst ι) a))))"
+  },
+  {
+   "name": "M2 cosQ: 1/2 replaced by 1",
+   "old": "(.cst ((1 / 2 : ℚ) : K))",
+   "new": "(.cst ((1 : ℚ) : K))"
+  },
+  {
+   "name": "M3 tan without the inverse",
+   "old": "pure (.mul (sinQ ι b) (.inv (cosQ ι b)))",
+   "new": "pure (.mul (sinQ ι b) (cosQ ι b))"
+  },
+  {
+   "name": "M4 InQI accepts everything",
+   "old": "  | _ => false\n\n/-! ## QI-D2",
+   "new": "  | _ => true\n\n/-! ## QI-D2"
+  },
+  {
+   "name": "M5 rebase ignores the witness",
+   "old": "    | some m => monoW w m",
+   "new": "    | some _ => .exp (rebase w a)"
+  },
+  {
+   "name": "M6 idsZero always true",
+   "old": "(idsW w).all fun d => (o.vals.lookup (c.subterms.idxOf d)) == some 0",
+   "new": "true"
+  },
+  {
+   "name": "M7 runQ skips the identity check",
+   "old": "if idsZero w c o then runOn P (rebase w k) else runOn P k",
+   "new": "runOn P (rebase w k)"
+  },
+  {
+   "name": "M8 runQ does not test InQI",
+   "old": "  if InQI e then\n    match lowerQ ι e with",
+   "new": "  if true then\n    match lowerQ ι e with"
+  },
+  {
+   "name": "M9 monomial exponent negated",
+   "old": "((basW w).zip m).foldr (fun bk acc => .mul (.zpow (.exp bk.1) bk.2) acc)",
+   "new": "((basW w).zip m).foldr (fun bk acc => .mul (.zpow (.exp bk.1) (-bk.2)) acc)"
+  },
+  {
+   "name": "M10 linear combination negated",
+   "old": ".add (.mul (.cst (bk.2 : K)) bk.1) acc",
+   "new": ".add (.mul (.cst (-(bk.2 : K))) bk.1) acc"
+  },
+  {
+   "name": "M11 coordsIn always true",
+   "old": "  w.coords.all fun am => decide (ExprK.exp am.1 ∈ k.subterms)",
+   "new": "  true"
+  },
+  {
+   "name": "M12 log lowered as exp",
+   "old": "  | .log a => do pure (.log (← lowerQ ι a))",
+   "new": "  | .log a => do pure (.exp (← lowerQ ι a))"
+  },
+  {
+   "name": "M13 reports become buildFailed",
+   "old": "  | .report rw => .refused (.report rw.rep)",
+   "new": "  | .report rw => .refused .buildFailed"
+  },
+  {
+   "name": "M14 any identity value accepted",
+   "old": "(c.subterms.idxOf d)) == some 0",
+   "new": "(c.subterms.idxOf d)) != none"
+  },
+  {
+   "name": "M15 sinQ divides by 2 only",
+   "old": "(.inv (.mul (.cst 2) (.cst ι)))",
+   "new": "(.inv (.cst 2))"
+  },
+  {
+   "name": "M16 basis coefficient negated",
+   "old": "((w.coords.map (·.1)).zip n).foldr (fun an acc => .add (.mul (.cst (an.2 : K)) an.1) acc)",
+   "new": "((w.coords.map (·.1)).zip n).foldr (fun an acc => .add (.mul (.cst (-(an.2 : K))) an.1) acc)"
+  },
+  {
+   "name": "M17 chkQ contains k (the lead's required mutant)",
+   "old": "        let c := chkQ w\n",
+   "new": "        let c := ExprK.add k (chkQ w)\n"
+  },
+  {
+   "name": "M18 only the sum of the identities is checked",
+   "old": "(idsW w).all fun d => (o.vals.lookup (c.subterms.idxOf d)) == some 0",
+   "new": "o.vals.lookup (c.subterms.idxOf c) == some 0"
+  },
+  {
+   "name": "M19 runQ ignores coordsIn",
+   "old": "if w.coords.isEmpty || !coordsIn w k then runOn P k",
+   "new": "if w.coords.isEmpty then runOn P k"
+  }
+ ],
+ "prop_mutants": [
+  {
+   "name": "P1 RealReadOn without ContArg for log terms (the lead's required proofs-on mutant)",
+   "old": " ∧\n    ContArg J (U cu.2) (θU cu.2))",
+   "new": ")"
+  },
+  {
+   "name": "P2 RealReadOn without ContArg for root-sum terms",
+   "old": "(α.im ≠ 0 → ContArg J (S rs α) (θS rs α))",
+   "new": "True"
+  }
+ ]
+}
