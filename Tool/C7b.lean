@@ -76,7 +76,7 @@ def outcome? (src : Src) (e : Expr) (v : String) (probe : Bool := false) : Optio
     match printChecked a wE src v with
     | some (shown, exact, ascii) =>
       some { verdict := "integral", display := some shown, answer := some exact, asciiForm := some ascii,
-             notes := [intSentenceB, intervalUnavailable], main := some rC7bReads, also := also,
+             notes := [intSentenceB, intervalUnavailable, C7a.dispChecked], main := some rC7bReads, also := also,
              reason := some s!"runC7b: integral ({merge})",
              holds := "Holds near each point where the integrand and the formula are defined (C may differ on each interval)." }
     | none =>

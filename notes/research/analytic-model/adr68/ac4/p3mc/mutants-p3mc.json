@@ -1,0 +1,40 @@
+{
+ "draft": [
+  "DraftP3MC.lean"
+ ],
+ "tests": [],
+ "helpers": [],
+ "mutants": [],
+ "prop_mutants": [
+  {
+   "name": "Q1 P3-MC3: branch without the factor Q(t)",
+   "old": "    (ha : Risch.GC.C6c7.integrateMC inp = .integral a)\n    {w : SepWit} {E : PQ} {gs : List Gap} (hw : ac4Gaps inp w = some (E, gs)) {g : Gap} (hg : g ∈ gs)\n    (hpos : 0 < aAt p ((g.sample : ℚ) : ℝ)) :\n    (∀ t ∈ g.set E, 0 < aAt p t) ∧\n    ∃ Y : ℂ → ℂ, BranchAlong inp.C (g.set E) Y ∧\n      (∀ t ∈ g.set E, Y t = ((qAt p t * aAt p t ^ ((1 : ℝ) / p.n) : ℝ) : ℂ)) ∧",
+   "new": "    (ha : Risch.GC.C6c7.integrateMC inp = .integral a)\n    {w : SepWit} {E : PQ} {gs : List Gap} (hw : ac4Gaps inp w = some (E, gs)) {g : Gap} (hg : g ∈ gs)\n    (hpos : 0 < aAt p ((g.sample : ℚ) : ℝ)) :\n    (∀ t ∈ g.set E, 0 < aAt p t) ∧\n    ∃ Y : ℂ → ℂ, BranchAlong inp.C (g.set E) Y ∧\n      (∀ t ∈ g.set E, Y t = ((aAt p t ^ ((1 : ℝ) / p.n) : ℝ) : ℂ)) ∧"
+  },
+  {
+   "name": "Q2 P3-MC3: branch a^(2/n)",
+   "old": "    (ha : Risch.GC.C6c7.integrateMC inp = .integral a)\n    {w : SepWit} {E : PQ} {gs : List Gap} (hw : ac4Gaps inp w = some (E, gs)) {g : Gap} (hg : g ∈ gs)\n    (hpos : 0 < aAt p ((g.sample : ℚ) : ℝ)) :\n    (∀ t ∈ g.set E, 0 < aAt p t) ∧\n    ∃ Y : ℂ → ℂ, BranchAlong inp.C (g.set E) Y ∧\n      (∀ t ∈ g.set E, Y t = ((qAt p t * aAt p t ^ ((1 : ℝ) / p.n) : ℝ) : ℂ)) ∧",
+   "new": "    (ha : Risch.GC.C6c7.integrateMC inp = .integral a)\n    {w : SepWit} {E : PQ} {gs : List Gap} (hw : ac4Gaps inp w = some (E, gs)) {g : Gap} (hg : g ∈ gs)\n    (hpos : 0 < aAt p ((g.sample : ℚ) : ℝ)) :\n    (∀ t ∈ g.set E, 0 < aAt p t) ∧\n    ∃ Y : ℂ → ℂ, BranchAlong inp.C (g.set E) Y ∧\n      (∀ t ∈ g.set E, Y t = ((qAt p t * aAt p t ^ ((2 : ℝ) / p.n) : ℝ) : ℂ)) ∧"
+  },
+  {
+   "name": "Q3 P3-MC3N without a > 0 at the sample",
+   "old": "    (ha : Risch.GC.C6c7.integrateMC inp = .notElementary)\n    {w : SepWit} {E : PQ} {gs : List Gap} (hw : ac4Gaps inp w = some (E, gs)) {g : Gap} (hg : g ∈ gs)\n    (hpos : 0 < aAt p ((g.sample : ℚ) : ℝ)) :",
+   "new": "    (ha : Risch.GC.C6c7.integrateMC inp = .notElementary)\n    {w : SepWit} {E : PQ} {gs : List Gap} (hw : ac4Gaps inp w = some (E, gs)) {g : Gap} (hg : g ∈ gs) :"
+  },
+  {
+   "name": "Q4 P3-MC12 without c a root at the sample",
+   "old": "    {g : Gap} (hg : g ∈ gs) (haF : ∀ t ∈ g.set E, (toR aF).eval t ≠ 0) {c : ℝ}\n    (hc : evalXY F ((g.sample : ℚ) : ℝ) c = 0) :",
+   "new": "    {g : Gap} (hg : g ∈ gs) (haF : ∀ t ∈ g.set E, (toR aF).eval t ≠ 0) {c : ℝ} :"
+  },
+  {
+   "name": "Q5 P3-MC12N: elementary antiderivative exists",
+   "old": "      ¬ ∃ Fn : ℂ → ℂ, ElementaryOn (g.set E) Fn ∧\n        ∀ t ∈ g.set E, ∀ᶠ z in 𝓝 (t : ℂ), deriv Fn z = gFn inp Y z := by",
+   "new": "      ∃ Fn : ℂ → ℂ, ElementaryOn (g.set E) Fn ∧\n        ∀ t ∈ g.set E, ∀ᶠ z in 𝓝 (t : ℂ), deriv Fn z = gFn inp Y z := by"
+  },
+  {
+   "name": "Q6 path_cb: integrand t/(3y²-1)",
+   "old": "(gFn inp Y t).re = 2 * t * (3 * y t ^ 2 - 1)⁻¹ := by",
+   "new": "(gFn inp Y t).re = t * (3 * y t ^ 2 - 1)⁻¹ := by"
+  }
+ ]
+}

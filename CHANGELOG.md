@@ -4,7 +4,14 @@ Public previews of CertiRisch, newest first. Each preview is one push to the pub
 version (`certirisch --version`, the REPL banner, `--json`'s `tool` field and the web page's footer). Versions follow
 [SemVer](https://semver.org/): `3.0.0-preview.N` comes before the `3.0.0` release.
 
-## Unreleased
+## 3.0.0-preview.3 (2026-12-21)
+
+- **Printed answers on 17 of 20 entries where FriCAS runs out of memory.** On 20 entries of Rubi's algebraic test
+  suite (18 distinct integrands), FriCAS 1.3.11 runs out of memory at a 16 GB cap, within a 30-minute limit. This
+  preview prints an antiderivative for 17 of them with `--time-limit 300` on our machine, and 15 at the default 60 s;
+  Preview.2 printed 3. The integrals are proved in Lean; the printed formulas, all 17, are checked numerically. These
+  20 were chosen because FriCAS fails on them; on the same suite, FriCAS also gives closed forms on many entries where
+  this tool gives none.
 
 - **Several radicals in one integrand** (C7b): decided when they combine into one radical. Most of the new answers
   are proofs that no elementary antiderivative exists, such as `∫ √(x² + 1)/√(1 − x²) dx`; integrals are printed in
