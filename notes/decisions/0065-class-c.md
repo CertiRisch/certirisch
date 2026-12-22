@@ -11612,3 +11612,88 @@ y-powers per `i` (as `PlaceWK.G`); `resInfAt` recomputes `infCoords … R.d [0]`
 at every place; `checkDeriv` recomputes `denExcept B n k` per row; `checkHerm` re-runs `checkDeriv` and recomputes
 `derivative H.d` per coordinate; `cPowNeg` powers without reducing mod `μ`; `precK` recomputes the curve-level
 `normFyE C B mc` per fibre.
+
+### 28.52 Field-generic class C: D-K1 amendment A (residue-field presentation) and decision 1 revisited — draft v0 for sign-off (2026-12-22)
+
+**Why.** The fibre producer needs every place over `K` of a fibre over an irreducible `π`, i.e. factoring over the
+residue field `K[z]/(π)` with the factors written back over `K`. D-K1's `B`/`emb` cannot give that: `π` can split
+over `NF B` (`ℚ`'s `B = ℚ(i)`, `π = z² + 1`), the flattened field is larger than `K(α)` whenever `NF B ≠ K`, and `emb`
+has no inverse. **Lead (2026-12-22):** option (d): replace `B`/`emb` by a residue-field presentation, a producer whose
+output is checked (rule 9c); hold `adr65-gk1` and gate it with the amended D-K1 as one group 1; decision 1 revisited
+(below).
+
+**Draft** (`~/scratch/adr65/s1/dk1a/Draft.lean`, sha256 prefix 8e5786bc182de920; `Tests.lean` 8a681147e692a226;
+`mutants.json`; compiles against `adr65-gk1` with `sorry` only in four proofs: S-K6, S-K7a/b, the `NF P` instance's
+`coordQ_basis`).
+- **D-K1a `ClassCBase K₀`:** `fs : FactorSystem K₀`; `d : ℕ` and `coordQ : K₀ → Fin d → ℚ` (additive, ℚ-linear,
+  injective) with `basis : Fin d → K₀` of unit coordinates (the proofs are fields); `pres : Poly K₀ → PresW`, the
+  producer (untrusted). `B` and `emb` are removed.
+- **D-K1a-W `PresW`:** `M : PQ`, `ιb : List PQ` (images of the basis in `ℚ[w]/(M)`), `θ : PQ` (the image of `z`),
+  `back : List (List ℚ)` (the back matrix: `NF M`'s ℚ-coordinates → the `K₀`-coordinates in the basis `θⁱ`, through
+  the basis of `K₀`). Data only.
+- **D-K1a-C `checkPres π w`:** `M` monic, degree ≥ 2, irreducible (`checkIrrZ`), `deg M = deg π · d`; `ι` (ℚ-linear
+  from `ιb`) has `ι 1 = 1` and is multiplicative on basis pairs; `π^ι(θ) = 0`; the back map inverts
+  `c ↦ Σᵢ ι(cᵢ) θⁱ` on `NF M`'s power basis. `presOf π` = the producer's witness if it passes, else `none`.
+- **D-K1a-P `PresComplete K₀`** (a `Prop` class over `ClassCBase`, an instance obligation, so S-K1 can assume it for
+  every instance): on monic irreducible `π` with `deg π · d ≥ 2`, the producer's witness passes.
+- **Instances.** `ℚ`: `d = 1`, `pres π = (M := π, ιb := [1], θ := w, back := identity)` (as the ℚ run today; a linear
+  `π` over ℚ has no presentation: the run keeps its ℚ path for ℚ-linear factors). `NF P`: `coordQ = NF.coord`, the
+  power basis; `pres` = C6a-1's `flattenNF` (`M`, `β`, `α`), `ιb = βʲ`, `θ = α`, `back` = the ℚ-inverse of
+  `(i, j) ↦ coords(βʲ αⁱ)` (through `solveArr`).
+- **Statements.** **S-K6 `checkPres_sound`:** a passing witness gives `Fact (Irreducible M)`, a ring hom
+  `ι : K₀ →+* NF M` equal to `ιOf w`, `π^ι(θ) = 0`, and `c ↦ Σ ι(cᵢ)θⁱ` a bijection `K₀ⁿ → NF M` with inverse `backOf`.
+  **S-K7a/b:** `PresComplete ℚ`, `PresComplete (NF P)`.
+- **What else changes.** The "rational residue" test reads `coordQ` (a residue is rational iff its coordinates are those
+  of a rational multiple of `1`); decision 1's coordinates come from `coordQ`. S-K1 gains the instance argument
+  `[PresComplete K₀]`. Group 1's package is updated (D-K1a's body pins, the instances, the new statements) and gated
+  with it as one group 1. Analytic's real-place reading still fits: a real place `κ : K₀ →+* ℝ` and a real root of `M`
+  restricting to it through `ι` are a separate checked witness on top of a checked presentation; readings quantify
+  over both. **O5 update:** for `ℚ(a, b)` (`FQ k`) both new parts change: `FQ k` has no finite ℚ-coordinates and no
+  absolute number field to present residue fields in, so `d`/`coordQ`/`basis`/`pres` give way to a torsion-system
+  interface with the p-adic implementation (`ℚ`, `NF P`) and a specialization one (`FQ k`).
+
+**Checklist (items 1–18) on amendment A.** 1 (9c): `PresW` is a witness, every part checked by `checkPres`; the
+producer is untrusted; nothing supplied is problem data. 2 (degenerate): linear `π` over ℚ rejected (no NF of degree
+1; tested); reducible `π` presented by one factor's field rejected by the degree check (tested); reducible `M`
+rejected (tested); `ι(1) ≠ 1` and non-multiplicative `ι` rejected (tested, each so that only that check catches it);
+the conjugate root (`θ = −w` for `z² + 1`) is legitimate and passes (tested). 3 (honest controls): the producer's
+witnesses pass for `z² + 1`, `z³ − 2` over ℚ and `z² − 3`, `z − √2`, `z² + 1` over `ℚ(√2)` (tested). 4: D-K1a,
+D-K1a-W/C/P and S-K6, S-K7a/b stated. 5/6: the generic run uses `presOf`; stand-ins: S-K6/S-K7 proofs (`sorry`) are
+built after sign-off. 7: the table below. 8: shared harness on `mutants.json`, `--strict-listings`: 6 caught, 1
+equivalent (M3, `ι(1) = 1`, implied by multiplicativity and the back check: `ι(1)` is an idempotent of the field
+`NF M`, and `ι = 0` cannot span), exit 0. 9/11/14: at the build. 10: S-K5 unchanged. 12: the mutants. 13: n/a.
+15: S-K1 keeps its hypotheses and adds `[PresComplete K₀]` (an instance obligation discharged at ℚ and `NF P`).
+16: adversarial instances: a producer that always fails is excluded by `PresComplete`; a wrong witness is excluded by
+`checkPres` (tested forgeries). 17: no `Prop` section variables. 18: `PresComplete` is a `Prop` class named by S-K1:
+body-pinned in the package.
+
+| failure site | what goes wrong | excluded by |
+|---|---|---|
+| a witness presents the wrong field (wrong `M`, `θ`, `ι`, or a reducible `π`) | places over `K` computed in a different field | `checkPres_sound` |
+| the producer fails on a valid `π` | the run refuses an input in scope | `presComplete_Q`, `presComplete_NF` |
+
+**Decision 1 revisited (analysis, read-only; `~/scratch/adr65/s1/d1an/` scope).** The lead's route (residues in
+coordinates over a ℚ-basis of `K`, one integer divisor per coordinate) **carries over, and the multi-coordinate
+argument is already proved**: `torsion_of_elementary_CK_of` (`Risch/GC/C6c/SemTorsCK.lean`) is Trager's span step
+(`trager_span_any`) with the coordinate functionals `lamK` and gives one torsion statement per coordinate divisor; for
+residues already in `K` the averaging map is the identity (`avgOver_self`), so the generalized rational branch is that
+argument with no base change. The run side exists too: `rbFactorC0`/`rbFactorC1` are "the rational branch per
+coordinate" over a residue field; the generalized branch is their body with `C` itself, no averaging, and block
+coefficients `θᵏ·g_k/(m·N)`; at ℚ (`d = 1`) it is today's single block. Rough cost: 1,000–1,300 new lines (residue
+divisor by coordinates, S1 per coordinate, S9 per coordinate, the genus-0 and genus-≥1 gates, the residue-free tail,
+bookkeeping), reusing `trager_span_any`, `lamK`, `avgOver_self`, `principal_descent_gen`, `ordAtC`, `prinOfC`,
+`residueFreeC`. **The root-block route does not work as written** for a residue `√2` over `ℚ(√2)`: linear factors are
+assumed to have rational roots throughout (`rbAtC0`'s linear case, `psiOf` zeroing them, `avgOver` killing `√2`:
+`avgOver_zero_sqrt2`), and with only linear factors `rbTail_residueFree` is false (documented, `SemTail4.lean`).
+Making it work needs `ψ`/`reconE`/`exists_recon`/`checkPsi` restated over `K` (about 3,100 lines). **Recommendation:
+the Trager-style generalized rational branch** (power basis of `K` first); the root-block branch over `K` keeps
+residues outside `K`. Tests at the build: genus 0 `y² = x`, `√2·dx/x` (integral, `√2·log x`); genus 1 `y² = x³ − 2`,
+`5√2·dx/((x − 3)·y)` (not elementary: the `√2`-coordinate divisor `(3, 5) − (3, −5)` is non-torsion, Nagell–Lutz);
+the same with `1 + √2`; the ℚ regressions unchanged. Statements false over `K` as written (to be restated, not ported):
+`resDivC` (`q.den`), S1 `resDivC_res` and S9's `hS1`, `res_of_match`/`phiC_rat`, `hnl_of_resRat` (true only if the
+guard means "splits over `K`"), `rbTail_residueFree`, `checkPsi_linear_zero`, `rbAtC0`'s linear case, the `pC(g/m)`
+blocks.
+
+Item 7 output: `check_failure_sites.py … --section "28.52 Field-generic class C" --draft
+~/scratch/adr65/s1/dk1a/Draft.lean`: 2 rows ok, "failure-site check passed", exit 0 (the instances' completeness is
+named by `presComplete_Q`, `presComplete_NF`, from which the instances are built).
