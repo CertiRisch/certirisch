@@ -2381,6 +2381,15 @@ import Risch.GK.M4.P3.DerivP
 import Risch.GK.M4.P3.HermP
 import Risch.GK.M4.P3.H3Q
 import Risch.GK.M4.P3.HermProof
+import Risch.GK.C3.Defs
+import Risch.GK.C3.Lcm
+import Risch.GK.C3.Chain
+import Risch.GK.C3.Order
+import Risch.GK.C3.Val
+import Risch.GK.C3.Trager
+import Risch.GK.C3.DerivC
+import Risch.GK.C3.Lemma1
+import Risch.GK.C3.HermC
 
 /-!
 # Risch: a verified integration procedure
