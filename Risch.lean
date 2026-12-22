@@ -2458,6 +2458,8 @@ import Risch.GK.C6c.SemGate
 import Risch.GK.C6c.SemHolds
 import Risch.GK.C6c.SemLiouEmb
 import Risch.GK.C6c.SemLiouDesc
+import Risch.GK.C6c.SemTail
+import Risch.GK.C6c.SemSound
 
 /-!
 # Risch: a verified integration procedure
