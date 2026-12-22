@@ -96,9 +96,11 @@ theorem condAllK_eq (C : Curve K) (s : Risch.GC.K.WSuppK K W) (mD : Mults) (u : 
 
 end Fast
 
-/-- `prinOfK` with the places' `y`-powers expanded once (`supPre`), for the row count and every column. -/
-def prinOfKF {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
-    (C : Curve K) (s : Risch.GC.K.WSuppK K W) (m : Mults) : Option (Risch.GC.PCert K) :=
+/-- `prinOfK` with the places' `y`-powers `pre` given (`supPre C s`, computed by the caller: once per call in
+`prinOfKF`, once per factor in `Run2.rbFactorS`), for the row count and every column. -/
+def prinOfKP {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
+    (C : Curve K) (s : Risch.GC.K.WSuppK K W) (pre : List (List (List (List (Poly K))))) (m : Mults) :
+    Option (Risch.GC.PCert K) :=
   let n := C.n
   let mdeg := ((Risch.GC.K.superF C).getD 0).natDegree
   let ps := s.fins.map (·.π)
@@ -108,7 +110,6 @@ def prinOfKF {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhab
   let δ' := piPow ps aexp'
   let dinf := m.inf.getD 0 0
   let us := M1.unknowns n mdeg δ.natDegree dinf
-  let pre := supPre C s
   let rows := (condAllKP C s pre m ((List.range n).map fun _ => 0)).length
   let cols : List (List K) := us.map fun c => condAllKP C s pre m (monoUK n c.1 c.2)
   let A : Matrix (Fin rows) (Fin us.length) K := fun r c => (cols.getD c []).getD r 0
@@ -121,6 +122,11 @@ def prinOfKF {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhab
     | some u' =>
       let pc : Risch.GC.PCert K := ⟨u, aexp, u', aexp'⟩
       if Risch.GC.K.checkPrinRest C (powBK C.n) (mcPowK C) s m (zeroOnK s) pc then some pc else none
+
+/-- `prinOfK` with the places' `y`-powers expanded once (`supPre`), for the row count and every column. -/
+def prinOfKF {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
+    (C : Curve K) (s : Risch.GC.K.WSuppK K W) (m : Mults) : Option (Risch.GC.PCert K) :=
+  prinOfKP C s (supPre C s) m
 
 /-- **`prinOfK = prinOfKF`** (compiled code only). -/
 @[csimp] theorem prinOfK_eq_F : @prinOfK = @prinOfKF := by
