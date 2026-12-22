@@ -240,6 +240,34 @@ def powH (f : Frac K) (n : ℕ) : Frac K :=
 lemma toRF_powH (f : Frac K) (n : ℕ) : toRF (powH f n) = toRF f ^ n := by
   simp only [toRF, powH, RatFn.toRatFunc_def, toPoly_pow, map_pow, div_pow]
 
+/-! #### Monomials raised directly (fastpow F2; the lead, 2026-12-22)
+
+`powM p n`: a monomial `c·Xᵈ` (`x`, and `xᵏ` of the expanded answers) is raised to `cⁿ·Xᵈⁿ` directly, not by repeated
+squaring. `powH_eq_powHM` (`@[csimp]`): compiled `powH` raises numerator and denominator by `powM`; placed before
+`zpowH` and `instPowH`, `powH`'s compiled callers. -/
+
+/-- `pⁿ`, with a monomial `c·Xᵈ` raised directly to `cⁿ·Xᵈⁿ`. -/
+def powM (p : CPolynomial K) (n : ℕ) : CPolynomial K :=
+  if p = monomial p.natDegree p.leadingCoeff then monomial (p.natDegree * n) (p.leadingCoeff ^ n) else p ^ n
+
+theorem powM_eq (p : CPolynomial K) (n : ℕ) : powM p n = p ^ n := by
+  unfold powM
+  split_ifs with h
+  · apply toPoly_injective
+    conv_rhs => rw [h]
+    rw [toPoly_pow, monomial_toPoly, monomial_toPoly, Polynomial.monomial_pow]
+  · rfl
+
+/-- `powH` through `powM`. -/
+def powHM (f : Frac K) (n : ℕ) : Frac K :=
+  ⟨⟨powM f.1.num n, powM f.1.den n, by rw [powM_eq]; exact powH_den_ne_zero f n⟩,
+    by simpa only [powM_eq] using powH_isReduced f n⟩
+
+@[csimp] theorem powH_eq_powHM : @powH = @powHM := by
+  funext K _ _ f n
+  unfold powH powHM
+  congr 2 <;> exact (powM_eq _ _).symm
+
 /-- `fᶻ` through `powH`: a negative power inverts first (one normalization of `f⁻¹`), then raises. -/
 def zpowH (f : Frac K) : ℤ → Frac K
   | .ofNat n => powH f n

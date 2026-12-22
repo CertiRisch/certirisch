@@ -47,7 +47,9 @@ def c (q : ℚ) : Frac ℚ := Frac.cst q
 /-- Samples in `ℚ(x)`: `0`, a constant, `x`, `1 − x`, true fractions with rational coefficients. -/
 def samplesQ : List (Frac ℚ) :=
   [0, c (-2/3), x0, c 1 - x0, (c 1 - x0) / (c 1 + x0 * x0),
-   (x0 * x0 - c 2) / (c 3 * x0 * x0 * x0 + x0 - c (5/7)), (c (1/2) * x0 + c 3) / (x0 - c 1) ^ (2 : ℕ)]
+   (x0 * x0 - c 2) / (c 3 * x0 * x0 * x0 + x0 - c (5/7)), (c (1/2) * x0 + c 3) / (x0 - c 1) ^ (2 : ℕ),
+   -- monomials (fastpow F2: `powM` raises `c·Xᵈ` directly): `−3x²/5`, `1/x³`, `2x/(x² + 1)`
+   c (-3/5) * x0 * x0, c 1 / (x0 * x0 * x0), c 2 * x0 / (x0 * x0 + c 1)]
 
 def ns : List ℕ := List.range 10
 def zs : List ℤ := (List.range 7).map (fun k => (k : ℤ)) ++ (List.range 6).map (fun k => -((k : ℤ) + 1))
@@ -90,11 +92,25 @@ def viaDivRing {M : Type} [DivisionRing M] (x : M) (z : ℤ) : M := x ^ z
 -- edge values: `0⁰ = 1`, `0⁻¹ = 0` (the inverse's convention), as before
 #guard ((0 : Frac ℚ) ^ (0 : ℕ)) = 1 ∧ ((0 : Frac ℚ) ^ (-1 : ℤ)) = zpowOld 0 (-1)
 
+/-- fastpow F2: `powM` against CompPoly's power, on monomials and non-monomials (degrees and coefficients). -/
+def polys : List (CPolynomial ℚ) :=
+  [0, 1, C (-2/3), X, C 5 * X ^ 3, X ^ 2 + 1, C (1/2) * X ^ 7, X - C 1]
+#guard polys.all fun p => ns.all fun n => Frac.powM p n = p ^ n
+-- a large monomial power, value checked against CompPoly's
+#guard Frac.powM (C (3/2) * X ^ 2 : CPolynomial ℚ) 300 = (C (3/2) * X ^ 2 : CPolynomial ℚ) ^ 300
+
+/-- Control 3: a monomial raised with the wrong degree (`d + n`). -/
+def powMCtl (p : CPolynomial ℚ) (n : ℕ) : CPolynomial ℚ :=
+  if p = monomial p.natDegree p.leadingCoeff then monomial (p.natDegree + n) (p.leadingCoeff ^ n) else p ^ n
+
 /-! ### Controls -/
 
 -- control 1: the denominator not raised differs (on `(1 − x)/(1 + x²)` at `n = 2`)
 #guard !(samplesQ.all fun f => ns.all fun n => npowCtlDen f n = (npowOld f n).1)
 -- control 2: a negative power one short differs
 #guard !(samplesQ.all fun f => zs.all fun z => (zpowCtlNeg f z).1 = (zpowOld f z).1)
+
+-- control 3: the wrong monomial degree differs
+#guard !(polys.all fun p => ns.all fun n => powMCtl p n = p ^ n)
 
 end Risch.Test.FastPowFrac

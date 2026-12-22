@@ -19,6 +19,7 @@ declaration) and checks which functions it calls:
   call `FQpair.npowSq`, not `FQpair.npow`.
 - fastpow F3: `visitOrder` calls `powRatioD`, not `powRatio`.
 - fastpow F4: `hlist` calls `hinnerF`, not `hinner`.
+- fastpow F2: `zpowH` and `instPowH` call `powHM`, not `powH`.
 Control: a copy in this file whose fast version and `@[csimp]` come after its caller: the same check finds the slow
 call there, so the check can fail.
 -/
@@ -162,10 +163,10 @@ def prinK3Fast : Name := `Risch.AlgC.M3.PrinK3Fast
   unless ← callsOk prinKFast `Risch.AlgC.M2.monoCol [`Risch.AlgC.M2.xpowAt]
       [`Risch.GC.sevalQ] do throwError "monoCol"
 
--- fastpow F1 (the lead, 2026-12-22): `Frac`'s field powers call the gcd-free `powH`/`zpowH`, not `npowRec`/`zpowRec`
--- over the reducing product (every `^` on `Lvl` goes through these fields: `levelDataK` uses `Frac.instField`)
+-- fastpow F1 (the lead, 2026-12-22): `Frac`'s field powers call the gcd-free `powH` (compiled as `powHM`, F2) and
+-- `zpowH`, not `npowRec`/`zpowRec` over the reducing product (every `^` on `Lvl` goes through these fields: `levelDataK` uses `Frac.instField`)
 #guard_msgs in #eval do
-  unless ← callsOk `Risch.Tower.Frac `Risch.Frac.instField [`Risch.Frac.powH, `Risch.Frac.zpowH]
+  unless ← callsOk `Risch.Tower.Frac `Risch.Frac.instField [`Risch.Frac.powHM, `Risch.Frac.zpowH]
       [`npowRec, `zpowRec] do throwError "Frac.instField"
 -- and `FQ`'s (`Risch.FF.Field`): `npowSq` (repeated squaring), not the linear `FQpair.npow`
 #guard_msgs in #eval do
@@ -179,6 +180,12 @@ def prinK3Fast : Name := `Risch.AlgC.M3.PrinK3Fast
 #guard_msgs in #eval do
   unless ← callsOkExact `Risch.Monomial.HermiteReduce `Risch.Poly.hlist [`Risch.Poly.hinnerF]
       [`Risch.Poly.hinner] do throwError "hlist"
+-- fastpow F2: `Frac`'s field powers reach `powHM` (monomials raised directly), not `powH` itself
+#guard_msgs in #eval do
+  unless ← callsOkExact `Risch.Tower.Frac `Risch.Frac.zpowH [`Risch.Frac.powHM] [`Risch.Frac.powH] do
+    throwError "zpowH"
+  unless ← callsOkExact `Risch.Tower.Frac `Risch.Frac.instPowH [`Risch.Frac.powHM] [`Risch.Frac.powH] do
+    throwError "instPowH"
 
 /-! ### Controls -/
 
