@@ -223,3 +223,37 @@ reports no unexplained survivors, so the harness exits 0.
 > 6. Send GC the file and name of QI-CJ (through me) once it's proved.
 
 The ADR number is reserved in `RESERVED.md` (merge 7fa89b731).
+
+## 3. Build plan (2026-12-22)
+
+**Size estimate per stage** (Lean lines, library and tests; the stop is about 1.3 times the estimate):
+
+| Stage | Content | Estimate | Stop |
+|---|---|---|---|
+| Q1 | QI-D0–D2, D6; `kbridgeκ`, `lowerQ_isSome`/`_none`, `lowerQ_real`, `cvalκ_conj`, `realFormK_conj`; tests | 900 | 1,170 |
+| Q2 | QI-D3–D5, D7; `rebase_germ`, `runQ_*` (NEg, NE, I, RE, NV, T, R) with the builder-totality port; statement file; tests | 2,950 | 3,850 |
+| Q3a | `RealForm.ofTower` in Tool (untrusted), shared with main's plan A; tests | 700 | 910 |
+| Total | | 4,550 | 5,930 |
+
+Q3b and Q4 are not in this table: Q3b has its own sign-off, and Q4 is a spec.
+
+**The largest pieces in Q2:**
+- the builder-totality port (ℚ's `Risch/Build/Totality.lean` is 556 lines): about 450;
+- `rebase_germ`: about 350;
+- `runQ_real_on` (generalizing A6b's `realForm_hasDerivAt_at`): about 350;
+- `runQ_khyps_exist` (a domain exists at real points): about 350.
+
+**Order (the lead, item 1).** The statements most likely to be false as stated are proved first, in scratch:
+`rebase_germ`, `runQ_real_on`, `runQ_ne_buildFailed`. If any needs a change, stop and report before building on it.
+
+**Statement check:** `Test/Adr76Statements.lean` and `scripts/test_adr76_statements.py`, from Q1's first commit. They
+join `ci.yml` and `fullsuite.sh` at the first merge (the lead, item 2). §1.2's item 14 names `Test/Adr68qStatements.lean`;
+this supersedes it.
+
+**The build's proofs-on table** includes, as **required** (the lead, item 4), the mutant that drops `ContArg` for log
+terms from `RealReadOn`.
+
+**Conservativity (the lead, item 5).** The route runs only on inputs that no current route answers. Before the tool
+route (Q4), the current routes' answers are pinned on T0's sets and on the exp/log inputs.
+
+**QI-CJ:** once proved, its file and name go to GC through the lead (item 6).
