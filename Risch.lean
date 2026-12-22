@@ -2451,6 +2451,7 @@ import Risch.GK.C6c.SemReal
 import Risch.GK.C6c.SemRunA
 import Risch.GK.C6c.SemRem
 import Risch.GK.C6c.SemResSpec
+import Risch.GK.C6c.SemRes
 
 /-!
 # Risch: a verified integration procedure
