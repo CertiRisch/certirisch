@@ -2354,6 +2354,7 @@ import Risch.GK.GCInt.Herm
 import Risch.GK.GCInt.Real
 import Risch.GK.GCInt.Places
 import Risch.GK.GCInt.Lin
+import Risch.GK.GCInt.Coords
 
 /-!
 # Risch: a verified integration procedure
