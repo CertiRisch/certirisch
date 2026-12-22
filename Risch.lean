@@ -2507,6 +2507,8 @@ import Risch.GK.M2.RB.PsiSoundK
 import Risch.GK.M2.RB.PsiOfK
 import Risch.GK.C6c.SemEmbK
 import Risch.GK.C6c.SemRBHolds
+import Risch.GK.C6c.SemTorsKK
+import Risch.GK.C6c.SemTorsCKK
 
 /-!
 # Risch: a verified integration procedure
