@@ -1,0 +1,144 @@
+import Risch.AlgC.M3.RunK1
+
+/-!
+# ADR 0065 C7a speed-ups: the compiled callers call the fast versions (§29.19; the lead, 2026-12-22)
+
+A `@[csimp]` replaces a definition's calls only in code compiled after the theorem: moving a signed body to another
+module, a caller ahead of the theorem, or dropping an import silently brings the slow code back (answers unchanged).
+This file reads the compiled IR (`Lean.IR.declMapExt`, stored in the `.olean`s) of each caller (with its `_redArg`, its
+lifted lambdas and its specializations, following the compiler's helpers it uses, which may be named after another
+declaration) and checks which functions it calls:
+- `rbAt` calls `rbFactorS` and not `rbFactor`; `rbAtL` calls `rbFactorLS` and not `rbFactorL` (§29.19 (b), c3);
+- `rbFactorS` calls `prinOfKP` and `memoMapM`, `rbFactorLS` `prinOfK3P` and `memoMapM`;
+- the signed bodies' compiled code calls the fast versions: `rbFactor` `prinOfKF` (not `prinOfK`), `rbFactor3` and
+  `rbFactorL` `prinOfK3F` (not `prinOfK3`), `rbBranch2`, `ratTail2`, `ratTail3` and `rbBranchL` `remBlocksF` (not
+  `remBlocks`) (§29.12, §29.18).
+Control: a copy in this file whose fast version and `@[csimp]` come after its caller: the same check finds the slow
+call there, so the check can fail.
+-/
+
+open Lean IR
+
+namespace Risch.Test.C7aCsimpCalls
+
+/-- The functions an IR body calls (full and partial applications). -/
+partial def bodyCallees : FnBody → List Name
+  | .vdecl _ _ e b =>
+    (match e with
+     | .fap c _ => [c]
+     | .pap c _ => [c]
+     | _ => []) ++ bodyCallees b
+  | .jdecl _ _ v b => bodyCallees v ++ bodyCallees b
+  | .case _ _ _ alts => alts.toList.flatMap fun a => bodyCallees a.body
+  | b => if b.isTerminal then [] else bodyCallees b.body
+
+/-- A called name without its compiler suffixes (`f._redArg`, `f._boxed` → `f`). -/
+def baseName (n : Name) : Name :=
+  match n with
+  | .str p s => if s.startsWith "_" then baseName p else n
+  | _ => n
+
+/-- The IR declarations of `mod` that belong to `caller`: itself, its suffixed forms, specializations at it. -/
+def declsOf (env : Environment) (mod caller : Name) : List Decl :=
+  match env.getModuleIdx? mod with
+  | none => []
+  | some idx =>
+    let c := toString caller
+    (declMapExt.getModuleEntries env idx).toList.filter fun d =>
+      let s := toString d.name
+      s == c || s.startsWith (c ++ "._") || (s.splitOn ("._at_." ++ c ++ ".")).length > 1
+
+/-- A compiler-made helper (a lifted lambda, a closed term, a specialization), whose code belongs to whatever uses
+it: the compiler shares identical helpers between declarations (`rbFactorL` reuses `rbFactor3`'s lambdas). -/
+def isHelper (n : Name) : Bool :=
+  let s := toString n
+  (s.splitOn "._lam_").length > 1 || (s.splitOn "._closed_").length > 1 || (s.splitOn "._at_.").length > 1
+
+/-- The functions `caller`'s compiled code calls (base names), read from module `mod`'s IR, following the helpers it
+uses (transitively; each helper read once). -/
+partial def callsIn (env : Environment) (mod caller : Name) : List Name := Id.run do
+  let mut todo : List FnBody := (declsOf env mod caller).filterMap fun
+    | .fdecl (body := b) .. => some b
+    | _ => none
+  let mut seen : List Name := []
+  let mut out : List Name := []
+  let mut fuel := 10000
+  while fuel > 0 do
+    fuel := fuel - 1
+    match todo with
+    | [] => break
+    | b :: rest =>
+      todo := rest
+      for c in bodyCallees b do
+        out := baseName c :: out
+        if isHelper c && !seen.contains c then
+          seen := c :: seen
+          match IR.findEnvDecl env c with
+          | some (.fdecl (body := b') ..) => todo := b' :: todo
+          | _ => pure ()
+  return out
+
+/-- `caller` (in `mod`) has compiled code, calls every name of `yes` and none of `no`. -/
+def callsOk (mod caller : Name) (yes no : List Name) : CoreM Bool := do
+  let cs := callsIn (← getEnv) mod caller
+  return !cs.isEmpty && yes.all cs.contains && !no.any cs.contains
+
+def run2 : Name := `Risch.AlgC.M2.RB.Run2
+def runK1 : Name := `Risch.AlgC.M3.RunK1
+
+-- (b), c3: the factor bodies' callers call the fast factor bodies
+#guard_msgs in #eval do
+  unless ← callsOk run2 `Risch.AlgC.M2.rbAt [`Risch.AlgC.M2.rbFactorS] [`Risch.AlgC.M2.rbFactor] do
+    throwError "rbAt"
+  unless ← callsOk runK1 `Risch.AlgC.M3.rbAtL [`Risch.AlgC.M3.rbFactorLS] [`Risch.AlgC.M3.rbFactorL] do
+    throwError "rbAtL"
+  unless ← callsOk run2 `Risch.AlgC.M2.rbFactorS [`Risch.AlgC.M2.prinOfKP, `Risch.AlgC.M2.memoMapM]
+      [`Risch.AlgC.M2.prinOfK] do throwError "rbFactorS"
+  unless ← callsOk runK1 `Risch.AlgC.M3.rbFactorLS [`Risch.AlgC.M3.prinOfK3P, `Risch.AlgC.M2.memoMapM]
+      [`Risch.AlgC.M3.prinOfK3] do throwError "rbFactorLS"
+
+-- §29.12, §29.18: the signed bodies' compiled code calls prinOfKF / prinOfK3F / remBlocksF
+#guard_msgs in #eval do
+  unless ← callsOk run2 `Risch.AlgC.M2.rbFactor [`Risch.AlgC.M2.prinOfKF] [`Risch.AlgC.M2.prinOfK] do
+    throwError "rbFactor"
+  unless ← callsOk runK1 `Risch.AlgC.M3.rbFactor3 [`Risch.AlgC.M3.prinOfK3F] [`Risch.AlgC.M3.prinOfK3] do
+    throwError "rbFactor3"
+  unless ← callsOk runK1 `Risch.AlgC.M3.rbFactorL [`Risch.AlgC.M3.prinOfK3F] [`Risch.AlgC.M3.prinOfK3] do
+    throwError "rbFactorL"
+  for (mod, c) in [(run2, `Risch.AlgC.M2.rbBranch2), (run2, `Risch.AlgC.M2.ratTail2),
+      (runK1, `Risch.AlgC.M3.ratTail3), (runK1, `Risch.AlgC.M3.rbBranchL)] do
+    unless ← callsOk mod c [`Risch.AlgC.M2.remBlocksF] [`Risch.AlgC.M2.remBlocks] do throwError m!"{c}"
+
+/-! ### Controls -/
+
+-- the check rejects a false claim about the library's IR: `rbAt` does not call the slow `rbFactor`
+#guard_msgs in #eval do
+  if ← callsOk run2 `Risch.AlgC.M2.rbAt [`Risch.AlgC.M2.rbFactor] [`Risch.AlgC.M2.rbFactorS] then
+    throwError "control: rbAt"
+
+/-! The fast version after its caller -/
+
+@[noinline] def slowT (n : Nat) : Nat := (List.range n).length
+def callerT (n : Nat) : Nat := slowT n + 1
+@[noinline] def fastT (n : Nat) : Nat := n
+@[csimp] theorem slowT_eq : @slowT = @fastT := by funext n; simp [slowT, fastT]
+def callerT2 (n : Nat) : Nat := slowT n + 2
+
+/-- The calls in this file's own compiled code (`callerT`, `callerT2`). -/
+def ownCalls (n : Name) : CoreM (List Name) := do
+  match IR.findEnvDecl (← getEnv) n with
+  | some (.fdecl (body := b) ..) => return (bodyCallees b).map baseName
+  | _ => return []
+
+-- the caller compiled before the theorem still calls the slow version (the check fails on it) ...
+#guard_msgs in #eval do
+  let cs ← ownCalls `Risch.Test.C7aCsimpCalls.callerT
+  unless cs.contains `Risch.Test.C7aCsimpCalls.slowT && !cs.contains `Risch.Test.C7aCsimpCalls.fastT do
+    throwError "control: callerT"
+-- ... and one compiled after it calls the fast version
+#guard_msgs in #eval do
+  let cs ← ownCalls `Risch.Test.C7aCsimpCalls.callerT2
+  unless cs.contains `Risch.Test.C7aCsimpCalls.fastT && !cs.contains `Risch.Test.C7aCsimpCalls.slowT do
+    throwError "control: callerT2"
+
+end Risch.Test.C7aCsimpCalls
