@@ -40,7 +40,7 @@ local notation "ιA" => algebraMap (Polynomial K) (FF C)
 /-- GI-D6's local instance (ADR 0032). -/
 local instance instFactMonicC3t (C : Curve K) : Fact C.toPolyK.Monic := ⟨Risch.GK.GCInt.monic_toPolyK C⟩
 
-omit [Fact (∀ c : K, c′ = 0)] in
+omit [Differential K] [Fact (∀ c : K, c′ = 0)] in
 /-- `r ∈ Pᵐ`, `r ∉ Pᵐ⁺¹` give `v_P(r) = exp(−m)`. -/
 lemma intValuation_of_mem (P : HeightOneSpectrum (Risch.GC.K.OC C)) {r : (Risch.GC.K.OC C)} (hr : r ≠ 0) {m : ℕ}
     (h1 : r ∈ P.asIdeal ^ m) (h2 : r ∉ P.asIdeal ^ (m + 1)) : P.intValuation r = WithZero.exp (-(m : ℤ)) := by
@@ -55,7 +55,7 @@ lemma intValuation_of_mem (P : HeightOneSpectrum (Risch.GC.K.OC C)) {r : (Risch.
   push_cast at h2
   omega
 
-omit [Fact (∀ c : K, c′ = 0)] in
+omit [Differential K] [Fact (∀ c : K, c′ = 0)] in
 lemma ιA_eq (q : K[X]) : ιA q = algebraMap (Risch.GC.K.OC C) (FF C) (algebraMap K[X] (Risch.GC.K.OC C) q) := rfl
 
 section Over
@@ -63,7 +63,7 @@ section Over
 variable (P : HeightOneSpectrum (Risch.GC.K.OC C)) {π : K[X]} [hLO : P.asIdeal.LiesOver (Ideal.span {π})]
 include hLO
 
-omit [Fact (∀ c : K, c′ = 0)] in
+omit [Differential K] [Fact (∀ c : K, c′ = 0)] in
 /-- At `P` over `(π)`: `q ∈ P ↔ π ∣ q`. -/
 lemma mem_iff_dvd (q : K[X]) : algebraMap K[X] (Risch.GC.K.OC C) q ∈ P.asIdeal ↔ π ∣ q := by
   have h : Ideal.span {π} = Ideal.comap (algebraMap K[X] (Risch.GC.K.OC C)) P.asIdeal :=
@@ -71,12 +71,14 @@ lemma mem_iff_dvd (q : K[X]) : algebraMap K[X] (Risch.GC.K.OC C) q ∈ P.asIdeal
   have h2 : algebraMap K[X] (Risch.GC.K.OC C) q ∈ P.asIdeal ↔ q ∈ Ideal.comap (algebraMap K[X] (Risch.GC.K.OC C)) P.asIdeal := Iff.rfl
   rw [h2, ← h, Ideal.mem_span_singleton]
 
+omit [Differential K] [Fact (∀ c : K, c′ = 0)] in
 /-- `v_P(q) = 1` when `π ∤ q`. -/
 lemma val_ιA_one {q : K[X]} (hq : ¬ π ∣ q) : HeightOneSpectrum.valuation (FF C) P (ιA q) = 1 := by
   rw [ιA_eq, HeightOneSpectrum.valuation_of_algebraMap]
   refine le_antisymm (P.intValuation_le_one _) (not_lt.1 fun h => hq ?_)
   exact (mem_iff_dvd P q).1 ((P.intValuation_lt_one_iff_mem _).1 h)
 
+omit [Differential K] [Fact (∀ c : K, c′ = 0)] in
 /-- `v_P(π) = exp(−e_P)`. -/
 lemma val_ιA_pi (hπ : π ≠ 0) :
     HeightOneSpectrum.valuation (FF C) P (ιA π) =
@@ -156,7 +158,7 @@ section S4
 
 variable {B : OrderBasis K} {mc : MaxCert K}
 
-omit [Fact (∀ c : K, c′ = 0)] in
+omit [Differential K] [Fact (∀ c : K, c′ = 0)] in
 /-- The basis elements are integral. -/
 lemma bE_mem_OC (hmax : Risch.GC.K.BasisFacts C B mc) (hspan : B.span C = (Risch.GC.K.OC C).toSubmodule)
     (i : Fin C.n) : bE C B i ∈ Risch.GC.K.OC C := by
@@ -164,11 +166,12 @@ lemma bE_mem_OC (hmax : Risch.GC.K.BasisFacts C B mc) (hspan : B.span C = (Risch
   rw [hspan, Risch.GC.K.elem_eq C B i (hmax.order.len i i.2)] at this
   exact this
 
+omit [Differential K] [Fact (∀ c : K, c′ = 0)] in
 lemma phiB_mem_OC (hmax : Risch.GC.K.BasisFacts C B mc) (hspan : B.span C = (Risch.GC.K.OC C).toSubmodule)
     (Bv : Fin C.n → K[X]) : phiB B Bv ∈ Risch.GC.K.OC C :=
   Subalgebra.sum_mem _ fun i _ => Subalgebra.mul_mem _ (Subalgebra.algebraMap_mem _ _) (bE_mem_OC hmax hspan i)
 
-omit [Fact (∀ c : K, c′ = 0)] in
+omit [Differential K] [Fact (∀ c : K, c′ = 0)] in
 /-- Coordinates: if `φ/V` is integral then `V` divides every `Bᵢ`. -/
 lemma dvd_of_div_mem (hB : checkMax C B mc = true) (Bv : Fin C.n → K[X]) {V : K[X]} (hV : V ≠ 0)
     (h : phiB B Bv * (ιA V)⁻¹ ∈ Risch.GC.K.OC C) : ∀ i, V ∣ Bv i := by

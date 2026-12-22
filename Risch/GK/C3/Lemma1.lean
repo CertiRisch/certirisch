@@ -24,7 +24,6 @@ open Risch.GC.C3 hiding val_le_one_of_mem val_ιA_le_one
 
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 open scoped Differential Risch
-variable [Differential K] [Fact (∀ c : K, c′ = 0)]
 
 open Polynomial Risch.GC.K CompPoly Risch.GK.GCInt Risch.GK.M4.P3 IsDedekindDomain UniqueFactorizationMonoid
 open Risch.GC
@@ -40,12 +39,10 @@ variable {C : Curve K} [hC : Fact (Irreducible C.toPolyK)] {B : OrderBasis K} {m
 
 local notation "ιA" => algebraMap (Polynomial K) (FF C)
 
-omit [Fact (∀ c : K, c′ = 0)] in
 lemma val_ιA_le_one (P : HeightOneSpectrum (Risch.GC.K.OC C)) (q : K[X]) :
     HeightOneSpectrum.valuation (FF C) P (ιA q) ≤ 1 := by
   rw [ιA_eq]; exact HeightOneSpectrum.valuation_le_one (K := FF C) P _
 
-omit [Fact (∀ c : K, c′ = 0)] in
 lemma val_le_one_of_mem (P : HeightOneSpectrum (Risch.GC.K.OC C)) {z : FF C} (hz : z ∈ Risch.GC.K.OC C) :
     HeightOneSpectrum.valuation (FF C) P z ≤ 1 :=
   HeightOneSpectrum.valuation_le_one (K := FF C) P ⟨z, hz⟩

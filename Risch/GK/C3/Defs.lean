@@ -31,7 +31,6 @@ open Risch.GC.C3 hiding coord derivC hermC hermVw lcmP monicP nmT wnum
 
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 open scoped Differential Risch
-variable [Differential K] [Fact (∀ c : K, c′ = 0)]
 
 /-- `P_j`: the power-basis coordinates of `R·d_j²·w_j′` (`F_y·Q ≡ R mod F`, so `y′ = −F_x·Q/R`). -/
 def wnum (C : Curve K) (B : OrderBasis K) (j : ℕ) : List (Poly K) :=

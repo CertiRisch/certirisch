@@ -27,7 +27,6 @@ open Risch.AlgC (IrrCertSystem)
 
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 open scoped Differential Risch
-variable [Differential K] [Fact (∀ c : K, c′ = 0)]
 variable {W : Type} [Inhabited W] {S : IrrCertSystem K W}
 
 open Polynomial Risch.GC.K CompPoly IsDedekindDomain
@@ -39,7 +38,6 @@ local notation "ofPS" => HahnSeries.ofPowerSeries ℤ
 
 variable {C : Curve K} [hC : Fact (Irreducible C.toPolyK)]
 
-omit [Fact (∀ c : K, c′ = 0)] in
 /-- Every height-one prime of `O` lies over a monic irreducible `π`. -/
 lemma exists_under (P : HeightOneSpectrum (Risch.GC.K.OC C)) :
     ∃ π : (Poly K), π.leadingCoeff = 1 ∧ Irreducible (tp π) ∧ P.asIdeal.LiesOver (Ideal.span {tp π}) := by
@@ -69,7 +67,6 @@ variable {L : Type} [Field L] (ε : FF C →+* LaurentSeries L) (P : HeightOneSp
   (hPV : Risch.GC.K.IsPlaceValuation C ε P.asIdeal) (hint : ∀ r : Risch.GC.K.OC C, 0 ≤ (ε r.1).order)
 include hPV hint
 
-omit [Fact (∀ c : K, c′ = 0)] in
 /-- On `O`: `v_P(r) = exp(−ord ε(r))`. -/
 lemma intValuation_eq (r : Risch.GC.K.OC C) (hr : r ≠ 0) :
     P.intValuation r = WithZero.exp (-(ε r.1).order) := by
@@ -109,7 +106,6 @@ lemma valuation_eq (z : FF C) (hz : z ≠ 0) :
 
 end ValEq
 
-omit [Fact (∀ c : K, c′ = 0)] in
 /-- A place of a checked fibre passes `checkPlaceK`; its `e ≥ 1`, `μ` is irreducible, `c` is a unit. -/
 lemma place_facts {W : Type} [Inhabited W] (S : Risch.AlgC.IrrCertSystem K W) (B : OrderBasis K)
     (fw : Risch.GC.K.FibreWK K W) (h : Risch.GC.K.checkFibreK S C B fw = true)

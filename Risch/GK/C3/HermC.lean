@@ -48,7 +48,7 @@ variable (B) in
 /-- `Σᵢ Xᵢ bᵢ / V^m`. -/
 noncomputable def vvalB (V : (Poly K)) (X : List (Poly K)) (m : ℕ) : FF C := BElt.val C B ⟨X, V ^ m⟩
 
-omit [Fact (∀ c : K, c′ = 0)] in
+omit [Differential K] [Fact (∀ c : K, c′ = 0)] in
 lemma vvalB_eq (V : (Poly K)) (X : List (Poly K)) (m : ℕ) :
     vvalB (C := C) B V X m = (∑ i ∈ Finset.range C.n, ιA (tp (lget X i)) * bE C B i) * (ιA (tp V) ^ m)⁻¹ := by
   rw [vvalB, BElt.val, CPolynomial.toPoly_pow, map_pow]
@@ -97,6 +97,7 @@ theorem deriv_vvalB {w : DerivW K} (hw : checkDeriv C B w = true) (V T : (Poly K
   field_simp
   ring
 
+omit [Differential K] [Fact (∀ c : K, c′ = 0)] in
 lemma vvalB_split (V : (Poly K)) (hV : V ≠ 0) (A S A' : List (Poly K)) (k : ℕ)
     (h : ∀ i < C.n, tp (lget A i) = tp (lget S i) + tp V * tp (lget A' i)) :
     vvalB (C := C) B V A (k + 1) = vvalB (C := C) B V S (k + 1) + vvalB (C := C) B V A' k := by
@@ -108,9 +109,11 @@ lemma vvalB_split (V : (Poly K)) (hV : V ≠ 0) (A S A' : List (Poly K)) (k : �
   rw [add_mul]; congr 1
   rw [Finset.sum_mul, Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ => by ring
 
+omit [Differential K] [Fact (∀ c : K, c′ = 0)] in
 lemma vvalB_nil (V : (Poly K)) (k : ℕ) : vvalB (C := C) B V [] k = 0 := by
   rw [vvalB_eq]; simp [lget]
 
+omit [Differential K] [Fact (∀ c : K, c′ = 0)] in
 lemma vvalB_ladd (V : (Poly K)) (hV : V ≠ 0) (X H : List (Poly K)) (k : ℕ) :
     vvalB (C := C) B V (ladd X (lscale V H)) (k + 1) = vvalB (C := C) B V X (k + 1) + vvalB (C := C) B V H k := by
   refine vvalB_split V hV _ _ _ k fun i _ => ?_
@@ -143,7 +146,7 @@ theorem loop_valB {w : DerivW K} (hw : checkDeriv C B w = true) (V T : (Poly K))
     rw [vvalB_ladd V hV, Derivation.map_add]
     ring
 
-omit [Fact (∀ c : K, c′ = 0)] in
+omit [Differential K] [Fact (∀ c : K, c′ = 0)] in
 lemma val_mul_dB (H : BElt K) (hH : H.d ≠ 0) :
     H.val C B * ιA (tp H.d) = ∑ k ∈ Finset.range C.n, ιA (tp (lget H.c k)) * bE C B k := by
   rw [BElt.val, mul_assoc, inv_mul_cancel₀ (ιA_ne hH), mul_one]

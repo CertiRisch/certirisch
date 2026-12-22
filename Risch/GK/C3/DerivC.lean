@@ -65,10 +65,11 @@ lemma yval_wnum (hv : C.low.length = C.n) (hn : 2 ≤ C.n) (j : ℕ) (hd : tp (l
   linear_combination (-(ιA (tp (resP C)) * ιA d)) * h1 + (ιA (tp (resP C)) * ιA (Polynomial.derivative d)) * h2 +
     (-(ιA d * yval C (ldy N) * yval C (qP C))) * hy + (ιA d * yval C (ldy N) * (yF C)′) * hQ
 
-omit [Fact (∀ c : K, c′ = 0)] in
+omit [Differential K] [Fact (∀ c : K, c′ = 0)] in
 lemma mget_nmT {n l k : ℕ} (hl : l < n) (hk : k < n) : mget (nmT B n) l k = lget (B.num.getD k []) l := by
   simp [nmT, mget, List.getD_eq_getElem?_getD, List.getElem?_range hl, List.getElem?_range hk]
 
+omit [Differential K] [Fact (∀ c : K, c′ = 0)] in
 /-- **A2 (Cramer).** `Σₖ det(Nmᵀ with column k := P)·N_k(y) = det Nm·P(y)`. -/
 lemma cramer_sum (hlen : ∀ k < C.n, (B.num.getD k []).length ≤ C.n) (P : List (Poly K)) (hP : P.length ≤ C.n) :
     ∑ k ∈ Finset.range C.n, ιA (tp (mdet (colReplV (nmT B C.n) C.n k P) C.n)) * yval C (B.num.getD k []) =
@@ -104,10 +105,11 @@ section Matrix
 
 variable {mc : MaxCert K}
 
-omit [Fact (∀ c : K, c′ = 0)] in
+omit [Differential K] [Fact (∀ c : K, c′ = 0)] in
 lemma detN_ne (hmax : Risch.GC.K.BasisFacts C B mc) : tp (mdet (nmT B C.n) C.n) ≠ 0 :=
   Risch.Poly.toPoly_ne_zero hmax.det
 
+omit [Differential K] [Fact (∀ c : K, c′ = 0)] in
 /-- `coord`'s denominator before reduction. -/
 lemma den0_ne (hmax : Risch.GC.K.BasisFacts C B mc) {j : ℕ} (hj : j < C.n) :
     tp (resP C * lget B.den j * lget B.den j * mdet (nmT B C.n) C.n) ≠ 0 := by
@@ -116,6 +118,7 @@ lemma den0_ne (hmax : Risch.GC.K.BasisFacts C B mc) {j : ℕ} (hj : j < C.n) :
   exact mul_ne_zero (mul_ne_zero (mul_ne_zero (resP_ne (C := C) hmax.order.valid.1 hmax.order.valid.2) hd) hd)
     (detN_ne hmax)
 
+omit [Differential K] [Fact (∀ c : K, c′ = 0)] in
 lemma coord_facts (hmax : Risch.GC.K.BasisFacts C B mc) {j : ℕ} (hj : j < C.n) (k : ℕ) :
     tp (coord C B j k).2 ≠ 0 ∧
       tp (coord C B j k).1 * tp (resP C * lget B.den j * lget B.den j * mdet (nmT B C.n) C.n) =
@@ -123,6 +126,7 @@ lemma coord_facts (hmax : Risch.GC.K.BasisFacts C B mc) {j : ℕ} (hj : j < C.n)
       IsCoprime (tp (coord C B j k).1) (tp (coord C B j k).2) :=
   red_facts _ _ (den0_ne hmax hj)
 
+omit [Differential K] [Fact (∀ c : K, c′ = 0)] in
 lemma derivC_E_facts (hmax : Risch.GC.K.BasisFacts C B mc) :
     tp (derivC C B).E ≠ 0 ∧ (∀ j < C.n, ∀ k < C.n, tp (coord C B j k).2 ∣ tp (derivC C B).E) ∧
       ∀ D, (∀ j < C.n, ∀ k < C.n, tp (coord C B j k).2 ∣ D) → tp (derivC C B).E ∣ D := by
@@ -144,7 +148,7 @@ lemma derivC_E_facts (hmax : Risch.GC.K.BasisFacts C B mc) :
   obtain ⟨k, hk, rfl⟩ := hc
   exact hD j hj k hk
 
-omit [Fact (∀ c : K, c′ = 0)] in
+omit [Differential K] [Fact (∀ c : K, c′ = 0)] in
 lemma mget_derivC {j k : ℕ} (hj : j < C.n) (hk : k < C.n) :
     mget (derivC C B).M j k = (coord C B j k).1 * (derivC C B).E / (coord C B j k).2 := by
   simp [derivC, mget, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hj,
@@ -196,7 +200,7 @@ theorem derivC_matId (hmax : Risch.GC.K.BasisFacts C B mc) {j : ℕ} (hj : j < C
   have h3 := hne _ (detN_ne hmax)
   field_simp
 
-omit [Fact (∀ c : K, c′ = 0)] in
+omit [Differential K] [Fact (∀ c : K, c′ = 0)] in
 /-- `checkMax`'s shape conjuncts. -/
 lemma shape_of_checkMax (hB : checkMax C B mc = true) :
     C.Valid = true ∧ B.num.length = C.n ∧ B.den.length = C.n := by

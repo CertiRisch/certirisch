@@ -51,7 +51,7 @@ variable {C : Curve K} [Fact (Irreducible C.toPolyK)]
 local notation "ιA" => algebraMap (Polynomial K) (FF C)
 local notation "alg" => algebraMap (Polynomial K) (RatFunc K)
 
-omit [Fact (∀ c : K, c′ = 0)] in
+omit [Differential K] [Fact (∀ c : K, c′ = 0)] in
 lemma eval₂_eq_aeval_map (Q : K[X][X]) :
     Polynomial.eval₂ ιA (yF C) Q = Polynomial.aeval (yF C) (Q.map alg) := by
   rw [Polynomial.aeval_def, Polynomial.eval₂_map, ← IsScalarTower.algebraMap_eq]
@@ -68,7 +68,7 @@ lemma deriv_biv (Q : K[X][X]) :
   rw [eval₂_eq_aeval_map, eval₂_eq_aeval_map, eval₂_eq_aeval_map, Differential.deriv_aeval_eq,
     mapCoeffs_map_alg, Polynomial.derivative_map]
 
-omit [Fact (∀ c : K, c′ = 0)] in
+omit [Differential K] [Fact (∀ c : K, c′ = 0)] in
 lemma dXL_map {L : Type} [Field L] (f : K →+* L) (Q : K[X][X]) :
     dXL (Q.map (mapRingHom f)) = (dXL Q).map (mapRingHom f) := by
   ext1 i

@@ -35,7 +35,7 @@ open Risch.GC hiding Approx BasisFacts IsExpansion Kμ PlaceCheck X_pow_dvd_rho_
 
 local notation "tp" => CPolynomial.toPoly
 
-omit [Fact (∀ c : K, c′ = 0)] in
+omit [Differential K] [Fact (∀ c : K, c′ = 0)] in
 /-- **The algebraic core of GCInt5's `res_fin_read_of`** (ADR 0035): the reading is the residue of `ε(r)·dX` in
 `Kμ`, before any realization. -/
 theorem res_fin_alg {C : Curve K} [Fact (Irreducible C.toPolyK)] {B : OrderBasis K} {mc : MaxCert K}

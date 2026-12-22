@@ -39,7 +39,6 @@ open Risch.AlgC (IrrCertSystem)
 
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 open scoped Differential Risch
-variable [Differential K] [Fact (∀ c : K, c′ = 0)]
 variable {W : Type} [Inhabited W] {S : IrrCertSystem K W}
 
 /-- **C4-D1.** Multiplication by `A = Σ Aₖ bₖ` on `B`: `A·bᵢ = Σⱼ Mᵢⱼ bⱼ` (C1's table). -/
