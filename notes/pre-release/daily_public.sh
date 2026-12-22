@@ -24,7 +24,10 @@ git -C "$REPO" fetch -q origin || { status "FAIL cannot fetch origin"; exit 1; }
 rm -rf "$S" "$W"; mkdir -p "$S"
 git -C "$REPO" archive origin/main notes/pre-release scripts/heavy_pause.sh | tar -x -C "$S"
 bash "$S/scripts/heavy_pause.sh" 2>/dev/null || true
-if ! nice -n 19 timeout 5400 bash "$S/notes/pre-release/prepare_public.sh" "$W" > "$ROOT/prepare-$DAY.log" 2>&1; then
+# the source is a fixed commit, origin/main's head now (prepare_public.sh takes it since the incremental rewrite, merged
+# 9f0f7e42b; the previous release's map is the newest in notes/pre-release/maps)
+C=$(git -C "$REPO" rev-parse --verify origin/main^{commit}) || { status "FAIL cannot resolve origin/main"; exit 1; }
+if ! nice -n 19 timeout 5400 bash "$S/notes/pre-release/prepare_public.sh" "$W" "$C" > "$ROOT/prepare-$DAY.log" 2>&1; then
   status "FAIL prepare (log $ROOT/prepare-$DAY.log)"; exit 1; fi
 NEW=$(git -C "$W/risch-public.git" rev-parse main)
 OLD=$(git ls-remote "$PUBLIC_URL" refs/heads/main 2>/dev/null | awk '{print $1}')
