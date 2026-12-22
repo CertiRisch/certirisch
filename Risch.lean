@@ -2486,6 +2486,10 @@ import Risch.GK.BC.SuppOk
 import Risch.GK.BC.FacsX
 import Risch.GK.BC.FibreBC3
 import Risch.GK.BC.SepP
+import Risch.GK.BC.B2Gen
+import Risch.GK.BC.LocalC
+import Risch.GK.BC.BCSupp
+import Risch.GK.BC.RatC6a
 import Risch.GK.M2.RB.AvgK
 import Risch.GK.M2.RB.GaloisK
 import Risch.GK.M2.RB.PsiLinK
