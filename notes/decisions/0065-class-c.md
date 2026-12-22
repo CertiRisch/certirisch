@@ -11774,3 +11774,16 @@ both proofs, the not-elementary mixed test, and `GK/M2/BCData` merged into `GK/B
 both inserted lines and the net change. Before group 5's remainder: a one-hour scope scan (the root-block semantic
 layer, D-K2, S-K1, S-K3, measured from `completeOn_MCc`'s closure) against the overall 37,000, including what stage 3
 could retire and the net size; the decision on the overall stop is taken then, before the work.
+
+**Lead (2026-12-22, evening): group 5 scope scan and the overall stop.** Scan (`~/scratch/adr65/s1/g5scope/REPORT.md`,
+on `adr65-gk5` `47d7f1384`): group 5's remainder ≈ 6,900–9,600 inserted (root-block semantic layer port 4,450–6,200;
+restating `DescentK`/`FFRed`/`Descent`/`PlaceOverK`/`BCK` over `φ` 1,400–1,600; D-K2 60–120; S-K1 assembly 650–850;
+S-K3 guards and D-K2 pins 400–800); stage 3 could delete 8,236 ℚ lines (switch only), 14,729 (with ADR 0068's
+`Coverage*` restated), 65,219 (milestones 3 and 4 retired), 71,975 (both). **Overall stop 37,000 → 40,000; group 5's stop
+10,000 → 15,500, report at 13,500.** Decisions: (1) the genus ≥ 1 dispatch follows the same rule as decision 6,
+mirroring ℚ's, and is signed with D-K2's body, together with decision 3's confirmation and the §28.48 O5 `coordQ`
+reminder; (2) `DescentK`, `FFRed`, `Descent`, `PlaceOverK`, `BCK` are restated over `φ` with the ℚ files as instances,
+pairs in the retirement map; (3) group boundary: the genus ≥ 1 root-block exits in group 4, `C6a/ReadBC` in group 5;
+(4) retiring pinned ℚ bodies (`Test/Adr65C6c`, `C6c5`, `C6c7`, `C7a`, `Adr68c` statement files) is decided at stage 3
+with its own sign-off. The 350 root-block lines the scan counted as ported only by a name match are checked early in
+group 5. Line reports give inserted and net lines.
