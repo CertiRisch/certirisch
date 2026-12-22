@@ -96,10 +96,15 @@ def six : List String :=
 
 /-! ## The display -/
 
--- checked numerically (two generators: checkT does not cover it), and said so
+-- proved as printed by Q3b's `checkQ` (two generators: checkT does not cover it); before Q3b: checked numerically
 #guard (o "exp(x)*sin(x)").display.isSome
-#guard (o "exp(x)*sin(x)").notes.contains QIRoute.noteNumeric
-#guard !(o "exp(x)*sin(x)").checked
+#guard (o "exp(x)*sin(x)").notes == [QIRoute.noteCheckT]
+#guard (o "exp(x)*sin(x)").checked
+#guard (o "x*sin(x)").checked && (o "x*sin(x)").notes == [QIRoute.noteCheckT]
+-- the inadmissible answers (no interval claimed; `AdmQ` fails, so `checkQ` refuses) keep "checked numerically"
+#guard (six.filter fun s => (o s).display.isSome).length > 0
+#guard (six.filter fun s => (o s).display.isSome).all fun s =>
+  !(o s).checked && (o s).notes == [QIRoute.noteNumeric]
 -- one status line: main's `proofLines` lists the route's notes, so no generic line is added
 #guard (((o "exp(x)*sin(x)").toResult "cli").toText.splitOn "Proved").length == 2
 -- the logarithms' clause only with logarithms: x·sin x has none; eˣ·sin x has none either
@@ -120,6 +125,9 @@ def q (s : String) : Option QIRoute.Out := (parseD s).toOption.bind fun (src, _)
 -- with logarithms: the clause is there
 #guard ((q "1/(5+3*cos(x))").map (·.holds.endsWith "the logarithms' arguments are nonzero.")) == some true
 #guard ((q "tan(x)").map (·.checkedBy)) == some "checkT"
+-- which checker accepted, through the route: checkQ where checkT's encoding does not reach (x outside trig)
+#guard ((q "x*sin(x)").map (·.checkedBy)) == some "checkQ"
+#guard ((q "exp(x)*sin(x)").map (·.checkedBy)) == some "checkQ"
 -- roots outside ℚ(i) (−2 ± √3): plan B's; proved, not printed in real form
 #guard ((q "1/(2+cos(x))").map (·.verdict)) == some "unsupported"
 #guard ((q "1/(2+cos(x))").bind (·.reason)) == some "runQ: integral, not printed in real form"

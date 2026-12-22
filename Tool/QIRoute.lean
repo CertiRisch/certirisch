@@ -4,6 +4,7 @@ import Tool.DispCheck
 import Tool.Theorems
 import Risch.Analytic.QI.RealNV
 import Risch.AlgC.F2.Defs
+import Risch.Display.Tower
 
 /-!
 # ADR 0076 Q4: the ℚ(i) transcendental route in the tool (untrusted wiring of the signed readings)
@@ -76,13 +77,14 @@ structure Out where
   detailNotes : List String := []
   /-- `rewrite` when a checked real display is shown (a rewrite of the proved form), else `""`. -/
   displayFrom : String := ""
-  /-- How the display was checked: `checkT` (exact, ADR 0074) or `numeric` (DispCheck); `""` with no display. -/
+  /-- How the display was checked: `checkT` (exact, ADR 0074), `checkQ` (exact, ADR 0076 Q3b) or `numeric`
+  (DispCheck); `""` with no display. -/
   checkedBy : String := ""
-  /-- The display passed `checkT` (JSON's `rechecked`). -/
+  /-- The display passed `checkT` or `checkQ` (JSON's `rechecked`). -/
   checked : Bool := false
   deriving Inhabited
 
-/-- The status line when the display passed ADR 0074's `checkT` (main's `proofLines` lists it: one status line). -/
+/-- The status line when the display passed ADR 0074's `checkT` or ADR 0076's `checkQ` (main's `proofLines` lists it: one status line). -/
 def noteCheckT : String :=
   "Proved as printed: the library's checker confirms that this formula's derivative is the integrand (--details for the theorem)."
 /-- The status line when only DispCheck ran (main's `proofLines` lists it). -/
@@ -91,6 +93,15 @@ def noteNumeric : String :=
 
 /-- The sentence on how the proof writes sin x (under `--details`; ADR 0076 §1, the notElementary text). -/
 def howProved : String := "The proof writes sin x as (e^{ix} − e^{−ix})/(2i) and works over ℚ(i) (ADR 0076)."
+
+/-- Q3b's witness producer (untrusted): the builder's certificate for the difference in each order, the first that
+`checkQ` accepts. Soundness does not depend on it (Q3b-S holds for every witness). -/
+def wQ (d : Risch.Printed.DForm) (fD : Risch.Printed.DExpr) : Option Risch.Display.CheckQW :=
+  let one (b : Bool) : Option Risch.Display.CheckQW :=
+    match Risch.Analytic.QI.lowerQ ιI (Risch.Display.diffQ d fD b) with
+    | some k => match buildK k with | .rep rc => some ⟨b, rc⟩ | _ => none
+    | none => none
+  [true, false].findSome? fun b => (one b).filter (Risch.Display.checkQ d fD ·)
 
 /-! ## The proved form, as text (under `--details` only) -/
 
@@ -203,11 +214,13 @@ def route? (src : Src) (v : String) : Option Out := do
       | .ok d =>
         let txt := ToDExpr.toText v d.main
         if Risch.Display.checkT d e then some (txt, "checkT")
+        else if (wQ d e).isSome then some (txt, "checkQ")
         else if DispCheck.check txt src v then some (txt, "numeric")
         else none
     match disp with
-    | some (txt, "checkT") =>
-      pure { base with display := some txt, displayFrom := "rewrite", checkedBy := "checkT", checked := true,
+    | some (txt, "checkT") | some (txt, "checkQ") =>
+      pure { base with display := some txt, displayFrom := "rewrite", checkedBy := (disp.map (·.2)).getD "",
+                       checked := true,
                        notes := [noteCheckT] }
     | some (txt, _) =>
       pure { base with display := some txt, displayFrom := "rewrite", checkedBy := "numeric", notes := [noteNumeric] }
