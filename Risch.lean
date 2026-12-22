@@ -2443,6 +2443,8 @@ import Risch.GK.M4.P8.RemValP
 import Risch.GK.M2.RB.Run2
 import Risch.GK.C6c.Tail
 import Risch.GK.C4.ResDivK
+import Risch.GK.C6c.RatK
+import Risch.GK.C6c5.RatK1
 
 /-!
 # Risch: a verified integration procedure
