@@ -2430,6 +2430,17 @@ import Risch.GK.C4.ResZero
 import Risch.GK.C4b.Chain
 import Risch.GK.C4b.Inf
 import Risch.GK.C4b.S23
+import Risch.GK.Run.PowerSums
+import Risch.GK.M2.RB.RemDefs
+import Risch.GK.M2.RB.RemEval
+import Risch.GK.M2.RB.RemNorm
+import Risch.GK.M2.RB.RemReduce
+import Risch.GK.M2.RB.RemTailNE
+import Risch.GK.M4.P4.ResFin
+import Risch.GK.M4.P7.RemP
+import Risch.GK.M4.P8.RemBlocksP
+import Risch.GK.M4.P8.RemValP
+import Risch.GK.M2.RB.Run2
 
 /-!
 # Risch: a verified integration procedure
