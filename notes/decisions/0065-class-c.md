@@ -11362,3 +11362,83 @@ closure, so this is independent of scope) and `FFRed`/`bcMapK` (both in the clos
 debt 21 in part (the RB `K`-level files and the GC/Places, Div files in the closure). Step 2 bears on debt 20 (generic
 code slower at ℚ). Waiting for step 3: `2026-12-17-b2gen-dup` and `2026-12-17-remblocks-dup` (originals in class
 P/M4), the rest of RelMap0/RelMapK and debt 21, and `2026-12-20-mc-dispatch-slow` (gone if M3/M4 retire).
+
+### 28.48 Field-generic class C, stage 1: route R and draft v0 (2026-12-21, definitions and statements for sign-off)
+
+**Lead's decisions (2026-12-21), in order.** Focus on `integrateMCc`: generalize it, then tune it (the dispatch race
+dropped, debt entry updated on `main`, 777530bc4). OPT profiles and tunes `integrateMCc`; its and [FRONT]'s fast
+versions stay outside the signed bodies, on the generic functions (route R). Route R approved: "define the ℚ run as
+`integrateMCcQ inp := ofK (integrateMCcK (toK inp))` … `SC` and `CompleteOn2` stay the signed texts." The switch is
+its own step and gate: "Stage 1 merges the generic chain, completeOn_MCc over NF P, and integrateMCcQ with its
+CompleteOn2, while integrateMC and runC7a keep calling the old run, so the ℚ path can't slow down at that gate. Then
+tuning. Then the switch: the two bodies re-signed, the comparisons, and the ℚ-speed criterion applied there." At the
+switch: list every changed written form, bring any that gets longer or stops printing before the gate; a verdict that
+differs inside `SC` would contradict the theorems: stop and report.
+
+**The riskiest piece, tried first (`~/scratch/adr65/s1/InstTest.lean`, axioms clean).** The spec generic in `K₀`
+(`AlgInputK`, `Valid`, `SCK`, `AEltK`, `AlgAntider2K`, `AlgResult2K`, `AlgRealK` with `K₀ → Ck → L`, `Holds`,
+`meaningK`, `CompleteOn2K`) and the signed ℚ texts as its instance through field-wise conversions `toK`, `ofK`.
+Definitionally equal (`rfl`): `Valid`, `SC`, each refusal reason's meaning, `gVal`, every realization field; instance
+search at `ℚ` finds `Algebra ℚ Ck` and `IsScalarTower ℚ Ck L`. Not definitional, proved: `Holds` on `integral`
+(`holds_ofK`: the conversion maps the block lists). Transfer: `completeOn2_of_K : run = ofK ∘ runK ∘ toK →
+CompleteOn2K ℚ … runK → CompleteOn2 S run`. No ℚ text re-signed.
+
+**Routes (sized).** (E) prove `ℚ function = generic at ℚ` for each of the 362 changed definitions: about 15–25 days on
+top of stage 1, two code paths kept in step. (R) replace the run: 4–6 days (at the switch), one code path; the ℚ path
+then runs generic code (debt 20's risk, held by the gate criterion and by tuning). **Recommended and approved: R.**
+
+**Staging.**
+1. *Stage 1 (gate 1):* the generic chain (`integrateMCc`'s closure over `K₀`), `completeOn_MCcK` with its instance at
+   `NF P` as the headline, `integrateMCcQ` with `completeOn_MCcQ : CompleteOn2 SC integrateMCcQ`. `integrateMC`,
+   `runC7a` unchanged, so the ℚ path cannot slow down at gate 1.
+2. *Tuning (OPT):* on the generic functions.
+3. *The switch (gate 2):* `integrateMC` and `runC7a` call `integrateMCcQ` (two bodies re-signed: C6c-7-D2, C7a-D3, and
+   their pins and perturbations); comparisons on the parity and class C sets (verdicts must agree inside `SC`; every
+   changed written form listed, longer or unprinted ones brought before the gate); the ℚ-speed criterion.
+4. *Stage 3 (later, from timings):* milestones 3 and 4 kept, retired or generalized; include what restating ADR 0068's
+   Coverage2 for `integrateMCc` would free.
+
+**What names the old run (Lean scan of `Risch/`, `Tool/`; 41 direct users of `integrateMCc`, `integrateMC0`,
+`integrateMC1`, `genusMC`, `integrateMC`, `runC7a`).** 17 statements about the inner functions stay true of the old
+functions (unchanged). 8 theorems about `integrateMC`/`runC7a` and 10 ADR 0068 statements keep their texts and get new
+proofs at the switch (through soundness and completeness). The tool's `form3?`, `typedOutcome?` and C7b's `runC7b`,
+`runC7bFull` call `runC7a`/`integrateMC` by name (no change). **Correction to the earlier reply:** the two theorems
+expected to need generic counterparts do not.
+- `runC7a_refused` (C7a-S4): its proof uses only `completeOn_MC.refused_meaning` and `runC7a_eq_integrateMC`; `genusMC`
+  occurs only as a predicate on the input in the statement. It is re-proved at the switch from the re-proved
+  `completeOn_MC`; no inner fact of the new run is needed.
+- `integral_of_genus0_resZero` (C6c-7-S8): its hypotheses read the old functions (`absIrrDecide`, `resZeroC`), and its
+  proof already argues by soundness: the old `integrateMC0` answers `integral` (an elementary integral exists in the
+  realization `exists_algReal_C`), so a sound run complete on `SC` cannot answer `notElementary` and must answer
+  `integral`. That argument applies unchanged to `integrateMCcQ` (S-K2) in place of `integrateMCc`; stated in the draft
+  as **S-K4** (below), no generic counterpart of `integrateMC0`'s lemma needed.
+
+**Draft v0 (`~/scratch/adr65/s1/Draft.lean`, sha256 prefix 94204171ee5fcf37; compiles, `sorry` only in D-K2 and
+S-K1).** Definitions for sign-off:
+- **D-K0** (the spec over `K₀`): `AlgInputK`, `AlgInputK.Valid`, `SCK`, `AEltK`, `AlgAntider2K`, `AlgResult2K`,
+  `AlgRealK`, `AlgRealK.{vx,gVal,kx,eval}`, `cvalK`, `rootsZK`, `blockValK`, `AlgResult2K.Holds`, `meaningK`,
+  `CompleteOn2K` (the ℚ texts with `ℚ` replaced by `K₀`; `sound` quantifies over `[Algebra K₀ Ck] [Algebra K₀ L]
+  [IsScalarTower K₀ Ck L]`); the conversions `toK`, `ofKE`, `ofKA`, `ofK`, `toKR`.
+- **D-K1** `ClassCBase K₀`: `fs : FactorSystem K₀`, `dp : DegOnePrimeSystem K₀`, `absPres` (an absolute presentation
+  of `K₀[z]/(q)`, witness only, checked at use). Instances: `ℚ` (F2's ℚ system, `degOnePrimeQ`, `nfParams q`) and
+  `NF P` (`factorSystemNF`, `degOnePrimeNF`, C6a-1's `flattenNF`).
+- **D-K2** `integrateMCcK`: `integrateMCc`'s body with each stage replaced by its port; the ported signed bodies
+  (C6c-1+2's, C6c-5's, C6c-7-D1) are body-pinned like the ℚ ones, the rest are untrusted helpers as today.
+- **D-K3** `integrateMCcQ inp := ofK (integrateMCcK (toK inp))`.
+Statements for sign-off:
+- **S-K0** `holds_ofK`, `completeOn2_of_K` (proved in scratch).
+- **S-K1** `completeOn_MCcK : CompleteOn2K K₀ SCK integrateMCcK` for every `[ClassCBase K₀]`; **headline:** its
+  instance at `NF P`.
+- **S-K2** `completeOn_MCcQ : CompleteOn2 SC integrateMCcQ` (from S-K1 at `ℚ`; proved in the draft by
+  `completeOn2_of_K … (fun _ => rfl)`).
+- **S-K3** (non-vacuity, rule R1–R2): `#guard`s of `integrateMCcK` at `NF P` (`ℚ(i)`, `ℚ(√2)`) on valid in-scope inputs
+  with `integral` and `notElementary` answers, and of `integrateMCcQ` on the ℚ statement check's inputs.
+- **S-K4** (at the switch, replacing S8's proof): `integral_of_genus0_resZero` with `integrateMCcQ`: same statement,
+  proof through S-K2's soundness and totality.
+
+**Open items before sign-off (S0, parts stage 1 depends on).** O1: `absPres`'s exact type (the ℚ instance has no
+generator to map, so C6a-1's `Flat` is not the type as is). O2: which closure files carry over unchanged (from
+`~/scratch/adr65/s0/mcc_defs.tsv`: 1,444 computable definitions in the run's closure, 362 with ℚ-specific types;
+module-level list to follow). O3: import order: route R adds new generic modules and leaves the ℚ files alone, so the
+module cycle that blocked debt 21 (generic chain importing the ℚ chain through `Risch.GC.Generic`) does not arise;
+to confirm on the first ported group. O4: the checklist (items 1–18) on the draft once D-K2's stage list is fixed.
