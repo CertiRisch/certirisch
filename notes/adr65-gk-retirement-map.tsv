@@ -116,3 +116,17 @@ Risch.AlgC.M4.P6.checkFibre_NFP_core	Risch.GK.M4.P6.checkFibre_NFP_core	Risch/GK
 Risch.AlgC.M4.P6.supportP	NONE	not ported: not in fibreC2's closure (its body reads M4.P4's gP)
 Risch.GC.C2.{emaxOf,fibreC2,fibreC2F,fibreC2_eq_F,checkFibre_fibreP_loc,fibreP_ys,fibreP_e_le,checkFibre_fibreC2}	Risch.GK.C2.*	Risch/GK/C2/FibreProdNF.lean (group 3, ported; supersedes the group-2 blocked row; checkFibre_fibreC2 and the fibre lemmas take [PresComplete K]; the @[csimp] fibreC2_eq_F follows the definitions)
 Risch.GC.C2.{e_le_of_checkFibreK,le_foldl_max_init,le_foldl_max_of_mem}	(same names)	already over any field / ℕ; reused by Risch/GK/C2/FibreProdNF.lean
+Risch.GC.C3.{val_deriv_core,val_deriv}	Risch.GK.C3.{val_deriv_core,val_deriv}	Risch/GK/C3/ValDeriv.lean (group 3, ported after D-K1 amendment A; supersedes the blocked row above): [ClassCBase K] [PresComplete K]; the fibre is the generic fibreC2 with the run's services ClassCBase.fs, its toIrrCert, factorSystemNF
+Risch.GC.C3.{dvd_of_trager_C,det_coprime_C}	Risch.GK.C3.{dvd_of_trager_C,det_coprime_C}	Risch/GK/C3/TragerC.lean (group 3, ported; trMat is GK's)
+Risch.GC.C3.{rad_mul_deriv_mem,squarefree_derivC_E}	Risch.GK.C3.{rad_mul_deriv_mem,squarefree_derivC_E}	Risch/GK/C3/Lemma1b.lean (group 3, ported)
+Risch.GC.C3.checkHerm_hermC	Risch.GK.C3.checkHerm_hermC	Risch/GK/C3/HermCTot.lean (group 3, ported)
+Risch.GC.C2.fibreC2_π (SupportC2)	Risch.GK.C2.fibreC2_π	Risch/GK/C2/FibreProdNF.lean (group 3, ported)
+Risch.GC.C4.{S,F} (abbrevs irrQZ, factorSystemNF)	Risch.GK.C4.{Sk,Fk,FDk}	Risch/GK/C4/ResZero.lean: the run's generic services (Fk = ClassCBase.fs, Sk = Fk.toIrrCert, FDk = factorSystemNF)
+Risch.GC.C4.{resInfC,resZeroC}	Risch.GK.C4.{resInfC,resZeroC}	Risch/GK/C4/ResZero.lean (group 3, ported; supersedes the blocked row for these two; resRatC stays unported by scope)
+Risch.GC.C4.{resInfC_eq,inf_setting,readInfC_isSome_fibre,resInfC_isSome,entries_monic,inf_reading_root,inf_root_reading,resInf_mono_iff,resZeroC_iff,resZeroC_iff_hermC}	Risch.GK.C4.*	Risch/GK/C4/ResZero.lean (group 3, ported)
+Risch.GC.C4.{fibre_mu,fin_reading_root,resFin_mono_iff,prec_fibreC2,readFin_root,root_readFin}	Risch.GK.C4.*	Risch/GK/C4/ResZero.lean (group 3, ported; root_readFin returns σ over K; new exists_hom_of_eigenK, the eigenvalue point restricted to K[x])
+Risch.GC.C4.{mapM_mem,mapM_some_of}	(same names)	generic list lemmas, reused
+Risch.GC.C4.{resRatC,resSuppC,resDivC,resRatC_iff,resRatC_iff_hermC,resFin_lin_iff,resInf_lin_iff,readFin_root_hermC,root_readFin_hermC}	NONE	not ported (lead's scope: the generalized rational branch, later; the hermC corollaries of S1/S2 are not used by resZeroC_iff_hermC)
+Risch.GC.C4b.{adjoin_xy,map_biv,curve_biv,ld_map,coeff_order_ne,coeff_ld_pred,ld_ne_zero,order_ld,order_deriv_inf}	Risch.GK.C4b.*	Risch/GK/C4b/Chain.lean (group 3, ported; ψ fixes K as a hypothesis hψ in HahnSeries.C form; new deriv_const_FF, algebraMap_LS)
+Risch.GC.C4b.{coord_bound,phiInf_eq,accept_facts,val_t_one,val_sig_le,bound_of_val,inf_place_series,val_poly_unit,val_sig_eq,val_r_le,val_w_le}	Risch.GK.C4b.*	Risch/GK/C4b/Inf.lean (group 3, ported; inf_place_series also states ψ fixes K)
+Risch.GC.C4b.{mem_OC_of_deriv,antideriv_bound,algPart_of_deriv,sysC_iff}	Risch.GK.C4b.*	Risch/GK/C4b/S23.lean (group 3, ported: C4b-S2/S3; supersedes the blocked rows above)
