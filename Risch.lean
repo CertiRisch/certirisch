@@ -2426,6 +2426,7 @@ import Risch.GK.C3.ValDeriv
 import Risch.GK.C3.TragerC
 import Risch.GK.C3.Lemma1b
 import Risch.GK.C3.HermCTot
+import Risch.GK.C4.ResZero
 
 /-!
 # Risch: a verified integration procedure
