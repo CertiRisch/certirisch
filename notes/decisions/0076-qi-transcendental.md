@@ -663,3 +663,65 @@ about 3,250 of its 3,850 stop.
   - A5 inverts 0 (1);
   - A6 inverts any argument (2);
   - A7 `AdmQ` accepts everything (6).
+
+## 9. Q4: the tool route, spec (draft, 2026-12-22; for the lead)
+
+Q4 is a spec, not a statement: the route's readings are the signed QI statements, and the tool is untrusted. Who
+builds the wiring is the lead's call (Tool wiring has gone to main so far); this section is what it must do.
+
+**9.1 Where the route sits (conservativity, the lead's item 5).**
+- Today a trigonometric input goes through `trigOutcome` (`Tool/Run.lean`). Mixed inputs like eˣ·sin x reach one of
+  its two `unsupported` exits: `Trig.lowerK`'s error (outside T0's class) or `routeTrig3`'s `.noRoute`.
+- **The route runs only at those two exits**, and only when the input is in `InQI` and has a trigonometric node.
+  Every input any current route answers (`integral`, `notElementary`, `refused`, `needsInput`) keeps its outcome
+  byte for byte. Pure exp/log inputs never reach it.
+- The input reaches `runQ` as ADR 0072's `DExpr`. Tool has no `Src → DExpr` converter yet; one is needed (untrusted,
+  pinned by tests on the 92 S1 inputs: its `DExpr` lowers to the same `ExprK` as S1's).
+- Producer: `pr` is the rebasing producer (untrusted; every statement holds for any `pr`). The embedding is
+  `ιI ↦ I` (QI-D6's tool instance).
+
+**9.2 What each answer says (the lead's wording rule, §8; the test helper `claimQ` in `Test/Adr76Adm.lean`).**
+- **notElementary, `AdmQ e`:** the interval form (QI-NE), with §1's notElementary text (the design's §4 proposal,
+  as decided): "No elementary formula has this derivative: proved, not a failed search. This includes formulas
+  with sin, cos, tan, their inverses and complex constants such as i." The sentence on how the proof writes sin x
+  goes under `--details`.
+- **notElementary, not `AdmQ e`:** only QI-NEg's germ form: "near each point where it is defined, no elementary
+  function has this derivative".
+- **integral, `AdmQ e`:** the display (9.3), and the interval reading (QI-RE): it is an antiderivative on every open
+  interval where the integrand is defined and the logarithms' arguments are nonzero. QI-NV says such intervals
+  exist.
+- **integral, not `AdmQ e`:** only what QI-I proves: "an elementary antiderivative exists near each point where the
+  integrand is defined". No interval claim, because QI-RE's conditions may never be met (§7).
+- **Refusals (QI-R):** `notInFragment` never reaches the tool (the route runs only on `InQI` inputs). `report r` is
+  worded from the report's kind as ADR 0018's reports are today (e.g. `expConst`: "needs the constant e^c"; `expRoot`:
+  "needs a common root of exponentials"). `buildFailed` cannot occur (QI-T) and is shown as an internal error if it
+  ever does.
+- **Never:** `unknown` and `invalidTower` (QI-T).
+
+**9.3 The display (Q3a).**
+- `RealForm.ofTower` on the run's tower, the certificate's `v` and logs, and `conjQI`'s ℚ(i) data for `KI`. It
+  returns a `DForm`, printed by main's single printer.
+- **Checking:** ADR 0074's `checkT` where its encoding covers the display (one circular generator: trig in x, no
+  exp/log); otherwise DispCheck numerically, said so in the output, until Q3b.
+- **Fallback:** when `ofTower` refuses (`Refuse`: root sums, a degree ≥ 2 factor over E, a mixed exponential) or the
+  check fails, the answer stays `integral` (the verdict is the run's). It is worded honestly as proved but not
+  printed in real form, like `trigOutcome`'s `notShown` today, and the proved complex form goes under `--details`.
+- **Measurement (the lead, 2026-12-22):** once adr68-qi is on main, count over `runQ`'s outputs and T0's inputs how
+  many answers hit `circDeg2`, with examples. If it's common, a jump-free method becomes its own item.
+
+**9.4 Tests the wiring must bring (the pre-sign-off checklist).**
+- **Item 11, conservativity:** the current outcomes are pinned before the wiring and unchanged after it:
+  - on T0's sets ({2, 3} seed 7 and {1/2, 1/3} seed 12345 at depth 2; {2, 3} seed 99 at depth 3);
+  - on the parity set's exp/log inputs;
+  - with at least one guard where the router answers through a producer (`routeTrig3` with `routedProducers`).
+- **Route reach:** the 73 lowered S1 entries through the tool, verdicts equal to `runQ`'s (§6); the six inadmissible
+  integral entries print the germ wording, and x·eˣ·sin x, eˣ·sin(x²) and sin(x·log x) are controls for the other
+  three wordings.
+- **Display:** 1/(5 + 3 cos x) prints x/4 − ½·arctan(sin x/(3 + cos x)) and passes `checkT`; eˣ·sin x passes
+  DispCheck.
+- **Timing:** the five height-4 entries (34.9–37.9 s in light mode, §1) are re-timed under the lock with the stage
+  named, as §1 requires. The tool's existing per-run limit applies, and an entry that exceeds it gets the tool's
+  time-limit wording, not a verdict.
+
+**9.5 Size.** Wiring and converter about 250 lines, tests about 200; the measurement script is outside Lean.
+Q3b (`checkT` on towers) is separate, with its own sign-off.
