@@ -30,7 +30,22 @@ def has (hay needle : String) : Bool := (hay.splitOn needle).length ≥ 2
 -- proved but not printed before (its radicand-squared form failed the numeric check): printed now, from the
 -- principal twin's formula read on the real branch and checked on both signs
 #guard (let o := r "1/(x*∛(x^3+1))"; let d := o.display.getD ""
-  o.verdict == "integral" && has d "cbrt(x^3 + 1)" && !has d "^(1/3)")
+  o.verdict == "integral" && has d "cbrt(x^3 + 1)" && !has d "^(1/3)" &&
+  -- the twin's formula is found separately (the principal twin), checked numerically against the input: only the
+  -- existence is claimed proved, and no line says the proved form is under --details (the lead, 2026-12-21)
+  o.displayFrom == "separate" && o.holds == Risch.Tool.Explain.existsProved &&
+  o.notes == [Risch.Tool.Explain.separateChecked] && o.claimsOk)
+-- control: an outcome shaped like Preview.3's first build of this answer (a display, no proved form, a note saying the
+-- proved form is under --details) fails the display-claims rule
+def twinBefore : Risch.Tool.Outcome :=
+  { input := "1/(x*cbrt(x^3+1))", verdict := "integral", display := some "(1/6)·log|…|",
+    notes := [Risch.Tool.Explain.provedCompact] }
+#guard !twinBefore.claimsOk
+-- and a printed answer with its proved form passes it
+def printedWithForm : Risch.Tool.Outcome :=
+  { input := "x", verdict := "integral", display := some "x²/2", answer := some "x^2/2",
+    notes := [Risch.Tool.Explain.provedCompact] }
+#guard printedWithForm.claimsOk
 
 -- negative controls: principal inputs never print `∛`
 #guard ["x^(1/3)", "(x+1)^(1/3)/x", "x^2*(1-x^3)^(1/3)"].all fun s =>

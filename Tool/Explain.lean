@@ -166,6 +166,11 @@ def asciiUnreadableRepl : String :=
 def asciiUnreadableCli : String :=
   "This answer uses something the input syntax cannot express yet (arctan, ⌊…⌋, |…| or a sum over the roots of a " ++
   "polynomial); run without --format to see it. (Not answered in this format: exit code 2.)"
+/-- **A separately found formula** (the lead, 2026-12-21): the run proved that an elementary antiderivative exists, but
+the formula shown is not the run's answer or a rewrite of it (e.g. found for the input written with principal roots,
+`toPrincipal`), and was checked numerically against the integrand. The holds line and its note. -/
+def existsProved : String := "An elementary antiderivative is proved in Lean to exist."
+def separateChecked : String := "This formula for it was checked numerically."
 def provedCompact : String :=
   "Proved in Lean in the form shown by --details; this display rewrites it algebraically."
 /-- U4, real singularities (the lead, 2026-12-16): the existence is proved (A6d-C), the printed formula only checked

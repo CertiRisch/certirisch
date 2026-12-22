@@ -50,6 +50,12 @@ structure Out where
   main : Option Reading := none
   also : List Reading := []
   holds : String := ""
+  /-- Lines shown only under `--details` (the lead, 2026-12-21: the full interval statements, the "for y any root of …"
+  sentence, "The interval reading is unavailable"). -/
+  detailNotes : List String := []
+  /-- Where the display comes from (the lead, 2026-12-21): `proved` (the proved form itself), `rewrite` (a rewrite of
+  it, checked numerically), `separate` (a separately found formula, checked numerically); `""` when nothing is shown. -/
+  displayFrom : String := ""
 deriving Inhabited
 
 /-! ## The readings (names checked by `Test/Adr65C7aTool.lean`) -/
@@ -227,6 +233,86 @@ def gapLines12 (inp : AlgInput) (F : List PQ) (aF : PQ) (curve : String) (oneCon
         let pre := if k = 1 then s!"On {gt}, along the real branch y of {curve}"
           else s!"On {gt}, along each of the {k} real branches y of {curve}"
         gapIntSentence pre oneConst
+
+/-! ## The short notes (the lead, 2026-12-21)
+
+The normal output states each fact once: what is proved and where (intervals with the same statement merged), that the
+constant may differ on each interval, and that the shown form was checked numerically. The full statements above
+(`gapLines3`, `gapLines12`, the sentences with "for y any root of …") are kept under `--details`. No claim is stronger:
+each short sentence is implied by the full lines it replaces. -/
+
+/-- `A`, `A and B`, `A, B and C`. -/
+def andList (xs : List String) : String :=
+  match xs.reverse with
+  | [] => ""
+  | [a] => a
+  | z :: ys => ", ".intercalate ys.reverse ++ " and " ++ z
+
+/-- The proved interval statement, short: `where` names the intervals (and the branches, for a typed curve). Implied by
+`gapIntSentence` on each of them (the lattice statement, `2π·Im c`, stays under `--details`). -/
+def intShort (where_ : String) (oneConst : Bool) (hasLogs : Bool := true) : String :=
+  -- with no logarithm in the proved form, "read with real logarithms" says nothing (the lead, 2026-12-21)
+  if !hasLogs then
+    s!"Proved in Lean: {where_}, the proved form is an antiderivative of the integrand wherever it is defined (C " ++
+    "may differ on each interval)."
+  else
+  s!"Proved in Lean: {where_}, the proved form, read with real logarithms log|u|" ++
+  (if oneConst then "" else " and continuous arguments") ++
+  ", is an antiderivative of the integrand away from the points where it is undefined (C may differ on each " ++
+  (if oneConst then "interval)." else "interval and across those points).")
+
+/-- The proved statement near each point, short (no interval statement available, or none on a real interval). -/
+def germShort (roots : String := "the root") : String :=
+  s!"Proved in Lean near each point where both sides are defined, for any choice of {roots} (C may differ on each " ++
+  "interval)."
+
+/-- The not-elementary statement, short (the lead, 2026-12-21): the headline already says no elementary formula
+exists; this says it is proved and, where the interval statements are computed, that it holds on each interval
+separately (P3-3N: no function elementary on that interval has the integrand as its derivative). The interval part is
+dropped when it is the whole line `(−∞, ∞)`. -/
+def neShort (intervals : List String) : String :=
+  if intervals.isEmpty || intervals == ["(−∞, ∞)"] then
+    "Proved in Lean, not a failed search (--details for the theorem)."
+  else s!"Proved in Lean, not a failed search, including on {andList intervals} separately (--details for the " ++
+    "theorem)."
+
+/-- Form 3's gaps, split: where the root is real (positive radicand at the sample) and where it is not. `none`: no
+computed gaps. -/
+def gaps3 (inp : AlgInput) (p : XYProblem) : Option (List String × List String) := do
+  let (E, gs) ← Risch.Analytic.AC4.ac4GapsOf inp
+  let sgn (g : Risch.Analytic.AC4.Gap) : ℚ := evalPQ p.a.1.num g.sample / evalPQ p.a.1.den g.sample
+  pure ((gs.filter (sgn · > 0)).map (gapText E), (gs.filter (sgn · < 0)).map (gapText E))
+
+/-- Form 3's short integral notes: the main sentence, and the not-real line. -/
+def short3 (inp : AlgInput) (p : XYProblem) (root : String) (oneConst : Bool) (hasLogs : Bool := true) :
+    String × List String :=
+  match gaps3 inp p with
+  | none => (germShort, [])
+  | some (R, N) =>
+    ((if R.isEmpty then germShort else intShort s!"on {andList R}" oneConst hasLogs),
+     if N.isEmpty then [] else [s!"{root} is not real on {andList N}."])
+
+/-- Forms 1–2's gaps, split: with a reading (real branches), with no real branch, with no reading (the leading
+coefficient vanishes). `none`: no computed gaps. -/
+def gaps12 (inp : AlgInput) (F : List PQ) (aF : PQ) : Option (List String × List String × List String) := do
+  let (E, gs) ← Risch.Analytic.AC4.ac4GapsOf inp
+  let lc := gs.filter (!lcNonzeroOn aF E ·)
+  let ok := gs.filter (lcNonzeroOn aF E ·)
+  let real := ok.filter fun g => RealRoots.countReal (fibreAt F g.sample) > 0
+  let none_ := ok.filter fun g => RealRoots.countReal (fibreAt F g.sample) = 0
+  pure (real.map (gapText E), none_.map (gapText E), lc.map (gapText E))
+
+/-- Forms 1–2's short integral notes. -/
+def short12 (inp : AlgInput) (F : List PQ) (aF : PQ) (curve : String) (oneConst : Bool) (hasLogs : Bool := true) :
+    String × List String :=
+  match gaps12 inp F aF with
+  | none => (germShort "the branch y of the curve", [])
+  | some (R, N, L) =>
+    ((if R.isEmpty then germShort "the branch y of the curve" else
+        intShort s!"on {andList R}, along each real branch y of {curve}" oneConst hasLogs),
+     (if N.isEmpty then [] else [s!"{curve} has no real branch on {andList N}."]) ++
+     (if L.isEmpty then [] else
+       [s!"No interval reading on {andList L} (the leading coefficient of {curve} in y vanishes there)."]))
 
 /-! ## Rational roots -/
 
@@ -437,12 +523,27 @@ def printChecked (a : AlgAntider2) (yE : Expr) (src : Src) (v : String) : Option
   | some t => if ok t then pure (t, exact, ascii) else if ok shown then pure (shown, exact, ascii) else none
   | none => if ok shown then pure (shown, exact, ascii) else none
 
+/-- The line on an answer whose printed formula passed `DispCheck` against the input (`printChecked`, or a `∛` rewrite
+checked by `CbrtDisplay.rewriteAnswer`), and only there (the lead, 2026-12-21). -/
+def dispChecked : String :=
+  "The formula is shown in a simplified form, which was checked numerically (--details for the proved form)."
+
+/-- The same for an answer printed with sums over roots (checked by `C7aRootSum.check`, not `DispCheck`). -/
+def sumsChecked : String :=
+  "The formula is shown in a simplified form with sums over roots, which was checked numerically (--details for " ++
+  "the proved form)."
+
+/-- The same for a typed curve's answer (checked along each real branch, `C7aPrint.branchCheck` or
+`C7aRootSum.checkXY`). -/
+def branchChecked : String :=
+  "The formula is shown in a simplified form, which was checked numerically along each real branch (--details for " ++
+  "the proved form)."
+
 /-- The line under a printed sum over the roots of `P` (degree `d`, `r` real roots). -/
 def sumLine (d r : ℕ) (P : String) : String :=
   let howMany := if r = d then s!"all {d} real" else if r = 0 then s!"all {d} complex, in conjugate pairs"
     else s!"{r} real and {d - r} complex, in conjugate pairs"
-  s!"Σ runs over the {d} roots α of {Display.uniMath P} = 0 ({howMany}); together the terms are real, and the " ++
-  "formula's derivative was checked numerically over them."
+  s!"Σ runs over the {d} roots α of {Display.uniMath P} = 0 ({howMany}); together the terms are real."
 
 /-- **Step 2 (ADR 0065 §29.17): an answer with sums over roots.** The blocks with `μ` of degree 3 or more printed as
 `Σ_{P(α) = 0} (C(α))*log(U(α))` (`C7aRootSum.sumText`) after the explicit part (`answerInT` with `skipHigh`). The
@@ -531,34 +632,54 @@ def form3? (src : Src) (e : Expr) (v : String) (probe : Bool := false) : Option 
   let inp ← inpOf3 p
   if !checkSrc3 p inp then none
   let aE := toExpr 0 #[] p.a
-  let curve := s!"{Display.uniMath s!"y^{p.n}"} = {Display.uniMath (printFamiliar aE v)}"
-  let root := Display.uniMath (printFamiliar (Routed.rootE p.n aE) v)
+  -- a `∛u` input: the run's radicand is `u²`; name it with the user's `∛(u)` (the lead, 2026-12-21: never the
+  -- internal curve), only when `a = u²` holds exactly, as an identity of rational functions (`a = P/Q`, `u = U/V`:
+  -- `P·V² = U²·Q`)
+  let cbrtU : Option String := match (CbrtDisplay.cbrtArgs src).map srcText |>.eraseDups with
+    | [uS] => do
+      let uSrc ← (parseRaw uS).toOption
+      let uE ← (lowerIn v uSrc).toOption
+      let (un, ud) ← ratFn uE.expr
+      if p.n == 3 && ud != 0 && decide (p.a.1.num * (ud * ud) = (un * un) * p.a.1.den) then
+        some (Display.uniMath uS) else none
+    | _ => none
+  let curve := match cbrtU with
+    | some u => s!"y³ = ({u})²"
+    | none => s!"{Display.uniMath s!"y^{p.n}"} = {Display.uniMath (printFamiliar aE v)}"
+  let root := match cbrtU with
+    | some u => s!"∛({u})²"
+    | none => Display.uniMath (printFamiliar (Routed.rootE p.n aE) v)
   -- the run's `y` is `w = Q·y`
   let wE : Expr := .mul (toExpr 0 #[] (Frac.ofP p.a.1.den)) (Routed.rootE p.n aE)
   if probe then return pending
   match runC7a inp with
   | .integral a =>
+    -- the short notes (the lead, 2026-12-21); the full statements under --details
+    let (mainS, extra) := short3 inp p root (realCoeffs a) (!a.blocks.isEmpty)
+    let full := [intSentence curve root] ++ gapLines3 inp p root (some (realCoeffs a))
     match printChecked a wE src v with
     | some (shown, exact, ascii) =>
       some { verdict := "integral", display := some shown, answer := some exact, asciiForm := some ascii,
-             notes := [intSentence curve root] ++ gapLines3 inp p root (some (realCoeffs a)), main := some rC7aGerm,
-             also := [rC7aReads, rC7aRoot, rP3Form3],
-             holds := "Holds near each point where the integrand and the formula are defined (C may differ on each interval)." }
+             holds := mainS, notes := extra ++ [dispChecked], detailNotes := full, displayFrom := "rewrite",
+             main := some rC7aGerm, also := [rC7aReads, rC7aRoot, rP3Form3] }
     | none =>
     match printWithSums a wE src v with
     | some (shown, exact, ascii, info) =>
       some { verdict := "integral", display := some shown, answer := some exact, asciiForm := some ascii,
-             notes := [intSentence curve root] ++ info.map (fun (d, r, P) => sumLine d r P) ++
-               gapLines3 inp p root (some (realCoeffs a)), main := some rC7aGerm,
-             also := [rC7aReads, rC7aRoot, rP3Form3],
-             holds := "Holds near each point where the integrand and the formula are defined (C may differ on each interval)." }
+             holds := mainS, notes := extra ++ info.map (fun (d, r, P) => sumLine d r P) ++ [sumsChecked],
+             detailNotes := full, displayFrom := "rewrite", main := some rC7aGerm, also := [rC7aReads, rC7aRoot, rP3Form3] }
     | none =>
       some { verdict := "unsupported", plainReason := some notPrinted,
              reason := some "runC7a: integral, not printed (a root sum, or no printed form passed DispCheck and the round trip)",
-             notes := [intSentence curve root] ++ gapLines3 inp p root (some (realCoeffs a)), main := some rC7aGerm,
-             also := [rC7aReads, rC7aRoot, rP3Form3] }
+             holds := mainS, notes := mainS :: extra, main := some rC7aGerm, also := [rC7aReads, rC7aRoot, rP3Form3],
+             -- the run's own proved answer, for --details (a display found otherwise says it is a different form)
+             detailNotes := ((answerInT a wE).map fun it =>
+               s!"the run's proved answer (not printed): {(Routed.render it .x v).2.1}").toList ++ full }
   | .notElementary =>
-    some { verdict := "notElementary", notes := [neSentence curve root] ++ gapLines3 inp p root none,
+    let (R, N) := (gaps3 inp p).getD ([], [])
+    some { verdict := "notElementary",
+           notes := [neShort R] ++ (if N.isEmpty then [] else [s!"{root} is not real on {andList N}."]),
+           detailNotes := [neSentence curve root] ++ gapLines3 inp p root none,
            main := some rC7aReads, also := [rC7aGerm, rC7aRoot, rP3NE] }
   | .refused w =>
     let why := match reducibleText p.n p.a v with
@@ -785,23 +906,23 @@ def typedOutcome? (s : String) (probe : Bool := false) : Option Out := do
       match printTyped a aF F rSrc with
       | some (shown, exact, ascii) => some (shown, exact, ascii, [])
       | none => printTypedWithSums a aF F rSrc
+    let (mainS, extra) := short12 inp F aF curve (realCoeffs a) (!a.blocks.isEmpty)
+    let full := [intSentenceF curve] ++ gapLines12 inp F aF curve (realCoeffs a)
     match printed with
     | some (shown, exact, ascii, info) =>
       some { verdict := "integral", display := some shown, answer := some exact, asciiForm := some ascii,
-             notes := [intSentenceF curve] ++ info.map (fun (d, r, P) => sumLine d r P) ++
-               gapLines12 inp F aF curve (realCoeffs a), main := some rC7aGerm,
-             also := [rC7aReads, rC7aMonic, rC7aValue, rP3Form12],
-             holds := "Holds along each real branch y of the curve, near each point where the integrand and the " ++
-               "formula are defined (C may differ on each interval)." }
+             holds := mainS, notes := extra ++ info.map (fun (d, r, P) => sumLine d r P) ++ [branchChecked],
+             detailNotes := full, displayFrom := "rewrite", main := some rC7aGerm,
+             also := [rC7aReads, rC7aMonic, rC7aValue, rP3Form12] }
     | none =>
       some { verdict := "unsupported", plainReason := some (if isWhere then notPrinted else rootOfNotPrinted),
              reason := some ("runC7a (typed curve): integral, not printed (" ++ (if isWhere then
                "a root sum, or no printed form passed the branch check and the round trip)" else "a RootOf input)")),
-             notes := [intSentenceF curve] ++ gapLines12 inp F aF curve (realCoeffs a), main := some rC7aGerm,
+             holds := mainS, notes := mainS :: extra, detailNotes := full, main := some rC7aGerm,
              also := [rC7aReads, rC7aMonic, rC7aValue, rP3Form12] }
   | .notElementary =>
-    some { verdict := "notElementary", notes := [neSentenceF curve] ++ interval, main := some rC7aReads,
-           also := [rC7aGerm, rC7aMonic, rC7aValue] }
+    some { verdict := "notElementary", notes := [neShort []], detailNotes := [neSentenceF curve] ++ interval,
+           main := some rC7aReads, also := [rC7aGerm, rC7aMonic, rC7aValue] }
   | .refused w =>
     let why := match linFactor? F with
       | some (b, Q) =>

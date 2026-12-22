@@ -20,7 +20,7 @@ interpolated string in a position without `!` (`throwError "…{…}…"`). The 
 the environment after `import Risch`: scripts/check_no_implemented_by_lean.py with
 Test/NoImplementedBy.lean (lead, 2026-11-21, after the ADR 0052 targeted check's cases D-F).
 Run by scripts/ci_local/preflight.sh and by ci.yml's step "Trust-base self-tests" (every CI run;
-lead, 2026-11-21). Self-test: scripts/test_preflight.sh (cases 10-16).
+lead, 2026-11-21). Self-test: scripts/test_preflight.sh (cases 10-16, and the prefilter's case 16b).
 """
 import re
 import sys
@@ -110,11 +110,21 @@ def strip(src: str) -> str:
 
 
 ATTR = re.compile(r"(@\[|\battribute\s*\[)([^\]]*)\]", re.S)
-NAME = re.compile(r"\b(implemented_by|extern)\b")
+# The attribute names the scan flags. NAME is built from WORDS, and so is `hits`'s prefilter, so the two
+# cannot drift apart (the lead, 2026-12-21).
+WORDS = ("implemented_by", "extern")
+NAME = re.compile(r"\b(" + "|".join(map(re.escape, WORDS)) + r")\b")
 
 
 def hits(path: Path):
-    text = strip(path.read_text(encoding="utf-8"))
+    raw = path.read_text(encoding="utf-8")
+    # Prefilter (the lead, 2026-12-21: the character loop of `strip` was 13 s of a 24 s pre-flight; 6 of 2,545
+    # files contain a word of WORDS). `strip` keeps the length and only blanks: each character of its output is
+    # the input's character at the same index, a space or a newline. So every NAME match in the stripped text is
+    # a literal substring of `raw`, and a file containing no word of WORDS has no hit.
+    if not any(w in raw for w in WORDS):
+        return
+    text = strip(raw)
     for m in ATTR.finditer(text):
         for k in NAME.finditer(m.group(2)):
             line = text.count("\n", 0, m.start(2) + k.start()) + 1

@@ -92,6 +92,11 @@ structure Outcome where
   main : Option Reading := none
   also : List Reading := []
   caveats : List String := []
+  /-- Lines shown only under `--details` ("note"): the full statements behind a short note (the lead, 2026-12-21). -/
+  detailNotes : List String := []
+  /-- Where the display comes from: `proved`, `rewrite` (checked numerically), `separate` (a separately found formula,
+  checked numerically); `""` unset. The wording is enforced from it in `toResult` (the lead, 2026-12-21). -/
+  displayFrom : String := ""
   /-- UR: the time limit, in seconds, of a `timeLimit` answer (the suggestion's wording depends on the front end). -/
   limitSecs : Nat := 0
   /-- A parametric `notElementary` answer: the constants it treats as symbols (the headline's qualifier). -/
@@ -580,8 +585,20 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
           -- (`arctan(tan y) + π·⌊(2y + π)/(2π)⌋ = y` where `cos y ≠ 0`); on each interval they differ by a constant
           let (H, per) := match Rioboo.rationalAtanT p.et c with
             | some (cq, txt) =>
+              -- the term `txt` ("+ c*arctan(ŧ)" or "- c*arctan(ŧ)") is removed exactly, also when it is H's first
+              -- term (no sign before it); if it is not found, nothing is collapsed (the lead, 2026-12-22: the term
+              -- was kept while the linear term was added, so ∫ (−cos 3x)⁰ dx printed x + (2/3)·arctan(tan(3x/2)))
+              let core := (txt.drop 2).toString
+              let neg := txt.startsWith "- "
+              let found : Option String :=
+                if (H.splitOn txt).length > 1 then some (H.replace txt "").trimAscii.toString
+                else if !neg && H.startsWith core then some (H.drop core.length).toString.trimAscii.toString
+                else if neg && H.startsWith ("-" ++ core) then some (H.drop (core.length + 1)).toString.trimAscii.toString
+                else if neg && H.startsWith ("−" ++ core) then some (H.drop (core.length + 1)).toString.trimAscii.toString
+                else none
+              if found.isNone then (H, per0) else
               if per0.2 == 0 || !whole then
-                let rest := (H.replace txt "").trimAscii.toString
+                let rest := found.getD ""
                 let rest := if rest.startsWith "+ " then (rest.drop 2).toString else rest
                 let lin := cq * p.q / 2
                 let lin1 := linText |lin| v
@@ -642,7 +659,7 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
             let shown : Option String := if perTxt.isSome then none else
               match sc with
               | some s' =>
-                if s' != tform && s'.length ≤ tform.length && DispCheck.check s' src v then some s' else none
+                if DispCheck.wholeLineOk s' tform src v p.q then some s' else none
               | none => none
             let dtext := shown.getD tform ++ (perTxt.map (" " ++ ·)).getD ""
             { base with
@@ -1268,7 +1285,8 @@ def absentRoute? (e : Expr) : Option String := do
 def c7aOutcome (base : Outcome) (o : C7a.Out) : Outcome :=
   { base with verdict := o.verdict, route := "runC7a", display := o.display, answer := o.answer,
               asciiForm := o.asciiForm, notes := o.notes, plainReason := o.plainReason, reason := o.reason,
-              main := o.main, also := o.also, holds := if o.holds = "" then base.holds else o.holds }
+              main := o.main, also := o.also, holds := if o.holds = "" then base.holds else o.holds,
+              detailNotes := o.detailNotes, displayFrom := o.displayFrom }
 
 /-- The run, before the refusals are folded into one verdict (`depth`: U5's special answers nest). `probe`: the per-run
 budget's marker (see `run`); nested runs (the special answers) are not probed, so they stay under the overall time
@@ -1460,6 +1478,32 @@ def symbolGuard (o : Outcome) : Outcome :=
 /-- The "Read as" clause for an input with `∛` (`cbrt`): the real cube root, not the principal `^(1/3)`. -/
 def cbrtClause : String := "∛ is the real cube root: ∛(−8) = −2"
 
+/-- The final check's sample points: the shared ones, and denser ones in (−2, 2) for formulas defined on short
+intervals (as `C7a.printChecked`). -/
+def finalPts : List Float := SelfCheck.candidates ++ [-0.93, -0.71, -0.42, -0.17, 0.08, 0.21, 0.46, 0.58, 0.69, 0.94, 1.12,
+  1.73, -1.07, -1.21, -1.36, -1.53, -1.84, 1.07, 1.21, 1.36, 1.53, 1.84]
+
+/-- **The final check** (the lead, 2026-12-22): every printed formula is checked in the exact form shown, its derivative
+against the "Read as" integrand at sample points (`DispCheck.counts`), after every rewriting step. A disagreeing point:
+the formula is not printed ("proved, not printed"), whatever the route. Exempt, because the check cannot read them and
+their own printers check them numerically: sums over roots (`Σ`), typed curves (`y`, `RootOf`), symbolic constants.
+Why: ∫ (−cos 3x)⁰ dx printed x + (2/3)·arctan(tan(3x/2)) (derivative 2), produced after the route's checks. -/
+def finalCheck (s : String) (o : Outcome) : Outcome :=
+  if o.verdict != "integral" then o else
+  match o.display with
+  | none => o
+  | some d =>
+    if d.any (· == 'Σ') || (C7a.whereParts? s).isSome || (s.splitOn "RootOf").length > 1 || !o.symbolic.isEmpty ||
+        o.route == "runE" then o else
+    match (parseD s).toOption with
+    | none => o
+    | some (src, _) =>
+      let (_, bad) := DispCheck.counts d src o.var finalPts
+      if bad == 0 then o else
+      { o with verdict := "unsupported", display := none, answer := none, asciiForm := none, provedForm := none,
+               plainReason := some Explain.routedNotShown, notes := [],
+               reason := some s!"{o.route}: integral, not printed (the formula shown failed the final check: its derivative differs from the integrand at {bad} sample point(s))" }
+
 /-- The run. With `probe` (ADR 0065 C7a's per-run budget, `Tool/Main.lean`), an input that would go to the class runs
 stops just before them, with verdict `pending`. -/
 def run (s : String) (probe : Bool := false) : Outcome :=
@@ -1478,7 +1522,9 @@ def run (s : String) (probe : Bool := false) : Outcome :=
       | none => o
       | some (src, _) =>
         match o.display.bind fun d => CbrtDisplay.rewriteAnswer d src o.var with
-        | some d' => { o with display := some d', provedForm := o.provedForm <|> o.display }
+        | some d' =>
+          let df := if o.displayFrom == "separate" then "separate" else "rewrite"
+          { o with display := some d', provedForm := (o.provedForm <|> o.display), displayFrom := df }
         | none =>
           let o2 := runCore (srcText (CbrtDisplay.toPrincipal src)) probe
           match o2.verdict, o2.display with
@@ -1486,14 +1532,23 @@ def run (s : String) (probe : Bool := false) : Outcome :=
             match CbrtDisplay.rewriteAnswer d2 src o.var (principal := true) with
             | some d' =>
               if o.verdict == "integral" then { o with display := some d', provedForm := o.provedForm <|> o.display }
+              -- the rewritten display passed `DispCheck` against the input (`rewriteAnswer`): say so
+              -- the principal twin's formula is not the run's answer or a rewrite of it (the lead, 2026-12-21):
+              -- only the existence is proved; the formula was checked numerically against the input
+              -- (`rewriteAnswer`); the run's own proved answer is under --details, said to be a different form
               else { o with verdict := "integral", display := some d', plainReason := none, reason := none,
-                            holds := o2.holds }
+                            displayFrom := "separate", holds := Explain.existsProved,
+                            notes := [Explain.separateChecked],
+                            detailNotes := ("the formula shown is a different form: found for the integrand " ++
+                              "written with the principal root (^(1/3)), and checked numerically against this " ++
+                              "integrand; it is not the run's proved answer") :: o.detailNotes }
             | none => o
           | _, _ => o
     else o
   -- `∛` is read as the real cube root, unlike `^(1/3)` (the lead, 2026-12-21): the "Read as" line says so
   let o := if o.readAs.isSome && (s.contains '∛' || (s.splitOn "cbrt").length > 1) && !o.readNotes.contains cbrtClause
     then { o with readNotes := o.readNotes ++ [cbrtClause] } else o
+  let o := finalCheck s o
   if ["refused", "unsupported", "needsInput", "parseError"].contains o.verdict then
     { o with kind := o.verdict, verdict := "notAnswered" }
   else o
@@ -1556,6 +1611,29 @@ def optStr (k : String) (v : Option String) : List (String × Json) :=
 
 /-! ## UR: the structured result (ADR 0070 §27) -/
 
+/-- **The display claims** (the lead, 2026-12-21): an answer that says its proved form is under `--details` ("in the
+form shown by --details", "--details for the proved form") has that form (`answer`, shown as the checked form, or
+`provedForm`). The same rule is checked over the parity inputs by `web/parity/compare.py check`. -/
+def Outcome.claimsOk (o : Outcome) : Bool :=
+  let claimsForm (l : String) : Bool :=
+    (l.splitOn "form shown by --details").length > 1 || (l.splitOn "--details for the proved form").length > 1
+  !((o.holds :: o.notes).any claimsForm) || o.answer.isSome || o.provedForm.isSome
+
+/-- **The integration constant's name** (the lead, 2026-12-21): `C`, unless the input uses `C` (as the variable, a
+parameter or any symbol); then the first of `C₁`, `C₂`, … whose Unicode and ASCII spellings (`C₁`, `C1`) are both
+absent from the input. -/
+def constName (input : String) : String := Id.run do
+  let isName (c : Char) : Bool := c.isAlphanum || c == '_' || ('₀' ≤ c && c ≤ '₉')
+  -- the input's names: maximal runs of name characters
+  let (ts, cur) := input.toList.foldl (fun (acc : List String × String) c =>
+    if isName c then (acc.1, acc.2.push c) else if acc.2.isEmpty then acc else (acc.2 :: acc.1, "")) ([], "")
+  let toks : List String := if cur.isEmpty then ts else cur :: ts
+  if !toks.contains "C" then return "C"
+  for k in [1:1000] do
+    let sub := String.map (fun d => Char.ofNat (d.toNat - '0'.toNat + '₀'.toNat)) (toString k)
+    if !toks.contains ("C" ++ sub) && !toks.contains ("C" ++ toString k) then return "C" ++ sub
+  return "C"
+
 /-- **UR: every content decision, in one place.** The wording the old renderers composed (the headline, "Not
 answered.", the refusal's examples, the re-checked sentence, the theorem lines, the `--details` / `:details` names)
 and the two checks they made at render time (an `integral` answer states where it holds; an answer states its proof
@@ -1568,13 +1646,27 @@ def Outcome.toResult (o : Outcome) (front : String := "cli") : Result :=
   let cmd (s : String) : String := if repl then s.replace "--details" ":details" else s
   -- every answer states where it holds and its proof status (the lead, 2026-12-16); the builders always do (the holds
   -- audit, §27.4: 0 of 231 answers needed it), and these keep it so
-  let proofLines := [Explain.provedShort, Explain.provedCompact, Explain.proved, Explain.existsChecked]
+  let proofLines := [Explain.provedShort, Explain.provedCompact, Explain.proved, Explain.existsChecked,
+    C7a.dispChecked, C7a.sumsChecked, C7a.branchChecked, Explain.separateChecked]
   let o := if o.verdict == "integral" && o.holds == "" then { o with holds := s!"Holds for every real {o.var}." } else o
   -- (U5's parametric answers state their status in their own line, decision 5)
   -- (C7a's notElementary sentences carry "(--details for the theorem)" themselves; the lead, 2026-12-20: one line)
   let o := if (o.verdict == "integral" || o.verdict == "notElementary") && o.route != "runE" && o.route != "routeExpr6" &&
       !((o.route == "runC7a" || o.route == "runC7b") && o.verdict == "notElementary") && !o.notes.any proofLines.contains then
     { o with notes := o.notes ++ [if o.verdict == "integral" && !o.checked then Explain.provedCompact else Explain.provedShort] }
+    else o
+  -- the integration constant never clashes with a symbol of the input (the lead, 2026-12-21)
+  let cN := constName o.input
+  let fixC (t : String) : String := if cN == "C" then t else t.replace "C may differ" s!"{cN} may differ"
+  let o := { o with holds := fixC o.holds, notes := o.notes.map fixC }
+  -- the wording follows the display's origin (the lead, 2026-12-21): a separately found formula never carries a
+  -- "proved in the form shown" or rewrite line; a rewrite whose proved form is not there is worded as separate
+  let rewriteLines := [Explain.provedCompact, C7a.dispChecked, C7a.sumsChecked, C7a.branchChecked, Explain.provedShort]
+  let o := if o.verdict == "integral" && (o.displayFrom == "separate" ||
+      (o.displayFrom == "rewrite" && o.answer.isNone && o.provedForm.isNone)) then
+    { o with displayFrom := "separate", holds := Explain.existsProved,
+             notes := (o.notes.filter (!rewriteLines.contains ·)).filter (· != Explain.separateChecked) ++
+               [Explain.separateChecked] }
     else o
   let integrand := o.integrand.getD o.input
   -- a typed curve (`r where F`, ADR 0065 C7a): the clause after `dx` (the lead, 2026-12-20): "∫ y/x dx, where
@@ -1584,8 +1676,8 @@ def Outcome.toResult (o : Outcome) (front : String := "cli") : Result :=
   let headline : Headline := match o.verdict, o.kind with
     | "integral", _ =>
       { kind := "formula", lhs := lhs, rhs := (match o.display with
-          | some "0" | none => "C"
-          | some d => s!"{d} + C") ++ (whereC.map (s!", where {·}")).getD "" }
+          | some "0" | none => cN
+          | some d => s!"{d} + {cN}") ++ (whereC.map (s!", where {·}")).getD "" }
     | "notElementary", _ =>
       { kind := "notElementary", lhs := lhs ++ (whereC.map (s!", where {·},")).getD "",
         suffix := " is not an elementary function."
@@ -1636,6 +1728,7 @@ def Outcome.toResult (o : Outcome) (front : String := "cli") : Result :=
       | none => []) ++
     (if o.also.isEmpty then [] else [dl "also proved" ("; ".intercalate (o.also.map fun r => s!"{r.reading}: {r.thm}"))]) ++
     o.also.map (fun r => dl s!"  {r.reading}" s!"{r.claim}{if r.cond = "" then "" else s!"; {r.cond}"}") ++
+    o.detailNotes.map (dl "note") ++
     o.caveats.map (dl "caveat") ++
     (if o.certificate.isNull then [] else [dl "certificate" o.certificate.compress])
   { tool := s!"certirisch {BuildInfo.version}", front := front, input := o.input,

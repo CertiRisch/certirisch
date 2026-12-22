@@ -254,10 +254,47 @@ RUN_TESTS_STUB=$STUB EDITS="add:Test/Kernel/ZTrueGuard.lean" \
 
 workflow '      - name: hog
         run: python3 -c "b = bytearray(3 * 1024**3); print(len(b))"'
-# (the OOM killer picks the step's process, or the runner itself: FAILED or ERROR, never passed)
-expect memory-cap '1|2' 'out of memory: yes' CI_LOCAL_MEM=1g
+# (the OOM killer picks the step's process, or the runner itself: FAILED or ERROR, never passed). Its own
+# messages (the lead, 2026-12-21): "never reached the cap" when the hog was not killed, and "record missed it"
+# when it was killed but the record does not say so (conmon misses a kill whose scope systemd removed first;
+# ci_local.sh reads systemd's journal too). Exit 1 or 2 either way.
+oomcase() {  # oomcase NAME WANT_RC: run the hog workflow at a 1g cap and check the kill and the record
+  local name=$1 want=$2 sha rc rec run hog
+  sha=$(mkcommit)
+  env CI_LOCAL_MEM=1g scripts/ci_local.sh "$sha" >"$T/$name.out" 2>&1; rc=$?
+  rec="$T/records/$sha.md"
+  run=$(ls -dt "$T/ci/runs/${sha:0:12}-"* 2>/dev/null | head -1)
+  hog=$(awk -F'\t' '$2 == "hog" { print $3 " " $4 }' "$run/out/steps.tsv" 2>/dev/null)
+  if [ "$hog" != "FAILED -9" ] && [ "$hog" != "FAILED 137" ] && ! grep -q '^- Container:.*out of memory: yes' "$rec" 2>/dev/null; then
+    echo "FAIL $name: the test never reached the cap (hog step: '${hog:-no row}'; output $T/$name.out)"; fails=$((fails + 1))
+  elif ! grep -q '^- Container:.*out of memory: yes' "$rec" 2>/dev/null; then
+    echo "FAIL $name: the cap killed the hog ('$hog'), but the record does not say so (record $rec)"; fails=$((fails + 1))
+  elif ! [[ $rc =~ ^($want)$ ]]; then
+    echo "FAIL $name: exit $rc, wanted $want (output $T/$name.out)"; fails=$((fails + 1))
+  else echo "ok   $name (exit $rc; hog '$hog'; out of memory: yes)"; fi
+  rm -f "$rec"
+}
+oomcase memory-cap '1|2'
 # and the run leaves no stray `oom` file in the current directory (conmon writes one on OOM)
 if [ -e oom ]; then echo "FAIL memory-cap: stray ./oom"; fails=$((fails + 1)); rm -f oom; fi
+# a kill absorbed by a passing step (the lead, 2026-12-21): the hog behind `|| true`, so every step passes; the
+# memory cap killed a process, so the run is an ERROR, never passed (a kill can read as a negative control's pass)
+workflow '      - name: hog
+        run: python3 -c "b = bytearray(3 * 1024**3); print(len(b))" || true'
+expect oom-absorbed 2 '^## Run .*: ERROR \(the memory cap killed a process during a run whose steps all passed' CI_LOCAL_MEM=1g
+# control: the same workflow without a kill (a small allocation) passes
+workflow '      - name: hog
+        run: python3 -c "b = bytearray(10 * 1024**2); print(len(b))" || true'
+expect oom-absorbed-control 0 '^## Run .*: passed$' CI_LOCAL_MEM=1g
+# the journal's answer (the lead, 2026-12-21): a normal run reads it ("no"); when it cannot be read (journalctl
+# fails), the record says "unknown", never "no", and the run is not failed for it
+workflow '      - name: one
+        run: echo one'
+expect oom-no 0 '^- Container:.*; out of memory: no$'
+mkdir -p "$T/nojournal"
+printf '#!/bin/sh\nexit 1\n' >"$T/nojournal/journalctl"
+chmod +x "$T/nojournal/journalctl"
+expect oom-unknown 0 '^- Container:.*; out of memory: unknown \(no oom file from conmon' PATH="$T/nojournal:$PATH"
 
 # the outer timeout (lead, 2026-11-10): a step that outlives CI_LOCAL_TIMEOUT_SECS ends the run
 # with ERROR naming the timeout, and leaves no container behind
@@ -938,17 +975,32 @@ PREFLIGHT_STUB='exit 1' expect host-fails-skips 1 '^\| H2 \| Host self-test: scr
 PREFLIGHT_STUB='exit 1' expect host-fails-no-container 1 'container (not started|stopped): a host self-test failed'
 # T4: the record says the host phase ran beside the container
 expect host-beside-line 0 '^- Host self-tests: beside the container \(T4\): [0-9]+ s from the host clone; their CPU is host.tsv column host_tests_cores, not in Busy$'
-# T4: the host phase overlaps the container: a 10 s host self-test beside a 10 s step takes well under
-# the 20 s they take one after the other
+# T4: the host phase overlaps the container: a 10 s host self-test beside a 10 s step adds well under
+# the 10 s it would add one after the other. Measured against a reference run in the same test (the
+# same 10 s step with an instant host stub), so load and start-up overhead cancel (lead, 2026-12-22:
+# the fixed 19 s limit failed at 21-22 s; the run's own fixed costs, e.g. oom_journal's 3 s, count against it).
 workflow '      - name: slow10
         run: sleep 10'
-s0=$(date +%s)
 # (fresh downloads: the mirror's sync and copy, a few seconds before the container starts, would count
 # against the overlap; this case measures only the overlap)
+s0=$(date +%s)
+PREFLIGHT_STUB='true' expect host-overlap-ref 0 '^## Run .*: passed$' CI_LOCAL_FRESH_DOWNLOADS=1
+ref=$(( $(date +%s) - s0 ))
+s0=$(date +%s)
 PREFLIGHT_STUB='sleep 10' expect host-overlap 0 '^## Run .*: passed$' CI_LOCAL_FRESH_DOWNLOADS=1
 el=$(( $(date +%s) - s0 ))
-if [ "$el" -lt 19 ]; then echo "ok   host-overlap-time ($el s < 19 s)"
-else echo "FAIL host-overlap-time: $el s, wanted < 19 s (not overlapped?)"; fails=$((fails + 1)); fi
+# overlapped: el - ref is about 0; one after the other: about 10. The limit is half the stub's time.
+overlap_ok() { [ $(( $1 - $2 )) -lt 5 ]; }
+if overlap_ok "$el" "$ref"; then echo "ok   host-overlap-time ($el s vs reference $ref s: +$(( el - ref )) s < 5 s)"
+else echo "FAIL host-overlap-time: $el s vs reference $ref s (+$(( el - ref )) s, wanted < 5 s; not overlapped?)"; fails=$((fails + 1)); fi
+# control: the same reference run followed by the 10 s host stub's sleep, as a serial host phase would
+# take, under the same load; the comparison must reject it
+s0=$(date +%s)
+PREFLIGHT_STUB='true' expect host-overlap-serial-ctl 0 '^## Run .*: passed$' CI_LOCAL_FRESH_DOWNLOADS=1
+sleep 10
+ser=$(( $(date +%s) - s0 ))
+if overlap_ok "$ser" "$ref"; then echo "FAIL host-overlap-serial-ctl: a serial $ser s vs reference $ref s passed the overlap check"; fails=$((fails + 1))
+else echo "ok   host-overlap-serial-ctl ($ser s vs reference $ref s: +$(( ser - ref )) s rejected)"; fi
 # T4: a host self-test failing while the container runs stops it: FAILED within seconds, not after
 # the 120 s step
 workflow '      - name: slow120

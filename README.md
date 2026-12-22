@@ -644,7 +644,7 @@ copyrighted papers once committed under `sources/`.
   redistributed.
 - Release tags: `v0.1`–`v2.0` (rational functions, then exp/log towers). Public previews of the coming `v3.0` (also
   the algebraic milestones 1–4, class C, the tower builder, S2b, the analytic readings and the `certirisch` tool):
-  `3.0.0-preview.1` (2026-12-19) and `3.0.0-preview.2`, one public push each, untagged; [CHANGELOG.md](CHANGELOG.md)
+  `3.0.0-preview.1` and `3.0.0-preview.2` (2026-12-19) and `3.0.0-preview.3` (2026-12-21), one public push each, untagged; [CHANGELOG.md](CHANGELOG.md)
   lists what each adds.
 
 ## License
