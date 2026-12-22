@@ -2349,6 +2349,7 @@ import Risch.GC.C6c7.InSC
 import Risch.GK.Defs
 import Risch.GK.Transfer
 import Risch.GK.Real
+import Risch.GK.GCInt.Defs
 
 /-!
 # Risch: a verified integration procedure
