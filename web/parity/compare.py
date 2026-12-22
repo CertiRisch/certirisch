@@ -13,7 +13,8 @@ CI step (making it one is trust-base work, for sign-off with full UW).
   compare.py check NATIVE.json WASM.json [NATIVE_REPL.json]
                                                      every wasm answer must equal the native one: the whole schema-3
                                                      JSON, the text and the details; with NATIVE_REPL, also every REPL
-                                                     reply and the scripted session; then the negative controls
+                                                     reply and the scripted session; then the negative controls,
+                                                     and the display-claims check (with its control fixture)
 
 Exit 0 only if every answer agrees and every negative control is flagged.
 """
@@ -140,6 +141,30 @@ def layout_ok(rows):
         if not r.get('done'):
             msgs.append(f'{tag}: no answer')
     return not msgs, msgs
+
+
+# The display claims (the lead, 2026-12-21): no answer may say its proved form is under --details unless that form is
+# there (antiderivative.checked_form, or a "proved form" detail line). Control: fixtures/claims-twin-before.json, the
+# output that said so for 1/(x·∛(x³+1)) while its display was a separately found formula, must be flagged.
+CLAIM_PHRASES = ['form shown by --details', '--details for the proved form']
+
+
+def claims_ok(res):
+    lines = (res.get('notes') or []) + ([res['holds']] if res.get('holds') else [])
+    if not any(ph in l for l in lines for ph in CLAIM_PHRASES):
+        return True
+    a = res.get('antiderivative') or {}
+    return bool(a.get('checked_form')) or any(d.get('label') == 'proved form' for d in res.get('details', []))
+
+
+def claims_check(nat):
+    import os
+    bad = [n['input'] for n in nat if not claims_ok(n['json'])]
+    fx = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fixtures', 'claims-twin-before.json')))
+    ctl = not claims_ok(fx)
+    print(f"display claims: {len(nat) - len(bad)} of {len(nat)} answers ok" + (f"; VIOLATIONS: {bad}" if bad else ""))
+    print(f"negctl display claims (the old 1/(x·∛(x³+1)) output): {'flagged' if ctl else 'NOT FLAGGED'}")
+    return not bad and ctl
 
 
 def check(natf, wasmf, nreplf=None):
@@ -308,8 +333,9 @@ def check(natf, wasmf, nreplf=None):
         flagged = c is not None and any(d[0] == i for d in alld(c)) and len(alld(c)) > base
         neg_ok &= flagged
         print(f'negctl {label} on {i}: {"flagged" if flagged else "NOT FLAGGED"}')
-    print('parity check:', 'PASSED' if ok and ui_ok and neg_ok else 'FAILED')
-    return ok and ui_ok and neg_ok
+    claims = claims_check(nat)
+    print('parity check:', 'PASSED' if ok and ui_ok and neg_ok and claims else 'FAILED')
+    return ok and ui_ok and neg_ok and claims
 
 
 if __name__ == '__main__':

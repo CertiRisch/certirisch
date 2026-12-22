@@ -287,13 +287,16 @@ def misplaced(out, rng, kind):
     return bad
 
 
-PARTS = {"a": ("stmt",), "b": ("body",)}
-LABEL = {"a": "statements", "b": "bodies and instances"}
+PARTS = {"a": ("stmt",), "b": ("body",), "c": ("body",)}
+LABEL = {"a": "statements", "b": "bodies: the spec types and meanings", "c": "bodies: refusals, CompleteOn2K, conversions, instances"}
+# part b ends and part c begins at this body perturbation (split again, 2026-12-22: part b took 253 s under the lock)
+C_FIRST = "meaningK invalidCurve true"
 
 
 def main(part="a"):
-    """Part a (this script): the statement perturbations; part b (scripts/test_adr65gkb_statements.py): the body and
-    instance perturbations. Split before the first gate (the lead, 2026-12-22: ADR 0068's script went from 262 s alone
+    """Part a (this script): the statement perturbations; part b (scripts/test_adr65gkb_statements.py): the bodies of
+    the spec types and meanings; part c (scripts/test_adr65gkc_statements.py): the refusal meanings, CompleteOn2K, the
+    conversions and the instances. Split before the first gate (the lead, 2026-12-22: ADR 0068's script went from 262 s alone
     to 861 s in a gate); both run the honest copies."""
     SCRATCH.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix=f"test_adr65gk{part if part != 'a' else ''}_statements-", dir=SCRATCH))
@@ -308,6 +311,9 @@ def main(part="a"):
         if rc != 0 or "error" in out:
             fails.append(f"{name}: expected to compile, got rc={rc}: {out[:300]}")
     sel = [x for x in PERTURB if x[4] in PARTS[part]]
+    if part in ("b", "c"):
+        k = next(i for i, x in enumerate(sel) if x[0] == C_FIRST)
+        sel = sel[:k] if part == "b" else sel[k:]
     for name, old, new, why, kind in sel:
         if src.count(old) != 1:
             fails.append(f"{name}: pattern occurs {src.count(old)} times (the file changed?)")

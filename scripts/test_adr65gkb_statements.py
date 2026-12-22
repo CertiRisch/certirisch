@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Negative control for Test/Adr65GKStatements.lean, part b: the body and instance perturbations (run: python3
+"""Negative control for Test/Adr65GKStatements.lean, part b: the bodies of the spec types and meanings (part c, scripts/test_adr65gkc_statements.py, has the rest) (run: python3
 scripts/test_adr65gkb_statements.py). Split from scripts/test_adr65gk_statements.py (part a, the statement
 perturbations) before the first gate (the lead, 2026-12-22), so that neither run nears the 900 s self-test limit under
 a gate's load. The perturbations, the honest copies and the code are scripts/test_adr65gk_statements.py's; this
