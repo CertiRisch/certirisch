@@ -287,9 +287,16 @@ def misplaced(out, rng, kind):
     return bad
 
 
-def main():
+PARTS = {"a": ("stmt",), "b": ("body",)}
+LABEL = {"a": "statements", "b": "bodies and instances"}
+
+
+def main(part="a"):
+    """Part a (this script): the statement perturbations; part b (scripts/test_adr65gkb_statements.py): the body and
+    instance perturbations. Split before the first gate (the lead, 2026-12-22: ADR 0068's script went from 262 s alone
+    to 861 s in a gate); both run the honest copies."""
     SCRATCH.mkdir(parents=True, exist_ok=True)
-    work = Path(tempfile.mkdtemp(prefix="test_adr65gk_statements-", dir=SCRATCH))
+    work = Path(tempfile.mkdtemp(prefix=f"test_adr65gk{part if part != 'a' else ''}_statements-", dir=SCRATCH))
     src = SRC.read_text(encoding="utf-8")
     fails = []
     for name, old, new in HONEST:
@@ -300,7 +307,8 @@ def main():
         rc, out = compile_copy(work, name, text)
         if rc != 0 or "error" in out:
             fails.append(f"{name}: expected to compile, got rc={rc}: {out[:300]}")
-    for name, old, new, why, kind in PERTURB:
+    sel = [x for x in PERTURB if x[4] in PARTS[part]]
+    for name, old, new, why, kind in sel:
         if src.count(old) != 1:
             fails.append(f"{name}: pattern occurs {src.count(old)} times (the file changed?)")
             continue
@@ -316,12 +324,12 @@ def main():
         if bad:
             fails.append(f"{name}: failed, but not only at its comparison: " + "; ".join(bad)[:600])
     if fails:
-        print("Adr65GKStatements negative control FAILED:")
+        print(f"Adr65GKStatements negative control ({LABEL[part]}) FAILED:")
         print("\n".join("  " + f for f in fails))
         print(f"copies kept in {work}")
         return 1
     shutil.rmtree(work, ignore_errors=True)
-    print(f"Adr65GKStatements negative control passed ({len(HONEST)} positive, {len(PERTURB)} "
+    print(f"Adr65GKStatements negative control ({LABEL[part]}) passed ({len(HONEST)} positive, {len(sel)} "
           f"negative controls)")
     return 0
 

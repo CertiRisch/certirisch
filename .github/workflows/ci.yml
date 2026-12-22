@@ -163,7 +163,7 @@ jobs:
         # ADR 0065 C7b's test_adr65c7b_statements.py (Test/Adr65C7bStatements.lean: several radicals merged into one,
         # S1-S7 and cube_real, the sign lemma's SG, SP2, SR', SR, SR-odd, the definitions' bodies pinned; 76
         # perturbations); for the lead's sign-off (ADR 0065 §28.46).
-        # ADR 0065 GK-1's test_adr65gk_statements.py (Test/Adr65GKStatements.lean: the field-generic class C, stage 1;
+        Adr65GKStatements.lean/Adr65GKStatements.lean: the field-generic class C, stage 1;
         # S-K0's holds_ofK and completeOn2_of_K, S-K0b's CompleteOn2K.sound_hom, S-K5's exists_algRealK, the D-K0
         # definitions' bodies pinned, ClassCBase and its instances at ℚ and NF P by their fields); signed draft v1,
         # ADR 0065 §28.49. With it check_gk_imports.py and its self-test test_check_gk_imports.py (no Risch/GK module
@@ -279,6 +279,7 @@ jobs:
             scripts/test_adr65c6c7_statements.py \
             scripts/test_adr65c7b_statements.py \
             scripts/test_adr65gk_statements.py \
+            scripts/test_adr65gkb_statements.py \
             scripts/test_check_gk_imports.py \
             scripts/test_schanuel_statement.py \
             scripts/test_release_statements.py \
