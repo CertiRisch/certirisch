@@ -494,3 +494,47 @@ Total about 1,850 new and 980 deleted lines; 6–8 days; 4 gates (0+A1, A2–A8,
   `whereParts?`).
 - **Negative control:** a planted `.replace` in a display module, which must fail.
 - **Sign-off:** a trust-base change, signed off with the first conversion (step 0+A1).
+
+### 17.1 A third output: the tree as JSON (the lead, 2026-12-22)
+
+**The lead (2026-12-22), verbatim:**
+
+```
+For the display-tree plan (ADR 0074 wiring): give the printer a third
+output beside Unicode and ASCII: the DForm tree as documented,
+versioned JSON, with the display label attached (proved as printed,
+checked numerically, proved but not printed) and the "holds where"
+statement. This is for future SymPy/Python interoperability, so a bridge
+maps trees, never parses text. No SymPy code now. Note the input-side
+counterpart (a SymPy expression → the tool's input structure) as a later,
+untrusted translation, to join the §29 list when it's built.
+```
+
+**What changes in §17.**
+- **Decision 3 becomes "one printer, three outputs":** Unicode text, ASCII text, and the tree as JSON. All three are
+  produced from the same `DForm`, so the JSON is the tree that is checked and printed, never a reading of the text.
+- **The JSON document** (in the tool's `--json` output, beside the existing text fields, which stay):
+  - `schema`: a version string (`"dform/1"`). A change to the encoding raises it; the old one stays documented.
+  - `shown`: the displayed tree, one node per `DExpr`/`DForm` constructor (`x`, `param`, `rat` as numerator and
+    denominator strings, `pi`, `add`, `mul`, `neg`, `inv`, `zpow`, `rpow`, `exp`, `log`, `abs`, the trig, hyperbolic
+    and inverse functions, `floor`, `algRoot`, root sums with their polynomials as coefficient lists, and the curve
+    variable `y` with its curve once §17's decision 2 is signed), `null` when nothing is printed.
+  - `proved`: the proved form's tree when it differs from `shown` (a checked rewrite), else omitted.
+  - `label`: one of `proved-as-printed`, `checked-numerically`, `proved-not-printed`, the three display labels the
+    tool already prints in words. It comes from the outcome's own fields (`displayFrom`, `checked`), never from the
+    text.
+  - `holds`: the "holds where" statement as printed, plus the reading theorem's full name (`main`), so a reader can
+    find the exact statement.
+- **Documentation:** the schema, with one worked example per label, in a docs file named in the tool's `--help`
+  (the file is written with step 0).
+- **Tests (with step 0):** an encoder and, in the test only, a decoder: JSON → tree → JSON is the identity on the
+  comparison sets' answers. A guard pins the schema string. Negative controls: a node with a wrong arity and an
+  unknown constructor are refused by the decoder; a label inconsistent with the outcome fails a guard.
+- **Size:** about +200 lines at step 0 (encoder, test decoder, schema document); §17's total becomes about 2,050 new
+  lines.
+- **No SymPy code now.** A later bridge maps these trees to SymPy and back. It never parses the tool's text.
+
+**The input-side counterpart (later; noted, not planned).** A SymPy expression → the tool's input structure (`Src`,
+or `DExpr` through `ToDExpr`) is a translation outside the trust base. When it is built, it joins ADR 0070 §29's list
+of unproved translation steps, with the same treatment as the others there: a round-trip test now, a correspondence
+lemma later, and the "Read as" line still printed from the tree the run received.
