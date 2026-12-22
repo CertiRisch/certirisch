@@ -477,3 +477,8 @@ b964d9814):
 3. **(c) A formal exp/log structure on the tower's own field**, with a transfer to germs. Size not estimated.
 
 The rest of Q2 goes on: the mutation table (with the required proofs-on `ContArg` mutant) and the M2-I cross-checks.
+
+**The 59 M2-I cross-checks (design item 5).** On the 59 mixed entries where ADR 0018's M2-I accepted a produced
+antiderivative (`~/scratch/adr68/m4b/m2i/lean.out`: 59 `integral`), S1's `runQ` (§6, the signed v2 text, identical to
+the library's) answers `integral` on all 59. None is `notElementary` against a checked antiderivative, and none is
+refused.
