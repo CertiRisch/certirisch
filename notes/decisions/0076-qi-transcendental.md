@@ -432,3 +432,48 @@ in the library yet) with no witness. Light mode, one input at a time, 290 s each
   (e^{x/2}·e^{x/3}·cos x) is `expRoot` here but `integral` in S0: the Python lowering merged the two exponentials,
   `lowerQ` keeps them as written, so the builder needs a rebasing witness. It becomes a rebasing test at Q2.
 - **Times:** the five height-4 entries (3.5:605–609) take 32.0–35.0 s; everything else is under 3 s.
+
+## 7. Q2 built, except QI-NV and QI-NE: stopped for a decision (2026-12-22)
+
+**Proved in the library** (axioms `propext`, `Classical.choice`, `Quot.sound`; commits 7c0e2bb8f, 1ed177638,
+b964d9814):
+- **QI-RB** `rebase_germ` (§5's proof), **QI-T** (`runQ_ne_unknown`, `runQ_ne_invalid`, `runQ_ne_buildFailed`),
+  **QI-RE** `runQ_real_on`, **QI-I** `runQ_integral_germ`, **QI-NEg** `runQ_notElementary_germ`, **QI-R**
+  `runQ_refused`.
+- Proof infrastructure:
+  - `Risch/BuildK/Totality.lean`: ADR 0008 S5 over `K`, now with the report half (`ReportCheckedK`,
+    `checkReportK_of_checked`, `buildK_report_ok`);
+  - `Risch/Analytic/QI/RealOn.lean`: `realFormK_hasDerivAt`, §4's proof;
+  - `runQ_ran` and `runQ_khyps`: an answer that ran was run on `k`, or on `rebase (pr k) k` with the witness checked,
+    and `KHypsκ` carries over.
+- **Statement check:** 15 statements and QI-D0–D7 pinned. `scripts/test_adr76_statements.py`: 2 positive and 24 negative
+  controls (among them the lead's M17 and M18 as definition perturbations), path check 6 + 2; passed.
+- **Tests:** `Test/Adr76Run.lean` runs the draft's guards against the library's `runQ`, including the required
+  rebased-path guard. It adds S1's `x:rebase3`: `expRoot` without a witness, `integral` with one.
+
+**Not proved: QI-NV `runQ_khyps_exist`, and so QI-NE `runQ_notElementary_on` and `runQ_real_nonvacuous`.**
+- **The obstacle.** `KHypsκ` puts every `exp` argument's germ into one `ExpDomain`. Its `A` is an additive group on which
+  `exp` is injective, so the ℤ-span of the arguments must contain no `2πin`, `n ≠ 0`.
+- **Why it should hold on runs that answered.** A constant in that span is a constant of the run's regular tower,
+  because the builder refuses any constant outside `ℚ(i)` (`expConst`). So it lies in `ℚ + ℚi`, and `π` is
+  irrational.
+- **Why the planned proof does not work.** The only realization of the tower in germs (`repOfK_sound`) needs a
+  structure in which the input is already defined: the domain being built. This is circular.
+- **A3b's way round (`cS r`, `Risch/Analytic/Complex.lean`) covers only part of the fragment.** A germ is in its
+  domain when its imaginary part on the reals is analytic on `[0, r]` with a rational value at 0.
+  - Covered: linear arguments, e^{sin x}, eˣ·sin x, 1/(5 + 3cos x).
+  - Not covered: sin(log x) (`log` is singular at 0), and arguments whose value at every rational point is
+    irrational.
+- **§3's 350-line estimate assumed the domain was routine. It is not.**
+
+**Options (the lead's decision):**
+1. **(a) Add a hypothesis** to QI-NV, QI-NE and `runQ_real_nonvacuous`: the arguments' imaginary parts are
+   admissible in A3b's sense (or a domain exists). This changes three signed statements, and QI-NE no longer covers
+   sin(log x)-type inputs.
+2. **(b) An analytic structure argument along the builder's walk.** Extend a domain and a realization one visited
+   subterm at a time. At each `exp` or `log` step, use the step's regularity check (`spanQK`) to show the new germ
+   adds no `2πiℤ` constant. Estimated at over 1,000 lines; it needs a germ-level Rosenlicht step (a new
+   generator's germ is transcendental over the earlier ones).
+3. **(c) A formal exp/log structure on the tower's own field**, with a transfer to germs. Size not estimated.
+
+The rest of Q2 goes on: the mutation table (with the required proofs-on `ContArg` mutant) and the M2-I cross-checks.
