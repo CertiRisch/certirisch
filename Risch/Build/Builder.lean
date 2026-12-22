@@ -106,6 +106,127 @@ def logSig (sub : List Expr) (a : Expr) : List ℕ :=
     | .exp _ | .log _ => true
     | _ => false).map (posOf sub))).mergeSort (· ≤ ·)
 
+/-! ### The degree test before `powRatio`'s candidates (fastpow F3; the lead, 2026-12-22)
+
+`powRatio_eq_powRatioD` (`@[csimp]`): compiled code tests `b·deg v = a·deg h` (degree in the top generator) before
+each candidate's `ratOf (vᵇ / hᵃ)`; a candidate failing it cannot give a rational constant (`degOk_of_ratOf`), so the
+answer is the same. `powRatio`'s body is unchanged. Placed before `visitOrder`, its only caller. -/
+section fastpowF3
+open CompPoly CPolynomial
+section
+variable {L : Type} [Field L] [DecidableEq L]
+
+/-- `deg num − deg den` of a reduced fraction. -/
+def fracDeg (f : Frac L) : ℤ := (f.1.num.natDegree : ℤ) - f.1.den.natDegree
+
+lemma fracDeg_eq (f : Frac L) : fracDeg f = RatFunc.intDegree (Frac.toRF f) := by
+  have hd : (CPolynomial.toPoly f.1.den) ≠ 0 := fun h0 =>
+    f.1.den_ne_zero (toPoly_injective (h0.trans toPoly_zero.symm))
+  unfold fracDeg
+  rw [natDegree_toPoly, natDegree_toPoly, Frac.toRF, RatFn.toRatFunc_def]
+  by_cases h0 : CPolynomial.toPoly f.1.num = 0
+  · have hc := Risch.Poly.isCoprime_of_gcdMonic_eq_one f.2.2
+    rw [h0] at hc
+    have hu : IsUnit (CPolynomial.toPoly f.1.den) := isCoprime_zero_left.mp hc
+    rw [h0, Polynomial.natDegree_eq_zero_of_isUnit hu, map_zero, zero_div, RatFunc.intDegree_zero]
+    simp
+  · rw [RatFunc.intDegree_div (by simpa using h0) (by simpa using hd), RatFunc.intDegree_polynomial,
+      RatFunc.intDegree_polynomial]
+
+omit [DecidableEq L] in
+lemma intDegree_pow (x : RatFunc L) (hx : x ≠ 0) (n : ℕ) :
+    RatFunc.intDegree (x ^ n) = n * RatFunc.intDegree x := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [pow_succ, RatFunc.intDegree_mul (pow_ne_zero _ hx) hx, ih]; push_cast; ring
+
+omit [DecidableEq L] in
+lemma intDegree_zpow (x : RatFunc L) (hx : x ≠ 0) (a : ℤ) :
+    RatFunc.intDegree (x ^ a) = a * RatFunc.intDegree x := by
+  cases a with
+  | ofNat n => rw [Int.ofNat_eq_natCast, zpow_natCast, intDegree_pow x hx]
+  | negSucc n => rw [zpow_negSucc, RatFunc.intDegree_inv, intDegree_pow x hx, Int.negSucc_eq]; push_cast; ring
+
+/-- The degree of `vᵇ / hᵃ` (in `Frac L`'s own field). -/
+lemma fracDeg_ratio (h v : Frac L) (hh : h ≠ 0) (hv : v ≠ 0) (a : ℤ) (b : ℕ) :
+    fracDeg (v ^ b / h ^ a) = b * fracDeg v - a * fracDeg h := by
+  have th : Frac.toRF h ≠ 0 := fun e => hh (Frac.toRF_injective (e.trans Frac.toRF_zero.symm))
+  have tv : Frac.toRF v ≠ 0 := fun e => hv (Frac.toRF_injective (e.trans Frac.toRF_zero.symm))
+  rw [fracDeg_eq, fracDeg_eq, fracDeg_eq, Frac.toRF_div, Frac.toRF_npow, Frac.toRF_zpow,
+    RatFunc.intDegree_div (pow_ne_zero _ tv) (zpow_ne_zero _ th), intDegree_pow _ tv, intDegree_zpow _ th]
+
+/-- A rational constant has degree `0`. -/
+lemma fracDeg_ratCast (q : ℚ) : fracDeg (q : Frac L) = 0 := by
+  rw [fracDeg_eq]; change RatFunc.intDegree (Frac.toRF (Frac.cst (q : L))) = 0
+  rw [Frac.toRF_cst, RatFunc.intDegree_C]
+
+end
+
+/-- The degree in the top generator (`x` at level 0). -/
+def topDeg : {m : ℕ} → Lvl m → ℤ
+  | 0, v => fracDeg (L := ℚ) v
+  | _ + 1, v => fracDeg (L := Lvl _) v
+
+/-- `ratOf w = some q` gives `w = q`. -/
+lemma eq_of_ratOf {m : ℕ} {w : Lvl m} {q : ℚ} (h : ratOf w = some q) : w = (q : Lvl m) := by
+  unfold ratOf at h
+  obtain ⟨r, hr, rfl⟩ := Option.map_eq_some_iff.mp h
+  have := ((spanQ_spec _ w).1 r hr)
+  rw [← this, combQ, Fin.sum_univ_one, mul_one]
+
+lemma topDeg_ratCast {m : ℕ} (q : ℚ) : topDeg (q : Lvl m) = 0 := by
+  cases m with
+  | zero => exact fracDeg_ratCast (L := ℚ) q
+  | succ m => exact fracDeg_ratCast (L := Lvl m) q
+
+lemma topDeg_ratio {m : ℕ} (h v : Lvl m) (hh : h ≠ 0) (hv : v ≠ 0) (a : ℤ) (b : ℕ) :
+    topDeg (v ^ b / h ^ a) = b * topDeg v - a * topDeg h := by
+  cases m with
+  | zero => exact fracDeg_ratio (L := ℚ) h v hh hv a b
+  | succ m => exact fracDeg_ratio (L := Lvl m) h v hh hv a b
+
+/-- **The degree test:** if `vᵇ / hᵃ` is a rational constant, then `b·deg v = a·deg h`. -/
+lemma degOk_of_ratOf {m : ℕ} (h v : Lvl m) (hh : h ≠ 0) (hv : v ≠ 0) (a : ℤ) (b : ℕ)
+    (hs : (ratOf (v ^ b / h ^ a)).isSome) : (b : ℤ) * topDeg v = a * topDeg h := by
+  obtain ⟨q, hq⟩ := Option.isSome_iff_exists.mp hs
+  have e := topDeg_ratio h v hh hv a b
+  rw [eq_of_ratOf hq, topDeg_ratCast] at e
+  omega
+
+/-- `powRatio` with the degree test first: a candidate whose degrees cannot match skips `ratOf`. -/
+def powRatioD {m : ℕ} (h v : Lvl m) : Option ℚ :=
+  if h = 0 ∨ v = 0 then none else
+  let as : List ℤ := [1, 2, 3, 4, -1, -2, -3, -4]
+  let cands := (List.range 4).flatMap fun b => as.map fun a => (a, (b + 1 : ℕ))
+  let dv := topDeg v
+  let dh := topDeg h
+  (cands.find? fun ab => (ab.2 : ℤ) * dv == ab.1 * dh && (ratOf (v ^ ab.2 / h ^ ab.1)).isSome).map
+    fun ab => (ab.1 : ℚ) / ab.2
+
+lemma find?_and_of_imp {α : Type} (l : List α) (p q : α → Bool) (hpq : ∀ x, p x = true → q x = true) :
+    l.find? (fun x => q x && p x) = l.find? p := by
+  induction l with
+  | nil => rfl
+  | cons x l ih =>
+    cases hpx : p x with
+    | true => simp [hpx, hpq x hpx]
+    | false => simp [hpx, ih]
+
+theorem powRatio_eq_powRatioD_apply {m : ℕ} (h v : Lvl m) : powRatio h v = powRatioD h v := by
+  unfold powRatio powRatioD
+  split_ifs with h0
+  · rfl
+  · push Not at h0
+    dsimp only
+    rw [← find?_and_of_imp _ (fun ab : ℤ × ℕ => (ratOf (v ^ ab.2 / h ^ ab.1)).isSome)
+      (fun ab : ℤ × ℕ => (ab.2 : ℤ) * topDeg v == ab.1 * topDeg h)
+      (fun ab hs => by simpa using degOk_of_ratOf h v h0.1 h0.2 ab.1 ab.2 hs)]
+
+@[csimp] theorem powRatio_eq_powRatioD : @powRatio = @powRatioD := by
+  funext m h v; exact powRatio_eq_powRatioD_apply h v
+
+end fastpowF3
+
 /-- **D7, the base-generator-first order. A provenance body (v3, re-review M-2; signed off with
 `decide` and `build`):** its correctness is not needed for soundness (every certificate the
 checker accepts gives a true answer), only for *which* true answer `integrateExpr` gives. **Exp groups:** read every `exp` argument freely

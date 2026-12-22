@@ -1,5 +1,6 @@
 import Risch.AlgC.M3.RunK1
 import Risch.FF.Field
+import Risch.Build.Builder
 
 /-!
 # ADR 0065 C7a speed-ups: the compiled callers call the fast versions (§29.19; the lead, 2026-12-22)
@@ -16,6 +17,7 @@ declaration) and checks which functions it calls:
   `remBlocks`) (§29.12, §29.18).
 - fastpow F1: `Frac.instField`'s `npow`/`zpow` call `Frac.powH`/`Frac.zpowH`, not `npowRec`/`zpowRec`; `FQ.instField`'s
   call `FQpair.npowSq`, not `FQpair.npow`.
+- fastpow F3: `visitOrder` calls `powRatioD`, not `powRatio`.
 Control: a copy in this file whose fast version and `@[csimp]` come after its caller: the same check finds the slow
 call there, so the check can fail.
 -/
@@ -137,6 +139,10 @@ def prinK3Fast : Name := `Risch.AlgC.M3.PrinK3Fast
 #guard_msgs in #eval do
   unless ← callsOk `Risch.FF.Field `Risch.FF.FQ.instField [`Risch.FF.FQpair.npowSq]
       [`Risch.FF.FQpair.npow] do throwError "FQ.instField"
+-- fastpow F3: the builder's order (`visitOrder`, which the re-check's `buildC` also runs) calls `powRatioD`
+#guard_msgs in #eval do
+  unless ← callsOk `Risch.Build.Builder `Risch.Build.visitOrder [`Risch.Build.powRatioD]
+      [`Risch.Build.powRatio] do throwError "visitOrder"
 
 /-! ### Controls -/
 
