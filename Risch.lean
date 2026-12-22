@@ -2422,6 +2422,10 @@ import Risch.GK.M4.P6.ResNFP
 import Risch.GK.M4.P6.FibNFPlaceP
 import Risch.GK.M4.P6.FibNFFibreP
 import Risch.GK.C2.FibreProdNF
+import Risch.GK.C3.ValDeriv
+import Risch.GK.C3.TragerC
+import Risch.GK.C3.Lemma1b
+import Risch.GK.C3.HermCTot
 
 /-!
 # Risch: a verified integration procedure

@@ -150,4 +150,13 @@ theorem checkFibre_fibreC2 [PresComplete K] (F : FactorSystem K) (FD : FactorDel
     Nat.mul_le_mul he hk
   omega
 
+/-- The fibre is over the given `π`. -/
+lemma fibreC2_π (F : FactorSystem K) (FD : FactorDeliverable) (S : IrrCertSystem K W) (C : Curve K)
+    (B : OrderBasis K) (mc : MaxCert K) (π : Poly K) : (fibreC2 F FD S C B mc π).π = π := by
+  unfold fibreC2
+  split
+  · rfl
+  · simp only [fibreTr, fibreP, fibreQP, fibreNFP]
+    split_ifs <;> rfl
+
 end Risch.GK.C2
