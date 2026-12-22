@@ -2360,6 +2360,8 @@ import Risch.GK.GCInt.Witnessed
 import Risch.GK.GCInt.Nil
 import Risch.GK.GCInt.ResInf
 import Risch.GK.GCInt.Complete
+import Risch.GK.GCInt.Embed
+import Risch.GK.GCInt.EmbedFib
 
 /-!
 # Risch: a verified integration procedure
