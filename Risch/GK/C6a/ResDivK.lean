@@ -1,5 +1,6 @@
 import Risch.GK.M2.BCData
 import Risch.GK.C4.ResZero
+import Risch.GK.C4.ResDivK
 import Risch.GK.M4.P8.RemBlocksP
 import Risch.GC.C6a.ResDivDefs
 
@@ -62,10 +63,7 @@ instance (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (R : BElt K) (i : ℕ
 the factors over `K` of the remainder's denominator and over `x` on `C.atInf`. -/
 def suppK (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (R : BElt K) :
     Option (OrderBasis K × MaxCert K × Risch.GC.K.WSuppK K Unit) :=
-  (Risch.GC.R2.finite C.atInf).map fun BM =>
-    (BM.1, BM.2, ⟨(Risch.GK.M4.P8.factorK R.d).map
-        (fun qe => Risch.GK.C2.fibreC2 (Risch.GK.C4.Fk K) Risch.GK.C4.FDk (Risch.GK.C4.Sk K) C B mc qe.1),
-      Risch.GK.C2.fibreC2 (Risch.GK.C4.Fk K) Risch.GK.C4.FDk (Risch.GK.C4.Sk K) C.atInf BM.1 BM.2 pXK⟩)
+  (Risch.GC.R2.finite C.atInf).map fun BM => (BM.1, BM.2, Risch.GK.C4.resSuppK C B mc R BM.1 BM.2)
 
 section Avg
 

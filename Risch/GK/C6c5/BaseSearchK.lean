@@ -2,6 +2,7 @@ import Risch.GK.C6c5.BaseK
 import Risch.GK.C6c5.SemComp1
 import Risch.GK.C6c5.SemSound1
 import Risch.NumField.ServiceNF
+import Risch.GK.M2.BCData
 
 /-!
 # ADR 0065 GK group 5 (over a constant field `K`): the genus ≥ 1 base-point search and its packaging
@@ -51,22 +52,6 @@ def useFallbackK (π : Poly K) : Bool := decide (π.natDegree * ClassCBase.d K <
 /-- The polynomial whose residue field the run presents: `π`, or `z² + 1` when `useFallbackK π`. -/
 def presPolyK (π : Poly K) : Poly K := if useFallbackK π then qiK else π
 
-/-- `ιOf w` as a ring hom `K →+* NF M`, behind `checkPres` (S-K6). -/
-def presHomK (ρ : Poly K) (w : PresW) (h : checkPres ρ w = true) : K →+* NF (presField w) where
-  toFun := ιOf w
-  map_one' := by
-    obtain ⟨-, ι, hι, -⟩ := checkPres_sound ρ w h
-    rw [← hι, map_one]
-  map_mul' x y := by
-    obtain ⟨-, ι, hι, -⟩ := checkPres_sound ρ w h
-    rw [← hι, ← hι, ← hι, map_mul]
-  map_zero' := by
-    obtain ⟨-, ι, hι, -⟩ := checkPres_sound ρ w h
-    rw [← hι, map_zero]
-  map_add' x y := by
-    obtain ⟨-, ι, hι, -⟩ := checkPres_sound ρ w h
-    rw [← hι, ← hι, ← hι, map_add]
-
 /-- The base point's `y`: `θ` (the presented root of `π`), or `ι(−π₀)` (the root of the linear `π`) under the
 fallback. -/
 def yAOfK (π : Poly K) (w : PresW) : NF (presField w) :=
@@ -80,7 +65,7 @@ def baseOKK (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (δ : List ℤ) (x
   let ρ := presPolyK π
   if h : checkPres ρ (ClassCBase.pres ρ) = true then
     haveI := (checkPres_sound ρ _ h).1
-    let ι := presHomK ρ _ h
+    let ι := Risch.GK.M2.presHom ρ _ h
     let yA := yAOfK π (ClassCBase.pres ρ)
     baseCheckC (CM.mapC ι C) (CM.mapB ι B) (CM.mapMC ι mc) δ (x : NF _) yA
       (aOfY (CM.mapC ι C) (CM.mapB ι B) (x : NF _) yA)
@@ -173,7 +158,7 @@ lemma checkPres_presPolyK [PresComplete K] (C : Curve K) (hn : 2 ≤ C.n) (x0 : 
 lemma yAOfK_root (C : Curve K) (hn : 2 ≤ C.n) (x0 : K) (ρ : Poly K) (w : PresW) (h : checkPres ρ w = true)
     (hρ : ρ = presPolyK (fibFacK C x0)) :
     haveI := (checkPres_sound _ _ h).1
-    ((tp (fibFacK C x0)).map (presHomK ρ w h)).eval (yAOfK (fibFacK C x0) w) = 0 := by
+    ((tp (fibFacK C x0)).map (Risch.GK.M2.presHom ρ w h)).eval (yAOfK (fibFacK C x0) w) = 0 := by
   have := (checkPres_sound _ _ h).1
   have hpos := natDegree_fibFacK_pos C hn x0
   obtain ⟨hlc, -, -⟩ := fibFacK_spec C hn x0
@@ -186,15 +171,15 @@ lemma yAOfK_root (C : Curve K) (hn : 2 ≤ C.n) (x0 : K) (ρ : Poly K) (w : Pres
     have hmon : (tp (fibFacK C x0)).Monic := by
       rw [Polynomial.Monic, ← CPolynomial.leadingCoeff_toPoly]; exact hlc
     have hX := hmon.eq_X_add_C (by rw [← CPolynomial.natDegree_toPoly]; exact h1)
-    have hι : ∀ k, presHomK ρ w h k = ιOf w k := fun _ => rfl
-    have hy : yAOfK (fibFacK C x0) w = presHomK ρ w h (-(fibFacK C x0).coeff 0) := by
+    have hι : ∀ k, Risch.GK.M2.presHom ρ w h k = ιOf w k := fun _ => rfl
+    have hy : yAOfK (fibFacK C x0) w = Risch.GK.M2.presHom ρ w h (-(fibFacK C x0).coeff 0) := by
       rw [hι]; simp only [yAOfK, hf, ↓reduceIte]
     rw [hy, hX, Polynomial.map_add, Polynomial.map_X, Polynomial.map_C, eval_add, eval_X, eval_C,
       ← CPolynomial.coeff_toPoly, map_neg, neg_add_cancel]
   · have hρ' : ρ = fibFacK C x0 := by rw [hρ, presPolyK]; simp only [hf, Bool.false_eq_true, ↓reduceIte]
     subst hρ'
     obtain ⟨-, ι, hι, hroot, -⟩ := checkPres_sound _ _ h
-    have he : ι = presHomK _ _ h := RingHom.ext fun k => hι k
+    have he : ι = Risch.GK.M2.presHom _ _ h := RingHom.ext fun k => hι k
     have hy : yAOfK (fibFacK C x0) w = NF.ofCPoly w.θ := by simp only [yAOfK, hf]; rfl
     rw [hy, ← he]; exact hroot
 
@@ -214,7 +199,7 @@ theorem exists_baseOKK (C : Curve K) (hn : 2 ≤ C.n) (hl : C.low.length = C.n) 
   unfold baseOKK
   rw [dite_eq_left_of_eq_true (eq_true hc)]
   have := (checkPres_sound _ _ hc).1
-  exact hR x hx (presHomK _ _ hc) _ (yAOfK_root C hn (x : K) _ _ hc rfl)
+  exact hR x hx (Risch.GK.M2.presHom _ _ hc) _ (yAOfK_root C hn (x : K) _ _ hc rfl)
 
 /-- **`xASearchK`** (port of D7e `xASearch`): the least `x ∈ ℕ` passing `baseOKK` (`Nat.find`, no fuel). -/
 def xASearchK (C : Curve K) (hn : 2 ≤ C.n) (hl : C.low.length = C.n) {B Bi : OrderBasis K} {mc mci : MaxCert K}
@@ -248,7 +233,7 @@ omit [PresComplete K] in
 def basePtOfK (C : Curve K) (x : ℕ)
     (h : checkPres (presPolyK (fibFacK C (x : K))) (ClassCBase.pres (presPolyK (fibFacK C (x : K)))) = true) :
     BasePtK K :=
-  ⟨_, (checkPres_sound _ _ h).1, presHomK _ _ h, (x : NF _), yAOfK (fibFacK C (x : K)) _⟩
+  ⟨_, (checkPres_sound _ _ h).1, Risch.GK.M2.presHom _ _ h, (x : NF _), yAOfK (fibFacK C (x : K)) _⟩
 
 /-- **The search's base point** (at `xASearchK`). -/
 def baseSearchK (C : Curve K) (hn : 2 ≤ C.n) (hl : C.low.length = C.n) {B Bi : OrderBasis K} {mc mci : MaxCert K}

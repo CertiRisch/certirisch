@@ -1,4 +1,5 @@
 import Risch.GK.C6c.SemRunA
+import Risch.GK.M2.RB.PsiLinK
 import Risch.GK.M4.P8.RemValP
 import Risch.GK.M4.P8.RemBlocksP
 import Risch.GK.M2.RB.RemNorm
@@ -44,14 +45,6 @@ section Roots
 
 variable {Ck : Type} [Field Ck] [Algebra K Ck]
 
-lemma mem_rootsZK {q : Poly K} (hq : q ≠ 0) (α : Ck) :
-    α ∈ rootsZK Ck q ↔ (tp q).eval₂ (algebraMap K Ck) α = 0 := by
-  classical
-  rw [rootsZK, Multiset.mem_toFinset, mem_roots_map_of_injective (algebraMap K Ck).injective]
-  intro h0; exact hq (CPolynomial.toPoly_injective (by rw [h0, CPolynomial.toPoly_zero]))
-
-lemma ne_zero_of_lcK {q : Poly K} (h : q.leadingCoeff = 1) : q ≠ 0 := Risch.AlgC.M4.P7.ne_zero_of_lc h
-
 /-- The run's factorization service's specification, through `factorK`. -/
 lemma factorK_spec (g : Poly K) (hg : g ≠ 0) :
     CPolynomial.C g.leadingCoeff * ((factorK g).map fun qe => qe.1 ^ qe.2).prod = g ∧
@@ -80,21 +73,6 @@ lemma mem_rootsZK_iff_factorK {g : Poly K} (hg : g ≠ 0) (α : Ck) :
     exact ⟨fe, hfe, (mem_rootsZK (hne fe hfe) α).2 (pow_eq_zero_iff (by have := (hfac fe hfe).2.2; omega) |>.1 h0)⟩
   · rintro ⟨fe, hfe, h0⟩
     exact ⟨fe, hfe, by rw [(mem_rootsZK (hne fe hfe) α).1 h0, zero_pow (by have := (hfac fe hfe).2.2; omega)]⟩
-
-/-- Two distinct monic irreducible factors share no root. -/
-lemma rootsZK_disjoint {p q : Poly K} (hp : p.leadingCoeff = 1 ∧ Irreducible (tp p))
-    (hq : q.leadingCoeff = 1 ∧ Irreducible (tp q)) (hpq : p ≠ q) :
-    Disjoint (rootsZK Ck p) (rootsZK Ck q) := by
-  have hp0 : p ≠ 0 := ne_zero_of_lcK hp.1
-  have hq0 : q ≠ 0 := ne_zero_of_lcK hq.1
-  refine Finset.disjoint_left.2 fun α hαp hαq => hpq ?_
-  have hm : ∀ r : Poly K, r.leadingCoeff = 1 → (tp r).Monic := fun r hr => by
-    rw [Monic, ← CPolynomial.leadingCoeff_toPoly, hr]
-  have e1 : tp p = minpoly K α := minpoly.eq_of_irreducible_of_monic hp.2
-    (by rw [aeval_def]; exact (mem_rootsZK hp0 α).1 hαp) (hm p hp.1)
-  have e2 : tp q = minpoly K α := minpoly.eq_of_irreducible_of_monic hq.2
-    (by rw [aeval_def]; exact (mem_rootsZK hq0 α).1 hαq) (hm q hq.1)
-  exact CPolynomial.toPoly_injective (e1.trans e2.symm)
 
 /-- **Root sums split over `factorK`.** -/
 lemma sum_rootsZK_factorK {M : Type*} [AddCommMonoid M] {g : Poly K} (hg : g ≠ 0) (F : Ck → M) :

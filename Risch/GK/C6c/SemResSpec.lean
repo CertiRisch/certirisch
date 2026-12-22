@@ -295,6 +295,7 @@ theorem resSharedK_spec (hB : checkMax C B mc = true) (hn : 2 ≤ C.n) (hl : C.l
     unfold resSharedK
     rw [hfin]
     simp only [Option.bind_eq_bind]
+    unfold resSuppK
     rw [factorK_eq hd]
     change (fins.mapM ff).bind _ = _
     rw [hqs]

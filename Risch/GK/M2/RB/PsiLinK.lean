@@ -23,9 +23,14 @@ open Polynomial CompPoly Risch.AlgCK
 
 local notation "tp" => CPolynomial.toPoly
 
-variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {Ck : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Algebra K Ck]
+section Roots
 
-lemma ne_zero_of_lcK {p : Poly K} (h : p.leadingCoeff = 1) : p ≠ 0 := by
+variable {K : Type} [Field K] [DecidableEq K] {Ck : Type} [Field Ck] [Algebra K Ck]
+
+/-- (Shared with group 5's semantic layer: the one copy of `ne_zero_of_lcK`, `mem_rootsZK`, `minpoly_rootsZK`,
+`rootsZK_disjoint`, on any field `Ck` over `K`.) -/
+
+theorem ne_zero_of_lcK {p : Poly K} (h : p.leadingCoeff = 1) : p ≠ 0 := by
   rintro rfl
   rw [CPolynomial.leadingCoeff_toPoly, CPolynomial.toPoly_zero, leadingCoeff_zero] at h
   exact zero_ne_one h
@@ -51,6 +56,9 @@ lemma rootsZK_disjoint {p q : Poly K} (hp : p.leadingCoeff = 1 ∧ Irreducible (
   exact CPolynomial.toPoly_injective ((minpoly_rootsZK p (hm p hp.1) hp.2 α hαp).symm.trans
     (minpoly_rootsZK q (hm q hq.1) hq.2 α hαq))
 
+end Roots
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {Ck : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Algebra K Ck]
 lemma isIntegral_of_rootsZK (R : Poly K) (hm : (tp R).Monic) (hirr : Irreducible (tp R)) (ρ : Ck)
     (hρ : ρ ∈ rootsZK Ck R) : IsIntegral K ρ := by
   have hR0 : R ≠ 0 := fun h => by rw [h, CPolynomial.toPoly_zero] at hirr; exact not_irreducible_zero hirr

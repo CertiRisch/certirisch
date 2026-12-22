@@ -56,6 +56,14 @@ structure ResShared (K : Type) [Field K] where
   /-- the residues at the places over `∞` -/
   qi : List K
 
+/-- **The residue support over `K`** at the pair at infinity `(Bs, mcs)`: C2's fibres (the generic `fibreC2` with the
+run's services `Fk`, `FDk`, `Sk`) over the factors over `K` of the remainder's denominator, and over `x` on `C.atInf`.
+The one copy of the support, shared by `resSharedK` and the root-block run's `Risch.GK.C6a.suppK`. -/
+def resSuppK (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (R : BElt K) (Bs : OrderBasis K) (mcs : MaxCert K) :
+    WSuppK K Unit :=
+  ⟨(Risch.GK.M4.P8.factorK R.d).map (fun qe => Risch.GK.C2.fibreC2 (Fk K) FDk (Sk K) C B mc qe.1),
+    Risch.GK.C2.fibreC2 (Fk K) FDk (Sk K) C.atInf Bs mcs pXK⟩
+
 /-- **GK-D-R2 `resSharedK`.** The pair at infinity, the support over `K` (C2's fibres over the factors over `K` of the
 remainder's denominator, and over `x` on `C.atInf` with the pair), and the readings' constant terms; `none` if there
 is no pair or a reading fails. Every input is computed from the curve and the remainder (rule 9c). -/
@@ -63,8 +71,7 @@ def resSharedK (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (R : BElt K) : 
   match Risch.GC.R2.finite C.atInf with
   | none => none
   | some (Bs, mcs) => do
-    let s : WSuppK K Unit := ⟨(Risch.GK.M4.P8.factorK R.d).map (fun qe => Risch.GK.C2.fibreC2 (Fk K) FDk (Sk K) C B mc qe.1),
-      Risch.GK.C2.fibreC2 (Fk K) FDk (Sk K) C.atInf Bs mcs pXK⟩
+    let s : WSuppK K Unit := resSuppK C B mc R Bs mcs
     let qs ← s.fins.mapM fun fw => fw.places.mapM fun w => (readFinC C B R w).map (·.coeff 0)
     let qi ← s.inf.places.mapM fun w => (readInfC C B R w).map (·.coeff 0)
     pure ⟨Bs, mcs, s, qs, qi⟩
