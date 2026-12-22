@@ -11766,3 +11766,11 @@ checks would put text into D-K2's signed body to be removed or kept for no reaso
 instances costs much more than a port, stop and report first. Then the genus ≥ 1 run and the not-elementary half of the
 mixed test. (The hour's look: no direct instantiation; ≈ 25 ℚ-specific proof steps, none through `ratCast`; port-sized,
 ≈ 2,600–2,900 lines.)
+
+**Lead (2026-12-22, evening): group 4 stop 9,000 → 10,500, taken from group 5 (stop 11,500 → 10,000); overall 37,000
+unchanged.** Group 4 (8,189 inserted at `47d7f1384`; net ≈ 6,840, the ℚ base-change files shrinking as instances of the
+generic ones) finishes as one piece: the C6a closure, `suppFacts_runK`, `rbFactorC1K`/`rbAtC1K`/`rbBranchC1K` carrying
+both proofs, the not-elementary mixed test, and `GK/M2/BCData` merged into `GK/BC/Data`. Line reports from now on give
+both inserted lines and the net change. Before group 5's remainder: a one-hour scope scan (the root-block semantic
+layer, D-K2, S-K1, S-K3, measured from `completeOn_MCc`'s closure) against the overall 37,000, including what stage 3
+could retire and the net size; the decision on the overall stop is taken then, before the work.
