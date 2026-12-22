@@ -5,7 +5,7 @@
 #   2b (positive) a change under Risch/AlgC/M3/ (ADR 0060): the scan runs and passes, exit 0;
 #   2c (positive) a change under Risch/AlgC/M4/ (ADR 0062): the scan runs and passes, exit 0;
 #   3 (negative) the same, with an unlisted binder theorem planted in a copy of the scan file
-#     (scanThisFile := true, as scripts/test_adr57k03_scans.py does): FAILED, exit 1, naming it;
+#     (scanThisFile := true, as scripts/test_adr57k03_scans_binders.py does): FAILED, exit 1, naming it;
 #   4 (negative) a change under Risch/G5/K/ and a scan copy with a listed row removed: FAILED, exit 1;
 #   4b (negative) a change under Risch/AlgC/M3/ and a scan copy with an M3 row (primeOfRB_spec3) removed:
 #     FAILED, exit 1, naming it;

@@ -472,7 +472,11 @@ else
   cpuprio="podman's default cgroup: setting $GSLICE's CPUWeight failed (see the log)"
 fi
 lu0=$(light_usec)
-(cd "$RUN" && timeout --kill-after=120 "$GATE_SECS" podman run --rm --name "$NAME" "${cgp[@]}" \
+# the container id, kept for the out-of-memory check below: `podman run --rm` deletes its --cidfile when it removes
+# the container, so a copy is taken as soon as podman writes it (at creation)
+( for _ in $(seq 2400); do [ -s "$RUN/cid" ] && { cp "$RUN/cid" "$RUN/cid.keep"; exit 0; }; sleep 0.05; done ) &
+CIDPID=$!
+(cd "$RUN" && timeout --kill-after=120 "$GATE_SECS" podman run --rm --name "$NAME" --cidfile "$RUN/cid" "${cgp[@]}" \
   --memory "$MEM" --memory-swap "$MEM" --cpus "$CPUS" "${netargs[@]}" \
   -e CI_LOCAL_ROUTECHECK_DECISION="$rc_decision" -e CI_LOCAL_ROUTECHECK_WHY="$rc_why" \
   -e RISCH_MUTATE_SELFTEST_SCOPE="$ms_scope" -e RISCH_MUTATE_SELFTEST_WHY="$ms_why" \
@@ -480,6 +484,7 @@ lu0=$(light_usec)
   -e RISCH_STATEMENTS_SCOPE="$stmt_scope" -e RISCH_CHANGED_FILES=/out/changed_files.txt "${order_env[@]}" \
   "${mounts[@]}" -w /work "$IMAGE" python3 /run_steps.py /out) >>"$LOG" 2>&1
 rc=$?
+kill "$CIDPID" 2>/dev/null; wait "$CIDPID" 2>/dev/null
 lu1=$(light_usec)
 light_line=$(awk -F'\t' -v a="${lu0:-0}" -v b="${lu1:-0}" 'NR > 1 && $9 != "" && $9 > m { m = $9 }
   END { if (b < a) printf "unknown (rischlight.slice was recreated during the run)"
@@ -496,7 +501,32 @@ fi
 for _ in $(seq 20); do kill -0 "$MON" 2>/dev/null || break; sleep 1; done
 kill "$MON" 2>/dev/null; wait "$MON" 2>/dev/null
 fi
-oom=$([ -e "$RUN/oom" ] && echo "yes: the memory cap killed a process" || echo no)
+# conmon misses an OOM kill when systemd has already removed the container's scope by the time conmon reads its
+# memory.events ("Failed to open cgroups file", 2026-12-21: test_ci_local's memory-cap case), so systemd's own
+# journal line for the scope is read too (the lead, 2026-12-21), by the container id (--cidfile), retried briefly.
+# Prints yes (the scope's journal has the OOM kill), no (its journal was read: the container's lines, no kill) or
+# unknown (no container id kept, journalctl failed, or no line for the scope at all: a container always logs its
+# "Started" line, so an empty answer means the journal could not be read; the lead, 2026-12-21).
+oom_journal() {
+  local cid j jrc seen=0
+  cid=$(cat "$RUN/cid.keep" 2>/dev/null)
+  [ -n "$cid" ] || { echo unknown; return; }
+  for _ in 1 2 3; do
+    j=$(journalctl --user -q --no-pager -u "libpod-$cid.scope" 2>/dev/null); jrc=$?
+    case "$j" in *"killed by the OOM killer"*) echo yes; return ;; esac
+    [ "$jrc" -eq 0 ] && [ -n "$j" ] && seen=1
+    sleep 1
+  done
+  if [ "$seen" = 1 ]; then echo no; else echo unknown; fi
+}
+if [ -e "$RUN/oom" ]; then oom="yes: the memory cap killed a process"
+else
+  case "$(oom_journal)" in
+    yes) oom="yes: the memory cap killed a process (systemd's journal; conmon missed it)" ;;
+    no) oom=no ;;
+    *) oom="unknown (no oom file from conmon, and systemd's journal for the container's scope could not be read)" ;;
+  esac
+fi
 t1=$(date +%s)
 : >"$CDONE"
 wait "$HOSTPID"
@@ -612,6 +642,12 @@ elif [ "$rc" -eq 0 ] && [ -s "$OUT/steps.tsv" ] && [ "$notpassed" -eq 0 ] && [ "
   echo "ci_local: the statement checks' rows do not agree with their decisions: $stmt_seen" >&2
   result="ERROR (the statement checks' rows do not agree with their decisions)"
   rc=2
+elif [ "$rc" -eq 0 ] && [ -s "$OUT/steps.tsv" ] && [ "$notpassed" -eq 0 ] && [ "${oom%%:*}" = yes ]; then
+  # the lead, 2026-12-21: a process killed by the memory cap can read as a passing negative control (a compile
+  # that "failed", as a perturbed copy must); every step passed, so a kill was absorbed somewhere
+  echo "ci_local: every step passed, but the memory cap killed a process during the run ($oom)" >&2
+  result="ERROR (the memory cap killed a process during a run whose steps all passed: a kill may have been read as a pass)"
+  rc=2
 elif [ "$rc" -eq 0 ] && [ -s "$OUT/steps.tsv" ] && [ "$notpassed" -eq 0 ]; then result="passed"
 elif [ "$rc" -eq 1 ] && [ -s "$OUT/steps.tsv" ]; then result="FAILED"
 else
@@ -651,6 +687,9 @@ rec="${CI_LOCAL_RECORD_DIR:-$REPO/notes/ci-runs}/$SHA.md"
     echo "- Trust-base self-tests' start order: ${order_line:-not reached}"
     echo "- Container: $MEM memory (no swap), $CPUS CPUs; download caches: $([ "$FRESH" != 1 ] && echo "kept ($BASE/cache)" || echo "none (CI_LOCAL_FRESH_DOWNLOADS=1)"); $netline; out of memory: $oom"
     echo "- Busy: $busy"
+    # the near-limit warning (the lead, 2026-12-21): every timed item at >= 80% of its limit; warns only
+    python3 "$HERE/ci_local/near_limit.py" "$OUT" "$RUN/src" "$HOST_SECS" "$lean_decision" 2>/dev/null \
+      || echo "- Near limit (>= 80% of its time limit): not computed (scripts/ci_local/near_limit.py failed)"
     echo "- CPU priority: $cpuprio"
     echo "- Light jobs (scripts/heavy_run.sh --light, rischlight.slice; not in Busy): $light_line"
     echo "- Capped builds (scripts/build_run.sh, $TW_SLICE, frozen in the timing window; not in Busy): $build_line"

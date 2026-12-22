@@ -4030,6 +4030,154 @@ The lead's four decisions on §28.17's follow-ups.
     Why: c7a-rootsum (`834cdd2`, ADR 0065 §29.17) prints its sum over roots, so the proved integral is shown; `main`'s
     seed build at `834cdd2` gives the same. Not an `integral`/`notElementary` flip.
 
+### 28.22 Preview.3's last changes (the lead, 2026-12-21)
+
+- **"The printed formula was checked numerically against the integrand."** (`C7a.dispChecked`) on every answer whose
+  printed formula passed `DispCheck` against the input, and only there: C7a's and C7b's `printChecked`, and a `∛`
+  rewrite of the principal twin's formula (`CbrtDisplay.rewriteAnswer` returns a display only after `DispCheck` passed
+  on at least one sign of the radicand). `Explain.provedCompact` is unchanged. Guards, folded into guards that already
+  run their inputs (each extra run in the interpreter costs minutes): in `Test/Adr65C7bTool.lean`'s conservativity
+  list, C7a's answers carry the line exactly when their display has no `Σ`, and the `routeExpr6` answers never do; C7b
+  (`cbrt(x)*sqrt(x)`) carries it; the twin (`Test/Adr70CbrtDisplay.lean`, `1/(x·∛(x³ + 1))`) carries it. Negative
+  controls, each a printed or decided answer that did not go through `DispCheck`: sums over roots (the conservativity
+  list, and `Test/Adr65C7aRootSum.lean`), an exp/log answer, the `routeExpr6` answers, a C7b `notElementary`.
+- **The whole-line trig branch's jump check** (`DispCheck.wholeLineOk`). The branch prints "Holds for every real x";
+  it showed the sin/cos form when it passed `DispCheck`'s derivative check, without the jump check the interval branch
+  already had. Now the sin/cos form is shown only with no jump at a pole of `tan(qx/2)`; otherwise the proved
+  `tan(qx/2)` form. Guards (`Test/Adr70U4b.lean`): a forged display `sin(x)+floor(x/(2*pi)+1/2)` for `cos x` (the right
+  derivative, a jump at each odd multiple of π, not longer than the proved form) passes the derivative check but is
+  refused; the honest `sin(x)` is chosen; `cos(x)/(2 + sin(x))` still prints `log(2 + sin(x))`.
+  - **Measured on T0's random inputs** (ADR 0075's generator, `Test/Adr75Lower.lean`'s copy; in scope: {2, 3} depth 2
+    seed 7, 378; {1/2, 1/3} depth 2 seed 12345, 375; {2, 3} depth 3 seed 99, 281; `~/scratch/trigwhole/`): before the
+    check, 6 of 1,034 answers used the sin/cos form (3, 2, 1), all continuous on ℝ (polynomials in sin and cos plus a
+    linear term, e.g. `−(1/2)·cos(2x) − 3x`). After it, none falls back, and every one of the 1,034 outputs is
+    unchanged. No test expectation changed (rule 14).
+- **The `provedCompact` audit** (read-only): on the exp/log route the line claims proof only of the form under
+  `--details` (a rewritten display is checked numerically against the library's form of the integrand by `SelfCheck`;
+  a `Σ` display is the certificate's own form); the generic fallback reaches only C7a and C7b; the whole-line trig
+  branch is the one above. Nothing false as shipped.
+- **Version** `3.0.0-preview.3`; CHANGELOG's FriCAS entry with the 20 entries rerun on this build under the gate lock
+  (`--time-limit 300`: 17 printed, 13 as `Σ`; default 60 s: 15). Rerun after main's `c7a-prinK3fast` (`237248b`)
+  on the merged build: every answer's text unchanged; at the default limit 1.1.3.8:1229 now finishes (36.0 s; at
+  300 s 62.5 → 36.8 s), so 14 → 15, a timing change only (`~/scratch/c7bwire/gap20-pv3r-*.json`; before:
+  `gap20-pv3-*.json`).
+
+### 28.23 Before Preview.3: shorter notes on C7a and C7b answers, the display's origin, the integration constant (the lead, 2026-12-21)
+
+- **The notes, shortened** (approved before/after pairs, `~/scratch/pv3notes/before-after.md`). The normal output states
+  each fact once: what is proved and where (intervals with the same statement merged: `C7a.intShort`, `short3`,
+  `short12`), that C may differ on each interval, and how the shown form was checked (`C7a.dispChecked`,
+  `sumsChecked`, `branchChecked`). Under `--details` (new "note" lines, `Outcome.detailNotes`): the full statements,
+  unchanged (`intSentence`, `gapLines3`, `gapLines12` with the `2π·Im c` lattice), "for y any root of …", and "The
+  interval reading is unavailable". "read with real logarithms log|u|" only when the proved form has logarithms (its
+  log blocks); "and continuous arguments" only with non-real coefficients, as before. Not elementary:
+  `C7a.neShort`, "Proved in Lean, not a failed search, including on … separately (--details for the theorem)", the
+  interval part dropped when it is `(−∞, ∞)`. A `∛u` input's curve is named `y³ = (u)²` only when the run's radicand
+  equals `u²` as a rational-function identity (`P·V² = U²·Q`). No claim is stronger: each short sentence is implied by
+  the full lines it replaces.
+- **The display's origin, by construction** (the lead: a false claim must not ship). `Outcome.displayFrom`:
+  `proved`, `rewrite` or `separate`; `toResult` words the answer from it, and a `rewrite` whose proved form is absent
+  is worded as `separate`. The ∛ principal twin (`CbrtDisplay.toPrincipal`, `Tool/Run.lean`) is `separate`: "An
+  elementary antiderivative is proved in Lean to exist. This formula for it was checked numerically.", with the run's
+  own proved answer under `--details`, marked as a different form. Before, it carried the run's proof and interval
+  notes and "Proved in Lean in the form shown by --details; this display rewrites it algebraically" with no proved
+  form. The audit of every place a display can replace the run's answer: `~/scratch/pv3notes/display-audit.md` (9
+  paths; only the twin claimed more than was done). The rule is permanent: `Outcome.claimsOk` (guards in
+  `Test/Adr70CbrtDisplay.lean`, with an outcome shaped like the old one as the control) and
+  `web/parity/compare.py check` over every parity input (control: the old output,
+  `web/parity/fixtures/claims-twin-before.json`); nine ∛ inputs added to the parity set
+  (`web/parity/extra_inputs.json`, `cbrt-01`…`cbrt-09`).
+- **The integration constant** (`Run.constName`): `C`, unless the input uses `C`; then the first of `C₁`, `C₂`, …
+  whose Unicode and ASCII spellings are both absent; in the answer and every "C may differ" note; ASCII prints `C1`
+  (`Display.asciiChar` maps subscript digits). The tool has no LaTeX output. Typed input cannot contain `C1` (names
+  are single letters), so `C₂` is pinned by unit tests (`Test/Adr70ConstName.lean`).
+- **Changed test expectations (rule 14; text only, no verdict changed):**
+  - `Test/Adr65C7aTypedPrint.lean`: `y where y⁵ + y = x`'s holds line, from "Holds along each real branch y of the
+    curve, …" to `intShort` (no log wording: the answer has no logarithm).
+  - `Test/Adr65C7aTool.lean`: `1/(x²+1)^(1/3)`'s first note, from `neSentence` to `neShort ["(−∞, ∞)"]` (the full
+    sentence under `--details`); `y/x where y² = x³ − x`, from `neSentenceF` to `neShort []`; the Abelian curve's text,
+    "proved in Lean, not a failed search (--details …)" to "Proved in Lean, not a failed search (--details …)"; the
+    display-note control, from "this display rewrites it algebraically" to `dispChecked`; the per-interval lines,
+    checked in `detailNotes` (unchanged text), with the short forms added.
+  - `Test/Adr65C7bTool.lean`: C7b's first notes, from `intSentenceB`/`neSentenceB` to the holds line `germShort "the
+    roots"` and `neShort []` (the full sentences under `--details`).
+  - `Test/Adr70CbrtDisplay.lean`: the twin's guard, from "says the printed formula was checked" to the `separate`
+    wording and `claimsOk`.
+
+### 28.24 A wrong printed formula on the trig route, found before Preview.3 (the lead, 2026-12-22)
+
+- **The bug.** ∫ (−cos 3x)⁰ dx printed `x + (2/3)·arctan(tan(3x/2))` with "Holds for every real x" and "Proved in Lean"
+  (also ∫ cos(x)⁰ dx, ∫ sin(x)² + cos(x)² dx): its derivative is 2 away from the poles, the integrand 1. In the
+  published Preview.2 (a41b3c24e) and the first Preview.3 release build (466e9fe06). Found by counting T0's random
+  answers for the printing plan A (`~/scratch/trigwhole/`).
+- **The layer** (the lead's four questions): (1) the lowering is right: the route integrated `(2/3)/(t² + 1)`, ∫ 1 dx
+  in t = tan(3x/2); (2) the proved form is right: `(2/3)·arctan(t)` with the floor term, which is x; the display step
+  was wrong: `trigOutcome` writes a lone `c·arctan(t)` as the linear term `c·(q/2)·x`, removing the term by string
+  replacement of `Rioboo.rationalAtanT`'s text `"+ (2/3)*arctan(ŧ)"`; as H's first term it has no "+ ", so nothing was
+  removed and the linear term was added to it; (3) `DispCheck` never saw it: the whole-line branch shows the route's
+  form without a check (it is meant to be the proved form), and the collapse happened after the route; (4) the same in
+  Preview.2's binary (the site is built from the same commit, parity 126/126).
+- **The lowering, checked in general** (`~/scratch/trigbug/LowerCheck.lean`): over 1,279 inputs (the parity set, T0's
+  random inputs, the explog and trig corpora) the integrand the library receives (the lowered expression; for trig,
+  the route's `e_t` mapped back through t = tan(qx/2)) agrees with the "Read as" integrand at the sample points:
+  0 mismatches (1,249 compared, 1,077 at all 8 points; 30 skipped: not lowered, not parsed, no trig route); control: a
+  lowering reading cos as sin is caught.
+- **The fix.** The term is removed exactly, also as the first term (with or without a sign); if it is not found,
+  nothing is collapsed. **The hole, closed:** `Run.finalCheck` checks every printed formula, in the exact form shown and
+  after every rewriting step, against the "Read as" integrand (`DispCheck.counts` at `finalPts`); any disagreeing point:
+  not printed ("proved, not printed"). Exempt (their printers check them, the check cannot read them): sums over roots,
+  typed curves, symbolic constants. A disagreeing point is retried at 10h and 100h: agreeing there, it agrees (a step
+  too small for the formula's rounding); a stable wrong value disagrees; an unstable one (a jump between x − h and
+  x + h, or rounding noise) is not counted. Why: the first version stopped `1/(x·∛(x³ + 1))`'s correct formula, whose
+  logarithm's argument cancels to O(x⁹) near 0 (in doubles the estimate at x = 0.08 was 14.1 against 12.5); with the
+  retry it agrees at 32 points, while `x + (2/3)·arctan(tan(3x/2))` still disagrees (stably 2 against 1).
+  Test: `Test/TrigFinalCheck.lean` (the three inputs print `x`; controls: the old
+  output fails the check and is not printed by `finalCheck`; a correct answer passes).
+
+### 28.25 Preview.3: published (2026-12-22)
+
+- **What is published:** private `main` `a12cd43e8`, version `3.0.0-preview.3`. It is the CI record of the gate merge
+  `efee81d` of `trig-atan-collapse` (the fix and the final check of §28.24).
+  - The release commit moved from `466e9fe06` (§28.23's gate) to `a12cd43e8` because of §28.24's wrong printed
+    formula.
+  - Public copies prepared and verified from `f962ef909` and from `466e9fe06` were not published; they were deleted
+    after the publish, with the lead's approval.
+- **Checks on the release build before the push:**
+  - The rescan of every printed formula in the exact form shown, independent of the tool: SymPy parsing, mpmath
+    derivatives at 48 points. The inputs were the parity set, T0's inputs, the trig corpus (154 Rubi trig entries)
+    and the other inputs of §28.24's scan, 1,410 in all.
+  - Result: 1,058 of 1,064 integral answers checked, all matching; the other 6 are 4 root sums and 2 typed curves.
+  - Its controls: the 43 wrong formulas of the build before the fix are all flagged, and every checked formula
+    multiplied by 1 + 1e-6 is flagged, except the 17 zero integrands (`~/scratch/rescan/REPORT.md`).
+  - The CHANGELOG's FriCAS counts were re-run on the release binary: 17 of 20 at `--time-limit 300`, 15 at the
+    default.
+- **The repository:** the lead ran `publish_public.sh` on `~/scratch/publish-20261222-pv3rel`.
+  - That copy was prepared by `prepare_public.sh a12cd43e8` in **incremental** mode on Preview.2's map. It was the
+    first publish with `publish-incremental` (merged `9f0f7e42b`, the lead's sign-off of 2026-12-22).
+  - Public `main` is `ab65f1290fdb`, a fast-forward of `20f8e71cb62a` by 238 commits, none pruned. Every Preview.2
+    commit keeps its public id.
+  - `verify_public.sh`: 38 checks ok, checks 11–15 with their controls. It was re-run by `publish_public.sh` at
+    13:28 UTC.
+  - The commit map is `notes/pre-release/maps/3.0.0-preview.3.txt` (9,328 commits), for the next release.
+- **The site:** the lead ran `web/publish_web.sh`, and the site repository's `main` is `f8b4756`.
+  - It is `~/scratch/uwp/site-a12cd43e8c26` (Lasm 0.11.0, Node 24.24.0) plus 10 files of Preview.2 carried over
+    for one release. At the root: `page.js`, `style.css`, `app.js`, `app.0cebc23f4007.js`, `app.b36a57f4832a.wasm`.
+    In `repl/`: `repl.js`, `repl.css`, `app.js`, `app.461f535af748.js`, `app.1e1946978104.wasm`.
+  - On both pages, `worker.js` is Preview.2's own (§28.16; the permanent stub takes that name at the next publish).
+  - The tree is identical to the dry run served for the lead's review on 127.0.0.1:8770.
+  - Before the push: parity 135 of 135 answers, 135 REPL replies and 135 display claims equal, with every control
+    flagged; pairing 23 of 23; history passed.
+- **The live site after the cache turned over** (13:50 UTC; `~/scratch/webver/live-check.mjs`, screenshots in
+  `~/scratch/pv3web/live/`):
+  - The footer reads "CertiRisch 3.0.0-preview.3, built 2026-12-22.", and the REPL banner reads 3.0.0-preview.3.
+  - The Chebyshev button and the REPL's `?q=cbrt(x)*sqrt(x)` give the native binary's answers.
+  - **A tab opened before the publish** keeps Preview.2's page, which loads Preview.2's carried-over worker and app.
+    It answers in Preview.2's wording (Lemniscate, Chebyshev); no "LaTeX" refusal, unlike §28.15.
+  - **The new page with an old worker at its URL** (T1, against the live site) shows "CertiRisch has been updated.
+    Please reload the page."
+  - A stale Preview.2 tab still gives Preview.2's refusals, e.g. "unexpected character '='" for
+    `exp(1/(3*y^2 + 1)) where y = x`, which Preview.3 answers with the typed-curve reason.
+
 ## 29. Standing goal for the scope theorems: the guarantee starts at "Read as" (the lead, 2026-12-20)
 
 **The lead (2026-12-20), verbatim:**
