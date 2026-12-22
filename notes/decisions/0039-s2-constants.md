@@ -2411,6 +2411,43 @@ Separate from this amendment. `cos(2*x)*sin(3*x)/tan(5*x)` answers in 0.18 s on 
 lock, CLI `--json --time-limit 600`). The run is not slow there; the printer refuses the answer's shape. The 12 slow
 inputs end the same way on both builds (§19.5): the amendment makes them fast, not printed.
 
+### 19.7 Changed test expectations (rule 14)
+
+The first gate of this amendment (record `271a78c8`, 2026-12-22) FAILED on two guards that pin producer output; no
+verdict changed (no `integral`↔`notElementary` flip, no other verdict). Both updates were approved by the lead
+(2026-12-22). Since then every Test file depending on a changed module (701, from the import graph) runs before a gate.
+
+- **`Test/LocReal.lean`, `dW eAtan`** (the localization route's `D` witness for `1/(x² + a²)`):
+  old `["(4*c0^2)", "(4*c0^4)", "(2*c0^2)", "(8*c0^4)"]`, new `["(4*c0^2)"]`. Why: the exact-division evidence
+  (`B = d`) gives one denominator factor where `rootSumOfS`'s Euclid gave four; all four were the condition `a ≠ 0`,
+  and the printed condition is unchanged (`["a"]`, its guard passed in the failed gate). The forgery guard dropped
+  factors 0–3; on the new one-factor `D` the drops at 1–3 fall past the end, leave the honest witness and were
+  accepted (no forgery was accepted: the controls became vacuous). It now drops each factor over `D`'s actual
+  length, and a new guard pins `(dW eAtan).length == 1`, so a shorter `D` cannot silently empty a control again.
+- **`Test/Kernel/Adr69Sq.lean`, `sqCLit`** (ADR 0069 §29.13's literal `g0` component, pinned to the producer's output
+  so a producer change is noticed): regenerated from the branch's producer with the same untrusted printer
+  (`~/scratch/sq/lit/Print.lean`). Of its one root sum, `R`, `S`, `u`, `v`, `e` and everything outside the root sum
+  are textually identical; `A`, `B`, `Q`, `g`, `H` changed. Why: `fastEvid` (`Risch/Run/Run.lean`) sets `A = d/S` by
+  exact division and `B = d`, then `Q = (S·A − B)/R`, `g = (X·S′·A) mod R`, `H = (X·S′·A) div R`; the checker
+  `rootOkG` requires `S·A − B = R·Q`, `e·X·S′·A = g + R·H` and `deg g < deg R`, which (with `R ≠ 0`) fix `Q`, `g`, `H`
+  uniquely from `A`, `B`. With the new literal `kernel_IS`, `kernel_A` and `kernel_checks` pass (`decide +kernel`),
+  and the guard that the producer's output is the literal passes. Peak memory 8,225 MB, 27.6 s (run_tests.py, host,
+  outside the container), against §29.13's 9.5 GB note; the failed gate's run with the old literal peaked at
+  8,481 MB inside the container.
+
+```
+A old: (CompPoly.CPolynomial.C (((((((1 : ℚ) / 4)) : Lvl 0) * Lvl.x 0 ^ 1)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 0 + CompPoly.CPolynomial.C (((((((1 : ℚ) / 2)) : Lvl 0) * Lvl.x 0 ^ 0)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 1)
+A new: (CompPoly.CPolynomial.C ((((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 1)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 0 + CompPoly.CPolynomial.C ((((((2 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 1)
+B old: (((((((1 : ℚ) / 4)) : Lvl 0) * Lvl.x 0 ^ 0) + (((((1 : ℚ) / 4)) : Lvl 0) * Lvl.x 0 ^ 2)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0)))
+B new: ((((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0) + ((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 2)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0)))
+Q old: (CompPoly.CPolynomial.C ((((((-1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 0)
+Q new: (CompPoly.CPolynomial.C ((((((-4 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 0)
+g old: (CompPoly.CPolynomial.C (((((((-1 : ℚ) / 8)) : Lvl 0) * Lvl.x 0 ^ 0)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 0 + CompPoly.CPolynomial.C (((((((1 : ℚ) / 4)) : Lvl 0) * Lvl.x 0 ^ 1)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 1)
+g new: (CompPoly.CPolynomial.C (((((((-1 : ℚ) / 2)) : Lvl 0) * Lvl.x 0 ^ 0)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 0 + CompPoly.CPolynomial.C ((((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 1)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 1)
+H old: (CompPoly.CPolynomial.C (((((((1 : ℚ) / 2)) : Lvl 0) * Lvl.x 0 ^ 0)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 0)
+H new: (CompPoly.CPolynomial.C ((((((2 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0)) / (((((1 : ℚ)) : Lvl 0) * Lvl.x 0 ^ 0))) * CompPoly.CPolynomial.X ^ 0)
+```
+
 ## Appendix A: `Draft.lean` (v2)
 
 ```lean
