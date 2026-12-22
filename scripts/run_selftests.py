@@ -57,6 +57,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 # Per-script limits, by file name, overriding --limit (lead, 2026-11-29; see the docstring).
+# The global per-script limit (--limit's default; scripts/ci_local/near_limit.py reads it too).
+DEFAULT_LIMIT = 900
 LIMITS = {"test_k0_wrappers.py": 1200,
           # (lead, 2026-12-03) ~4× its 295 s solo time at 2 compiles at a time; (lead, 2026-12-08)
           # 2,400 s, ~2.3× its 1,053 s solo time at 152 negative controls (gate 106a242a: 1,213 s)
@@ -170,7 +172,7 @@ def decide(root, scripts, scope, changed):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--jobs", type=int, default=4)
-    ap.add_argument("--limit", type=float, default=900)
+    ap.add_argument("--limit", type=float, default=DEFAULT_LIMIT)
     ap.add_argument("scripts", nargs="+")
     a = ap.parse_args()
     for s in a.scripts:

@@ -16,6 +16,15 @@ cd "$(dirname "$(readlink -f "$0")")/.."
 REPO=$PWD
 mkdir -p "$HOME/scratch"
 T=$(mktemp -d "$HOME/scratch/test_ci_local.XXXXXX")
+# standing cleanup rule 2 (lead, 2026-12-20): the work dir goes on every exit, an interrupt included,
+# unless the run ends with failures (T_KEEP=1), which keep it for diagnosis (scripts/scratch_sweep.sh
+# removes it after 3 days)
+T_KEEP=0
+t_cleanup() { if [ "${T_KEEP:-0}" = 1 ]; then echo "$(basename "$0") failed, $(date -Is)" >"$T/.selftest-failed" 2>/dev/null; else rm -rf "$T"; fi; }
+trap t_cleanup EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
+trap 'exit 129' HUP
 export CI_LOCAL_DIR="$T/ci" CI_LOCAL_RECORD_DIR="$T/records" CI_LOCAL_CPUS=2
 # no memory wait here (its cases are in test_gate_merge.sh and test_gate_lock.py): a busy machine
 # must not make these cases wait
@@ -24,7 +33,7 @@ export RISCH_MEM_WAIT_GB=0
 # $T, never the real rischbuild.slice or ~/scratch/ci-local/timing.d (no "-": systemd reads a dash in
 # a slice name as nesting)
 export RISCH_BUILD_SLICE="rischbuildcitest$$.slice" RISCH_TIMING_DIR="$T/timing.d"
-trap 'systemctl --user thaw "$RISCH_BUILD_SLICE" 2>/dev/null; systemctl --user stop "$RISCH_BUILD_SLICE" 2>/dev/null' EXIT
+trap 'systemctl --user thaw "$RISCH_BUILD_SLICE" 2>/dev/null; systemctl --user stop "$RISCH_BUILD_SLICE" 2>/dev/null; t_cleanup' EXIT
 fails=0
 
 # mkcommit FILE...: commit = HEAD's tree with ci.yml := $T/ci.yml and the given edits.
@@ -69,7 +78,8 @@ mkcommit() {
   printf '%s\n' "${KDCHECK_STUB:-print(\"test_check_known_debt stub\")}" >"$T/test_check_known_debt.py"
   # the eight host self-tests wired on 2026-12-20 (lead): stubs too, $NEWHOST_FAIL naming one to fail
   for nh in test_g0k_frontend.py test_hyp_frontend.py test_g0q_frontend.py test_g0q_sub_frontend.py \
-            test_sup_frontend.py test_rubi_no_result.py test_sync_build.sh test_new_worktree.sh; do
+            test_sup_frontend.py test_rubi_no_result.py test_sync_build.sh test_new_worktree.sh \
+            test_scratch_sweep.sh test_scratch_report.sh; do
     if [ "${NEWHOST_FAIL:-}" = "$nh" ]; then
       case $nh in *.py) printf 'import sys; print("%s stub fails"); sys.exit(1)\n' "$nh" ;; *) printf 'echo %s stub fails; exit 1\n' "$nh" ;; esac
     else
@@ -92,7 +102,8 @@ mkcommit() {
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100755,$(git hash-object -w "$T/test_deps.sh"),scripts/ci_local/test_deps.sh"
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100644,$(git hash-object -w "$T/test_check_known_debt.py"),scripts/test_check_known_debt.py"
   for nh in test_g0k_frontend.py test_hyp_frontend.py test_g0q_frontend.py test_g0q_sub_frontend.py \
-            test_sup_frontend.py test_rubi_no_result.py test_sync_build.sh test_new_worktree.sh; do
+            test_sup_frontend.py test_rubi_no_result.py test_sync_build.sh test_new_worktree.sh \
+            test_scratch_sweep.sh test_scratch_report.sh; do
     case $nh in *.py) m=100644 ;; *) m=100755 ;; esac
     GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "$m,$(git hash-object -w "$T/$nh"),scripts/$nh"
   done
@@ -243,10 +254,47 @@ RUN_TESTS_STUB=$STUB EDITS="add:Test/Kernel/ZTrueGuard.lean" \
 
 workflow '      - name: hog
         run: python3 -c "b = bytearray(3 * 1024**3); print(len(b))"'
-# (the OOM killer picks the step's process, or the runner itself: FAILED or ERROR, never passed)
-expect memory-cap '1|2' 'out of memory: yes' CI_LOCAL_MEM=1g
+# (the OOM killer picks the step's process, or the runner itself: FAILED or ERROR, never passed). Its own
+# messages (the lead, 2026-12-21): "never reached the cap" when the hog was not killed, and "record missed it"
+# when it was killed but the record does not say so (conmon misses a kill whose scope systemd removed first;
+# ci_local.sh reads systemd's journal too). Exit 1 or 2 either way.
+oomcase() {  # oomcase NAME WANT_RC: run the hog workflow at a 1g cap and check the kill and the record
+  local name=$1 want=$2 sha rc rec run hog
+  sha=$(mkcommit)
+  env CI_LOCAL_MEM=1g scripts/ci_local.sh "$sha" >"$T/$name.out" 2>&1; rc=$?
+  rec="$T/records/$sha.md"
+  run=$(ls -dt "$T/ci/runs/${sha:0:12}-"* 2>/dev/null | head -1)
+  hog=$(awk -F'\t' '$2 == "hog" { print $3 " " $4 }' "$run/out/steps.tsv" 2>/dev/null)
+  if [ "$hog" != "FAILED -9" ] && [ "$hog" != "FAILED 137" ] && ! grep -q '^- Container:.*out of memory: yes' "$rec" 2>/dev/null; then
+    echo "FAIL $name: the test never reached the cap (hog step: '${hog:-no row}'; output $T/$name.out)"; fails=$((fails + 1))
+  elif ! grep -q '^- Container:.*out of memory: yes' "$rec" 2>/dev/null; then
+    echo "FAIL $name: the cap killed the hog ('$hog'), but the record does not say so (record $rec)"; fails=$((fails + 1))
+  elif ! [[ $rc =~ ^($want)$ ]]; then
+    echo "FAIL $name: exit $rc, wanted $want (output $T/$name.out)"; fails=$((fails + 1))
+  else echo "ok   $name (exit $rc; hog '$hog'; out of memory: yes)"; fi
+  rm -f "$rec"
+}
+oomcase memory-cap '1|2'
 # and the run leaves no stray `oom` file in the current directory (conmon writes one on OOM)
 if [ -e oom ]; then echo "FAIL memory-cap: stray ./oom"; fails=$((fails + 1)); rm -f oom; fi
+# a kill absorbed by a passing step (the lead, 2026-12-21): the hog behind `|| true`, so every step passes; the
+# memory cap killed a process, so the run is an ERROR, never passed (a kill can read as a negative control's pass)
+workflow '      - name: hog
+        run: python3 -c "b = bytearray(3 * 1024**3); print(len(b))" || true'
+expect oom-absorbed 2 '^## Run .*: ERROR \(the memory cap killed a process during a run whose steps all passed' CI_LOCAL_MEM=1g
+# control: the same workflow without a kill (a small allocation) passes
+workflow '      - name: hog
+        run: python3 -c "b = bytearray(10 * 1024**2); print(len(b))" || true'
+expect oom-absorbed-control 0 '^## Run .*: passed$' CI_LOCAL_MEM=1g
+# the journal's answer (the lead, 2026-12-21): a normal run reads it ("no"); when it cannot be read (journalctl
+# fails), the record says "unknown", never "no", and the run is not failed for it
+workflow '      - name: one
+        run: echo one'
+expect oom-no 0 '^- Container:.*; out of memory: no$'
+mkdir -p "$T/nojournal"
+printf '#!/bin/sh\nexit 1\n' >"$T/nojournal/journalctl"
+chmod +x "$T/nojournal/journalctl"
+expect oom-unknown 0 '^- Container:.*; out of memory: unknown \(no oom file from conmon' PATH="$T/nojournal:$PATH"
 
 # the outer timeout (lead, 2026-11-10): a step that outlives CI_LOCAL_TIMEOUT_SECS ends the run
 # with ERROR naming the timeout, and leaves no container behind
@@ -260,6 +308,36 @@ if [ "$rc" -eq 2 ] && grep -q "the gate's outer timeout, 10 s" "$T/records/$sha.
    && [ "$left" -eq 0 ]; then echo "ok   outer-timeout (exit $rc)"
 else echo "FAIL outer-timeout: exit $rc, containers left $left (output $T/outer-timeout.out)"
   fails=$((fails + 1)); fi
+rm -f "$T/records/$sha.md"
+
+# standing cleanup rule 3 (lead, 2026-12-20): ci_local.sh's process group killed (TERM) while its container runs: the run's
+# clones ($RUN/src, $RUN/host) and leaves no container; its logs ($RUN/out) stay. Control: with CI_LOCAL_KEEP=1 the
+# clone stays.
+workflow '      - name: hang
+        run: sleep 120'
+sha=$(mkcommit)
+for keep in 0 1; do
+  # its own session and process group, signalled as a whole as gate_merge.sh's interrupt does
+  CI_LOCAL_KEEP=$keep setsid scripts/ci_local.sh "$sha" >"$T/term-$keep.out" 2>&1 & cpid=$!
+  up=no
+  for _ in $(seq 120); do
+    if podman ps --format '{{.Names}}' | grep -q "^risch-ci-local-${sha:0:12}-"; then up=yes; break; fi; sleep 1
+  done
+  kill -TERM -- "-$cpid"; wait "$cpid"; trc=$?
+  run=$(ls -dt "$T/ci/runs/${sha:0:12}-"* 2>/dev/null | head -1)
+  left=$(podman ps -a --format '{{.Names}}' | grep -c "^risch-ci-local-${sha:0:12}-")
+  if [ "$keep" = 0 ]; then
+    if [ "$up" = yes ] && [ -n "$run" ] && [ ! -e "$run/src" ] && [ ! -e "$run/host" ] && [ -d "$run/out" ] && [ "$left" -eq 0 ]; then
+      echo "ok   term-removes-clone (exit $trc)"
+    else echo "FAIL term-removes-clone: up $up, run '$run', src $([ -e "$run/src" ] && echo kept || echo gone), containers left $left ($T/term-0.out)"
+      fails=$((fails + 1)); fi
+  else
+    if [ "$up" = yes ] && [ -d "$run/src" ]; then echo "ok   term-keep-control (CI_LOCAL_KEEP=1 keeps the clone)"
+    else echo "FAIL term-keep-control: up $up, run '$run' ($T/term-1.out)"; fails=$((fails + 1)); fi
+    [ -n "$run" ] && podman unshare rm -rf "$run/src" 2>/dev/null; rm -rf "$run/host"
+    podman rm -f -t 5 $(podman ps -a --format '{{.Names}}' | grep "^risch-ci-local-${sha:0:12}-") >/dev/null 2>&1
+  fi
+done
 rm -f "$T/records/$sha.md"
 
 # CPU priority (lead, 2026-12-08, signed off): by default the container runs in rischgate.slice, set
@@ -862,6 +940,9 @@ expect host-rows-h9 0 '^\| H9 \| Host self-test: scripts/test_check_known_debt.p
 # the eight host self-tests wired on 2026-12-20 (lead): rows H11-H18, and a failing one fails the run
 expect host-rows-h11 0 '^\| H11 \| Host self-test: scripts/test_g0k_frontend.py \| passed \| 0 \|'
 expect host-rows-h18 0 '^\| H18 \| Host self-test: scripts/test_new_worktree.sh \| passed \| 0 \|'
+expect host-rows-h20 0 '^\| H20 \| Host self-test: scripts/test_scratch_report.sh \| passed \| 0 \|'
+NEWHOST_FAIL=test_scratch_sweep.sh \
+  expect host-h19-fails 1 '^\| H19 \| Host self-test: scripts/test_scratch_sweep.sh \| FAILED \| 1 \|'
 NEWHOST_FAIL=test_sync_build.sh \
   expect host-h17-fails 1 '^\| H17 \| Host self-test: scripts/test_sync_build.sh \| FAILED \| 1 \|'
 NEWHOST_FAIL=test_rubi_no_result.py \
@@ -894,17 +975,32 @@ PREFLIGHT_STUB='exit 1' expect host-fails-skips 1 '^\| H2 \| Host self-test: scr
 PREFLIGHT_STUB='exit 1' expect host-fails-no-container 1 'container (not started|stopped): a host self-test failed'
 # T4: the record says the host phase ran beside the container
 expect host-beside-line 0 '^- Host self-tests: beside the container \(T4\): [0-9]+ s from the host clone; their CPU is host.tsv column host_tests_cores, not in Busy$'
-# T4: the host phase overlaps the container: a 10 s host self-test beside a 10 s step takes well under
-# the 20 s they take one after the other
+# T4: the host phase overlaps the container: a 10 s host self-test beside a 10 s step adds well under
+# the 10 s it would add one after the other. Measured against a reference run in the same test (the
+# same 10 s step with an instant host stub), so load and start-up overhead cancel (lead, 2026-12-22:
+# the fixed 19 s limit failed at 21-22 s; the run's own fixed costs, e.g. oom_journal's 3 s, count against it).
 workflow '      - name: slow10
         run: sleep 10'
-s0=$(date +%s)
 # (fresh downloads: the mirror's sync and copy, a few seconds before the container starts, would count
 # against the overlap; this case measures only the overlap)
+s0=$(date +%s)
+PREFLIGHT_STUB='true' expect host-overlap-ref 0 '^## Run .*: passed$' CI_LOCAL_FRESH_DOWNLOADS=1
+ref=$(( $(date +%s) - s0 ))
+s0=$(date +%s)
 PREFLIGHT_STUB='sleep 10' expect host-overlap 0 '^## Run .*: passed$' CI_LOCAL_FRESH_DOWNLOADS=1
 el=$(( $(date +%s) - s0 ))
-if [ "$el" -lt 19 ]; then echo "ok   host-overlap-time ($el s < 19 s)"
-else echo "FAIL host-overlap-time: $el s, wanted < 19 s (not overlapped?)"; fails=$((fails + 1)); fi
+# overlapped: el - ref is about 0; one after the other: about 10. The limit is half the stub's time.
+overlap_ok() { [ $(( $1 - $2 )) -lt 5 ]; }
+if overlap_ok "$el" "$ref"; then echo "ok   host-overlap-time ($el s vs reference $ref s: +$(( el - ref )) s < 5 s)"
+else echo "FAIL host-overlap-time: $el s vs reference $ref s (+$(( el - ref )) s, wanted < 5 s; not overlapped?)"; fails=$((fails + 1)); fi
+# control: the same reference run followed by the 10 s host stub's sleep, as a serial host phase would
+# take, under the same load; the comparison must reject it
+s0=$(date +%s)
+PREFLIGHT_STUB='true' expect host-overlap-serial-ctl 0 '^## Run .*: passed$' CI_LOCAL_FRESH_DOWNLOADS=1
+sleep 10
+ser=$(( $(date +%s) - s0 ))
+if overlap_ok "$ser" "$ref"; then echo "FAIL host-overlap-serial-ctl: a serial $ser s vs reference $ref s passed the overlap check"; fails=$((fails + 1))
+else echo "ok   host-overlap-serial-ctl ($ser s vs reference $ref s: +$(( ser - ref )) s rejected)"; fi
 # T4: a host self-test failing while the container runs stops it: FAILED within seconds, not after
 # the 120 s step
 workflow '      - name: slow120
@@ -1003,6 +1099,6 @@ if [ "$fails" -eq 0 ]; then
   echo "test_ci_local: all cases ok"
   rm -rf "$T"
 else
-  echo "test_ci_local: $fails case(s) failed; work files in $T"
+  T_KEEP=1; echo "test_ci_local: $fails case(s) failed; work files in $T"
   exit 1
 fi

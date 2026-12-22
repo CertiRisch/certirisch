@@ -4,7 +4,38 @@ Public previews of CertiRisch, newest first. Each preview is one push to the pub
 version (`certirisch --version`, the REPL banner, `--json`'s `tool` field and the web page's footer). Versions follow
 [SemVer](https://semver.org/): `3.0.0-preview.N` comes before the `3.0.0` release.
 
-## Unreleased
+## 3.0.0-preview.3 (2026-12-21)
+
+- **Fixed: a wrong printed formula.** `∫ (−cos 3x)⁰ dx` (and other trigonometric integrands equal to a constant,
+  such as `sin(x)² + cos(x)²`) printed `x + (2/3)·arctan(tan(3x/2))`, whose derivative is 2, in Preview.2. The proof
+  was right; a display step was not. Every printed formula is now checked, in the form shown, against the integrand.
+
+- **Shorter notes under answers with roots.** Each fact once: what is proved and where (intervals with the same
+  statement merged), that C may differ on each interval, and that a simplified display was checked numerically; the
+  full statements are under `--details`. A `∛` input's curve is named with its own `∛`.
+- **Fixed: one answer said more than was proved.** `∫ 1/(x·∛(x³ + 1)) dx` printed a formula found for the input written
+  with `^(1/3)` and said it was a rewrite of the proved form. It now says that an elementary antiderivative is proved
+  to exist and that this formula was checked numerically. Each printed answer now records where its formula comes
+  from, and the wording follows from that.
+- **The integration constant never clashes with the input:** `∫ C dC = (1/2)·C² + C₁` (ASCII `C1`).
+
+- **Printed answers on 17 of 20 entries where FriCAS runs out of memory.** On 20 entries of Rubi's algebraic test
+  suite (18 distinct integrands), FriCAS 1.3.11 runs out of memory at a 16 GB cap, within a 30-minute limit. This
+  preview prints an antiderivative for 17 of them with `--time-limit 300` on our machine, and 15 at the default 60 s;
+  Preview.2 printed 3. The integrals are proved in Lean; the printed formulas, all 17, are checked numerically. These
+  20 were chosen because FriCAS fails on them; on the same suite, FriCAS also gives closed forms on many entries where
+  this tool gives none.
+
+- **Several radicals in one integrand** (C7b): decided when they combine into one radical. Most of the new answers
+  are proofs that no elementary antiderivative exists, such as `∫ √(x² + 1)/√(1 − x²) dx`; integrals are printed in
+  the input's own radicals, such as `∫ ∛x·√x dx = (6/11)·x·(√x·∛x) + C`. Of the 768 corpus entries with several
+  radicals that no earlier route answers, 689 are decided (644 not elementary, 45 integral). Nested radicals, such as
+  `√(x + √x)`, are not answered yet; radicals that depend on each other are refused with "simplify first".
+  A root input that is not answered now says which kind it is: nested roots, roots together with exp or log, or
+  several roots that do not combine into one (before: "Integrals with roots ... are not answered by this version yet").
+- **What is proved, stated more precisely.** The README and `:about` now say that the tool's translation of the typed
+  input into the library's input is tested but not yet proved, and that the theorems are about the library's form of
+  the integrand; `:about` no longer says the trig route's printed formula is proved (it is the theorem's own form).
 
 - **Fixed: the web pages right after an update.** After Preview.2's publish, a browser that had cached Preview.1's
   worker could pair it with the new page, and every answer became Preview.1's "looks like LaTeX" refusal until the
@@ -18,6 +49,18 @@ version (`certirisch --version`, the REPL banner, `--json`'s `tool` field and th
 - **New input: `∛` and `∜`.** `∛u` (also `cbrt(u)`) is the real cube root, `∛(−8) = −2`; `u^(1/3)` stays the
   principal root, defined for u > 0. "Read as" shows `∛` and says it is the real cube root. `∜u` is the fourth root,
   for u ≥ 0 (the same as `u^(1/4)`).
+
+- **Answers to `∛` inputs are printed with `∛`:** `∫ ∛x dx = (3/4)·x·∛x`, checked numerically on both signs of the
+  radicand. `∫ 1/(x·∛(x³ + 1)) dx`, proved before but not printed, now prints.
+- **Clearer refusals.** `tan⁻¹(x)` (also `tan^-1(x)`) and `⌊x⌋` are refused with a plain reason instead of a parse
+  error. Refusals for curves no longer say "Not answered." twice. The LaTeX hint suggests `∛(a)` for `\sqrt[3]{a}`.
+
+- **The web pages' Back and Forward.** Each submitted integral is a history entry: Back returns to the previous
+  integral and its answer (from this visit, without running it again) instead of leaving the site.
+
+- **The web pages start loading CertiRisch at once.** The engine is downloaded and compiled as soon as the page
+  opens, so an integral submitted a few seconds later is answered at once (71 ms instead of about 4 s on a 20 Mbps
+  link, in a local measurement).
 
 ## 3.0.0-preview.2 (2026-12-19)
 

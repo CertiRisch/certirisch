@@ -12,6 +12,15 @@ set -u
 cd "$(dirname "$(readlink -f "$0")")/../.."
 AWK=scripts/ci_local/busy_report.awk
 T=$(mktemp -d "$HOME/scratch/test_busy_report.XXXXXX")
+# standing cleanup rule 2 (lead, 2026-12-20): the work dir goes on every exit, an interrupt included,
+# unless the run ends with failures (T_KEEP=1), which keep it for diagnosis (scripts/scratch_sweep.sh
+# removes it after 3 days)
+T_KEEP=0
+t_cleanup() { if [ "${T_KEEP:-0}" = 1 ]; then echo "$(basename "$0") failed, $(date -Is)" >"$T/.selftest-failed" 2>/dev/null; else rm -rf "$T"; fi; }
+trap t_cleanup EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
+trap 'exit 129' HUP
 fails=0
 HDR=$'time_utc\thost_cores\tci_cores\tother_cores\tother_lean\tmem_avail_gb\tother_used_gb\tci_peak_gb'
 # tsv NAME ROW...: a host.tsv with the header and the given rows ("-" in a row is a tab)
@@ -53,4 +62,4 @@ m=$(printf -- '- Busy: %s\n' "$got" | sed -n 's/^- Busy: [a-z]*: outside the con
 if [ "$m" = "21.0" ]; then echo "ok   record-line-shape"; else echo "FAIL record-line-shape: '$m'"; fails=$((fails + 1)); fi
 
 if [ "$fails" -eq 0 ]; then echo "test_busy_report: all cases ok"; rm -rf "$T"
-else echo "test_busy_report: $fails case(s) failed; work files in $T"; exit 1; fi
+else T_KEEP=1; echo "test_busy_report: $fails case(s) failed; work files in $T"; exit 1; fi

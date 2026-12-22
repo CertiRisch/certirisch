@@ -32,7 +32,9 @@ def disp (s : String) : Option String := (run s).display
 #guard disp "y/x where x*y^2 = 1" == some "-2*y"
 -- a singular genus-1 curve (decided since §29.15)
 #guard (run "1/y where y^2 = x^2*(x^3+1)").verdict == "integral"
-#guard ((run "y where y^5 + y = x").holds.startsWith "Holds along each real branch y of the curve")
+-- the short notes (the lead, 2026-12-21): where it is proved, along each real branch; no logarithm, so no log wording
+#guard ((run "y where y^5 + y = x").holds ==
+  C7a.intShort "on (−∞, ∞), along each real branch y of y⁵ + y = x" true false)
 -- the integral's clause after the formula (the main session's headline, unchanged)
 #guard (run "y where y^5 + y = x").route == "runC7a"
 -- RootOf: proved, not printed, with the hint
@@ -53,7 +55,7 @@ def Fbr : List PQ := [-(CompPoly.CPolynomial.X), 1, 0, 0, 0, 1]
 
 -- honest: ∫ y dx on y² = x is (2/3)·x·y, along both branches y = ±√x
 #guard branchCheck "(2/3)*x*y" (src "y") fibSq fibSqF
-#guard displayOkXY "(2/3)*x*y" "(2/3)*x*y" fibSq
+#guard displayOkXY "(2/3)*x*y" "(2/3)*x*y" fibSq fibSqF
 -- forgery: right on y > 0 and wrong on y < 0 (evidence on one branch only)
 #guard !branchCheck "(2/3)*x*abs(y)" (src "y") fibSq fibSqF
 -- a wrong coefficient; a constant multiple
@@ -62,7 +64,32 @@ def Fbr : List PQ := [-(CompPoly.CPolynomial.X), 1, 0, 0, 0, 1]
 #guard branchCheck "(5/6)*x*y - (1/3)*y^2" (src "y") (fibreAt Fbr) (fibF Fbr)
 #guard !branchCheck "2*((5/6)*x*y - (1/3)*y^2)" (src "y") (fibreAt Fbr) (fibF Fbr)
 -- the round trip rejects a different exact form
-#guard !displayOkXY "(2/3)*x*y" "(2/3)*x*y + y" fibSq
+#guard !displayOkXY "(2/3)*x*y" "(2/3)*x*y + y" fibSq fibSqF
+-- §29.17b: a wrong but smooth exact form fails (not skipped), even when it is off by only 10⁻⁶·x
+#guard (let r := displayClassify "(2/3)*x*y" "(2/3)*x*y + y" fibSq fibSqF; !r.2.1.isEmpty && r.2.2.isEmpty)
+#guard (let r := displayClassify "(2/3)*x*y" "(2/3)*x*y + (1/1000000)*x" fibSq fibSqF; !r.2.1.isEmpty && r.2.2.isEmpty)
+/-! ### §29.17b: points ill-conditioned in doubles are skipped; with fewer than six accepted, nothing passes
+
+`noise` is `0` exactly, but in doubles it is rounding noise of order `1` (`(x + 10⁸)²` is near `10¹⁶`, whose last
+place is `2`) that changes with `x` at the scale `10⁻⁸`: a formula with it added is right, and ill-conditioned at every
+point: nothing is accepted, nearly every point is skipped, and the formula is not printed (the lead, 2026-12-21: the
+negative control of step 2, for step 1's two checks). Noise can look well-conditioned at a point by chance (here at
+`x = 1.73` for the branch check, `1.36` for the round trip); such a point then fails, which only rejects more. -/
+def noise : String := "((x + 100000000)^2 - 10000000000000000 - 200000000*x - x^2)"
+#guard (let r := branchClassify s!"(2/3)*x*y + {noise}" (src "y") fibSq fibSqF
+  r.1.isEmpty && r.2.2.length ≥ 30)
+#guard !branchCheck s!"(2/3)*x*y + {noise}" (src "y") fibSq fibSqF
+#guard (let r := displayClassify "(2/3)*x*y" s!"(2/3)*x*y + {noise}" fibSq fibSqF
+  r.1.isEmpty && r.2.2.length ≥ 30)
+#guard !displayOkXY "(2/3)*x*y" s!"(2/3)*x*y + {noise}" fibSq fibSqF
+-- the honest checks accept at least six points, spread (not just three)
+#guard (let r := branchClassify "(2/3)*x*y" (src "y") fibSq fibSqF; r.1.length ≥ minGood && r.2.1.isEmpty)
+#guard (let r := displayClassify "(2/3)*x*y" "(2/3)*x*y" fibSq fibSqF; r.1.length ≥ minGood && r.2.2.isEmpty)
+-- too few accepted points: the honest formula (right on both branches) on a curve whose only sample is x = 0.08
+-- (y² = 1/100 − x², radius 0.1) passes no check
+def Fsmall : List PQ := [CompPoly.CPolynomial.X ^ 2 - CompPoly.CPolynomial.C (1/100), 0, 1]
+#guard (branchPoints (fibreAt Fsmall)).length == 2
+#guard !branchCheck "(1/2)*(x*y + (1/100)*arctan(x/y))" (src "y") (fibreAt Fsmall) (fibF Fsmall)
 -- no real points: y² = −x² − 1 has none, so nothing is checked and nothing passes
 #guard (branchPoints (fibreAt [CompPoly.CPolynomial.X ^ 2 + 1, 0, 1])).isEmpty
 #guard !branchCheck "x*y" (src "y") (fibreAt [CompPoly.CPolynomial.X ^ 2 + 1, 0, 1]) (fibF [CompPoly.CPolynomial.X ^ 2 + 1, 0, 1])

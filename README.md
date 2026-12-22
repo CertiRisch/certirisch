@@ -14,7 +14,9 @@ antiderivative written with the usual functions (`exp`, `log`, roots and the ari
 proves that no such antiderivative exists. `1/(2 + cos x)` has one. `e^{x²}` has none: that is a
 theorem, not a failure to find one. Every answer of the library's runs is covered by a theorem proved in
 Lean (some under explicitly stated hypotheses). The `certirisch` command-line tool prints those answers; where
-it rewrites a formula for readability, the printed formula is checked numerically, and the tool says so. Where
+it rewrites a formula for readability, the printed formula is checked numerically, and the tool says so. The tool's
+translation of what you type into the library's input is its own code, tested but not yet proved (ADR 0070 §29);
+the "Read as" line shows how the input was read. Where
 the problem is beyond the integrator's proved classes, it says so instead of guessing.
 
 Given an integrand in one of the classes below, CertiRisch answers in one of three ways:
@@ -104,11 +106,13 @@ Or run it with no arguments for the interactive prompt `∫`, with `:help`, `:tu
   (`y/x where y^2 = x^3 - x`), or `RootOf(…)` goes to `integrateMC` (milestones 3 and 4, then class C's run by
   genus). An integral on a curve you give is printed in `x` and `y`, for example
   `∫ y dx = (5/6)·x·y − (1/3)·y² + C, where y⁵ + y = x`, after a numeric check along each real branch of the curve
-  (ADR 0065 §29.16); integrals that need a sum over the roots of a polynomial of degree 3 or more are proved but not
-  printed yet. Each answer is read back as a claim about the typed expression (the transfer theorem `runC7a_reads`,
+  (ADR 0065 §29.16). An integral that needs a sum over the roots of a polynomial of degree 3 or more is printed with
+  `Σ`, after a numeric check over the polynomial's complex roots (on a curve you give, along each real branch;
+  §29.17); for `RootOf`, it is proved but not printed yet. Each answer is read back as a claim about the expression read from the typed formula (the transfer theorem `runC7a_reads`,
   with `monic_reads` and `toXY_g0_root`), as germs (`runC7a_germ`), and on computed real intervals with the user's
   own root (ADR 0068 AC-4: `real_reading_form3`, `notElementary_form3`, `real_reading_form12`,
-  `notElementary_form12`). Several radicals are not yet combined into one curve (known debt 46).
+  `notElementary_form12`). Several radicals are combined into one curve when they merge into one radical (C7b; each answer read back by
+  `integrateMC_readsM`); nested radicals are not yet (known debt 46).
 - Rational functions of `sin x` and `cos x` (the trig route, ADR 0022, run as `routeTrig3`, ADR 0024): every answer
   holds (`routeTrig3_sound`). The substitution `t = tan(qx/2)` takes `q` as the gcd of the multiples (ADR 0022
   amendment T2-gcd, `chooseQ_spec`), so products such as `sin(2x)·cos(3x)` are answered. On rational functions of
@@ -154,8 +158,7 @@ to exist but is not printed. A single real semantics for printed formulas is now
 function on an interval, with the existence of continuous readings (`DForm.exists_readsOn`). It is the ground for
 proving printed formulas end to end (U12); no printed formula is proved yet.
 
-**In progress.** Printing class C and C7a answers that need a sum over the roots of a polynomial of degree 3 or more
-(proved, not printed yet; ADR 0065 §29.16); the tool's stages (ADR 0070): printing routed trigonometric
+**In progress.** Printing C7a answers for `RootOf(…)` input (proved, not printed yet; ADR 0065 §29.17); the tool's stages (ADR 0070): printing routed trigonometric
 answers, and producers for the routed run's general-curve routes (G0-F and GC: the library checks their certificates,
 but the tool cannot produce them yet, so those inputs go on to C7a's runs or are refused).
 
@@ -187,9 +190,15 @@ under the algebraic independence of constants such as `log 2` and `e^{√2}`
 
 ### Not covered
 
-- Several radicals in one integrand, such as `√x + ∛(x + 1)`, except where a route certifies an answer: they are not
-  yet combined into one curve (known debt 46).
-- Mixed algebraic–transcendental towers, such as `√x` inside `exp` or `log`.
+- Several radicals in one integrand are decided when they combine into one radical (C7b, a first cut). Of the 768
+  corpus entries with several radicals that no earlier route answers, the tool decides 689 within 300 s (685 within
+  60 s), and most of these new answers are proofs that no elementary antiderivative exists: 644 not elementary, such
+  as `∫ √(x² + 1)/√(1 − x²) dx`, and 45 integrals, printed in the input's own radicals, such as
+  `∫ ∛x·√x dx = (6/11)·x·(√x·∛x) + C`. On the 531 entries an earlier route also decides, the answers agree. Not yet:
+  nested radicals, such as `√(x + √x)`, and radicals that depend on each other, such as `√(2x² + 2)·√(x² + 1)`
+  (refused: simplify first) (known debt 46).
+- Mixed algebraic–transcendental towers are covered when the only radical's curve has genus 0 (through its rational
+  parametrization); not at genus ≥ 1 (e.g. eˣ·√(x³+1)), nor with several radicals.
 - Trigonometric functions mixed with `exp`/`log` of `x`.
 - Radical constants beyond the proved part of N1: the signed completeness theorem for them is
   proved only under one extra hypothesis (R2; [Known debt](#known-debt)).
@@ -308,7 +317,8 @@ The curve is superelliptic in milestones 1–3; milestone 4 adds smooth plane cu
 The input is an `AlgInput`: the curve and the integrand's coefficients in `y`. Since ADR 0065's C7a, typed input
 reaches `integrateMC`, milestones 3 and 4 and then class C's run by genus (one radical, `r(x, y) where F(x, y) = 0`, or
 `RootOf(F)`), and
-each answer reads as a claim about the typed expression (`runC7a_reads`, *pinned*).
+each answer reads as a claim about the expression read from the typed formula (`runC7a_reads`, *pinned*); that reading
+is the tool's code, not proved yet.
 
 | Milestone | Headline | Curves |
 |---|---|---|
@@ -603,19 +613,21 @@ The Lake package is `CertiRisch`; its library is `Risch` (`import Risch`), and t
 `certirisch` (`lake build certirisch`, then `.lake/build/bin/certirisch`) reads integrands in ordinary notation
 and prints the answer in plain words, with `--details` for the covering theorems and `--json` for everything.
 With no argument it starts an interactive prompt `∫` (`:help`, `:tutorial`, `:about`). It is untrusted code outside
-the trust base (ADR 0070): the verdict is the library's run, and the tool only prints it. It is being built in
+the trust base (ADR 0070): the verdict is the library's run, and the tool only prints it. The theorems are about the
+library's form of the integrand. The translation from the "Read as" line to that form is not proved yet; it is
+tested (round-trip tests, e.g. `Test/Adr75Lower.lean`). It is being built in
 stages, so it reaches less than the library decides:
 
 <!-- coverage:begin (generated by `certirisch --coverage-markdown` from coverage.json; do not edit) -->
 | Class | The library | The `certirisch` tool | Conditions |
 |---|---|---|---|
 | rational functions | decides | decides |  |
-| exp/log expressions | decides | decides | a few inputs are not answered, with the reason stated: constants such as log 2 or e^2, and roots inside exp or log |
+| exp/log expressions | decides | decides | a few inputs are not answered, with the reason stated: constants such as log 2 or e^2 (roots inside exp or log: the last class) |
 | rational functions of sin, cos | answers many inputs, not yet as a decision | answers many inputs, not yet as a decision | rational functions of sin, cos, tan, cot, sec, csc of nonzero rational multiples of x, with no radicals: always answered (routeTrig3_complete_T0, the trig route; the tool's lowering is checked by a round-trip test); some inputs can take longer than the time limit |
 | exp/log with symbolic constants | decides, under the conditions below | answers many inputs, not yet as a decision | integral answers: for every value of the constants off the listed exclusions (ADR 0073), else for generic values; notElementary answers: for generic values; some answers assume constants such as log 2 and e algebraically independent (the Schanuel boundary) |
-| roots on curves yⁿ = T(x) and smooth plane curves | decides | answers many inputs, not yet as a decision | typed forms (one radical, r(x, y) where F(x, y) = 0, RootOf) are decided within the time limit when the curve is a single curve over the complex numbers (some proved integrals are not printed yet); other inputs with roots are answered where a route certifies them; principal branches of roots (the usual real value of each root) |
-| plane curves (class C, singular ones included) | decides | decides | within the time limit; integrals are printed after a numeric check (on a typed curve, along each of its real branches); some proved integrals are not printed yet (those needing a sum over the roots of a polynomial of degree 3 or more, and RootOf inputs) |
-| roots inside exp/log | not yet | not yet from typed input |  |
+| roots on curves yⁿ = T(x) and smooth plane curves | decides | answers many inputs, not yet as a decision | typed forms (one radical, r(x, y) where F(x, y) = 0, RootOf) are decided within the time limit when the curve is a single curve over the complex numbers (some proved integrals are not printed yet); several radicals that combine into one radical, likewise (C7b), printed in the input's own radicals; not nested radicals, nor radicals that depend on each other; other inputs with roots are answered where a route certifies them; principal branches of roots (the usual real value of each root) |
+| plane curves (class C, singular ones included) | decides | decides | within the time limit; integrals are printed after a numeric check (on a typed curve, along each of its real branches); a sum over the roots of a polynomial of degree 3 or more is printed with Σ, after a numeric check over its complex roots (on a typed curve, along each real branch); some proved integrals are not printed yet (RootOf inputs) |
+| roots inside exp/log | answers many inputs, not yet as a decision | answers many inputs, not yet as a decision | one radical that a change of variables removes (genus 0); not at genus 1 or more, where integrals usually aren't elementary (e.g. exp(x)*sqrt(x^3+1)), nor with several radicals |
 <!-- coverage:end -->
 
 The table is generated from `coverage.json`, the same manifest as the tool's `:about` (checked by
@@ -632,13 +644,13 @@ copyrighted papers once committed under `sources/`.
   redistributed.
 - Release tags: `v0.1`–`v2.0` (rational functions, then exp/log towers). Public previews of the coming `v3.0` (also
   the algebraic milestones 1–4, class C, the tower builder, S2b, the analytic readings and the `certirisch` tool):
-  `3.0.0-preview.1` (2026-12-19) and `3.0.0-preview.2`, one public push each, untagged; [CHANGELOG.md](CHANGELOG.md)
+  `3.0.0-preview.1` and `3.0.0-preview.2` (2026-12-19) and `3.0.0-preview.3` (2026-12-21), one public push each, untagged; [CHANGELOG.md](CHANGELOG.md)
   lists what each adds.
 
-## Licence
+## License
 
 CertiRisch is licensed under the Apache License 2.0 (`LICENSE`, `NOTICE`), as Mathlib is. Third-party material
-keeps its own licence (`THIRD_PARTY_NOTICES` has every text):
+keeps its own license (`THIRD_PARTY_NOTICES` has every text):
 
 - Rubi's integration test suite: MIT (`sources/rubi-*/LICENSE`,
   `corpus/LICENSE-rubi-testsuite.txt`).
@@ -651,6 +663,6 @@ keeps its own licence (`THIRD_PARTY_NOTICES` has every text):
 
 **The logo and avatar** (`assets/certirisch-logo.png`, `assets/certirisch-logo-1024.png`,
 `assets/certirisch-avatar.png`) are AI-generated with Google Gemini (Nano Banana), then cropped. They are not
-covered by the Apache License or by any other licence: under current US law, purely AI-generated images are not
+covered by the Apache License or by any other license: under current US law, purely AI-generated images are not
 eligible for copyright. The CertiRisch name and logo identify this project; please don't use them in ways that
 suggest endorsement.

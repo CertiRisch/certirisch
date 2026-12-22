@@ -62,6 +62,8 @@
 #                  default cgroup. Either way, the record's "CPU priority" line says which.
 #   CI_LOCAL_LOAD_WAIT  set by scripts/ci_local/gate_merge.sh: its CPU-load wait before the gate
 #                  (scripts/ci_local/load_wait.sh), written to the record's "Load wait" line
+#   CI_LOCAL_LOCK_WAIT  set by scripts/ci_local/gate_merge.sh: how long it waited for the gate lock,
+#                  written to the record's "Lock wait" line (lead, 2026-12-20)
 #   CI_LOCAL_ROUTECHECK  `auto` (default) or `always`. The compiled routed check (ADR 0017 T3;
 #                  lead, 2026-11-11) runs when the commit changes, against its first parent, a path
 #                  under ROUTECHECK_PATHS (for a merge made by gate_merge.sh: what the merge brings
@@ -122,7 +124,24 @@ light_usec() { if [ -r "$LIGHTDIR/cpu.stat" ]; then awk '$1 == "usage_usec" { pr
 . "$HERE/ci_local/timing_window.sh"
 build_line="not reached (the container did not start)"
 TW_ID=""; TWPID=""
-trap '[ -n "$TW_ID" ] && tw_leave "$TW_ID" >>"${LOG:-/dev/null}" 2>&1' EXIT
+# On every exit path (lead, 2026-12-20, standing cleanup rule 3): leave the timing window, and remove the
+# run's clones ($RUN/src, with its .lake, and $RUN/host) unless CI_LOCAL_KEEP=1, first removing the container
+# by name in case it still uses the clone. The normal end removes them itself (after the seed is kept), so
+# here it is a no-op then; it matters on die, a failed step before the end, and TERM/INT/HUP (which exit
+# through these traps, so the EXIT trap runs). Records and logs ($RUN/out) are kept.
+ci_cleanup() {
+  [ -n "$TW_ID" ] && tw_leave "$TW_ID" >>"${LOG:-/dev/null}" 2>&1
+  if [ -n "${RUN:-}" ] && [ "${CI_LOCAL_KEEP:-0}" != 1 ]; then
+    if [ -n "${NAME:-}" ]; then podman rm -f -t 10 "$NAME" >/dev/null 2>&1; fi
+    if [ -d "$RUN/src" ]; then podman unshare rm -rf "$RUN/src" 2>/dev/null || rm -rf "$RUN/src"; fi
+    rm -rf "$RUN/host"
+  fi
+  return 0
+}
+trap ci_cleanup EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
+trap 'exit 129' HUP
 BASE=${CI_LOCAL_DIR:-$HOME/scratch/ci-local}
 FRESH=${CI_LOCAL_FRESH_DOWNLOADS:-0}
 case $FRESH in 0|1) ;; *) echo "ci_local: CI_LOCAL_FRESH_DOWNLOADS must be 0 or 1, not '$FRESH'" >&2; exit 2 ;; esac
@@ -307,7 +326,10 @@ cp "$HERE/ci_local/run_steps.py" "$RUN/run_steps.py"   # the runner of this chec
 # TEST_SYNC_BUILD_FAKE, cwd under its temp dir) and scripts/test_new_worktree.sh (scripts/new_worktree.sh,
 # CLAUDE.md rule 13; one detached worktree of the shared checkout, removed) run here: host tools (lead,
 # 2026-12-20).
-HOST_TESTS="scripts/test_preflight.sh scripts/test_docs_only.sh scripts/ci_local/test_run_steps.py scripts/ci_local/test_host_packages.sh scripts/test_lean_caps.py scripts/test_t1_interleave.sh scripts/test_capped.sh scripts/test_build_run.sh scripts/test_check_known_debt.py scripts/ci_local/test_deps.sh scripts/test_g0k_frontend.py scripts/test_hyp_frontend.py scripts/test_g0q_frontend.py scripts/test_g0q_sub_frontend.py scripts/test_sup_frontend.py scripts/test_rubi_no_result.py scripts/test_sync_build.sh scripts/test_new_worktree.sh"
+# scripts/test_scratch_sweep.sh and scripts/test_scratch_report.sh (standing cleanup rules 2 and 4: the sweep
+# of old self-test dirs and the dry-run report; lead, 2026-12-20) run here: process checks and git worktrees
+# in their own temp roots under ~/scratch.
+HOST_TESTS="scripts/test_preflight.sh scripts/test_docs_only.sh scripts/ci_local/test_run_steps.py scripts/ci_local/test_host_packages.sh scripts/test_lean_caps.py scripts/test_t1_interleave.sh scripts/test_capped.sh scripts/test_build_run.sh scripts/test_check_known_debt.py scripts/ci_local/test_deps.sh scripts/test_g0k_frontend.py scripts/test_hyp_frontend.py scripts/test_g0q_frontend.py scripts/test_g0q_sub_frontend.py scripts/test_sup_frontend.py scripts/test_rubi_no_result.py scripts/test_sync_build.sh scripts/test_new_worktree.sh scripts/test_scratch_sweep.sh scripts/test_scratch_report.sh"
 HOST_SECS=600
 NAME="risch-ci-local-${SHA:0:12}-$STAMP"
 HOSTTSV="$OUT/host_selftests.tsv"
@@ -450,7 +472,11 @@ else
   cpuprio="podman's default cgroup: setting $GSLICE's CPUWeight failed (see the log)"
 fi
 lu0=$(light_usec)
-(cd "$RUN" && timeout --kill-after=120 "$GATE_SECS" podman run --rm --name "$NAME" "${cgp[@]}" \
+# the container id, kept for the out-of-memory check below: `podman run --rm` deletes its --cidfile when it removes
+# the container, so a copy is taken as soon as podman writes it (at creation)
+( for _ in $(seq 2400); do [ -s "$RUN/cid" ] && { cp "$RUN/cid" "$RUN/cid.keep"; exit 0; }; sleep 0.05; done ) &
+CIDPID=$!
+(cd "$RUN" && timeout --kill-after=120 "$GATE_SECS" podman run --rm --name "$NAME" --cidfile "$RUN/cid" "${cgp[@]}" \
   --memory "$MEM" --memory-swap "$MEM" --cpus "$CPUS" "${netargs[@]}" \
   -e CI_LOCAL_ROUTECHECK_DECISION="$rc_decision" -e CI_LOCAL_ROUTECHECK_WHY="$rc_why" \
   -e RISCH_MUTATE_SELFTEST_SCOPE="$ms_scope" -e RISCH_MUTATE_SELFTEST_WHY="$ms_why" \
@@ -458,6 +484,7 @@ lu0=$(light_usec)
   -e RISCH_STATEMENTS_SCOPE="$stmt_scope" -e RISCH_CHANGED_FILES=/out/changed_files.txt "${order_env[@]}" \
   "${mounts[@]}" -w /work "$IMAGE" python3 /run_steps.py /out) >>"$LOG" 2>&1
 rc=$?
+kill "$CIDPID" 2>/dev/null; wait "$CIDPID" 2>/dev/null
 lu1=$(light_usec)
 light_line=$(awk -F'\t' -v a="${lu0:-0}" -v b="${lu1:-0}" 'NR > 1 && $9 != "" && $9 > m { m = $9 }
   END { if (b < a) printf "unknown (rischlight.slice was recreated during the run)"
@@ -474,7 +501,32 @@ fi
 for _ in $(seq 20); do kill -0 "$MON" 2>/dev/null || break; sleep 1; done
 kill "$MON" 2>/dev/null; wait "$MON" 2>/dev/null
 fi
-oom=$([ -e "$RUN/oom" ] && echo "yes: the memory cap killed a process" || echo no)
+# conmon misses an OOM kill when systemd has already removed the container's scope by the time conmon reads its
+# memory.events ("Failed to open cgroups file", 2026-12-21: test_ci_local's memory-cap case), so systemd's own
+# journal line for the scope is read too (the lead, 2026-12-21), by the container id (--cidfile), retried briefly.
+# Prints yes (the scope's journal has the OOM kill), no (its journal was read: the container's lines, no kill) or
+# unknown (no container id kept, journalctl failed, or no line for the scope at all: a container always logs its
+# "Started" line, so an empty answer means the journal could not be read; the lead, 2026-12-21).
+oom_journal() {
+  local cid j jrc seen=0
+  cid=$(cat "$RUN/cid.keep" 2>/dev/null)
+  [ -n "$cid" ] || { echo unknown; return; }
+  for _ in 1 2 3; do
+    j=$(journalctl --user -q --no-pager -u "libpod-$cid.scope" 2>/dev/null); jrc=$?
+    case "$j" in *"killed by the OOM killer"*) echo yes; return ;; esac
+    [ "$jrc" -eq 0 ] && [ -n "$j" ] && seen=1
+    sleep 1
+  done
+  if [ "$seen" = 1 ]; then echo no; else echo unknown; fi
+}
+if [ -e "$RUN/oom" ]; then oom="yes: the memory cap killed a process"
+else
+  case "$(oom_journal)" in
+    yes) oom="yes: the memory cap killed a process (systemd's journal; conmon missed it)" ;;
+    no) oom=no ;;
+    *) oom="unknown (no oom file from conmon, and systemd's journal for the container's scope could not be read)" ;;
+  esac
+fi
 t1=$(date +%s)
 : >"$CDONE"
 wait "$HOSTPID"
@@ -590,6 +642,12 @@ elif [ "$rc" -eq 0 ] && [ -s "$OUT/steps.tsv" ] && [ "$notpassed" -eq 0 ] && [ "
   echo "ci_local: the statement checks' rows do not agree with their decisions: $stmt_seen" >&2
   result="ERROR (the statement checks' rows do not agree with their decisions)"
   rc=2
+elif [ "$rc" -eq 0 ] && [ -s "$OUT/steps.tsv" ] && [ "$notpassed" -eq 0 ] && [ "${oom%%:*}" = yes ]; then
+  # the lead, 2026-12-21: a process killed by the memory cap can read as a passing negative control (a compile
+  # that "failed", as a perturbed copy must); every step passed, so a kill was absorbed somewhere
+  echo "ci_local: every step passed, but the memory cap killed a process during the run ($oom)" >&2
+  result="ERROR (the memory cap killed a process during a run whose steps all passed: a kill may have been read as a pass)"
+  rc=2
 elif [ "$rc" -eq 0 ] && [ -s "$OUT/steps.tsv" ] && [ "$notpassed" -eq 0 ]; then result="passed"
 elif [ "$rc" -eq 1 ] && [ -s "$OUT/steps.tsv" ]; then result="FAILED"
 else
@@ -629,10 +687,14 @@ rec="${CI_LOCAL_RECORD_DIR:-$REPO/notes/ci-runs}/$SHA.md"
     echo "- Trust-base self-tests' start order: ${order_line:-not reached}"
     echo "- Container: $MEM memory (no swap), $CPUS CPUs; download caches: $([ "$FRESH" != 1 ] && echo "kept ($BASE/cache)" || echo "none (CI_LOCAL_FRESH_DOWNLOADS=1)"); $netline; out of memory: $oom"
     echo "- Busy: $busy"
+    # the near-limit warning (the lead, 2026-12-21): every timed item at >= 80% of its limit; warns only
+    python3 "$HERE/ci_local/near_limit.py" "$OUT" "$RUN/src" "$HOST_SECS" "$lean_decision" 2>/dev/null \
+      || echo "- Near limit (>= 80% of its time limit): not computed (scripts/ci_local/near_limit.py failed)"
     echo "- CPU priority: $cpuprio"
     echo "- Light jobs (scripts/heavy_run.sh --light, rischlight.slice; not in Busy): $light_line"
     echo "- Capped builds (scripts/build_run.sh, $TW_SLICE, frozen in the timing window; not in Busy): $build_line"
     echo "- Load wait (gate_merge.sh, before the gate): ${CI_LOCAL_LOAD_WAIT:-none (not started by gate_merge.sh)}"
+    echo "- Lock wait (gate_merge.sh, the gate lock): ${CI_LOCAL_LOCK_WAIT:-none (not started by gate_merge.sh)}"
     echo "- Lake dependencies: ${DEPS_LINE:-not reached}"
     echo "- Host clone's Lean packages: ${host_pkgs:-not reached}"
     echo "- Host self-tests: $host_phase; their CPU is host.tsv column host_tests_cores, not in Busy"

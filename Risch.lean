@@ -1584,6 +1584,8 @@ import Risch.Analytic.SepWitProd
 import Risch.Analytic.Coverage4b
 import Risch.Analytic.Coverage4c
 import Risch.Analytic.Coverage4d
+import Risch.Analytic.Endpoint
+import Risch.Analytic.EndpointProducer
 import Risch.Analytic.Rioboo
 import Risch.Analytic.FloorForm
 import Risch.Analytic.Improper
@@ -2336,6 +2338,9 @@ import Risch.C7a.Reads
 import Risch.C7a.NonVac
 import Risch.C7a.Monic
 import Risch.C7a.AC4
+import Risch.C7b.Bridge
+import Risch.C7b.Producer
+import Risch.C7b.Sign
 import Risch.GC.C6c7.Run
 import Risch.GC.C6c7.Core
 import Risch.GC.C6c7.Main

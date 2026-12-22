@@ -10,9 +10,11 @@ real branches (the lead, 2026-12-20: step 1 of the printing plan, ADR 0065 §29.
 - **the branch check** (`branchCheck`): at sample points `x = t`, the real roots `y₀` of `F(t, ·)` are isolated exactly
   by Sturm sequences over `ℚ` (`RealRoots.realRoots`); each branch is followed to `t ± h` by Newton's method on
   `F(t ± h, ·)` from `y₀`; the printed formula's central difference along the branch is compared with the integrand at
-  `(t, y₀)`. Every branch at every sample point where both are defined must pass, at least three in all;
+  `(t, y₀)`, at two step sizes; points where the two disagree are ill-conditioned in doubles and skipped, and of the
+  rest none may fail and at least `minGood` (6), spread over the defined points, must pass (§29.17b);
 - **the round trip** (`displayOkXY`): the printed formula against its exact form at the same points `(t, y₀)`, with
-  `log u` read as `log|u|` (as `RoundTrip.displayOk` in `x` alone).
+  `log u` read as `log|u|` (as `RoundTrip.displayOk` in `x` alone); points where either form's second difference
+  along the branch shows rounding noise are skipped, with the same rule for the rest.
 
 Nothing here is trusted: a formula that fails is not printed (the answer is still proved; only its printing is
 withheld). `evalXY` is `DispCheck.evalSrc` with a second variable `y` (a copy: `evalSrc` is the main session's, with one
@@ -90,41 +92,94 @@ def branchPoints (fib : ℚ → Poly ℚ) : List (Float × Float) :=
     let close := (rs.zip (rs.drop 1)).any fun (a, b) => (b - a).abs < 1e-6
     if close then [] else rs.map fun y => (Float.ofInt t.num / Float.ofNat t.den, y)
 
-/-- **The branch check.** `disp`: the printed formula; `integrand`: the user's `r(x, y)`; `fib t = F(t, ·)` over `ℚ`;
-`fibF x` its coefficients at a double `x`. At every point `(t, y₀)` of `branchPoints` where the integrand is finite
-(and not huge) and the formula is defined on both sides of the branch, the central difference along the branch matches
-the integrand; at least three such points, none failing. -/
-def branchCheck (disp : String) (integrand : Src) (fib : ℚ → Poly ℚ) (fibF : Float → List Float) : Bool :=
-  match parse (DispCheck.prep disp) with
-  | .error _ => false
-  | .ok G => Id.run do
-    let mut good := 0
-    for (x, y₀) in branchPoints fib do
-      let h := 1e-5 * (1 + Float.abs x)
-      match newton (fibF (x + h)) y₀ 1e-2, newton (fibF (x - h)) y₀ 1e-2 with
-      | some yp, some ym =>
-        match evalXY integrand x y₀, evalXY G (x + h) yp, evalXY G (x - h) ym with
-        | some f, some a, some b =>
-          if Float.abs f < 1e4 then
-            let d := (a - b) / (2 * h)
-            if Float.abs (d - f) > 1e-5 * (1 + Float.abs f) then return false
-            good := good + 1
-        | _, _, _ => pure ()
-      | _, _ => pure ()
-    return good ≥ 3
+/-- The least number of accepted points for a check that skips ill-conditioned points (lead, 2026-12-21: such a check
+must still rest on at least six points spread over the interval; with fewer, the answer stays proved and is not
+printed). Shared by the branch check, the round trip in `x` and `y` and `C7aRootSum`'s checks. -/
+def minGood : Nat := 6
 
-/-- **The round trip in `x` and `y`:** the display against its exact form, equal (to `1e-9` relative) at every branch
-point where both are defined, at least three, with `log u` read as `log|u|` on both (`RoundTrip.absLogs`). -/
-def displayOkXY (display exact : String) (fib : ℚ → Poly ℚ) : Bool := Id.run do
-  let some d := (parse (DispCheck.prep display)).toOption.map RoundTrip.absLogs | return false
-  let some e := (parse (DispCheck.prep exact)).toOption.map RoundTrip.absLogs | return false
-  let mut good := 0
+/-- The spread rule: the accepted points span (largest minus smallest) at least half of what the defined points span
+(the points where everything is defined: accepted, failed or skipped). Relative, not absolute, so that a display defined
+only on a short interval (`(0, 1)` for 1.1.3.4:880's exact form) can pass, while accepted points bunched in one part of
+the interval, the rest skipped, cannot. -/
+def spreadOk (good defined : List Float) : Bool :=
+  let span (xs : List Float) : Float := xs.foldl max (-1e300) - xs.foldl min 1e300
+  !good.isEmpty && 2 * span good ≥ span defined
+
+/-- A classification `(accepted, failed, skipped)` passes: no point failed, at least `minGood` accepted, spread over
+the defined ones (`spreadOk`). -/
+def passes (r : List Float × List Float × List Float) : Bool :=
+  r.2.1.isEmpty && r.1.length ≥ minGood && spreadOk r.1 (r.1 ++ r.2.1 ++ r.2.2)
+
+/-- **The branch check's points, classified** `(accepted, failed, skipped)`, each by its `x` (ADR 0065 §29.17b; the
+lead, 2026-12-21: the root-sum check's two-step rule, for consistency). At every point `(t, y₀)` of `branchPoints` where
+the integrand is finite (and not huge) and the formula is defined along the branch, the formula's central difference
+along the branch (`y` followed to `t ± h/2` and `t ± h` by Newton's method), extrapolated by Richardson, is taken at the
+two step sizes `1e-6·(1 + |t|)` and `1e-4·(1 + |t|)`. If the two disagree by more than `1e-5·(1 + |f|)`, the point is
+ill-conditioned in doubles and is skipped; otherwise it is accepted when the derivative is the integrand (to the same
+tolerance) and failed when not. A formula that does not parse: no points. -/
+def branchClassify (disp : String) (integrand : Src) (fib : ℚ → Poly ℚ) (fibF : Float → List Float) :
+    List Float × List Float × List Float :=
+  match parse (DispCheck.prep disp) with
+  | .error _ => ([], [], [])
+  | .ok G => Id.run do
+    let mut good : List Float := []
+    let mut bad : List Float := []
+    let mut skip : List Float := []
+    for (x, y₀) in branchPoints fib do
+      let cd (h : Float) : Option Float := do
+        let yp ← newton (fibF (x + h)) y₀ 1e-2
+        let ym ← newton (fibF (x - h)) y₀ 1e-2
+        pure (((← evalXY G (x + h) yp) - (← evalXY G (x - h) ym)) / (2 * h))
+      let deriv (h : Float) : Option Float := do pure ((4 * (← cd (h / 2)) - (← cd h)) / 3)
+      match evalXY integrand x y₀, deriv (1e-6 * (1 + Float.abs x)), deriv (1e-4 * (1 + Float.abs x)) with
+      | some f, some d1, some d2 =>
+        let tol := 1e-5 * (1 + Float.abs f)
+        if Float.abs f < 1e4 then
+          if Float.abs (d1 - d2) ≤ tol then
+            if Float.abs (d1 - f) > tol then bad := x :: bad else good := x :: good
+          else skip := x :: skip
+      | _, _, _ => pure ()
+    return (good.reverse, bad.reverse, skip.reverse)
+
+/-- **The branch check.** `disp`: the printed formula; `integrand`: the user's `r(x, y)`; `fib t = F(t, ·)` over `ℚ`;
+`fibF x` its coefficients at a double `x`. The points of `branchClassify` pass (`passes`): none failed, at least
+`minGood` accepted, spread over the defined ones. -/
+def branchCheck (disp : String) (integrand : Src) (fib : ℚ → Poly ℚ) (fibF : Float → List Float) : Bool :=
+  passes (branchClassify disp integrand fib fibF)
+
+/-- **The round trip's points, classified** `(accepted, failed, skipped)`, each by its `x` (ADR 0065 §29.17b; the lead,
+2026-12-21: a shifted-point test). At every point `(t, y)` of `branchPoints` where both forms are defined at `t` and at
+`t ± δ` along the branch (`δ = 1e-7·(1 + |t|)`, `y` followed by Newton's method), with `log u` read as `log|u|` on both
+(`RoundTrip.absLogs`): if either form's second difference `g(t + δ) − 2·g(t) + g(t − δ)` exceeds a tenth of the
+tolerance `1e-9·(1 + |e(t)|)`, its value at `t` is rounding noise in doubles (a smooth function's second difference
+is of order `δ²`), and the point is skipped; otherwise it is accepted when the two forms agree to the tolerance and
+failed when not. A wrong but well-conditioned form is smooth, so it is compared, not skipped. -/
+def displayClassify (display exact : String) (fib : ℚ → Poly ℚ) (fibF : Float → List Float) :
+    List Float × List Float × List Float := Id.run do
+  let some d := (parse (DispCheck.prep display)).toOption.map RoundTrip.absLogs | return ([], [], [])
+  let some e := (parse (DispCheck.prep exact)).toOption.map RoundTrip.absLogs | return ([], [], [])
+  let mut good : List Float := []
+  let mut bad : List Float := []
+  let mut skip : List Float := []
   for (x, y) in branchPoints fib do
-    match evalXY d x y, evalXY e x y with
-    | some a, some b =>
-      if (a - b).abs > 1e-9 * (1 + b.abs) then return false
-      good := good + 1
-    | _, _ => pure ()
-  return good ≥ 3
+    let δ := 1e-7 * (1 + Float.abs x)
+    let vals : Option (Float × Float × Float × Float × Float × Float) := do
+      let yp ← newton (fibF (x + δ)) y 1e-2
+      let ym ← newton (fibF (x - δ)) y 1e-2
+      pure (← evalXY d x y, ← evalXY e x y, ← evalXY d (x + δ) yp, ← evalXY d (x - δ) ym,
+        ← evalXY e (x + δ) yp, ← evalXY e (x - δ) ym)
+    match vals with
+    | some (a, b, ap, am, bp, bm) =>
+      let tol := 1e-9 * (1 + b.abs)
+      if (ap - 2 * a + am).abs > tol / 10 || (bp - 2 * b + bm).abs > tol / 10 then skip := x :: skip
+      else if (a - b).abs > tol then bad := x :: bad
+      else good := x :: good
+    | none => pure ()
+  return (good.reverse, bad.reverse, skip.reverse)
+
+/-- **The round trip in `x` and `y`:** the display against its exact form along the branches (`displayClassify`),
+passing (`passes`): none failed, at least `minGood` accepted, spread over the defined ones. -/
+def displayOkXY (display exact : String) (fib : ℚ → Poly ℚ) (fibF : Float → List Float) : Bool :=
+  passes (displayClassify display exact fib fibF)
 
 end Risch.Tool.C7aPrint

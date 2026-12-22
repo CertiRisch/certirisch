@@ -69,7 +69,7 @@ def r (s : String) : Outcome := run s
 #guard (r "exp(x)*sqrt(x^3+1)").kind = "refused"
 #guard (r "exp(x)*sqrt(x^3+1)").verdict = "notAnswered"
 -- refusals name the part of the input behind them (UT-1, E)
-#guard (r "exp(x)*sqrt(x^3+1)").plainReason = some (Explain.radical (some "√(x³ + 1)"))
+#guard (r "exp(x)*sqrt(x^3+1)").plainReason = some (Explain.radical .mixed (some "√(x³ + 1)"))
 #guard (r "exp(x)*sqrt(x^3+1)").obligations = ["x^3 + 1"]
 #guard (r "log(2)*x").plainReason = some (Explain.logConst (some "log(2)"))
 #guard (r "2^x").plainReason = some (Explain.logConst (some "2^x"))

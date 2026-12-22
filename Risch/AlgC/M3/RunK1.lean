@@ -4,6 +4,7 @@ import Risch.AlgC.M3.GCertG1
 import Risch.AlgC.M3.LenInf3Split
 import Risch.AlgC.M3.InfPrec3
 import Risch.AlgC.M3.PrinOfInf3
+import Risch.AlgC.M3.PrinK3Fast
 import Risch.AlgC.M3.JoinDefs3
 import Risch.AlgC.M3.Scope
 import Risch.AlgC.M2.RB.Run2
@@ -268,6 +269,37 @@ def rbFactorL (inp : AlgInput) (fs : List PQ) (hfs : fs = resFactors3 inp) (i : 
       (prinOfK3 CK s' mN).map fun pc => aeltOfK pc.u (piPow (s'.fins.map (·.π)) pc.aexp)
     if us.all Option.isSome then .ok r.1 N (ds.map (·.1)) (us.map (·.getD default)) else .notPrin
   else .noOrder
+
+/-- **C7a speed-up (b)** (compiled code only; ADR 0065 §29.19): `rbFactorL` with each place's `y`-powers
+(`M2.supPre CK s'`) expanded once per factor and shared by every divisor's `prinOfK3` (`prinOfK3P`). -/
+def rbFactorLS (inp : AlgInput) (fs : List PQ) (hfs : fs = resFactors3 inp) (i : ℕ)
+    [Fact (Irreducible (resFieldL fs i).poly)]
+    (h : kumSqf inp.C = true) (f : PQ) (hf : superF inp.C = some f) : RBOut :=
+  let P := resFieldL fs i
+  let r := resDivNFL F2 inp fs i
+  let fK : Poly (NF P) := mapP f
+  let p := primeRBS3 P r.2.1 fK inp.C h f hf (by subst hfs; exact @lenInf3_resDivNFC3 F2 inp i (by assumption) h f hf)
+  let Rp := Risch.GC.K.nfAt P p
+  let CK := inp.C.baseChange (NF P)
+  let ds : List (ℕ × Mults) := r.2.2.map fun Δ => (scaleOf Δ, divMults (scaleOf Δ) Δ)
+  let Nks := ds.map fun gd => ordRedK3 Rp CK r.2.1 gd.2 (ordFuel3 p CK.n fK.natDegree)
+  if Nks.all Option.isSome then
+    let N := (Nks.map (·.getD 1)).foldl Nat.lcm 1
+    let prec := (ds.map fun gd => precNK3 CK.n CK.infExp (Mults.smul (N : ℤ) gd.2)).foldl max 0
+    let s' := supportNK3 F2 P CK r.2.1 prec
+    let pre := M2.supPre CK s'
+    -- c3: divisors with equal multiplicities `N·m` share one `prinOfK3P` result (equal inputs, equal outputs)
+    let us := memoMapM (fun gd : ℕ × Mults => Mults.smul (N : ℤ) gd.2)
+      (fun mN => (prinOfK3P CK s' pre mN).map fun pc => aeltOfK pc.u (piPow (s'.fins.map (·.π)) pc.aexp)) ds
+    if us.all Option.isSome then .ok r.1 N (ds.map (·.1)) (us.map (·.getD default)) else .notPrin
+  else .noOrder
+
+/-- **`rbFactorL = rbFactorLS`** (compiled code only). Stated here, before `rbAtL`, so that the `@[csimp]` applies to
+`rbAtL`'s compiled code in this file. -/
+@[csimp] theorem rbFactorL_eq_S : @rbFactorL = @rbFactorLS := by
+  funext inp fs hfs i _ h f hf
+  simp only [rbFactorL, rbFactorLS, prinOfK3_eq_F, M2.memoMapM_eq]
+  rfl
 
 lemma factResFieldL (fs : List PQ) (i : ℕ) (h2 : 2 ≤ (fs.getD i 0).natDegree)
     (hc : checkIrrZ (fs.getD i 0) (zcertOf (fs.getD i 0)) = true) :

@@ -92,6 +92,8 @@ partial def conv (cs : List Char) : Option String := do
         let n := x.takeWhile (· != ']')
         let r2 := (x.drop (n.length + 1)).dropWhile (· == ' ')
         let (a, r3) ← match r2 with | '{' :: y => group y | _ => none
+        -- `\sqrt[3]{a}` is the real cube root: suggested as `∛(a)` (the lead, 2026-12-21; ADR 0070 §28.17)
+        if (String.ofList n).trimAscii.toString == "3" then pure s!"∛({← conv a}){← conv r3}" else
         pure s!"{paren (← conv a)}^(1/{paren (← conv n)}){← conv r3}"
       | '{' :: x =>
         let (a, r3) ← group x

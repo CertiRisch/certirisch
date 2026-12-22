@@ -10952,6 +10952,416 @@ the run (`~/scratch/c7a/tp/Mu.lean`).
 
 **Not printed after both steps:** #515 and #1707, whose radicand is negative everywhere, stay withheld.
 
+### 29.17 Printing step 2: sums over the roots of μ (2026-12-21; branch `c7a-rootsum`)
+
+**The lead (2026-12-20), verbatim** (§29.16 has the approval of the plan):
+
+> Target for the speed-ups and root-sum printing: the Rubi entries that the library answers and FriCAS doesn't (main
+> is writing a note; the list includes 1.1.2.3:241/244/247/248/271/275/496/497, 1.1.3.8:1229,
+> 1.2.1.2:1106/1127/1130/3828/3836, 1.3.2:1877). Measure after each step how many the tool answers and prints within
+> the time limit; these are the Preview.3 showcase for "computes what FriCAS can't".
+
+**Built** (untrusted display; no change to the main session's files):
+- `Tool/C7aRootSum.lean` (new). A block whose `μ` has degree 3 or more is printed as
+  `Σ_{P(α) = 0} (C(α))*log(U(α))`, in the tool's root-sum notation (`rootSumText`): `P` is `μ` scaled to integer
+  coefficients, and `C` and `U`'s coefficients are reduced modulo `μ` (the same values at its roots). A term whose
+  coefficient is `0` modulo `μ` is left out.
+- **The check reads the printed text back** (`C7aRootSum.check`). `sumsOf` splits the display into its explicit part
+  and its sums and parses each piece again: `P` and `C` exactly, as polynomials in `α`; `U` as a source tree. At the
+  sample points, the explicit part's derivative plus `Re Σ_α C(α)·U′(α)/U(α)` over the complex roots of `P`
+  (Durand–Kerner) must equal the integrand, and the imaginary part must vanish (both to `1e-5·(1 + |f|)`; at least
+  three points, none failing). Derivatives are central differences with Richardson's extrapolation, at two step sizes;
+  a point where the two disagree is ill-conditioned in doubles and is skipped.
+  - Why the skip: on 1.1.2.3:244 at `x = 1.73`, `U(α)` for the real root `α ≈ −0.182` is `1.2·10⁻⁸` after
+    cancellation, and doubles give 88.767, 88.781 or 91.69 for the derivative as the step shrinks, against the
+    integrand's 88.7794. The formula itself is right there: at 40 digits (mpmath, untrusted) its derivative is
+    88.7793934170473, as is the integrand. A wrong formula is wrong at every step size, so it still fails.
+- `Tool/C7a.lean`: `answerInT`'s `skipHigh` leaves those blocks out of the explicit part; `printWithSums` joins the
+  two and requires the check on both the display and the exact form, and the round trip and the Unicode check on the
+  explicit part; `form3?` tries it before "proved, not printed". The note under the answer says how many of `P`'s roots
+  are real (`sumLine`).
+- **Not built yet:** typed curves (`r where F = 0`) with `μ` of degree 3 or more (the check needs `y` along each real
+  branch, as step 1's `branchCheck`); the twelve genus-0 biquadratic `μ` written with nested radicals over `ℚ(√D)`
+  (§29.16): they are printed as sums for now.
+
+**Tests.** `Test/Adr65C7aRootSum.lean` (20 s):
+- printed: 1.2.1.2:1106 (exact display) and 1.1.2.3:247 (`μ` of degree 3, with the note under the sum);
+- the check on a hand-written sum, `∫ 1/(x³ − 2) dx = Σ_{α³ − 2 = 0} (α/6)·log(x − α)`, alone and after an explicit
+  part;
+- negative controls (rules 9, 9b), each near the honest sum: a wrong coefficient (`1/5`), a wrong polynomial
+  (`α³ − 3`), a wrong argument (`x + α`), a wrong explicit part (`x³` for `x²`), text after the sum, a constant
+  polynomial, and a display with no sum.
+
+**Changed expectations (rule 14).** No flip between `integral` and `notElementary`.
+
+| test | input | before | after |
+|---|---|---|---|
+| `Test/Adr70U6.lean` | `x^6/((1-x^3)^(2/3)*(1+x^3))` | proved, not printed (`notPrinted`) | integral, printed with `Σ_{108α³ − 1 = 0}` |
+
+**The lead's 15 entries** (`~/scratch/c7a/fricas15.py`, the CLI, default 60 s limit and 45 s C7a budget, one at a time
+under the gate lock):
+
+| build | printed | proved, not printed | time limit |
+|---|---|---|---|
+| Preview.2 (the FriCAS note, 300 s limit) | 3 | 10 | 2 |
+| main `248385607` (speed-ups, typed printing) | 3 | 10 | 2 |
+| `c7a-rootsum` (this step) | **13** | 0 | 2 |
+
+- Printed with a sum: `μ` of degree 3 (247, 248, 1106, 3828, 3836, 1877), 4 (271, 496, 497) and 6 (244, at 28.7 s,
+  the slowest). 271 also has two quadratic blocks, printed with arctangents as before. 275, 1127 and 1130 print as
+  before.
+- At the time limit: 241 (263 s on the pre-speed-up code) and 1229 (64 s): they need the run to be faster, not the
+  printer.
+
+**Display comparison** (untrusted, correctness mode, no lock; `~/scratch/c7a/rs/dispcmp.py`, 8 jobs, 60 s limit). The
+CLIs of main (`248385607`) and `c7a-rootsum` were run on §29.16's 395 entries (route `runC7a` or timed out in §29.15's
+run):
+- 317 identical; **no flip** between `integral` and `notElementary`; **no display that main prints changed**;
+- 75 proved, not printed → printed with a sum (of §29.16's census of 77 needing a sum: the other two are timing, below);
+- 2 time limit → printed (1.1.2.4:1724, 1725): timing near the budget under the parallel run;
+- 1 proved, not printed → time limit (1.1.2.4:1656): timing. Alone it prints in 40.7 s (main's build took 42.9 s to
+  reach "proved, not printed"), near the 45 s budget, and the parallel run pushed it over;
+- still proved, not printed: #515 and #1707 (radicand never real, withheld as §29.16 planned) and one typed input
+  (`typed:23`, `1/y where y^3 + x*y + x^3 + 1 = 0`). **Correction (2026-12-21):** this line first said `typed:23`
+  needs a sum on a typed curve. It does not: its two blocks both have `μ` of degree 2. Step 1's checks refuse its
+  explicit display (5,189 characters, polynomials of degree 12 in `x`): both the branch check and the round trip in
+  `x` and `y` fail (`~/scratch/c7a/rs/P5.lean`). Whether that is ill-conditioning in doubles or a wrong display has not
+  been investigated.
+
+**Coverage and README.** `coverage.json`'s class C condition and the README's typed-input bullet and "In progress"
+line now say that sums of degree 3 or more are printed with `Σ` for one radical, and not yet on a typed curve or for
+`RootOf`. The README's generated block was regenerated (`certirisch --coverage-markdown`).
+
+#### 29.17a The lead's answers (2026-12-21): six points, typed-curve sums
+
+**The lead (2026-12-21), verbatim:**
+
+> 1. Before gating: the check must require at least k accepted points (say k = 6, spread over the interval) after
+>    skipping ill-conditioned ones; with fewer, don't print ("proved, not printed"). Add a negative control: a wrong
+>    formula where every point disagrees between step sizes must not print. Then gate c7a-rootsum.
+> 2. Σ is enough for the 12 genus-0 μ's for now; nested radicals over ℚ(√D) later, as polish.
+> 3. Next: typed-curve sums, following y along each real branch as in step 1.
+> 4. 241/1229: no more speed work for now; keep them in the measurement. Note 1656's near-budget timing in §29.17,
+>    and make sure no test depends on it finishing within 45 s.
+>
+> Later: printed root sums should go through ADR 0074's checker once it covers them, so they're proved rather than
+> checked numerically. Main owns that wiring.
+
+**1. Six points, spread.** `C7aRootSum.classify` sorts the sample points into accepted, failed and skipped (as before:
+skipped when the two step sizes disagree; a point where the integrand or a piece is undefined is in none). `check`
+now requires no failed point, at least `minGood = 6` accepted points, and `spreadOk`: the accepted points span (largest
+minus smallest) at least half of what the defined points (accepted, failed or skipped) span. It was: at least 3
+accepted, none failed. One radical's printer passes it 32 points (`SelfCheck.candidates` and 22 more in
+`[−1.84, 1.84]`).
+- **Why relative, not absolute.** A first version required the accepted points to span at least 1. On the display
+  comparison (rs3 = `c477db482` against that version, the 395 entries, 8 jobs) it refused four entries that printed
+  before, 1.1.3.4:880, 881, 901 and 902. Their exact forms write the root as `exp((1/3)*log(1 − x³))` beside
+  `log(x³)`, so they are defined only on `(0, 1)`: 880's has 7 accepted points there (`0.21` to `0.94`), none failed,
+  one skipped, spanning `0.73`. An absolute spread cannot be met on a short interval; a relative one still refuses
+  accepted points bunched in one part while the rest are skipped, which is what the rule guards against. With
+  `spreadOk` the four print again, with the same displays as before.
+- Controls in `Test/Adr65C7aRootSum.lean`: a wrong sum (coefficient `10¹²·α` for `α/6`) whose derivative disagrees
+  between the step sizes at every point: `classify` shows all 10 points skipped and none failed, so the count alone
+  rejects it; the honest sum on 5 spread points (all accepted: rejected by the count); six accepted points in
+  `[0.1, 0.6]` with defined points at `−3.7` and `6.9` (rejected by `spreadOk`); the honest sum on 6 spread points,
+  and 880's exact form on the 32 points (every accepted point in `(0, 1)`), pass.
+
+Effect on the display comparison (`~/scratch/c7a/rs/dispcmp3.py`: rs3 = `c477db482` against the final build, the
+395 entries, 8 jobs, 60 s limit, correctness mode): **all 395 identical** (verdict, kind and display), so the stricter
+check refuses nothing that §29.17 printed. In the first version's comparison, 1.1.2.4:1724 and 1725 timed out on the new side, and run alone under load both
+builds timed out on them (45.2 s); here both print on both sides: they are near the 45 s budget, like 1656.
+
+**3. Typed-curve sums (built).** `C7a.printTypedWithSums`: in `typedOutcome?`, when step 1's `printTyped` gives no
+display, the blocks with `μ` of degree 3 or more are printed as `Σ_{P(α) = 0} (C(α))*log(U(α))` in `x` and `y` (the
+run's `Y = a_F·y` rewritten in `y`, as `printTyped`), after the explicit part. The check is
+`C7aRootSum.checkXY`: at step 1's branch points (`C7aPrint.branchPoints`: real roots of `F(t, ·)` Sturm-isolated,
+away from branch points), `y` is followed by Newton's method to `t ± h/2` and `t ± h`, and the derivative along the
+branch (the explicit part plus `Σ_α C(α)·ΔU/(2h·U)` over the complex roots of `P`, each extrapolated) is taken at the
+two step sizes; skipped, accepted and failed as in `classify`, with the same six points and `spreadOk` (in `x`). Both forms must
+pass it, and the explicit part the round trip in `x` and `y` and the Unicode check. The note under the answer says how
+many of `P`'s roots are real (`sumLine`). `RootOf(…)` inputs are still not printed.
+- `Test/Adr65C7aRootSumTyped.lean` (30 s): the typed forms of 1106 (`y³ = 27x² + 4`, exact display) and 247
+  (`y³ = 1 − x²`, with the note) print; negative controls on 1106's sum: a wrong coefficient (`α/4`), a wrong
+  polynomial (`431α³ − 1`), `−y` for `y` in the argument, the honest sum against `1/((3x + 2)·y²)`, and the
+  `10¹²·α` sum skipped at every branch point (none accepted, none failed).
+- The comparison's typed entries had none needing a sum (`typed:23` above), so the corpus count does not change.
+
+**4. 1.1.2.4:1656's timing.** `1/(x^3*(3*x^2 - 2)*(3*x^2 - 1)^(1/4))` prints alone in 40.7 s, 4.3 s under the 45 s C7a
+budget, and timed out in the 8-job comparison. No test names it (`grep` for `1656` and for its radicand over
+`Test/`, `scripts/`, `Tool/`, `coverage.json` and the README: no match), so no test depends on its finishing within
+45 s.
+
+**The lead's 15 entries again** (`fricas15.py`, under the gate lock, the final build merged with main `3e6735134`):
+13 printed, 2 at the time limit (241, 1229; no speed work for now, item 4), as before; 244 at 30.2 s is the slowest
+printed. (None of the 15 is a typed curve, so step 3 does not change this count.)
+
+**2 and later.** The twelve genus-0 biquadratic `μ` stay printed as sums (nested radicals over `ℚ(√D)` are later
+polish). Printed sums are checked numerically, not proved; routing them through ADR 0074's checker is the main
+session's.
+
+**Coverage and README.** `coverage.json`'s condition: "a sum over the roots of a polynomial of degree 3 or more is
+printed with Σ, after a numeric check over its complex roots (on a typed curve, along each real branch); some proved
+integrals are not printed yet (RootOf inputs)". The README's typed-input bullet says the same, and its "In progress"
+line now names only `RootOf(…)` input; the generated block was regenerated.
+
+### 29.17b Step 1's checks with the two-step rule; typed:23 (2026-12-21; branch `c7a-twostep`)
+
+**typed:23** (`1/y where y^3 + x*y + x^3 + 1 = 0`; §29.17's correction: blocks `[(2, 2), (2, 2)]`, no sum needed,
+not printed). The lead asked whether its 5,189-character display is rejected for precision or because it is wrong
+(report only). **It is correct and rejected for precision.** At 60 digits (`mpmath`, `~/scratch/c7a/t23/hp.py`), at
+all 18 branch points over the samples, the display's derivative along the branch is `1/y` to a relative `5.1·10⁻⁵³`,
+and the display equals its exact form to `9.2·10⁻⁴⁵`. In doubles (`dbl.py`) its degree-12 polynomials cancel
+away from the origin: right near it (`x = −0.93`, `0.37`), off in the 11th digit at `1.73`, value `−1.685` for
+`−2.340` at `6.9`, and central differences `49.76` for `−0.262` at `4.13` and `5300.6` for `−0.152` at `6.9`. So step
+1's branch check (one step size) and round trip failed on rounding, not on a printer bug.
+
+**The lead (2026-12-21), verbatim:**
+
+> Low priority, after the speed profiling: apply the two-step-size skip (with the ≥ 6-point, relative-spread rules)
+> to step 1's branch check and its exact-form comparison, for consistency; negative controls as in step 2. Report
+> typed:23's outcome and any other entry whose printing changes.
+
+and, on the exact-form comparison: "the shifted-point comparison for the exact-form check sounds right; include a
+negative control for it."
+
+**Built** (`Tool/C7aPrint.lean`; `minGood` and `spreadOk` moved there from `C7aRootSum`, which keeps them as
+abbreviations; `passes` = no point failed, at least `minGood` accepted, `spreadOk`):
+- `branchClassify` / `branchCheck`: the branch check's points sorted as `C7aRootSum.classifyXY` sorts them: the
+  derivative along the branch, Richardson-extrapolated, at step sizes `1e-6·(1 + |t|)` and `1e-4·(1 + |t|)`;
+  skipped when they disagree by more than `1e-5·(1 + |f|)`, else accepted or failed against the integrand. It was:
+  one step size `1e-5·(1 + |t|)`, no skip, at least 3 points.
+- `displayClassify` / `displayOkXY`: at each branch point both forms are also evaluated at `t ± δ` along the branch
+  (`δ = 1e-7·(1 + |t|)`, `y` by Newton's method). If either form's second difference `g(t + δ) − 2g(t) + g(t − δ)`
+  exceeds a tenth of the tolerance `1e-9·(1 + |e(t)|)`, its value is rounding noise (a smooth function's second
+  difference is of order `δ²`) and the point is skipped; else accepted or failed on `|d − e| ≤ tol`. A wrong but
+  smooth exact form is not skipped. It was: no skip, at least 3 points. `displayOkXY` now takes `fibF` as well.
+- Controls (`Test/Adr65C7aTypedPrint.lean`): `noise` = `(x + 10⁸)² − 10¹⁶ − 2·10⁸·x − x²`, zero exactly and rounding
+  noise of order 1 in doubles, added to the honest `(2/3)·x·y` on `y² = x`: the branch check and the round trip
+  accept no point and skip at least 30 of 38, and reject; at one `x` each (1.73, 1.36) the noise looked
+  well-conditioned by chance and the point failed, which only rejects more. Wrong smooth exact forms (`+ y`,
+  `+ 10⁻⁶·x`) fail at points and are skipped at none. The honest checks accept at least 6. An honest formula on
+  `y² = 1/100 − x²`, whose only sample is `x = 0.08` (2 points), is rejected by the count.
+
+**Outcome.** On the 29 typed entries of the display comparison (`~/scratch/c7a/ts/cmp.py`, main `96fd52e6b`'s CLI
+against the branch's, 60 s limit, correctness mode): **all 29 identical**; no entry's printing changes. **typed:23
+is still not printed, now by the spread rule:** the branch check accepts 24 points, fails none and skips 12, but the
+accepted points lie in `[−1.21, 1.36]` (span 2.57) and the defined ones in `[−3.7, 6.9]` (10.6); the round trip
+accepts 18 in `[−1.07, 0.94]`, skips 18, fails none. The display is right only near the origin in doubles, and the
+rule refuses accepted points bunched there.
+
+### 29.17c The 20 FriCAS-gap entries on main (2026-12-21)
+
+The lead's list (`~/scratch/fricas-gap/for-c7a-speedups.md`, Preview.2 timings at `--time-limit 300`) re-measured
+end to end through the CLI on main `96fd52e6b` (`~/scratch/c7a/gap20.py`, `--json --time-limit 300`, sequential,
+under the gate lock). Per-stage profiles of 241, 244, 496 and 1229 are the main session's.
+
+| id | Preview.2 | main |
+|---|---|---|
+| 1.1.2.3:241 | notAnswered 225.1 s | printed (Σ, μ deg 6) 74.9 s |
+| 1.1.2.3:244 | notAnswered 58.3 s | printed (Σ) 28.1 s |
+| 1.1.2.3:247 | notAnswered 3.0 s | printed (Σ) 2.1 s |
+| 1.1.2.3:248 | notAnswered 3.1 s | printed (Σ) 2.1 s |
+| 1.1.2.3:271 | notAnswered 8.7 s | printed 6.2 s |
+| 1.1.2.3:275 | integral 3.0 s | printed 2.4 s |
+| 1.1.2.3:496 | notAnswered 17.1 s | printed (Σ) 17.4 s |
+| 1.1.2.3:497 | notAnswered 18.1 s | printed (Σ) 17.5 s |
+| 1.1.2.4:1601 | notAnswered 225.1 s | printed (Σ) 73.4 s |
+| 1.1.2.4:1642 | notAnswered 25.1 s | printed (Σ) 17.4 s |
+| 1.1.3.8:1229 | notAnswered 87.1 s | printed (Σ) 62.0 s |
+| 1.2.1.2:1106 | notAnswered 1.6 s | printed (Σ) 0.9 s |
+| 1.2.1.2:1127 | integral 1.8 s | printed 0.9 s |
+| 1.2.1.2:1130 | integral 1.7 s | printed 0.9 s |
+| 1.2.1.2:3828 | notAnswered 1.5 s | printed (Σ) 1.0 s |
+| 1.2.1.2:3836 | notAnswered 1.6 s | printed (Σ) 0.9 s |
+| 1.3.2:1237, 1240, 1832 | notAnswered 0.2 s | refused 0.07 s (not C7a's: `integrateExpr`) |
+| 1.3.2:1877 | notAnswered 4.0 s | printed (Σ) 2.7 s |
+
+17 of 20 print at a 300 s limit (Preview.2: 3). At the default limit (60 s; C7a budget 45 s) 241, 1601 and 1229
+still stop at the time limit, as in §29.17's 15 (13 printed).
+
+### 29.18 C7a speed-up (a): `prinOfK3`'s y-powers once per call (2026-12-21; branch `c7a-prinK3fast`)
+
+**The lead (2026-12-21), verbatim:** "Go: (a) on c7a-prinK3fast, with the four identity checks as you list them. Gate
+it when they pass, unless an answer or display changes; then stop and report. It isn't part of Preview.3, so don't let
+it delay the release gates." The design (the same day): "(a) give prinOfK3 the fast path prinOfKF already has
+(y-powers once per call), with the same proof pattern as c7a-speed; (b) share supPre across calls; (c) whatever the
+probe shows for the slow outlier calls" — separate changes, each with its own measured gain.
+
+**The measurement behind it** (`~/scratch/c7a/pk`, a stage-by-stage copy of `prinOfKF` and `prinOfK3` on main
+`3d036b48c`, under the gate lock; `pk.log`). The slow `prinOfK` calls are the divisors with nonzero multiplicities
+(241: 27 and 18 unknowns, 23.6 s and 13.8 s; 1229: 14 and 10, 20.3 s and 13.1 s); their time is the number of
+columns times a per-column series cost (0.29 s on 241 with `supPre` shared; 1.1 s on 1229, where `prinOfK3` re-expands
+every place's `y`-powers for each column). Coefficients stay small (≤ 23 bits) and `kernelF` is ≤ 0.25 s. The calls
+with all-zero multiplicities (4 of 6 on 241, 6 of 8 on 1229) still cost 3.5–4.5 s each; within a factor their inputs
+(curve, support, multiplicities) are identical. `supPre` alone: 1.2–1.3 s per call on 241, 0.8–0.9 s on 1229.
+
+**Built.** `Risch/AlgC/M3/PrinK3Fast.lean`: `prinOfK3F` (M3-D35 `prinOfK3` with `M2.supPre` computed once per call and
+`M2.condAllKP` for the row count and every column; the rows at infinity, `condInfK3`, unchanged) and
+`@[csimp] prinOfK3_eq_F : @prinOfK3 = @prinOfK3F`, proved from `M2.condAllK_eq` as `prinOfK_eq_F` (§29.12).
+`RunK1.lean`, which calls `prinOfK3`, imports it (a `@[csimp]` changes only code compiled after its import). No
+signed statement or body changes; `prinOfK3` occurs in `Test/Adr60Statements.lean` only inside statements.
+
+**The four identity checks.**
+1. The theorem `prinOfK3_eq_F` (equality of functions).
+2. `Test/Adr65C7aFastK3.lean` (as `Test/Adr65C7aFast.lean`): a verbatim copy of the signed body, equal to it by `rfl`
+   and compiled without the `@[csimp]`, against the fast code on the divisors of `1/(x·(x³+1)^(1/3))` on
+   `integrateK1`'s R-B path (two divisors, 9 unknowns each, both principal): same certificates, same columns; a wrong
+   fast variant (each place's `y`-powers reversed) differs; a wrong shape is rejected; the run gives `integral 3`.
+3. The display comparison on the 395 C7a entries (`~/scratch/c7a/k3f/cmp395.py`, main's code against the branch's,
+   60 s limit, 8 jobs, correctness mode): **391 identical, 0 other differences, 4 time-limit only**: 1.1.2.4:1637,
+   1691, 1725 and 1.1.3.8:1229 time out on main and print on the branch. Main's binary run on those four with no
+   time limit (`four.py`) gives the same verdicts and displays as the branch (4 of 4 identical).
+4. The 20 FriCAS-gap entries under the gate lock, at 60 s and 300 s (§29.17c): every answer at 300 s identical.
+
+| | main 60 s | branch 60 s | main 300 s | branch 300 s |
+|---|---|---|---|---|
+| 1.1.3.8:1229 | time limit (45.1 s) | **printed 37.6 s** | 62.0 s | 35.7 s |
+| 1.1.2.3:496 / 497 / 1.1.2.4:1642 | 17.7 / 17.9 / 17.8 s | 12.0 / 12.6 / 12.5 s | 17.4 / 17.5 / 17.4 s | 11.1 / 11.5 / 11.6 s |
+| 1.1.2.3:241 / 1.1.2.4:1601 (M2 path, not changed) | time limit | time limit | 74.9 / 73.4 s | 79.6 / 76.5 s |
+| the other 13 | unchanged within noise | | | |
+
+**At the default limit 15 of 20 print** (main: 14); 241 and 1601 remain over C7a's 45 s budget: they go through
+M2's `prinOfK`, which already has the fast path; (b) and (c) are for them.
+
+### 29.19 C7a speed-ups (b) and c3: a factor's divisors share `supPre` and equal results (2026-12-22; branch `c7a-share`)
+
+**The lead (2026-12-21/22), verbatim excerpts:** "Go on (b) and c3 as designed, two commits, one branch, after (a).
+Measure them cumulatively in the order (a), (b), c3 ... For c3, also report how often a divisor's result was actually
+reused on the 20 entries ... the wrong-version control for c3 should be a memo that reuses a result for unequal
+multiplicities." On placement: "put the fast version between the factor body and its callers ... a csimp lemma
+applies to later definitions in the same file; test that on a small example, and in the compiled code (IR)". And:
+"Turn the generated-C check into a permanent test ... Control: the same check on a copy where the fast version comes
+after its caller must fail." "(b) and c3 approved as built." "If the repeats confirm at least about 1 s on 1229 and
+241, keep c3; if not, drop its commit."
+
+**Placement.** A `@[csimp]` replaces a definition's calls only in code compiled after the theorem. Checked on a small
+example (`~/scratch/c7a/csimp/SameFile.lean`, `Dep.lean`, with an instance and a proof argument as `rbFactor` has): a
+caller defined after the theorem in the same file calls the fast version in its IR. So each fast factor body and its
+theorem sit right after the signed body, before its caller: `rbFactorS` / `rbFactor_eq_S` after `M2.rbFactor` in
+`Run2.lean` (before `rbAt`), `rbFactorLS` / `rbFactorL_eq_S` after `M3.rbFactorL` in `RunK1.lean` (before `rbAtL`). No
+signed body, statement or proof changes; the ADR 0058 and 0060 statement checks pass on the branch
+(`test_adr58bb3_statements.py`: 2 positive, 18 negative controls; `test_adr60_statements.py`: 2 positive, 14).
+
+**(b)** `prinOfKF` / `prinOfK3F` are split into `prinOfKP` / `prinOfK3P` (the places' `y`-powers given) and a wrapper;
+`rbFactorS` / `rbFactorLS` compute `supPre CK s'` once per factor (the curve and support are the same for every
+divisor) and call them. **c3** `M2.memoMap` / `memoMapM`: a map computing its function once per key, proved equal to
+`List.map` whenever equal keys give equal values (`memoMap_eq`, `memoMapM_eq`, keyed by a `Mults`'s two lists); the
+fast factor bodies map over the divisors through it, keyed by `N·m`. Equal inputs, equal outputs: no certificate
+argument.
+
+**Reuse on the 20 FriCAS-gap entries** (the probe, `~/scratch/c7a/pk/dups.log`, on the path each entry takes): 27
+reuses (241: 3, 1601: 3, 244: 4, 1229: 4, 496/497/1642: 2 each, ...), every one a divisor with all multiplicities zero
+(in each factor, reuses = zero divisors − 1); no two nonzero divisors coincide.
+
+**Checks.** (1) The theorems. (2) `Test/Adr65C7aShare.lean`: verbatim copies of `rbFactor` and `rbFactorL` (by `rfl`)
+against the compiled fast code on `1/((x−2)·(x²+1)^(1/3))`, `1/(x·(x²+1)^(1/3))` (M2) and `1/(x·(x³+1)^(1/3))`
+(Kummer); controls: a fast body sharing wrong `y`-powers (reversed) differs; a memo keyed only on the multiplicities at
+infinity reuses the first divisor's result for the non-principal middle divisor and differs; the memo's shape (3
+divisors, 2 distinct). (3) `Test/Adr65C7aCsimpCalls.lean` (7 s): reads the compiled IR of the callers (with their
+lambdas and specializations, following compiler helpers shared between declarations: `rbFactorL` reuses
+`rbFactor3`'s lambdas) and checks that `rbAt` calls `rbFactorS`, `rbAtL` `rbFactorLS`, the fast bodies `prinOfKP` /
+`prinOfK3P` and `memoMapM`, and that `rbFactor`, `rbFactor3`, `rbFactorL` call `prinOfKF` / `prinOfK3F` and
+`rbBranch2`, `ratTail2`, `ratTail3`, `rbBranchL` `remBlocksF`, never the signed `prinOfK`, `prinOfK3`, `remBlocks`;
+controls: a false claim about `rbAt` is rejected; a copy whose theorem comes after its caller calls the slow version.
+(4) The 395 C7a entries (`cmp395.py`, (a)'s build against (b) + c3, 60 s limit, 8 jobs): **391 identical, 0 other differences, 4 time-limit only** (1.1.2.4:1637, 1692, 1.1.3.3:255, 1.2.1.2:1153 time out on (a)'s binary under the 8-job load and print on the branch; (a)'s binary run on them with no time limit gives the same verdicts and displays, 4 of 4). (5) The 20 entries under the gate lock, 300 s limit, every answer identical:
+
+| | (a), main | (b) | (b) + c3 |
+|---|---|---|---|
+| 1.1.2.3:241 | 79.6 s | 67.9 s | 64.2 s |
+| 1.1.2.4:1601 (same integrand) | 76.5 s | 67.8 s | 67.3 s |
+| 1.1.3.8:1229 | 35.7 s | 29.7 s | 27.4 s |
+| 496 / 497 / 1642 | 11.1 / 11.5 / 11.6 s | 10.1 / 9.6 / 9.8 s | 8.3 / 8.6 / 8.9 s |
+
+**c3, repeated** (the lead: keep it if it saves at least about 1 s on 241 and 1229; `~/scratch/c7a/share/rep.py`,
+three rounds, the two binaries alternating, under the lock): 241 (b) 68.2 / 67.7 / 69.0 s, (b) + c3 62.4 / 62.6 / 62.8 s,
+median gain **5.6 s**; 1229 (b) 30.6 / 29.5 / 29.6 s, (b) + c3 24.1 / 25.4 / 24.4 s, median gain **5.1 s**. Kept.
+
+241 stays over C7a's 45 s budget. **c1's probe** (`~/scratch/c7a/pk/c1.log`): on 241's two slow divisors the columns'
+x-powers (Horner, `sevalQ` of `xʲ`) take 9.2 s (1,088 series products) and 3.9 s (512), the product with the `y`-power
+2.2 s and 1.3 s, `resCoords` 0.2 s; the rest (≈4.4 s on the first) is `numSerP`'s work on the monomial's zero entries.
+c1's design is reported separately.
+
+**Note for GC** (the field-generic work's scope): `~/scratch/c7a/note-for-gc.md` lists every C7a fast version and
+`@[csimp]` theorem in GC-scope files and why their placement matters.
+
+### 29.20 C7a speed-ups c1 and c2: monomial columns from shared series; `checkPrinRest` from the shared `y`-powers (2026-12-22; branch `c7a-colfast`)
+
+**The lead (2026-12-22), verbatim excerpts:** "c1 approved as designed (c1a + c1b), its own branch after the gate, no
+signed body changes. Probe c2 alongside. Report 241 after c1 alone and after c1+c2, on a quiet host, three alternating
+runs as for c3. Target: 241 under about 40 s, so it clears the 45 s budget with margin." "After the c7a-share gate:
+build c1 and the c2 probe, and time 241 three times, alternating (target under about 40 s). ... Bring c1 and c2
+together in the morning, with timings."
+
+**Form.** Both change only the untrusted `M2.prinOfKP` and `M3.prinOfK3P` (§29.19 (b)), which compiled code runs
+through `prinOfK_eq_F` and `prinOfK3_eq_F` (re-proved with the two equalities below; no new `@[csimp]`). No signed
+body, statement or proof changes.
+
+**c1 (`PrinKFast.lean`, section `Mono`).** A column of the matrix is `condAllKP` on a monomial `xʲ yⁱ`.
+- c1a: `sevalQ_X_pow`: Horner's evaluation of `xʲ` is the step with coefficient 0 repeated `j` times after the step
+  with coefficient 1 (`hornerStep`), by induction on the coefficient list, with no series associativity. So each
+  place's `x`-powers `x⁰ … x^(L−1)` are built once per call, one step each (`xpowsK`, `List.iterate`; `supPreX`,
+  aligned with `supPre`; `L = xLen us`, one more than the largest `j` among the unknowns).
+- c1b: `lget_numSerP_mono`: over `powBK`, the monomial's numerator series is, entry by entry, the single product of
+  `xʲ`'s series and `yⁱ`'s. The other entries are zero (`lget_sevalQ_zero`, `lget_smul'_of_zero`, `nred_zero`), and
+  `powBK`'s `denExcept` is 1 (`denExcept_powBK`), with the numerator polynomial read entrywise
+  (`lget_numPoly_powBK`).
+- `monoCol` is the column from `(yp, xp)`; `condVecKP_mono`, `condAllKX_eq` and `condMonoK_eq` (with `flatMap_zip_map`
+  and `flatMap_zip_assoc` for the alignment) prove `condMonoK C s pre (supPreX s L) m i j = condAllKP C s pre m (monoUK
+  C.n i j)`.
+- `prinOfK3P`'s row count keeps its old form, `condAllKP` on `(0, 0)`, because it occurs in the matrix's type
+  (`Fin rows`), where `simp` cannot rewrite.
+
+**A compiled-code pitfall found on the way.** c1's first build gave 241 only 60.3 → 53.5 s (rough, unlocked). The IR
+showed why: the column read its `x`-power with `xp.getD j (sevalQ … (xʲ) …)`, and compiled code evaluates `getD`'s
+default argument before the call, so Horner still ran on every column. Since `xpowAt`, a `match` on `xp[j]?` whose
+`none` branch alone runs Horner (`xpowAt_xpowsK`), the column no longer calls `sevalQ`: 53.5 → 41.4 s. This is now a
+permanent check in `Test/Adr65C7aCsimpCalls.lean`, with a control.
+
+**c2 (section `MonoC2`).**
+- The probe (`~/scratch/c7a/pk/c2.log`, main at `3d036b48c`, before (b) and c3): `checkPrinRest` on 241 is almost all
+  `ordFin`. It takes 1.7 s on a zero-multiplicity divisor and 3.1–4.3 s on a nonzero one. `checkMults` takes 0 ms,
+  `prodCoords` + `leqN` 0–89 ms, and `ordInf` 36–129 ms. On 1229, `ordFin` takes 1.0–1.5 s and `ordInf` about 0.1 s.
+- Most of `ordFin` is `elemSeries` expanding each place's `y`-powers again, which `supPre` already holds: about
+  1.25 s on 241 and 0.9 s on 1229 per call.
+- `ordFinP` reads them from `pre` (`ordFin_eq_P`, by `elemSeries_fst_eq` of §29.12), and `checkPrinRestP` is
+  `checkPrinRest` over `powBK` with `ordFinP`.
+- `checkPrinRest_eq_P` proves the two equal at `pre = supPre C s`, with `all_zip_map` and `all_zip_assoc`. That is the
+  only `pre` either caller passes: `prinOfKF` / `prinOfK3F` pass it, and so do `rbFactorS` / `rbFactorLS` (§29.19).
+  `checkPrinRest` itself (G4a's checker) is unchanged.
+
+**Checks.**
+1. The theorems.
+2. `Test/Adr65C7aColFast.lean` compares the compiled signed factor bodies `M2.rbFactor` and `M3.rbFactorL`, which run
+   the new code, against copies of the factor bodies that call verbatim copies of `prinOfKP` and `prinOfK3P` from main
+   `c5c94e7` (before c1 and c2). The samples are those of §29.19: M2 `notPrin` and `ok N=2`, Kummer `ok N=3`. Two
+   controls, each the new body with one fault, turn `ok` into `notPrin` on the principal samples, M2 and Kummer
+   alike: the `x`-powers off by one (column `xʲ yⁱ` from `xʲ⁺¹`'s series; c1), and the final check reading each
+   place's `y`-powers reversed (c2).
+3. `Test/Adr65C7aCsimpCalls.lean` now also checks that `prinOfKP` and `prinOfK3P` call `supPreX`, `condMonoK` and
+   `checkPrinRestP`, and neither `checkPrinRest` nor `condAllK`; and that `monoCol` calls `xpowAt` and not `sevalQ`.
+   Its control is a copy of the column with `List.getD` (c1's first version), which the check finds calling `sevalQ`.
+4. `Test/Adr65C7aShare.lean` and `Test/Adr65C7aFastK3.lean` pass unchanged.
+5. The 395 C7a entries (`~/scratch/c7a/colfast/cmp395.py`, main `c5c94e7` against c1 + c2, 60 s limit, 8 jobs,
+   correctness mode): **391 identical, 0 other differences, 4 time-limit only**. On 1.1.2.3:241 and 1.1.2.4:1599,
+   1600 and 1601, main's binary stops at the time limit under the 8-job load, and the branch answers. Main's binary
+   run on those four with a 600 s limit gives the branch's verdicts and displays, 4 of 4 (241 and 1601 `integral`,
+   1599 and 1600 `notElementary`), so no flip.
+6. The ADR 0058 and 0060 statement checks pass on the branch: `test_adr58bb3_statements.py` (2 positive, 18 negative
+   controls) and `test_adr60_statements.py` (2 positive, 14). `preflight.sh` and `pregate_t8.sh` pass.
+7. The timings below.
+
+**Timings** (`~/scratch/c7a/colfast/rep.py`, under the gate lock, three rounds with the binaries' order rotating, 300 s
+limit, `--json`; main `c5c94e7`, the branch at c1 `adabbb83e` and at c1 + c2 `f0cd7ce41`; every answer identical
+across the three in every round):
+
+| | main | c1 | c1 + c2 |
+|---|---|---|---|
+| 1.1.2.3:241 | 60.18 / 60.99 / 59.89 s (median 60.18) | 40.77 / 40.81 / 41.26 s (40.81) | 36.76 / 36.98 / 37.34 s (**36.98**) |
+| 1.1.3.8:1229 | 24.03 / 23.79 / 24.01 s (24.01) | 20.70 / 20.07 / 20.22 s (20.22) | 16.63 / 16.61 / 16.78 s (**16.63**) |
+
+Median gains: c1 19.4 s on 241 and 3.8 s on 1229; c2 a further 3.8 s and 3.6 s. 241 is now 8 s inside C7a's 45 s
+budget (the lead's target: under about 40 s).
+
 ## Note (2026-12-19): section hypotheses the proved statements leave out (`Risch.Lint.DroppedHyp`)
 
 - `Risch.GC.C5b.iota_vD` leaves out `hR`: none is among its binders, so the proved theorem is the signed text without them. It is more general than its text and implies it; it is proved, so nothing false is claimed.

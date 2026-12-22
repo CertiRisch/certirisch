@@ -126,7 +126,8 @@ async function tutorial(entry) {
   }
 }
 
-async function submit(s) {
+/** `fromHistory`: a run that Back or Forward asked for (its entry exists: no new one). */
+async function submit(s, fromHistory = false) {
   if (tourWait) { tourWait(s); return; }
   if (running || stale) return;
   if (s.trim()) { recall.push(s); }
@@ -138,12 +139,17 @@ async function submit(s) {
     const r = await ask({ mode: 'line', state, line: s });
     if (!r) { entry.append(block(stoppedText, 'note')); return; }
     if (r.stoppedC7a) { entry.append(block(C7A_STOP, 'note')); return; }
-    // the address bar shows the last integrand (not commands), so the URL shares it; replaceState keeps Back clean
+    // the address bar shows the last integrand (not commands), so the URL shares it. History (the lead,
+    // 2026-12-21): one entry per integrand submitted, none for commands or for the integrand already shown
     const grew = r.state.history.length > state.history.length;
     state = r.state;
     if (grew) {
+      const q = state.history[state.history.length - 1];
+      entry.dataset.q = q;
       // %20 for spaces, not form encoding's '+' (as the simple page); reading accepts both
-      history.replaceState(null, '', `${location.pathname}?q=${encodeURIComponent(state.history[state.history.length - 1])}`);
+      const url = `${location.pathname}?q=${encodeURIComponent(q)}`;
+      if (fromHistory || history.state?.q === q) history.replaceState({ q }, '', url);
+      else history.pushState({ q }, '', url);
     }
     if (r.logo) {
       const img = document.createElement('img');
@@ -181,8 +187,23 @@ line.addEventListener('keydown', e => {
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && running) stop(); });
 document.addEventListener('click', e => { if (!window.getSelection().toString() && e.target.tagName !== 'A') line.focus(); });
 
+// the transcript's scroll on Back and Forward is the popstate handler's (the browser's restoration would override it)
+history.scrollRestoration = 'manual';
+
+/** Back or Forward: the entry's integrand is shown where its answer already is in the transcript (scrolled to and
+marked); only an integrand with no answer on the page (a link's, before this visit) runs again. */
+window.addEventListener('popstate', e => {
+  if (stale) return;
+  const q = e.state?.q ?? new URL(location).searchParams.get('q');
+  transcript.querySelectorAll('.entry.current').forEach(x => x.classList.remove('current'));
+  if (!q) { window.scrollTo({ top: 0 }); return; }
+  const hit = [...transcript.querySelectorAll('.entry')].reverse().find(x => x.dataset.q === q);
+  if (hit) { hit.classList.add('current'); hit.scrollIntoView({ block: 'center' }); }
+  else submit(q, true);
+});
+
 startWorker();
 banner().then(() => {
   const q = new URL(location).searchParams.get('q');
-  if (q) submit(q);
+  if (q) submit(q, true);
 });

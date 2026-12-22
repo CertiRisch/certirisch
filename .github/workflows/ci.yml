@@ -85,8 +85,10 @@ jobs:
         # test_adr57_statements.py (Test/Adr57Statements.lean, the amended generic texts; amendments review).
         # ADR 0057 K0-3's test_adr57k03_statements.py (Test/Adr57K03Statements.lean, Appendix D's texts ported in
         # build steps 1-4; proposed for the lead's sign-off, 2026-11-25).
-        # ADR 0057 K0-3's test_adr57k03_scans.py (Test/Adr57K03Binders.lean, Test/Adr57K03HiddenMaps.lean: the
-        # binder, hidden-map and reuse scans pinned, T8); signed off by the lead, 2026-11-25.
+        # ADR 0057 K0-3's scan controls (the binder, hidden-map and reuse scans pinned, T8; signed off by the lead,
+        # 2026-11-25), split by scanned file (the lead, 2026-12-21: 77% of the 900 s limit, rising; cases unchanged):
+        # test_adr57k03_scans_binders.py (Test/Adr57K03Binders.lean) and test_adr57k03_scans_hidden.py
+        # (Test/Adr57K03HiddenMaps.lean).
         # ADR 0058 part A S1's test_adr58as1_statements.py (Test/Adr58AS1Statements.lean, ADR 0057 Appendix D.1's
         # service and D.6's Schur lemmas as signed); signed off by the lead, 2026-11-28.
         # ADR 0058 part A S2's test_adr58as2_statements.py (Test/Adr58AS2Statements.lean, ADR 0057 Appendix D's
@@ -128,6 +130,11 @@ jobs:
         # ADR 0068's test_adr68_statements.py (Test/Adr68Statements.lean: stage AC-1's signed texts, 22 theorems in
         # forall-form, body pins of ElementaryOn, ratFnC, polyQ; the D-EO positive controls); signed off by the lead
         # with AC-1, 2026-12-14.
+        # ADR 0068's test_adr68b_statements.py (Test/Adr68bStatements.lean: AC-4 P3, P3-12N, AC4-MC and EP, split from
+        # test_adr68_statements.py when its run reached the 900 s limit; rows moved unchanged); the lead, 2026-12-21.
+        # ADR 0068's test_adr68c_statements.py (Test/Adr68cStatements.lean: AC-3, AC-4 parts 1 and 2, split from
+        # test_adr68_statements.py so every part runs well under 70% of the limit; rows moved unchanged); the lead,
+        # 2026-12-21.
         # ADR 0069's test_adr69_statements.py (Test/Adr69Statements.lean: stage R1's signed texts, 10 theorems in
         # forall-form, pins of RiobooChain (constructors, recursor) and atanSum); signed off by the lead with R1,
         # 2026-12-15.
@@ -155,6 +162,9 @@ jobs:
         # verbatim, the bodies pinned. Split by stage from the one file, whose 306 sequential compiles were in no gate;
         # sections and rows moved unchanged, so every statement script runs well under 75% of its limit; the lead,
         # 2026-12-20.
+        # ADR 0065 C7b's test_adr65c7b_statements.py (Test/Adr65C7bStatements.lean: several radicals merged into one,
+        # S1-S7 and cube_real, the sign lemma's SG, SP2, SR', SR, SR-odd, the definitions' bodies pinned; 76
+        # perturbations); for the lead's sign-off (ADR 0065 §28.46).
         # ADR 0065 C6c-7's test_adr65c6c7_statements.py (Test/Adr65C6c7Statements.lean: the headline completeOn_MC in
         # forall-form, the bodies of integrateMCc and integrateMC pinned; its own file so that it is gated while
         # Test/Adr65Statements.lean is split by stage); signed off by the lead, 2026-12-20 (ADR 0065 §28.33).
@@ -173,6 +183,8 @@ jobs:
         # to the G5 imports; split from test_k0_wrappers.py, which outgrew the 900 s limit); lead, 2026-11-29.
         # test_run_selftests.py: this step's per-script limits (run_selftests.py's LIMITS: test_k0_wrappers.py
         # 1,200 s, the global 900 s unchanged; no Lean); lead, 2026-11-29.
+        # scripts/ci_local/test_near_limit.py: the gate record's near-limit line (scripts/ci_local/near_limit.py: every
+        # timed item at >= 80% of its limit; warns only; no Lean); lead, 2026-12-21.
         # test_statement_perturb.py: scripts/statement_perturb.py, which the statement scripts use to replace a
         # perturbed statement's proof by sorry so that only the pins judge it (T5's first piece; lead, 2026-12-18;
         # one small core-only Lean file, capped).
@@ -226,7 +238,8 @@ jobs:
             scripts/test_adr56_statements.py \
             scripts/test_adr57_statements.py \
             scripts/test_adr57k03_statements.py \
-            scripts/test_adr57k03_scans.py \
+            scripts/test_adr57k03_scans_binders.py \
+            scripts/test_adr57k03_scans_hidden.py \
             scripts/test_adr58as1_statements.py \
             scripts/test_adr58as2_statements.py \
             scripts/test_adr58as3_statements.py \
@@ -242,6 +255,8 @@ jobs:
             scripts/test_adr66_statements.py \
             scripts/test_adr67_statements.py \
             scripts/test_adr68_statements.py \
+            scripts/test_adr68b_statements.py \
+            scripts/test_adr68c_statements.py \
             scripts/test_adr69_statements.py \
             scripts/test_adr69b_statements.py \
             scripts/test_adr69c_statements.py \
@@ -260,10 +275,12 @@ jobs:
             scripts/test_adr74_statements.py \
             scripts/test_adr65c7a_statements.py \
             scripts/test_adr65c6c7_statements.py \
+            scripts/test_adr65c7b_statements.py \
             scripts/test_schanuel_statement.py \
             scripts/test_release_statements.py \
             scripts/test_k0_compat.py scripts/test_k0_iface.py scripts/test_k0_wrappers.py scripts/test_k0g5_wrappers.py \
             scripts/test_t1_watch.py scripts/test_run_selftests.py scripts/test_statement_perturb.py \
+            scripts/ci_local/test_near_limit.py \
             scripts/check_no_implemented_by.py \
             scripts/test_no_implemented_by_lean.py scripts/check_no_implemented_by_lean.py \
             scripts/test_adr53_statements.py \

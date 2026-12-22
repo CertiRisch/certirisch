@@ -3853,6 +3853,331 @@ hashed or not (checked with `curl -I`, 2026-12-20).
 - **Docs:** the README's and the tutorial's note on roots. Both had said that `∛u` is *printed* for `u^(1/3)`, which
   the tool never does. CHANGELOG "Unreleased".
 
+### 28.18 The readas follow-ups: `∛` answers printed with `∛`, plain refusals, one "Not answered." (the lead, 2026-12-21)
+
+The lead's four decisions on §28.17's follow-ups.
+1. **Answers to `∛` inputs printed with `∛`** (`Tool/CbrtDisplay.lean`, untrusted display code; target
+   `∫ ∛x dx = (3/4)·x·∛x`).
+   - **The run's own formula, rewritten.** With `t = ∛U` (the real cube root), every radical `(κ³U²)^(k/3)`
+     (`κ > 0` rational) becomes `κ^k·t^(2k)`. That is exact for every real `U ≠ 0`: both sides are `κ^k·|U|^(2k/3)`.
+     Each maximal algebraic piece is then reduced in `ℚ(x)[t]/(t³ − U)` (inverse through the norm) and printed with
+     the highest power of `t` first. Logarithms, arctangents and constant roots are kept, with their arguments
+     rewritten. A principal `U^(k/3)` is never rewritten.
+   - **Failing that, the principal twin.** The input with `∛u` written `(u)^(1/3)` is run, and its printed formula
+     is read on the real branch: `(κ³U)^(k/3) ↦ κ^k·t^k`. Its formula `F(x, y)` is an antiderivative in the function
+     field of `y³ = U`, so on every branch of `y`. This is display only: the verdict and the theorem stay the `∛`
+     run's.
+     - The case: `1/(x·∛(x³ + 1))`. The run proves it, but its radicand-squared form, `(x⁶ + 2x³ + 1)^(1/3)`, failed
+       DispCheck. Its rewrite is correct (high-precision derivatives match the integrand to within 4·10⁻¹², on both
+       signs), but in doubles it cancels catastrophically near `x = 0⁺`: the log argument has a factor
+       `t − t² + x³/3 = O(x⁶)`, computed from terms of size 1. The twin's formula passes, so the answer is now printed.
+   - **Shown only if checked:** DispCheck against the input on both signs of `U` (3 sample points or more on each
+     side that has any), and the Unicode round trip. Otherwise the earlier print stays. The earlier print becomes the
+     proved form (`--details`, JSON `checked_form`). Inside C7a's `printChecked`, the rewritten form is tried first,
+     then the original.
+   - **Tests** (`Test/Adr70CbrtDisplay.lean`): `∛x`, `x·∛x`, `∛(x + 1)/x` (routed), `x²·∛(1 − x³)` (C7a) and
+     `1/(x·∛(x³ + 1))`; the field arithmetic (`a·a⁻¹ = 1`, `t³ = U`).
+     - Negative controls: three principal inputs never print `∛`; a principal radical is not rewritten outside the
+       twin; the right shape with the wrong derivative (`(3/4)·x·(x²)^(1/3)`) is refused by the check.
+2. **No answer read-back.** But forms the answers print are refused as input with a plain reason, never a parse
+   error:
+   - `tan⁻¹(x)`, `tan^-1(x)` and `tan^(-1) x` (any trigonometric or hyperbolic name with `^(−1)`) are read as the
+     inverse, under that name: "Read as" shows `tan⁻¹(x)`, ASCII `tan^(-1)(x)`. They are refused by `notYetInput?`.
+   - `⌊u⌋` lexes as `floor(u)`, which is refused the same way. `floor` is now a known name, so a printed answer's
+     `⌊…⌋` reads back as an application: DispCheck evaluates it there. (`Test/Adr70U4c` caught the missing case.)
+   - `arctan`, `atan`, `|…|` and `π` already were refused this way.
+   - Parse-error controls: `exp^-1(x)` and `tan^-2(x)`.
+3. **One "Not answered."** C7a's curve refusals dropped their own "Not answered:", which the headline already says.
+   `Test/Adr65C7aTool` pins the new text.
+4. **The LaTeX hint** suggests `∛(a)` for `\sqrt[3]{a}`; other indices still `(a)^(1/n)`.
+
+### 28.19 Web pages: Back and Forward; the coverage rows for mixed towers (the lead, 2026-12-21)
+
+- **Back and Forward.** Before this, the page updated the URL per integral with `replaceState`, so Back left the
+  site. Now:
+  - each submitted integral (Integrate or an example button; on the REPL, each integrand line) adds one history
+    entry (`pushState`);
+  - a keystroke, a command or a resubmission of the integral already shown adds none, and a shared `?q=` link
+    replaces the page's own entry;
+  - on `popstate`, the main page restores the input and shows the answer kept from this visit (by input and layout
+    width), running it again only when there is none;
+  - the REPL scrolls to the integrand's transcript entry and marks it (`.entry.current`, with
+    `history.scrollRestoration = 'manual'`, since the browser's restoration overrode the scroll on Forward), running
+    it again only when the page has no answer for it.
+  - **The test** `web/parity/history.mjs` (run by `publish_web.sh` before the push), on both pages: three integrals,
+    a resubmission, keystrokes (and on the REPL a command); the history grows by exactly three; Back twice gives the
+    first integral's input and answer, Forward the second's; no run is asked again. **Negative control:** `pushState`
+    disabled (the earlier behaviour) must fail on each page.
+  - **Results on a dev site** (Preview.2's app with these sources, finished by `finish_site.py`): every check
+    passed, and both controls were caught. The share-link form (`%20`) is unchanged.
+  - The lead asked to see it locally before a release: screenshots in `~/scratch/webhist/shots/`.
+- **Coverage rows** (`coverage.json`).
+  - "Roots inside exp/log" is now `answers-some` for the library (`routeExpr6_sound`) and the tool: one radical whose
+    curve has genus 0, through its rational parametrization; not at genus ≥ 1, nor with several radicals. Its example
+    stays `exp(sqrt(x))`.
+  - The exp/log row's condition points to that class instead of listing it as unanswered.
+  - The README table is regenerated.
+  - `decides` may follow if a completeness statement for genus-0 mixed towers exists. The lead is asking the GC
+    session.
+  - **The first gate failed** (record `a2962452`; not a time limit) on `Test/Adr70Gloss.lean`:
+    - the new condition said "genus 0" without its gloss; it now follows the `algebraic` row's pattern ("in the
+      jargon, … where integrals usually aren't elementary");
+    - `:help`'s capability sentence, one class longer, wrapped "letters standing for unknown numbers" across two
+      lines, so the gloss check no longer found it. The gloss is now a line of its own (`Content.helpGloss`).
+    - My pre-gate checks had run only 4 of the test files that import `Tool`. All 50 pass after the fix.
+
+### 28.20 Web pages: the wasm compiled as soon as the worker starts (the lead, 2026-12-21)
+
+- **The change.** Both workers call Lasm's `preload()` as soon as they start: one streaming fetch and compile, cached
+  for every `mount` of the worker. Lasm calls it by itself only where there is a `document`, which a worker has not.
+  `ready` waits for the compiled module, in the worker; the page is not blocked, and a run asked for meanwhile waits
+  as `pending`. A wasm that cannot load still ends in the reload line (`loadFailed`). This replaces §28.16's download
+  before `ready`, which discarded the bytes.
+- **What §28.16's prefetch cost** (found by this measurement): on a cold cache, the server served the wasm **twice**:
+  the prefetch, then the app's own fetch for its compile. Preview.2 (published) and this change serve it once. That
+  prefetch is on `main` but was never published.
+- **Time to first answer** (`web/parity/ttfa.mjs`, under the gate lock; a cold cache per trial; an example button
+  clicked as soon as it exists, or 5 s later; medians):
+
+  | | Preview.2 (published) | `main` (§28.16) | this change |
+  |---|---:|---:|---:|
+  | localhost, click at once (5 trials) | 132 ms | 158 ms | 126 ms |
+  | 20 Mbps / 40 ms, click at once (5 trials) | 4,487 ms | 8,614 ms | 4,461 ms |
+  | 20 Mbps / 40 ms, click 5 s after load (3 trials) | 4,234 ms | 4,248 ms | **71 ms** |
+  | `.wasm` requests served, cold load | 1 | 2 | 1 |
+
+  The download (10.2 MB) dominates; the compile takes tens of milliseconds. A click at once still waits for the
+  download. A click a few seconds later is answered at once.
+- **Checks on the dev site:** the pairing tests, 23 of 23 (T1–T4 with their controls, the reload line); `history.mjs`
+  on both pages, with both controls caught.
+
+### 28.21 C7b in the tool: several radicals that merge into one (GC's wiring spec, the lead, 2026-12-21)
+
+- **Where:** `Tool/C7b.lean`'s `outcome?`, in `Tool/Run.lean` after C7a's form 3 and before the milestone-3 refusal.
+  `routeExpr6` stays first.
+  - The probe (the budget's first pass) runs only C7b's trusted front end (`toXYm`, `prodM`, `checkSrcM`) and answers
+    `pending`.
+  - The run is `runC7bFull`, under C7a's budget mechanism.
+- **Printing:** the answer is in `(x, w)`, `w^m = T`. It is printed with `w = q·∏ rᵢ^eᵢ` in the input's own radicals
+  (`√b`, `b^(k/n)`, `∛u` and its powers), never as `T^(1/m)`. The substitution is exact for every choice of the roots
+  (S4). It goes through C7a's `printChecked`: DispCheck and the round trip, and the `∛` rewrite of §28.18.
+- **Text:**
+  - the spec's two reading sentences ("for any choice of each root (in particular the principal roots; ∛ is the real
+    cube root)");
+  - "The interval reading is unavailable for this input.";
+  - the readings `Risch.C7b.integrateMC_readsM` and, with a cube root, `Risch.C7b.cube_real`;
+  - the merge (`w = …, w^m = T`) under `--details`.
+- **The refusal** for dependent radicals is the spec's text without its own "Not answered:", which the headline
+  already says (as in §28.18). The lead approved it.
+- **Conservativity (the lead):** inputs `routeExpr6` answers today keep its answer, since it comes first.
+  - These include products of square roots such as `√x·√(x + 1)`, `0·√x·√(x + 1)`, `√x + √(x + 1)` and
+    `1/(√(x − 1)·√(x + 1))`. The spec's §5 listed some of them as C7b's.
+  - So C7b's tool reach is its library reach minus what `routeExpr6` already answers. GC reports the two separately;
+    the README and coverage use the tool figure.
+- **A display fix found here** (`Tool/CbrtDisplay.lean`). The two-sided check of §28.18 now counts a side of `U`'s
+  sign only where the integrand is defined. Before, with `√x` beside `∛x`, the side `x < 0` had no defined points, so
+  the check failed and `∛x·√x`'s answer kept the internal `x·(x²)^(−1/3)`. Now it prints `(6/11)·x·(√x·∛x)`.
+- **Results:**
+  - `√(1/x)·√(x + 1)`: `integral`, printed in `√(1/x)` and `√(x + 1)`.
+  - `∛x·√x`: `integral`.
+  - `√(1 − 2x)·(3x + 2)^(5/2)·√(5x + 3)` and `√(x² + 1)·√(x² − 1)`: `notElementary`, 0.3–0.4 s.
+  - `√x·√(4x)`: the dependent refusal.
+  - `√x + √(4x)`: unchanged (not C7b's).
+- **Tests:** `Test/Adr65C7bTool.lean`.
+  - Guards: C7b's inputs never reach `toXY`; C7b's answers, readings, printing and refusal; 11 inputs pinned for
+    conservativity (`routeExpr6` and C7a, routes and verdicts taken from `main`'s binary).
+  - Negative controls: the dependent refusal, and a branch-dependent merge that never reaches C7b.
+  - With the branch merged on a build of `adr65-c7b`: the 50 `Tool` test files, this file and GC's `Test/Adr65C7b.lean`
+    all pass.
+- **`adr65-c7b` at `5583a0bc8` did not build.** `Risch/C7b/Front.lean:1024`: `′` was used before `open scoped
+  Differential`. The proof helpers were placed above the file's `open Polynomial CompPoly` and `open scoped
+  Differential`. With those two lines moved to the top, the whole build passes (13,161 jobs, no `sorry`). That fix is
+  GC's to commit, and was reported via the lead. This branch's tests ran on it, uncommitted.
+- **Gate:** after C7b's own gate merges.
+- **Update (2026-12-21): GC's fix and the reach.** `adr65-c7b` now carries the `Front.lean` fix (merged here; the
+  local copy was dropped) and the signed trust-base package (`08a47f41b`). GC's tool reach (spec §6 (b), ADR 0065
+  §28.46): of the 768 multi-radical corpus entries that `routeExpr6` and C7a do not answer, C7b decides 689 within
+  300 s (685 within 60 s): 45 `integral`, 644 `notElementary`; it agrees with `routeExpr6` on all 531 entries both
+  decide. README ("Not covered" and the algebraic paragraph), `coverage.json` (the `algebraic` row, citing
+  `Risch.C7b.integrateMC_readsM`, checked by `Test/Adr70CoverageNames.lean`) and CHANGELOG use these figures, with the
+  framing that most new answers are proofs of non-elementarity (the lead, 2026-12-21).
+  - **Examples, checked on the built tool.** `∫ √(x² + 1)/√(1 − x²) dx`: not elementary. `∫ ∛x·√x dx =
+    (6/11)·x·(√x·∛x) + C`. The draft's `∫ √x·√(x + 1)` is answered by `routeExpr6` (a numerically checked formula, in
+    `√x` and `√(x + 1)`), not by C7b, so it is not the C7b example. The draft's dependent example `√(x²)·√x` is
+    answered (`integral`, `(2/5)·x·(√(x²)·√x)`); `√(2x² + 2)·√(x² + 1)` is the one refused as dependent.
+  - **Refusal texts for roots no route answers** (the lead, 2026-12-21: "the nested-root refusal names it plainly";
+    "remove the stale 'until the planned front end (C7) is built'"; "check that no other Explain text still says roots
+    aren't handled generally"). `Explain.radical` said "Integrals with roots or fractional powers of non-constant
+    expressions are not answered by this version yet" for every `rootOverLog` report no route replaced, inaccurate
+    since C7a. Three shapes reach it, so the text now depends on `Run.rootCase` (on the lowered expression):
+    - nested (a radicand contains a root): "The integrand contains √(x + √x). Nested roots (a root inside a root, like
+      √(x + √x)) are not answered by this version yet." The culprit is the outer root. When a `∛` is inside it, whose internal
+      form `x·(x²)^(−1/3)` would show, the `∛` is named as typed instead ("∛x inside another root"; §28.9's rule,
+      `Test/Adr70ReadAsInput.lean`);
+    - roots with exp or log (`exp(x)·√(x³ + 1)`, `√x·exp(√(x + 1))`): "Roots together with exp or log are answered in
+      many cases where there is a single root that a change of variables removes; this integral is not answered by
+      this version yet.";
+    - several roots that do not combine (`√(x³ + 1) + √(x³ + 2)`): "Integrals with several such roots are not
+      answered by this version yet."; otherwise one root "in a form this version does not answer yet".
+
+    `Explain.milestone3` now ends "can't reach this one from a typed formula yet". The other root texts in `Explain`
+    name a specific shape (a fractional power of an exponential, a log of a root, a constant root), and the help and
+    tutorial make no general claim. Guards: `Test/Adr65C7bTool.lean` (each shape, the inner-`∛` case, and controls:
+    no text says "non-constant expressions", the nested sentence never reaches a non-nested input, the exp/log
+    sentence never reaches one without exp or log); `Test/Adr70U1.lean` and `Test/Adr70Gloss.lean` take the case.
+  - **Changed test expectation** (rule 14): the conservativity pin `x^6·(1 − x³)^(1/3)/((1 − x³)(1 + x³))` was
+    `runC7a`, `notAnswered` (taken from `main`'s binary before the c7a-rootsum merge); it is now `runC7a`, `integral`.
+    Why: c7a-rootsum (`834cdd2`, ADR 0065 §29.17) prints its sum over roots, so the proved integral is shown; `main`'s
+    seed build at `834cdd2` gives the same. Not an `integral`/`notElementary` flip.
+
+### 28.22 Preview.3's last changes (the lead, 2026-12-21)
+
+- **"The printed formula was checked numerically against the integrand."** (`C7a.dispChecked`) on every answer whose
+  printed formula passed `DispCheck` against the input, and only there: C7a's and C7b's `printChecked`, and a `∛`
+  rewrite of the principal twin's formula (`CbrtDisplay.rewriteAnswer` returns a display only after `DispCheck` passed
+  on at least one sign of the radicand). `Explain.provedCompact` is unchanged. Guards, folded into guards that already
+  run their inputs (each extra run in the interpreter costs minutes): in `Test/Adr65C7bTool.lean`'s conservativity
+  list, C7a's answers carry the line exactly when their display has no `Σ`, and the `routeExpr6` answers never do; C7b
+  (`cbrt(x)*sqrt(x)`) carries it; the twin (`Test/Adr70CbrtDisplay.lean`, `1/(x·∛(x³ + 1))`) carries it. Negative
+  controls, each a printed or decided answer that did not go through `DispCheck`: sums over roots (the conservativity
+  list, and `Test/Adr65C7aRootSum.lean`), an exp/log answer, the `routeExpr6` answers, a C7b `notElementary`.
+- **The whole-line trig branch's jump check** (`DispCheck.wholeLineOk`). The branch prints "Holds for every real x";
+  it showed the sin/cos form when it passed `DispCheck`'s derivative check, without the jump check the interval branch
+  already had. Now the sin/cos form is shown only with no jump at a pole of `tan(qx/2)`; otherwise the proved
+  `tan(qx/2)` form. Guards (`Test/Adr70U4b.lean`): a forged display `sin(x)+floor(x/(2*pi)+1/2)` for `cos x` (the right
+  derivative, a jump at each odd multiple of π, not longer than the proved form) passes the derivative check but is
+  refused; the honest `sin(x)` is chosen; `cos(x)/(2 + sin(x))` still prints `log(2 + sin(x))`.
+  - **Measured on T0's random inputs** (ADR 0075's generator, `Test/Adr75Lower.lean`'s copy; in scope: {2, 3} depth 2
+    seed 7, 378; {1/2, 1/3} depth 2 seed 12345, 375; {2, 3} depth 3 seed 99, 281; `~/scratch/trigwhole/`): before the
+    check, 6 of 1,034 answers used the sin/cos form (3, 2, 1), all continuous on ℝ (polynomials in sin and cos plus a
+    linear term, e.g. `−(1/2)·cos(2x) − 3x`). After it, none falls back, and every one of the 1,034 outputs is
+    unchanged. No test expectation changed (rule 14).
+- **The `provedCompact` audit** (read-only): on the exp/log route the line claims proof only of the form under
+  `--details` (a rewritten display is checked numerically against the library's form of the integrand by `SelfCheck`;
+  a `Σ` display is the certificate's own form); the generic fallback reaches only C7a and C7b; the whole-line trig
+  branch is the one above. Nothing false as shipped.
+- **Version** `3.0.0-preview.3`; CHANGELOG's FriCAS entry with the 20 entries rerun on this build under the gate lock
+  (`--time-limit 300`: 17 printed, 13 as `Σ`; default 60 s: 15). Rerun after main's `c7a-prinK3fast` (`237248b`)
+  on the merged build: every answer's text unchanged; at the default limit 1.1.3.8:1229 now finishes (36.0 s; at
+  300 s 62.5 → 36.8 s), so 14 → 15, a timing change only (`~/scratch/c7bwire/gap20-pv3r-*.json`; before:
+  `gap20-pv3-*.json`).
+
+### 28.23 Before Preview.3: shorter notes on C7a and C7b answers, the display's origin, the integration constant (the lead, 2026-12-21)
+
+- **The notes, shortened** (approved before/after pairs, `~/scratch/pv3notes/before-after.md`). The normal output states
+  each fact once: what is proved and where (intervals with the same statement merged: `C7a.intShort`, `short3`,
+  `short12`), that C may differ on each interval, and how the shown form was checked (`C7a.dispChecked`,
+  `sumsChecked`, `branchChecked`). Under `--details` (new "note" lines, `Outcome.detailNotes`): the full statements,
+  unchanged (`intSentence`, `gapLines3`, `gapLines12` with the `2π·Im c` lattice), "for y any root of …", and "The
+  interval reading is unavailable". "read with real logarithms log|u|" only when the proved form has logarithms (its
+  log blocks); "and continuous arguments" only with non-real coefficients, as before. Not elementary:
+  `C7a.neShort`, "Proved in Lean, not a failed search, including on … separately (--details for the theorem)", the
+  interval part dropped when it is `(−∞, ∞)`. A `∛u` input's curve is named `y³ = (u)²` only when the run's radicand
+  equals `u²` as a rational-function identity (`P·V² = U²·Q`). No claim is stronger: each short sentence is implied by
+  the full lines it replaces.
+- **The display's origin, by construction** (the lead: a false claim must not ship). `Outcome.displayFrom`:
+  `proved`, `rewrite` or `separate`; `toResult` words the answer from it, and a `rewrite` whose proved form is absent
+  is worded as `separate`. The ∛ principal twin (`CbrtDisplay.toPrincipal`, `Tool/Run.lean`) is `separate`: "An
+  elementary antiderivative is proved in Lean to exist. This formula for it was checked numerically.", with the run's
+  own proved answer under `--details`, marked as a different form. Before, it carried the run's proof and interval
+  notes and "Proved in Lean in the form shown by --details; this display rewrites it algebraically" with no proved
+  form. The audit of every place a display can replace the run's answer: `~/scratch/pv3notes/display-audit.md` (9
+  paths; only the twin claimed more than was done). The rule is permanent: `Outcome.claimsOk` (guards in
+  `Test/Adr70CbrtDisplay.lean`, with an outcome shaped like the old one as the control) and
+  `web/parity/compare.py check` over every parity input (control: the old output,
+  `web/parity/fixtures/claims-twin-before.json`); nine ∛ inputs added to the parity set
+  (`web/parity/extra_inputs.json`, `cbrt-01`…`cbrt-09`).
+- **The integration constant** (`Run.constName`): `C`, unless the input uses `C`; then the first of `C₁`, `C₂`, …
+  whose Unicode and ASCII spellings are both absent; in the answer and every "C may differ" note; ASCII prints `C1`
+  (`Display.asciiChar` maps subscript digits). The tool has no LaTeX output. Typed input cannot contain `C1` (names
+  are single letters), so `C₂` is pinned by unit tests (`Test/Adr70ConstName.lean`).
+- **Changed test expectations (rule 14; text only, no verdict changed):**
+  - `Test/Adr65C7aTypedPrint.lean`: `y where y⁵ + y = x`'s holds line, from "Holds along each real branch y of the
+    curve, …" to `intShort` (no log wording: the answer has no logarithm).
+  - `Test/Adr65C7aTool.lean`: `1/(x²+1)^(1/3)`'s first note, from `neSentence` to `neShort ["(−∞, ∞)"]` (the full
+    sentence under `--details`); `y/x where y² = x³ − x`, from `neSentenceF` to `neShort []`; the Abelian curve's text,
+    "proved in Lean, not a failed search (--details …)" to "Proved in Lean, not a failed search (--details …)"; the
+    display-note control, from "this display rewrites it algebraically" to `dispChecked`; the per-interval lines,
+    checked in `detailNotes` (unchanged text), with the short forms added.
+  - `Test/Adr65C7bTool.lean`: C7b's first notes, from `intSentenceB`/`neSentenceB` to the holds line `germShort "the
+    roots"` and `neShort []` (the full sentences under `--details`).
+  - `Test/Adr70CbrtDisplay.lean`: the twin's guard, from "says the printed formula was checked" to the `separate`
+    wording and `claimsOk`.
+
+### 28.24 A wrong printed formula on the trig route, found before Preview.3 (the lead, 2026-12-22)
+
+- **The bug.** ∫ (−cos 3x)⁰ dx printed `x + (2/3)·arctan(tan(3x/2))` with "Holds for every real x" and "Proved in Lean"
+  (also ∫ cos(x)⁰ dx, ∫ sin(x)² + cos(x)² dx): its derivative is 2 away from the poles, the integrand 1. In the
+  published Preview.2 (a41b3c24e) and the first Preview.3 release build (466e9fe06). Found by counting T0's random
+  answers for the printing plan A (`~/scratch/trigwhole/`).
+- **The layer** (the lead's four questions): (1) the lowering is right: the route integrated `(2/3)/(t² + 1)`, ∫ 1 dx
+  in t = tan(3x/2); (2) the proved form is right: `(2/3)·arctan(t)` with the floor term, which is x; the display step
+  was wrong: `trigOutcome` writes a lone `c·arctan(t)` as the linear term `c·(q/2)·x`, removing the term by string
+  replacement of `Rioboo.rationalAtanT`'s text `"+ (2/3)*arctan(ŧ)"`; as H's first term it has no "+ ", so nothing was
+  removed and the linear term was added to it; (3) `DispCheck` never saw it: the whole-line branch shows the route's
+  form without a check (it is meant to be the proved form), and the collapse happened after the route; (4) the same in
+  Preview.2's binary (the site is built from the same commit, parity 126/126).
+- **The lowering, checked in general** (`~/scratch/trigbug/LowerCheck.lean`): over 1,279 inputs (the parity set, T0's
+  random inputs, the explog and trig corpora) the integrand the library receives (the lowered expression; for trig,
+  the route's `e_t` mapped back through t = tan(qx/2)) agrees with the "Read as" integrand at the sample points:
+  0 mismatches (1,249 compared, 1,077 at all 8 points; 30 skipped: not lowered, not parsed, no trig route); control: a
+  lowering reading cos as sin is caught.
+- **The fix.** The term is removed exactly, also as the first term (with or without a sign); if it is not found,
+  nothing is collapsed. **The hole, closed:** `Run.finalCheck` checks every printed formula, in the exact form shown and
+  after every rewriting step, against the "Read as" integrand (`DispCheck.counts` at `finalPts`); any disagreeing point:
+  not printed ("proved, not printed"). Exempt (their printers check them, the check cannot read them): sums over roots,
+  typed curves, symbolic constants. A disagreeing point is retried at 10h and 100h: agreeing there, it agrees (a step
+  too small for the formula's rounding); a stable wrong value disagrees; an unstable one (a jump between x − h and
+  x + h, or rounding noise) is not counted. Why: the first version stopped `1/(x·∛(x³ + 1))`'s correct formula, whose
+  logarithm's argument cancels to O(x⁹) near 0 (in doubles the estimate at x = 0.08 was 14.1 against 12.5); with the
+  retry it agrees at 32 points, while `x + (2/3)·arctan(tan(3x/2))` still disagrees (stably 2 against 1).
+  Test: `Test/TrigFinalCheck.lean` (the three inputs print `x`; controls: the old
+  output fails the check and is not printed by `finalCheck`; a correct answer passes).
+
+### 28.25 Preview.3: published (2026-12-22)
+
+- **What is published:** private `main` `a12cd43e8`, version `3.0.0-preview.3`. It is the CI record of the gate merge
+  `efee81d` of `trig-atan-collapse` (the fix and the final check of §28.24).
+  - The release commit moved from `466e9fe06` (§28.23's gate) to `a12cd43e8` because of §28.24's wrong printed
+    formula.
+  - Public copies prepared and verified from `f962ef909` and from `466e9fe06` were not published; they were deleted
+    after the publish, with the lead's approval.
+- **Checks on the release build before the push:**
+  - The rescan of every printed formula in the exact form shown, independent of the tool: SymPy parsing, mpmath
+    derivatives at 48 points. The inputs were the parity set, T0's inputs, the trig corpus (154 Rubi trig entries)
+    and the other inputs of §28.24's scan, 1,410 in all.
+  - Result: 1,058 of 1,064 integral answers checked, all matching; the other 6 are 4 root sums and 2 typed curves.
+  - Its controls: the 43 wrong formulas of the build before the fix are all flagged, and every checked formula
+    multiplied by 1 + 1e-6 is flagged, except the 17 zero integrands (`~/scratch/rescan/REPORT.md`).
+  - The CHANGELOG's FriCAS counts were re-run on the release binary: 17 of 20 at `--time-limit 300`, 15 at the
+    default.
+- **The repository:** the lead ran `publish_public.sh` on `~/scratch/publish-20261222-pv3rel`.
+  - That copy was prepared by `prepare_public.sh a12cd43e8` in **incremental** mode on Preview.2's map. It was the
+    first publish with `publish-incremental` (merged `9f0f7e42b`, the lead's sign-off of 2026-12-22).
+  - Public `main` is `ab65f1290fdb`, a fast-forward of `20f8e71cb62a` by 238 commits, none pruned. Every Preview.2
+    commit keeps its public id.
+  - `verify_public.sh`: 38 checks ok, checks 11–15 with their controls. It was re-run by `publish_public.sh` at
+    13:28 UTC.
+  - The commit map is `notes/pre-release/maps/3.0.0-preview.3.txt` (9,328 commits), for the next release.
+- **The site:** the lead ran `web/publish_web.sh`, and the site repository's `main` is `f8b4756`.
+  - It is `~/scratch/uwp/site-a12cd43e8c26` (Lasm 0.11.0, Node 24.24.0) plus 10 files of Preview.2 carried over
+    for one release. At the root: `page.js`, `style.css`, `app.js`, `app.0cebc23f4007.js`, `app.b36a57f4832a.wasm`.
+    In `repl/`: `repl.js`, `repl.css`, `app.js`, `app.461f535af748.js`, `app.1e1946978104.wasm`.
+  - On both pages, `worker.js` is Preview.2's own (§28.16; the permanent stub takes that name at the next publish).
+  - The tree is identical to the dry run served for the lead's review on 127.0.0.1:8770.
+  - Before the push: parity 135 of 135 answers, 135 REPL replies and 135 display claims equal, with every control
+    flagged; pairing 23 of 23; history passed.
+- **The live site after the cache turned over** (13:50 UTC; `~/scratch/webver/live-check.mjs`, screenshots in
+  `~/scratch/pv3web/live/`):
+  - The footer reads "CertiRisch 3.0.0-preview.3, built 2026-12-22.", and the REPL banner reads 3.0.0-preview.3.
+  - The Chebyshev button and the REPL's `?q=cbrt(x)*sqrt(x)` give the native binary's answers.
+  - **A tab opened before the publish** keeps Preview.2's page, which loads Preview.2's carried-over worker and app.
+    It answers in Preview.2's wording (Lemniscate, Chebyshev); no "LaTeX" refusal, unlike §28.15.
+  - **The new page with an old worker at its URL** (T1, against the live site) shows "CertiRisch has been updated.
+    Please reload the page."
+  - A stale Preview.2 tab still gives Preview.2's refusals, e.g. "unexpected character '='" for
+    `exp(1/(3*y^2 + 1)) where y = x`, which Preview.3 answers with the typed-curve reason.
+
 ## 29. Standing goal for the scope theorems: the guarantee starts at "Read as" (the lead, 2026-12-20)
 
 **The lead (2026-12-20), verbatim:**

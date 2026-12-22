@@ -22,8 +22,9 @@ def glossary : List (String × String) :=
 
 def lines : List String :=
   [Explain.absLog, Explain.notElementary, Explain.rootSumComplex, Explain.rootSumReal, Explain.sqrtTerms, Explain.obligations, Explain.inputLog, Explain.proved,
-   Explain.undefined none, Explain.logConst none, Explain.expConst none, Explain.radical none, Explain.expRelation none,
-   Explain.logRelation none, Explain.radical (some "√x"), Explain.provedChecked, Explain.provedNotRechecked,
+   Explain.undefined none, Explain.logConst none, Explain.expConst none, Explain.radical .nested none, Explain.radical .mixed none,
+   Explain.radical .several none, Explain.radical .single none, Explain.expRelation none,
+   Explain.logRelation none, Explain.radical .single (some "√x"), Explain.radical .nested (some "√(x + √x)"), Explain.provedChecked, Explain.provedNotRechecked,
    Explain.formulaGaps "x" "1", Explain.absAt "x" ["-1", "1"], Explain.absGeneric, Explain.bareLogs,
    Explain.provedShort, Explain.provedCompact, Explain.gapsAt "x" ["1"], Explain.rootSumLine 3 1 "α^3 - 2",
    Explain.rootSumLine 2 0 "α^2 + 1", Explain.validWhere ["x"], -- U4b: the not-elementary claim and its definition are always printed together (`Tool/Run.lean`), so the

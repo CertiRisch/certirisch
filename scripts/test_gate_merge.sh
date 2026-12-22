@@ -35,6 +35,10 @@
 #   8b (positive) the gate runs without network (log and record say CI_LOCAL_NETWORK=none); 8c the
 #     decision (gate_network.sh): a changed lake-manifest.json or fresh downloads give the network and the
 #     reason, a caller's value is kept (lead, 2026-12-19);
+#   8e (positive) the record's near-limit line is logged by gate_merge.sh twice (after the gate, at the end);
+#   8d (positive) a record without the near-limit line: exit 0 and one push as before, no line logged; the
+#     NEAR assignment survives set -e -o pipefail with the line absent (control: without `|| true` it exits)
+#     (lead, 2026-12-21);
 #   9 (positive) ci_local.sh under RISCH_GATE_LOCK_HELD does not wait for a held lock, while a
 #     plain ci_local.sh still waits for it;
 #   10 (close-on-exec) a long-lived process started by the gate (a podman shim leaves a detached
@@ -49,11 +53,22 @@
 #     quiet host: no wait, the record's "Load wait" line says 0 s; 15 busy, then quiet: it waits, the
 #     record says how long; 16 busy past GATE_QUIET_MAX_SECS: it starts anyway, the record says
 #     "timed out"; 17 (negative) a failing measurement: exit 2, nothing fetched, no gate run, no push.
+#   14 also checks the record's "Lock wait" line says 0 s (the lock was free); 14b (positive; lead,
+#     2026-12-20) another run holds the gate lock for about 5 s: the "Lock wait" line says it waited >= 4 s.
 set -u
 cd "$(dirname "$(readlink -f "$0")")/.."
 REPO=$PWD
 mkdir -p "$HOME/scratch"
 T=$(mktemp -d "$HOME/scratch/test_gate_merge.XXXXXX")
+# standing cleanup rule 2 (lead, 2026-12-20): the work dir goes on every exit, an interrupt included,
+# unless the run ends with failures (T_KEEP=1), which keep it for diagnosis (scripts/scratch_sweep.sh
+# removes it after 3 days)
+T_KEEP=0
+t_cleanup() { if [ "${T_KEEP:-0}" = 1 ]; then echo "$(basename "$0") failed, $(date -Is)" >"$T/.selftest-failed" 2>/dev/null; else rm -rf "$T"; fi; }
+trap t_cleanup EXIT
+trap 'exit 143' TERM
+trap 'exit 130' INT
+trap 'exit 129' HUP
 # the user-level hook check (pre-flight): a valid fake install under $T, never the real ~/.claude
 # copy (lead, 2026-12-12); case 6b makes it stale
 export RISCH_HOOK_HOME="$T/home" RISCH_HOOK_REF="$T/hook-ref.py"
@@ -179,6 +194,7 @@ elif [ "$(readlink "$CI_LOCAL_DIR/seed/current")" != "$(git -C "$ORIGIN" rev-par
      || [ "$(cat "$CI_LOCAL_DIR/seed/current/build/lib/lean/SeedSelftest.olean" 2>/dev/null)" != seed ]; then
   bad "$CASE: T1: the pushed merge's build is not the current seed ($(ls -l "$CI_LOCAL_DIR/seed" 2>&1 | tr '\n' ' '))"
 elif ls -d "$CI_LOCAL_DIR"/seed/pending-* >/dev/null 2>&1; then bad "$CASE: T1: a pending seed was left behind"
+elif out_has "remove the merged branch's worktree now"; then bad "$CASE: a worktree named for removal, but b8 has none"
 else ok; fi
 lock_free || bad "$CASE: lock still held"
 
@@ -191,6 +207,42 @@ if [ "$rc" -ne 0 ]; then bad "$CASE: exit $rc ($T/$CASE.out)"
 elif ! out_has "gate network: CI_LOCAL_NETWORK=none"; then bad "$CASE: the log does not say CI_LOCAL_NETWORK=none"
 elif ! rec_net | grep -q '; no network (CI_LOCAL_NETWORK=none); '; then bad "$CASE: record: $(rec_net)"
 else ok; fi
+# 8e (the lead, 2026-12-21): the near-limit line, written by ci_local.sh, is in the record and repeated by
+# gate_merge.sh twice (after the gate, and as its last line)
+if [ "$(grep -c '^gate_merge: \[[0-9.]*\] Near limit (>= 80% of its time limit): ' "$T/net-none.out")" -ne 2 ]; then
+  bad "near-limit-logged: gate_merge did not log the near-limit line twice ($T/net-none.out)"
+elif ! git -C "$ORIGIN" show "$(origin_main):notes/ci-runs/$(git -C "$ORIGIN" rev-parse "$(origin_main)^").md" \
+       | grep -q '^- Near limit (>= 80% of its time limit): '; then
+  bad "near-limit-logged: the record has no near-limit line"
+else echo "ok   near-limit-logged"; fi
+# 8d (the lead, 2026-12-21): a record without the near-limit line (the branch's ci_local.sh runs
+# a near_limit.py that prints nothing): gate_merge continues as before, exit 0 and one push, and logs no
+# near-limit line; its NEAR assignment also
+# survives `set -e -o pipefail` with the line absent (control: the same assignment without `|| true` exits)
+CASE=no-near-line; reset_main
+branch b8d 'true' "scripts/ci_local/near_limit.py=import sys; sys.exit(0)  # prints no line (gate_merge self-test 8d)"
+n0=$(git -C "$ORIGIN" reflog show refs/heads/main | wc -l)
+gm b8d; rc=$?
+top=$(origin_main)
+if [ "$rc" -ne 0 ]; then bad "$CASE: exit $rc, not 0 as with the line ($T/$CASE.out)"
+elif [ "$(git -C "$ORIGIN" reflog show refs/heads/main | wc -l)" -ne $((n0 + 1)) ]; then bad "$CASE: not one push"
+elif git -C "$ORIGIN" show "$top:notes/ci-runs/$(git -C "$ORIGIN" rev-parse "$top^").md" | grep -q '^- Near limit'; then
+  bad "$CASE: the record has a near-limit line (the fixture did not remove it)"
+elif ! git -C "$ORIGIN" show "$top:notes/ci-runs/$(git -C "$ORIGIN" rev-parse "$top^").md" | grep -q '^## Run .*: passed$'; then
+  bad "$CASE: the pushed record is not a passed run"
+elif out_has "Near limit"; then bad "$CASE: gate_merge logged a near-limit line the record does not have"
+else ok; fi
+lock_free || bad "$CASE: lock still held"
+CASE=no-near-line-errexit
+nearln=$(grep '^NEAR=' "$GM"); nearln=${nearln%%  #*}  # the assignment, without its trailing comment
+printf '# a record without the line\n' >"$T/norec.md"
+r_safe=$(REC="$T/norec.md" bash -e -o pipefail -c "$nearln"'; echo "continued:[$NEAR]"' 2>&1)
+r_ctl=$(REC="$T/norec.md" bash -e -o pipefail -c "${nearln/ || true/}"'; echo "continued:[$NEAR]"' 2>&1)
+if [ -z "$nearln" ] || [ "$nearln" = "${nearln/ || true/}" ]; then bad "$CASE: gate_merge.sh's NEAR line not found, or without '|| true'"
+elif [ "$r_safe" != "continued:[]" ]; then bad "$CASE: under set -e -o pipefail the NEAR line did not continue: '$r_safe'"
+elif [ -n "$r_ctl" ]; then bad "$CASE: control: without '|| true' the line continued ('$r_ctl'), so this case has no teeth"
+else ok; fi
+reset_main
 # 8c: the decision itself (an end-to-end gate with a changed manifest would run the routed check on a cold
 # build): unchanged manifest -> none; changed -> the network and the reason; fresh downloads -> the network;
 # a caller's value -> as given
@@ -386,10 +438,25 @@ rec_of() { local g; g=$(sed -n 's/^gate_merge: \[[0-9.]*\] gate: scripts\/ci_loc
   [ -n "$g" ] && cat "$CI_LOCAL_DIR/records/$g.md" 2>/dev/null; }
 # 14 (positive): quiet: no wait
 CASE=load-quiet; reset_main; branch b14 'true'; echo 1.0 >"$LD"
+# standing cleanup rule 1 (lead, 2026-12-20): the branch has a worktree, which the passed push names for removal
+git -C "$T/work" fetch -q origin b14 && git -C "$T/work" worktree add -q -b b14 "$T/wt-b14" FETCH_HEAD
 GATE_QUIET_CORES=4 RISCH_LOAD_CMD="$T/loadstub.sh" gm b14; rc=$?
 if [ "$rc" -ne 0 ]; then bad "$CASE: exit $rc ($T/$CASE.out)"
+elif ! out_has "remove the merged branch's worktree now (CLAUDE.md rule 23): git worktree remove $T/wt-b14"; then bad "$CASE: the branch's worktree was not named for removal"
 elif out_has 'waiting:'; then bad "$CASE: waited on a quiet host"
 elif ! rec_of | grep -q '^- Load wait (gate_merge.sh, before the gate): waited 0 s (busy cores at start 1.0'; then bad "$CASE: no 'waited 0 s' line in the record"
+elif ! rec_of | grep -q '^- Lock wait (gate_merge.sh, the gate lock): waited 0 s (the lock was free)$'; then bad "$CASE: no lock-free 'Lock wait' line in the record"
+else ok; fi
+# 14b (positive; lead, 2026-12-20): another run holds the gate lock for 6 s: the record's "Lock wait" line says it waited
+CASE=lock-waits; reset_main; branch b14b 'true'; echo 1.0 >"$LD"
+( exec 8>"$CI_LOCAL_DIR/lock"; flock 8; exec sleep 6 ) & holder=$!
+sleep 1
+GATE_QUIET_CORES=4 RISCH_LOAD_CMD="$T/loadstub.sh" gm b14b; rc=$?
+wait "$holder" 2>/dev/null
+w=$(rec_of | sed -n 's/^- Lock wait (gate_merge.sh, the gate lock): waited \([0-9]*\) s (another run held the lock; waiting from .*, taken at .*)$/\1/p')
+if [ "$rc" -ne 0 ]; then bad "$CASE: exit $rc ($T/$CASE.out)"
+elif [ -z "$w" ]; then bad "$CASE: no 'Lock wait ... another run held the lock' line in the record"
+elif [ "$w" -lt 4 ]; then bad "$CASE: the record says it waited $w s, the holder held the lock about 5 s"
 else ok; fi
 # 15 (positive): busy, then quiet: waits; the record says how long
 CASE=load-waits; reset_main; branch b15 'true'; echo 9.0 >"$LD"
@@ -426,6 +493,6 @@ if [ "$fails" -eq 0 ]; then
   chmod -R u+w "$T/ci/seed" 2>/dev/null  # T1 seeds are read-only by design
   rm -rf "$T"
 else
-  echo "test_gate_merge: $fails case(s) failed; work files in $T"
+  T_KEEP=1; echo "test_gate_merge: $fails case(s) failed; work files in $T"
   exit 1
 fi
