@@ -494,3 +494,107 @@ Total about 1,850 new and 980 deleted lines; 6–8 days; 4 gates (0+A1, A2–A8,
   `whereParts?`).
 - **Negative control:** a planted `.replace` in a display module, which must fail.
 - **Sign-off:** a trust-base change, signed off with the first conversion (step 0+A1).
+
+### 17.1 A third output: the tree as JSON (the lead, 2026-12-22)
+
+**The lead (2026-12-22), verbatim:**
+
+```
+For the display-tree plan (ADR 0074 wiring): give the printer a third
+output beside Unicode and ASCII: the DForm tree as documented,
+versioned JSON, with the display label attached (proved as printed,
+checked numerically, proved but not printed) and the "holds where"
+statement. This is for future SymPy/Python interoperability, so a bridge
+maps trees, never parses text. No SymPy code now. Note the input-side
+counterpart (a SymPy expression → the tool's input structure) as a later,
+untrusted translation, to join the §29 list when it's built.
+```
+
+**What changes in §17.**
+- **Decision 3 becomes "one printer, four outputs":** Unicode text, ASCII text, LaTeX (below), and the tree as JSON.
+  All are produced from the same `DForm`, so the JSON is the tree that is checked and printed, never a reading of the
+  text.
+- **The JSON document** (in the tool's `--json` output, beside the existing text fields, which stay):
+  - `schema`: a version string (`"dform/1"`). A change to the encoding raises it; the old one stays documented.
+  - `shown`: the displayed tree, one node per `DExpr`/`DForm` constructor (`x`, `param`, `rat` as numerator and
+    denominator strings, `pi`, `add`, `mul`, `neg`, `inv`, `zpow`, `rpow`, `exp`, `log`, `abs`, the trig, hyperbolic
+    and inverse functions, `floor`, `algRoot`, root sums with their polynomials as coefficient lists, and the curve
+    variable `y` with its curve once §17's decision 2 is signed), `null` when nothing is printed.
+  - `proved`: the proved form's tree when it differs from `shown` (a checked rewrite), else omitted.
+  - `label`: one of `proved-as-printed`, `checked-numerically`, `proved-not-printed`, the three display labels the
+    tool already prints in words. It comes from the outcome's own fields (`displayFrom`, `checked`), never from the
+    text.
+  - `holds`: the "holds where" statement as printed, plus the reading theorem's full name (`main`), so a reader can
+    find the exact statement.
+- **Documentation:** the schema, with one worked example per label, in a docs file named in the tool's `--help`
+  (the file is written with step 0).
+- **Tests (with step 0):** an encoder and, in the test only, a decoder: JSON → tree → JSON is the identity on the
+  comparison sets' answers. A guard pins the schema string. Negative controls: a node with a wrong arity and an
+  unknown constructor are refused by the decoder; a label inconsistent with the outcome fails a guard.
+- **Size:** about +200 lines at step 0 (encoder, test decoder, schema document); §17's total becomes about 2,050 new
+  lines.
+- **No SymPy code now.** A later bridge maps these trees to SymPy and back. It never parses the tool's text.
+
+**The input-side counterpart (later; noted, not planned).** A SymPy expression → the tool's input structure (`Src`,
+or `DExpr` through `ToDExpr`) is a translation outside the trust base. When it is built, it joins ADR 0070 §29's list
+of unproved translation steps, with the same treatment as the others there: a round-trip test now, a correspondence
+lemma later, and the "Read as" line still printed from the tree the run received.
+
+### 17.2 LaTeX output, and a Python package later (the lead, 2026-12-22)
+
+**The lead (2026-12-22), verbatim:**
+
+```
+Add to the display-tree plan: the single printer gets a LaTeX output too
+(for Jupyter/MathJax), beside Unicode, ASCII and the versioned JSON tree.
+Goal for later, plan only after the display work: a Python package (pip
+install certirisch) with integrate(sympy_expr, var) returning a result
+object that pretty-prints in Jupyter (_repr_latex_), with .answer as a
+SymPy expression built from the JSON tree, and the verdict and labels.
+Also cover the input direction (SymPy → the tool's input), and the engine
+options: native wheels per platform, or one wheel running the WebAssembly
+build (which would also work in Pyodide). Check now, without registering
+anything, whether "certirisch" is free on PyPI, and tell me.
+```
+
+**LaTeX, the printer's fourth output (part of step 0).**
+- It is produced from the same `DForm` as the other outputs, so it is the tree that is checked and printed. It is
+  never made by rewriting the Unicode or ASCII text.
+- It targets MathJax's subset: `\frac`, `\sqrt[n]{…}`, `\log\lvert…\rvert`, `\sin`/`\cos`/…, `\arctan`,
+  `\lfloor…\rfloor`, `\sum_{…}` for root sums, `+ C`.
+- **Tests:** guards on the comparison sets' answers. Each output has balanced braces. Each uses only the allowed
+  commands. Each node prints exactly as the guards pin it. Controls: a planted unbalanced brace and an unknown
+  command must fail.
+- **Size:** about +120 lines at step 0. §17's total becomes about 2,170 new lines.
+
+**Later goal: a Python package `certirisch` (plan only after the display work; nothing built or registered now).**
+The plan, when it comes, will cover:
+- `integrate(expr, var)`: it returns a result object that pretty-prints in Jupyter (`_repr_latex_`, from the LaTeX
+  output). It has:
+  - `.answer`: a SymPy expression built from the JSON tree (§17.1), never from text;
+  - `.verdict`, `.label` and `.holds`.
+- The input direction, SymPy → the tool's input structure. This is §17.1's untrusted translation, which joins ADR 0070
+  §29's list when it is built.
+- The engine, one of two options:
+  - native wheels per platform, wrapping the `certirisch` binary;
+  - one pure wheel that runs the WebAssembly build. It would also run under Pyodide.
+
+  The plan compares them on size, speed (the browser build is slower), the 60 s limit, and maintenance.
+- **The name (checked 2026-12-22, nothing registered):** `certirisch` is not on PyPI.
+  - `https://pypi.org/pypi/certirisch/json` and `https://pypi.org/simple/certirisch/` return 404; the control
+    `sympy` returns 200.
+  - `certi-risch` and `certi_risch` (the same name after PyPI's normalization) return 404 too, as does TestPyPI.
+  - The name can still be taken by anyone until it is registered.
+
+- **A placeholder release, 0.0.1 (the lead, 2026-12-22): prepared, not uploaded.** The lead uploads it. It is not in
+  the public repository and is kept out of gates.
+  - **Where:** `~/scratch/pypi-certirisch/certirisch-0.0.1/`.
+  - **What it holds:** `pyproject.toml` (setuptools, Apache-2.0 as an SPDX expression, Python ≥ 3.9, no
+    dependencies, the web page and repository URLs); the repo's `LICENSE` and `NOTICE`; a README; and
+    `certirisch.about()`, which prints what CertiRisch is, that `integrate()` with SymPy is coming, and the web page.
+    It has no engine.
+  - **Checks:** `python -m build` gives the sdist and a `py3-none-any` wheel; `twine check --strict` passes both.
+    The wheel was installed into a fresh venv (Python 3.13) and `about()` ran.
+  - **Hashes (SHA-256):**
+    - wheel `8c9f3142060a4888b1b5fff26f3ae0a4641697c6386f00814cc1d137afa7514e`;
+    - sdist `e6d752d2a51641b124bcad1aac0862d19a730d0b6a5330a0d78f0fae38c4146c`.
