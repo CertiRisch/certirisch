@@ -11737,3 +11737,14 @@ base point is a witness checked by `baseCheckC`. (16b) `ratBranchC1K_holds`/`_ne
 (or `1 + √2`) and another factor is nonlinear, so the mixed branch folds a residue in `K∖ℚ` into the root-block run;
 an integral case and a not-elementary case (the `√2` coordinate deciding it) if both can be found; stop and report if
 it needs anything beyond (5)–(6).
+
+**Lead (2026-12-22, later): group 4's base change, option (a), written generically.** Base change is written over a
+general `φ : K → Kᵢ`, with the existing ℚ results (M2 `B2`/`CheckBC`/`ExpBC`/`BCMap`/`Under`/`Bases`/`DivBC`/`LocalBC`,
+C6a's base-change files) as instances of it; each pair is recorded in the retirement map. `rbFactorC1K` carries both
+proofs (`checkAccept_runK`, `suppFacts_runK`) exactly as ℚ's `rbFactorC1`, with no run-time checks in its body.
+Reason: the tool does not use the generic run before the switch, which needs these proofs for S-K1 anyway; run-time
+checks would put text into D-K2's signed body to be removed or kept for no reason. Budget: group 4's stop 8,500 → 9,000
+(report at 8,500), group 5's stop 12,000 → 11,500; the overall stop stays 37,000. If restating the ℚ results as
+instances costs much more than a port, stop and report first. Then the genus ≥ 1 run and the not-elementary half of the
+mixed test. (The hour's look: no direct instantiation; ≈ 25 ℚ-specific proof steps, none through `ratCast`; port-sized,
+≈ 2,600–2,900 lines.)
