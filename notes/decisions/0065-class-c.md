@@ -11576,3 +11576,15 @@ class C" --draft ~/scratch/adr65/s1/Draft.v1.lean --root <main worktree>`: 6 row
 exit 0. Item 8 command: `scripts/heavy_run.sh --light scripts/capped.sh 16384 -- python3 scripts/mutate_common.py
 ~/scratch/adr65/s1/mutants.json --strict-listings --root <main worktree>`: exit 0, "9 caught … 0 unexplained
 survivors", proofs-on "9 caught … 0 unexplained survivors".
+
+### 28.50 Roadmap: genus-0 mixed towers over number fields, its own track (lead, 2026-12-21)
+
+From the session's estimate (read-only; G0K is level 0, radicand over ℚ, parametrization over `K`, `integral` only;
+`routeExpr6`'s mixed path ties to ℚ in its front end, `toXY`, the parametrization producer, v1's `risch` and the
+bridge statements). **Lead:** "Record it in the roadmap as its own track, after analytic's ℚ(i) route and arctan:
+(a) the level-n G0 checks and transfer, stated over any K₀ from the start rather than for ℚ(i); (b) arcsin/arccos
+on top; (c) radicands with coefficients in NF P. Ownership is decided then. Constants in typed input are built once,
+by whichever of your S7 and analytic's front end gets there first. Stay on stage 1."
+Rough sizes (working days): (a)+(b) about 8–12 (the level-n checks and transfer over `K₀` are most of it; the run is
+analytic's `rischK₀E` over `NF P`); (c) about 7–14 more (`toXY` over `K₀`, a parametrization producer over `NF P`
+using C6a-1's `flattenNF` for `NF P(√d)`, readings).
