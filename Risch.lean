@@ -2490,6 +2490,8 @@ import Risch.GK.BC.B2Gen
 import Risch.GK.BC.LocalC
 import Risch.GK.BC.BCSupp
 import Risch.GK.BC.RatC6a
+import Risch.GK.C6c5.RBK1
+import Risch.GK.C6c5.RBK1Exits
 import Risch.GK.M2.RB.AvgK
 import Risch.GK.M2.RB.GaloisK
 import Risch.GK.M2.RB.PsiLinK
