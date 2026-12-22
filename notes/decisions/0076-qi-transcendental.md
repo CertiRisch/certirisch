@@ -457,8 +457,12 @@ b964d9814):
 - **Why it should hold on runs that answered.** A constant in that span is a constant of the run's regular tower,
   because the builder refuses any constant outside `ℚ(i)` (`expConst`). So it lies in `ℚ + ℚi`, and `π` is
   irrational.
-- **Why the planned proof does not work.** The only realization of the tower in germs (`repOfK_sound`) needs a
-  structure in which the input is already defined: the domain being built. This is circular.
+- **Why the planned proof does not work (the circularity, as found).** Found on 2026-12-22, when starting
+  `runQ_khyps_exist`'s proof at Q2's build. To show that the span avoids `2πiℤ ∖ 0`, the arguments' germs must be
+  read as elements of a realization of the run's regular tower, where the regularity check applies. The only such
+  realization is `repOfK_sound`'s in `M s` with `D.toExpLog`, reached through `kbridgeκ`. Both take `KHypsκ κ k s L D`
+  as a hypothesis, and that already names the domain `D` being built. So the proof assumes what it is meant to
+  construct.
 - **A3b's way round (`cS r`, `Risch/Analytic/Complex.lean`) covers only part of the fragment.** A germ is in its
   domain when its imaginary part on the reals is analytic on `[0, r]` with a rational value at 0.
   - Covered: linear arguments, e^{sin x}, eˣ·sin x, 1/(5 + 3cos x).
@@ -475,6 +479,52 @@ b964d9814):
    adds no `2πiℤ` constant. Estimated at over 1,000 lines; it needs a germ-level Rosenlicht step (a new
    generator's germ is transcendental over the earlier ones).
 3. **(c) A formal exp/log structure on the tower's own field**, with a transfer to germs. Size not estimated.
+
+**The lead's count (2026-12-22): which inputs meet A3b's condition.**
+- **The condition, on this fragment.** At a real point `s` where the input is defined, the germs `KHypsκ` puts in
+  the domain are:
+  - the user's `exp` arguments and the principal logs of its `log` arguments (`DefinedAt` asks for a positive
+    argument); both are real on the reals, so their imaginary part is 0;
+  - `±ι·a` for each trigonometric argument `a` (`sinQ`, `cosQ`), whose imaginary part is `±a`.
+
+  So `cS s` holds them all exactly when every trigonometric argument `a`, as a real function, is the restriction near
+  `s` of a function real-analytic on a neighbourhood of `[0, s]` whose value at 0 is rational. Equivalently, `a`
+  continues analytically along the real segment to 0 and lands on a rational there. This is checked for both
+  embeddings: the conjugate embedding only changes the sign.
+- **T0's class: all of it, at every point, by construction.** Every argument is `r·x` with `r ∈ ℚ` (`T0Expr`,
+  `argK`).
+- **The 73 lowered mixed entries (S1).**
+  - The method: `notes/research/analytic-model/adr68/qi/adm.py`, using sympy on the tool strings. It passes an argument that is a polynomial
+    with rational coefficients, and prints every other argument for hand classification (19 entries).
+  - This is a count for a decision, not a reach claim measured through Lean (checklist item 9).
+
+  | Answer | Entries | Meet the condition (at every defined point) | Fail (at every defined point) |
+  |---|---|---|---|
+  | integral | 60 | 54 | 6 |
+  | notElementary | 11 | 11 | 0 |
+  | expConst (refused) | 2 | 1 | 1 |
+
+  - **The 11 notElementary entries:** every trigonometric argument is a polynomial in `x` over `ℚ`.
+  - **Integral entries passed by hand (12):** the arguments `e^{±x}`, `e^{±2x}` and `e^x − 1`. They are entire,
+    with values 1, 1 and 0 at 0.
+  - **The 6 failing integral entries:**
+    - `4.7.5:209` cos(log(3x + 6)): analytic on `[0, s]` for every `s > −2`, but its value at 0 is `log 6 ∉ ℚ`;
+    - `4.7.7:69` 1/(x(sin(log x) + 1)), `4.7.7:1668` sin²(log x)cos²(log x)/x and `3.5:282` sin²(log x)/x: `log x`
+      is singular at 0;
+    - `4.7.7:1767` (…)·sin(x⁵ log x) + 10x⁹cos(x⁵ log x) and `3.5:531` log x·sin(x log x) + sin(x log x):
+      `x⁵ log x` and `x log x` are not analytic at 0.
+  - **The failing refusal:** `4.7.6:159` (e^{3x−1}·sin(e^{3x−1} + 1)·cos(e^{3x−1}); value `e⁻¹ (+1) ∉ ℚ` at 0). It is
+    refused (`expConst`), so QI-NV is not about it.
+- **S0's 16 extra inputs.** Two fail, `x:sinlog` sin(log x) and `x:xi` x·sin(log x), both integral and both with
+  `log x` as the argument. Every other extra passes, including the six notElementary extras (`e^{sin x}`,
+  sin(eˣ), log(sin x), sin(sin x), eˣ·sin(x²), log(sin x)·e^{sin x}·cos x).
+- **Reading.**
+  - **Every failure is an integral answer;** no notElementary answer in either set fails. So under (a), QI-NE's
+    interval form keeps every notElementary answer in these sets. What (a) loses is QI-NV's non-vacuity for 6 of 60
+    integral answers (and 2 extras): QI-I and QI-RE still hold, but no realization is proved to exist for them.
+  - **The `log 6` failure is an artifact of anchoring the domain at 0, not a real obstacle:** the span of
+    {i·log(3x+6)} has no `2πin` constant. Neither is `log x`.
+  - **Option (b)** would cover all eight failures.
 
 The rest of Q2 goes on: the mutation table (with the required proofs-on `ContArg` mutant) and the M2-I cross-checks.
 
