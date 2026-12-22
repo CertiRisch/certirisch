@@ -460,9 +460,39 @@ LEAN_RSS_MB = 16384      # every Lean compile's memory cap (CLAUDE.md rule 18; l
 LEAN_SECS = 4 * 3600     # run_lean's time limit when the caller sets none
 
 
-class LeanCapError(RuntimeError):
+# The exit status of a script stopped by an uncaught LeanCapError (the lead, 2026-12-21): not 1, which drivers of
+# negative controls read as "rejected", and not 2 (usage and harness errors).
+LEAN_CAP_EXIT = 3
+
+
+def killed_by_signal(rc):
+    """The signal that ended a run, from its exit status, or None (the lead, 2026-12-21). A process killed by a
+    signal shows as a negative return code (Popen), and as 128 + n through a shell or `lake env lean` (lake reports
+    its killed child as 137 for SIGKILL). Lean exits 0 or 1 by itself, so neither form is a compile result."""
+    if rc is None:
+        return None
+    if rc < 0:
+        return -rc
+    if 128 < rc <= 128 + 64:
+        return rc - 128
+    return None
+
+
+class LeanCapError(SystemExit):
     """A capped Lean run stopped at its memory cap (or the system-memory limit, or the time limit
-    when the caller set none). It is never a result: callers do not catch it, so the run stops."""
+    when the caller set none), or was killed by a signal from outside (a cgroup's OOM killer, as the
+    CI container's memory cap; the lead, 2026-12-21). It is never a result: callers do not catch it,
+    so the run stops. A SystemExit with status LEAN_CAP_EXIT (3), so `except Exception` does not
+    swallow it and an uncaught one cannot exit 1, which negative-control drivers read as "rejected";
+    the message goes to stderr when it is raised."""
+
+    def __init__(self, msg):
+        self.msg = msg
+        print(f"LeanCapError: {msg}", file=sys.stderr, flush=True)
+        super().__init__(LEAN_CAP_EXIT)
+
+    def __str__(self):
+        return self.msg
 
 
 def run_lean(cmd, cwd=None, timeout=None, rss_mb=LEAN_RSS_MB, capture=True):
@@ -471,7 +501,8 @@ def run_lean(cmd, cwd=None, timeout=None, rss_mb=LEAN_RSS_MB, capture=True):
     runs Lean uncapped). Returns a `subprocess.CompletedProcess` (stdout and stderr are "" when
     `capture` is False). Over `rss_mb` (the session's summed RSS) or the system-memory limit it
     raises LeanCapError, so a memory stop is never read as a compile error (a negative control's
-    expected failure, a caught mutant). With `timeout`, a timeout raises subprocess.TimeoutExpired as
+    expected failure, a caught mutant); so does a run killed by a signal from outside (exit status
+    negative or 128 + n, `killed_by_signal`: a cgroup's OOM killer; the lead, 2026-12-21). With `timeout`, a timeout raises subprocess.TimeoutExpired as
     subprocess.run does; without one, LEAN_SECS applies and its timeout is a LeanCapError.
     The command runs in its own session: a caller killed with SIGTERM/SIGINT/SIGHUP kills it too
     (the handlers below); after SIGKILL it would outlive the caller, so supervisors send SIGTERM
@@ -484,6 +515,10 @@ def run_lean(cmd, cwd=None, timeout=None, rss_mb=LEAN_RSS_MB, capture=True):
     if status != "ok":
         raise LeanCapError(f"{' '.join(map(str, cmd))}: stopped, status {status} "
                            f"(cap {rss_mb} MB, peak {peak} MB, {took:.0f} s)")
+    sig = killed_by_signal(rc)
+    if sig is not None:  # killed from outside (an OOM killer): never a compile result (the lead, 2026-12-21)
+        raise LeanCapError(f"{' '.join(map(str, cmd))}: killed by signal {sig} (exit {rc}; peak {peak} MB, "
+                           f"{took:.0f} s): not a compile result")
     return subprocess.CompletedProcess(cmd, rc, out, err)
 
 
