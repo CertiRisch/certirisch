@@ -11458,3 +11458,35 @@ function field over `ℚ`); (2) an absolute presentation over `FQ k` in place of
 to); (3) D-K1 split into a torsion-system interface with two implementations (the p-adic one for `ℚ` and `NF P`, the
 specialization one for `FQ k`), the run taking the interface. S-K1's statement would not change; its proof would go
 through the interface's two soundness lemmas.
+
+**Draft v0.1 (2026-12-21; `Draft.lean` sha256 prefix in the commit message; compiles, `sorry` only in D-K2, S-K1,
+S-K5).**
+- **O1 settled, `dp` dropped (lead: "a smaller interface is better").** D-K1 is now `fs : FactorSystem K₀`, an absolute
+  number field `B` with `Fact (Irreducible B.poly)`, and `emb : K₀ →+* NF B`. The ℚ run already works this way: it
+  flattens `NF Qi[z]/(q)` through `ℚ → NF Qi` (C6c-5-D, `embOf`, `flattenNF`) and takes `degOnePrimeNF` of the
+  flattened field; C6c-4's `comapSys` pulls primes back. So the residue fields' presentations and primes are derived,
+  not interface data. Instances, compiled in the draft: `ClassCBase ℚ := ⟨factorSystemQ, Qi, _, algebraMap ℚ _⟩`,
+  `ClassCBase (NF P) := ⟨factorSystemNF P, P, _, RingHom.id _⟩`. Adversarial instances (item 16) are limited by the
+  types: `fs` carries its correctness proof, `emb` is a ring hom.
+- **analytic's review (2026-12-21).** `AlgRealK`, `AlgAntider2K`, `CompleteOn2K` work for its readings. The real-place
+  presentation (a real root `θ` of the modulus with an isolating interval, restricting to `κ` on `K₀` and sending `z`
+  to the chosen root of `μ`) is **supplied separately as a checked witness**, as analytic preferred: the run never
+  needs it, and with `absPres` gone D-K1 has nothing to accommodate. Readings quantify over every witness that passes
+  the check. Added, as asked: **S-K0b `CompleteOn2K.sound_hom`** (proved, 6 lines): soundness for the algebras
+  `κ : K₀ →+* Ck` induces (`Algebra K₀ L` through `Ck`, the scalar tower by `of_algebraMap_eq`).
+- **S-K5 `exists_algRealK`** (checklist item 10): every `SCK` input has a realization over `AlgebraicClosure K₀` (the
+  generic analogue of C6c-5's `exists_algReal_C`), so the answers' meanings are not vacuous.
+
+**Ports and OPT's profile (`~/scratch/mcprof/REPORT.md`; lead, 2026-12-21: under route R the generic bodies need not
+match the ℚ ones; compute repeated work once where it does not make the proofs harder, otherwise keep the simple body
+and OPT adds a `@[csimp]`).**
+- `resDivCK` with `resSuppC`, `resFieldC`, `resFactorsC` (53–78% on mid-speed entries): **computed once.** The generic
+  port splits them into a shared part (the support over `K₀`, the factorization of the residue polynomial, the pair at
+  infinity), computed once per run, and a per-factor part taking it as an argument. The per-factor specs keep their
+  form (they read the shared value through its definition), so the proofs are no harder.
+- `remBlocksP` (30% on 244): **simple body kept.** The block-remainder lemmas the run uses (C6c-1+2's, copied from class
+  P; debt `remblocks-dup`) are proved on the simple body; a fast body would need them redone through an equality. OPT
+  adds the generic `@[csimp]` on M2's `remBlocks_eq_F` pattern once the port lands (group 4).
+- `prinOfC`, `liftW1`/`liftWN` (already generic): unchanged by stage 1; OPT's `@[csimp]`s on them carry over as they
+  are. No conflict.
+- `psiOf` (up to 7%): ported as is.
