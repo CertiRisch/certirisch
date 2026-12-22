@@ -45,6 +45,13 @@ def basePF (D : Curve K) (B : OrderBasis K) (w : Risch.GC.K.PlaceWK K W) (j : �
 def tabPF (D : Curve K) (B : OrderBasis K) (w : Risch.GC.K.PlaceWK K W) (J : ℕ → ℕ) : Array (Array (List (Poly K))) :=
   ((List.range D.n).map fun j => iterArr (mulXP w (truncPF w)) (basePF D B w j) (J j)).toArray
 
+/-- The table at `w` only where conditions are read (`t > 0`); empty otherwise. A place with `t = 0` reads nothing,
+and the original column computes no series there (its coefficients are never forced); building a table there anyway
+cost more than all the columns it replaced (entry 131, 2026-12-22). -/
+def tabIfPF (D : Curve K) (B : OrderBasis K) (w : Risch.GC.K.PlaceWK K W) (t : ℕ) (J : ℕ → ℕ) :
+    Array (Array (List (Poly K))) :=
+  if t = 0 then #[] else tabPF D B w J
+
 /-- The conditions read from a series: the residue coordinates of its first `t` coefficients. -/
 def condOfSPF (w : Risch.GC.K.PlaceWK K W) (t : ℕ) (E : List (Poly K)) : List K :=
   (List.range t).flatMap fun k => resCoords w.μ (lget E k)
@@ -53,7 +60,7 @@ def condOfSPF (w : Risch.GC.K.PlaceWK K W) (t : ℕ) (E : List (Poly K)) : List 
 (`condVecB` on `D`, `B` of `u l`: `monoUK n j l` at a finite place, its `uStarC` image at infinity). -/
 def colTabPF (D : Curve K) (B : OrderBasis K) (w : Risch.GC.K.PlaceWK K W) (t : ℕ) (J : ℕ → ℕ)
     (tab : Array (Array (List (Poly K)))) (j r : ℕ) (old : List (Poly K)) : List K :=
-  if w.μ.leadingCoeff = 1 ∧ j < D.n ∧ r ≤ J j then condOfSPF w t ((tab.getD j #[]).getD r [])
+  if 0 < t ∧ w.μ.leadingCoeff = 1 ∧ j < D.n ∧ r ≤ J j then condOfSPF w t ((tab.getD j #[]).getD r [])
   else condVecB D B w t old
 
 /-! ### `prinOfC` with its columns as a parameter -/
@@ -88,7 +95,8 @@ def finsPF (C : Curve K) (B : OrderBasis K) (δs : List ℤ) (s : Risch.GC.K.WSu
     List (Risch.GC.K.PlaceWK K W × ℕ × Array (Array (List (Poly K)))) :=
   (s.fins.zip m.fin).flatMap fun fd => (fd.1.places.zip fd.2).map fun wd =>
     (wd.1, (Risch.GC.K.finBand C B (deltaC s m) wd.1 (-wd.2) []).1.toNat,
-      tabPF C B wd.1 fun j => ((M : ℤ) - δs.getD j 0).toNat)
+      tabIfPF C B wd.1 (Risch.GC.K.finBand C B (deltaC s m) wd.1 (-wd.2) []).1.toNat
+        fun j => ((M : ℤ) - δs.getD j 0).toNat)
 
 /-- The places at infinity (on `C.atInf`, `Bi`) with their truncation and table. -/
 def infsPF (C : Curve K) (Bi : OrderBasis K) (δs : List ℤ) (s : Risch.GC.K.WSuppK K W) (m : Mults) (M dδ : ℕ) :
@@ -96,7 +104,8 @@ def infsPF (C : Curve K) (Bi : OrderBasis K) (δs : List ℤ) (s : Risch.GC.K.WS
   (s.inf.places.zip m.inf).map fun wm =>
     (wm.1, (((sord wm.1.μ (truncPF wm.1) (wm.1.elemSeries C.atInf Bi (truncPF wm.1) []).2 : ℕ) : ℤ) +
         ((wm.1.e : ℤ) * ((M : ℤ) - dδ) + wm.2)).toNat,
-      tabPF C.atInf Bi wm.1 fun j => ((M : ℤ) - δs.getD j 0).toNat)
+      tabIfPF C.atInf Bi wm.1 (((sord wm.1.μ (truncPF wm.1) (wm.1.elemSeries C.atInf Bi (truncPF wm.1) []).2 : ℕ) : ℤ) +
+        ((wm.1.e : ℤ) * ((M : ℤ) - dδ) + wm.2)).toNat fun j => ((M : ℤ) - δs.getD j 0).toNat)
 
 /-- The fast column of `xˡ·Bⱼ`, from the places' tables `F` (finite) and `I` (at infinity). -/
 def colFromPF (C : Curve K) (B Bi : OrderBasis K) (δs : List ℤ) (M : ℕ)
@@ -219,22 +228,24 @@ lemma condOfSPF_tab (D : Curve K) (B : OrderBasis K) (w : Risch.GC.K.PlaceWK K W
     rw [h1, h2]
 
 lemma colTabPF_eq (D : Curve K) (B : OrderBasis K) (w : Risch.GC.K.PlaceWK K W) (t : ℕ) (J : ℕ → ℕ) (j l : ℕ) :
-    colTabPF D B w t J (tabPF D B w J) j l (monoUK D.n j l) = condVecB D B w t (monoUK D.n j l) := by
+    colTabPF D B w t J (tabIfPF D B w t J) j l (monoUK D.n j l) = condVecB D B w t (monoUK D.n j l) := by
   unfold colTabPF
   split_ifs with h
-  · exact condOfSPF_tab D B w t J j l (Risch.AlgC.M4.P6.monic_of_lc h.1) h.2.1 h.2.2
+  · simp only [tabIfPF, Nat.pos_iff_ne_zero.mp h.1, ↓reduceIte]
+    exact condOfSPF_tab D B w t J j l (Risch.AlgC.M4.P6.monic_of_lc h.2.1) h.2.2.1 h.2.2.2
   · rfl
 
 lemma colTabPF_inf_eq (D : Curve K) (B : OrderBasis K) (w : Risch.GC.K.PlaceWK K W) (t n M : ℕ) (δs : List ℤ)
     (hn : D.n = n) (j l : ℕ) (hl : l ≤ ((M : ℤ) - δs.getD j 0).toNat) :
-    colTabPF D B w t (fun j => ((M : ℤ) - δs.getD j 0).toNat) (tabPF D B w fun j => ((M : ℤ) - δs.getD j 0).toNat) j
+    colTabPF D B w t (fun j => ((M : ℤ) - δs.getD j 0).toNat) (tabIfPF D B w t fun j => ((M : ℤ) - δs.getD j 0).toNat) j
         (((M : ℤ) - δs.getD j 0).toNat - l) (uStarC n M δs (monoUK n j l)) =
       condVecB D B w t (uStarC n M δs (monoUK n j l)) := by
   unfold colTabPF
   split_ifs with h
   · subst hn
+    simp only [tabIfPF, Nat.pos_iff_ne_zero.mp h.1, ↓reduceIte]
     rw [uStarC_monoUK _ _ _ _ _ hl]
-    exact condOfSPF_tab D B w t _ j _ (Risch.AlgC.M4.P6.monic_of_lc h.1) h.2.1 h.2.2
+    exact condOfSPF_tab D B w t _ j _ (Risch.AlgC.M4.P6.monic_of_lc h.2.1) h.2.2.1 h.2.2.2
   · rfl
 
 /-- The fast column is the old one. -/
