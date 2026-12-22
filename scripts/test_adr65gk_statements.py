@@ -1,9 +1,11 @@
 """Negative control for Test/Adr65GKStatements.lean (run: python3 scripts/test_adr65gk_statements.py).
 
 `Test/Adr65GKStatements.lean` restates ADR 0065 GK-1's signed texts (the field-generic class C, stage 1, signed
-draft v1, §28.49: S-K0 `holds_ofK` and `completeOn2_of_K`, S-K0b `CompleteOn2K.sound_hom`, S-K5 `exists_algRealK`)
+draft v1, §28.49: S-K0 `holds_ofK` and `completeOn2_of_K`, S-K0b `CompleteOn2K.sound_hom`, S-K5 `exists_algRealK`;
+D-K1 amendment A, §28.52, signed off 2026-12-22: S-K6 `checkPres_sound`, S-K7a/b `presComplete_Q`/`presComplete_NF`)
 verbatim, each proved by the repository lemma of the same name, with `type_of%` `rfl` and `#same_binders`
-comparisons, and pins the D-K0/D-K1 definitions' bodies (`Risch/GK/Defs.lean`) and `ClassCBase`'s two instances.
+comparisons, and pins the D-K0/D-K1 definitions' bodies (`Risch/GK/Defs.lean`: amendment A's structures, classes,
+check, producers) and `ClassCBase`'s two instances.
 This script shows the check has teeth (CLAUDE.md rules 9, 9b): each perturbed copy below must **fail** to compile,
 and the unmodified copy (and a whitespace-only change) must pass. A statement's perturbed copy has its proof
 replaced by `sorry`, so that only the comparisons with the library can reject it; a removed binder's uses become
@@ -48,6 +50,21 @@ EX_STMT = ('theorem exists_algRealK {inp : AlgInputK K₀} (hS : SCK inp) :\n'
            '(_ : Algebra K₀ L)\n      (_ : CharZero L), Nonempty (AlgRealK inp (AlgebraicClosure K₀) L) := by\n'
            '  apply _root_.Risch.AlgCK.exists_algRealK <;> assumption')
 SORRY_PROOF = ' := by\n  sorry'
+CPS_STMT = ('theorem checkPres_sound (π : Poly K₀) (w : PresW) (h : checkPres π w = true) :\n'
+            '    Fact (Irreducible (presField w).poly) ∧\n'
+            '      ∃ ι : K₀ →+* NF (presField w), (∀ x, ι x = ιOf w x) ∧\n'
+            '        ((CPolynomial.toPoly π).map ι).eval (NF.ofCPoly w.θ) = 0 ∧\n'
+            '        (∀ y : NF (presField w), (((backOf π.natDegree w y).zipIdx).map fun p => ι p.1 * '
+            '(NF.ofCPoly w.θ) ^ p.2).sum = y) ∧\n'
+            '        (∀ c : List K₀, c.length = π.natDegree →\n'
+            '          backOf π.natDegree w ((c.zipIdx.map fun p => ι p.1 * (NF.ofCPoly w.θ) ^ p.2).sum) = c) := by\n'
+            '  apply _root_.Risch.AlgCK.checkPres_sound <;> assumption')
+PCQ_STMT = ('theorem presComplete_Q : PresComplete ℚ := by\n'
+            '  apply _root_.Risch.AlgCK.presComplete_Q <;> assumption')
+PCNF_STMT = ('theorem presComplete_NF {P : CompPoly.Extension.ExtensionParams ℚ} [Fact (Irreducible P.poly)] :\n'
+             '    PresComplete (NF P) := by\n'
+             '  apply _root_.Risch.AlgCK.presComplete_NF <;> assumption')
+CPS_HEAD = CPS_STMT.split(' := by')[0]
 
 
 def stmt(text, old, new):
@@ -60,12 +77,6 @@ def stmt(text, old, new):
 
 EX_VAR = ('variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ClassCBase K₀]\n\n'
           '-- S-K5 (non-vacuity, checklist item 10)\n' + EX_STMT)
-RHOM_Q = ('({ toFun := fun q => ((2 * q : ℚ) : Risch.NumField.NF Risch.GC.C6c.D5.Qi), map_one\' := sorry, '
-          'map_mul\' := sorry, map_zero\' := sorry, map_add\' := sorry } : '
-          'ℚ →+* Risch.NumField.NF Risch.GC.C6c.D5.Qi)')
-RHOM_NF = ('({ toFun := fun z => z + 1, map_one\' := sorry, map_mul\' := sorry, map_zero\' := sorry, '
-           'map_add\' := sorry } : Risch.NumField.NF P →+* Risch.NumField.NF P)')
-
 # (name, old, new, why it must fail, kind): kind "stmt" (comparison errors only) or "body" (a timeout is accepted)
 PERTURB = [
     # --- S-K0 holds_ofK
@@ -125,6 +136,38 @@ PERTURB = [
     ('exists_algRealK with constants K₀', EX_STMT,
      stmt(EX_STMT, 'Nonempty (AlgRealK inp (AlgebraicClosure K₀) L)', 'Nonempty (AlgRealK inp K₀ L)'),
      'a different, false statement (the constants are K̄₀, not K₀)', 'stmt'),
+    # --- S-K6 checkPres_sound (D-K1 amendment A)
+    ('checkPres_sound without h', CPS_STMT,
+     stmt(CPS_STMT, ' (h : checkPres π w = true)', ''),
+     'a stronger, false statement (every witness would present K₀[z]/(π))', 'stmt'),
+    ('checkPres_sound without the link to ιOf', CPS_STMT,
+     stmt(CPS_STMT, '(∀ x, ι x = ιOf w x) ∧\n        ', ''),
+     'a weaker statement (some ring hom, not the one the run computes with)', 'stmt'),
+    ('checkPres_sound without the root', CPS_STMT,
+     stmt(CPS_STMT, '((CPolynomial.toPoly π).map ι).eval (NF.ofCPoly w.θ) = 0 ∧\n        ', ''),
+     'a weaker statement (θ need not be a root of π)', 'stmt'),
+    ('checkPres_sound without injectivity', CPS_STMT,
+     stmt(CPS_STMT, ' ∧\n        (∀ c : List K₀, c.length = π.natDegree →\n'
+          '          backOf π.natDegree w ((c.zipIdx.map fun p => ι p.1 * (NF.ofCPoly w.θ) ^ p.2).sum) = c)', ''),
+     'a weaker statement (backOf a right inverse only)', 'stmt'),
+    ('checkPres_sound with π implicit', CPS_STMT,
+     stmt(CPS_STMT, '(π : Poly K₀) (w', '{π : Poly K₀} (w'),
+     'a binder kind (only #same_binders catches it)', 'stmt'),
+    ('checkPres_sound with w renamed', CPS_STMT,
+     stmt(CPS_STMT, CPS_HEAD, CPS_HEAD.replace('(w : PresW)', '(v : PresW)').replace('π w', 'π v')
+          .replace('presField w', 'presField v').replace('ιOf w', 'ιOf v').replace('w.θ', 'v.θ')
+          .replace('natDegree w', 'natDegree v')),
+     'a binder name (only #same_binders catches it)', 'stmt'),
+    # --- S-K7a/b presComplete_Q, presComplete_NF
+    ('presComplete_Q weakened', PCQ_STMT,
+     stmt(PCQ_STMT, ': PresComplete ℚ', ': PresComplete ℚ ∨ True'),
+     'a weaker statement than signed off', 'stmt'),
+    ('presComplete_NF at ℚ', PCNF_STMT,
+     stmt(PCNF_STMT, '    PresComplete (NF P)', '    PresComplete ℚ'),
+     'a different statement (not about NF P)', 'stmt'),
+    ('presComplete_NF with P explicit', PCNF_STMT,
+     stmt(PCNF_STMT, '{P : CompPoly.Extension.ExtensionParams ℚ}', '(P : CompPoly.Extension.ExtensionParams ℚ)'),
+     'a binder kind (only #same_binders catches it)', 'stmt'),
     # --- D-K0 bodies
     ('AlgInputK with a list denominator',
      'Curve K₀ → List (Poly K₀) → Poly K₀ → _root_.Risch.AlgCK.AlgInputK K₀',
@@ -212,28 +255,82 @@ PERTURB = [
      'a different definition', 'body'),
     ('toKR swapping x and y', '⟨R.x, R.y, R.x_deriv, R.curve, R.const, R.constants, R.gen⟩ := rfl',
      '⟨R.y, R.x, sorry, sorry, R.const, R.constants, sorry⟩ := rfl', 'a different definition', 'body'),
-    # --- D-K1
-    ('ClassCBase without fs', '    Risch.AlgC.FactorSystem K₀ → (B : CompPoly.Extension.ExtensionParams ℚ) →',
-     '    (B : CompPoly.Extension.ExtensionParams ℚ) →', 'a different class', 'body'),
-    ('ClassCBase with emb reversed', '(K₀ →+* Risch.NumField.NF B) → _root_.Risch.AlgCK.ClassCBase K₀',
-     '(Risch.NumField.NF B →+* K₀) → _root_.Risch.AlgCK.ClassCBase K₀', 'a different class', 'body'),
+    # --- D-K1 amendment A: the structures and classes (part c)
+    ('PresW without the back matrix', '(PQ → List PQ → PQ → List (List ℚ) → _root_.Risch.AlgCK.PresW)',
+     '(PQ → List PQ → PQ → _root_.Risch.AlgCK.PresW)', 'a different structure', 'body'),
+    ('ClassCBase without coordQ_inj', '    (∀ a, coordQ a = 0 → a = 0) →\n', '',
+     'a weaker class (coordinates need not determine the element)', 'body'),
+    ('ClassCBase with coordQ_basis 0', '(∀ i, coordQ (basis i) = Pi.single i 1) →',
+     '(∀ i, coordQ (basis i) = Pi.single i 0) →', 'a different class', 'body'),
+    ('ClassCBase without coordQ_ratMul', '    (∀ (q : ℚ) a, coordQ ((q : K₀) * a) = q • coordQ a) →\n', '',
+     'a weaker class (coordinates need not be ℚ-linear)', 'body'),
+    ('ClassCBase with an optional producer', '(Poly K₀ → PresW) → _root_.Risch.AlgCK.ClassCBase K₀',
+     '(Poly K₀ → Option PresW) → _root_.Risch.AlgCK.ClassCBase K₀', 'a different class', 'body'),
+    ('PresComplete without irreducibility', 'π.leadingCoeff = 1 → Irreducible (CPolynomial.toPoly π) →\n',
+     'π.leadingCoeff = 1 →\n', 'a different class (completeness on reducible π: unsatisfiable)', 'body'),
+    ('PresComplete with checkPres false', 'checkPres π (ClassCBase.pres π) = true) →',
+     'checkPres π (ClassCBase.pres π) = false) →', 'the opposite class', 'body'),
+    # --- D-K1 amendment A: the check (part d from here)
+    ('presField over ℚ(√-2)', 'else nfParams (pX ^ 2 + 1) Risch.AlgC.M2.two_le_natDegree_sq_add_one :=',
+     'else nfParams (pX ^ 2 + 2) sorry :=', 'a different definition', 'body'),
+    ('ιOf without the basis images',
+     '    NF.ofRat (ClassCBase.coordQ x j) * NF.ofCPoly (w.ιb.getD j 0)).sum := rfl',
+     '    NF.ofRat (ClassCBase.coordQ x j)).sum := rfl',
+     'a different definition (the witness\'s images ignored; cheaper to reject than another image: 3 s, not 8 s)', 'body'),
+    ('backOf with the matrix transposed', '(w.back.getD (i * ClassCBase.d K₀ + j.val) [])',
+     '(w.back.getD (j.val * n + i) [])', 'a different definition', 'body'),
+    ('checkPres without irreducibility', ' && checkIrrZ w.M (Risch.AlgC.zcertOf w.M) &&\n', ' &&\n',
+     'a weaker check (NF M need not be a field)', 'body'),
+    ('checkPres without the degree', '    w.M.natDegree == n * d &&\n', '',
+     'a weaker check (M of the wrong degree)', 'body'),
+    ('checkPres without ι 1 = 1', '    ιOf w (1 : K₀) == 1 &&\n', '', 'a weaker check (ι need not be unital)', 'body'),
+    ('checkPres without multiplicativity',
+     '    ((List.finRange d).all fun i => (List.finRange d).all fun j =>\n'
+     '      ιOf w (ClassCBase.basis i * ClassCBase.basis j) == ιOf w (ClassCBase.basis i) * ιOf w (ClassCBase.basis j)) &&\n',
+     '', 'a weaker check (ι need not be a ring hom)', 'body'),
+    ('checkPres without the root', '    ((List.range (n + 1)).map fun k => ιOf w (π.coeff k) * (NF.ofCPoly w.θ) ^ k).sum == 0 &&\n',
+     '', 'a weaker check (θ need not be a root of π)', 'body'),
+    ('checkPres without the back map',
+     ' == 0 &&\n    ((List.range (presField w).d).all fun k =>\n'
+     '      let y : NF (presField w) := NF.gen ^ k\n'
+     '      (((backOf (K₀ := K₀) n w y).zipIdx).map fun (p : K₀ × ℕ) => ιOf w p.1 * (NF.ofCPoly w.θ) ^ p.2).sum == y) := rfl',
+     ' == 0 := rfl', 'a weaker check (no inverse checked)', 'body'),
+    # --- D-K1 amendment A: the run's presentation, the producers and the instances
+    ('presOf without the check', '  if checkPres π w then some w else none := rfl', '  some w := rfl',
+     'a different definition (an unchecked witness used)', 'body'),
+    ('invQ with zero right-hand sides', 'if r = l then (1 : ℚ) else 0) with', 'if r = l then (0 : ℚ) else 0) with',
+     'a different definition', 'body'),
+    ('invQ transposed', '  pure ((List.range N).map fun r => cols.map fun c => c.getD r 0) : Option',
+     '  pure cols : Option', 'a different definition', 'body'),
     ('ClassCBase ℚ with another factor system', 'ClassCBase.fs (K₀ := ℚ) = Risch.AlgC.factorSystemQ := rfl',
      'ClassCBase.fs (K₀ := ℚ) = (⟨fun p => [(p, 1)], sorry⟩ : Risch.AlgC.FactorSystem ℚ) := rfl',
      'a different instance', 'body'),
-    ('ClassCBase ℚ over ℚ(√-2)', 'ClassCBase.B ℚ = Risch.GC.C6c.D5.Qi := rfl',
-     'ClassCBase.B ℚ = Risch.NumField.nfParams (CompPoly.CPolynomial.X ^ 2 + 2) sorry := rfl',
-     'a different instance', 'body'),
-    ('ClassCBase ℚ with emb doubling', '= algebraMap ℚ (Risch.NumField.NF Risch.GC.C6c.D5.Qi) := rfl',
-     '= ' + RHOM_Q + ' := rfl', 'a different instance', 'body'),
+    ('ClassCBase ℚ with d = 2', 'ClassCBase.d ℚ = 1 := rfl', 'ClassCBase.d ℚ = 2 := rfl', 'a different instance',
+     'body'),
+    ('ClassCBase ℚ with coordinates doubled', 'ClassCBase.coordQ (K₀ := ℚ) = fun x => fun _ => x := rfl',
+     'ClassCBase.coordQ (K₀ := ℚ) = fun x => fun _ => 2 * x := rfl', 'a different instance', 'body'),
+    ('ClassCBase ℚ with basis 2', 'ClassCBase.basis (K₀ := ℚ) = fun _ => 1 := rfl',
+     'ClassCBase.basis (K₀ := ℚ) = fun _ => 2 := rfl', 'a different instance', 'body'),
+    ('ClassCBase ℚ with θ = 0', '⟨π, [1], pX, (List.range', '⟨π, [1], 0, (List.range', 'a different instance', 'body'),
+    ('presNF with θ = 0', ', f.α, (invQ A).getD []⟩ := rfl', ', 0, (invQ A).getD []⟩ := rfl',
+     'a different producer (the run would present another field)', 'body'),
+    ('presNF with one basis image too many', '(List.range P.d).map fun j => NF.toCPoly',
+     '(List.range (P.d + 1)).map fun j => NF.toCPoly',
+     'a different producer (cheaper to reject than shifted images: 3 s, not 8 s)', 'body'),
+    ('presNF without the back matrix', ', f.α, (invQ A).getD []⟩ := rfl', ', f.α, []⟩ := rfl',
+     'a different producer', 'body'),
     ('ClassCBase NF P with another factor system',
-     'ClassCBase.fs (K₀ := Risch.NumField.NF P) = Risch.AlgC.F2.factorSystemNF P := rfl',
-     'ClassCBase.fs (K₀ := Risch.NumField.NF P) = '
-     '(⟨fun p => [(p, 1)], sorry⟩ : Risch.AlgC.FactorSystem (Risch.NumField.NF P)) := rfl',
+     'ClassCBase.fs (K₀ := NF P) = Risch.AlgC.F2.factorSystemNF P := rfl',
+     'ClassCBase.fs (K₀ := NF P) = (⟨fun p => [(p, 1)], sorry⟩ : Risch.AlgC.FactorSystem (NF P)) := rfl',
      'a different instance', 'body'),
-    ('ClassCBase NF P over ℚ(i)', 'ClassCBase.B (Risch.NumField.NF P) = P := rfl',
-     'ClassCBase.B (Risch.NumField.NF P) = Risch.GC.C6c.D5.Qi := rfl', 'a different instance', 'body'),
-    ('ClassCBase NF P with emb shifting', '= RingHom.id (Risch.NumField.NF P) := rfl', '= ' + RHOM_NF + ' := rfl',
+    ('ClassCBase NF P with d + 1', 'ClassCBase.d (NF P) = P.d := rfl', 'ClassCBase.d (NF P) = P.d + 1 := rfl',
      'a different instance', 'body'),
+    ('ClassCBase NF P with shifted coordinates', 'ClassCBase.coordQ (K₀ := NF P) = NF.coord := rfl',
+     'ClassCBase.coordQ (K₀ := NF P) = fun z => NF.coord (z + 1) := rfl', 'a different instance', 'body'),
+    ('ClassCBase NF P with basis 2', 'fun i => NF.ofCoord (Pi.single i 1) := rfl',
+     'fun i => NF.ofCoord (Pi.single i 2) := rfl', 'a different instance', 'body'),
+    ('ClassCBase NF P with a default producer', 'ClassCBase.pres (K₀ := NF P) = presNF := rfl',
+     'ClassCBase.pres (K₀ := NF P) = fun _ => default := rfl', 'a different instance', 'body'),
 ]
 
 HONEST = [('unchanged', None, None),
@@ -287,17 +384,23 @@ def misplaced(out, rng, kind):
     return bad
 
 
-PARTS = {"a": ("stmt",), "b": ("body",), "c": ("body",)}
-LABEL = {"a": "statements", "b": "bodies: the spec types and meanings", "c": "bodies: refusals, CompleteOn2K, conversions, instances"}
+PARTS = {"a": ("stmt",), "b": ("body",), "c": ("body",), "d": ("body",)}
+LABEL = {"a": "statements", "b": "bodies: the spec types and meanings",
+         "c": "bodies: refusals, CompleteOn2K, conversions, D-K1a structures and classes",
+         "d": "bodies: D-K1a check, presOf, producers, instances"}
 # part b ends and part c begins at this body perturbation (split again, 2026-12-22: part b took 253 s under the lock)
 C_FIRST = "meaningK invalidCurve true"
+# part c ends and part d begins at this body perturbation (D-K1 amendment A, 2026-12-22: part c would have had 47
+# perturbations; with amendment A's structures and classes it has 22, part d its check, producers and instances, 25)
+D_FIRST = "presField over ℚ(√-2)"
 
 
 def main(part="a"):
     """Part a (this script): the statement perturbations; part b (scripts/test_adr65gkb_statements.py): the bodies of
     the spec types and meanings; part c (scripts/test_adr65gkc_statements.py): the refusal meanings, CompleteOn2K, the
-    conversions and the instances. Split before the first gate (the lead, 2026-12-22: ADR 0068's script went from 262 s alone
-    to 861 s in a gate); both run the honest copies."""
+    conversions, and D-K1 amendment A's structures and classes; part d (scripts/test_adr65gkd_statements.py):
+    amendment A's check (presField, ιOf, backOf, checkPres), presOf, invQ, the producer presNF and the two instances. Split before the first gate (the lead, 2026-12-22: ADR 0068's script went from 262 s alone
+    to 861 s in a gate); each part runs the honest copies."""
     SCRATCH.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix=f"test_adr65gk{part if part != 'a' else ''}_statements-", dir=SCRATCH))
     src = SRC.read_text(encoding="utf-8")
@@ -311,9 +414,10 @@ def main(part="a"):
         if rc != 0 or "error" in out:
             fails.append(f"{name}: expected to compile, got rc={rc}: {out[:300]}")
     sel = [x for x in PERTURB if x[4] in PARTS[part]]
-    if part in ("b", "c"):
+    if part in ("b", "c", "d"):
         k = next(i for i, x in enumerate(sel) if x[0] == C_FIRST)
-        sel = sel[:k] if part == "b" else sel[k:]
+        m = next(i for i, x in enumerate(sel) if x[0] == D_FIRST)
+        sel = sel[:k] if part == "b" else sel[k:m] if part == "c" else sel[m:]
     for name, old, new, why, kind in sel:
         if src.count(old) != 1:
             fails.append(f"{name}: pattern occurs {src.count(old)} times (the file changed?)")

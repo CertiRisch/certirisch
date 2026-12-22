@@ -17,9 +17,11 @@ namespace Risch.AlgC.M3
 
 open CompPoly Risch Risch.GC Risch.G5 Risch.AlgC Risch.AlgC.M1
 
-/-- `prinOfK3` with the places' `y`-powers expanded once (`M2.supPre`), for the row count and every column. -/
-def prinOfK3F {K : Type} [Field K] [DecidableEq K] {W : Type}
-    (C : Curve K) (s : Risch.GC.K.WSuppK K W) (m : Mults) : Option (Risch.GC.PCert K) :=
+/-- `prinOfK3` with the places' `y`-powers `pre` given (`M2.supPre C s`, computed by the caller: once per call in
+`prinOfK3F`, once per factor in `RunK1.rbFactorLS`), for the row count and every column. -/
+def prinOfK3P {K : Type} [Field K] [DecidableEq K] {W : Type}
+    (C : Curve K) (s : Risch.GC.K.WSuppK K W) (pre : List (List (List (List (Poly K))))) (m : Mults) :
+    Option (Risch.GC.PCert K) :=
   let n := C.n
   let mdeg := ((Risch.GC.K.superF C).getD 0).natDegree
   let g := Nat.gcd n mdeg
@@ -29,10 +31,10 @@ def prinOfK3F {K : Type} [Field K] [DecidableEq K] {W : Type}
   let δ := piPow ps aexp
   let δ' := piPow ps aexp'
   let us := M1.unknowns n mdeg δ.natDegree (g * minInf m.inf)
-  let pre := M2.supPre C s
+  let preX := M2.supPreX s (M2.xLen us)
   let col : ℕ × ℕ → List K := fun c =>
-    M2.condAllKP C s pre m (M2.monoUK n c.1 c.2) ++ condInfK3 C s m δ.natDegree c
-  let rows := (col (0, 0)).length
+    M2.condMonoK C s pre preX m c.1 c.2 ++ condInfK3 C s m δ.natDegree c
+  let rows := (M2.condAllKP C s pre m (M2.monoUK n 0 0) ++ condInfK3 C s m δ.natDegree (0, 0)).length
   let cols : List (List K) := us.map col
   let A : Matrix (Fin rows) (Fin us.length) K := fun r c => (cols.getD c []).getD r 0
   match (Risch.Linear.kernelF rows us.length A).find? (fun v => decide (v ≠ 0)) with
@@ -43,15 +45,20 @@ def prinOfK3F {K : Type} [Field K] [DecidableEq K] {W : Type}
     | none => none
     | some u' =>
       let pc : Risch.GC.PCert K := ⟨u, aexp, u', aexp'⟩
-      if Risch.GC.K.checkPrinRest C (powBK C.n) (M2.mcPowK C) s m (M2.zeroOnK s) pc then some pc
+      if M2.checkPrinRestP C (M2.mcPowK C) s pre m (M2.zeroOnK s) pc then some pc
       else none
+
+/-- `prinOfK3` with the places' `y`-powers expanded once (`M2.supPre`), for the row count and every column. -/
+def prinOfK3F {K : Type} [Field K] [DecidableEq K] {W : Type}
+    (C : Curve K) (s : Risch.GC.K.WSuppK K W) (m : Mults) : Option (Risch.GC.PCert K) :=
+  prinOfK3P C s (M2.supPre C s) m
 
 /-- **`prinOfK3 = prinOfK3F`** (compiled code only). -/
 @[csimp] theorem prinOfK3_eq_F : @prinOfK3 = @prinOfK3F := by
   funext K _ _ W C s m
   have h : M2.condAllK C s = fun mD u => M2.condAllKP C s (M2.supPre C s) mD u :=
     funext fun mD => funext fun u => M2.condAllK_eq C s mD u
-  simp only [prinOfK3, prinOfK3F]
+  simp only [prinOfK3, prinOfK3F, prinOfK3P, M2.condMonoK_eq, M2.checkPrinRest_eq_P]
   rw [h]
   rfl
 

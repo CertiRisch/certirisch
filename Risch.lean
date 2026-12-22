@@ -2466,6 +2466,19 @@ import Risch.GK.C6c.SemComp
 import Risch.GK.C6c5.SemCases1
 import Risch.GK.C6c5.SemComp1
 import Risch.GK.C6c5.SemSound1
+import Risch.GK.M2.BCData
+import Risch.GK.C6a.ResDivK
+import Risch.GK.M2.RB.PsiK
+import Risch.GK.C6c.RBK
+import Risch.GK.M2.RB.AvgK
+import Risch.GK.M2.RB.GaloisK
+import Risch.GK.M2.RB.PsiLinK
+import Risch.GK.M2.RB.ReconK
+import Risch.GK.M2.RB.EmbK
+import Risch.GK.M2.RB.PsiBlockK
+import Risch.GK.M2.RB.PsiRowK
+import Risch.GK.M2.RB.PsiRowQK
+import Risch.GK.M2.RB.PsiSysK
 
 /-!
 # Risch: a verified integration procedure
