@@ -30,7 +30,8 @@
 #      preview3-first-copy.txt: a full rewrite that changed 10 published ids) must both fail;
 #  12. the published main is the previous map's public_main;
 #  13. a later source gives the same ids: preparing from a later private commit (LATER_COMMIT, default the private main
-#      as cloned) maps every commit of this release to the same public id;
+#      as cloned; when there is none yet, a local empty commit on the source in this work directory's own mirror)
+#      maps every commit of this release to the same public id;
 #  14. no new commits: preparing from the previous release's own source gives exactly the published main;
 #  15. rewrite_incremental.py's self-test (test_rewrite_incremental.sh: a PDF added and later deleted under sources/ is in
 #      no public commit, the empty commit pruned; message ids of ancestors translated, others not; no new commits gives
@@ -221,6 +222,13 @@ PY
     check "12. the published main is the previous map's public_main" "$pubnow" "$PREV_PUB"
   else bad "12. cannot read $PUBLIC_URL"; fi
   LATER=${LATER_COMMIT:-$(git -C "$P" rev-parse -q --verify refs/source/head || true)}
+  # no later private commit yet (the source is the private main's head): a local one in this work directory's own
+  # private mirror (an empty commit on the source, never pushed), so the check still runs
+  if [ -z "$LATER" ] || [ "$LATER" = "$SRC_MAIN" ]; then
+    LATER=$(GIT_AUTHOR_NAME=verify GIT_AUTHOR_EMAIL=verify@example.invalid GIT_COMMITTER_NAME=verify \
+      GIT_COMMITTER_EMAIL=verify@example.invalid git -C "$P" commit-tree -p "$SRC_MAIN" -m "verify_public: a later commit (local)" \
+      "$SRC_MAIN^{tree}") && git -C "$P" update-ref refs/verify/later "$LATER" && echo "13. a local later commit $LATER"
+  fi
   if [ -n "$LATER" ] && [ "$LATER" != "$SRC_MAIN" ] && git -C "$P" merge-base --is-ancestor "$SRC_MAIN" "$LATER"; then
     L="$WORK/later"; rm -rf "$L"
     if SRC_URL="$P" bash "$HERE/prepare_public.sh" "$L" "$LATER" "$PREV_MAP" > "$WORK/later.log" 2>&1; then
