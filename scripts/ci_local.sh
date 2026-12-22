@@ -472,6 +472,10 @@ else
   cpuprio="podman's default cgroup: setting $GSLICE's CPUWeight failed (see the log)"
 fi
 lu0=$(light_usec)
+# the container id, kept for the out-of-memory check below: `podman run --rm` deletes its --cidfile when it removes
+# the container, so a copy is taken as soon as podman writes it (at creation)
+( for _ in $(seq 2400); do [ -s "$RUN/cid" ] && { cp "$RUN/cid" "$RUN/cid.keep"; exit 0; }; sleep 0.05; done ) &
+CIDPID=$!
 (cd "$RUN" && timeout --kill-after=120 "$GATE_SECS" podman run --rm --name "$NAME" --cidfile "$RUN/cid" "${cgp[@]}" \
   --memory "$MEM" --memory-swap "$MEM" --cpus "$CPUS" "${netargs[@]}" \
   -e CI_LOCAL_ROUTECHECK_DECISION="$rc_decision" -e CI_LOCAL_ROUTECHECK_WHY="$rc_why" \
@@ -480,6 +484,7 @@ lu0=$(light_usec)
   -e RISCH_STATEMENTS_SCOPE="$stmt_scope" -e RISCH_CHANGED_FILES=/out/changed_files.txt "${order_env[@]}" \
   "${mounts[@]}" -w /work "$IMAGE" python3 /run_steps.py /out) >>"$LOG" 2>&1
 rc=$?
+kill "$CIDPID" 2>/dev/null; wait "$CIDPID" 2>/dev/null
 lu1=$(light_usec)
 light_line=$(awk -F'\t' -v a="${lu0:-0}" -v b="${lu1:-0}" 'NR > 1 && $9 != "" && $9 > m { m = $9 }
   END { if (b < a) printf "unknown (rischlight.slice was recreated during the run)"
@@ -500,11 +505,11 @@ fi
 # memory.events ("Failed to open cgroups file", 2026-12-21: test_ci_local's memory-cap case), so systemd's own
 # journal line for the scope is read too (the lead, 2026-12-21), by the container id (--cidfile), retried briefly.
 # Prints yes (the scope's journal has the OOM kill), no (its journal was read: the container's lines, no kill) or
-# unknown (no container id, journalctl failed, or no line for the scope at all: a container always logs its
+# unknown (no container id kept, journalctl failed, or no line for the scope at all: a container always logs its
 # "Started" line, so an empty answer means the journal could not be read; the lead, 2026-12-21).
 oom_journal() {
   local cid j jrc seen=0
-  cid=$(cat "$RUN/cid" 2>/dev/null)
+  cid=$(cat "$RUN/cid.keep" 2>/dev/null)
   [ -n "$cid" ] || { echo unknown; return; }
   for _ in 1 2 3; do
     j=$(journalctl --user -q --no-pager -u "libpod-$cid.scope" 2>/dev/null); jrc=$?
