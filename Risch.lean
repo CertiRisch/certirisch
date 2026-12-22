@@ -2518,6 +2518,7 @@ import Risch.GK.C6c.SemResKK3
 import Risch.GK.C6c.SemResKK4
 import Risch.GK.C6c.SemResKK5
 import Risch.GK.C6c.SemRBNotPrin
+import Risch.GK.C6c.SemRBTail
 
 /-!
 # Risch: a verified integration procedure
