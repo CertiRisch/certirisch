@@ -13,6 +13,7 @@ declaration) and checks which functions it calls:
 - the signed bodies' compiled code calls the fast versions: `rbFactor` `prinOfKF` (not `prinOfK`), `rbFactor3` and
   `rbFactorL` `prinOfK3F` (not `prinOfK3`), `rbBranch2`, `ratTail2`, `ratTail3` and `rbBranchL` `remBlocksF` (not
   `remBlocks`) (§29.12, §29.18).
+- fastpow F1: `Frac.instField`'s `npow`/`zpow` call `Frac.powH`/`Frac.zpowH`, not `npowRec`/`zpowRec`.
 Control: a copy in this file whose fast version and `@[csimp]` come after its caller: the same check finds the slow
 call there, so the check can fail.
 -/
@@ -125,12 +126,23 @@ def prinK3Fast : Name := `Risch.AlgC.M3.PrinK3Fast
   unless ← callsOk prinKFast `Risch.AlgC.M2.monoCol [`Risch.AlgC.M2.xpowAt]
       [`Risch.GC.sevalQ] do throwError "monoCol"
 
+-- fastpow F1 (the lead, 2026-12-22): `Frac`'s field powers call the gcd-free `powH`/`zpowH`, not `npowRec`/`zpowRec`
+-- over the reducing product (every `^` on `Lvl` goes through these fields: `levelDataK` uses `Frac.instField`)
+#guard_msgs in #eval do
+  unless ← callsOk `Risch.Tower.Frac `Risch.Frac.instField [`Risch.Frac.powH, `Risch.Frac.zpowH]
+      [`npowRec, `zpowRec] do throwError "Frac.instField"
+
 /-! ### Controls -/
 
 -- the check rejects a false claim about the library's IR: `rbAt` does not call the slow `rbFactor`
 #guard_msgs in #eval do
   if ← callsOk run2 `Risch.AlgC.M2.rbAt [`Risch.AlgC.M2.rbFactor] [`Risch.AlgC.M2.rbFactorS] then
     throwError "control: rbAt"
+
+-- ... nor a false claim about the power fields: `Frac.instField` does not call `npowRec`
+#guard_msgs in #eval do
+  if ← callsOk `Risch.Tower.Frac `Risch.Frac.instField [`npowRec] [] then
+    throwError "control: Frac.instField"
 
 /-! The fast version after its caller -/
 
