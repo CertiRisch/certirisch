@@ -1,5 +1,6 @@
 import Risch.Analytic.QI.Lower
 import Risch.Analytic.QI.RealFormK
+import Risch.Analytic.QI.Route
 
 /-!
 # ADR 0076's statements (the ℚ(i) transcendental path)
@@ -9,7 +10,8 @@ Each statement is copied in `∀`-form and proved by the repository theorem of t
 (recursive ones case by case; the structure `KHypsκ` by its constructor). Negative controls:
 `scripts/test_adr76_statements.py`. Docstrings are not compared.
 
-Q1 (this file's first part): QI-D0–D2, QI-D6, QI-D7; QI-KB, QI-L1, QI-L, QI-CJ and the bridge `cvalκ_σC`.
+Q1: QI-D0–D2, QI-D6, QI-D7; QI-KB, QI-L1, QI-L, QI-CJ and the bridge `cvalκ_σC`. Q2: QI-D3–D5 (v2); QI-RB, QI-T,
+QI-I, QI-NEg, QI-RE, QI-R.
 -/
 
 open Lean Elab Command in
@@ -213,6 +215,98 @@ example (κ : K →+* ℂ) (top : LvlK K n) (c : TowerIntegralCertK T top) (J : 
 
 end RealFormK
 
+/-! ### QI-D3 (v2) rebasing -/
+
+section Rebase
+variable {K : Type} [Field K] [DecidableEq K]
+
+-- RebaseW (the structure)
+example : type_of% @RebaseW.mk = ∀ {K : Type}, List (ExprK K × List ℤ) → List (List ℤ) → RebaseW K := rfl
+
+-- combW
+example (w : RebaseW K) (n : List ℤ) : combW w n =
+    ((w.coords.map (·.1)).zip n).foldr (fun an acc => .add (.mul (.cst (an.2 : K)) an.1) acc) (.cst 0) := rfl
+-- basW
+example (w : RebaseW K) : basW w = w.basis.map (combW w) := rfl
+-- monoW
+example (w : RebaseW K) (m : List ℤ) : monoW w m =
+    ((basW w).zip m).foldr (fun bk acc => .mul (.zpow (.exp bk.1) bk.2) acc) (.cst 1) := rfl
+-- linW
+example (w : RebaseW K) (m : List ℤ) : linW w m =
+    ((basW w).zip m).foldr (fun bk acc => .add (.mul (.cst (bk.2 : K)) bk.1) acc) (.cst 0) := rfl
+-- rebase (every constructor)
+example (w : RebaseW K) : rebase w .x = .x := rfl
+example (w : RebaseW K) (c : K) : rebase w (.cst c) = .cst c := rfl
+example (w : RebaseW K) (a b : ExprK K) : rebase w (.add a b) = .add (rebase w a) (rebase w b) := rfl
+example (w : RebaseW K) (a b : ExprK K) : rebase w (.mul a b) = .mul (rebase w a) (rebase w b) := rfl
+example (w : RebaseW K) (a : ExprK K) : rebase w (.neg a) = .neg (rebase w a) := rfl
+example (w : RebaseW K) (a : ExprK K) : rebase w (.inv a) = .inv (rebase w a) := rfl
+example (w : RebaseW K) (a : ExprK K) (k : ℤ) : rebase w (.zpow a k) = .zpow (rebase w a) k := rfl
+example (w : RebaseW K) (a : ExprK K) : rebase w (.exp a) = match w.coords.lookup a with
+    | some m => monoW w m
+    | none => .exp (rebase w a) := rfl
+example (w : RebaseW K) (a : ExprK K) : rebase w (.log a) = .log (rebase w a) := rfl
+-- idsW
+example (w : RebaseW K) : idsW w = w.coords.map fun am => .add am.1 (.neg (linW w am.2)) := rfl
+-- coordsIn
+example (w : RebaseW K) (k : ExprK K) : coordsIn w k = w.coords.all fun am => decide (ExprK.exp am.1 ∈ k.subterms) := rfl
+-- chkQ
+example (w : RebaseW K) : chkQ w = (idsW w).foldr .add (.cst 0) := rfl
+-- idsZero
+example [CharZero K] (w : RebaseW K) (c : ExprK K) (o : RepOutK K) : idsZero w c o =
+    (idsW w).all fun d => (o.vals.lookup (c.subterms.idxOf d)) == some 0 := rfl
+
+end Rebase
+
+/-! ### QI-D4, QI-D5 v2 -/
+
+section Run
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ConstCoords K]
+
+-- QRefuse (the constructors)
+example : type_of% @QRefuse.notInFragment = ∀ {K : Type} [inst : Field K] [inst_1 : DecidableEq K]
+    [inst_2 : CharZero K], QRefuse K := rfl
+example : type_of% @QRefuse.report = ∀ {K : Type} [inst : Field K] [inst_1 : DecidableEq K]
+    [inst_2 : CharZero K], ReportK K → QRefuse K := rfl
+example : type_of% @QRefuse.buildFailed = ∀ {K : Type} [inst : Field K] [inst_1 : DecidableEq K]
+    [inst_2 : CharZero K], QRefuse K := rfl
+-- QResult (the constructors)
+example : type_of% @QResult.ran = ∀ {K : Type} [inst : Field K] [inst_1 : DecidableEq K] [inst_2 : CharZero K]
+    [inst_3 : ConstCoords K] (k' : ExprK K) (rc : RepCertK) (o : RepOutK K), repOfK k' rc = .ok o →
+    RischResultK o.T o.top → QResult K := rfl
+example : type_of% @QResult.refused = ∀ {K : Type} [inst : Field K] [inst_1 : DecidableEq K]
+    [inst_2 : CharZero K] [inst_3 : ConstCoords K], QRefuse K → QResult K := rfl
+
+-- runOn
+example (P : RunParamsE K) (k' : ExprK K) : runOn P k' =
+    match buildK k' with
+    | .report rw => .refused (.report rw.rep)
+    | .failed _ => .refused .buildFailed
+    | .rep rc =>
+      match h : repOfK k' rc with
+      | .error _ => .refused .buildFailed
+      | .ok o => .ran k' rc o h (rischK₀E P checkTowerS o.T o.top) := rfl
+
+-- runQ
+example (P : RunParamsE K) (ι : K) (pr : ExprK K → RebaseW K) (e : DExpr) : runQ P ι pr e =
+    if InQI e then
+      match lowerQ ι e with
+      | none => .refused .notInFragment
+      | some k =>
+        let w := pr k
+        if w.coords.isEmpty || !coordsIn w k then runOn P k
+        else
+          let c := chkQ w
+          match buildK c with
+          | .rep rc =>
+            match repOfK c rc with
+            | .ok o => if idsZero w c o then runOn P (rebase w k) else runOn P k
+            | .error _ => runOn P k
+          | _ => runOn P k
+    else .refused .notInFragment := rfl
+
+end Run
+
 /-! ### Statements -/
 
 -- cvalκ_σC
@@ -282,5 +376,74 @@ theorem realFormK_conj :
   @_root_.Risch.Analytic.QI.realFormK_conj
 example : type_of% @realFormK_conj = type_of% @_root_.Risch.Analytic.QI.realFormK_conj := rfl
 #same_binders realFormK_conj _root_.Risch.Analytic.QI.realFormK_conj
+
+-- rebase_germ
+theorem rebase_germ :
+    ∀ {K : Type} [inst : Field K] [inst_1 : DecidableEq K] [inst_2 : CharZero K] [inst_3 : ConstCoords K] (w : RebaseW K) (k : ExprK K) (hco : coordsIn w k = true) (rc : RepCertK) (o : RepOutK K) (h : repOfK (chkQ w) rc = .ok o) (hz : idsZero w (chkQ w) o = true) (κ : K →+* ℂ) (z₀ : ℂ) (L : ExprK K → ℂ → ℂ) (D : ExpDomain z₀) (hk : KHypsκ κ k z₀ L D),
+      ∃ (L' : ExprK K → ℂ → ℂ), KHypsκ κ (rebase w k) z₀ L' D ∧ ∀ᶠ z in 𝓝 z₀,
+      cvalκ κ L' (rebase w k) z = cvalκ κ L k z :=
+  @_root_.Risch.Analytic.QI.rebase_germ
+example : type_of% @rebase_germ = type_of% @_root_.Risch.Analytic.QI.rebase_germ := rfl
+#same_binders rebase_germ _root_.Risch.Analytic.QI.rebase_germ
+
+-- runQ_ne_unknown
+theorem runQ_ne_unknown :
+    ∀ (pr : ExprK KI → RebaseW KI) (e : DExpr) (k' : ExprK KI) (rc : RepCertK) (o : RepOutK KI) (h : repOfK k' rc = .ok o),
+      runQ PE ιI pr e ≠ .ran k' rc o h .unknown :=
+  @_root_.Risch.Analytic.QI.runQ_ne_unknown
+example : type_of% @runQ_ne_unknown = type_of% @_root_.Risch.Analytic.QI.runQ_ne_unknown := rfl
+#same_binders runQ_ne_unknown _root_.Risch.Analytic.QI.runQ_ne_unknown
+
+-- runQ_ne_invalid
+theorem runQ_ne_invalid :
+    ∀ (pr : ExprK KI → RebaseW KI) (e : DExpr) (k' : ExprK KI) (rc : RepCertK) (o : RepOutK KI) (h : repOfK k' rc = .ok o) (w : TowerRelationK o.T),
+      runQ PE ιI pr e ≠ .ran k' rc o h (.invalidTower w) :=
+  @_root_.Risch.Analytic.QI.runQ_ne_invalid
+example : type_of% @runQ_ne_invalid = type_of% @_root_.Risch.Analytic.QI.runQ_ne_invalid := rfl
+#same_binders runQ_ne_invalid _root_.Risch.Analytic.QI.runQ_ne_invalid
+
+-- runQ_ne_buildFailed
+theorem runQ_ne_buildFailed :
+    ∀ (pr : ExprK KI → RebaseW KI) (e : DExpr),
+      runQ PE ιI pr e ≠ .refused .buildFailed :=
+  @_root_.Risch.Analytic.QI.runQ_ne_buildFailed
+example : type_of% @runQ_ne_buildFailed = type_of% @_root_.Risch.Analytic.QI.runQ_ne_buildFailed := rfl
+#same_binders runQ_ne_buildFailed _root_.Risch.Analytic.QI.runQ_ne_buildFailed
+
+-- runQ_integral_germ
+theorem runQ_integral_germ :
+    ∀ (pr : ExprK KI → RebaseW KI) (e : DExpr) (k : ExprK KI) (hk : lowerQ ιI e = some k) (k' : ExprK KI) (rc : RepCertK) (o : RepOutK KI) (h : repOfK k' rc = .ok o) (c : TowerIntegralCertK o.T o.top) (hc : checkTowerIntegralK o.T o.top c = true) (hr : runQ PE ιI pr e = .ran k' rc o h (.integral c hc)) (κ : KI →+* ℂ) (hκ : κ ιI * κ ιI = -1) (z₀ : ℂ) (L : ExprK KI → ℂ → ℂ) (D : ExpDomain z₀) (hkh : KHypsκ κ k z₀ L D),
+      ∃ hF : AnalyticAt ℂ (cvalκ κ L k) z₀, CertGerm z₀ κ o.T o.top c (mk z₀ (cvalκ κ L k) hF.meromorphicAt) :=
+  @_root_.Risch.Analytic.QI.runQ_integral_germ
+example : type_of% @runQ_integral_germ = type_of% @_root_.Risch.Analytic.QI.runQ_integral_germ := rfl
+#same_binders runQ_integral_germ _root_.Risch.Analytic.QI.runQ_integral_germ
+
+-- runQ_notElementary_germ
+theorem runQ_notElementary_germ :
+    ∀ (pr : ExprK KI → RebaseW KI) (e : DExpr) (k : ExprK KI) (hk : lowerQ ιI e = some k) (k' : ExprK KI) (rc : RepCertK) (o : RepOutK KI) (h : repOfK k' rc = .ok o) (hr : runQ PE ιI pr e = .ran k' rc o h .notElementary) (κ : KI →+* ℂ) (hκ : κ ιI * κ ιI = -1) (z₀ : ℂ) (L : ExprK KI → ℂ → ℂ) (D : ExpDomain z₀) (hkh : KHypsκ κ k z₀ L D),
+      ¬ ∃ g : M z₀, IsElementaryGerm z₀ g ∧
+      g′ = k.eval ((algebraMap ℂ (M z₀)).comp κ) D.toExpLog (X z₀) :=
+  @_root_.Risch.Analytic.QI.runQ_notElementary_germ
+example : type_of% @runQ_notElementary_germ = type_of% @_root_.Risch.Analytic.QI.runQ_notElementary_germ := rfl
+#same_binders runQ_notElementary_germ _root_.Risch.Analytic.QI.runQ_notElementary_germ
+
+-- runQ_real_on
+theorem runQ_real_on :
+    ∀ (pr : ExprK KI → RebaseW KI) (e : DExpr) (k' : ExprK KI) (rc : RepCertK) (o : RepOutK KI) (h : repOfK k' rc = .ok o) (c : TowerIntegralCertK o.T o.top) (hc : checkTowerIntegralK o.T o.top c = true) (hr : runQ PE ιI pr e = .ran k' rc o h (.integral c hc)) (κ : KI →+* ℂ) (hκ : κ ιI * κ ιI = -1) (J : Set ℝ) (hJ : IsOpen J) (hdef : ∀ s ∈ J, e.DefinedAt (fun _ => 0) s) (φ : ∀ s : ℝ, s ∈ J → (LvlK KI o.n →+* M (s : ℂ))) (V : ℝ → ℂ) (U : LvlK KI o.n → ℝ → ℂ) (θU : LvlK KI o.n → ℝ → ℝ) (S : RootSumC KI (LvlK KI o.n) → ℂ → ℝ → ℂ) (θS : RootSumC KI (LvlK KI o.n) → ℂ → ℝ → ℝ) (hR : RealReadOn κ o.top c J (fun t => e.val (fun _ => 0) t) φ V U θU S θS),
+      ∀ t ∈ J, HasDerivAt (realFormK κ c V U θU S θS) (e.val (fun _ => 0) t) t :=
+  @_root_.Risch.Analytic.QI.runQ_real_on
+example : type_of% @runQ_real_on = type_of% @_root_.Risch.Analytic.QI.runQ_real_on := rfl
+#same_binders runQ_real_on _root_.Risch.Analytic.QI.runQ_real_on
+
+-- runQ_refused
+theorem runQ_refused :
+    ∀ (pr : ExprK KI → RebaseW KI) (e : DExpr) (why : QRefuse KI) (hr : runQ PE ιI pr e = .refused why),
+      (why = .notInFragment ∧ InQI e = false) ∨
+      ∃ k : ExprK KI, lowerQ ιI e = some k ∧ ∃ k' : ExprK KI, (k' = k ∨ k' = rebase (pr k) k) ∧
+        ∃ (w : ReportCertK KI) (out : ReportOutK KI), buildK k' = .report w ∧ why = .report w.rep ∧
+          checkReportK k' w = .ok out :=
+  @_root_.Risch.Analytic.QI.runQ_refused
+example : type_of% @runQ_refused = type_of% @_root_.Risch.Analytic.QI.runQ_refused := rfl
+#same_binders runQ_refused _root_.Risch.Analytic.QI.runQ_refused
 
 end Adr76Check

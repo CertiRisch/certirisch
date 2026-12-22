@@ -1,8 +1,10 @@
 """Negative control for Test/Adr76Statements.lean, and its path-test statement check (run: python3 scripts/test_adr76_statements.py).
 
 ADR 0076 (the ℚ(i) transcendental path). The check file pins QI-D0 (mi, Pi, KI, ιI, PE), QI-D1 (InQI), QI-D2 (sinQ,
-cosQ, lowerQ), QI-D6 (cvalκ, cvalP, LprinK, KHypsκ) and QI-D7 (realFormK, RealReadOn), and copies 7 statements in
-`∀`-form (Q1: cvalκ_σC, kbridgeκ, lowerQ_isSome, lowerQ_none, lowerQ_real, cvalκ_conj, realFormK_conj). Each
+cosQ, lowerQ), QI-D6 (cvalκ, cvalP, LprinK, KHypsκ) and QI-D7 (realFormK, RealReadOn), and pins QI-D3–D5 (v2), and copies
+15 statements in `∀`-form (Q1: cvalκ_σC, kbridgeκ, lowerQ_isSome, lowerQ_none, lowerQ_real, cvalκ_conj,
+realFormK_conj; Q2: rebase_germ, runQ_ne_unknown, runQ_ne_invalid, runQ_ne_buildFailed, runQ_integral_germ,
+runQ_notElementary_germ, runQ_real_on, runQ_refused). Each
 perturbed copy below must **fail** to compile, and the unmodified copy (and a whitespace-only change) must pass
 (CLAUDE.md rules 9, 9b). Copies are compiled from the repo root in a fresh per-run directory
 ~/scratch/test_adr76_statements-XXXXXXXX/ (rule 8), removed when the run passes and kept when it fails. The code is
@@ -58,6 +60,22 @@ PERTURB = [
      '+ (κ cu.1).im * θU cu.2 t', 'a different definition'),
     ('QI-D7 RealReadOn without ContArg for log terms (the lead\'s required condition)', None,
      ' ∧\n    ContArg J (U cu.2) (θU cu.2))', ')', 'a different definition'),
+    ('QI-RB without the identity check (false: a forged witness, ADR 0076 §4 wBad1)', 'rebase_germ',
+     '(hz : idsZero w (chkQ w) o = true) ', '', 'a different statement'),
+    ('QI-RB without coordsIn (false as frozen v1: a listed 1/(x − 5), §4)', 'rebase_germ',
+     '(hco : coordsIn w k = true) ', '', 'a different statement'),
+    ('QI-R with a chosen cited expression (rule 9c)', 'runQ_refused',
+     "(k' = k ∨ k' = rebase (pr k) k) ∧", '', 'a different statement'),
+    ('QI-I without KHypsκ for the input', 'runQ_integral_germ', ' (hkh : KHypsκ κ k z₀ L D)', '',
+     'a different statement'),
+    ('QI-D3 idsZero checking only the sum (the lead\'s M18: identities cancel, wBad6)', None,
+     '(idsW w).all fun d => (o.vals.lookup', '[chkQ w].all fun d => (o.vals.lookup', 'a different definition'),
+    ('QI-D5 runQ with chkQ containing k (the lead\'s required mutant M17)', None,
+     '          let c := chkQ w\n', '          let c := ExprK.add k (chkQ w)\n', 'a different definition'),
+    ('QI-D5 runQ without coordsIn (M19, wBad7)', None, 'if w.coords.isEmpty || !coordsIn w k then runOn P k',
+     'if w.coords.isEmpty then runOn P k', 'a different definition'),
+    ('QI-D4 runOn reporting buildFailed for a report', None, '    | .report rw => .refused (.report rw.rep)\n',
+     '    | .report rw => .refused .buildFailed\n', 'a different definition'),
 ]
 HONEST = [('unchanged', None, None),
           ('whitespace only', 'theorem lowerQ_real :', 'theorem  lowerQ_real :')]
