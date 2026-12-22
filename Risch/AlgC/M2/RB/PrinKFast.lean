@@ -96,6 +96,59 @@ theorem condAllK_eq (C : Curve K) (s : Risch.GC.K.WSuppK K W) (mD : Mults) (u : 
 
 end Fast
 
+/-! ## A memo for a map (C7a speed-up c3, ADR 0065 §29.19) -/
+
+/-- `l.map f` computing `f` once per key: an element whose `key` is already in `cache` takes its cached value. -/
+def memoMapAux {α κ β : Type} [DecidableEq κ] (key : α → κ) (f : α → β) : List α → List (κ × β) → List β
+  | [], _ => []
+  | a :: l, cache =>
+    match cache.find? (fun p => decide (p.1 = key a)) with
+    | some p => p.2 :: memoMapAux key f l cache
+    | none => let b := f a; b :: memoMapAux key f l ((key a, b) :: cache)
+
+/-- `memoMapAux` from the empty cache. -/
+def memoMap {α κ β : Type} [DecidableEq κ] (key : α → κ) (f : α → β) (l : List α) : List β :=
+  memoMapAux key f l []
+
+theorem memoMapAux_eq {α κ β : Type} [DecidableEq κ] (key : α → κ) (f : α → β)
+    (hk : ∀ a b, key a = key b → f a = f b) :
+    ∀ (l : List α) (cache : List (κ × β)), (∀ p ∈ cache, ∃ a, key a = p.1 ∧ p.2 = f a) →
+      memoMapAux key f l cache = l.map f
+  | [], _, _ => rfl
+  | a :: l, cache, hc => by
+    unfold memoMapAux
+    split
+    · rename_i p hp
+      obtain ⟨a', ha', hb⟩ := hc p (List.mem_of_find?_eq_some hp)
+      have hkey : p.1 = key a := by simpa using List.find?_some hp
+      rw [List.map_cons, memoMapAux_eq key f hk l cache hc, hb, hk a' a (ha'.trans hkey)]
+    · show f a :: memoMapAux key f l ((key a, f a) :: cache) = _
+      rw [List.map_cons, memoMapAux_eq key f hk l _ ?_]
+      intro p hp
+      rcases List.mem_cons.mp hp with rfl | hp
+      · exact ⟨a, rfl, rfl⟩
+      · exact hc p hp
+
+/-- **A memoized map is the map**, whenever equal keys give equal values. -/
+theorem memoMap_eq {α κ β : Type} [DecidableEq κ] (key : α → κ) (f : α → β)
+    (hk : ∀ a b, key a = key b → f a = f b) (l : List α) : memoMap key f l = l.map f :=
+  memoMapAux_eq key f hk l [] (by simp)
+
+/-- The key of a multiplicity vector: its two lists (a `Mults` is determined by them). -/
+def multsKey (m : Mults) : List (List ℤ) × List ℤ := (m.fin, m.inf)
+
+theorem multsKey_inj {β : Type} (f : Mults → β) (a b : Mults) (h : multsKey a = multsKey b) : f a = f b := by
+  cases a; cases b; simp only [multsKey, Prod.mk.injEq] at h; obtain ⟨rfl, rfl⟩ := h; rfl
+
+/-- `l.map (g ∘ h)`, computing `g` once per distinct `h a` (a `Mults`, keyed by its two lists). -/
+def memoMapM {α β : Type} (h : α → Mults) (g : Mults → β) (l : List α) : List β :=
+  memoMap (fun a => multsKey (h a)) (fun a => g (h a)) l
+
+/-- **`memoMapM` is the map.** -/
+theorem memoMapM_eq {α β : Type} (h : α → Mults) (g : Mults → β) (l : List α) :
+    memoMapM h g l = l.map fun a => g (h a) :=
+  memoMap_eq _ _ (fun a b hab => multsKey_inj g (h a) (h b) hab) l
+
 /-- `prinOfK` with the places' `y`-powers `pre` given (`supPre C s`, computed by the caller: once per call in
 `prinOfKF`, once per factor in `Run2.rbFactorS`), for the row count and every column. -/
 def prinOfKP {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]

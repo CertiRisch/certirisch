@@ -12,6 +12,8 @@ compiled here without the `@[csimp]` (its `prinOfK`/`prinOfK3` calls run `prinOf
 
 Samples: `1/((x−2)·(x²+1)^(1/3))` and `1/(x·(x²+1)^(1/3))` on M2's R-B path and
 `1/(x·(x³+1)^(1/3))` on `integrateK1`'s (two divisors, 9 unknowns each).
+Control (c3): a memo keyed only on the multiplicities at infinity (so it reuses a result for unequal multiplicities)
+differs on `1/((x−2)·(x²+1)^(1/3))`.
 Control (b): the factor body sharing wrong `y`-powers (each place's reversed) differs on `1/(x·(x²+1)^(1/3))`, whose
 factor is principal (on the first sample it still answers `notPrin`, so the control is read where it can differ).
 -/
@@ -90,6 +92,54 @@ def rbFactorBad (inp : AlgInput) (i : ℕ) [Fact (Irreducible (resField inp i).p
     if us.all Option.isSome then .ok r.1 N (ds.map (·.1)) (us.map (·.getD default)) else .notPrin
   else .noOrder
 
+/-- Control (c3): the M2 factor body with a wrong memo, keyed only on the multiplicities at infinity, so a divisor
+reuses an earlier divisor's result when their multiplicities differ only at finite places. -/
+def rbFactorBadMemo (inp : AlgInput) (i : ℕ) [Fact (Irreducible (resField inp i).poly)]
+    (h : superM1 inp.C = true) (f : PQ) (hf : superF inp.C = some f) : RBOut :=
+  let P := resField inp i
+  let r := resDivNFC F2 inp i
+  let fK : Poly (NF P) := mapP f
+  let p := primeRBS P r.2.1 fK inp.C h f hf
+  let Rp := Risch.GC.K.nfAt P p
+  let CK := inp.C.baseChange (NF P)
+  let ds : List (ℕ × Mults) := r.2.2.map fun Δ => (scaleOf Δ, divMults (scaleOf Δ) Δ)
+  let Nks := ds.map fun gd => ordRedK Rp CK r.2.1 gd.2 (ordFuel p CK.n fK.natDegree)
+  if Nks.all Option.isSome then
+    let N := (Nks.map (·.getD 1)).foldl Nat.lcm 1
+    let prec := (ds.map fun gd => precNK CK.n (Mults.smul (N : ℤ) gd.2)).foldl max 0
+    let s' := supportNK F2 P CK r.2.1 prec
+    let pre := supPre CK s'
+    let us := memoMap (fun gd : ℕ × Mults => (Mults.smul (N : ℤ) gd.2).inf)
+      (fun gd => (prinOfKP CK s' pre (Mults.smul (N : ℤ) gd.2)).map fun pc =>
+        aeltOfK pc.u (piPow (s'.fins.map (·.π)) pc.aexp)) ds
+    if us.all Option.isSome then .ok r.1 N (ds.map (·.1)) (us.map (·.getD default)) else .notPrin
+  else .noOrder
+
+/-- c3's memo on the divisors' multiplicities `N·m`, per nonlinear factor of `red inp` (M2): `(divisors, distinct)`. -/
+def memoShape (inp : AlgInput) : List (ℕ × ℕ) := Id.run do
+  let J := red inp
+  let mut out := []
+  if h : superM1 J.C = true then
+    match hf : superF J.C with
+    | none => return out
+    | some f =>
+      for i in List.range (resFactors J).length do
+        if hc : 2 ≤ ((resFactors J).getD i 0).natDegree ∧
+            checkIrrZ ((resFactors J).getD i 0) (zcertOf ((resFactors J).getD i 0)) = true then
+          let _inst : Fact (Irreducible (resField J i).poly) := factResField J i hc.1 hc.2
+          let P := resField J i
+          let r := resDivNFC F2 J i
+          let fK : Poly (NF P) := mapP f
+          let p := primeRBS P r.2.1 fK J.C h f hf
+          let Rp := Risch.GC.K.nfAt P p
+          let CK := J.C.baseChange (NF P)
+          let ds : List (ℕ × Mults) := r.2.2.map fun Δ => (scaleOf Δ, divMults (scaleOf Δ) Δ)
+          let Nks := ds.map fun gd => ordRedK Rp CK r.2.1 gd.2 (ordFuel p CK.n fK.natDegree)
+          let N := (Nks.map (·.getD 1)).foldl Nat.lcm 1
+          let ks := ds.map fun gd => multsKey (Mults.smul (N : ℤ) gd.2)
+          out := out ++ [(ks.length, (ks.foldl (fun acc k => if acc.contains k then acc else acc ++ [k]) []).length)]
+  return out
+
 /-- Equal factor outcomes (every field, every element's numerator and denominator). -/
 def rbEq : RBOut → RBOut → Bool
   | .ok m N gs us, .ok m' N' gs' us' =>
@@ -114,7 +164,7 @@ def inpM2x : AlgInput := ⟨⟨3, [-(qL [1, 0, 1]), 0, 0]⟩, [0, 0, 1], qL [0, 
 def inpK : AlgInput := ⟨⟨3, [-(qL [1, 0, 0, 1]), 0, 0]⟩, [0, 0, 1], qL [0, 1] * qL [1, 0, 0, 1]⟩
 
 /-- M2: per nonlinear factor of `red inp` (as `rbAt`): `(fast = signed, the control differs, outcome)`. -/
-def checksM2 (inp : AlgInput) (bad : Bool) : List (Bool × Bool × String) := Id.run do
+def checksM2 (inp : AlgInput) (bad : Bool) (badMemo : Bool := false) : List (Bool × Bool × String) := Id.run do
   let J := red inp
   let mut out := []
   if h : superM1 J.C = true then
@@ -127,7 +177,8 @@ def checksM2 (inp : AlgInput) (bad : Bool) : List (Bool × Bool × String) := Id
           let _inst : Fact (Irreducible (resField J i).poly) := factResField J i hc.1 hc.2
           let a := M2.rbFactor J i h f hf
           let o := rbFactorOrig J i h f hf
-          let c := if bad then !rbEq (rbFactorBad J i h f hf) o else true
+          let c := (if bad then !rbEq (rbFactorBad J i h f hf) o else true) &&
+            (if badMemo then !rbEq (rbFactorBadMemo J i h f hf) o else true)
           out := out ++ [(rbEq a o, c, outStr a)]
   return out
 
@@ -152,6 +203,10 @@ def checksK (inp0 : AlgInput) : List (Bool × String) := Id.run do
 
 -- M2: fast = signed on both samples; the control (wrong shared y-powers) differs where the factor is principal
 #guard checksM2 inpM2 false == [(true, true, "notPrin")]
+-- c3: on the first sample three divisors, two with equal multiplicities (so the memo reuses one result), and the
+-- control (a memo keyed only at infinity, reusing the first divisor's result for the non-principal middle one) differs
+#guard memoShape inpM2 == [(3, 2)]
+#guard checksM2 inpM2 false (badMemo := true) == [(true, true, "notPrin")]
 #guard checksM2 inpM2x true == [(true, true, "ok N=2 2")]
 -- M3 (Kummer): fast = signed
 #guard checksK inpK == [(true, "ok N=3 2")]

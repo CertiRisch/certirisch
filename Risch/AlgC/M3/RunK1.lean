@@ -288,9 +288,9 @@ def rbFactorLS (inp : AlgInput) (fs : List PQ) (hfs : fs = resFactors3 inp) (i :
     let prec := (ds.map fun gd => precNK3 CK.n CK.infExp (Mults.smul (N : ℤ) gd.2)).foldl max 0
     let s' := supportNK3 F2 P CK r.2.1 prec
     let pre := M2.supPre CK s'
-    let us := ds.map fun gd =>
-      let mN := Mults.smul (N : ℤ) gd.2
-      (prinOfK3P CK s' pre mN).map fun pc => aeltOfK pc.u (piPow (s'.fins.map (·.π)) pc.aexp)
+    -- c3: divisors with equal multiplicities `N·m` share one `prinOfK3P` result (equal inputs, equal outputs)
+    let us := memoMapM (fun gd : ℕ × Mults => Mults.smul (N : ℤ) gd.2)
+      (fun mN => (prinOfK3P CK s' pre mN).map fun pc => aeltOfK pc.u (piPow (s'.fins.map (·.π)) pc.aexp)) ds
     if us.all Option.isSome then .ok r.1 N (ds.map (·.1)) (us.map (·.getD default)) else .notPrin
   else .noOrder
 
@@ -298,7 +298,7 @@ def rbFactorLS (inp : AlgInput) (fs : List PQ) (hfs : fs = resFactors3 inp) (i :
 `rbAtL`'s compiled code in this file. -/
 @[csimp] theorem rbFactorL_eq_S : @rbFactorL = @rbFactorLS := by
   funext inp fs hfs i _ h f hf
-  simp only [rbFactorL, rbFactorLS, prinOfK3_eq_F]
+  simp only [rbFactorL, rbFactorLS, prinOfK3_eq_F, M2.memoMapM_eq]
   rfl
 
 lemma factResFieldL (fs : List PQ) (i : ℕ) (h2 : 2 ≤ (fs.getD i 0).natDegree)

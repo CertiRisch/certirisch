@@ -219,9 +219,9 @@ def rbFactorS (inp : AlgInput) (i : ℕ) [Fact (Irreducible (resField inp i).pol
     let prec := (ds.map fun gd => precNK CK.n (Mults.smul (N : ℤ) gd.2)).foldl max 0
     let s' := supportNK F2 P CK r.2.1 prec
     let pre := supPre CK s'
-    let us := ds.map fun gd =>
-      let mN := Mults.smul (N : ℤ) gd.2
-      (prinOfKP CK s' pre mN).map fun pc => aeltOfK pc.u (piPow (s'.fins.map (·.π)) pc.aexp)
+    -- c3: divisors with equal multiplicities `N·m` share one `prinOfKP` result (equal inputs, equal outputs)
+    let us := memoMapM (fun gd : ℕ × Mults => Mults.smul (N : ℤ) gd.2)
+      (fun mN => (prinOfKP CK s' pre mN).map fun pc => aeltOfK pc.u (piPow (s'.fins.map (·.π)) pc.aexp)) ds
     if us.all Option.isSome then .ok r.1 N (ds.map (·.1)) (us.map (·.getD default)) else .notPrin
   else .noOrder
 
@@ -229,7 +229,7 @@ def rbFactorS (inp : AlgInput) (i : ℕ) [Fact (Irreducible (resField inp i).pol
 `rbAt`'s compiled code in this file (and to everything compiled after it). -/
 @[csimp] theorem rbFactor_eq_S : @rbFactor = @rbFactorS := by
   funext inp i _ h f hf
-  simp only [rbFactor, rbFactorS, prinOfK_eq_F]
+  simp only [rbFactor, rbFactorS, prinOfK_eq_F, memoMapM_eq]
   rfl
 
 /-- Factor `i`'s outcome (`.ok 1 1 [] []` for a linear factor; `noOrder`, i.e. a refusal, if the
