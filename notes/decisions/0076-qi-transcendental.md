@@ -725,3 +725,66 @@ builds the wiring is the lead's call (Tool wiring has gone to main so far); this
 
 **9.5 Size.** Wiring and converter about 250 lines, tests about 200; the measurement script is outside Lean.
 Q3b (`checkT` on towers) is separate, with its own sign-off.
+
+## 10. Q3a and Q4 built (2026-12-22)
+
+**Q3a (`RealForm.ofTower`, branch `adr76-q3a`, merged into this branch).** It returns a `DForm`, never text. Tests
+are in `Test/Adr76RealForm.lean`:
+- the four single-E classics are judged by ADR 0074's `checkT`, with three `checkT` negative controls;
+- two-generator and non-trig cases are checked numerically;
+- three refusals are pinned with honest controls.
+
+Refusals are typed (`Refuse`). Factors of degree ≥ 2 over a circular generator stay refused (`circDeg2`; the lead,
+2026-12-22); measuring how often that happens waits until this ADR's Q1+Q2 are on main. Root sums wait for plan B. Tool
+has no printer of its own: the debug format lives in the test file.
+
+**Q4 (§9), as built** (the lead, 2026-12-22: I build it, stop 600 lines).
+- **Files:**
+  - `Tool/QIRoute.lean`: the route, the wording rule, the display check and the fallback;
+  - `Tool/ToDExpr.lean`: the single `Src → DExpr` converter `ofSrc`, which main reuses, and `toText`;
+  - `Tool/Run.lean`: 16 lines (an import, `qiOutcome`, and the call at `trigOutcome`'s two `unsupported` exits). Main
+    approves this diff through the lead.
+- **Size:** 418 Lean lines plus the 16 in `Run.lean`, of the 600-line stop.
+- **Departures from §9, for the lead:**
+  - `toText` is a stopgap ASCII renderer: until main's single `DForm` printer exists, Q4 needs text to show. The
+    parser reads it back (round trip), and main's printer is to replace it.
+  - "Proved, not printed in real form" follows the tool's existing convention (`trigOutcome`'s `notShown`): verdict
+    `unsupported`, reason "integral, not printed". §9.3 said the verdict stays `integral`. The text says it is proved,
+    and the proved ℚ(i) form is under `--details`.
+  - No rebasing producer is wired (`noRebase`): inputs that need one get the builder's typed `expRoot` report, worded
+    as such. Every signed statement holds for any producer.
+- **Tests (`Test/Adr76Tool.lean`):**
+  - the readings name library theorems;
+  - the converter is checked, including its round trip up to Q3a's normal form, with a control;
+  - inputs answered by `routeTrig3` (1/(5 + 3 cos x) through its producers, sin²x, tan x) keep their route, and
+    exp/log inputs never reach the route;
+  - the four wordings: the six inadmissible S1 entries get the germ form, with x·eˣ·sin x, eˣ·sin(x²) and sin(x·log x)
+    as controls;
+  - the display notes and a refusal.
+
+  A copy with one wording guard flipped fails at that guard.
+- **Re-timing (§1; under the lock, the after binary, `~/scratch/qi/q4/retime.out`):**
+  - 3.5:605 took 38.6 s, 3.5:609 37.6 s, 3.5:606 37.1 s, 3.5:607 36.4 s and 3.5:608 36.4 s;
+  - each answers `notElementary` through `runQ`, as S1 did, so there is no flip;
+  - the stage is the run: S1's own 32.0–35.0 s is `runQ`; the tool adds 3–4 s;
+  - 61–64% of the tool's 60 s limit.
+
+  The lead, 2026-12-22: time these five in the browser too once the web build exists; if they exceed the page's 60 s,
+  that is a later speed item (where `runQ` spends its time on height-4 towers).
+- **Conservativity (checklist item 11; `notes/research/analytic-model/adr68/qi/q4/conserv.py`, a correctness run with
+  no lock).** Inputs: main's dump of T0's sets (`~/scratch/plans/planB/t0.txt`, from plan A's measurement) plus the
+  parity set, 1,006 distinct. The tool before Q4 (main plus Q3a, `Run.lean` unchanged) was compared with the tool after
+  it, at 60 s per run:
+  - 1,002 identical;
+  - 2 newly answered by `runQ`, both unanswered before: x·sin x and eˣ·sin x;
+  - 2 differing by the time limit only, both `routeTrig3` inputs, identical at 300 s on both binaries (same verdict,
+    route and antiderivative);
+  - **0 other differences.**
+- **Changed test expectations (rule 14; none is an integral ↔ notElementary flip).** x·sin x was the tests' example of
+  a trig input outside scope. It is answered now (old: notAnswered, unsupported; new: integral, route `runQ`):
+  - `Test/Adr70U1.lean` (2 guards and 1 list) and `Test/Adr70U4.lean` (2 guards): `sqrt(x)*sin(x)`, outside `InQI`
+    and unsupported with the same reason, stands in, and x·sin x is pinned as answered;
+  - `Test/Adr70U4.lean`: sin²x's ASCII form x/2 − (1/4)·sin(2x), whose integral was refused (x outside sin), is
+    answered now (old notAnswered, new integral via `runQ`).
+- **For main (fact):** `Explain.trigScope`'s text ("sin, cos, … of a rational multiple of x") now understates what
+  the tool takes, since inputs like x·sin x and eˣ·sin x are answered by `runQ`.

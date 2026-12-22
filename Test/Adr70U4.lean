@@ -43,7 +43,8 @@ def r (s : String) : Outcome := run s
 #guard !((r "sin(x)^2").notes.any (·.contains "⌊"))
 #guard (r "1/(2+cos(x))").notes.any (·.contains "⌊")
 -- refusals: outside the scope
-#guard (r "x*sin(x)").verdict == "notAnswered" && (r "x*sin(x)").kind == "unsupported"
+-- ADR 0076 Q4 (rule 14): `x*sin(x)` was refused here and is answered now (route `runQ`); `sqrt(x)*sin(x)` stands in
+#guard (r "sqrt(x)*sin(x)").verdict == "notAnswered" && (r "sqrt(x)*sin(x)").kind == "unsupported"
 -- real singularities: old answer (a8dc1416) notAnswered, "whole real line"; now the interval form (the lead,
 -- 2026-12-16; ADR 0070 §14.3)
 #guard (r "tan(x)").verdict == "integral"
@@ -64,13 +65,15 @@ def r (s : String) : Outcome := run s
 -- --format=ascii: an input-syntax form when there is one, read back to the same integrand class; none with |…|,
 -- arctan or ⌊…⌋ (found by the benchmark, 2026-12-16: every trig answer was refused in this format)
 #guard (r "sin(x)^2").asciiForm == some "x/2 - (1/4)*sin(2x)"
--- it is input syntax: it parses (integrating it is another question: x outside sin is outside U4's scope)
+-- it is input syntax: it parses. Integrating it was refused (x outside sin, outside U4's scope); since ADR 0076 Q4
+-- (rule 14: old notAnswered, new integral) the ℚ(i) route answers it
 #guard (Risch.Tool.parse (((r "sin(x)^2").asciiForm).getD "")).toOption.isSome
-#guard (r (((r "sin(x)^2").asciiForm).getD "")).verdict == "notAnswered"
+#guard (r (((r "sin(x)^2").asciiForm).getD "")).verdict == "integral"
+#guard (r (((r "sin(x)^2").asciiForm).getD "")).route == "runQ"
 #guard (r "tan(x)").asciiForm == none
 #guard (r "1/(2+cos(x))").asciiForm == none
 -- control: a refusal has none
-#guard (r "x*sin(x)").toJson.getObjValD "antiderivative" == Lean.Json.null
+#guard (r "sqrt(x)*sin(x)").toJson.getObjValD "antiderivative" == Lean.Json.null
 -- the same function written otherwise gets the same answer
 #guard (r "sin(x)/cos(x)").display == (r "tan(x)").display
 #guard (r "1/(1+sin(x))").verdict == "integral" && !(r "1/(1+sin(x))").checked

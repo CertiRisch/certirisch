@@ -78,9 +78,11 @@ def r (s : String) : Outcome := run s
 #guard (r "(1-x^2)/x").verdict = "integral"
 -- fail closed
 -- old pins: `cos(x)` refused (`Explain.trig`); since U4 it is answered (ADR 0070 §14.3), so trig outside the route's
--- scope stands in
-#guard (r "x*sin(x)").kind = "unsupported"
-#guard ((r "x*sin(x)").plainReason.map (·.startsWith "Trigonometric input in this version")) = some true
+-- scope stands in. ADR 0076 Q4 (rule 14): `x*sin(x)` was unsupported and is answered now (`integral`, route
+-- `runQ`, ADR 0076 §10); `sqrt(x)*sin(x)` (outside `InQI`) stands in, with the same reason
+#guard (r "sqrt(x)*sin(x)").kind = "unsupported"
+#guard ((r "sqrt(x)*sin(x)").plainReason.map (·.startsWith "Trigonometric input in this version")) = some true
+#guard (r "x*sin(x)").verdict = "integral" && (r "x*sin(x)").route = "runQ"
 #guard (r "cos(x)").verdict = "integral"
 -- U5 (ADR 0070 §8.2, rule 14): `x^n` was refused (symbolic constants); it is answered now, so trig with a parameter
 -- (which stays refused, D1) stands in
@@ -95,7 +97,8 @@ def r (s : String) : Outcome := run s
 -- every refusal is the one verdict, with exit code 2 in the CLI (UT-1, E)
 -- U6 (rule 14): `sqrt(x)` is answered now ((2/3)·√x³), and `1/sqrt(x^3+1)` too (§14.11); a radical with an
 -- exponential stands in
-#guard ["x*sin(x)", "a*sin(x)", "x +* 2", "foo(x)", "exp(x)*sqrt(x^3+1)", "2^x", "1/(x-x)"].all fun s => (r s).verdict = "notAnswered"
+-- ADR 0076 Q4 (rule 14): `x*sin(x)` is answered now; `sqrt(x)*sin(x)` stands in
+#guard ["sqrt(x)*sin(x)", "a*sin(x)", "x +* 2", "foo(x)", "exp(x)*sqrt(x^3+1)", "2^x", "1/(x-x)"].all fun s => (r s).verdict = "notAnswered"
 -- the readings: main theorem and the also-proved ones
 #guard ((r "x*exp(x)").main.map (·.thm)) = some "Risch.Build.integrateExpr_sound"
 #guard ((r "e^(x^2)").also.map (·.thm)).contains "Risch.Analytic.AC1.integrateExpr_notElementary_on"
