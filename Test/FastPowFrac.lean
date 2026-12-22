@@ -9,8 +9,8 @@ The reference here is a verbatim copy of the old compiled power: `npowRec` and `
 `Inv` bodies (`mk (f.1 * g.1)`, `mk f.1⁻¹`), as main compiled them before (main `e459d4bea`: the `Pow` instances
 came before the Henrici `@[csimp]`s, so their products were these). Each sample compares representatives
 (`RatFn`'s representational `=`), in `Frac ℚ` and at `Lvl 1` and `Lvl 2`, through the instances (`f ^ n`) and
-through the field (`Monoid.npow`, `DivisionRing.zpow`, as `Lvl`'s code reaches them).
-`Test/FastPowCalls.lean` checks that the compiled callers call the fast versions.
+through the field (generic `Monoid`/`DivisionRing` code, which calls `Frac.instField`'s `npow`/`zpow`, as `Lvl`'s
+code does). `Test/Adr65C7aCsimpCalls.lean` checks that the compiled callers call the fast versions.
 
 Controls (each must differ from the reference on some sample):
 - the denominator not raised (`numⁿ / den`);
