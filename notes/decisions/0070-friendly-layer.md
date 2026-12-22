@@ -4062,6 +4062,48 @@ The lead's four decisions on §28.17's follow-ups.
   300 s 62.5 → 36.8 s), so 14 → 15, a timing change only (`~/scratch/c7bwire/gap20-pv3r-*.json`; before:
   `gap20-pv3-*.json`).
 
+### 28.23 Before Preview.3: shorter notes on C7a and C7b answers, the display's origin, the integration constant (the lead, 2026-12-21)
+
+- **The notes, shortened** (approved before/after pairs, `~/scratch/pv3notes/before-after.md`). The normal output states
+  each fact once: what is proved and where (intervals with the same statement merged: `C7a.intShort`, `short3`,
+  `short12`), that C may differ on each interval, and how the shown form was checked (`C7a.dispChecked`,
+  `sumsChecked`, `branchChecked`). Under `--details` (new "note" lines, `Outcome.detailNotes`): the full statements,
+  unchanged (`intSentence`, `gapLines3`, `gapLines12` with the `2π·Im c` lattice), "for y any root of …", and "The
+  interval reading is unavailable". "read with real logarithms log|u|" only when the proved form has logarithms (its
+  log blocks); "and continuous arguments" only with non-real coefficients, as before. Not elementary:
+  `C7a.neShort`, "Proved in Lean, not a failed search, including on … separately (--details for the theorem)", the
+  interval part dropped when it is `(−∞, ∞)`. A `∛u` input's curve is named `y³ = (u)²` only when the run's radicand
+  equals `u²` as a rational-function identity (`P·V² = U²·Q`). No claim is stronger: each short sentence is implied by
+  the full lines it replaces.
+- **The display's origin, by construction** (the lead: a false claim must not ship). `Outcome.displayFrom`:
+  `proved`, `rewrite` or `separate`; `toResult` words the answer from it, and a `rewrite` whose proved form is absent
+  is worded as `separate`. The ∛ principal twin (`CbrtDisplay.toPrincipal`, `Tool/Run.lean`) is `separate`: "An
+  elementary antiderivative is proved in Lean to exist. This formula for it was checked numerically.", with the run's
+  own proved answer under `--details`, marked as a different form. Before, it carried the run's proof and interval
+  notes and "Proved in Lean in the form shown by --details; this display rewrites it algebraically" with no proved
+  form. The audit of every place a display can replace the run's answer: `~/scratch/pv3notes/display-audit.md` (9
+  paths; only the twin claimed more than was done). The rule is permanent: `Outcome.claimsOk` (guards in
+  `Test/Adr70CbrtDisplay.lean`, with an outcome shaped like the old one as the control) and
+  `web/parity/compare.py check` over every parity input (control: the old output,
+  `web/parity/fixtures/claims-twin-before.json`); nine ∛ inputs added to the parity set
+  (`web/parity/extra_inputs.json`, `cbrt-01`…`cbrt-09`).
+- **The integration constant** (`Run.constName`): `C`, unless the input uses `C`; then the first of `C₁`, `C₂`, …
+  whose Unicode and ASCII spellings are both absent; in the answer and every "C may differ" note; ASCII prints `C1`
+  (`Display.asciiChar` maps subscript digits). The tool has no LaTeX output. Typed input cannot contain `C1` (names
+  are single letters), so `C₂` is pinned by unit tests (`Test/Adr70ConstName.lean`).
+- **Changed test expectations (rule 14; text only, no verdict changed):**
+  - `Test/Adr65C7aTypedPrint.lean`: `y where y⁵ + y = x`'s holds line, from "Holds along each real branch y of the
+    curve, …" to `intShort` (no log wording: the answer has no logarithm).
+  - `Test/Adr65C7aTool.lean`: `1/(x²+1)^(1/3)`'s first note, from `neSentence` to `neShort ["(−∞, ∞)"]` (the full
+    sentence under `--details`); `y/x where y² = x³ − x`, from `neSentenceF` to `neShort []`; the Abelian curve's text,
+    "proved in Lean, not a failed search (--details …)" to "Proved in Lean, not a failed search (--details …)"; the
+    display-note control, from "this display rewrites it algebraically" to `dispChecked`; the per-interval lines,
+    checked in `detailNotes` (unchanged text), with the short forms added.
+  - `Test/Adr65C7bTool.lean`: C7b's first notes, from `intSentenceB`/`neSentenceB` to the holds line `germShort "the
+    roots"` and `neShort []` (the full sentences under `--details`).
+  - `Test/Adr70CbrtDisplay.lean`: the twin's guard, from "says the printed formula was checked" to the `separate`
+    wording and `claimsOk`.
+
 ## 29. Standing goal for the scope theorems: the guarantee starts at "Read as" (the lead, 2026-12-20)
 
 **The lead (2026-12-20), verbatim:**
