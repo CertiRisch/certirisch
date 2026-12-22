@@ -11460,6 +11460,24 @@ is gone, so these two fields are what changes); (3) D-K1 split into a torsion-sy
 implementations (the p-adic one for `ℚ` and `NF P`, through `B`/`emb`; the specialization one for `FQ k`), the run
 taking the interface. S-K1's statement would not change; its proof would go
 through the interface's two soundness lemmas.
+**O5 addendum (lead, 2026-12-22): `coordQ` and symbolic parameters; `coordQ` kept.** Decision 1's generalized rational
+branch (and decision 5's root-block split) use `coordQ`, coordinates over a ℚ-basis of `K`; `FQ k` has none, but the
+ℚ-span `V` of the residues that occur is always finite-dimensional. (1) **What the proofs use** (`SemTors2`'s `lamK`,
+`SemResSpec`, `SemSound`/`SemSound1`, `RatKExits`' `coord_sum`): only that `coordQ(·)ⱼ` is ℚ-linear; that it extends to
+a ℚ-linear `λⱼ : Ck → ℚ` (by choice: true for any ℚ-linear functional on a ℚ-subspace, so for one on `V`); and
+reconstruction `q = Σⱼ coordQ(q)ⱼ·basisⱼ`. (2) **Span-basis design:** a per-run ℚ-basis `b₁…bₛ` of `V` with rational
+coordinates `qᵢ = Σⱼ cᵢⱼ bⱼ` (a witness, checked by equality in `K`), coordinate functionals on `V` in place of
+`coordQ(·)ⱼ`; `coordQ` is its number-field instance (`V ⊆ K`, the global basis restricted). (3) **The independence
+certificate is a D-K1 change:** coordinates are functionals only if the `bⱼ` are ℚ-independent (else a
+`notElementary` could rest on a functional that does not exist); checking that is field-specific (a rank check on
+`coordQ` vectors for `NF P`; on numerator coefficients over a common denominator for `FQ k`), so `ClassCBase` would
+provide a per-run ℚ-linear map to `ℚᴺ` injective on `V`. (4) **Timing and cost:** now ≈ 2–3 days (≈ 600–1,200 lines of
+churn over 15 GK files: `resDivK`/`resCoordK`, `ratBranchC0K`/`C1K`, `crdKQ`, the producer and checker, the semantic
+proofs, the guards; written forms of log coefficients change in general, checked at the switch); later about the same,
+plus re-signing what is built on it by then (D-K2's body if it names `resDivK`'s shape; S-K1). **Kept `coordQ`.** Until
+D-K2's body comes for sign-off, `coordQ`'s uses stay as concentrated as now (2026-12-22: 15 GK files; `ResDivK` 18,
+`SemTors2` 8, the rest 1–5), and no new code spreads its shape. **Before D-K2's body is brought for sign-off, remind the
+lead of this addendum**, to decide then whether to make the change first.
 
 **Draft v0.1 (2026-12-21; `Draft.lean` sha256 prefix in the commit message; compiles, `sorry` only in D-K2, S-K1,
 S-K5).**
