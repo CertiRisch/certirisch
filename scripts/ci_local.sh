@@ -652,7 +652,7 @@ rec="${CI_LOCAL_RECORD_DIR:-$REPO/notes/ci-runs}/$SHA.md"
     echo "- Container: $MEM memory (no swap), $CPUS CPUs; download caches: $([ "$FRESH" != 1 ] && echo "kept ($BASE/cache)" || echo "none (CI_LOCAL_FRESH_DOWNLOADS=1)"); $netline; out of memory: $oom"
     echo "- Busy: $busy"
     # the near-limit warning (the lead, 2026-12-21): every timed item at >= 80% of its limit; warns only
-    python3 "$HERE/ci_local/near_limit.py" "$OUT" "$RUN/src" "$HOST_SECS" 2>/dev/null \
+    python3 "$HERE/ci_local/near_limit.py" "$OUT" "$RUN/src" "$HOST_SECS" "$lean_decision" 2>/dev/null \
       || echo "- Near limit (>= 80% of its time limit): not computed (scripts/ci_local/near_limit.py failed)"
     echo "- CPU priority: $cpuprio"
     echo "- Light jobs (scripts/heavy_run.sh --light, rischlight.slice; not in Busy): $light_line"
