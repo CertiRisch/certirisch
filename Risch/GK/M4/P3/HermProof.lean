@@ -17,7 +17,7 @@ and the derivative matrix `derivP`), the loop by induction, Cramer's rule modulo
 set_option linter.unusedSectionVars false
 set_option autoImplicit false
 
-namespace Risch.GK.AlgC.M4.P3
+namespace Risch.GK.M4.P3
 
 open Risch.AlgC.M4.P3 hiding card_normalizedFactors_le dvd_pow_of_primes lget_map_mul lget_solveModV lget_stepS ne_of_tp normXgcd_inv normXgcd_one solve_correct stepS toMat_colReplV toMat_sysMat tp_ne
 
@@ -210,4 +210,4 @@ lemma lget_map_mul (c : List (Poly K)) (q : (Poly K)) (i : ℕ) : lget (c.map fu
 
 end Top
 
-end Risch.GK.AlgC.M4.P3
+end Risch.GK.M4.P3

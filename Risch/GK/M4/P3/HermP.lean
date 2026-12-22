@@ -18,7 +18,7 @@ system (11) modulo `V` (`Aᵢ ≡ −kV′Bᵢ + T·Σⱼ Bⱼ Mⱼᵢ`, `T = V/
 set_option linter.unusedSectionVars false
 set_option autoImplicit false
 
-namespace Risch.GK.AlgC.M4.P3
+namespace Risch.GK.M4.P3
 
 open Risch.AlgC.M4.P3 hiding colReplV hermLoop hermStep solveModV sysMat
 
@@ -61,4 +61,4 @@ def hermLoop (n : ℕ) (V T : (Poly K)) (M : Mat K) : ℕ → List (Poly K) → 
     -- `h = B/V^{Kc+1} + h'/V^Kc = (B + V·h')/V^{Kc+1}`
     (ladd st.1 (lscale V rest.1), rest.2)
 
-end Risch.GK.AlgC.M4.P3
+end Risch.GK.M4.P3

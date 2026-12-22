@@ -18,7 +18,7 @@ description follows.
 set_option linter.unusedSectionVars false
 set_option autoImplicit false
 
-namespace Risch.GK.AlgC.M4.P3
+namespace Risch.GK.M4.P3
 
 open Risch.AlgC.M4.P3 hiding trMat trMat_mulVec
 
@@ -56,4 +56,4 @@ lemma trMat_mulVec {n : ℕ} (U V T : K[X]) (M : Fin n → Fin n → K[X]) (k : 
 
 end Det
 
-end Risch.GK.AlgC.M4.P3
+end Risch.GK.M4.P3
