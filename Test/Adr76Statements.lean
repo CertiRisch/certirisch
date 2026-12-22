@@ -2,6 +2,7 @@ import Risch.Analytic.QI.Lower
 import Risch.Analytic.QI.RealFormK
 import Risch.Analytic.QI.Route
 import Risch.Analytic.QI.RealNV
+import Risch.Display.Tower
 
 /-!
 # ADR 0076's statements (the ℚ(i) transcendental path)
@@ -13,7 +14,8 @@ Each statement is copied in `∀`-form and proved by the repository theorem of t
 
 Q1: QI-D0–D2, QI-D6, QI-D7; QI-KB, QI-L1, QI-L, QI-CJ and the bridge `cvalκ_σC`. Q2: QI-D3–D5 (v2); QI-RB, QI-T,
 QI-I, QI-NEg, QI-RE, QI-R; option (a) (ADR 0076 §7, signed 2026-12-22): QI-D8 (`val0`, `AdmQ`), QI-NV
-(`runQ_khyps_exist`, `runQ_real_nonvacuous`) and QI-NE (`runQ_notElementary_on`), each with `hadm`.
+(`runQ_khyps_exist`, `runQ_real_nonvacuous`) and QI-NE (`runQ_notElementary_on`), each with `hadm`. Q3b (§11, signed
+2026-12-22): Q3b-D1 `diffQ`, Q3b-W `CheckQW`, Q3b-D2 `checkQ`, Q3b-S `checkQ_antiderivOn`.
 -/
 
 open Lean Elab Command in
@@ -537,5 +539,38 @@ theorem runQ_real_nonvacuous :
   @_root_.Risch.Analytic.QI.runQ_real_nonvacuous
 example : type_of% @runQ_real_nonvacuous = type_of% @_root_.Risch.Analytic.QI.runQ_real_nonvacuous := rfl
 #same_binders runQ_real_nonvacuous _root_.Risch.Analytic.QI.runQ_real_nonvacuous
+
+/-! ### Q3b-D1 `diffQ`, Q3b-W `CheckQW`, Q3b-D2 `checkQ` (ADR 0076 §11) -/
+
+section Q3b
+open Risch.Display
+
+-- diffQ
+example (d : DForm) (fD : DExpr) : diffQ d fD true = .add (.neg fD) (derivD d.main) := rfl
+example (d : DForm) (fD : DExpr) : diffQ d fD false = .add (derivD d.main) (.neg fD) := rfl
+
+-- CheckQW (the structure: its constructor's fields, in order)
+example : (CheckQW.mk : Bool → RepCertK → CheckQW) = CheckQW.mk := rfl
+example (w : CheckQW) : w = ⟨w.intFirst, w.rc⟩ := rfl
+
+-- checkQ
+example (d : DForm) (fD : DExpr) (w : CheckQW) : checkQ d fD w =
+    (d.sums.isEmpty && AdmQ (diffQ d fD w.intFirst) &&
+      match lowerQ ιI (diffQ d fD w.intFirst) with
+      | none => false
+      | some k =>
+        match repOfK k w.rc with
+        | .ok o => decide (o.top = 0)
+        | .error _ => false) := rfl
+
+-- checkQ_antiderivOn
+theorem checkQ_antiderivOn :
+    ∀ (env : ℕ → ℝ) {d : DForm} {fD : DExpr} {w : CheckQW} (h : checkQ d fD w = true) {I : Set ℝ} (hI : ∀ t ∈ I, CondsAt env t (defCond d.main) ∧ CondsAt env t (defCond fD)),
+      d.AntiderivOn env (fun t => fD.val env t) I :=
+  @_root_.Risch.Display.checkQ_antiderivOn
+example : type_of% @checkQ_antiderivOn = type_of% @_root_.Risch.Display.checkQ_antiderivOn := rfl
+#same_binders checkQ_antiderivOn _root_.Risch.Display.checkQ_antiderivOn
+
+end Q3b
 
 end Adr76Check
