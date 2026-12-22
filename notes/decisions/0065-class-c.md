@@ -11223,6 +11223,63 @@ signed statement or body changes; `prinOfK3` occurs in `Test/Adr60Statements.lea
 **At the default limit 15 of 20 print** (main: 14); 241 and 1601 remain over C7a's 45 s budget: they go through
 M2's `prinOfK`, which already has the fast path; (b) and (c) are for them.
 
+### 29.19 C7a speed-ups (b) and c3: a factor's divisors share `supPre` and equal results (2026-12-22; branch `c7a-share`)
+
+**The lead (2026-12-21/22), verbatim excerpts:** "Go on (b) and c3 as designed, two commits, one branch, after (a).
+Measure them cumulatively in the order (a), (b), c3 ... For c3, also report how often a divisor's result was actually
+reused on the 20 entries ... the wrong-version control for c3 should be a memo that reuses a result for unequal
+multiplicities." On placement: "put the fast version between the factor body and its callers ... a csimp lemma
+applies to later definitions in the same file; test that on a small example, and in the compiled code (IR)". And:
+"Turn the generated-C check into a permanent test ... Control: the same check on a copy where the fast version comes
+after its caller must fail." "(b) and c3 approved as built." "If the repeats confirm at least about 1 s on 1229 and
+241, keep c3; if not, drop its commit."
+
+**Placement.** A `@[csimp]` replaces a definition's calls only in code compiled after the theorem. Checked on a small
+example (`~/scratch/c7a/csimp/SameFile.lean`, `Dep.lean`, with an instance and a proof argument as `rbFactor` has): a
+caller defined after the theorem in the same file calls the fast version in its IR. So each fast factor body and its
+theorem sit right after the signed body, before its caller: `rbFactorS` / `rbFactor_eq_S` after `M2.rbFactor` in
+`Run2.lean` (before `rbAt`), `rbFactorLS` / `rbFactorL_eq_S` after `M3.rbFactorL` in `RunK1.lean` (before `rbAtL`). No
+signed body, statement or proof changes; the ADR 0058 and 0060 statement checks pass on the branch
+(`test_adr58bb3_statements.py`: 2 positive, 18 negative controls; `test_adr60_statements.py`: 2 positive, 14).
+
+**(b)** `prinOfKF` / `prinOfK3F` are split into `prinOfKP` / `prinOfK3P` (the places' `y`-powers given) and a wrapper;
+`rbFactorS` / `rbFactorLS` compute `supPre CK s'` once per factor (the curve and support are the same for every
+divisor) and call them. **c3** `M2.memoMap` / `memoMapM`: a map computing its function once per key, proved equal to
+`List.map` whenever equal keys give equal values (`memoMap_eq`, `memoMapM_eq`, keyed by a `Mults`'s two lists); the
+fast factor bodies map over the divisors through it, keyed by `N·m`. Equal inputs, equal outputs: no certificate
+argument.
+
+**Reuse on the 20 FriCAS-gap entries** (the probe, `~/scratch/c7a/pk/dups.log`, on the path each entry takes): 27
+reuses (241: 3, 1601: 3, 244: 4, 1229: 4, 496/497/1642: 2 each, ...), every one a divisor with all multiplicities zero
+(in each factor, reuses = zero divisors − 1); no two nonzero divisors coincide.
+
+**Checks.** (1) The theorems. (2) `Test/Adr65C7aShare.lean`: verbatim copies of `rbFactor` and `rbFactorL` (by `rfl`)
+against the compiled fast code on `1/((x−2)·(x²+1)^(1/3))`, `1/(x·(x²+1)^(1/3))` (M2) and `1/(x·(x³+1)^(1/3))`
+(Kummer); controls: a fast body sharing wrong `y`-powers (reversed) differs; a memo keyed only on the multiplicities at
+infinity reuses the first divisor's result for the non-principal middle divisor and differs; the memo's shape (3
+divisors, 2 distinct). (3) `Test/Adr65C7aCsimpCalls.lean` (7 s): reads the compiled IR of the callers (with their
+lambdas and specializations, following compiler helpers shared between declarations: `rbFactorL` reuses
+`rbFactor3`'s lambdas) and checks that `rbAt` calls `rbFactorS`, `rbAtL` `rbFactorLS`, the fast bodies `prinOfKP` /
+`prinOfK3P` and `memoMapM`, and that `rbFactor`, `rbFactor3`, `rbFactorL` call `prinOfKF` / `prinOfK3F` and
+`rbBranch2`, `ratTail2`, `ratTail3`, `rbBranchL` `remBlocksF`, never the signed `prinOfK`, `prinOfK3`, `remBlocks`;
+controls: a false claim about `rbAt` is rejected; a copy whose theorem comes after its caller calls the slow version.
+(4) The 395 C7a entries: see below. (5) The 20 entries under the gate lock, 300 s limit, every answer identical:
+
+| | (a), main | (b) | (b) + c3 |
+|---|---|---|---|
+| 1.1.2.3:241 | 79.6 s | 67.9 s | 64.2 s |
+| 1.1.2.4:1601 (same integrand) | 76.5 s | 67.8 s | 67.3 s |
+| 1.1.3.8:1229 | 35.7 s | 29.7 s | 27.4 s |
+| 496 / 497 / 1642 | 11.1 / 11.5 / 11.6 s | 10.1 / 9.6 / 9.8 s | 8.3 / 8.6 / 8.9 s |
+
+241 stays over C7a's 45 s budget. **c1's probe** (`~/scratch/c7a/pk/c1.log`): on 241's two slow divisors the columns'
+x-powers (Horner, `sevalQ` of `xʲ`) take 9.2 s (1,088 series products) and 3.9 s (512), the product with the `y`-power
+2.2 s and 1.3 s, `resCoords` 0.2 s; the rest (≈4.4 s on the first) is `numSerP`'s work on the monomial's zero entries.
+c1's design is reported separately.
+
+**Note for GC** (the field-generic work's scope): `~/scratch/c7a/note-for-gc.md` lists every C7a fast version and
+`@[csimp]` theorem in GC-scope files and why their placement matters.
+
 ## Note (2026-12-19): section hypotheses the proved statements leave out (`Risch.Lint.DroppedHyp`)
 
 - `Risch.GC.C5b.iota_vD` leaves out `hR`: none is among its binders, so the proved theorem is the signed text without them. It is more general than its text and implies it; it is proved, so nothing false is claimed.
