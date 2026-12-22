@@ -286,6 +286,15 @@ expect oom-absorbed 2 '^## Run .*: ERROR \(the memory cap killed a process durin
 workflow '      - name: hog
         run: python3 -c "b = bytearray(10 * 1024**2); print(len(b))" || true'
 expect oom-absorbed-control 0 '^## Run .*: passed$' CI_LOCAL_MEM=1g
+# the journal's answer (the lead, 2026-12-21): a normal run reads it ("no"); when it cannot be read (journalctl
+# fails), the record says "unknown", never "no", and the run is not failed for it
+workflow '      - name: one
+        run: echo one'
+expect oom-no 0 '^- Container:.*; out of memory: no$'
+mkdir -p "$T/nojournal"
+printf '#!/bin/sh\nexit 1\n' >"$T/nojournal/journalctl"
+chmod +x "$T/nojournal/journalctl"
+expect oom-unknown 0 '^- Container:.*; out of memory: unknown \(no oom file from conmon' PATH="$T/nojournal:$PATH"
 
 # the outer timeout (lead, 2026-11-10): a step that outlives CI_LOCAL_TIMEOUT_SECS ends the run
 # with ERROR naming the timeout, and leaves no container behind

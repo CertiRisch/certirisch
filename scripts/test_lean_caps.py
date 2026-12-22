@@ -249,6 +249,45 @@ def kill_under_run_lean(f, target):
     return res.get("got")
 
 
+def pool_kill(d, slow):
+    """Run a driver that maps run_lean over two files in a ThreadPoolExecutor; SIGKILL the `lean` of the slow one;
+    return "exit N" (the driver's exit status), "hang" past the deadline, or "lean process not found"."""
+    quick = d / "Quick.lean"
+    quick.write_text("#eval IO.sleep 5000\n")
+    drv = d / "pool_driver.py"
+    drv.write_text(
+        "import sys\n"
+        f"sys.path.insert(0, {str(ROOT / 'scripts')!r})\n"
+        "import proclimit\n"
+        "from concurrent.futures import ThreadPoolExecutor\n"
+        "fs = sys.argv[1:]\n"
+        "with ThreadPoolExecutor(2) as ex:\n"
+        f"    rs = list(ex.map(lambda f: proclimit.run_lean(['lake', 'env', 'lean', f], cwd={str(ROOT)!r}, "
+        "timeout=120).returncode, fs))\n"
+        "print('all returned', rs)\n")
+    p = subprocess.Popen([sys.executable, str(drv), str(slow), str(quick)], stdout=subprocess.PIPE,
+                         stderr=subprocess.PIPE, text=True)
+    pid = None
+    for _ in range(300):
+        time.sleep(0.1)
+        pid = find_desc(p.pid, lambda c: os.path.basename(c[0]) == "lean" and str(slow) in c)
+        if pid:
+            break
+    if pid is None:
+        p.kill()
+        p.wait()
+        return "lean process not found"
+    time.sleep(1.0)
+    os.kill(pid, signal.SIGKILL)  # this test's own grandchild (rule 11: by PID, our own process)
+    try:
+        p.communicate(timeout=180)
+    except subprocess.TimeoutExpired:
+        p.kill()
+        p.communicate()
+        return "hang"
+    return f"exit {p.returncode}"
+
+
 def find_desc(root, pred):
     """A descendant of `root` whose command line satisfies `pred`, or None."""
     kids = {}
@@ -272,6 +311,18 @@ def find_desc(root, pred):
     return None
 
 
+WORKER_KINDS = ("threading.Thread", "multiprocessing", "ProcessPoolExecutor")
+
+
+def worker_problems(name, src):
+    """A script that calls run_lean must not run it in a plain thread or another process (the lead, 2026-12-21):
+    LeanCapError is a SystemExit, which a threading.Thread drops silently and a multiprocessing worker can turn
+    into a hang. ThreadPoolExecutor passes it on through .result() (every such script consumes its results)."""
+    if name == "test_lean_caps.py" or "run_lean(" not in src:
+        return []
+    return [f"{name}: calls run_lean and uses {k}" for k in WORKER_KINDS if k in src]
+
+
 def main():
     bad = 0
 
@@ -282,6 +333,12 @@ def main():
         bad += not ok
 
     # 1 static, the kernel compiles
+    # 1b static (the lead, 2026-12-21): no script runs run_lean in a plain thread or another process
+    allp = [pr for f in sorted((ROOT / "scripts").glob("*.py")) for pr in worker_problems(f.name, f.read_text())]
+    chk("static: no script calls run_lean from a plain thread or a process pool", allp, [])
+    chk("static control: run_lean in a threading.Thread is flagged",
+        worker_problems("x.py", "import threading\nthreading.Thread(target=lambda: proclimit.run_lean(c))\n"),
+        ["x.py: calls run_lean and uses threading.Thread"])
     for name in CAPPED:
         chk(f"static: {name}", static_problems(name, (ROOT / "scripts" / name).read_text()), [])
     unc = "def kernel(p):\n    run_limited(['lake', 'env', 'lean', p], 300)\n"
@@ -407,6 +464,10 @@ def main():
                             "raise proclimit.LeanCapError('test')"], cwd=ROOT, capture_output=True, text=True)
         chk("an uncaught LeanCapError exits 3, with its message", (r.returncode, "LeanCapError: test" in r.stderr),
             (proclimit.LEAN_CAP_EXIT, True))
+        # a kill inside a ThreadPoolExecutor worker (the lead, 2026-12-21): the script exits 3 (LEAN_CAP_EXIT),
+        # neither passing (all results returned) nor hanging; the deadline (180 s) catches a hang
+        chk("a run_lean worker killed inside a ThreadPoolExecutor: the script exits 3",
+            pool_kill(d, slow), "exit 3")
         chk("killed_by_signal: 137 and -9 are SIGKILL; 0, 1, 2, 124 and 255 are not",
             [proclimit.killed_by_signal(x) for x in (137, -9, 0, 1, 2, 124, 255)], [9, 9, None, None, None, None, None])
 

@@ -499,20 +499,29 @@ fi
 # conmon misses an OOM kill when systemd has already removed the container's scope by the time conmon reads its
 # memory.events ("Failed to open cgroups file", 2026-12-21: test_ci_local's memory-cap case), so systemd's own
 # journal line for the scope is read too (the lead, 2026-12-21), by the container id (--cidfile), retried briefly.
+# Prints yes (the scope's journal has the OOM kill), no (its journal was read: the container's lines, no kill) or
+# unknown (no container id, journalctl failed, or no line for the scope at all: a container always logs its
+# "Started" line, so an empty answer means the journal could not be read; the lead, 2026-12-21).
 oom_journal() {
-  local cid j
-  cid=$(cat "$RUN/cid" 2>/dev/null) || return 1
-  [ -n "$cid" ] || return 1
+  local cid j jrc seen=0
+  cid=$(cat "$RUN/cid" 2>/dev/null)
+  [ -n "$cid" ] || { echo unknown; return; }
   for _ in 1 2 3; do
-    j=$(journalctl --user -q --no-pager -u "libpod-$cid.scope" 2>/dev/null)
-    case "$j" in *"killed by the OOM killer"*) return 0 ;; esac
+    j=$(journalctl --user -q --no-pager -u "libpod-$cid.scope" 2>/dev/null); jrc=$?
+    case "$j" in *"killed by the OOM killer"*) echo yes; return ;; esac
+    [ "$jrc" -eq 0 ] && [ -n "$j" ] && seen=1
     sleep 1
   done
-  return 1
+  if [ "$seen" = 1 ]; then echo no; else echo unknown; fi
 }
 if [ -e "$RUN/oom" ]; then oom="yes: the memory cap killed a process"
-elif oom_journal; then oom="yes: the memory cap killed a process (systemd's journal; conmon missed it)"
-else oom=no; fi
+else
+  case "$(oom_journal)" in
+    yes) oom="yes: the memory cap killed a process (systemd's journal; conmon missed it)" ;;
+    no) oom=no ;;
+    *) oom="unknown (no oom file from conmon, and systemd's journal for the container's scope could not be read)" ;;
+  esac
+fi
 t1=$(date +%s)
 : >"$CDONE"
 wait "$HOSTPID"
