@@ -328,3 +328,63 @@ route (Q4), the current routes' answers are pinned on T0's sets and on the exp/l
 
 **Draft v2:** `notes/research/analytic-model/adr68/qi/Draft.lean`, sha256 prefix `401094af92b1ad62`. The scratch proofs of the two settled statements are copied
 to `notes/research/analytic-model/adr68/qi/scratch-proofs/`.
+
+## 5. `rebase_germ` v2 proved; a worked instance of the real reading (2026-12-22)
+
+**v2 approved (the lead, 2026-12-22):** QI-D3, QI-D5, QI-RB and QI-R as in §4 (4987e702b).
+
+**`rebase_germ` v2: proved in scratch, no further change needed.**
+- The proof is `~/scratch/qi/proofs/{KB,RB1–RB4}.lean`. It closes **a verbatim copy of the signed statement**
+  (`rebase_germ_signed`); axioms `propext`, `Classical.choice`, `Quot.sound`. `kbridgeκ` (QI-KB) is proved the same
+  way (`kbridgeκ_signed`), without `CharZero`.
+- **Route.** The argument is made at the level of `ExprK.eval` in `D`'s own exp/log structure, where `log` is read by
+  `D.Lg` and so does not depend on how the expression is written. Branches indexed by the expression's syntax made
+  the log case circular: two log arguments can rebase to the same expression.
+  1. `kbridgeκ`, per subterm: every subterm of `k` is defined in `D`'s structure, with its value the germ of its
+     reading.
+  2. `coordsIn`: every listed argument is an `exp` argument of `k`, so its value is in `D.A`, and every basis element
+     (an integer combination of listed arguments) is in `D.A`. `chkQ w` is defined, because it adds only `+`, `·`,
+     `−` and constants.
+  3. `repOfK_sound` on `chkQ w`: every identity's tower value is `0`, so `aⱼ = Σ mₖ·bₖ` holds in `D`'s structure.
+  4. `rebase_eval`: rebasing preserves definedness and the value. A replaced `exp aⱼ` becomes
+     `∏ exp(bₖ)^{mₖ} = exp(Σ mₖ·bₖ)` (`evQ_mf`).
+  5. `rebase_nz`: the rebased expression's inverted arguments are nonzero at z₀, through any analytic representative.
+  6. `khyps_of_each`: from 4 and 5, the **canonical** branches `Lc`, an analytic representative of `D.Lg` of the
+     value, meet `KHypsκ` for `rebase w k`, with the same germ as `k`.
+
+**Worked instance 1 (the lead's request): ∫ eˣ·sin x, J = ℝ.** The run's certificate (`runQ` in Lean) has tower
+height 2, **no log terms and no root sums**, and `v ≠ 0`.
+- The tower is ℚ(i)(x)(t₁, t₂), with t₁′ = t₁ (eˣ) and t₂′ = ι·t₂ (e^{ix}). The top value is
+  t₁·(t₂ − t₂⁻¹)/(2ι). A certificate of this shape has v = t₁·(−(1+ι)/4·t₂ − (1−ι)/4·t₂⁻¹), and v′ is the top value
+  (checked by hand).
+- Each `RealReadOn` hypothesis is met as follows:
+
+| Hypothesis | Discharged by |
+|---|---|
+| φ_s, for every s ∈ ℝ: x ↦ germ of z, t₁ ↦ germ of e^z, t₂ ↦ germ of e^{iz}, constants a + bι ↦ a + bi (κ: ι ↦ I) | A differential ring hom on the tower's field. The derivative laws hold for the generators, and e^z and e^{iz} are algebraically independent over ℂ(z), because z and iz are ℚ-linearly independent modulo constants (the structure theorem the builder checks). This is the realization `repOfK_sound` gives at s |
+| the top is represented by F(t) = eᵗ·sin t | φ_s(top) is the germ of e^z·(e^{iz} − e^{−iz})/(2i) = e^z·sin z, analytic, equal to eᵗ·sin t on ℝ |
+| v is represented by V(t) = eᵗ·(sin t − cos t)/2 | φ_s(v) is the germ of e^z·(−(1+i)/4·e^{iz} − (1−i)/4·e^{−iz}) = e^z·(sin z − cos z)/2 |
+| log terms (representatives, nonzero, `ContArg`) | none (vacuous) |
+| root-sum terms | none (vacuous) |
+
+  The conclusion is d/dt[eᵗ(sin t − cos t)/2] = eᵗ·sin t on ℝ.
+
+**Worked instance 2: ∫ dx/(5 + 3cos x) (item 16's winding test), J = ℝ.** This one exercises the argument
+hypotheses. The run's certificate has tower height 1 (E = e^{ix}), **v = 0**, no log terms, and **one root sum** with
+`R` of degree 2. Its roots are α = ∓i/4, and its terms are S(−i/4) = E + 1/3 and S(i/4) = E + 3.
+
+| Hypothesis | Discharged by |
+|---|---|
+| φ_s: x ↦ z, E ↦ e^{iz}, κ: ι ↦ I | as above |
+| top represented by 1/(5 + 3cos t) | e^{iz}-form of 2e^{iz}/(3e^{2iz} + 10e^{iz} + 3), equal to 1/(5 + 3 cos t) on ℝ |
+| V = 0 | v = 0 |
+| S(−i/4) represented by eⁱᵗ + 1/3, **nonzero on ℝ** | \|eⁱᵗ\| = 1 ≠ 1/3 |
+| its **continuous argument** (Im α ≠ 0) | θ₁(t) = t − arctan(sin t/(3 + cos t)). Since eⁱᵗ + 1/3 = eⁱᵗ·(1 + e^{−it}/3), whose second factor has real part ≥ 2/3, θ₁ is continuous on ℝ. It winds once per period, where the principal Arg would jump at t = π (§1.2 item 16(f)) |
+| S(i/4) represented by eⁱᵗ + 3, nonzero; its continuous argument | θ₂(t) = arctan(sin t/(3 + cos t)) (real part ≥ 2) |
+
+  The conclusion: the real form, Re α·log|S| − Im α·θ summed over the two roots, is (θ₁ − θ₂)/4 =
+  t/4 − (1/2)·arctan(sin t/(3 + cos t)). Its derivative is 1/(5 + 3cos t) on all of ℝ, with no jump.
+
+**In Lean:** both instances become tests at Q2's build, as concrete cases of QI-NV's `runQ_real_nonvacuous`. They use
+the realization from `repOfK_sound` and the explicit θ's above. The certificate shapes above were read from `runQ`'s
+answers in Lean; the hand formulas are checked by the derivative computations shown.
