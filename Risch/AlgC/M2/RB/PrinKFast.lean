@@ -363,6 +363,92 @@ def xLen (us : List (ℕ × ℕ)) : ℕ := (us.map (·.2)).foldl max 0 + 1
 
 end Mono
 
+section MonoC2
+
+variable {K : Type} [Field K] [DecidableEq K] {W : Type}
+
+/-! ## `checkPrinRest`'s finite orders from the shared `y`-powers (C7a speed-up c2, ADR 0065 §29.20)
+
+`checkPrinRest`'s `ordFin` reads the element's numerator series at each finite place through `elemSeries`, which
+expands the place's `y`-powers again; `checkPrinRestP` reads them from `pre` (`checkPrinRest_eq_P`, at
+`pre = supPre C s`, the only `pre` the callers pass). -/
+
+/-- `ordFin` over `powBK`, with the place's `y`-powers `yp` given (`ypowsK C w (placeT w)`). -/
+def ordFinP (C : Curve K) (δ : Poly K) (w : Risch.GC.K.PlaceWK K W) (yp : List (List (Poly K)))
+    (u : List (Poly K)) : Option ℤ :=
+  let N := w.ys.length
+  let T := max (w.M + 1) (N + 1)
+  let oD := sord w.μ T (Risch.GC.sevalQ w.μ T (denExcept (powBK C.n) C.n C.n) (w.xs T))
+  let oδ := sord w.μ T (Risch.GC.sevalQ w.μ T δ (w.xs T))
+  let lo : ℤ := (oD + oδ : ℕ) - 0
+  let num := numSerP C (powBK C.n) w T yp u
+  let k := sord w.μ N num
+  if (oD < T && oδ < T && lo + w.e ≤ N) && k < N then some ((k : ℤ) - lo) else none
+
+theorem ordFin_eq_P (C : Curve K) (δ : Poly K) (w : Risch.GC.K.PlaceWK K W) (u : List (Poly K)) :
+    Risch.GC.K.ordFin C (powBK C.n) δ w u = ordFinP C δ w (ypowsK C w (placeT w)) u := by
+  simp only [Risch.GC.K.ordFin, Risch.GC.K.finBand, ordFinP, placeT, elemSeries_fst_eq]
+  rfl
+
+/-- `all` over a list zipped with its own image, then with a third list. -/
+theorem all_zip_map {α β γ : Type} (l : List α) (g : α → γ) (ms : List β) (F : α → γ → β → Bool) :
+    ((l.zip (l.map g)).zip ms).all (fun p => F p.1.1 p.1.2 p.2) = (l.zip ms).all (fun p => F p.1 (g p.1) p.2) := by
+  induction l generalizing ms with
+  | nil => simp
+  | cons a l ih =>
+    cases ms with
+    | nil => simp
+    | cons b ms => simp only [List.map_cons, List.zip_cons_cons, List.all_cons, ih]
+
+/-- Zipping three lists, either way round, under `all`. -/
+theorem all_zip_assoc {α β γ : Type} (a : List α) (b : List β) (c : List γ) (G : α → β → γ → Bool) :
+    ((a.zip b).zip c).all (fun p => G p.1.1 p.1.2 p.2) = (a.zip (b.zip c)).all (fun p => G p.1 p.2.1 p.2.2) := by
+  induction a generalizing b c with
+  | nil => simp
+  | cons x a ih =>
+    cases b with
+    | nil => simp
+    | cons y b =>
+      cases c with
+      | nil => simp
+      | cons z c => simp only [List.zip_cons_cons, List.all_cons, ih]
+
+/-- `checkPrinRest` over `powBK`, with the places' `y`-powers `pre` given (aligned with `s.fins`). -/
+def checkPrinRestP (C : Curve K) (mc : MaxCert K) (s : Risch.GC.K.WSuppK K W)
+    (pre : List (List (List (List (Poly K))))) (mD mE : Mults) (pc : Risch.GC.PCert K) : Bool :=
+  let n := C.n
+  let ps := s.fins.map (·.π)
+  let δ := piPow ps pc.aexp
+  let δ' := piPow ps pc.aexp'
+  Risch.GC.K.checkMults s mD && Risch.GC.K.checkMults s mE &&
+  pc.u.length == n && pc.u'.length == n && pc.aexp.length == ps.length && pc.aexp'.length == ps.length &&
+  leqN n (prodCoords n mc pc.u pc.u') (lscale (δ * δ') mc.one) &&
+  (((s.fins.zip pre).zip (mD.fin.zip mE.fin)).all fun p =>
+    ((p.1.1.places.zip p.1.2).zip (p.2.1.zip p.2.2)).all fun q =>
+      ordFinP C δ q.1.1 q.1.2 pc.u == some (q.2.1 - q.2.2)) &&
+  (((s.inf.places.zip mD.inf).zip mE.inf).all fun wde =>
+      Risch.GC.K.ordInf C (powBK C.n) δ wde.1.1 pc.u == some (wde.1.2 - wde.2))
+
+theorem checkPrinRest_eq_P (C : Curve K) (mc : MaxCert K) (s : Risch.GC.K.WSuppK K W) (mD mE : Mults)
+    (pc : Risch.GC.PCert K) :
+    Risch.GC.K.checkPrinRest C (powBK C.n) mc s mD mE pc = checkPrinRestP C mc s (supPre C s) mD mE pc := by
+  simp only [Risch.GC.K.checkPrinRest, checkPrinRestP, supPre]
+  congr 2
+  rw [all_zip_map s.fins (fun fw => fw.places.map fun w => ypowsK C w (placeT w)) (mD.fin.zip mE.fin)
+      (fun f yp de => ((f.places.zip yp).zip (de.1.zip de.2)).all fun q =>
+        ordFinP C (piPow (s.fins.map (·.π)) pc.aexp) q.1.1 q.1.2 pc.u == some (q.2.1 - q.2.2)),
+    all_zip_assoc s.fins mD.fin mE.fin (fun f d e => ((f.places.zip d).zip e).all fun wde =>
+      Risch.GC.K.ordFin C (powBK C.n) (piPow (s.fins.map (·.π)) pc.aexp) wde.1.1 pc.u == some (wde.1.2 - wde.2))]
+  refine List.all_congr rfl fun p => ?_
+  rw [all_zip_map p.1.places (fun w => ypowsK C w (placeT w)) (p.2.1.zip p.2.2)
+      (fun w yp de => ordFinP C (piPow (s.fins.map (·.π)) pc.aexp) w yp pc.u == some (de.1 - de.2)),
+    all_zip_assoc p.1.places p.2.1 p.2.2 (fun w d e =>
+      Risch.GC.K.ordFin C (powBK C.n) (piPow (s.fins.map (·.π)) pc.aexp) w pc.u == some (d - e))]
+  refine List.all_congr rfl fun q => ?_
+  rw [ordFin_eq_P]
+
+end MonoC2
+
 /-! ## A memo for a map (C7a speed-up c3, ADR 0065 §29.19) -/
 
 /-- `l.map f` computing `f` once per key: an element whose `key` is already in `cache` takes its cached value. -/
@@ -418,7 +504,8 @@ theorem memoMapM_eq {α β : Type} (h : α → Mults) (g : Mults → β) (l : Li
 
 /-- `prinOfK` with the places' `y`-powers `pre` given (`supPre C s`, computed by the caller: once per call in
 `prinOfKF`, once per factor in `Run2.rbFactorS`), for the row count and every column; each monomial column from
-the places' `x`-powers, built once per call (`supPreX`, c1). -/
+the places' `x`-powers, built once per call (`supPreX`, c1); the final check's finite orders from `pre`
+(`checkPrinRestP`, c2). -/
 def prinOfKP {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
     (C : Curve K) (s : Risch.GC.K.WSuppK K W) (pre : List (List (List (List (Poly K))))) (m : Mults) :
     Option (Risch.GC.PCert K) :=
@@ -443,7 +530,7 @@ def prinOfKP {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhab
     | none => none
     | some u' =>
       let pc : Risch.GC.PCert K := ⟨u, aexp, u', aexp'⟩
-      if Risch.GC.K.checkPrinRest C (powBK C.n) (mcPowK C) s m (zeroOnK s) pc then some pc else none
+      if checkPrinRestP C (mcPowK C) s pre m (zeroOnK s) pc then some pc else none
 
 /-- `prinOfK` with the places' `y`-powers expanded once (`supPre`), for the row count and every column. -/
 def prinOfKF {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
@@ -455,7 +542,7 @@ def prinOfKF {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhab
   funext K _ _ _ W _ C s m
   have h : condAllK C s = fun mD u => condAllKP C s (supPre C s) mD u :=
     funext fun mD => funext fun u => condAllK_eq C s mD u
-  simp only [prinOfK, prinOfKF, prinOfKP, condMonoK_eq]
+  simp only [prinOfK, prinOfKF, prinOfKP, condMonoK_eq, checkPrinRest_eq_P]
   rw [h]
   rfl
 

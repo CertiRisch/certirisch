@@ -45,7 +45,7 @@ def prinOfK3P {K : Type} [Field K] [DecidableEq K] {W : Type}
     | none => none
     | some u' =>
       let pc : Risch.GC.PCert K := ⟨u, aexp, u', aexp'⟩
-      if Risch.GC.K.checkPrinRest C (powBK C.n) (M2.mcPowK C) s m (M2.zeroOnK s) pc then some pc
+      if M2.checkPrinRestP C (M2.mcPowK C) s pre m (M2.zeroOnK s) pc then some pc
       else none
 
 /-- `prinOfK3` with the places' `y`-powers expanded once (`M2.supPre`), for the row count and every column. -/
@@ -58,7 +58,7 @@ def prinOfK3F {K : Type} [Field K] [DecidableEq K] {W : Type}
   funext K _ _ W C s m
   have h : M2.condAllK C s = fun mD u => M2.condAllKP C s (M2.supPre C s) mD u :=
     funext fun mD => funext fun u => M2.condAllK_eq C s mD u
-  simp only [prinOfK3, prinOfK3F, prinOfK3P, M2.condMonoK_eq]
+  simp only [prinOfK3, prinOfK3F, prinOfK3P, M2.condMonoK_eq, M2.checkPrinRest_eq_P]
   rw [h]
   rfl
 
