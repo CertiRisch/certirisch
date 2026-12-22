@@ -106,7 +106,7 @@ def resDivCK (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (R : BElt K) (i :
   match suppK C B mc R with
   | none => none
   | some (_, mcs, s') => do
-    let s := Risch.GK.M2.bcSupp ι Fs S C mc mcs s'
+    let s := Risch.GK.BC.bcSupp ι S Fs C mc mcs s'
     let πI := (Risch.AlgC.M2.b2_facs Fs (CM.pm ι s'.inf.π)).headD pXK
     let avg ← (s'.fins.mapM fun z =>
       (Risch.AlgC.M2.b2_facs Fs (CM.pm ι z.π)).mapM fun πj => avgFinC ι Fs C B R z πj).map List.flatten
