@@ -25,11 +25,13 @@ open scoped Differential Risch
 
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ClassCBase K] [PresComplete K]
 
-/-- **`ratBranchC1K` never refuses** on the run's path (an accepted curve of valid shape, `mc.one.length ≤ n`,
-`den ≠ 0`, `resRatC`) at a base point that passes `baseCheckC`. -/
+/-- **`ratBranchC1K` never refuses** on the run's path (a curve `absIrrDecide` accepts with these certificates, so
+`mc.one.length ≤ n` by `absIrrDecide_one_length`; `checkAccept`, valid shape, `den ≠ 0`, `resRatC`) at a base point
+that passes `baseCheckC`. -/
 theorem ratBranchC1K_ne_refused (inp : AlgInputK K) {B : OrderBasis K} {mc : MaxCert K} {Bi : OrderBasis K}
-    {mci : MaxCert K} {δ : List ℤ} (hA : AC.checkAccept inp.C B mc Bi mci δ = true) (hn : 2 ≤ inp.C.n)
-    (hl : inp.C.low.length = inp.C.n) (hone : mc.one.length ≤ inp.C.n) (hd : inp.den ≠ 0)
+    {mci : MaxCert K} {δ : List ℤ} (hacc : R2.absIrrDecide inp.C = .accept B mc Bi mci δ)
+    (hA : AC.checkAccept inp.C B mc Bi mci δ = true) (hn : 2 ≤ inp.C.n)
+    (hl : inp.C.low.length = inp.C.n) (hd : inp.den ≠ 0)
     (hrat : Risch.GK.C4.resRatC inp.C B mc (remC inp B mc) = true) {K' : Type} [Field K'] [DecidableEq K']
     [CharZero K'] (D' : DegOnePrimeSystem K') (ι : K →+* K') (xA yA : K')
     (hbase : Risch.GC.C6c.Srch.baseCheckC (CM.mapC ι inp.C) (CM.mapB ι B) (CM.mapMC ι mc) δ xA yA
@@ -39,6 +41,7 @@ theorem ratBranchC1K_ne_refused (inp : AlgInputK K) {B : OrderBasis K} {mc : Max
   have : Fact (∀ c : K, c′ = 0) := ⟨fun _ => rfl⟩
   have : Fact (Irreducible inp.C.toPolyK) := ⟨irr_of_accept hA⟩
   have : Fact (Irreducible (CM.mapC ι inp.C).toPolyK) := ⟨irr_mapC_of_acceptK ι hA⟩
+  have hone := Risch.GC.C6c.absIrrDecide_one_length inp.C hacc
   intro h
   have hB := checkMax_of_acceptK hA
   have hg : (gC inp B mc).d ≠ 0 := hd

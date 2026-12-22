@@ -320,14 +320,16 @@ theorem ratBranchC1K_sound (inp : AlgInputK K) (hC : CHypK inp.C) {B : OrderBasi
 end Sound
 
 omit [Differential K] [Fact (∀ c : K, c′ = 0)] in
-/-- **`ratBranchC1K` is sound** (C6c-5-S2's rational part over `K`; internal, unsigned): on an accepted curve of valid
-shape (`checkAccept`, `2 ≤ n`, `low.length = n`), with `mc.one.length ≤ n` (`absIrrDecide`'s answers have it), a
-nonzero denominator and every residue in `K` (`resRatC`), for any base point `(K′, D′, ι, x_A, y_A)` whose field `K′`
+/-- **`ratBranchC1K` is sound** (C6c-5-S2's rational part over `K`; internal, unsigned): on a curve that
+`absIrrDecide` accepts with these certificates and `checkAccept` passes, of valid shape (`2 ≤ n`, `low.length = n`;
+`mc.one.length ≤ n` from `absIrrDecide_one_length`), a nonzero denominator and every residue in `K` (`resRatC`), for
+any base point `(K′, D′, ι, x_A, y_A)` whose field `K′`
 is finite-dimensional over `ℚ`, every answer of `ratBranchC1K` holds in every realization whose constants fix `K`.
 (No genus hypothesis is needed: the torsion exit goes through `ordAtC` at any genus.) -/
 theorem ratBranchC1K_holds (inp : AlgInputK K) {B : OrderBasis K} {mc : MaxCert K} {Bi : OrderBasis K}
-    {mci : MaxCert K} {δ : List ℤ} (hA : AC.checkAccept inp.C B mc Bi mci δ = true) (hn : 2 ≤ inp.C.n)
-    (hl : inp.C.low.length = inp.C.n) (hone : mc.one.length ≤ inp.C.n) (hd : inp.den ≠ 0)
+    {mci : MaxCert K} {δ : List ℤ} (hacc : R2.absIrrDecide inp.C = .accept B mc Bi mci δ)
+    (hA : AC.checkAccept inp.C B mc Bi mci δ = true) (hn : 2 ≤ inp.C.n)
+    (hl : inp.C.low.length = inp.C.n) (hd : inp.den ≠ 0)
     (hrat : Risch.GK.C4.resRatC inp.C B mc (remC inp B mc) = true) {K' : Type} [Field K'] [DecidableEq K']
     [CharZero K'] [FiniteDimensional ℚ K'] (D' : DegOnePrimeSystem K') (ι : K →+* K') (xA yA : K')
     (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Algebra K Ck] [Field L] [Differential L] [Algebra K L]
@@ -336,6 +338,7 @@ theorem ratBranchC1K_holds (inp : AlgInputK K) {B : OrderBasis K} {mc : MaxCert 
   let _ : Differential K := ⟨0⟩
   have : Fact (∀ c : K, c′ = 0) := ⟨fun _ => rfl⟩
   have : Fact (Irreducible inp.C.toPolyK) := ⟨irr_of_accept hA⟩
-  exact ratBranchC1K_sound inp (chyp_of_acceptK hA hn hl) hA hone hd hrat D' ι xA yA R
+  exact ratBranchC1K_sound inp (chyp_of_acceptK hA hn hl) hA (Risch.GC.C6c.absIrrDecide_one_length inp.C hacc)
+    hd hrat D' ι xA yA R
 
 end Risch.GK.C6c

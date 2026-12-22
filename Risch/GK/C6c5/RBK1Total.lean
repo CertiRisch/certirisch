@@ -11,8 +11,9 @@ Port of the root-block half of `Risch/GC/C6c5/Refused.lean` over `K`:
   `avgInfK` and `b2_H`), fibre by fibre (`forall₂_of_mapM`, `List.rel_flatten`); ℚ's `checkMults_mDsC`;
 * `rbFactorC1K_ne_noOrder`: `resDivCK_isSome`, `inf_setting`, and per coordinate S5 `ordAtC_isSome` (the pair passes
   `checkMaxAt`, mapped; `resDivCK_checkMults` with `checkMults_divMults`; the passed degree gate; `mc.one.length ≤ n`,
-  a hypothesis, as in `ratBranchC1Ks_ne_refused`: `absIrrDecide`'s answers have it);
-* `rbAtC1K_ne_noOrder`, **`rbBranchC1K_ne_refused`**, **`logBranchC1K_ne_refused`** (with `ratBranchC1Ks_ne_refused`).
+  a hypothesis: `absIrrDecide`'s answers have it);
+* `rbAtC1K_ne_noOrder`, **`rbBranchC1K_ne_refused`**, **`logBranchC1K_ne_refused`** (with `ratBranchC1Ks_ne_refused`;
+  it takes the run's `hacc` and discharges `hone` by `absIrrDecide_one_length`).
 
 Internal, unsigned.
 -/
@@ -243,17 +244,19 @@ theorem rbBranchC1K_ne_refused (inp : AlgInputK K) {B : OrderBasis K} {mc : MaxC
   · rw [hcs] at hn0; cases hn0
   · exact rbAtC1K_ne_noOrder inp hA hn hl hd hone i hi hno
 
-/-- **The log-part dispatch at genus ≥ 1 never refuses** on an accepted curve of valid shape with `den ≠ 0` and
-`mc.one.length ≤ n` (C4b's branch; `ratBranchC1Ks_ne_refused`; `rbBranchC1K_ne_refused`). -/
+/-- **The log-part dispatch at genus ≥ 1 never refuses** on a curve `absIrrDecide` accepts with these certificates
+(so `mc.one.length ≤ n`, `absIrrDecide_one_length`), `checkAccept`, of valid shape with `den ≠ 0` (C4b's branch;
+`ratBranchC1Ks_ne_refused`; `rbBranchC1K_ne_refused`). -/
 theorem logBranchC1K_ne_refused (inp : AlgInputK K) {B : OrderBasis K} {mc : MaxCert K} {Bi : OrderBasis K}
-    {mci : MaxCert K} {δ : List ℤ} (hA : AC.checkAccept inp.C B mc Bi mci δ = true) (hn : 2 ≤ inp.C.n)
-    (hl : inp.C.low.length = inp.C.n) (hd : inp.den ≠ 0) (hone : mc.one.length ≤ inp.C.n)
+    {mci : MaxCert K} {δ : List ℤ} (hacc : R2.absIrrDecide inp.C = .accept B mc Bi mci δ)
+    (hA : AC.checkAccept inp.C B mc Bi mci δ = true) (hn : 2 ≤ inp.C.n)
+    (hl : inp.C.low.length = inp.C.n) (hd : inp.den ≠ 0)
     (why : Risch.AlgC.AlgRefuse) : logBranchC1K inp B mc Bi mci δ hA hn hl hd ≠ .refused why := by
   unfold logBranchC1K
   split_ifs with hz hr
   · exact residueFreeC_ne_refused inp B mc δ why
-  · exact ratBranchC1Ks_ne_refused inp hA hn hl hone hd hr why
-  · exact rbBranchC1K_ne_refused inp hA hn hl hd hone why
+  · exact ratBranchC1Ks_ne_refused inp hacc hA hn hl hd hr why
+  · exact rbBranchC1K_ne_refused inp hA hn hl hd (Risch.GC.C6c.absIrrDecide_one_length inp.C hacc) why
 
 end Total
 

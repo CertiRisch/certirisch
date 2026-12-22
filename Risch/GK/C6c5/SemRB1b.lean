@@ -12,7 +12,7 @@ parts of `integrateMC1_holds`/`integrateMC1_sound`, then the genus ≥ 1 dispatc
 * `rbAt1_entryK`, `rbBlocks_condsK1`: the blocks meet the block conditions;
 * **`rbBranchC1K_sound`**, **`rbBranchC1K_holds`** (no `[Differential K]`/`Fact` binders; `hone` from `absIrrDecide`);
 * **`logBranchC1K_sound`**, **`logBranchC1K_holds`**: zero residues ↦ `residueFreeC`; all residues in `K` ↦
-  `ratBranchC1Ks_holds`; otherwise ↦ `rbBranchC1K` (`hnl_of_resRatK`).
+  `ratBranchC1K_sound` at the search's base point (`baseSearchK`); otherwise ↦ `rbBranchC1K` (`hnl_of_resRatK`).
 
 No genus hypothesis is needed: the torsion exit goes through `ordAtC` at any genus. Internal, unsigned.
 -/
@@ -308,7 +308,9 @@ theorem logBranchC1K_sound (inp : AlgInputK K) [Fact (Irreducible inp.C.toPolyK)
     · exact residueFreeC_holdsK R hC hA hd a hres
     · exact notElem_of_rfK hC hA hd hres R (residueFree_of_resZeroCK R hC hA hd hz)
     · trivial
-  · exact ratBranchC1Ks_holds inp hA hn hl hone hd hr Ck L R
+  · have := (baseSearchK inp.C hn hl hA).hw
+    have := (baseSearchK_spec inp.C hn hl hA).2
+    exact ratBranchC1K_sound inp hC hA hone hd hr _ _ _ _ R
   · have hB := checkMax_of_acceptK hA
     have hg' : (gC inp B mc).d ≠ 0 := hd
     obtain ⟨hVm, hR⟩ := Risch.GK.C4.hermC_V hB (gC inp B mc) hg'
