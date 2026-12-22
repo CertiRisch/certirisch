@@ -586,3 +586,15 @@ The plan, when it comes, will cover:
   - `certi-risch` and `certi_risch` (the same name after PyPI's normalization) return 404 too, as does TestPyPI.
   - The name can still be taken by anyone until it is registered.
 
+- **A placeholder release, 0.0.1 (the lead, 2026-12-22): prepared, not uploaded.** The lead uploads it. It is not in
+  the public repository and is kept out of gates.
+  - **Where:** `~/scratch/pypi-certirisch/certirisch-0.0.1/`.
+  - **What it holds:** `pyproject.toml` (setuptools, Apache-2.0 as an SPDX expression, Python ≥ 3.9, no
+    dependencies, the web page and repository URLs); the repo's `LICENSE` and `NOTICE`; a README; and
+    `certirisch.about()`, which prints what CertiRisch is, that `integrate()` with SymPy is coming, and the web page.
+    It has no engine.
+  - **Checks:** `python -m build` gives the sdist and a `py3-none-any` wheel; `twine check --strict` passes both.
+    The wheel was installed into a fresh venv (Python 3.13) and `about()` ran.
+  - **Hashes (SHA-256):**
+    - wheel `8c9f3142060a4888b1b5fff26f3ae0a4641697c6386f00814cc1d137afa7514e`;
+    - sdist `e6d752d2a51641b124bcad1aac0862d19a730d0b6a5330a0d78f0fae38c4146c`.
