@@ -2366,6 +2366,7 @@ import Risch.GK.GCInt.GIS4
 import Risch.GK.GCInt5.Defs
 import Risch.GK.GCInt5.ResRead
 import Risch.GK.GCInt5.Sound
+import Risch.GK.C2.FibreProd
 
 /-!
 # Risch: a verified integration procedure
