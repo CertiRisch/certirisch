@@ -2456,6 +2456,7 @@ import Risch.GK.C6c.SemTors
 import Risch.GK.C6c.SemTors2
 import Risch.GK.C6c.SemGate
 import Risch.GK.C6c.SemHolds
+import Risch.GK.C6c.SemLiouEmb
 
 /-!
 # Risch: a verified integration procedure
