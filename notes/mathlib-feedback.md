@@ -601,6 +601,16 @@ an upper bound. Items 1–6 are milestone 4's, ADR 0062 (where each was used is 
      then makes every coefficient integral, and `trace = −coeff_{n−1}`. About 95 lines, `Test/Adr65TraceIntegral.lean`
      applies it to `ℚ × ℚ`.
 
+10. **Fujiwara's bound on polynomial roots** (`Risch.Analytic.AC4.EP.fujiwara`, `Risch/Analytic/Endpoint.lean`;
+   ADR 0068 §17.17, EP-F; added at the lead's request, 2026-12-21).
+   - **Statement:** if `Σ_{k ≤ n} cₖ zᵏ = 0` with `cₙ ≠ 0`, `M ≥ 0` and `‖cₖ/cₙ‖ ≤ M^(n−k)` for every `k < n`, then
+     `‖z‖ ≤ 2M` (over `ℂ`; the proof uses only the norm, so any normed field should do).
+   - **Mathlib** has Cauchy's bound (`Polynomial.IsRoot.norm_lt_cauchyBound`, `Mathlib/Analysis/Polynomial/CauchyBound.lean`:
+     `‖z‖ < 1 + maxₖ ‖cₖ/cₙ‖`), but not this homogeneous form, which scales: it is what gives `|f| ≤ K·|t − a|^(−α)`
+     from orders of vanishing at `a` (checked on the pin, 2026-12-21; not yet against master).
+   - **Proof:** if `‖z‖ > 2M`, write `zⁿ = −Σ_{k<n} (cₖ/cₙ) zᵏ`; with `M < ‖z‖/2`,
+     `‖z‖ⁿ ≤ ‖z‖ⁿ·Σ_{k<n} 2^(−(n−k)) < ‖z‖ⁿ`. About 40 lines with the geometric sum.
+
 ADR 0062 §2.22b adds `charpoly = minpoly^[L : K(a)]`, through
 `smulTower_leftMulMatrix_algebraMap`, as a candidate.
 

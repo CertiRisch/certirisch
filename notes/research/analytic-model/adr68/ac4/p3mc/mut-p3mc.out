@@ -1,0 +1,12 @@
+proofs sorried (rule 12): 7; kept: []
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (7.8 s, peak 6200 MB)
+summary: 0 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+BASE (proofs on): 0 #guard failures, 0 other errors (9.6 s, peak 6220 MB)
+Q1 P3-MC3: branch without the factor Q(t): 0 #guard failures, 1 other errors -> caught (proofs on)
+Q2 P3-MC3: branch a^(2/n): 0 #guard failures, 1 other errors -> caught (proofs on)
+Q3 P3-MC3N without a > 0 at the sample: 0 #guard failures, 1 other errors -> caught (proofs on)
+Q4 P3-MC12 without c a root at the sample: 0 #guard failures, 3 other errors -> caught (proofs on)
+Q5 P3-MC12N: elementary antiderivative exists: 0 #guard failures, 2 other errors -> caught (proofs on)
+Q6 path_cb: integrand t/(3y²-1): 0 #guard failures, 1 other errors -> caught (proofs on)
+proofs-on summary: 6 caught, 0 listed survivors, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
