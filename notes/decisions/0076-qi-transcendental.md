@@ -388,3 +388,34 @@ hypotheses. The run's certificate has tower height 1 (E = e^{ix}), **v = 0**, no
 **In Lean:** both instances become tests at Q2's build, as concrete cases of QI-NV's `runQ_real_nonvacuous`. They use
 the realization from `repOfK_sound` and the explicit θ's above. The certificate shapes above were read from `runQ`'s
 answers in Lean; the hand formulas are checked by the derivative computations shown.
+
+## 6. Q1 built (2026-12-22)
+
+**Files** (branch `adr68-qi`): every definition is the signed text of the frozen draft v2, copied verbatim.
+- `Risch/Analytic/QI/Reading.lean`: QI-D6 (`cvalκ`, `cvalP`, `LprinK`, `KHypsκ`), the bridge `cvalκ_σC`, **QI-KB
+  `kbridgeκ`** (the scratch proof of §5, without `CharZero`), and **QI-CJ `cvalκ_conj`**.
+- `Risch/Analytic/QI/Lower.lean`: QI-D0 (`mi`, `Pi`, `KI`, `ιI`, `PE`), QI-D1 `InQI`, QI-D2 (`sinQ`, `cosQ`,
+  `lowerQ`), **QI-L1 `lowerQ_isSome`, `lowerQ_none`** and **QI-L `lowerQ_real`** (the transfer).
+- `Risch/Analytic/QI/RealFormK.lean`: QI-D7 (`realFormK`, `RealReadOn`) and **QI-CJ `realFormK_conj`**. QI-D7 is
+  here, not in Q2 as §3's table had it, because `realFormK_conj` (a Q1 statement) is about `realFormK`.
+- `Test/Adr76Lower.lean` (tests), `Test/Adr76Statements.lean` and `scripts/test_adr76_statements.py` (the statement
+  check).
+
+**All seven Q1 statements are proved**; axioms `propext`, `Classical.choice`, `Quot.sound`.
+- **`lowerQ_real`** is by induction on the input, with the point fixed. Each step composes an outer function analytic
+  at the real value (`comp_real`); the steps that need the input's definedness are `⁻¹`, negative powers, `log`
+  (positivity near the point, from continuity), `tan`, `cot`, `sec` and `csc`. `sinQ` and `cosQ` read as `sin` and
+  `cos` for **either** embedding (`cvalP_sinQ`, `cvalP_cosQ`), since `κ ι² = −1` forces `κ ι = ±I` (`kappa_iota`).
+- **`realFormK_conj`**: the roots read by the conjugate embedding are the conjugates of the roots (`rootsCK_conj`), and
+  each term is invariant.
+- **One binder added to match the signed text:** in the draft, `cvalκ_conj` sat in a section with `[CharZero K]`, so the
+  signed statement has that (unused) instance; the library's statement has it too, so that the statement check
+  compares it with the signed text exactly.
+
+**Tests** (`Test/Adr76Lower.lean`):
+- the draft's `InQI`/`lowerQ` guards and T0-agree over `QI`, with a control (sin ≠ cos);
+- **both embeddings**: `sinQ` reads as `sin` and `cosQ` as `cos` under `σC` and under its conjugate `σC'`
+  (`σC' ι = −I`, and `σC ι ≠ σC' ι`, so these are two tests);
+- non-vacuity: `sinQ` and `cosQ` read differently at 0;
+- the hypothesis `κ ι² = −1` is needed: over `ℚ` with `ι = 1`, `sinQ` reads as `sinh` (`sinQ_one`), which is not
+  `sin` at 1 (`sinQ_one_ne`).
