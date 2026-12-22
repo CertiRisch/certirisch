@@ -4104,6 +4104,36 @@ The lead's four decisions on §28.17's follow-ups.
   - `Test/Adr70CbrtDisplay.lean`: the twin's guard, from "says the printed formula was checked" to the `separate`
     wording and `claimsOk`.
 
+### 28.24 A wrong printed formula on the trig route, found before Preview.3 (the lead, 2026-12-22)
+
+- **The bug.** ∫ (−cos 3x)⁰ dx printed `x + (2/3)·arctan(tan(3x/2))` with "Holds for every real x" and "Proved in Lean"
+  (also ∫ cos(x)⁰ dx, ∫ sin(x)² + cos(x)² dx): its derivative is 2 away from the poles, the integrand 1. In the
+  published Preview.2 (a41b3c24e) and the first Preview.3 release build (466e9fe06). Found by counting T0's random
+  answers for the printing plan A (`~/scratch/trigwhole/`).
+- **The layer** (the lead's four questions): (1) the lowering is right: the route integrated `(2/3)/(t² + 1)`, ∫ 1 dx
+  in t = tan(3x/2); (2) the proved form is right: `(2/3)·arctan(t)` with the floor term, which is x; the display step
+  was wrong: `trigOutcome` writes a lone `c·arctan(t)` as the linear term `c·(q/2)·x`, removing the term by string
+  replacement of `Rioboo.rationalAtanT`'s text `"+ (2/3)*arctan(ŧ)"`; as H's first term it has no "+ ", so nothing was
+  removed and the linear term was added to it; (3) `DispCheck` never saw it: the whole-line branch shows the route's
+  form without a check (it is meant to be the proved form), and the collapse happened after the route; (4) the same in
+  Preview.2's binary (the site is built from the same commit, parity 126/126).
+- **The lowering, checked in general** (`~/scratch/trigbug/LowerCheck.lean`): over 1,279 inputs (the parity set, T0's
+  random inputs, the explog and trig corpora) the integrand the library receives (the lowered expression; for trig,
+  the route's `e_t` mapped back through t = tan(qx/2)) agrees with the "Read as" integrand at the sample points:
+  0 mismatches (1,249 compared, 1,077 at all 8 points; 30 skipped: not lowered, not parsed, no trig route); control: a
+  lowering reading cos as sin is caught.
+- **The fix.** The term is removed exactly, also as the first term (with or without a sign); if it is not found,
+  nothing is collapsed. **The hole, closed:** `Run.finalCheck` checks every printed formula, in the exact form shown and
+  after every rewriting step, against the "Read as" integrand (`DispCheck.counts` at `finalPts`); any disagreeing point:
+  not printed ("proved, not printed"). Exempt (their printers check them, the check cannot read them): sums over roots,
+  typed curves, symbolic constants. A disagreeing point is retried at 10h and 100h: agreeing there, it agrees (a step
+  too small for the formula's rounding); a stable wrong value disagrees; an unstable one (a jump between x − h and
+  x + h, or rounding noise) is not counted. Why: the first version stopped `1/(x·∛(x³ + 1))`'s correct formula, whose
+  logarithm's argument cancels to O(x⁹) near 0 (in doubles the estimate at x = 0.08 was 14.1 against 12.5); with the
+  retry it agrees at 32 points, while `x + (2/3)·arctan(tan(3x/2))` still disagrees (stably 2 against 1).
+  Test: `Test/TrigFinalCheck.lean` (the three inputs print `x`; controls: the old
+  output fails the check and is not printed by `finalCheck`; a correct answer passes).
+
 ## 29. Standing goal for the scope theorems: the guarantee starts at "Read as" (the lead, 2026-12-20)
 
 **The lead (2026-12-20), verbatim:**
