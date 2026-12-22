@@ -2367,6 +2367,20 @@ import Risch.GK.GCInt5.Defs
 import Risch.GK.GCInt5.ResRead
 import Risch.GK.GCInt5.Sound
 import Risch.GK.C2.FibreProd
+import Risch.GK.M1.HermExist
+import Risch.GK.M1.Scope
+import Risch.GK.M1.ResZero
+import Risch.GK.M1.Anti
+import Risch.GK.M1.RunLog
+import Risch.GK.M1.RunRem
+import Risch.GK.M1.RunRat
+import Risch.GK.M1.P3
+import Risch.GK.M1.Lin
+import Risch.GK.M1.P2
+import Risch.GK.M4.P3.DerivP
+import Risch.GK.M4.P3.HermP
+import Risch.GK.M4.P3.H3Q
+import Risch.GK.M4.P3.HermProof
 
 /-!
 # Risch: a verified integration procedure
