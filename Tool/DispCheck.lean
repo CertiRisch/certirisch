@@ -106,6 +106,24 @@ def check (disp : String) (integrand : Src) (v : String) (pts : List Float := Se
       | _, _, _ => pure ()
     return good ≥ 3
 
+/-- **The final check's count** (the lead, 2026-12-22): `(agreeing, disagreeing)` sample points, as `check` counts
+them (where the integrand is finite and the formula defined on both sides). -/
+def counts (disp : String) (integrand : Src) (v : String) (pts : List Float := SelfCheck.candidates) : Nat × Nat :=
+  match parse (prep disp) with
+  | .error _ => (0, 0)
+  | .ok F => Id.run do
+    let mut good := 0
+    let mut bad := 0
+    for x in pts do
+      let h := 1e-5 * (1 + Float.abs x)
+      match evalSrc v integrand x, evalSrc v F (x + h), evalSrc v F (x - h) with
+      | some f, some a, some b =>
+        if Float.abs f < 1e4 then
+          let d := (a - b) / (2 * h)
+          if Float.abs (d - f) > 1e-5 * (1 + Float.abs f) then bad := bad + 1 else good := good + 1
+      | _, _, _ => pure ()
+    return (good, bad)
+
 /-- **U4c: the jump check.** The points `x₀ = (2k + 1)π/q` (`|k| ≤ 3`), where `tan(qx/2)` is undefined, at which the
 integrand is finite (so continuous there) but the printed formula's one-sided values differ: there the formula is not
 an antiderivative across `x₀`. A formula undefined at `x₀` itself with equal one-sided limits does not jump. -/
