@@ -2392,6 +2392,19 @@ import Risch.GK.C3.Lemma1
 import Risch.GK.C3.HermC
 import Risch.GK.C4.Defs
 import Risch.GK.C4.ReadRes
+import Risch.GK.C4.Eigen
+import Risch.GK.C4.Value
+import Risch.GK.C4.PolyC
+import Risch.GK.C4.Exist
+import Risch.GK.C4.Root
+import Risch.GK.C4.Hom
+import Risch.GK.C4.Sigma
+import Risch.GK.C4.Root2
+import Risch.GK.C4.HermLink
+import Risch.GK.C4.Mono
+import Risch.GK.C4.ResFin
+import Risch.GK.C4.NormPoly
+import Risch.GK.C4.ResInf
 
 /-!
 # Risch: a verified integration procedure
