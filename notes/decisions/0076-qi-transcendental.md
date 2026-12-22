@@ -582,3 +582,84 @@ refused.
   - **P2:** the same for root-sum terms.
   - As harness rule 8 says, proof breakage is weaker evidence than a `#guard`. That the condition is needed
     mathematically is item 16(f)'s winding check.
+
+## 8. Option (a) signed and built; Q2 closed (2026-12-22)
+
+**Signed (the lead, 2026-12-22).** Two changes, as in `notes/research/analytic-model/adr68/qi/s1/QIAdm.lean`:
+- QI-D8 (`val0`, `AdmQ`);
+- `hadm : AdmQ e = true` added to `runQ_khyps_exist`, `runQ_notElementary_on` and `runQ_real_nonvacuous`.
+
+The library texts match that draft verbatim (diffed). §1's statements without `hadm` remain the target of option (b).
+
+**Q4's wording rule (the lead), for both kinds of answer:**
+- **notElementary:** the interval form (QI-NE) only when `AdmQ e` holds; otherwise only QI-NEg's germ form.
+- **integral:** the interval reading (QI-RE) only when `AdmQ e` holds. Without it, QI-RE's conditions may never be
+  met. Otherwise only what QI-I proves.
+
+**Option (b) is a follow-up stage, sized when it starts.** It would build the domain along the builder's walk (§7).
+It restores the signed statements without `hadm`, which covers the eight S1 inputs `AdmQ` rejects.
+
+**Proved** (axioms `propext`, `Classical.choice`, `Quot.sound`; `lake build Risch` passes):
+- **`Risch/Analytic/QI/Adm.lean`** (379 lines):
+  - QI-D8;
+  - `val0_spec`: an argument with a `val0` is real-analytic everywhere, with that value at 0;
+  - `acDom s`: A3b's `Ac s` as an `ExpDomain`, injective by `Ec_injOn`;
+  - `lower_good`: by induction, every subterm of an admissible lowered input meets `KHypsκ`'s condition at every
+    real point where the input is defined;
+  - **QI-NV `runQ_khyps_exist`** (domain `acDom s`, principal branches);
+  - **QI-NE `runQ_notElementary_on`.** It needs one embedding of ℚ(i) into ℂ: `ιI_mul_ιI` (by the kernel) and
+    `emb_nonempty` (`card_emb`).
+- **`Risch/Analytic/QI/RealNV.lean`** (301 lines):
+  - **The domain moves with the point** (`cset_eventually`, `khyps_eventually`). The analytic continuation of an
+    admissible imaginary part to `[0, r]` also covers `[0, s]` for `s` near `r`. So one branch choice `L'`, the
+    rebased run's included, meets `KHypsκ` with `acDom s` on a whole neighbourhood of `r`. This removes the
+    circularity of §7 for admissible inputs.
+  - **Coherence over K** (`coherent_of_gensK`, `run_gensK`, from ParamFront's `GenInvS`): every tower element is
+    read coherently along that neighbourhood.
+  - Then AC-3c's generic layer, and a continuous argument of every log term on an interval to the right of `r`.
+  - **QI-NV `runQ_real_nonvacuous`.**
+- **One change outside QI:** `exclSet_discrete_genK` and `cross_reps_exist_genK` (`Risch/Analytic/Coverage3c.lean`)
+  lose their `RealK κ'` hypothesis.
+  - Neither proof used it: it was only passed on.
+  - Both are helpers, not signed statements. The signed `realForm_cross_K` is unchanged; it still takes `hκ'` for
+    `realForm_hasDerivAt_gen_onK`.
+  - ℚ(i)'s κ is not real, so QI needs the helpers without it.
+
+**Statement check.**
+- `Test/Adr76Statements.lean` now pins QI-D8 case by case and copies 18 statements.
+- `scripts/test_adr76_statements.py` gains 8 rows in its established pattern; its logic is unchanged:
+  - the three statements without `hadm`, and QI-NE with `hadm` implicit;
+  - `AdmQ` not checking a sin argument;
+  - `val0` reading log as 0 (this admits sin(log x));
+  - `val0` accepting exp of a nonzero value;
+  - `val0` inverting 0.
+- **Result:** passed, 2 positive and 32 negative controls, plus the path check with its 2 controls.
+
+**Tests: `Test/Adr76Adm.lean`** (29 s).
+- QI-D8's 16 sanity guards.
+- Q4's wording rule as the test helper `claimQ`; Q4's tool route must implement it.
+- Each of the six inadmissible integral entries (`4.7.5:209`, `4.7.7:69`, `4.7.7:1668`, `4.7.7:1767`, `3.5:282`,
+  `3.5:531`) runs to `integral` and gets the weaker wording, `germInt`.
+- Controls:
+  - x·eˣ·sin x gets the interval wording (`intervalInt`);
+  - eˣ·sin(x²) gets `intervalNE`;
+  - the inadmissible notElementary input sin(x·log x) gets the germ wording (`germNE`).
+- A copy with one wording guard flipped fails at that guard.
+
+**Size.** The Q2 additions for (a) are about 870 Lean lines: library 680, statement file 96, tests 97. Q2 is then
+about 3,250 of its 3,850 stop.
+
+**Mutation table (QI-D8).**
+- **Run:** spec `notes/research/analytic-model/adr68/qi/mutants-q2a.json`, output `mut-q2a.out` beside it. The draft
+  is `Risch/Analytic/QI/Adm.lean`, its 13 proved helpers are `sorry`'d, and the test is `Test/Adr76Adm.lean`.
+  Command: `scripts/heavy_run.sh --light python3 scripts/mutate_common.py <spec> --root . --memory-max 12288
+  --strict-listings`; **exit 0**.
+- **BASE:** 0 failures, 19.2 s, peak 6,213 MB (over half the cap; the harness warns, as for Q2's table).
+- **Result: 7 caught, 0 equivalent.** Each is caught by `#guard` failures, the count in parentheses:
+  - A1 `val0` reads log as 0 (11);
+  - A2 `AdmQ` does not check trigonometric arguments (16);
+  - A3 exp of any value (1);
+  - A4 sin of any value (1);
+  - A5 inverts 0 (1);
+  - A6 inverts any argument (2);
+  - A7 `AdmQ` accepts everything (6).

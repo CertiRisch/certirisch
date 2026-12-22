@@ -1,0 +1,62 @@
+{
+ "draft": [
+  "../../../../../Risch/Analytic/QI/Adm.lean"
+ ],
+ "tests": [
+  "../../../../../Test/Adr76Adm.lean"
+ ],
+ "helpers": [
+  "val0_spec",
+  "cvalκ_LprinK",
+  "trig_mem",
+  "two_iota_ne",
+  "good_sinQ",
+  "good_cosQ",
+  "good_unary",
+  "lower_good",
+  "khyps_of_good",
+  "ιI_mul_ιI",
+  "emb_nonempty",
+  "runQ_khyps_exist",
+  "runQ_notElementary_on"
+ ],
+ "equivalent": {},
+ "mutants": [
+  {
+   "name": "A1 val0 reads log as 0",
+   "old": "  | .cos a => if val0 a = some 0 then some 1 else none\n  | _ => none",
+   "new": "  | .cos a => if val0 a = some 0 then some 1 else none\n  | .log _ => some 0\n  | _ => none"
+  },
+  {
+   "name": "A2 AdmQ does not check trigonometric arguments",
+   "old": "  | .sin a | .cos a | .tan a | .cot a | .sec a | .csc a => (val0 a).isSome && AdmQ a",
+   "new": "  | .sin a | .cos a | .tan a | .cot a | .sec a | .csc a => AdmQ a"
+  },
+  {
+   "name": "A3 val0 accepts exp of any value",
+   "old": "  | .exp a => if val0 a = some 0 then some 1 else none",
+   "new": "  | .exp a => if (val0 a).isSome then some 1 else none"
+  },
+  {
+   "name": "A4 val0 accepts sin of any value",
+   "old": "  | .sin a => if val0 a = some 0 then some 0 else none",
+   "new": "  | .sin a => (val0 a).map fun _ => 0"
+  },
+  {
+   "name": "A5 val0 inverts 0",
+   "old": "if q ≠ 0 then some q⁻¹ else none",
+   "new": "some q⁻¹"
+  },
+  {
+   "name": "A6 val0 inverts any argument",
+   "old": "  | .inv (.rat q) => if q ≠ 0 then some q⁻¹ else none",
+   "new": "  | .inv a => (val0 a).map (·⁻¹)"
+  },
+  {
+   "name": "A7 AdmQ accepts everything",
+   "old": "  | .x | .rat _ => true\n  | .add a b | .mul a b => AdmQ a && AdmQ b",
+   "new": "  | .x | .rat _ => true\n  | .add _ _ | .mul _ _ => true"
+  }
+ ],
+ "prop_mutants": []
+}
