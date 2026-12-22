@@ -1,12 +1,15 @@
-"""Negative controls for K0-3's pinned scans (run: python3 scripts/test_adr57k03_scans.py).
+"""Negative controls for K0-3's pinned hidden-map scan (run: python3 scripts/test_adr57k03_scans_hidden.py).
 
-`Test/Adr57K03Binders.lean` (the binder scan, T8, and the reuse scan) and
-`Test/Adr57K03HiddenMaps.lean` (the hidden-map scan, T8) compare what they find in K0-3's modules
+Split from scripts/test_adr57k03_scans.py (the lead, 2026-12-21: it reached 77% of its 900 s limit in a gate,
+rising with the scanned modules), by the file the cases compile; cases moved unchanged. Its other half is
+scripts/test_adr57k03_scans_binders.py (the binder and reuse scans).
+
+`Test/Adr57K03HiddenMaps.lean` (the hidden-map scan, T8) compares what it finds in K0-3's modules
 (`Risch.G5.K.*`) with pinned lists. This script shows they have teeth (CLAUDE.md rules 9, 9b): each
 perturbed copy below must **fail** to compile, and the unmodified copies (and the copies scanning
 their own file with nothing planted) must pass. Each copy sets `scanThisFile := true` where it plants
 a declaration, so the planted declaration is in scope. Copies are compiled from the repo root in a
-fresh per-run directory ~/scratch/test_adr57k03_scans-XXXXXXXX/ (rule 8), removed when the run
+fresh per-run directory ~/scratch/test_adr57k03_scans_hidden-XXXXXXXX/ (rule 8), removed when the run
 passes and kept for inspection when it fails.
 """
 
@@ -20,14 +23,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import proclimit  # noqa: E402  (Lean's memory cap, CLAUDE.md rule 18)
 
 ROOT = Path(__file__).resolve().parent.parent
-BIND = ROOT / "Test" / "Adr57K03Binders.lean"
 HID = ROOT / "Test" / "Adr57K03HiddenMaps.lean"
 SCRATCH = Path(os.path.expanduser("~/scratch"))
 
 JOBS = int(os.environ.get("ADR57K03_SCAN_JOBS", "4"))
 FLAG = "def scanThisFile : Bool := false"
 FLAG_ON = "def scanThisFile : Bool := true"
-B_CMD = "open Adr57K03Binders in\n#k03_binder_scan"
 H_CMD = "open Adr57K03HiddenMaps in\n#k03_hidden_map_scan"
 
 
@@ -37,67 +38,6 @@ def plant(cmd, decls):
 
 # (file, name, [(old, new)], why it must fail); None for an honest copy (must pass)
 CASES = [
-    (BIND, "binders: unchanged", [], None),
-    (BIND, "binders: scanning its own file, nothing planted", [(FLAG, FLAG_ON)], None),
-    (BIND, "binders: a planted theorem binding a RingHom, not listed (T8)",
-     plant(B_CMD, "theorem zzPlant (σ : ℚ →+* ℚ) : σ 1 = 1 := map_one σ"),
-     "an unclassified binder"),
-    (BIND, "binders: a planted map binder under an auto-generated name of an unlisted theorem",
-     plant(B_CMD, "theorem zzRoot : True := trivial\n"
-                  "theorem zzRoot._proof_1 (σ : ℚ →+* ℚ) : σ 1 = 1 := map_one σ"),
-     "an auto-generated name is accepted only for a definition's or a listed theorem's"),
-    (BIND, "binders: a listed theorem whose only map binder is in its auto-generated proof lemma "
-           "(resZero3_iff's shape; amendment 2026-12-03)",
-     plant(B_CMD, "theorem zzIff : True ↔ True := by\n"
-                  "  constructor\n"
-                  "  · intro _; trivial\n"
-                  "  · intro _\n"
-                  "    obtain ⟨L, _, _, h⟩ : ∃ (L : Type) (_ : Field L) (_ : Algebra ℚ L), Module.finrank ℚ L = 1 :=\n"
-                  "      ⟨ℚ, inferInstance, inferInstance, Module.finrank_self ℚ⟩\n"
-                  "    have : 0 < Module.finrank ℚ L := by omega\n"
-                  "    trivial") +
-     [("def expectedBinders : List (Name × String) := [\n",
-       "def expectedBinders : List (Name × String) := [\n  (`zzIff, \"G\"),\n")],
-     None),
-    (BIND, "binders: the same theorem not listed (its omega lemma binds an Algebra instance)",
-     plant(B_CMD, "theorem zzIff : True ↔ True := by\n"
-                  "  constructor\n"
-                  "  · intro _; trivial\n"
-                  "  · intro _\n"
-                  "    obtain ⟨L, _, _, h⟩ : ∃ (L : Type) (_ : Field L) (_ : Algebra ℚ L), Module.finrank ℚ L = 1 :=\n"
-                  "      ⟨ℚ, inferInstance, inferInstance, Module.finrank_self ℚ⟩\n"
-                  "    have : 0 < Module.finrank ℚ L := by omega\n"
-                  "    trivial"),
-     "an auto-generated lemma of an unlisted theorem"),
-    (BIND, "binders: a planted map binder deep in an argument (Algebra instance inside a ∀)",
-     plant(B_CMD, "theorem zzDeep : ∀ n : ℕ, (∀ (_ : Algebra ℚ ℚ), n = n) := fun _ _ => rfl"),
-     "an unclassified binder"),
-    (BIND, "binders: a listed row removed (alpha_injOnσ)",
-     [('  (`Risch.G5.K.alpha_injOnσ, "σ"),\n', "")],
-     "a binder no longer classified"),
-    (BIND, "binders: a listed name that is not a binder theorem",
-     [('  (`Risch.G5.K.alpha_injOnσ, "σ"),\n',
-       '  (`Risch.G5.K.alpha_injOnσ, "σ"),\n  (`Risch.G5.K.zzNoSuch, "σ"),\n')],
-     "the list must stay exact"),
-    (BIND, "reuse: two ℚ lemmas added to the reuse list",
-     [('  (`Risch.G5.sum_zip_fin, "step 1, NormWdiv"),\n',
-       '  (`Risch.G5.sum_zip_fin, "step 1, NormWdiv"),\n'
-       '  (`Risch.G5.norm_le_one_of_pInt, "control"),\n  (`Risch.G5.bezout_toPoly, "control"),\n')],
-     "they read ℚ"),
-    (BIND, "reuse: the ends-in-5 exception removed (the rule still bites disc5_hyp, res5)",
-     [("  (`Risch.G5.disc5_hyp, `Risch.G5.disc5),\n  (`Risch.G5.res5, `Risch.G5.disc5)]",
-       "  (`Risch.G5.zzNone, `Risch.G5.disc5)]")],
-     "they mention disc5"),
-    (BIND, "reuse: an exception does not cover ℚ (a ℚ lemma exempted for disc5)",
-     [("  (`Risch.G5.res5, `Risch.G5.disc5)]",
-       "  (`Risch.G5.res5, `Risch.G5.disc5),\n  (`Risch.G5.norm_le_one_of_pInt, `Risch.G5.disc5)]"),
-      ('  (`Risch.G5.sum_zip_fin, "step 1, NormWdiv"),\n',
-       '  (`Risch.G5.sum_zip_fin, "step 1, NormWdiv"),\n  (`Risch.G5.norm_le_one_of_pInt, "control"),\n')],
-     "the exception is per constant; it still reads ℚ"),
-    (BIND, "reuse: a listed name that does not exist",
-     [('  (`Risch.G5.sum_zip_fin, "step 1, NormWdiv"),\n',
-       '  (`Risch.G5.sum_zip_fin, "step 1, NormWdiv"),\n  (`Risch.G5.zzNoSuch, "control"),\n')],
-     "not found"),
     (HID, "hidden maps: unchanged", [], None),
     (HID, "hidden maps: scanning its own file, nothing planted", [(FLAG, FLAG_ON)], None),
     (HID, "hidden maps: a planted theorem using DegOnePrime.Realizes, not listed (T8)",
@@ -139,7 +79,7 @@ def compile_copy(work, name, path, text):
 
 def main():
     SCRATCH.mkdir(parents=True, exist_ok=True)
-    work = Path(tempfile.mkdtemp(prefix="test_adr57k03_scans-", dir=SCRATCH))
+    work = Path(tempfile.mkdtemp(prefix="test_adr57k03_scans_hidden-", dir=SCRATCH))
     fails = []
     npos = nneg = 0
     jobs = []
@@ -169,12 +109,12 @@ def main():
             elif "scan" not in out:
                 fails.append(f"{name}: failed, but not at a scan (rc={rc}): {out[:300]}")
     if fails:
-        print("Adr57K03 scans negative control FAILED:")
+        print("Adr57K03 hidden-map scan negative control FAILED:")
         print("\n".join("  " + f for f in fails))
         print(f"copies kept in {work}")
         return 1
     shutil.rmtree(work, ignore_errors=True)
-    print(f"Adr57K03 scans negative control passed ({npos} positive, {nneg} negative controls)")
+    print(f"Adr57K03 hidden-map scan negative control passed ({npos} positive, {nneg} negative controls)")
     return 0
 
 

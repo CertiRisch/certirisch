@@ -164,6 +164,9 @@ run env "${GATE_NET[@]}" CI_LOCAL_RECORD_DIR="$WT/notes/ci-runs" CI_LOCAL_SEED_O
 grc=$?
 REC="notes/ci-runs/$GATED.md"
 mkdir -p "$BASE/records" && cp "$REC" "$BASE/records/" 2>/dev/null
+# the record's near-limit line (the lead, 2026-12-21; scripts/ci_local/near_limit.py), repeated here and at the end
+NEAR=$(grep '^- Near limit' "$REC" 2>/dev/null | tail -1 || true)  # this run's (a re-run appends); safe if absent
+[ -n "$NEAR" ] && log "${NEAR#- }"
 [ "$grc" -eq 0 ] || fail "the gate did not pass (exit $grc); record kept: $WT/$REC" \
   "(copy in $BASE/records/); nothing pushed"
 
@@ -201,6 +204,7 @@ if [ -d "$PENDING/build" ]; then
     log "seed: promoting the build of ${GATED:0:7} failed; the previous seed stays (if any)"
   fi
 fi
+[ -n "$NEAR" ] && log "${NEAR#- }"
 exit 0
 }
 main "$@"; exit $?  # one line: bash parses it whole before running main
