@@ -48,7 +48,8 @@ def rootSumsBTK (ι : K₀ →+* K) (fp : FactorProducer K₀ K) (tp : Poly K) (
       | _, _ => none
     | .fail => none
 
-/-- `rootSumFK` with the derivation `tp` (`rootSumFT` over `K₀`; unverified). -/
+/-- `rootSumFK` with the derivation `tp` (`rootSumFT` over `K₀`; unverified; its evidence is `fastEvid`'s, ADR 0039
+amendment F). -/
 def rootSumFTK (ι : K₀ →+* K) (tp : Poly K) (a B d R : Poly K) (Ri : Poly K₀) :
     Option (RootSumC K₀ (Frac K)) :=
   let RK := CPolynomial.mapRingHom ι Ri
@@ -62,7 +63,13 @@ def rootSumFTK (ι : K₀ →+* K) (tp : Poly K) (a B d R : Poly K) (Ri : Poly K
     let Gr := G.map (eRed RK)
     match eInv RK (tLc Gr) with
     | none => none
-    | some li => rootSumOfSTK ι tp Ri (Gr.map fun e => eRed RK (e * li))
+    | some li =>
+      let y := xgcdUFuel (Ri.val.size + Ri.val.size + 1) Ri (CPolynomial.derivative Ri) 1 0 0 1
+      if y.1 = 0 ∨ y.1.natDegree ≠ 0 then none else
+      (fastEvid tp RK (CPolynomial.mapRingHom ((Frac.C : K →+* Frac K).comp ι) Ri) Ri.natDegree d
+          (Gr.map fun e => eRed RK (e * li))).map fun w =>
+        ⟨Ri, w.S, CPolynomial.C (y.1.coeff 0)⁻¹ * y.2.1, CPolynomial.C (y.1.coeff 0)⁻¹ * y.2.2,
+          w.A, w.B, w.Q, 1, w.g, w.H⟩
 
 /-- `logPartT false` over `K₀`, after the read. -/
 def logPartBodyBTK (ι : K₀ →+* K) (fp : FactorProducer K₀ K) (tp : Poly K) (a B d : Poly K)
