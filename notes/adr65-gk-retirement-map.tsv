@@ -1,0 +1,17 @@
+# ADR 0065 §28.49, field-generic class C: the retirement map (stage 3). Group 2: ℚ function in integrateMCc's closure -> existing generic counterpart (for stage 3's retirement map); NONE = to port in group 2
+ℚ	generic	note
+Risch.GC.PlaceW.elemSeries	Risch.GC.K.PlaceWK.elemSeries	Risch/GC/Generic.lean:81 (settled: named differently)
+Risch.GC.checkPlace	Risch.GC.K.checkPlaceK	Risch/GC/Generic.lean:96, takes an IrrCertSystem (settled: named differently)
+Risch.GC.infCoords	Risch.GC.K.infCoords	Risch/GC/Generic.lean:189
+Risch.GC.InfPlace / phiInf	Risch.GC.K.InfPlace / phiInf	Risch/GC/K/DivDefs.lean
+Risch.GC.Div.powB	Risch.GC.powBK	Risch/GC/Div/Data.lean:42
+Risch.GC.Maximal.{bE,bv,ord,vecL}	Risch.GC.K.Maximal.*	Risch/GC/K/Maximal.lean, MaximalRed.lean
+Risch.GC.OrderGlue.{toMat,toPolyY,yrStep,yval}	Risch.GC.K.OrderGlue.*	Risch/GC/K/OrderGlue.lean
+Risch.GC.Places.Place.{rhoW,sigmaW,yOC,zOC}	Risch.GC.K.*	Risch/GC/K/Place.lean
+Risch.GC.Places.Series.Approx	Risch.GC.K.Approx	Risch/GC/K/Series.lean
+Risch.GC.Places.Valuation.psOf	Risch.GC.K.psOf	Risch/GC/K/Valuation.lean
+Risch.GC.C2.{emaxOf,precK,fibreC2}	NONE	over Curve ℚ (fibreC2 already returns FibreWK ℚ)
+Risch.GC.Div.Data.aexp	NONE	
+Risch.GCInt.{checkDeriv,ldx,ldy,lsum}	NONE	(Kronecker's checkDerivK is unrelated)
+Risch.GCInt5.{resFinAt,resInfAt,bsub,cPowNeg}	NONE	
+Risch.GC.K.irrQZ (ℚ run's irreducibility service)	(ClassCBase.fs).toIrrCert	at NF P identical to main's (C4.F P).toIrrCert (rfl); at ℚ a different system (factor-based, W = Unit) deciding the same predicate on monic inputs
