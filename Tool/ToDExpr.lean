@@ -101,7 +101,8 @@ where
     let (s, q) := go v d
     if q < p then s!"({s})" else s
 
-/-- **The ASCII text of a formula** in the variable `v`. -/
+/-- **The ASCII text of a formula** in the variable `v`. **TEMPORARY** (the lead, 2026-12-22): kept only until main's
+single `DForm` printer exists, which replaces it; not to be extended. -/
 def toText (v : String) (d : DExpr) : String := (go v d).1
 
 end Risch.Tool.ToDExpr

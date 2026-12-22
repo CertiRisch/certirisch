@@ -745,12 +745,12 @@ has no printer of its own: the debug format lives in the test file.
   - `Tool/Run.lean`: 16 lines (an import, `qiOutcome`, and the call at `trigOutcome`'s two `unsupported` exits). Main
     approves this diff through the lead.
 - **Size:** 418 Lean lines plus the 16 in `Run.lean`, of the 600-line stop.
-- **Departures from §9, for the lead:**
-  - `toText` is a stopgap ASCII renderer: until main's single `DForm` printer exists, Q4 needs text to show. The
-    parser reads it back (round trip), and main's printer is to replace it.
-  - "Proved, not printed in real form" follows the tool's existing convention (`trigOutcome`'s `notShown`): verdict
-    `unsupported`, reason "integral, not printed". §9.3 said the verdict stays `integral`. The text says it is proved,
-    and the proved ℚ(i) form is under `--details`.
+- **Departures from §9 (the lead's decisions, 2026-12-22):**
+  - `toText` is kept, **marked temporary**: a stopgap ASCII renderer, because Q4 needs text to show until main's single
+    `DForm` printer exists. The parser reads it back (round trip), and main's printer replaces it.
+  - **A deliberate difference from §9.3, accepted by the lead.** "Proved, not printed in real form" follows the tool's
+    existing convention (`trigOutcome`'s `notShown`): verdict `unsupported`, reason "integral, not printed". §9.3 said
+    the verdict stays `integral`. The text says it is proved, and the proved ℚ(i) form is under `--details`.
   - No rebasing producer is wired (`noRebase`): inputs that need one get the builder's typed `expRoot` report, worded
     as such. Every signed statement holds for any producer.
 - **Tests (`Test/Adr76Tool.lean`):**
@@ -786,5 +786,7 @@ has no printer of its own: the debug format lives in the test file.
     and unsupported with the same reason, stands in, and x·sin x is pinned as answered;
   - `Test/Adr70U4.lean`: sin²x's ASCII form x/2 − (1/4)·sin(2x), whose integral was refused (x outside sin), is
     answered now (old notAnswered, new integral via `runQ`).
+- **Gate (the lead, 2026-12-22):** once main approves the `Run.lean` hunk and adds its scope-text commit to this
+  branch, `adr76-q4` gates in `adr68-qi`'s place (Q1–Q4 together).
 - **For main (fact):** `Explain.trigScope`'s text ("sin, cos, … of a rational multiple of x") now understates what
   the tool takes, since inputs like x·sin x and eˣ·sin x are answered by `runQ`.
