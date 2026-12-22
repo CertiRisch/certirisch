@@ -177,6 +177,9 @@ jobs:
         # ADR 0074's test_adr74_statements.py (Test/Adr74Statements.lean: the display checker, part 1; D-1, D-2, D-3, D-5T
         # pinned, D-S1, D-S2T, D-S3T in forall-form; path check on Test/Adr74Display.lean); signed off by the lead,
         # 2026-12-20 (ADR 0074 §13).
+        # ADR 0076's test_adr76_statements.py (Test/Adr76Statements.lean: the Q(i) transcendental run, Q1 and Q2; QI-D0 to
+        # QI-D8 pinned, 18 statements in forall-form, among them option (a)'s three with hadm; path check on
+        # Test/Adr76Lower.lean); signed off by the lead, 2026-12-22 (ADR 0076 §8).
         # test_schanuel_statement.py (Test/SchanuelStatement.lean: SchanuelConj's body pinned, OpenAI's statement
         # restated verbatim as equivalent, sanity tests); signed off by the lead, 2026-12-13.
         # Debt 21 S5-S8's test_k0g5_wrappers.py (Test/K0WrapperDeps.lean's G5 scope, G1-G4, on a copy narrowed
@@ -273,6 +276,7 @@ jobs:
             scripts/test_adr65c6c5_statements.py \
             scripts/test_adr75_statements.py \
             scripts/test_adr74_statements.py \
+            scripts/test_adr76_statements.py \
             scripts/test_adr65c7a_statements.py \
             scripts/test_adr65c6c7_statements.py \
             scripts/test_adr65c7b_statements.py \
