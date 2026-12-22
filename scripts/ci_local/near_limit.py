@@ -15,7 +15,7 @@ and this line):
 Rows the run skipped on purpose (status starting `skipped`, or 0 s) are not timed, and neither are the test
 files when the Lean lanes were skipped (LEAN_DECISION `skip`, as ci_local.sh decides). Nothing else is skipped
 silently (the lead, 2026-12-21): a missing results file, a limit constant that cannot be found, and a timed test
-file with no limit are listed as not checked.
+file with no limit (unless NO_LIMIT lists it, with its reason) are listed as not checked.
 
 Prints one line for the record's header list, with the number of timed items checked:
   - Near limit (>= 80% of its time limit): none (of 143 timed items)
@@ -33,6 +33,13 @@ import sys
 from pathlib import Path
 
 WARN_FRAC = 0.80
+# Test files with no run_tests.py limit on purpose, with the reason (the lead, 2026-12-21). They are not listed as
+# not checked; any other file without a limit is. scripts/ci_local/test_near_limit.py fails if a file here gains
+# a limit or no longer exists, so the list cannot go stale.
+NO_LIMIT = {
+    "Test/ArrayTiming.lean": "its time bound is enforced by scripts/array_timing.py (the array timing step), "
+                             "not by a run_tests.py limit",
+}
 HERE = Path(__file__).resolve().parent
 
 
@@ -111,7 +118,7 @@ def items(out, src, host_secs, lean_decision="run"):
                     lim = limit(r["file"])
                     if lim:
                         res.append((r["file"], float(r["secs"]), float(lim)))
-                    elif float(r["secs"]) > 0:
+                    elif float(r["secs"]) > 0 and r["file"] not in NO_LIMIT:
                         unchecked.append((r["file"], "no limit"))
     return [x for x in res if x[1] > 0], unchecked
 

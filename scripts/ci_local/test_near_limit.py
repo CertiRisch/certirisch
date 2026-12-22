@@ -14,12 +14,18 @@ Fixture run directories under ~/scratch/test_near_limit-XXXXXXXX/ (removed when 
   - a results file removed (host_selftests.tsv): listed as not checked (missing), 8 timed items.
   - an empty run directory: every results file listed as missing; with LEAN_DECISION `skip`, the test files are
     not (the run skipped them on purpose).
-Negative controls: the same checks against four mutants of near_limit.py (in a temporary copy) must fail: the
+  - a test file with no limit that near_limit.py's NO_LIMIT does not list (TIMED gains one in a copy of
+    run_tests.py): listed as not checked (no limit); ArrayTiming, which NO_LIMIT lists, is not, here or above.
+NO_LIMIT's staleness check: every listed file exists, has no run_tests.py limit and a reason; the test fails
+otherwise, with two controls (a copy where the listed file gains a limit; a NO_LIMIT listing a missing file).
+Negative controls: the same checks against six mutants of near_limit.py (in a temporary copy) must fail: the
 threshold raised to 81%; the host self-test rows not read; the per-script LIMITS ignored; the not-checked
-reporting removed (the renamed-constant and removed-file cases must both fail on it). Exit 0 when every case
-passes, 1 otherwise.
+reporting removed (the renamed-constant, removed-file and unlisted-no-limit cases must all fail on it); NO_LIMIT
+ignored (the honest case fails); every no-limit file exempt (the unlisted-no-limit case fails). Exit 0 when
+every case passes, 1 otherwise.
 """
 
+import importlib.util
 import os
 import re
 import shutil
@@ -102,15 +108,56 @@ def expect(probs, case, script, out, src=ROOT, lean="run", count=None, listed=()
         probs.append(f"{case}: marker {marker!r}")
 
 
+def srccopy(dst):
+    """A copy of the source files near_limit.py reads (limits), plus NO_LIMIT's files, under dst."""
+    for f in SRC_FILES + ["Test/ArrayTiming.lean"]:
+        (dst / f).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(ROOT / f, dst / f)
+    return dst
+
+
+def load(path, name):
+    spec = importlib.util.spec_from_file_location(name, path)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def stale(script, src=ROOT):
+    """Problems with near_limit.py's NO_LIMIT list against the source tree `src`: a listed file that no longer
+    exists, or that has gained a run_tests.py limit, or a listed file without a reason. Empty: the list is current."""
+    nl = load(script, "near_limit_under_test")
+    rt = load(src / "scripts/run_tests.py", "run_tests_under_test")
+    probs = []
+    for f, why in nl.NO_LIMIT.items():
+        if not (src / f).is_file():
+            probs.append(f"NO_LIMIT lists {f}, which no longer exists")
+        # run_tests.py's own lookup order (as scripts/ci_local/headroom.py: TIMED, then BUDGET, else the default)
+        lim = rt.TIMED[f] if f in rt.TIMED else rt.BUDGET[f] if f in rt.BUDGET else rt.DEFAULT_SECS
+        if lim is not None:
+            probs.append(f"NO_LIMIT lists {f}, which has a limit now ({lim} s)")
+        if not why.strip():
+            probs.append(f"NO_LIMIT lists {f} without a reason")
+    return probs
+
+
 def check(script, work):
     """Problems with `script` on the fixtures (empty list: correct)."""
     probs = []
     expect(probs, "honest", script, fixture(work / "honest"), count=10, listed=["4 (of 10 timed items): "] + WANT,
-           absent=NOT, not_checked=["Test/ArrayTiming.lean (no limit)"])
-    src = work / "src-renamed"
-    for f in SRC_FILES:
-        (src / f).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy(ROOT / f, src / f)
+           absent=NOT + ["ArrayTiming", "not checked"])
+    # a test file with no limit that NO_LIMIT does not list (run_tests.py's TIMED gains one in a copy): reported
+    src_nl = srccopy(work / "src-nolimit")
+    rt = src_nl / "scripts/run_tests.py"
+    t = rt.read_text()
+    if t.count("TIMED = {\n") != 1:
+        probs.append("unlisted-no-limit: 'TIMED = {' not found exactly once in run_tests.py")
+    rt.write_text(t.replace("TIMED = {\n", 'TIMED = {\n    "Test/NearLimitNone.lean": None,\n', 1))
+    d = fixture(work / "nolimit")
+    (d / "run_tests.tsv").write_text(FIXTURE["run_tests.tsv"] + "Test/NearLimitNone.lean\tok\t40.0\n")
+    expect(probs, "unlisted-no-limit", script, d, src=src_nl, count=10, absent=["ArrayTiming"],
+           not_checked=["Test/NearLimitNone.lean (no limit)"])
+    src = srccopy(work / "src-renamed")
     steps = src / "scripts/ci_local/run_steps.py"
     t = steps.read_text()
     if t.count("\nROUTECHECK_SECS = ") != 1:
@@ -136,7 +183,9 @@ MUTANTS = [
      None),
     ("LIMITS ignored", "rs.limit_for(r[0], default)", "default", None),
     ("not-checked reporting removed", "unchecked.append(", "(lambda *a: None)(",
-     ("renamed-constant", "removed-file")),
+     ("renamed-constant", "removed-file", "unlisted-no-limit")),
+    ("NO_LIMIT ignored", ' and r["file"] not in NO_LIMIT', "", ("honest",)),
+    ("every no-limit file exempt", ' and r["file"] not in NO_LIMIT', " and False", ("unlisted-no-limit",)),
 ]
 
 
@@ -149,8 +198,33 @@ def main():
     if probs:
         fails += probs
     else:
-        print("ok   honest: the four 80% items of 10, ArrayTiming not checked; renamed constant and removed file "
-              "reported; empty runs")
+        print("ok   honest: the four 80% items of 10, ArrayTiming (NO_LIMIT) not reported; an unlisted no-limit file, "
+              "a renamed constant and a removed file reported; empty runs")
+    st = stale(SCRIPT)
+    if st:
+        fails += ["the NO_LIMIT list is stale: " + p for p in st]
+    else:
+        print(f"ok   NO_LIMIT current: {', '.join(load(SCRIPT, 'nl').NO_LIMIT)} (no limit, file exists, reason given)")
+    # controls: the staleness check catches a listed file that gains a limit, and one that no longer exists
+    src_lim = srccopy(work / "src-gains-limit")
+    rt = src_lim / "scripts/run_tests.py"
+    t = rt.read_text()
+    old_at = '"Test/ArrayTiming.lean": None,'
+    if t.count(old_at) != 1:
+        fails.append("stale control: ArrayTiming's TIMED entry not found exactly once")
+    else:
+        rt.write_text(t.replace(old_at, '"Test/ArrayTiming.lean": 300,'))
+        if any("has a limit now" in p for p in stale(SCRIPT, src_lim)):
+            print("ok   control: a listed file that gains a limit makes the list stale")
+        else:
+            fails.append("stale control: a listed file with a limit was not caught")
+    gone = work / "stale-gone" / "near_limit.py"
+    gone.parent.mkdir(parents=True)
+    gone.write_text(SCRIPT.read_text().replace("NO_LIMIT = {\n", 'NO_LIMIT = {\n    "Test/NoSuchFile.lean": "control",\n', 1))
+    if any("no longer exists" in p for p in stale(gone)):
+        print("ok   control: a listed file that no longer exists makes the list stale")
+    else:
+        fails.append("stale control: a listed file that does not exist was not caught")
     src = SCRIPT.read_text()
     for name, old, new, must in MUTANTS:
         n = src.count(old)
@@ -176,7 +250,8 @@ def main():
         print(f"work dir kept: {work}")
         return 1
     shutil.rmtree(work, ignore_errors=True)
-    print(f"test_near_limit: all passed (5 cases, {len(MUTANTS)} negative controls)")
+    print(f"test_near_limit: all passed (6 cases, the NO_LIMIT staleness check with 2 controls, "
+          f"{len(MUTANTS)} mutant controls)")
     return 0
 
 
