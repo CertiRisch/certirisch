@@ -27,27 +27,6 @@ abbrev P2 : CompPoly.Extension.ExtensionParams ℚ := nfParams m2 m2d
 instance : Fact (Irreducible P2.poly) := fact_irreducible_of_checkIrrZ m2 m2d (Risch.AlgC.zcertOf m2) (by decide +kernel)
 abbrev K2 := NF P2
 def pK (l : List K2) : Poly K2 := ((List.range l.length).map fun i => CPolynomial.C (l.getD i 0) * CPolynomial.X ^ i).sum
-def pqQ (p : PQ) : List ℚ := (List.range (p.natDegree + 1)).map p.coeff
-
-/-- The search on an accepted curve: `(x, M, useFallbackK π, deg π)` at the found `x`. -/
-def searchInfo {K : Type} [Field K] [DecidableEq K] [CharZero K] [ClassCBase K] [PresComplete K] (C : Curve K) :
-    Option (ℕ × List ℚ × Bool × ℕ) :=
-  if hn : 2 ≤ C.n then if hl : C.low.length = C.n then
-    match R2.absIrrDecide C with
-    | .accept B mc Bi mci δ =>
-      if hA : AC.checkAccept C B mc Bi mci δ = true then
-        let x := xASearchK C hn hl hA
-        some (x, pqQ (baseSearchK C hn hl hA).w.M, useFallbackK (fibFacK C (x : K)), (fibFacK C (x : K)).natDegree)
-      else none
-    | _ => none
-  else none else none
-
-/-- `baseOKK` at `x` on the run's accepted data (no `PresComplete` needed). -/
-def okAt {K : Type} [Field K] [DecidableEq K] [CharZero K] [ClassCBase K] (C : Curve K) (x : ℕ) : Option Bool :=
-  match R2.absIrrDecide C with
-  | .accept B mc _ _ δ => some (baseOKK C B mc δ x)
-  | _ => none
-
 /-- `ratBranchC1Ks` on the run's accepted data. -/
 def runS {K : Type} [Field K] [DecidableEq K] [CharZero K] [ClassCBase K] [PresComplete K] (inp : AlgInputK K) :
     AlgResult2K K inp :=
@@ -58,14 +37,6 @@ def runS {K : Type} [Field K] [DecidableEq K] [CharZero K] [ClassCBase K] [PresC
       else .refused .outOfScope
     | _ => .refused .outOfScope
   else .refused .outOfScope else .refused .outOfScope
-
-def outQ {inp : AlgInput} : AlgResult2 inp →
-    Option (List (List (List ℚ)) × List (List ℚ × List (List ℚ × (List (List (List ℚ)) × List (List ℚ)))))
-  | .integral a => some (a.v.num.map (·.map pqQ), a.blocks.map fun b => (pqQ b.1, b.2.map fun cu =>
-      (pqQ cu.1, (cu.2.num.map (·.map pqQ), cu.2.den.map pqQ))))
-  | _ => none
-
-def X : PQ := CPolynomial.X
 
 def r2 : K2 := NF.gen
 def cK (x : K2) : List ℚ := (List.finRange P2.d).map (NF.coord x)
