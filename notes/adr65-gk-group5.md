@@ -54,4 +54,5 @@ carry them are internal and unsigned.
 | `[Fact (Irreducible (presField w).poly)]` | `Kᵢ` lemmas | `Risch.GK.M2.fact_presField` |
 | `[Fact (Irreducible (CM.mapC ι inp.C).toPolyK)]` | `embRKK` and the `Kᵢ` lemmas | `irr_mapC_of_acceptK` (`Risch/GK/C6c5/RatK1.lean`) |
 | `[Fact (Irreducible inp.C.toPolyK)]` | throughout | `irr_of_accept` |
+| `hone : mc.one.length ≤ inp.C.n` | `rbPrinKK_of`, `rbPrinKK`, `rbAt_ne_notPrinK` | `Risch.GC.C6c.absIrrDecide_one_length` (`Risch/GC/C6c/CompOne.lean`, already generic over `K`) from the run's acceptance, in the final `rbBranchC0K_sound` wrapper (not yet written) |
 | `[Differential K]`, `[Fact (∀ c : K, c′ = 0)]` | the semantic lemmas (as `ratBranchC0K_holds_integral`) | removed in the final wrappers, as `ratBranchC0K_holds` does (the zero derivation); `rbAtC0K_ne_noOrder` shows the pattern |
