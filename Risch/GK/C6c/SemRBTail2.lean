@@ -90,12 +90,13 @@ section Hu
 variable {inp : AlgInputK K} {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Algebra K Ck] [Field L]
   [Differential L] [Algebra K L] [Algebra Ck L] [IsScalarTower K Ck L] [CharZero L]
 
-/-- The core of `hu_coreCK`, for any factor `π` and any certified function `a` with S2 at `π`'s coordinate `(k, j)`. -/
+/-- The core of `hu_coreCK` (and of genus ≥ 1's, with `N`), for any factor `π` and any function `a` certified for
+`N·(Δ/g)`, with S2 at `π`'s coordinate `(k, j)`. -/
 lemma hu_core_auxK [Fact (Irreducible inp.C.toPolyK)] (hC : CHypK inp.C) (R : AlgRealK inp Ck L) (π : Poly K)
     (w : PresW) (h : checkPres π w = true) [Fact (Irreducible (tp π))] [Fact (Irreducible (presField w).poly)]
     [Fact (Irreducible (CM.mapC (Risch.GK.M2.presHom π w h) inp.C).toPolyK)] (hm : (tp π).Monic) (ρ : Ck)
     (hR : ρ ∈ rootsZK Ck π) (hρ : (tp π).eval₂ (algebraMap K Ck) ρ = 0) {m : ℕ}
-    {s : Risch.GC.K.WSuppK (NF (presField w)) Unit} (Δ : Mults) (k : ℕ) (j : Fin (ClassCBase.d K))
+    {s : Risch.GC.K.WSuppK (NF (presField w)) Unit} (Δ : Mults) (k : ℕ) (j : Fin (ClassCBase.d K)) (N : ℕ)
     (hS2 : ∀ (τ : NF (presField w) →+* Ck) (hτ : ∀ q, τ (Risch.GK.M2.presHom π w h q) = algebraMap K Ck q)
       (p : DPlace Ck L) (Q : Risch.GC.K.Place (CM.mapC (Risch.GK.M2.presHom π w h) inp.C)) (e : ℕ),
       DOverG (embRKK (Risch.GK.M2.presHom π w h) R τ hτ) p Q e → ∃ b : NF (presField w),
@@ -103,11 +104,11 @@ lemma hu_core_auxK [Fact (Irreducible inp.C.toPolyK)] (hC : CHypK inp.C) (R : Al
         (m : ℚ) * Risch.GK.C6a.crdKQ (K := K) π.natDegree w b k j =
           (e : ℚ) * (Risch.GC.K.wdivFun (CM.mapC (Risch.GK.M2.presHom π w h) inp.C) s Δ Q : ℚ))
     (a : FF (CM.mapC (Risch.GK.M2.presHom π w h) inp.C)) (ha0 : a ≠ 0)
-    (hval : ∀ Q, Risch.GC.K.Place.val _ Q a = WithZero.exp (-(Risch.GC.K.wdivFun
+    (hval : ∀ Q, Risch.GC.K.Place.val _ Q a = WithZero.exp (-((N : ℤ) * Risch.GC.K.wdivFun
       (CM.mapC (Risch.GK.M2.presHom π w h) inp.C) s (divMults (scaleOf Δ) Δ) Q))) (p : DPlace Ck L) :
     ((scaleOf Δ : ℕ) : ℚ) * ((p.φ (embRKK (Risch.GK.M2.presHom π w h) R (Risch.GK.M2.embP π w h ρ hρ)
         (embP_presHom π w h ρ hρ) a)).order : ℚ) =
-      (m : ℚ) * (1 : ℕ) * coordLin j (Risch.GK.M2.coordAtK (K := K) π.natDegree ρ
+      (m : ℚ) * (N : ℕ) * coordLin j (Risch.GK.M2.coordAtK (K := K) π.natDegree ρ
         (Risch.GK.M2.avgOverF K ρ (p.res R.gVal)) k) := by
   classical
   have hτθ : Risch.GK.M2.embP π w h ρ hρ (NF.ofCPoly w.θ) = ρ := Risch.GK.M2.embP_θ π w h ρ hρ
@@ -130,7 +131,7 @@ lemma hu_core_auxK [Fact (Irreducible inp.C.toPolyK)] (hC : CHypK inp.C) (R : Al
     rw [hcl]
     rw [hsc] at hmb
     push_cast at hmb ⊢
-    linear_combination -hmb
+    linear_combination (-(N : ℚ)) * hmb
   · push Not at hsee
     have hq0 : ∀ z : FF inp.C, z ≠ 0 → (p.φ (phiK R hC z)).order = 0 := fun z hz => by
       rw [← embRKK_bcMap (Risch.GK.M2.presHom π w h) R _ (embP_presHom π w h ρ hρ) hC z]
@@ -180,7 +181,7 @@ theorem hu_coreCK [Fact (Irreducible inp.C.toPolyK)] (hC : CHypK inp.C) {B : Ord
   obtain ⟨hs', -, hw, -⟩ := liftSuppC_spec _ _ s hsF N
   obtain ⟨D, E, hD, hE, hPr⟩ := prinOfC_sound _ _ _ _ _ _ _ δ _ hs' _ pc hpc
   rw [eval_aeltOfBKK_aElem R _ w h ρ hρ' _ hs' pc]
-  exact hu_core_auxK hC R _ w h hmonπ ρ hρ hρ' _ k j
+  exact hu_core_auxK hC R _ w h hmonπ ρ hρ hρ' _ k j 1
     (fun τ hτ p Q e hpQ => (resDivCK_resK hC hA hd i hi w h hs R τ hτ p Q e hpQ).2 k hk j) _ hPr.1
     (fun Q => by rw [hPr.2 Q, congrFun hE Q, Risch.GC.C6c.wdivFun_zeroOnK, congrFun hD Q, hw]; simp) p
 
