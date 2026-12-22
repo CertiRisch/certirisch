@@ -2512,6 +2512,7 @@ import Risch.GK.C6c.SemTorsKK
 import Risch.GK.C6c.SemTorsCKK
 import Risch.GK.C6c.SemRBCore
 import Risch.GK.C6c.SemResDivK
+import Risch.GK.C6c.SemResKK
 
 /-!
 # Risch: a verified integration procedure
