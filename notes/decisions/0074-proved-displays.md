@@ -598,3 +598,14 @@ The plan, when it comes, will cover:
   - **Hashes (SHA-256):**
     - wheel `8c9f3142060a4888b1b5fff26f3ae0a4641697c6386f00814cc1d137afa7514e`;
     - sdist `e6d752d2a51641b124bcad1aac0862d19a730d0b6a5330a0d78f0fae38c4146c`.
+- **Uploaded (the lead, 2026-12-22).** PyPI shows `certirisch` 0.0.1, uploaded at 18:47 UTC. Its SHA-256 digests
+  (`https://pypi.org/pypi/certirisch/json`) match the wheel and sdist above.
+  - **Where the package lives:** `~/scratch/pypi-certirisch/`, a local git repository, outside every repository
+    and gate.
+    - `certirisch/` holds the source. `releases/0.0.1/` holds the files exactly as uploaded (tag `v0.0.1`).
+    - `RELEASING.md` gives the steps: build, check, the lead's upload, the hash comparison, and recording here.
+    - `.venv-tools/` holds `build` and `twine`.
+  - **Next release, 0.0.2 (prepared, not built or uploaded; the lead, 2026-12-22):** 0.0.1's description said
+    "with every answer checked by Lean". It is replaced by the README's wording in the description, the README and
+    `about()`: answers proved in Lean; where a formula is rewritten for readability, it's checked numerically, and
+    the tool says so. A trial build passed `twine check --strict` and `about()` ran; the trial files were deleted.
