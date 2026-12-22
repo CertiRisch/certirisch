@@ -542,6 +542,65 @@ theorem toFrac_zpow (x : FQ k) (n : ℤ) : toFrac (x ^ n) = toFrac x ^ n := by
   · rw [toFrac_inv, toFrac_npow, ← zpow_natCast, Int.ofNat_natAbs_of_nonpos (by omega), zpow_neg,
       inv_inv]
 
+end FQ
+
+/-! ### Compiled fast power (fastpow F1; the lead, 2026-12-22)
+
+`@[csimp]` lemmas, each a proved equality, so compiled code raises by repeated squaring with `FQpair.mul` (Henrici's
+product): `O(log m)` products, each with its own checked gcds, instead of `m`. Exponents `0` and `1` run `npow` itself.
+The `Pow` instances above are unchanged and are what proofs see (ADR 0047's pins, `Test/Adr47Statements.lean`);
+`instPowIntSq` is the `ℤ` instance's body again, compiled after the `ℕ` `@[csimp]` so that it calls the fast power.
+These come before `instField`, whose `npow` and `zpow` fields are compiled against them. -/
+
+namespace FQpair
+variable {k : ℕ}
+
+/-- `xᵐ` by repeated squaring with `mul`. -/
+def npowSq (m : ℕ) (x : FQpair k) : FQpair k :=
+  if h : m ≤ 1 then npow m x else
+    let y := npowSq (m / 2) x
+    if m % 2 = 0 then mul y y else mul x (mul y y)
+termination_by m
+decreasing_by omega
+
+theorem npow_value (m : ℕ) (x : FQpair k) : value (npow m x) = value x ^ m :=
+  FQ.toFrac_npow (FQ.mk x) m
+
+theorem npowSq_value (m : ℕ) (x : FQpair k) : value (npowSq m x) = value x ^ m := by
+  induction m using Nat.strong_induction_on with
+  | _ m ih =>
+    rw [npowSq]
+    split_ifs with h1 h2
+    · exact npow_value m x
+    · rw [mul_value, ih (m / 2) (by omega), ← pow_add]; congr 1; omega
+    · rw [mul_value, mul_value, ih (m / 2) (by omega), ← pow_add, ← pow_succ']; congr 1; omega
+
+theorem npowSq_resp {x x' : FQpair k} (m : ℕ) (hx : (FQpair.setoid k).r x x') :
+    (FQpair.setoid k).r (npowSq m x) (npowSq m x') := by
+  rw [r_iff] at *; rw [npowSq_value, npowSq_value, hx]
+
+end FQpair
+
+namespace FQ
+variable {k : ℕ}
+
+/-- `Pow ℕ` through `npowSq`. -/
+@[instance_reducible] def instPowSq : Pow (FQ k) ℕ :=
+  ⟨fun x m => Quotient.map (FQpair.npowSq m) (fun _ _ h => FQpair.npowSq_resp m h) x⟩
+
+@[csimp] theorem instPowNat_eq_instPowSq : @FQ.instPowNat = @FQ.instPowSq := by
+  funext k; show Pow.mk _ = Pow.mk _; congr; funext x m
+  apply toFrac_injective
+  induction x using Quotient.ind
+  rename_i a
+  exact (toFrac_npow (mk a) m).trans (FQpair.npowSq_value m a).symm
+
+/-- The `ℤ` instance's body again, compiled after `instPowNat_eq_instPowSq` (so it calls `npowSq`). -/
+@[instance_reducible] def instPowIntSq : Pow (FQ k) ℤ :=
+  ⟨fun x z => if 0 ≤ z then x ^ z.toNat else (x ^ z.natAbs)⁻¹⟩
+
+@[csimp] theorem instPowInt_eq_instPowIntSq : @FQ.instPowInt = @FQ.instPowIntSq := rfl
+
 /-- The field laws, transported along `toFrac` (`Function.Injective.field`; noncomputable, used only
 for the laws below). -/
 @[instance_reducible] noncomputable def fieldAux : Field (FQ k) :=

@@ -1,4 +1,5 @@
 import Risch.AlgC.M3.RunK1
+import Risch.FF.Field
 
 /-!
 # ADR 0065 C7a speed-ups: the compiled callers call the fast versions (§29.19; the lead, 2026-12-22)
@@ -13,7 +14,8 @@ declaration) and checks which functions it calls:
 - the signed bodies' compiled code calls the fast versions: `rbFactor` `prinOfKF` (not `prinOfK`), `rbFactor3` and
   `rbFactorL` `prinOfK3F` (not `prinOfK3`), `rbBranch2`, `ratTail2`, `ratTail3` and `rbBranchL` `remBlocksF` (not
   `remBlocks`) (§29.12, §29.18).
-- fastpow F1: `Frac.instField`'s `npow`/`zpow` call `Frac.powH`/`Frac.zpowH`, not `npowRec`/`zpowRec`.
+- fastpow F1: `Frac.instField`'s `npow`/`zpow` call `Frac.powH`/`Frac.zpowH`, not `npowRec`/`zpowRec`; `FQ.instField`'s
+  call `FQpair.npowSq`, not `FQpair.npow`.
 Control: a copy in this file whose fast version and `@[csimp]` come after its caller: the same check finds the slow
 call there, so the check can fail.
 -/
@@ -131,6 +133,10 @@ def prinK3Fast : Name := `Risch.AlgC.M3.PrinK3Fast
 #guard_msgs in #eval do
   unless ← callsOk `Risch.Tower.Frac `Risch.Frac.instField [`Risch.Frac.powH, `Risch.Frac.zpowH]
       [`npowRec, `zpowRec] do throwError "Frac.instField"
+-- and `FQ`'s (`Risch.FF.Field`): `npowSq` (repeated squaring), not the linear `FQpair.npow`
+#guard_msgs in #eval do
+  unless ← callsOk `Risch.FF.Field `Risch.FF.FQ.instField [`Risch.FF.FQpair.npowSq]
+      [`Risch.FF.FQpair.npow] do throwError "FQ.instField"
 
 /-! ### Controls -/
 
