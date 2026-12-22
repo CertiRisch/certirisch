@@ -11787,3 +11787,10 @@ pairs in the retirement map; (3) group boundary: the genus ≥ 1 root-block exit
 (4) retiring pinned ℚ bodies (`Test/Adr65C6c`, `C6c5`, `C6c7`, `C7a`, `Adr68c` statement files) is decided at stage 3
 with its own sign-off. The 350 root-block lines the scan counted as ported only by a name match are checked early in
 group 5. Line reports give inserted and net lines.
+
+**Lead (2026-12-22, night): group 4's last pieces.** (1) The genus ≥ 1 totality proof (`rbAtC1K_ne_noOrder`,
+`rbBranchC1K_ne_refused`) stays in group 4 (stop 10,500). (2) The not-elementary mixed guard: a cheaper guard showing
+that the `√2` coordinate decides (the `√2`-coordinate divisor and its order step directly); the full-run guards
+(396 s, 347 s) stay in scratch until the run is tuned, then are promoted; budget entries (≈ 500 s) only if the cheaper
+guard cannot isolate the `√2` coordinate's effect, and only after telling the lead. (3) `coordQ`: decided when D-K2's body
+comes for sign-off. Then group 4 is done, reported with inserted and net lines.
