@@ -30,3 +30,28 @@ both (the slow call is found); with the fast file imported it passes on both.
 **Answers unchanged; times** (`lake env lean`, nice 19, the same machine, before → after the imports): GK 4 → 6 s,
 3Fib 13 → 15, Base 15 → 14, Base2 78 → 46, Mixed 83 → 80, Mixed1 146 → 122, Mixed1Ord 152 → 113, Mixed1Q 79 → 50,
 Mixed1Sqrt2 125 → 60, Rat 124 → 55, Rat1 109 → 38, Statements 4 → 4; all rc 0. Peak RSS 5.86–6.65 GB.
+
+## Duplication debt: three parallel coefficient maps (lead, 2026-12-22, §28.53)
+
+`Risch.GC.C6c.Ord.FFRed.bcMap` (`Risch/GC/C6c3/FFRed.lean`; the lead's message names it `Risch.GC.C6c3.FFRed.bcMap`, by
+file), `Risch.AlgC.M2.bcMapK` (`Risch/AlgC/M2/RB/BCK.lean`) and `Risch.GK.BC.bcMap` (`Risch/GK/BC/BCMap.lean`) are three
+maps `FF C → FF C'` along a coefficient map. FFRed's works in any characteristic, the other two in characteristic 0.
+FFRed itself needs no restatement: it is already generic over any field map. To clear at stage 3 or during tuning.
+Recorded in `notes/adr65-gk-retirement-map.tsv` too.
+
+## Extra internal hypotheses of group 5 and their dischargers (lead's condition, 2026-12-22)
+
+Each one must be discharged at the run by a named lemma. None may appear in a signed statement. All the lemmas that
+carry them are internal and unsigned.
+
+| hypothesis | where | discharged at the run by |
+|---|---|---|
+| `hεK` (the expansion agrees with `ι` on `K`) | `Risch.GK.C6a.res_fin_bc`, `res_inf_bc` | at their call sites: the expansion's constant clause `hε.2.2.2` through `Risch.GK.BC.bcMap_constK` and `iotaBK_const` (`res_fin_coreKK`, `SemResKK2.lean`) |
+| `hτ : ∀ k, τ (ι k) = algebraMap K Ck k` | `embRKK` and every `Kᵢ` lemma (`SemEmbK`, `SemTorsKK`, `SemTorsCKK`, `SemResKK`, `SemResKK2`) | `embP_presHom` (at `τ = embP`, a root of `Rᵢ`) |
+| `hK : Algebra.IsAlgebraic K K'` (along `φ`) | `reads_transferK`, `readsKK_*`, `Risch.GK.BC.suppFacts_bcSupp`, `listed_bcSupp(_of)` | `isAlgebraic_NF` (`Risch/GK/C6c5/RBK1.lean`) |
+| `hS2`, `halg` (S2 over `Kᵢ`, residues algebraic over `K`) | `torsion_of_elementary_CKK_of`, `rbCoreKK_of`, `rbGateKK_of`, `rbPrinKK_of` | not yet discharged: S2 over `Kᵢ` is in progress (`SemResDivK`, `SemResKK`, `SemResKK2` so far) |
+| `hm : (tp π).Monic`, `[Fact (Irreducible (tp π))]` (the factor `Rᵢ`) | `SemTorsCKK`, `SemRBCore` | `resFactorsC_spec` (`Risch/GK/C6c/RBKExits.lean`) |
+| `[Fact (Irreducible (presField w).poly)]` | `Kᵢ` lemmas | `Risch.GK.M2.fact_presField` |
+| `[Fact (Irreducible (CM.mapC ι inp.C).toPolyK)]` | `embRKK` and the `Kᵢ` lemmas | `irr_mapC_of_acceptK` (`Risch/GK/C6c5/RatK1.lean`) |
+| `[Fact (Irreducible inp.C.toPolyK)]` | throughout | `irr_of_accept` |
+| `[Differential K]`, `[Fact (∀ c : K, c′ = 0)]` | the semantic lemmas (as `ratBranchC0K_holds_integral`) | removed in the final wrappers, as `ratBranchC0K_holds` does (the zero derivation); `rbAtC0K_ne_noOrder` shows the pattern |
