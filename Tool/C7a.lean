@@ -437,6 +437,10 @@ def printChecked (a : AlgAntider2) (yE : Expr) (src : Src) (v : String) : Option
   | some t => if ok t then pure (t, exact, ascii) else if ok shown then pure (shown, exact, ascii) else none
   | none => if ok shown then pure (shown, exact, ascii) else none
 
+/-- The line on an answer whose printed formula passed `DispCheck` against the input (`printChecked`, or a `∛` rewrite
+checked by `CbrtDisplay.rewriteAnswer`), and only there (the lead, 2026-12-21). -/
+def dispChecked : String := "The printed formula was checked numerically against the integrand."
+
 /-- The line under a printed sum over the roots of `P` (degree `d`, `r` real roots). -/
 def sumLine (d r : ℕ) (P : String) : String :=
   let howMany := if r = d then s!"all {d} real" else if r = 0 then s!"all {d} complex, in conjugate pairs"
@@ -541,8 +545,8 @@ def form3? (src : Src) (e : Expr) (v : String) (probe : Bool := false) : Option 
     match printChecked a wE src v with
     | some (shown, exact, ascii) =>
       some { verdict := "integral", display := some shown, answer := some exact, asciiForm := some ascii,
-             notes := [intSentence curve root] ++ gapLines3 inp p root (some (realCoeffs a)), main := some rC7aGerm,
-             also := [rC7aReads, rC7aRoot, rP3Form3],
+             notes := [intSentence curve root] ++ gapLines3 inp p root (some (realCoeffs a)) ++ [dispChecked],
+             main := some rC7aGerm, also := [rC7aReads, rC7aRoot, rP3Form3],
              holds := "Holds near each point where the integrand and the formula are defined (C may differ on each interval)." }
     | none =>
     match printWithSums a wE src v with

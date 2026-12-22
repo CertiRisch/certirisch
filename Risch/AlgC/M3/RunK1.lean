@@ -4,6 +4,7 @@ import Risch.AlgC.M3.GCertG1
 import Risch.AlgC.M3.LenInf3Split
 import Risch.AlgC.M3.InfPrec3
 import Risch.AlgC.M3.PrinOfInf3
+import Risch.AlgC.M3.PrinK3Fast
 import Risch.AlgC.M3.JoinDefs3
 import Risch.AlgC.M3.Scope
 import Risch.AlgC.M2.RB.Run2

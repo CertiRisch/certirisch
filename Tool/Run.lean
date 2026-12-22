@@ -642,7 +642,7 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
             let shown : Option String := if perTxt.isSome then none else
               match sc with
               | some s' =>
-                if s' != tform && s'.length ≤ tform.length && DispCheck.check s' src v then some s' else none
+                if DispCheck.wholeLineOk s' tform src v p.q then some s' else none
               | none => none
             let dtext := shown.getD tform ++ (perTxt.map (" " ++ ·)).getD ""
             { base with
@@ -1486,8 +1486,10 @@ def run (s : String) (probe : Bool := false) : Outcome :=
             match CbrtDisplay.rewriteAnswer d2 src o.var (principal := true) with
             | some d' =>
               if o.verdict == "integral" then { o with display := some d', provedForm := o.provedForm <|> o.display }
+              -- the rewritten display passed `DispCheck` against the input (`rewriteAnswer`): say so
               else { o with verdict := "integral", display := some d', plainReason := none, reason := none,
-                            holds := o2.holds }
+                            holds := o2.holds,
+                            notes := if o.notes.contains C7a.dispChecked then o.notes else o.notes ++ [C7a.dispChecked] }
             | none => o
           | _, _ => o
     else o

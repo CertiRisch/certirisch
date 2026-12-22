@@ -1791,6 +1791,23 @@ entry.
   answer (both are sound, so either answer is correct; only the answer's form can differ). The run's statements need
   no change.
 - **Found by:** ADR 0065 C6c-7's design (2026-12-20); recorded at the lead's sign-off, 2026-12-20.
+- **Measured (2026-12-21, partial; light mode, not under the gate lock):** each of `integrateM3`, `integrateM4`,
+  `integrateMCc` alone, one process per run, 300 s limit (`~/scratch/adr65/dispatch/`: harness `mcrace`, inputs,
+  `results.jsonl`, `partial_summary.txt`). 62 of 213 runs finished before the lead stopped the measurement; 20 entries
+  have all three runs (the C7a time-limit set). **No verdict disagreements.** First definite answer: milestone 3 on 6,
+  milestone 4 on 2 (class P), none within 300 s on 12; `integrateMCc` was never first (slower on all 8 decided, e.g.
+  244: 68 s vs 165 s; 255: 217 s vs 258 s). Two entries answer `integral` in a different written form from milestone 3
+  and `integrateMCc`, so a race would make the printed form depend on load. Peak memory about 80 MB per run.
+  `integrateMCc` has had no tuning of its own (no `@[csimp]` under `Risch/GC/C6c*`), so this does not show it is
+  inherently slower.
+- **Decision (lead, 2026-12-21):** no parallel run now; revisit after `integrateMCc` is tuned (ADR 0065 §28.47, step 2).
+- **Related, found while measuring:** `runC7a` (and `integrateMC`, the same body) runs milestone 3 twice on a curve
+  outside class P that milestone 3 refuses, since `integrateM4` falls back to `integrateM3` there. A fix that keeps the
+  signed body is proved in scratch: `runC7aFast` (milestone 3 once, then milestone 4's class P branches or
+  `integrateMCc`) with `@[csimp] runC7a_eq_fast : @runC7a = @runC7aFast`, axioms `propext`, `Classical.choice`,
+  `Quot.sound` (`~/scratch/adr65/dispatch/csimp/Fast.lean`). Left here, not merged (lead, 2026-12-21): moot if stage 3
+  retires milestones 3 and 4; otherwise it needs the seconds lost per entry measured and a before/after timing on an
+  entry that pays the double cost.
 ## 2026-12-20-trig-negative-q. A trig answer whose substitution multiple `q` is negative is proved but not printed
 
 - **What:** the tool's trig display prints an answer only when the route's multiple `q` (the substitution
@@ -1841,3 +1858,17 @@ entry.
   repeating its square-root expansion; keep DispCheck and the round trip as the gate.
 - **Found by:** the Preview.2 C7a parity candidates (main session, 2026-12-20); the lead: fine for Preview.2, note it for
   later display work.
+
+## 2026-12-21-gk-duplication. The ℚ class C chain and its generic port coexist until the switch and stage 3
+
+- **What:** ADR 0065's field-generic class C (§28.47–§28.49, route R) ports `integrateMCc`'s closure to a constant
+  field `K₀` in new modules (`Risch/GK/`), merged group by group, while the signed ℚ chain stays in place and stays
+  the tool's run: `integrateMC` and `runC7a` keep calling `integrateMCc` until the switch. So every ported definition
+  exists twice (the ℚ one and the generic one), up to about 379 modules' worth of code (S0's O2 upper bound).
+- **Where:** `Risch/GK/` beside `Risch/GC/C3`–`C6c7`, `Risch/AlgC/M1`, `M2` (RB), `M4` (P2, P6), `F2`; ADR 0065 §28.49.
+- **Why it is debt:** two copies of the same algorithms; a fix to one has to be checked against the other until the
+  ℚ copy is no longer the run.
+- **Closing steps:** (1) the switch (gate 2, needs the lead's sign-off of the two re-signed bodies): `integrateMC` and
+  `runC7a` call `integrateMCcQ`, so the ℚ chain stops being the run; (2) stage 3 (from timings): retire the old ℚ
+  chain with milestones 3 and 4, or keep them as ℚ-only fast paths and record that here.
+- **Found by:** the lead's sign-off of stage 1 draft v1 (condition 4), 2026-12-21.
