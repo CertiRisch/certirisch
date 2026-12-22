@@ -56,16 +56,16 @@ def c2 (a : QI) : LvlK QI 2 := LvlK.cst 2 a
 /-- A mixed exponential `e^{(1+i)x}` (refused). -/
 def TM : TowerK QI 1 := .snoc .base (.exp (LvlK.const (qi 1 1) * LvlK.x 0))
 
-def ok? (r : Except String DForm) : Bool := match r with | .ok _ => true | .error _ => false
-def err (r : Except String DForm) : String := match r with | .ok _ => "" | .error e => e
-def show? (r : Except String DForm) : String := match r with | .ok d => fmt d.main | .error e => "error: " ++ e
+def ok? (r : Except Refuse DForm) : Bool := match r with | .ok _ => true | .error _ => false
+def err (r : Except Refuse DForm) : Option Refuse := match r with | .ok _ => none | .error e => some e
+def show? (r : Except Refuse DForm) : String := match r with | .ok d => fmt d.main | .error e => "error: " ++ reprStr e
 
 /-- `checkT` on the result. -/
-def checks (r : Except String DForm) (fD : DExpr) : Bool :=
+def checks (r : Except Refuse DForm) (fD : DExpr) : Bool :=
   match r with | .ok d => checkT d fD | .error _ => false
 
 /-- The display's derivative (central difference) equals `f` at the sample points, to `1e-6` relative. -/
-def numCheck (r : Except String DForm) (f : Float → Float) (pts : List Float) : Bool :=
+def numCheck (r : Except Refuse DForm) (f : Float → Float) (pts : List Float) : Bool :=
   match r with
   | .error _ => false
   | .ok d => pts.all fun t =>
@@ -153,18 +153,17 @@ def rlog := ofTower conjQI .base 0 [(1, LvlK.x 0 ^ 2 + 1)]
 /-! ## Refusals (each with its message), and honest controls -/
 
 -- A mixed exponential is refused.
-#guard err (ofTower conjQI TM 0 []) == "an exponential whose argument is neither real nor imaginary"
+#guard err (ofTower conjQI TM 0 []) == some .mixedExp
 -- Control: the same tower shape with an imaginary argument is accepted.
 #guard ok? (ofTower conjQI TE 0 [])
 
 -- An argument over `E` of degree 2 is refused (`E² + 3iE − 1`, an imaginary log coefficient).
-#guard err (ofTower conjQI TE 0 [(qi 0 1, E ^ 2 + c1 (qi 0 3) * E - 1)]) ==
-  "an argument over a circular generator of degree 2 or more"
+#guard err (ofTower conjQI TE 0 [(qi 0 1, E ^ 2 + c1 (qi 0 3) * E - 1)]) == some .circDeg2
 -- Control: the same factor with a real coefficient (no argument needed) is accepted.
 #guard ok? (ofTower conjQI TE 0 [(1, E ^ 2 + c1 (qi 0 3) * E - 1)])
 
 -- A root on the unit circle (`E − i`: the integrand has a real pole) is refused.
-#guard err (ofTower conjQI TE 0 [(qi 0 1, E - c1 ι)]) == "a root on the unit circle"
+#guard err (ofTower conjQI TE 0 [(qi 0 1, E - c1 ι)]) == some .unitCircleRoot
 -- Control: `E − 2i` is accepted.
 #guard ok? (ofTower conjQI TE 0 [(qi 0 1, E - c1 (qi 0 2))])
 

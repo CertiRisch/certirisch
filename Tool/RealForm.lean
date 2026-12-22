@@ -35,6 +35,29 @@ namespace Risch.Tool.RealForm
 
 open Risch Risch.Printed CompPoly
 
+/-! ## Refusals (typed, so that the caller words its fallback without reading strings) -/
+
+/-- Why the display was not built. In every case the caller shows the proved form instead (ADR 0076 Q3a). -/
+inductive Refuse where
+  /-- An exponential `e^{a+ib}` with both parts nonzero: neither real nor circular. -/
+  | mixedExp
+  /-- A logarithm of a non-real argument as a generator. -/
+  | complexLog
+  /-- A constant whose real and imaginary parts are not rational (`ConjK.reIm` gave `none`). -/
+  | nonRatConst
+  /-- A constant with a nonzero imaginary part where a real one was expected (an internal inconsistency). -/
+  | imagConst
+  /-- A Laurent polynomial was expected (an internal inconsistency). -/
+  | notLaurent
+  /-- A linear factor over a circular generator whose root is not a constant. -/
+  | nonConstRoot
+  /-- A root on the unit circle: the integrand has a real singularity there. -/
+  | unitCircleRoot
+  /-- The argument of a factor of degree `≥ 2` over a circular generator: no jump-free method yet (the lead,
+  2026-12-22: refused for now, measured once ADR 0076 Q1+Q2 is on main). -/
+  | circDeg2
+  deriving BEq, Repr, Inhabited
+
 /-! ## Conjugation data on the constants -/
 
 /-- Conjugation on the constants `K`: `conj`, a square root of `−1` with `conj ι = −ι`, and the real and imaginary
@@ -345,10 +368,10 @@ def constOf : (n : ℕ) → LvlK K n → Option K
 /-! ## Display of a `σ`-fixed element -/
 
 /-- A real rational constant (`reIm` with imaginary part `0`). -/
-def constD (c : ConjK K) (a : K) : Except String DExpr :=
+def constD (c : ConjK K) (a : K) : Except Refuse DExpr :=
   match c.reIm a with
-  | some (r, i) => if i == 0 then pure (.rat r) else throw "a constant with a nonzero imaginary part"
-  | none => throw "a constant without rational real and imaginary parts"
+  | some (r, i) => if i == 0 then pure (.rat r) else throw .imagConst
+  | none => throw .nonRatConst
 
 /-- `Σ aₖ·Tᵏ` from the displays of the coefficients. -/
 def polyD (T : DExpr) (cs : List DExpr) : DExpr :=
@@ -362,7 +385,7 @@ def splitT {L : Type} [Field L] [DecidableEq L] (p : List L) : ℕ × List L :=
 mutual
 
 /-- The display of a `σ`-fixed element of level `n` (its real form). Refuses what it cannot write. -/
-partial def realD (c : ConjK K) (gs : Array Gen) : (n : ℕ) → LvlK K n → Except String DExpr
+partial def realD (c : ConjK K) (gs : Array Gen) : (n : ℕ) → LvlK K n → Except Refuse DExpr
   | 0, f => do
     let num ← (num0 f).mapM (constD c)
     let den ← (den0 f).mapM (constD c)
@@ -392,9 +415,9 @@ partial def realD (c : ConjK K) (gs : Array Gen) : (n : ℕ) → LvlK K n → Ex
 /-- A `σ`-fixed Laurent polynomial in a circular generator `t = e^{iw}`:
 `c₀ + Σ_{k>0} 2·(Re cₖ·cos(k·w) − Im cₖ·sin(k·w))`. -/
 partial def laurentD (c : ConjK K) (gs : Array Gen) (n : ℕ) (w : DExpr) (P : LvlK K (n + 1)) :
-    Except String DExpr := do
+    Except Refuse DExpr := do
   let (j, d0) := splitT (denS P)
-  unless d0.length == 1 do throw "not a Laurent polynomial"
+  unless d0.length == 1 do throw .notLaurent
   let num := (numS P).map (· / d0.headD 1)
   -- the coefficient of `tᵏ` is `num[k + j]`
   let co := fun (k : ℕ) => num.getD (k + j) 0
@@ -415,7 +438,7 @@ end
 /-! ## Generators from the tower -/
 
 /-- The generators' kinds and displays, bottom up. -/
-def gensOf (c : ConjK K) : (n : ℕ) → TowerK K n → Except String (Array Gen)
+def gensOf (c : ConjK K) : (n : ℕ) → TowerK K n → Except Refuse (Array Gen)
   | 0, .base => pure #[]
   | n + 1, .snoc T s => do
     let gs ← gensOf c n T
@@ -424,18 +447,18 @@ def gensOf (c : ConjK K) : (n : ℕ) → TowerK K n → Except String (Array Gen
       let sb := sig c gs n b
       if sb = b then return gs.push (.real (.exp (← realD c gs n b)))
       else if sb = -b then return gs.push (.circ (← realD c gs n (b / iotaL c n)))
-      else throw "an exponential whose argument is neither real nor imaginary"
+      else throw .mixedExp
     | .log u _ =>
       if sig c gs n u = u then return gs.push (.real (.log (← realD c gs n u)))
-      else throw "a logarithm of a non-real argument"
+      else throw .complexLog
 
 /-! ## The argument of an element -/
 
 /-- Rioboo over `ℚ[x]`: the argument of a polynomial in `x` with constant coefficients. -/
-def argPoly0 (c : ConjK K) (p : List K) : Except String DExpr := do
+def argPoly0 (c : ConjK K) (p : List K) : Except Refuse DExpr := do
   let ab ← p.mapM fun a => match c.reIm a with
     | some ri => pure ri
-    | none => throw "a constant without rational real and imaginary parts"
+    | none => throw .nonRatConst
   let A := ab.map (·.1); let B := ab.map (·.2)
   let Ps := rioboo (A.length + B.length + 2) A B
   pure (D.neg (D.sum (Ps.map fun P => .arctan (polyD .x (P.map DExpr.rat)))))
@@ -443,12 +466,12 @@ def argPoly0 (c : ConjK K) (p : List K) : Except String DExpr := do
 mutual
 
 /-- A continuous argument of `u` (up to a constant), as a formula. -/
-partial def argD (c : ConjK K) (gs : Array Gen) : (n : ℕ) → LvlK K n → Except String DExpr
+partial def argD (c : ConjK K) (gs : Array Gen) : (n : ℕ) → LvlK K n → Except Refuse DExpr
   | 0, u => do pure (D.sub (← argPoly0 c (num0 u)) (← argPoly0 c (den0 u)))
   | n + 1, u => do pure (D.sub (← argPolyS c gs n (numS u)) (← argPolyS c gs n (denS u)))
 
 /-- The argument of a polynomial in the top generator `t_{n+1}` of level `n + 1`. -/
-partial def argPolyS (c : ConjK K) (gs : Array Gen) (n : ℕ) (p : List (LvlK K n)) : Except String DExpr := do
+partial def argPolyS (c : ConjK K) (gs : Array Gen) (n : ℕ) (p : List (LvlK K n)) : Except Refuse DExpr := do
   match gs.getD n default with
   | .real T =>
     if p.length ≤ 1 then argD c gs n (p.headD 0)
@@ -465,24 +488,24 @@ partial def argPolyS (c : ConjK K) (gs : Array Gen) (n : ℕ) (p : List (LvlK K 
     | [b, a] => do
       -- `a·E + b = a·(E − r)`, `r = −b/a` a constant
       let r := -b / a
-      let some rc := constOf n r | throw "a linear factor with a non-constant root"
-      let some (re, im) := c.reIm rc | throw "a root without rational real and imaginary parts"
+      let some rc := constOf n r | throw .nonConstRoot
+      let some (re, im) := c.reIm rc | throw .nonRatConst
       let m2 := re * re + im * im
-      if m2 == 1 then throw "a root on the unit circle"
+      if m2 == 1 then throw .unitCircleRoot
       let t : LvlK K (n + 1) := LvlK.t n
       let z : LvlK K (n + 1) := if m2 < 1 then 1 - LvlK.up r * t⁻¹ else 1 - t / LvlK.up r
       let reZ ← realD c gs (n + 1) (reL c gs (n + 1) z)
       let imZ ← realD c gs (n + 1) (imL c gs (n + 1) z)
       let base := D.add (← argD c gs n a) (.arctan (D.div imZ reZ))
       pure (D.add lin (if m2 < 1 then D.add w base else base))
-    | _ => throw "an argument over a circular generator of degree 2 or more"
+    | _ => throw .circDeg2
 
 end
 
 /-! ## The entry point -/
 
 /-- `log|u|`: `log|u|` when `σu = u`, else `½·log(u·σu)`. -/
-def logAbsD (c : ConjK K) (gs : Array Gen) (n : ℕ) (u : LvlK K n) : Except String DExpr := do
+def logAbsD (c : ConjK K) (gs : Array Gen) (n : ℕ) (u : LvlK K n) : Except Refuse DExpr := do
   let su := sig c gs n u
   if su = u then pure (.log (.abs (← realD c gs n u)))
   else pure (D.mul (.rat (1 / 2)) (.log (← realD c gs n (u * su))))
@@ -490,12 +513,12 @@ def logAbsD (c : ConjK K) (gs : Array Gen) (n : ℕ) (u : LvlK K n) : Except Str
 /-- **`RealForm.ofTower`.** The real form of `v + Σ cⱼ·log uⱼ` over the tower `T` (no root sums), as a formula
 tree. Untrusted: the caller checks it. -/
 def ofTower (c : ConjK K) {n : ℕ} (T : TowerK K n) (v : LvlK K n) (logs : List (K × LvlK K n)) :
-    Except String DForm := do
+    Except Refuse DForm := do
   let gs ← gensOf c n T
   let main ← realD c gs n (reL c gs n v)
   let mut terms : List DExpr := [main]
   for (a, u) in logs do
-    let some (re, im) := c.reIm a | throw "a log coefficient without rational real and imaginary parts"
+    let some (re, im) := c.reIm a | throw .nonRatConst
     if re != 0 then terms := terms ++ [D.mul (.rat re) (← logAbsD c gs n u)]
     if im != 0 then terms := terms ++ [D.mul (.rat (-im)) (← argD c gs n u)]
   pure ⟨D.simp (D.sum terms), []⟩
