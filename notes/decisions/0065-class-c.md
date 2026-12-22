@@ -11492,3 +11492,87 @@ and OPT adds a `@[csimp]`).**
 - `prinOfC`, `liftW1`/`liftWN` (already generic): unchanged by stage 1; OPT's `@[csimp]`s on them carry over as they
   are. No conflict.
 - `psiOf` (up to 7%): ported as is.
+
+### 28.49 Field-generic class C, stage 1: draft v1 for sign-off (2026-12-21)
+
+Files (Lean, outside the repo): `~/scratch/adr65/s1/Draft.v1.lean` (sha256 prefix 4b73cdb8a32a9bd2), `Tests.v1.lean` (066242f9311e8dfb),
+`mutants.json`. v1 = v0.1 (§28.48) with `completeOn2_of_K`'s proof in tactic form (the harness cannot `sorry` a
+`where` proof) and the tests below. Draft + tests compile against `main` 0a69b4d83 (`lake env lean`, light mode, 0
+errors); `sorry` only in D-K2 `integrateMCcK` (the stand-in, item 6), S-K1 `completeOn_MCcK`, S-K5
+`exists_algRealK`.
+
+**O2 (which closure files carry over).** Of the 735 modules in `integrateMCc`'s closure
+(`~/scratch/adr65/s0/o2_modules.tsv`): **289 generic already** (57,000 file lines; carry over unchanged), **67 base
+arithmetic** (number fields over ℚ, polynomials, linear algebra; unchanged by design), **379 to port** (88,900 file
+lines, 42,100 declaration lines used; an upper bound: the test is textual and flags generic files that mention a ℚ
+type, e.g. some R2 files). Largest areas to port: M2 (59 modules), M1 (36), C6c (32), M4 (31), C5c (29), C6 (20),
+C4 (17), C6c5 (14), C6c3b (12), C6a (11).
+
+**O3 (import order).** Route R adds new modules above the closure and edits no ℚ file before the switch, so no cycle
+can arise at gate 1 (the debt-21 cycle needed ℚ files to import generic ones). One rule for the build: no new module
+imports `Risch.GC.C6c7.Run` (nor `Core`, `InSC`, `Risch.C7a.*`), since at the switch `Run.lean` will import the
+new run; today `Run.lean` imports only `C6c.Defs`, `C6c5.Defs`, `M3.RunK1`, `M4.P8.RbBranchP`, which the new
+modules may import. Checked by an import-graph scan at the build.
+
+**Pre-sign-off checklist (items 1–18).**
+1. *Rule 9c.* Problem data: the input (`AlgInputK`: curve, numerator, denominator). Interface data, fixed per field,
+   not per problem, each carrying its own correctness: `ClassCBase` (`fs` with its spec, `B` with its
+   irreducibility, `emb` a ring hom). Witnesses computed by the run and checked: flattened residue fields
+   (`flattenNF` + `checkFlat`), factorizations (`fs`, proved), degree-one primes (`degOnePrimeNF`, searched and
+   proved). No problem data supplied. Unchanged from the ℚ run.
+2. *Degenerate settings.* Characteristic `p`: excluded (`CharZero K₀`). Zero derivation: impossible (`x′ = 1` in
+   `AlgRealK`). Zero or constant inputs: `den = 0` → `zeroDenominator`; `n < 2` → `invalidCurve`; empty numerator
+   → integrand `0`; `toK` keeps each unchanged (machine-checked, `Tests.v1`: `inpD`). Repeated factors: `Valid`
+   requires irreducibility over `K₀(x)`. Degenerate witnesses: a block list that is empty, or a block with no logs
+   (`ofKA`'s guards). Item 2's call-site generality: `ClassCBase` instances other than the two (a larger `B`, a
+   non-identity `emb`, e.g. conjugation on `ℚ(i)`) are legitimate; S-K1 quantifies over them (item 16).
+3. *Honest-input controls.* For the conversions: every `ofK` constructor (`integral`, `notElementary`, each refusal
+   reason) is guarded to come through unchanged. For the run: S-K3's `#guard`s at the build (`integral` and
+   `notElementary` at `ℚ(i)`, `ℚ(√2)` and at `ℚ` through `integrateMCcQ`).
+4. *No unstated signatures.* D-K0–D-K3 and S-K0–S-K5 are stated (Draft.v1); the ported stages' statements are the ℚ
+   stages' texts with `ℚ` replaced by `K₀` (item 15).
+5. *Path coverage.* `integrateMCcK` has `integrateMCc`'s branches (genus 0: zero residues → C4b, rational residues →
+   `ratBranchC0`, otherwise `rbBranchC0`; genus ≥ 1: the same three through C6c-5; anything not accepted →
+   `outOfScope`). The end-to-end path test runs at the build on `ℚ(i)` inputs reaching each branch (S-K3).
+6. *Stand-ins.* `integrateMCcK`'s body is `sorry` in the draft; it is the port of `integrateMCc`'s body, pinned at
+   the build. Recorded here; S-K3 re-runs on the computed run.
+7. *Failure-site table* (below), checked by `check_failure_sites.py`.
+8. *Mutation table* (shared harness, `--strict-listings`; exit 0): 9 caught of 9 (`toK`, `ofKE`, `ofKA`, `ofK`;
+   by `#guard`), and in the proofs-on mode 9 caught of 9 (`Valid`, `SCK`, the refusal meaning, `Holds` on
+   `integral` and on `notElementary`, `gVal`, `CompleteOn2K`'s `refused_meaning`, the realization's curve
+   equation, `rootsZK`). The proofs-on catches are the point of the instance design: any divergence from the
+   signed ℚ text breaks `holds_ofK`, `completeOn2_of_K` or the `rfl` checks.
+9. *Reach through the Lean entry points:* at the build (S-K3) and at the switch (the parity and class C sets).
+10. *Non-vacuity:* S-K5 `exists_algRealK` (every `SCK` input has a realization over `AlgebraicClosure K₀`).
+11. *Routing conservativity:* at the switch (gate 2), not stage 1 (no routing change at gate 1).
+12. *Negative controls are non-vacuous:* the mutants above fail; at the build, the statement check's perturbations.
+13. *`ImplSound`:* not applicable (no level questions are implemented here).
+14. *Statement check in ci.yml:* at the build (`Test/Adr65GKStatements.lean` and its script).
+15. *Generalization keeps hypotheses.* S-K1 against `completeOn_MCc`: no hypothesis dropped; it adds only the
+    instance `[ClassCBase K₀]` (discharged at `ℚ` and `NF P`). S-K2 is `completeOn_MCc`'s statement with
+    `integrateMCcQ`. `CompleteOn2K.sound` adds `[IsScalarTower K₀ Ck L]` (item 16).
+16. *Adversarial instances.* `ClassCBase`: `fs` carries its spec and `emb` is a ring hom, so forgeries are limited to
+    legitimate alternatives (a larger `B`, conjugation as `emb`); S-K1 holds for every instance, so the build adds a
+    permanent `#guard` that the run's verdict is the same under `ℚ(i)`'s identity and conjugation instances. The
+    realization: without `IsScalarTower K₀ Ck L` the constants of `K₀` could reach `L` other than through `Ck`,
+    and `Holds` (which reads `μ` through `K₀ → Ck → L`) would be false for a sound answer; so the binder stays in
+    `CompleteOn2K.sound`, and `sound_hom` shows every `κ : K₀ →+* Ck` supplies it.
+17. *Section hypotheses:* the draft compiles with `Risch.Lint.DroppedHyp` active (imported through `C6c7.Main`); no
+    flag. `sound_hom` omits the unused instances explicitly (`omit … in`).
+18. *Prop structures body-pinned:* `CompleteOn2K` and `AlgRealK` are named by signed statements; both get body pins
+    in the statement check (as `CompleteOn2`'s).
+
+| failure site | what goes wrong | excluded by |
+|---|---|---|
+| the generic spec at `ℚ` differs from the signed ℚ spec | ℚ statements would need re-signing | `holds_ofK`, `completeOn2_of_K` |
+| constants of `K₀` reach `L` other than through `Ck` | a sound answer's `Holds` fails | `CompleteOn2K.sound_hom` |
+| no realization exists | every answer vacuously sound | `exists_algRealK` |
+| the ℚ run through the generic one is incomplete on the signed scope | `integrateMCcQ` refuses an `SC` input | `completeOn_MCcQ` |
+| the generic run is unsound or incomplete at `NF P` | wrong or missing answers over number fields | `completeOn_MCcK` |
+| a refusal reason is false | a refusal claims something untrue of the input | `completeOn_MCcK`, `completeOn2_of_K` |
+
+Item 7 output: `python3 scripts/check_failure_sites.py notes/decisions/0065-class-c.md --section "28.49 Field-generic
+class C" --draft ~/scratch/adr65/s1/Draft.v1.lean --root <main worktree>`: 6 rows ok, "failure-site check passed",
+exit 0. Item 8 command: `scripts/heavy_run.sh --light scripts/capped.sh 16384 -- python3 scripts/mutate_common.py
+~/scratch/adr65/s1/mutants.json --strict-listings --root <main worktree>`: exit 0, "9 caught … 0 unexplained
+survivors", proofs-on "9 caught … 0 unexplained survivors".
