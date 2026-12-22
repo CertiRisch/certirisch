@@ -2364,6 +2364,7 @@ import Risch.GK.GCInt.Embed
 import Risch.GK.GCInt.EmbedFib
 import Risch.GK.GCInt.GIS4
 import Risch.GK.GCInt5.Defs
+import Risch.GK.GCInt5.ResRead
 
 /-!
 # Risch: a verified integration procedure
