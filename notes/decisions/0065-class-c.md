@@ -11284,6 +11284,84 @@ c1's design is reported separately.
 **Note for GC** (the field-generic work's scope): `~/scratch/c7a/note-for-gc.md` lists every C7a fast version and
 `@[csimp]` theorem in GC-scope files and why their placement matters.
 
+### 29.20 C7a speed-ups c1 and c2: monomial columns from shared series; `checkPrinRest` from the shared `y`-powers (2026-12-22; branch `c7a-colfast`)
+
+**The lead (2026-12-22), verbatim excerpts:** "c1 approved as designed (c1a + c1b), its own branch after the gate, no
+signed body changes. Probe c2 alongside. Report 241 after c1 alone and after c1+c2, on a quiet host, three alternating
+runs as for c3. Target: 241 under about 40 s, so it clears the 45 s budget with margin." "After the c7a-share gate:
+build c1 and the c2 probe, and time 241 three times, alternating (target under about 40 s). ... Bring c1 and c2
+together in the morning, with timings."
+
+**Form.** Both change only the untrusted `M2.prinOfKP` and `M3.prinOfK3P` (§29.19 (b)), which compiled code runs
+through `prinOfK_eq_F` and `prinOfK3_eq_F` (re-proved with the two equalities below; no new `@[csimp]`). No signed
+body, statement or proof changes.
+
+**c1 (`PrinKFast.lean`, section `Mono`).** A column of the matrix is `condAllKP` on a monomial `xʲ yⁱ`.
+- c1a: `sevalQ_X_pow`: Horner's evaluation of `xʲ` is the step with coefficient 0 repeated `j` times after the step
+  with coefficient 1 (`hornerStep`), by induction on the coefficient list, with no series associativity. So each
+  place's `x`-powers `x⁰ … x^(L−1)` are built once per call, one step each (`xpowsK`, `List.iterate`; `supPreX`,
+  aligned with `supPre`; `L = xLen us`, one more than the largest `j` among the unknowns).
+- c1b: `lget_numSerP_mono`: over `powBK`, the monomial's numerator series is, entry by entry, the single product of
+  `xʲ`'s series and `yⁱ`'s. The other entries are zero (`lget_sevalQ_zero`, `lget_smul'_of_zero`, `nred_zero`), and
+  `powBK`'s `denExcept` is 1 (`denExcept_powBK`), with the numerator polynomial read entrywise
+  (`lget_numPoly_powBK`).
+- `monoCol` is the column from `(yp, xp)`; `condVecKP_mono`, `condAllKX_eq` and `condMonoK_eq` (with `flatMap_zip_map`
+  and `flatMap_zip_assoc` for the alignment) prove `condMonoK C s pre (supPreX s L) m i j = condAllKP C s pre m (monoUK
+  C.n i j)`.
+- `prinOfK3P`'s row count keeps its old form, `condAllKP` on `(0, 0)`, because it occurs in the matrix's type
+  (`Fin rows`), where `simp` cannot rewrite.
+
+**A compiled-code pitfall found on the way.** c1's first build gave 241 only 60.3 → 53.5 s (rough, unlocked). The IR
+showed why: the column read its `x`-power with `xp.getD j (sevalQ … (xʲ) …)`, and compiled code evaluates `getD`'s
+default argument before the call, so Horner still ran on every column. Since `xpowAt`, a `match` on `xp[j]?` whose
+`none` branch alone runs Horner (`xpowAt_xpowsK`), the column no longer calls `sevalQ`: 53.5 → 41.4 s. This is now a
+permanent check in `Test/Adr65C7aCsimpCalls.lean`, with a control.
+
+**c2 (section `MonoC2`).**
+- The probe (`~/scratch/c7a/pk/c2.log`, main at `3d036b48c`, before (b) and c3): `checkPrinRest` on 241 is almost all
+  `ordFin`. It takes 1.7 s on a zero-multiplicity divisor and 3.1–4.3 s on a nonzero one. `checkMults` takes 0 ms,
+  `prodCoords` + `leqN` 0–89 ms, and `ordInf` 36–129 ms. On 1229, `ordFin` takes 1.0–1.5 s and `ordInf` about 0.1 s.
+- Most of `ordFin` is `elemSeries` expanding each place's `y`-powers again, which `supPre` already holds: about
+  1.25 s on 241 and 0.9 s on 1229 per call.
+- `ordFinP` reads them from `pre` (`ordFin_eq_P`, by `elemSeries_fst_eq` of §29.12), and `checkPrinRestP` is
+  `checkPrinRest` over `powBK` with `ordFinP`.
+- `checkPrinRest_eq_P` proves the two equal at `pre = supPre C s`, with `all_zip_map` and `all_zip_assoc`. That is the
+  only `pre` either caller passes: `prinOfKF` / `prinOfK3F` pass it, and so do `rbFactorS` / `rbFactorLS` (§29.19).
+  `checkPrinRest` itself (G4a's checker) is unchanged.
+
+**Checks.**
+1. The theorems.
+2. `Test/Adr65C7aColFast.lean` compares the compiled signed factor bodies `M2.rbFactor` and `M3.rbFactorL`, which run
+   the new code, against copies of the factor bodies that call verbatim copies of `prinOfKP` and `prinOfK3P` from main
+   `c5c94e7` (before c1 and c2). The samples are those of §29.19: M2 `notPrin` and `ok N=2`, Kummer `ok N=3`. Two
+   controls, each the new body with one fault, turn `ok` into `notPrin` on the principal samples, M2 and Kummer
+   alike: the `x`-powers off by one (column `xʲ yⁱ` from `xʲ⁺¹`'s series; c1), and the final check reading each
+   place's `y`-powers reversed (c2).
+3. `Test/Adr65C7aCsimpCalls.lean` now also checks that `prinOfKP` and `prinOfK3P` call `supPreX`, `condMonoK` and
+   `checkPrinRestP`, and neither `checkPrinRest` nor `condAllK`; and that `monoCol` calls `xpowAt` and not `sevalQ`.
+   Its control is a copy of the column with `List.getD` (c1's first version), which the check finds calling `sevalQ`.
+4. `Test/Adr65C7aShare.lean` and `Test/Adr65C7aFastK3.lean` pass unchanged.
+5. The 395 C7a entries (`~/scratch/c7a/colfast/cmp395.py`, main `c5c94e7` against c1 + c2, 60 s limit, 8 jobs,
+   correctness mode): **391 identical, 0 other differences, 4 time-limit only**. On 1.1.2.3:241 and 1.1.2.4:1599,
+   1600 and 1601, main's binary stops at the time limit under the 8-job load, and the branch answers. Main's binary
+   run on those four with a 600 s limit gives the branch's verdicts and displays, 4 of 4 (241 and 1601 `integral`,
+   1599 and 1600 `notElementary`), so no flip.
+6. The ADR 0058 and 0060 statement checks pass on the branch: `test_adr58bb3_statements.py` (2 positive, 18 negative
+   controls) and `test_adr60_statements.py` (2 positive, 14). `preflight.sh` and `pregate_t8.sh` pass.
+7. The timings below.
+
+**Timings** (`~/scratch/c7a/colfast/rep.py`, under the gate lock, three rounds with the binaries' order rotating, 300 s
+limit, `--json`; main `c5c94e7`, the branch at c1 `adabbb83e` and at c1 + c2 `f0cd7ce41`; every answer identical
+across the three in every round):
+
+| | main | c1 | c1 + c2 |
+|---|---|---|---|
+| 1.1.2.3:241 | 60.18 / 60.99 / 59.89 s (median 60.18) | 40.77 / 40.81 / 41.26 s (40.81) | 36.76 / 36.98 / 37.34 s (**36.98**) |
+| 1.1.3.8:1229 | 24.03 / 23.79 / 24.01 s (24.01) | 20.70 / 20.07 / 20.22 s (20.22) | 16.63 / 16.61 / 16.78 s (**16.63**) |
+
+Median gains: c1 19.4 s on 241 and 3.8 s on 1229; c2 a further 3.8 s and 3.6 s. 241 is now 8 s inside C7a's 45 s
+budget (the lead's target: under about 40 s).
+
 ## Note (2026-12-19): section hypotheses the proved statements leave out (`Risch.Lint.DroppedHyp`)
 
 - `Risch.GC.C5b.iota_vD` leaves out `hR`: none is among its binders, so the proved theorem is the signed text without them. It is more general than its text and implies it; it is proved, so nothing false is claimed.
