@@ -318,7 +318,51 @@ def multIn (R : Poly K) (Ri : Poly K) : ℕ := Id.run do
     m := m + 1
   return m
 
-/-- **The fast root sum** for one factor `Rᵢ` (unverified; `none` on any failure). -/
+/-- `p / s` over `K[z]/(R)`, for `s` monic in `t` (lists little-endian in `t`): the quotient and the remainder
+(unverified; ADR 0039 amendment F). -/
+def tDivMonic (RK : Poly K) (p s : List (Poly K)) : List (Poly K) × List (Poly K) := Id.run do
+  let s := tTrim s
+  let ds := s.length - 1
+  let mut r := tTrim p
+  let mut q : Array (Poly K) := Array.replicate (r.length - ds) 0
+  for _ in List.range (p.length + 1) do
+    if r.length < s.length then break
+    let k := r.length - s.length
+    let c := r.getD (r.length - 1) 0
+    q := q.set! k c
+    r := tTrim (tSubShift RK r s c k)
+  return (q.toList, r)
+
+/-- The fast root sum's evidence for `S` (ADR 0039 amendment F): `S`, `A`, `B`, `Q`, `g`, `H` of a root sum. -/
+structure FastEv (L : Type*) [Field L] where
+  S : Poly L
+  A : Poly L
+  B : L
+  Q : Poly L
+  g : Poly L
+  H : Poly L
+
+/-- **The fast root sum's evidence** (ADR 0039 amendment F, 2026-12-21; unverified, shared by the four fast root
+sums `rootSumF`, `rootSumFK`, `rootSumFT`, `rootSumFTK`; `tp` is the derivation of `t`, `C η₀` at a log level):
+for `S` monic in `t` over `K[z]/(R)` (`RK` is `R` over `K`, `RF` over `K(t)`, `r = deg R`),
+`A = d / S` by exact division over `K[z]/(R)` (`none` if the remainder is nonzero) and `B = d`, so `S·A ≡ B`
+modulo `R` with `A` a polynomial in `t`; then `Q = (S·A − B)/R`, and `g`, `H` as `rootSumOfS` computes them.
+`rootSumOfS` found `A` as `B·S⁻¹` modulo `R` by extended Euclid over `K(t)`, whose coefficients swell (debt
+2026-12-19-trig-t0-slow); `rootSumOfS` itself is unchanged (the tail `logPartB` uses it). -/
+def fastEvid (tp : Poly K) (RK : Poly K) (RF : Poly (Frac K)) (r : ℕ) (d : Poly K) (S : List (Poly K)) :
+    Option (FastEv (Frac K)) :=
+  letI : Differential (Frac K) := ⟨Frac.derivation tp⟩
+  let qr := tDivMonic RK (tConst d) S
+  if !qr.2.isEmpty then none else
+  let SF := tToZ S r
+  let AF := tToZ qr.1 r
+  let Bk : Frac K := Frac.mk (RatFn.ofPoly d)
+  let P := CPolynomial.X * dz SF * AF
+  some ⟨SF, AF, Bk, CPolynomial.divR (SF * AF - CPolynomial.C Bk) RF, CPolynomial.modU P RF,
+    CPolynomial.divR P RF⟩
+
+/-- **The fast root sum** for one factor `Rᵢ` (unverified; `none` on any failure). Its evidence is
+`fastEvid`'s (ADR 0039 amendment F); `u`, `v` are `R`'s Bézout pair, as in `rootSumOfS`. -/
 def rootSumF (η₀ : K) (a B d R : Poly K) (Ri : Poly ℚ) :
     Option (RootSumG (Frac K)) :=
   let RK := toK K Ri
@@ -332,7 +376,12 @@ def rootSumF (η₀ : K) (a B d R : Poly K) (Ri : Poly ℚ) :
     let Gr := G.map (eRed RK)
     match eInv RK (tLc Gr) with
     | none => none
-    | some li => rootSumOfS η₀ Ri (Gr.map fun e => eRed RK (e * li))
+    | some li =>
+      let y := xgcdUFuel (Ri.val.size + Ri.val.size + 1) Ri (CPolynomial.derivative Ri) 1 0 0 1
+      if y.1 = 0 ∨ y.1.natDegree ≠ 0 then none else
+      (fastEvid (CPolynomial.C η₀) RK (toK (Frac K) Ri) Ri.natDegree d (Gr.map fun e => eRed RK (e * li))).map fun w =>
+        ⟨Ri, w.S, CPolynomial.C (y.1.coeff 0)⁻¹ * y.2.1, CPolynomial.C (y.1.coeff 0)⁻¹ * y.2.2,
+          w.A, w.B, w.Q, 1, w.g, w.H⟩
 
 /-- **The fast log part** (unverified): `logPartB`'s rational logs, and `rootSumF` per factor. -/
 def logPartF [ToRat K] (η₀ : K) (Rs : Poly ℚ → List (Poly ℚ))
