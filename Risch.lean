@@ -2358,6 +2358,8 @@ import Risch.GK.GCInt.Coords
 import Risch.GK.GCInt.PlaceOf
 import Risch.GK.GCInt.Witnessed
 import Risch.GK.GCInt.Nil
+import Risch.GK.GCInt.ResInf
+import Risch.GK.GCInt.Complete
 
 /-!
 # Risch: a verified integration procedure
