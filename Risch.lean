@@ -2450,6 +2450,7 @@ import Risch.GK.M2.RB.GaloisK
 import Risch.GK.M2.RB.PsiLinK
 import Risch.GK.M2.RB.ReconK
 import Risch.GK.M2.RB.EmbK
+import Risch.GK.M2.RB.PsiBlockK
 
 /-!
 # Risch: a verified integration procedure
