@@ -78,7 +78,16 @@ structure Out where
   displayFrom : String := ""
   /-- How the display was checked: `checkT` (exact, ADR 0074) or `numeric` (DispCheck); `""` with no display. -/
   checkedBy : String := ""
+  /-- The display passed `checkT` (JSON's `rechecked`). -/
+  checked : Bool := false
   deriving Inhabited
+
+/-- The status line when the display passed ADR 0074's `checkT` (main's `proofLines` lists it: one status line). -/
+def noteCheckT : String :=
+  "Proved as printed: the library's checker confirms that this formula's derivative is the integrand (--details for the theorem)."
+/-- The status line when only DispCheck ran (main's `proofLines` lists it). -/
+def noteNumeric : String :=
+  "Proved in Lean in the form shown by --details; the formula shown is that form rewritten, checked numerically at sample points."
 
 /-- The sentence on how the proof writes sin x (under `--details`; ADR 0076 §1, the notElementary text). -/
 def howProved : String := "The proof writes sin x as (e^{ix} − e^{−ix})/(2i) and works over ℚ(i) (ADR 0076)."
@@ -178,8 +187,11 @@ def route? (src : Src) (v : String) : Option Out := do
   | .ran _ _ o _ (.integral c _) =>
     let proved := provedText v o.T c
     let (main, also, holds) :=
+      -- the logarithms' clause only when the answer has logarithms (x·sin x has none)
+      let hasLogs := !c.logs.isEmpty || !c.roots.isEmpty
       if adm then (rQIRE, [rQINV, rQII],
-        "On every open interval where the integrand is defined and the logarithms' arguments are nonzero.")
+        if hasLogs then "On every open interval where the integrand is defined and the logarithms' arguments are nonzero."
+        else "On every open interval where the integrand is defined.")
       else (rQII, [],
         "Near each point where the integrand is defined: an elementary antiderivative exists there. " ++
         "No interval is claimed for this input.")
@@ -195,11 +207,10 @@ def route? (src : Src) (v : String) : Option Out := do
         else none
     match disp with
     | some (txt, "checkT") =>
-      let n := "The real form shown is checked exactly: its derivative is the integrand (ADR 0074's checker)."
-      pure { base with display := some txt, displayFrom := "rewrite", checkedBy := "checkT", notes := [n] }
+      pure { base with display := some txt, displayFrom := "rewrite", checkedBy := "checkT", checked := true,
+                       notes := [noteCheckT] }
     | some (txt, _) =>
-      let n := "The real form shown is checked numerically at sample points; the proved form is under --details."
-      pure { base with display := some txt, displayFrom := "rewrite", checkedBy := "numeric", notes := [n] }
+      pure { base with display := some txt, displayFrom := "rewrite", checkedBy := "numeric", notes := [noteNumeric] }
     | none =>
       let pr := "This integral has an elementary antiderivative (proved in Lean), but this version " ++
         "cannot print it in real form yet. The proved form, over ℚ(i), is under --details."

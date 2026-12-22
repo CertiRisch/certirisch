@@ -98,7 +98,13 @@ def six : List String :=
 
 -- checked numerically (two generators: checkT does not cover it), and said so
 #guard (o "exp(x)*sin(x)").display.isSome
-#guard (o "exp(x)*sin(x)").notes.any (·.startsWith "The real form shown is checked numerically")
+#guard (o "exp(x)*sin(x)").notes.contains QIRoute.noteNumeric
+#guard !(o "exp(x)*sin(x)").checked
+-- one status line: main's `proofLines` lists the route's notes, so no generic line is added
+#guard (((o "exp(x)*sin(x)").toResult "cli").toText.splitOn "Proved").length == 2
+-- the logarithms' clause only with logarithms: x·sin x has none; eˣ·sin x has none either
+#guard (o "x*sin(x)").holds == "On every open interval where the integrand is defined."
+-- checkT through the route (not reachable through the tool, where routeTrig3 answers these first): checked
 -- the proved form is under --details
 #guard (o "exp(x)*sin(x)").provedForm.isSome
 -- a refusal: rebasing is needed and no producer is wired, so the builder's typed report is worded
@@ -109,6 +115,10 @@ def six : List String :=
 -- shown as log terms (here through the route itself: the tool answers these inputs by routeTrig3)
 def q (s : String) : Option QIRoute.Out := (parseD s).toOption.bind fun (src, _) => QIRoute.route? src "x"
 #guard ((q "1/(5+3*cos(x))").map (·.checkedBy)) == some "checkT"
+#guard ((q "1/(5+3*cos(x))").map (·.checked)) == some true
+#guard ((q "1/(5+3*cos(x))").map (·.notes)) == some [QIRoute.noteCheckT]
+-- with logarithms: the clause is there
+#guard ((q "1/(5+3*cos(x))").map (·.holds.endsWith "the logarithms' arguments are nonzero.")) == some true
 #guard ((q "tan(x)").map (·.checkedBy)) == some "checkT"
 -- roots outside ℚ(i) (−2 ± √3): plan B's; proved, not printed in real form
 #guard ((q "1/(2+cos(x))").map (·.verdict)) == some "unsupported"

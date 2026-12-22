@@ -790,3 +790,51 @@ has no printer of its own: the debug format lives in the test file.
   branch, `adr76-q4` gates in `adr68-qi`'s place (Q1–Q4 together).
 - **For main (fact):** `Explain.trigScope`'s text ("sin, cos, … of a rational multiple of x") now understates what
   the tool takes, since inputs like x·sin x and eˣ·sin x are answered by `runQ`.
+- **Q3a additions after the first build (2026-12-22):**
+  - **Root sums with roots in ℚ(i).** `runQ`'s certificates keep log parts as root sums even when every root lies
+    in ℚ(i) (1/(5 + 3 cos x), tan x). Such a root sum, with all roots simple and in the constants (`ConjK.roots`; for
+    ℚ(i) by `factorNF`), is shown as its log terms α·log S(α). Other root sums are refused (`Refuse.rootSum`, plan B).
+    This is within §3's design: only roots outside ℚ(i) go to plan B.
+  - **A normal-form bug, caught by the checks.** Constant factors were dropped inside every log, but that is valid
+    only for a whole log term of the antiderivative. cos(log(3x + 6)) became cos(log(x + 2)), and
+    sin x·log(½ − ½cos 2x) lost a ½. The display checks rejected both, so nothing wrong was shown. Fixed (`simpTop`),
+    with regression guards and controls in `Test/Adr76RealForm.lean`.
+- **The degree ≥ 2 measurement (the lead's request; `notes/research/analytic-model/adr68/qi/q3m/`, compiled
+  harness, correctness run, no lock).** Each input goes through the tool's converter, `runQ` (no rebasing producer,
+  as in the tool) and `ofTower`, and the display is checked as the tool checks it.
+  - **S1's 92 inputs:**
+    - 55 displays: 54 checked numerically, 1 by `checkT`;
+    - 17 notElementary, 4 refused by the builder, 3 outside `InQI`;
+    - **2 refused for a degree ≥ 2 factor over E:** log(cos x)·sec²x and log(sin x)·csc²x;
+    - 11 displays failed the check. All 11 are trig functions of eˣ (sin(eˣ), tan(e^{−2x}), …), and their displays
+      are right (e.g. −cos(eˣ), 1/cos(eˣ)): DispCheck's central differences cannot follow the fast oscillation where
+      eˣ is large. They fall back to "proved, not printed". DispCheck is main's code; the fact goes to main.
+  - **T0's sets (main's dump, 876 distinct inputs; in the tool these go to `routeTrig3`, not `runQ`):**
+    - 498 displays: 288 by `checkT`, 210 numerically;
+    - **0 refused for a degree ≥ 2 factor**;
+    - 14 refused for root sums with roots outside ℚ(i) (plan B);
+    - 364 refused by the builder, without a rebasing producer: mixed multiples such as sin 2x·cos 3x need a common
+      root of the exponentials (`expRoot`).
+  - **Conclusion:** degree ≥ 2 factors over E are rare: 2 of 92 S1 inputs and none of T0's 512 `runQ` answers. Both
+    S1 cases are a log of a trig function times its derivative's square. The lead's rule asked for a jump-free
+    design only if the case is common, so none is brought.
+- **Wording fixes before the gate (the lead, 2026-12-22; main makes the `toResult` side).**
+  - **One status line per answer.** The route's notes are named (`QIRoute.noteCheckT`, `QIRoute.noteNumeric`), and
+    main lists them in `proofLines`, so the generic "this display rewrites it algebraically" line is not added as
+    well.
+  - **A `checkT` pass** is worded "Proved as printed" and sets `checked` (JSON's `rechecked`). "Checked numerically"
+    appears only when DispCheck alone ran.
+  - **The logarithms' clause** in the interval wording appears only when the answer has logarithms (logs or root sums
+    in the certificate). x·sin x has none.
+- **Which answers pass `checkT` through the tool: none (the lead's item 4).** `checkT`'s encoding (ADR 0074 D-3)
+  takes only rational functions of trig of rational multiples of x: no x outside trig, no exp, no log, no non-linear
+  trig argument. In the tool, every input that reaches `runQ` has one of these, because `routeTrig3` answers the pure
+  trig inputs first (T0-S). Main's three, eˣ·sin x, x·sin x and cos(log x), do go through the ℚ(i) route in the
+  tool and print its wording; none passes `checkT`, because they contain exp, x outside trig, and log respectively.
+  (Correction: I first said main's three were the trig classics and never reached `runQ`. That was wrong; I had
+  guessed which three.) Q3a's four `checkT` passes were direct calls of `ofTower` on classics that the tool sends to
+  `routeTrig3`. In the measurement, S1's only `checkT` pass is
+  1/(5 + 3 cos x), also `routeTrig3`'s in the tool. The route keeps the `checkT` path (it is right, and covered by
+  `Test/Adr76Tool.lean` through `route?` directly). Through the tool, `checkT` will judge `runQ`'s displays only with
+  Q3b (`checkT` on towers). **Q3b is the next item after Q4 gates** (the lead, 2026-12-22): design and statements
+  first, for sign-off.

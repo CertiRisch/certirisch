@@ -498,7 +498,7 @@ def qiOutcome (base : Outcome) (o : QIRoute.Out) : Outcome :=
   { base with verdict := o.verdict, route := "runQ", display := o.display, provedForm := o.provedForm,
               notes := o.notes, plainReason := o.plainReason, reason := o.reason, main := o.main, also := o.also,
               holds := if o.holds = "" then base.holds else o.holds, detailNotes := o.detailNotes,
-              displayFrom := o.displayFrom }
+              displayFrom := o.displayFrom, checked := o.checked }
 
 /-- **U4: a trigonometric input** through the library's trig route (`routeTrig3`; since U6 with the Lean producers). The answer on a
 rational `e_t` whose real form is certified on the whole line is printed as `H(tan(qx/2)) + P·⌊(qx + π)/(2π)⌋`
