@@ -2522,6 +2522,7 @@ import Risch.GK.C6c.SemRBTail
 import Risch.GK.C6c.SemRBTail2
 import Risch.GK.C6c.SemRBTail3
 import Risch.GK.C6c.SemRBTail4
+import Risch.GK.C6c.SemMixedK
 
 /-!
 # Risch: a verified integration procedure
