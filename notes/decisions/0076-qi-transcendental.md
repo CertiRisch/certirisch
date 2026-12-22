@@ -526,6 +526,41 @@ b964d9814):
     {i·log(3x+6)} has no `2πin` constant. Neither is `log x`.
   - **Option (b)** would cover all eight failures.
 
+**Measured again in Lean.** A Lean test `AdmQ`, run on the tool parser's `DExpr` for all 92 S1 inputs, rejects
+exactly the entries named above: 6 integral and 1 expConst among the mixed, and `x:sinlog` and `x:xi` among the
+extras. It agrees with the hand classification on every input.
+- The run: `notes/research/analytic-model/adr68/qi/s1/AdmRun.lean`, output `adm.out` beside it, run with
+  `lake env lean --run`.
+- One gap was found and fixed first: `x/2` parses as `x·2⁻¹`, so `val0` now accepts inverses of nonzero rationals.
+
+**Option (a), proposed (not signed; the three signed statements above are unchanged until the lead approves).**
+The draft is `notes/research/analytic-model/adr68/qi/s1/QIAdm.lean`: it compiles, its 16 `#guard`s pass, and the
+three statements are `sorry`.
+- **QI-D8 `val0`, `AdmQ` (new definitions).**
+  - `val0` decides, by syntax only, a rational value at 0 for an argument that is entire on ℝ. It accepts `x`,
+    rationals, inverses of nonzero rationals, `+ × −`, nonnegative powers, and `exp`, `sin` and `cos` of
+    arguments whose value at 0 is 0.
+  - `AdmQ e` holds when every trigonometric argument of `e` has such a value.
+  - It is a sufficient test: sin(tan x) is admissible near 0, and `AdmQ` rejects it (a guard).
+  - Guards:
+    - rejected: cos(log(3x+6)), sin(log x), sin(x log x), sin(e^{3x−1}), sin(sin(x+1)), sin(1/(x+1)), 0⁻¹;
+    - accepted: sin(x+1), eˣ·sin(eˣ), sec(eˣ−1), sin(sin x), log(sin x)·e^{sin x}, 1/(5+3cos x), eˣ·sin(x²),
+      sin(x/2).
+- **The three statements as signed, each with one added hypothesis `(hadm : AdmQ e = true)`:** QI-NV
+  `runQ_khyps_exist`, QI-NE `runQ_notElementary_on`, and QI-NV `runQ_real_nonvacuous`.
+- **How it is proved.**
+  - The domain is A3b's `Ac s`. It is injective by `Ec_injOn`, so it gives an `ExpDomain`.
+  - A new lemma is needed: `AdmQ e` and `lowerQ ιI e = some k` put every exp-argument germ and every principal-log
+    germ of `k` into `Cset s`, at every `s` where `e` is defined.
+  - Estimate: about 600 lines for the three statements and that lemma. Q2 would then be about 2,980 of its 3,850
+    stop.
+- **The tool (Q4's spec).**
+  - A notElementary answer prints the interval form only when `AdmQ e` holds, and otherwise only what QI-NEg proves
+    (the germ form).
+  - For an integral answer with `AdmQ e` false, QI-I and QI-RE still hold. Only `runQ_real_nonvacuous`'s
+    non-vacuity is missing.
+- **(b) afterwards:** its own follow-up stage, sized then, restoring the signed statements without `hadm`.
+
 The rest of Q2 goes on: the mutation table (with the required proofs-on `ContArg` mutant) and the M2-I cross-checks.
 
 **The 59 M2-I cross-checks (design item 5).** On the 59 mixed entries where ADR 0018's M2-I accepted a produced
