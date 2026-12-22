@@ -98,19 +98,48 @@ def infsPF (C : Curve K) (Bi : OrderBasis K) (δs : List ℤ) (s : Risch.GC.K.WS
         ((wm.1.e : ℤ) * ((M : ℤ) - dδ) + wm.2)).toNat,
       tabPF C.atInf Bi wm.1 fun j => ((M : ℤ) - δs.getD j 0).toNat)
 
-/-- The fast column of `xˡ·Bⱼ`. -/
-def colFastPF (C : Curve K) (B Bi : OrderBasis K) (δs : List ℤ) (s : Risch.GC.K.WSuppK K W) (m : Mults) (M dδ : ℕ)
-    (c : ℕ × ℕ) : List K :=
+/-- The fast column of `xˡ·Bⱼ`, from the places' tables `F` (finite) and `I` (at infinity). -/
+def colFromPF (C : Curve K) (B Bi : OrderBasis K) (δs : List ℤ) (M : ℕ)
+    (F I : List (Risch.GC.K.PlaceWK K W × ℕ × Array (Array (List (Poly K))))) (c : ℕ × ℕ) : List K :=
   let J : ℕ → ℕ := fun j => ((M : ℤ) - δs.getD j 0).toNat
-  ((finsPF C B δs s m M).flatMap fun p => colTabPF C B p.1 p.2.1 J p.2.2 c.1 c.2 (monoUK C.n c.1 c.2)) ++
-    (infsPF C Bi δs s m M dδ).flatMap fun p =>
+  (F.flatMap fun p => colTabPF C B p.1 p.2.1 J p.2.2 c.1 c.2 (monoUK C.n c.1 c.2)) ++
+    I.flatMap fun p =>
       if c.2 ≤ J c.1 then colTabPF C.atInf Bi p.1 p.2.1 J p.2.2 c.1 (J c.1 - c.2) (uStarC C.n M δs (monoUK C.n c.1 c.2))
       else condVecB C.atInf Bi p.1 p.2.1 (uStarC C.n M δs (monoUK C.n c.1 c.2))
 
-/-- **`prinOfCF`**: `prinOfC` with each place's table built once (`tabPF`), each column read from it. -/
+/-- The fast column of `xˡ·Bⱼ` (the tables built in place; `prinOfCF` builds them once, before its columns). -/
+def colFastPF (C : Curve K) (B Bi : OrderBasis K) (δs : List ℤ) (s : Risch.GC.K.WSuppK K W) (m : Mults) (M dδ : ℕ)
+    (c : ℕ × ℕ) : List K :=
+  colFromPF C B Bi δs M (finsPF C B δs s m M) (infsPF C Bi δs s m M dδ) c
+
+/-- **`prinOfCF`**: `prinOfC` with each place's table built once (`finsPF`, `infsPF`: `tabPF`), before the columns,
+each column read from them (`colFromPF`). Its body is `prinCorePF`'s with those tables let-bound outside the column
+map, so the compiled code builds them once per call, not once per unknown. -/
 def prinOfCF (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (δs : List ℤ)
     (s : Risch.GC.K.WSuppK K W) (m : Mults) : Option (PCert K) :=
-  prinCorePF C mc δs s m B fun M dδ c => colFastPF C B Bi δs s m M dδ c
+  let n := C.n
+  let ps := s.fins.map (·.π)
+  let aexp := (s.fins.zip m.fin).map fun fd => M2.clearExpK fd.1 fd.2
+  let aexp' := (s.fins.zip (M1.negM m).fin).map fun fd => M2.clearExpK fd.1 fd.2
+  let δ := piPow ps aexp
+  let δ' := piPow ps aexp'
+  let M := boundC δ.natDegree m
+  let us := unkC n M δs
+  let F := finsPF C B δs s m M
+  let I := infsPF C Bi δs s m M δ.natDegree
+  let col : ℕ × ℕ → List K := fun c => colFromPF C B Bi δs M F I c
+  let rows := (col (0, 0)).length
+  let cols : List (List K) := us.map col
+  let A : Matrix (Fin rows) (Fin us.length) K := fun r c => (cols.getD c []).getD r 0
+  match (Risch.Linear.kernelF rows us.length A).find? (fun v => decide (v ≠ 0)) with
+  | none => none
+  | some v =>
+    let u := M2.combUK n us fun c => if h : c < us.length then v ⟨c, h⟩ else 0
+    match invOfC C mc u δ δ' (unkC n (boundC δ'.natDegree (M1.negM m)) δs) with
+    | none => none
+    | some u' =>
+      let pc : PCert K := ⟨u, aexp, u', aexp'⟩
+      if Risch.GC.K.checkPrinRest C B mc s m (M2.zeroOnK s) pc then some pc else none
 
 /-! ### Correctness -/
 
@@ -213,7 +242,7 @@ lemma colFastPF_eq (C : Curve K) (B Bi : OrderBasis K) (δs : List ℤ) (s : Ris
     (M dδ : ℕ) (c : ℕ × ℕ) :
     colFastPF C B Bi δs s m M dδ c =
       condAllC C B s m (deltaC s m) (monoUK C.n c.1 c.2) ++ condInfC C Bi δs s m M dδ (monoUK C.n c.1 c.2) := by
-  unfold colFastPF finsPF infsPF condAllC condInfC
+  unfold colFastPF colFromPF finsPF infsPF condAllC condInfC
   dsimp only
   rw [List.flatMap_assoc, List.flatMap_map]
   congr 1
@@ -231,7 +260,8 @@ lemma colFastPF_eq (C : Curve K) (B Bi : OrderBasis K) (δs : List ℤ) (s : Ris
   funext K _ _ W C B mc Bi δs s m
   have h1 : prinOfC C B mc Bi δs s m = prinCorePF C mc δs s m B fun M dδ c =>
       condAllC C B s m (deltaC s m) (monoUK C.n c.1 c.2) ++ condInfC C Bi δs s m M dδ (monoUK C.n c.1 c.2) := rfl
-  rw [h1, prinOfCF]
+  have h2 : prinOfCF C B mc Bi δs s m = prinCorePF C mc δs s m B fun M dδ c => colFastPF C B Bi δs s m M dδ c := rfl
+  rw [h1, h2]
   congr 1
   funext M dδ c
   exact (colFastPF_eq C B Bi δs s m M dδ c).symm
