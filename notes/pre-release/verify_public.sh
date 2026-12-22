@@ -24,7 +24,21 @@
 #      rewritten commit ids);
 #   8. the rewrite map covers every public commit;
 #   9. determinism: a second prepare run from the same source commit gives the same public commits;
-#  10. fast-forward: the public repository's main (if any) is an ancestor of the new main.
+#  10. fast-forward: the public repository's main (if any) is an ancestor of the new main;
+#  11. published ids kept (the lead, 2026-12-21): every commit of the previous release's map has the same public id in
+#      this map; controls: the previous map with one id altered, and Preview.3's first copy (maps/fixtures/
+#      preview3-first-copy.txt: a full rewrite that changed 10 published ids) must both fail;
+#  12. the published main is the previous map's public_main;
+#  13. a later source gives the same ids: preparing from a later private commit (LATER_COMMIT, default the private main
+#      as cloned; when there is none yet, a local commit on the source in this work directory's own mirror, with a
+#      small change and a message naming an earlier commit that is not its ancestor)
+#      maps every commit of this release to the same public id;
+#  14. no new commits: preparing from the previous release's own source gives exactly the published main;
+#  15. rewrite_incremental.py's self-test (test_rewrite_incremental.sh: a PDF added and later deleted under sources/ is in
+#      no public commit, the empty commit pruned; message ids of ancestors translated, others not; no new commits gives
+#      the published main).
+# Checks 2-4 scan every commit of the public history (rev-list --objects --all; git log --all; gitleaks --log-opts=--all),
+# so every new commit, not only the tip.
 set -uo pipefail
 WORK=$(cd "${1:?usage: verify_public.sh WORK_DIR [--no-repeat]}" && pwd)
 REPEAT=1; [ "${2:-}" = --no-repeat ] && REPEAT=0
@@ -43,6 +57,18 @@ rm -f "$WORK/verify.ok"
 [ -s "$WORK/source.txt" ] && [ -d "$M" ] && [ -d "$P" ] && [ -d "$T" ] || { echo "FAIL not a prepare_public.sh work directory"; exit 1; }
 SRC_MAIN=$(awk '$1=="source_main"{print $2}' "$WORK/source.txt")
 PUB_MAIN=$(awk '$1=="public_main"{print $2}' "$WORK/source.txt")
+MODE=$(awk '$1=="mode"{print $2}' "$WORK/source.txt")
+PREV_MAP=$(awk '$1=="prev_map"{print $2}' "$WORK/source.txt")
+PREV_PUB=$(awk '$1=="prev_public_main"{print $2}' "$WORK/source.txt")
+# mismatch A B: the entries of map A whose private id is absent from map B or has another public id there
+mismatch() { python3 - "$1" "$2" <<'PY'
+import sys
+def load(p):
+    return {f[0]: f[1] for f in (l.split() for l in open(p) if not l.startswith('#')) if len(f) == 2}
+a, b = load(sys.argv[1]), load(sys.argv[2])
+print(sum(1 for k, v in a.items() if b.get(k) != v))
+PY
+}
 check "mirror main is source.txt's public_main" "$(git -C "$M" rev-parse main)" "$PUB_MAIN"
 check "tree main is the mirror's" "$(git -C "$T" rev-parse HEAD)" "$PUB_MAIN"
 
@@ -154,7 +180,7 @@ rm -f "$pub" "$mapn"
 # 9. determinism: an independent prepare run from the same source commit
 if [ "$REPEAT" = 1 ]; then
   R="$WORK/repeat"; rm -rf "$R"
-  if SRC_URL="$P" bash "$HERE/prepare_public.sh" "$R" > "$WORK/repeat.log" 2>&1; then
+  if SRC_URL="$P" bash "$HERE/prepare_public.sh" "$R" "$SRC_MAIN" "${PREV_MAP:-none}" > "$WORK/repeat.log" 2>&1; then
     check "repeat run: same source main" "$(awk '$1=="source_main"{print $2}' "$R/source.txt")" "$SRC_MAIN"
     check "repeat run: same public main" "$(git -C "$R/risch-public.git" rev-parse main)" "$PUB_MAIN"
     check "repeat run: same public commits" \
@@ -175,6 +201,63 @@ if remote=$(git ls-remote "$PUBLIC_URL" refs/heads/main 2> "$WORK/ls-remote.err"
     rm -rf "$F"
   fi
 else bad "cannot read $PUBLIC_URL (create the repository, or check access): $(head -1 "$WORK/ls-remote.err")"; fi
+
+# 11.-13. the previous release's ids (incremental mode)
+if [ "$MODE" = incremental ]; then
+  MAPW="$WORK/history-rewrite-map.txt"
+  check "11. previous map entries with another public id here" "$(mismatch "$PREV_MAP" "$MAPW")" 0
+  alt=$(mktemp); awk 'BEGIN{d=0} !/^#/ && NF==2 && !d {c=substr($2,1,1); $2=(c=="0"?"1":"0") substr($2,2); d=1} {print}' "$PREV_MAP" > "$alt"
+  n=$(mismatch "$alt" "$MAPW")
+  if [ "$n" -gt 0 ]; then ok "control: a previous map with one altered id is caught ($n)"; else bad "control: an altered id is not caught"; fi
+  first=$(mktemp); python3 - "$MAPW" "$HERE/maps/fixtures/preview3-first-copy.txt" > "$first" <<'PY'
+import sys
+fx = {f[0]: f[1] for f in (l.split() for l in open(sys.argv[2]) if not l.startswith('#')) if len(f) == 2}
+for l in open(sys.argv[1]):
+    f = l.split()
+    print(f"{f[0]} {fx[f[0]]}" if len(f) == 2 and f[0] in fx and not l.startswith('#') else l.rstrip('\n'))
+PY
+  n=$(mismatch "$PREV_MAP" "$first")
+  if [ "$n" -gt 0 ]; then ok "control: Preview.3's first copy (10 changed published ids) is caught ($n)"; else bad "control: the first copy is not caught"; fi
+  rm -f "$alt" "$first"
+  if pubnow=$(git ls-remote "$PUBLIC_URL" refs/heads/main 2>/dev/null | awk '{print $1}'); then
+    check "12. the published main is the previous map's public_main" "$pubnow" "$PREV_PUB"
+  else bad "12. cannot read $PUBLIC_URL"; fi
+  LATER=${LATER_COMMIT:-$(git -C "$P" rev-parse -q --verify refs/source/head || true)}
+  # no later private commit yet (the source is the private main's head): a local one in this work directory's own
+  # private mirror, never pushed, that tests what went wrong in Preview.3's first copy (the lead, 2026-12-21): a small
+  # change (so it is not pruned) and a message naming an earlier commit that is not one of its ancestors (a branch tip
+  # not merged into the source). Its own rewrite may translate that id or not; every commit up to the release must keep
+  # its id.
+  if [ -z "$LATER" ] || [ "$LATER" = "$SRC_MAIN" ]; then
+    X=$(git -C "$P" for-each-ref --sort=-committerdate --format='%(objectname)' refs/heads | while read -r r; do
+      git -C "$P" merge-base --is-ancestor "$r" "$SRC_MAIN" || { echo "$r"; break; }; done)
+    LT=$(mktemp -d); mkdir "$LT/wt"
+    blob=$(echo "verify_public.sh: a later change (local)" | git -C "$P" hash-object -w --stdin)
+    tree=$(GIT_INDEX_FILE="$LT/index" GIT_WORK_TREE="$LT/wt" sh -c "git -C '$P' read-tree '$SRC_MAIN' &&
+      git -C '$P' update-index --add --cacheinfo 100644,$blob,notes/verify-later.txt && git -C '$P' write-tree")
+    rm -rf "$LT"
+    LATER=$(GIT_AUTHOR_NAME=verify GIT_AUTHOR_EMAIL=verify@example.invalid GIT_COMMITTER_NAME=verify \
+      GIT_COMMITTER_EMAIL=verify@example.invalid git -C "$P" commit-tree -p "$SRC_MAIN" \
+      -m "verify_public: a later commit (local); it names ${X:0:9}, an earlier commit that is not one of its ancestors" \
+      "$tree") && git -C "$P" update-ref refs/verify/later "$LATER" &&
+      echo "13. a local later commit $LATER (adds notes/verify-later.txt; names ${X:0:9}, not an ancestor)"
+  fi
+  if [ -n "$LATER" ] && [ "$LATER" != "$SRC_MAIN" ] && git -C "$P" merge-base --is-ancestor "$SRC_MAIN" "$LATER"; then
+    L="$WORK/later"; rm -rf "$L"
+    if SRC_URL="$P" bash "$HERE/prepare_public.sh" "$L" "$LATER" "$PREV_MAP" > "$WORK/later.log" 2>&1; then
+      check "13. this release's commits with another id when prepared from the later commit $LATER" \
+        "$(mismatch "$MAPW" "$L/history-rewrite-map.txt")" 0
+    else bad "13. the run from the later commit failed (see $WORK/later.log)"; fi
+  else bad "13. no later private commit descending from $SRC_MAIN (set LATER_COMMIT)"; fi
+  PREV_SRC=$(grep -o 'source_main [0-9a-f]\{40\}' "$PREV_MAP" | head -1 | cut -d' ' -f2)
+  Z="$WORK/nonew"; rm -rf "$Z"
+  if SRC_URL="$P" bash "$HERE/prepare_public.sh" "$Z" "$PREV_SRC" "$PREV_MAP" > "$WORK/nonew.log" 2>&1; then
+    check "14. no new commits: the public main prepared from the previous source" \
+      "$(git -C "$Z/risch-public.git" rev-parse main)" "$PREV_PUB"
+  else bad "14. the run from the previous source failed (see $WORK/nonew.log)"; fi
+  bash "$HERE/test_rewrite_incremental.sh" > "$WORK/test_rewrite_incremental.out" 2>&1 \
+    && ok "15. test_rewrite_incremental.sh" || bad "15. test_rewrite_incremental.sh (see $WORK/test_rewrite_incremental.out)"
+else echo "skip 11-13 (mode $MODE: no previous map)"; fi
 
 if [ "$fails" -eq 0 ]; then
   echo "$PUB_MAIN $(date -u +%FT%TZ)" > "$WORK/verify.ok"
