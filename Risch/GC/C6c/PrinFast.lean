@@ -39,7 +39,8 @@ abbrev truncPF (w : Risch.GC.K.PlaceWK K W) : ℕ := max (w.M + 1) (w.ys.length 
 
 /-- The base series of `Bⱼ` at `w`, `t`-truncated as a list of length `truncPF w`. -/
 def basePF (D : Curve K) (B : OrderBasis K) (w : Risch.GC.K.PlaceWK K W) (j : ℕ) : List (Poly K) :=
-  (List.range (truncPF w)).map fun i => lget (w.elemSeries D B (truncPF w) (monoUK D.n j 0)).1 i
+  let E := (w.elemSeries D B (truncPF w) (monoUK D.n j 0)).1
+  (List.range (truncPF w)).map fun i => lget E i
 
 /-- The table at `w`: for `j < n`, the entries `x(t)ˡ·Eⱼ(t)`, `l ≤ J j`. -/
 def tabPF (D : Curve K) (B : OrderBasis K) (w : Risch.GC.K.PlaceWK K W) (J : ℕ → ℕ) : Array (Array (List (Poly K))) :=
