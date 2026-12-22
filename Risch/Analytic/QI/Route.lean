@@ -161,4 +161,67 @@ theorem runQ_real_on (pr : ExprK KI → RebaseW KI) (e : DExpr)
     ∀ t ∈ J, HasDerivAt (realFormK κ c V U θU S θS) (e.val (fun _ => 0) t) t :=
   realFormK_hasDerivAt κ o.top c hc J hJ (fun t => e.val (fun _ => 0) t) φ V U θU S θS hR
 
+/-! ## QI-R -/
+
+section Refused
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ConstCoords K]
+
+/-- `runOn`'s refusals: the builder's report, checked by `checkReportK`, or `buildFailed`. -/
+theorem runOn_refused {P : RunParamsE K} {k₁ : ExprK K} {why : QRefuse K} (hr : runOn P k₁ = .refused why) :
+    (∃ (w : ReportCertK K) (out : ReportOutK K), buildK k₁ = .report w ∧ why = .report w.rep ∧
+      checkReportK k₁ w = .ok out) ∨ why = .buildFailed := by
+  unfold runOn at hr
+  split at hr
+  · rename_i rw hb
+    simp only [QResult.refused.injEq] at hr
+    obtain ⟨out, ho⟩ := buildK_report_ok k₁ rw hb
+    exact .inl ⟨rw, out, hb, hr.symm, ho⟩
+  · simp only [QResult.refused.injEq] at hr; exact .inr hr.symm
+  · split at hr
+    · simp only [QResult.refused.injEq] at hr; exact .inr hr.symm
+    · cases hr
+
+end Refused
+
+/-- **QI-R.** Every refusal is typed: outside the fragment exactly when `InQI` fails; otherwise the builder's own
+report on the expression the run built (`k` lowered from `e`, or `rebase (pr k) k`: a function of `e` and of the
+checked witness, rule 9c), checked by ADR 0018's `checkReportK` (its meaning is `ReportOutK.Holds`). -/
+theorem runQ_refused (pr : ExprK KI → RebaseW KI) (e : DExpr) (why : QRefuse KI)
+    (hr : runQ PE ιI pr e = .refused why) :
+    (why = .notInFragment ∧ InQI e = false) ∨
+      ∃ k : ExprK KI, lowerQ ιI e = some k ∧ ∃ k' : ExprK KI, (k' = k ∨ k' = rebase (pr k) k) ∧
+        ∃ (w : ReportCertK KI) (out : ReportOutK KI), buildK k' = .report w ∧ why = .report w.rep ∧
+          checkReportK k' w = .ok out := by
+  have key : ∀ k₁, runOn PE k₁ = .refused why →
+      ∃ (w : ReportCertK KI) (out : ReportOutK KI), buildK k₁ = .report w ∧ why = .report w.rep ∧
+        checkReportK k₁ w = .ok out := by
+    intro k₁ h1
+    rcases runOn_refused h1 with h | h
+    · exact h
+    · subst h; exact absurd h1 (runOn_ne_buildFailed PE k₁)
+  unfold runQ at hr
+  split at hr
+  · rename_i hq
+    split at hr
+    · rename_i hl
+      have := lowerQ_isSome ιI e hq
+      rw [hl] at this; cases this
+    · rename_i k hl
+      right
+      refine ⟨k, hl, ?_⟩
+      dsimp only at hr
+      split at hr
+      · exact ⟨k, .inl rfl, key k hr⟩
+      · split at hr
+        · split at hr
+          · split at hr
+            · exact ⟨_, .inr rfl, key _ hr⟩
+            · exact ⟨k, .inl rfl, key k hr⟩
+          · exact ⟨k, .inl rfl, key k hr⟩
+        · exact ⟨k, .inl rfl, key k hr⟩
+  · rename_i hq
+    simp only [QResult.refused.injEq] at hr
+    exact .inl ⟨hr.symm, by simpa using hq⟩
+
 end Risch.Analytic.QI

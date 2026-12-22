@@ -342,11 +342,40 @@ theorem D_logConstK {n : ℕ} (T : TowerK K n) (v : LvlK K n) (hv : v ≠ 0) (r 
   linear_combination (-(radProdK (vecOf (kListK r) n) T.rad * ((N' + 1 : ℕ) : LvlK K n) * v ^ N' *
     T.D v)) * hv'
 
-/-- What one `decideK` result must satisfy (reports: no claim here). -/
+/-- What `checkReportK` checks at the cited position (ADR 0008's `ReportChecked`, over `K`). -/
+inductive ReportCheckedK (sub : List (ExprK K)) (s : St K) (p : ℕ) : ReportK K → Prop
+  | inv (b : ExprK K) : sub[p]? = some (.inv b) → s.get (posOf sub b) = some 0 →
+      ReportCheckedK sub s p .undefined
+  | zpow (b : ExprK K) (k : ℤ) : sub[p]? = some (.zpow b k) → k < 0 →
+      s.get (posOf sub b) = some 0 → ReportCheckedK sub s p .undefined
+  | log (b : ExprK K) : sub[p]? = some (.log b) → s.get (posOf sub b) = some 0 →
+      ReportCheckedK sub s p .undefined
+  | logConst (b : ExprK K) (vb : LvlK K s.n) (N : ℕ) (k : List ℤ) (κ : K) :
+      sub[p]? = some (.log b) → s.get (posOf sub b) = some vb → N ≠ 0 → k.length = s.n →
+      κ ≠ 1 → κ ≠ 0 → gcdL N k = 1 → vb ^ N = LvlK.cst s.n κ * radProdK (vecOf k s.n) s.T.rad →
+      ReportCheckedK sub s p (.logConst N k κ)
+  | expConst (b : ExprK K) (vb : LvlK K s.n) (N : ℕ) (k : List ℤ) (q : K) :
+      sub[p]? = some (.exp b) → s.get (posOf sub b) = some vb → N ≠ 0 → k.length = s.n →
+      q ≠ 0 → gcdL N k = 1 → (N : LvlK K s.n) * vb = LvlK.cst s.n q + combZ (vecOf k s.n) s.T.theta →
+      ReportCheckedK sub s p (.expConst N k q)
+  | expRoot (b : ExprK K) (vb : LvlK K s.n) (N : ℕ) (k : List ℤ) :
+      sub[p]? = some (.exp b) → s.get (posOf sub b) = some vb → 2 ≤ N → k.length = s.n →
+      gcdL N k = 1 → (N : LvlK K s.n) * vb = combZ (vecOf k s.n) s.T.theta →
+      ReportCheckedK sub s p (.expRoot N k)
+  | logRoot (b : ExprK K) (vb : LvlK K s.n) (N : ℕ) (k : List ℤ) :
+      sub[p]? = some (.log b) → s.get (posOf sub b) = some vb → 2 ≤ N → k.length = s.n →
+      gcdL N k = 1 → vb ≠ 0 → vb ^ N = radProdK (vecOf k s.n) s.T.rad →
+      ReportCheckedK sub s p (.logRoot N k)
+
+/-- What one `decideK` result must satisfy. -/
 def DecideGoodK (sub : List (ExprK K)) (s : St K) (p : ℕ) : Except (Option (ReportK K)) Ann → Prop
   | .ok a => ∃ s', visitOne sub s p a = .ok s' ∧ IsRegularTowerK s'.T
-  | .error (some _) => True
+  | .error (some r) => ReportCheckedK sub s p r
   | .error none => False
+
+/-- `gcd(N, k) = 1` for the builder's `N = denL r`, `kⱼ = N·rⱼ` (ADR 0008's `gcdL_denL`). -/
+theorem gcdL_denLK {n : ℕ} (r : Fin n → ℚ) : gcdL (denL r) (kListK r) = 1 :=
+  Risch.Build.gcdL_denL r
 
 end Risch.M2I
 
@@ -394,7 +423,7 @@ theorem decideK_good {sub : List (ExprK K)} {s : St K} {p : ℕ} (hT : IsRegular
     obtain ⟨vb, hb⟩ := hch b (by simp [ExprK.children])
     simp only [hn, hb, bind, Except.bind, pure, Except.pure]
     by_cases h0 : vb = 0
-    · simp only [h0, ite_true, throw, throwThe, MonadExceptOf.throw]; trivial
+    · simp only [h0, ite_true, throw, throwThe, MonadExceptOf.throw]; exact .inv b hn (h0 ▸ hb)
     · simp only [h0, ite_false]
       exact ⟨s.set p vb⁻¹, by unfold visitOne; simp [hp', hn, St.getE, hb, h0, bind,
         Except.bind, pure, Except.pure], hT⟩
@@ -402,7 +431,7 @@ theorem decideK_good {sub : List (ExprK K)} {s : St K} {p : ℕ} (hT : IsRegular
     obtain ⟨vb, hb⟩ := hch b (by simp [ExprK.children])
     simp only [hn, hb, bind, Except.bind, pure, Except.pure]
     by_cases h0 : k < 0 ∧ vb = 0
-    · rw [if_pos h0]; trivial
+    · rw [if_pos h0]; exact .zpow b k hn h0.1 (h0.2 ▸ hb)
     · rw [if_neg h0]
       exact ⟨s.set p (vb ^ k), by unfold visitOne; simp [hp', hn, St.getE, hb, h0, bind,
         Except.bind, pure, Except.pure], hT⟩
@@ -424,8 +453,11 @@ theorem decideK_good {sub : List (ExprK K)} {s : St K} {p : ℕ} (hT : IsRegular
           fun j => ((denL r : ℚ) * r j).num) s.n) s.T.theta) = some q := hq
       rw [hq']
       simp only
+      have hN0 : denL r ≠ 0 := (denL_pos r).ne'
       split_ifs with hq0 hN1
-      · trivial
+      · refine .expConst b vb (denL r) (kListK r) q hn hb hN0 (kListK_length r) hq0 (gcdL_denLK r) ?_
+        have hfq' : LvlK.cst s.n q = (denL r : LvlK K s.n) * vb - combZ (vecOf (kListK r) s.n) s.T.theta := hfq
+        rw [hfq']; ring
       · refine ⟨s.set p (radProdK (vecOf (kListK r) s.n) s.T.rad), ?_, hT⟩
         have hq00 : q = 0 := not_not.mp hq0
         have hid : vb = combZ (vecOf (kListK r) s.n) s.T.theta := by
@@ -446,12 +478,17 @@ theorem decideK_good {sub : List (ExprK K)} {s : St K} {p : ℕ} (hT : IsRegular
             fun j => ((denL r : ℚ) * r j).num) s.n) s.T.theta := hid
         rw [if_neg (not_not.mpr hlen'), if_neg (not_not.mpr hid')]
         rfl
-      · trivial
+      · have hq00 : q = 0 := not_not.mp hq0
+        have h2 : 2 ≤ denL r := by have := denL_pos r; omega
+        refine .expRoot b vb (denL r) (kListK r) hn hb h2 (kListK_length r) (gcdL_denLK r) ?_
+        have hfq' : LvlK.cst s.n q = (denL r : LvlK K s.n) * vb - combZ (vecOf (kListK r) s.n) s.T.theta := hfq
+        rw [hq00, map_zero] at hfq'
+        exact sub_eq_zero.mp hfq'.symm
   | log b =>
     obtain ⟨vb, hb⟩ := hch b (by simp [ExprK.children])
     simp only [hn, hb, bind, Except.bind, pure, Except.pure]
     by_cases h0 : vb = 0
-    · rw [if_pos h0]; trivial
+    · rw [if_pos h0]; exact .log b hn (h0 ▸ hb)
     rw [if_neg h0]
     cases hs : spanQK s.T.w (s.T.D vb / vb) with
     | none =>
@@ -473,8 +510,16 @@ theorem decideK_good {sub : List (ExprK K)} {s : St K} {p : ℕ} (hT : IsRegular
       simp only
       have hR := (logDeriv_radProdKS s.T (vecOf (kListK r) s.n) s.T.rad
         fun i => (TowerK.rad_specS s.T i).1).1
+      have hfκ' : LvlK.cst s.n κ = vb ^ denL r / radProdK (vecOf (kListK r) s.n) s.T.rad := hfκ
       split_ifs with hκ1 hN1
-      · trivial
+      · refine .logConst b vb (denL r) (kListK r) κ hn hb (denL_pos r).ne' (kListK_length r) hκ1 ?_
+          (gcdL_denLK r) ?_
+        · rintro rfl
+          rw [map_zero, eq_comm, div_eq_zero_iff] at hfκ'
+          rcases hfκ' with h | h
+          · exact h0 (pow_eq_zero_iff (denL_pos r).ne' |>.mp h)
+          · exact hR h
+        · rw [hfκ', div_mul_cancel₀ _ hR]
       · refine ⟨s.set p (combZ (vecOf (kListK r) s.n) s.T.theta), ?_, hT⟩
         have hid : vb = radProdK (vecOf (kListK r) s.n) s.T.rad := by
           have h1 : κ = 1 := not_not.mp hκ1
@@ -493,7 +538,11 @@ theorem decideK_good {sub : List (ExprK K)} {s : St K} {p : ℕ} (hT : IsRegular
             fun j => ((denL r : ℚ) * r j).num) s.n) s.T.rad := hid
         rw [if_neg (not_not.mpr hlen'), if_neg (not_not.mpr hid')]
         rfl
-      · trivial
+      · have h1 : κ = 1 := not_not.mp hκ1
+        have h2 : 2 ≤ denL r := by have := denL_pos r; omega
+        refine .logRoot b vb (denL r) (kListK r) hn hb h2 (kListK_length r) (gcdL_denLK r) h0 ?_
+        rw [h1, map_one, eq_comm] at hfκ'
+        exact (div_eq_one_iff_eq hR).mp hfκ'
 
 end Risch.M2I
 
@@ -521,9 +570,21 @@ theorem walk_snoc_okQ {sub : List (ExprK K)} {acc : List (ℕ × Ann)} {s s' : S
   rw [List.foldlM_append, hw]
   simp [List.foldlM_cons, hv, bind, Except.bind, pure, Except.pure]
 
+/-- A citable position: unvisited, in range, its children visited. -/
+theorem citableK_of {sub : List (ExprK K)} {s : St K} {p : ℕ} (hp : s.get p = none) {node : ExprK K}
+    (hn : sub[p]? = some node)
+    (hch : ∀ c ∈ node.children, ∃ v, s.get (posOf sub c) = some v) : citable sub s p = true := by
+  unfold citable
+  rw [hp, hn]
+  simp only [Option.isNone_none, Option.map_some, Bool.true_and, beq_iff_eq, Option.some.injEq,
+    List.all_eq_true]
+  intro c hc
+  obtain ⟨v, hv⟩ := hch c hc
+  rw [hv]; rfl
+
 set_option maxHeartbeats 400000 in
-/-- **The builder's loop** (ADR 0008 S5's `go_spec` over `K`, reports not checked): along `visitOrderK e`, nothing
-fails, and a finished run's walk reaches a regular tower covering every position. -/
+/-- **The builder's loop** (ADR 0008 S5's `go_spec` over `K`): along `visitOrderK e`, nothing fails, a finished
+run's walk reaches a regular tower covering every position, and a report's claim is checked. -/
 theorem goK_spec (e : ExprK K) : ∀ (ps : List ℕ) (s : St K) (acc : List (ℕ × Ann)),
     walk e.subterms acc = .ok s → IsRegularTowerK s.T →
     s.val.map Prod.fst = acc.map Prod.fst →
@@ -531,13 +592,17 @@ theorem goK_spec (e : ExprK K) : ∀ (ps : List ℕ) (s : St K) (acc : List (ℕ
     (∀ m, buildK.go e.subterms ps s acc ≠ .failed m) ∧
     (∀ c, buildK.go e.subterms ps s acc = .rep c →
       ∃ s', walk e.subterms c.visit = .ok s' ∧ IsRegularTowerK s'.T ∧
-        s'.val.map Prod.fst = visitOrderK e) := by
+        s'.val.map Prod.fst = visitOrderK e) ∧
+    (∀ w, buildK.go e.subterms ps s acc = .report w →
+      ∃ s', walk e.subterms w.visit = .ok s' ∧ IsRegularTowerK s'.T ∧
+        citable e.subterms s' w.pos = true ∧ ReportCheckedK e.subterms s' w.pos w.rep) := by
   intro ps
   induction ps with
   | nil =>
     intro s acc hw hT hpos hO
     rw [List.append_nil] at hO
-    refine ⟨(fun m h => by simp [buildK.go] at h), (fun c h => ?_)⟩
+    refine ⟨(fun m h => by simp [buildK.go] at h), (fun c h => ?_),
+      fun w h => by simp [buildK.go] at h⟩
     simp only [buildK.go, BuildOut.rep.injEq] at h
     subst h
     exact ⟨s, hw, hT, hpos.trans hO⟩
@@ -580,8 +645,11 @@ theorem goK_spec (e : ExprK K) : ∀ (ps : List ℕ) (s : St K) (acc : List (ℕ
       cases r with
       | none => intro h; exact h.elim
       | some r =>
-        intro _
-        exact ⟨(fun m h => by cases h), (fun c h => by cases h)⟩
+        intro hrc
+        refine ⟨(fun m h => by cases h), (fun c h => by cases h), fun w h => ?_⟩
+        simp only [BuildOut.report.injEq] at h
+        subst h
+        exact ⟨s, hw, hT, citableK_of hp hn hch, hrc⟩
     | ok a =>
       rintro ⟨s', hv, hT'⟩
       simp only [hv]
@@ -611,10 +679,52 @@ theorem repOfK_of_walk {e : ExprK K} {c : RepCertK} {s : St K} (hw : walk e.subt
 /-- **`buildK` never fails, and its representations pass `repOfK`** (ADR 0008 S5 over any `ConstCoords` field). -/
 theorem buildK_total (e : ExprK K) :
     (∀ m, buildK e ≠ .failed m) ∧ ∀ c, buildK e = .rep c → ∃ o, repOfK e c = .ok o := by
-  obtain ⟨hf, hrep⟩ := goK_spec e (visitOrderK e) St.init [] rfl IsRegularTowerK.base rfl rfl
+  obtain ⟨hf, hrep, -⟩ := goK_spec e (visitOrderK e) St.init [] rfl IsRegularTowerK.base rfl rfl
   refine ⟨hf, fun c hc => ?_⟩
   obtain ⟨s, hw, hT, hpos⟩ := hrep c hc
   exact repOfK_of_walk hw hT hpos
 
+set_option linter.unusedSimpArgs false in
+set_option maxHeartbeats 400000 in
+/-- The converse of `checkReportK`'s checks: a walk to a regular tower, a citable position and a checked
+claim make `checkReportK` succeed. -/
+theorem checkReportK_of_checked {e : ExprK K} {w : ReportCertK K} {s : St K}
+    (hw : walk e.subterms w.visit = .ok s) (hT : IsRegularTowerK s.T)
+    (hc : citable e.subterms s w.pos = true) (hrc : ReportCheckedK e.subterms s w.pos w.rep) :
+    ∃ o, checkReportK e w = .ok o := by
+  have hr : regularB s.T = true := (regularB_iffK _).mpr hT
+  unfold checkReportK
+  simp only [hw, bind, Except.bind, hr, hc, Bool.not_true, Bool.false_eq_true, ite_false]
+  generalize w.rep = r at hrc ⊢
+  cases hrc with
+  | inv b hn hb =>
+    simp [hn, St.getE, hb, bind, Except.bind, pure, Except.pure]
+  | zpow b k hn hk hb =>
+    simp [hn, St.getE, hb, hk, bind, Except.bind, pure, Except.pure]
+  | log b hn hb =>
+    simp [hn, St.getE, hb, bind, Except.bind, pure, Except.pure]
+  | logConst b vb N k κ hn hb h1 h2 h3 h4 h5 hid =>
+    simp only [hn, St.getE, hb, bind, Except.bind, pure, Except.pure]
+    rw [if_neg (by simp [h1, h2, h3, h4, h5]), if_neg (not_not.mpr hid)]
+    exact ⟨_, rfl⟩
+  | expConst b vb N k q hn hb h1 h2 h3 h4 hid =>
+    simp only [hn, St.getE, hb, bind, Except.bind, pure, Except.pure]
+    rw [if_neg (by simp [h1, h2, h3, h4]), if_neg (not_not.mpr hid)]
+    exact ⟨_, rfl⟩
+  | expRoot b vb N k hn hb h1 h2 h3 hid =>
+    simp only [hn, St.getE, hb, bind, Except.bind, pure, Except.pure]
+    rw [if_neg (by simp [h2, h3]; omega), if_neg (not_not.mpr hid)]
+    exact ⟨_, rfl⟩
+  | logRoot b vb N k hn hb h1 h2 h3 h0 hid =>
+    simp only [hn, St.getE, hb, bind, Except.bind, pure, Except.pure]
+    rw [if_neg (by simp [h2, h3]; omega), if_neg (by simp [h0, hid])]
+    exact ⟨_, rfl⟩
+
+/-- **`buildK`'s reports pass `checkReportK`** (ADR 0008 S5's report half, over any `ConstCoords` field). -/
+theorem buildK_report_ok (e : ExprK K) (w : ReportCertK K) (hb : buildK e = .report w) :
+    ∃ o, checkReportK e w = .ok o := by
+  obtain ⟨-, -, hrep⟩ := goK_spec e (visitOrderK e) St.init [] rfl IsRegularTowerK.base rfl rfl
+  obtain ⟨s, hw, hT, hc, hrc⟩ := hrep w hb
+  exact checkReportK_of_checked hw hT hc hrc
+
 end Risch.M2I
-#print axioms Risch.M2I.buildK_total
