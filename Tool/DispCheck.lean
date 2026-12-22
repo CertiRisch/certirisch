@@ -124,4 +124,11 @@ def jumps (disp : String) (integrand : Src) (v : String) (q : ℚ) : List Int :=
       | _, _, _, _ => none
 
 
+/-- **The whole-line trig branch's choice** (the lead, 2026-12-21): the sin/cos form `s` is shown instead of the proved
+`tan(qx/2)` form `tform` only if it is different and not longer, passes `check` against the integrand, and has no
+jump at a pole of `tan(qx/2)` (`jumps`, as the interval branch requires): the answer says "Holds for every real x",
+which a display with the right derivative but a jump would not satisfy. -/
+def wholeLineOk (s tform : String) (integrand : Src) (v : String) (q : ℚ) : Bool :=
+  s != tform && s.length ≤ tform.length && check s integrand v && (jumps s integrand v q).isEmpty
+
 end Risch.Tool.DispCheck
