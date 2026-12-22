@@ -76,15 +76,17 @@ def outcome? (src : Src) (e : Expr) (v : String) (probe : Bool := false) : Optio
     match printChecked a wE src v with
     | some (shown, exact, ascii) =>
       some { verdict := "integral", display := some shown, answer := some exact, asciiForm := some ascii,
-             notes := [intSentenceB, intervalUnavailable], main := some rC7bReads, also := also,
-             reason := some s!"runC7b: integral ({merge})",
-             holds := "Holds near each point where the integrand and the formula are defined (C may differ on each interval)." }
+             -- the short notes (the lead, 2026-12-21); the full sentence and the interval line under --details
+             holds := C7a.germShort "the roots", notes := [C7a.dispChecked], displayFrom := "rewrite",
+             detailNotes := [intSentenceB, intervalUnavailable], main := some rC7bReads, also := also,
+             reason := some s!"runC7b: integral ({merge})" }
     | none =>
       some { verdict := "unsupported", plainReason := some notPrinted,
              reason := some s!"runC7b: integral, not printed (a root sum, or no printed form passed DispCheck and the round trip; {merge})",
              notes := [intSentenceB], main := some rC7bReads, also := also }
   | .notElementary =>
-    some { verdict := "notElementary", notes := [neSentenceB, intervalUnavailable], main := some rC7bReads, also := also,
+    some { verdict := "notElementary", notes := [C7a.neShort []], detailNotes := [neSentenceB, intervalUnavailable],
+           main := some rC7bReads, also := also,
            reason := some s!"runC7b: notElementary ({merge})" }
   | .refused w =>
     some { verdict := "refused", plainReason := some dependentRefusal,

@@ -88,5 +88,59 @@
   "input": "1/(3*y^2 + 1) where y^3 + y = x^3 + 1",
   "what": "typed smooth cubic (class P), the page's Abelian button",
   "native_s": 0.41
+ },
+ {
+  "id": "cbrt-01",
+  "input": "cbrt(x)",
+  "what": "∛: routeExpr6, rewritten with ∛ (display-claims check, the lead 2026-12-21)",
+  "native_s": 0.1
+ },
+ {
+  "id": "cbrt-02",
+  "input": "1/(x*cbrt(x^3+1))",
+  "what": "∛: the principal twin (a separately found formula) (display-claims check, the lead 2026-12-21)",
+  "native_s": 13.1
+ },
+ {
+  "id": "cbrt-03",
+  "input": "cbrt(x)*sqrt(x)",
+  "what": "∛ beside √: C7b (display-claims check, the lead 2026-12-21)",
+  "native_s": 0.9
+ },
+ {
+  "id": "cbrt-04",
+  "input": "cbrt(x+1)/x",
+  "what": "∛: routeExpr6 (display-claims check, the lead 2026-12-21)",
+  "native_s": 0.1
+ },
+ {
+  "id": "cbrt-05",
+  "input": "x*cbrt(x^2-1)",
+  "what": "∛: C7a, rewritten with ∛ (display-claims check, the lead 2026-12-21)",
+  "native_s": 0.2
+ },
+ {
+  "id": "cbrt-06",
+  "input": "1/cbrt(x^2+1)",
+  "what": "∛: C7a, not elementary (display-claims check, the lead 2026-12-21)",
+  "native_s": 0.1
+ },
+ {
+  "id": "cbrt-07",
+  "input": "cbrt(x)^2",
+  "what": "∛ squared: routeExpr6 (display-claims check, the lead 2026-12-21)",
+  "native_s": 0.1
+ },
+ {
+  "id": "cbrt-08",
+  "input": "cbrt(1-x^3)",
+  "what": "∛: C7a, not elementary (display-claims check, the lead 2026-12-21)",
+  "native_s": 0.1
+ },
+ {
+  "id": "cbrt-09",
+  "input": "x^2*cbrt(x^3+1)",
+  "what": "∛: C7a, rewritten with ∛ (display-claims check, the lead 2026-12-21)",
+  "native_s": 0.2
  }
 ]

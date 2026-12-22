@@ -1858,3 +1858,17 @@ entry.
   repeating its square-root expansion; keep DispCheck and the round trip as the gate.
 - **Found by:** the Preview.2 C7a parity candidates (main session, 2026-12-20); the lead: fine for Preview.2, note it for
   later display work.
+
+## 2026-12-21-gk-duplication. The ℚ class C chain and its generic port coexist until the switch and stage 3
+
+- **What:** ADR 0065's field-generic class C (§28.47–§28.49, route R) ports `integrateMCc`'s closure to a constant
+  field `K₀` in new modules (`Risch/GK/`), merged group by group, while the signed ℚ chain stays in place and stays
+  the tool's run: `integrateMC` and `runC7a` keep calling `integrateMCc` until the switch. So every ported definition
+  exists twice (the ℚ one and the generic one), up to about 379 modules' worth of code (S0's O2 upper bound).
+- **Where:** `Risch/GK/` beside `Risch/GC/C3`–`C6c7`, `Risch/AlgC/M1`, `M2` (RB), `M4` (P2, P6), `F2`; ADR 0065 §28.49.
+- **Why it is debt:** two copies of the same algorithms; a fix to one has to be checked against the other until the
+  ℚ copy is no longer the run.
+- **Closing steps:** (1) the switch (gate 2, needs the lead's sign-off of the two re-signed bodies): `integrateMC` and
+  `runC7a` call `integrateMCcQ`, so the ℚ chain stops being the run; (2) stage 3 (from timings): retire the old ℚ
+  chain with milestones 3 and 4, or keep them as ℚ-only fast paths and record that here.
+- **Found by:** the lead's sign-off of stage 1 draft v1 (condition 4), 2026-12-21.

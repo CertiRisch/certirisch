@@ -77,6 +77,8 @@ def disp (s : String) : Option String := (run s).display
   "Σ_{432*α^3 - 1 = 0} ((1/3)*α)*log((108*α^2*x - 72*α^2 + (27*x^2 + 4)^(1/3))/((2/3) + x))"
 #guard (let o := run "(3 - x)/((1 - x^2)^(1/3)*(x^2 + 3))"
   o.verdict == "integral" && (o.display.getD "").startsWith "Σ_{4*α^3 - 1 = 0} ((1/3)*α)*log(" &&
-  o.notes.any (·.startsWith "Σ runs over the 3 roots α of 4α³ − 1 = 0 (1 real and 2 complex"))
+  o.notes.any (·.startsWith "Σ runs over the 3 roots α of 4α³ − 1 = 0 (1 real and 2 complex") &&
+  -- a sum over roots is checked by its own line, not DispCheck: no dispChecked line (negative control, §28.22)
+  !o.notes.contains Risch.Tool.C7a.dispChecked)
 
 end Risch.Tool.TestC7aRootSum

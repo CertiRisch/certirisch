@@ -120,6 +120,8 @@ def asciiChar (c : Char) : String :=
   match unSupDigit c with
   | some d => "^" ++ d.toString
   | none =>
+    -- subscript digits (the integration constant `C₁`, the lead, 2026-12-21): `C1`
+    if '₀' ≤ c && c ≤ '₉' then (Char.ofNat (c.toNat - '₀'.toNat + '0'.toNat)).toString else
     match c with
     | '−' => "-" | '·' => "*" | '×' => "*" | '÷' => "/" | '≠' => "!=" | '≤' => "<=" | '≥' => ">="
     | '√' => "sqrt" | '∛' => "cbrt" | 'π' => "pi" | '∫' => "int" | '…' => "..." | '→' => "->" | '⁻' => "^-"
