@@ -11588,3 +11588,27 @@ by whichever of your S7 and analytic's front end gets there first. Stay on stage
 Rough sizes (working days): (a)+(b) about 8–12 (the level-n checks and transfer over `K₀` are most of it; the run is
 analytic's `rischK₀E` over `NF P`); (c) about 7–14 more (`toXY` over `K₀`, a parametrization producer over `NF P`
 using C6a-1's `flattenNF` for `NF P(√d)`, readings).
+
+### 28.51 Field-generic class C, stage 1: group 2 (the curve front) built on `adr65-gk2` (2026-12-22)
+
+18 new files under `Risch/GK/` (GCInt: Defs, Herm, Real, Places, Lin, Coords, PlaceOf, Witnessed, Nil, ResInf,
+Complete, Embed, EmbedFib, GIS4; GCInt5: Defs, ResRead, Sound; C2: FibreProd), **3,109 lines** (estimate 4,000, stop
+5,500), 16 commits `e4f508d1b`…`68026e56c`, pushed; builds; axioms `propext`, `Classical.choice`, `Quot.sound`
+(scan of all 314 declarations; re-checked by hand on `herm_sound`, `GReal.res_fin_read`, `GReal.res_inf_read`,
+`GReal.det_vals_ne_zero`); `check_gk_imports.py`: 21 modules, 0 forbidden. Scope from a closure fixpoint
+(`~/scratch/adr65/s1/g2/ClosureG2.lean`): 330 ℚ-specific declarations in the group's modules. `Div.Data`'s `aexp`,
+`aexp'`, `u`, `u'` needed no port (fields of the already-generic `PCert`; S0's textual test counted them).
+Retirement map (`notes/adr65-gk-retirement-map.tsv`) extended with every ported function and the reused twins
+(`GInput` → `AlgInputK`, `rootsZ` → `rootsZK`, `IsExpansion`, `PlaceCheck`, …).
+**Internal statements that differ from ℚ** (unsigned helpers; needed because a ring hom need not fix a general `K`):
+lemmas about the realization assume `[Algebra K Ck] [IsScalarTower K Ck L]` (as `CompleteOn2K.sound`); `map_eval₂₂`,
+`ffHom_ext`, `exists_place_of_hom(Inf)`, `det_vals_ne_zero` gain a "fixes `K`" (or "fixes `Ck`") hypothesis, discharged
+inside the proofs; `card_roots_irr` takes an `IrrCertSystem`'s `check` in place of `checkIrrQZ`.
+**Moved to group 4:** `emaxOf`, `fibreC2`, `fibreC2F`, `fibreC2_eq_F`, `checkFibre_fibreC2`: their bodies call M4's
+`fibreP` (factoring over `K[z]/(π)`, i.e. the residue-field presentation), which is group 4. Ported there with
+`fibreP`, keeping `fibreC2F` and its `@[csimp]` right after the definitions (no new interface; the group's own budget).
+**Slow spots noted, not tuned (for OPT, at tuning):** `resFinAt`/`resInfAt` through `PlaceWK.elemSeries` rebuild
+y-powers per `i` (as `PlaceWK.G`); `resInfAt` recomputes `infCoords … R.d [0]` and both readings `R.d * denExcept B n n`
+at every place; `checkDeriv` recomputes `denExcept B n k` per row; `checkHerm` re-runs `checkDeriv` and recomputes
+`derivative H.d` per coordinate; `cPowNeg` powers without reducing mod `μ`; `precK` recomputes the curve-level
+`normFyE C B mc` per fibre.
