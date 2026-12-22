@@ -2463,6 +2463,7 @@ import Risch.GK.C6c.SemSound
 import Risch.GK.C6c.SemComp
 import Risch.GK.C6c5.SemCases1
 import Risch.GK.C6c5.SemComp1
+import Risch.GK.C6c5.SemSound1
 
 /-!
 # Risch: a verified integration procedure
