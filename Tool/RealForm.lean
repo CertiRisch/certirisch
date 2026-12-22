@@ -1,4 +1,5 @@
 import Risch.Display.Core
+import Risch.Const.LogK
 
 /-!
 # ADR 0076 Q3a: `RealForm.ofTower`, the real form of a tower answer (untrusted display, shared with plan A)
@@ -56,16 +57,20 @@ inductive Refuse where
   /-- The argument of a factor of degree `≥ 2` over a circular generator: no jump-free method yet (the lead,
   2026-12-22: refused for now, measured once ADR 0076 Q1+Q2 is on main). -/
   | circDeg2
+  /-- A root sum whose roots are not all simple and in `K` (roots outside `K` wait for plan B's constants). -/
+  | rootSum
   deriving BEq, Repr, Inhabited
 
 /-! ## Conjugation data on the constants -/
 
 /-- Conjugation on the constants `K`: `conj`, a square root of `−1` with `conj ι = −ι`, and the real and imaginary
 parts of a constant as rationals, when they are rational (`none` refuses the display). -/
-structure ConjK (K : Type) where
+structure ConjK (K : Type) [Field K] where
   conj : K → K
   iota : K
   reIm : K → Option (ℚ × ℚ)
+  /-- The roots of `R`, when they are all simple and in `K` (`none` otherwise, or when not provided). -/
+  roots : CPolynomial K → Option (List K) := fun _ => none
 
 /-- `ℚ(i)` as T0 writes it (`QF (−1)`). -/
 def conjQI : ConjK Trig.QI where
@@ -510,14 +515,21 @@ def logAbsD (c : ConjK K) (gs : Array Gen) (n : ℕ) (u : LvlK K n) : Except Ref
   if su = u then pure (.log (.abs (← realD c gs n u)))
   else pure (D.mul (.rat (1 / 2)) (.log (← realD c gs n (u * su))))
 
-/-- **`RealForm.ofTower`.** The real form of `v + Σ cⱼ·log uⱼ` over the tower `T` (no root sums), as a formula
-tree. Untrusted: the caller checks it. -/
-def ofTower (c : ConjK K) {n : ℕ} (T : TowerK K n) (v : LvlK K n) (logs : List (K × LvlK K n)) :
-    Except Refuse DForm := do
+/-- A root sum `Σ_{R(α)=0} α·log S(α)` whose roots are all simple and in `K`, as log terms `(α, S(α))`. -/
+def rootLogs (c : ConjK K) {n : ℕ} (rs : S2.RootSumC K (LvlK K n)) : Except Refuse (List (K × LvlK K n)) := do
+  let some αs := c.roots rs.R | throw .rootSum
+  pure (αs.map fun α => (α, evalMap id (LvlK.cst n α) (coeffsOf rs.S)))
+
+/-- **`RealForm.ofTower`.** The real form of `v + Σ cⱼ·log uⱼ + Σ root sums` over the tower `T`, as a formula tree.
+Root sums are taken when all their roots are simple and in `K` (`ConjK.roots`); otherwise `Refuse.rootSum`.
+Untrusted: the caller checks it. -/
+def ofTower (c : ConjK K) {n : ℕ} (T : TowerK K n) (v : LvlK K n) (logs : List (K × LvlK K n))
+    (roots : List (S2.RootSumC K (LvlK K n)) := []) : Except Refuse DForm := do
   let gs ← gensOf c n T
   let main ← realD c gs n (reL c gs n v)
   let mut terms : List DExpr := [main]
-  for (a, u) in logs do
+  let extra ← roots.mapM (rootLogs c)
+  for (a, u) in logs ++ extra.flatten do
     let some (re, im) := c.reIm a | throw .nonRatConst
     if re != 0 then terms := terms ++ [D.mul (.rat re) (← logAbsD c gs n u)]
     if im != 0 then terms := terms ++ [D.mul (.rat (-im)) (← argD c gs n u)]

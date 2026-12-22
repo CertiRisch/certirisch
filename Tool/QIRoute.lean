@@ -3,6 +3,7 @@ import Tool.ToDExpr
 import Tool.DispCheck
 import Tool.Theorems
 import Risch.Analytic.QI.RealNV
+import Risch.AlgC.F2.Defs
 
 /-!
 # ADR 0076 Q4: the ℚ(i) transcendental route in the tool (untrusted wiring of the signed readings)
@@ -28,6 +29,12 @@ def conjKI : ConjK KI where
   conj z := let p := z.toCPoly; NF.ofRat (p.coeff 0) + NF.ofRat (-(p.coeff 1)) * ιI
   iota := ιI
   reIm z := let p := z.toCPoly; some (p.coeff 0, p.coeff 1)
+  roots R :=
+    -- all factors simple and linear (`factorNF`, F2-D6): the roots `−q₀/q₁`
+    let fs := AlgC.F2.factorNF (P := Pi) R
+    if !fs.isEmpty && fs.all (fun qe => qe.2 == 1 && qe.1.natDegree == 1) then
+      some (fs.map fun qe => -(qe.1.coeff 0) / qe.1.coeff 1)
+    else none
 
 /-- A trigonometric function occurs. -/
 def hasTrig : DExpr → Bool
@@ -179,8 +186,7 @@ def route? (src : Src) (v : String) : Option Out := do
     let base : Out := { verdict := "integral", main := some main, also := also, holds := holds,
                         provedForm := some proved, detailNotes := [howProved] }
     let disp : Option (String × String) :=
-      if !c.roots.isEmpty then none else
-      match ofTower conjKI o.T c.v c.logs with
+      match ofTower conjKI o.T c.v c.logs c.roots with
       | .error _ => none
       | .ok d =>
         let txt := ToDExpr.toText v d.main

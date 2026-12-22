@@ -105,4 +105,13 @@ def six : List String :=
 #guard (o "exp(x)*sin(x/2)*sin(x/3)").route == "runQ" && (o "exp(x)*sin(x/2)*sin(x/3)").verdict == "notAnswered"
 #guard ((o "exp(x)*sin(x/2)*sin(x/3)").plainReason.getD "").startsWith "The exponentials in the input would need"
 
+-- root sums (Q3a, 2026-12-22): runQ keeps log parts as root sums; those whose roots are all simple and in ℚ(i) are
+-- shown as log terms (here through the route itself: the tool answers these inputs by routeTrig3)
+def q (s : String) : Option QIRoute.Out := (parseD s).toOption.bind fun (src, _) => QIRoute.route? src "x"
+#guard ((q "1/(5+3*cos(x))").map (·.checkedBy)) == some "checkT"
+#guard ((q "tan(x)").map (·.checkedBy)) == some "checkT"
+-- roots outside ℚ(i) (−2 ± √3): plan B's; proved, not printed in real form
+#guard ((q "1/(2+cos(x))").map (·.verdict)) == some "unsupported"
+#guard ((q "1/(2+cos(x))").bind (·.reason)) == some "runQ: integral, not printed in real form"
+
 end Risch.Tool.TestAdr76Tool
