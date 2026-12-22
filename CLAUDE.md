@@ -738,8 +738,13 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       It logs every removal (name, age, and whether the run that created it failed: the self-tests'
       EXIT traps leave a `.selftest-failed` marker when they keep a dir for failures) to
       `~/scratch/cleanup-logs/sweep.log`. The standing approvals are (a) worktree removal after a
-      merge (rule 23), (b) self-tests deleting their own work dirs on a passing exit, and (c) the
-      sweep, as scoped here. Every other deletion still needs the lead's approval.
+      merge (rule 23), (b) self-tests deleting their own work dirs on a passing exit, (c) the
+      sweep, as scoped here, and (d) deleting a branch, locally and on `origin` (lead, 2026-12-22), once
+      it is fully merged into `main`, its worktree is removed, and nothing else refers to it (no open
+      plan, script, or other session's work; the reference search above). Each deletion is logged in
+      `~/scratch/cleanup-logs/deleted-branches.log` with its tip sha, so it can be recreated. A branch
+      not fully merged still needs the lead's approval. Every other deletion still needs the lead's
+      approval.
 
 ## Definitions need human sign-off
 

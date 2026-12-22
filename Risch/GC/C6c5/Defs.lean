@@ -6,6 +6,7 @@ import Risch.GC.C4.HBs
 import Risch.GC.C6c.SemSound5
 import Risch.GC.C6c.CompRun
 import Risch.NumField.ServiceNF
+import Risch.GC.C6c.PrinFast  -- integrateMCc speed-up D2: @[csimp] prinOfC_eq_F (compiled code only)
 
 
 /-!

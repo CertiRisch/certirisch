@@ -109,6 +109,22 @@ def runK1 : Name := `Risch.AlgC.M3.RunK1
       (runK1, `Risch.AlgC.M3.ratTail3), (runK1, `Risch.AlgC.M3.rbBranchL)] do
     unless ← callsOk mod c [`Risch.AlgC.M2.remBlocksF] [`Risch.AlgC.M2.remBlocks] do throwError m!"{c}"
 
+def prinKFast : Name := `Risch.AlgC.M2.RB.PrinKFast
+def prinK3Fast : Name := `Risch.AlgC.M3.PrinK3Fast
+
+-- c1, c2 (§29.20): `prinOfKP` / `prinOfK3P` build the `x`-powers once (`supPreX`), take each monomial column from
+-- them (`condMonoK`), and check with the shared `y`-powers (`checkPrinRestP`, not `checkPrinRest`); a column reads
+-- its `x`-power (`xpowAt`) without evaluating Horner (`sevalQ`) itself
+#guard_msgs in #eval do
+  unless ← callsOk prinKFast `Risch.AlgC.M2.prinOfKP
+      [`Risch.AlgC.M2.supPreX, `Risch.AlgC.M2.condMonoK, `Risch.AlgC.M2.checkPrinRestP]
+      [`Risch.GC.K.checkPrinRest, `Risch.AlgC.M2.condAllK] do throwError "prinOfKP"
+  unless ← callsOk prinK3Fast `Risch.AlgC.M3.prinOfK3P
+      [`Risch.AlgC.M2.supPreX, `Risch.AlgC.M2.condMonoK, `Risch.AlgC.M2.checkPrinRestP]
+      [`Risch.GC.K.checkPrinRest, `Risch.AlgC.M2.condAllK] do throwError "prinOfK3P"
+  unless ← callsOk prinKFast `Risch.AlgC.M2.monoCol [`Risch.AlgC.M2.xpowAt]
+      [`Risch.GC.sevalQ] do throwError "monoCol"
+
 /-! ### Controls -/
 
 -- the check rejects a false claim about the library's IR: `rbAt` does not call the slow `rbFactor`
@@ -140,5 +156,19 @@ def ownCalls (n : Name) : CoreM (List Name) := do
   let cs ← ownCalls `Risch.Test.C7aCsimpCalls.callerT2
   unless cs.contains `Risch.Test.C7aCsimpCalls.fastT && !cs.contains `Risch.Test.C7aCsimpCalls.slowT do
     throwError "control: callerT2"
+
+/-! The column with `List.getD` (c1's first version): its default argument, Horner's `sevalQ`, is evaluated on every
+call, and the check on `monoCol` finds that call here -/
+
+def monoColEager {K : Type} [Field K] [DecidableEq K] {W : Type} (w : Risch.GC.K.PlaceWK K W)
+    (yp xp : List (List (CompPoly.CPolynomial K))) (t i j : ℕ) : List K :=
+  let T := Risch.AlgC.M2.placeT w
+  let num := Risch.GC.smul' w.μ T (xp.getD j (Risch.GC.sevalQ w.μ T (Risch.GC.pXK ^ j) (w.xs T))) (yp.getD i [])
+  (List.range t).flatMap fun k => Risch.GC.resCoords w.μ (Risch.GC.lget num k)
+
+#guard_msgs in #eval do
+  let cs := (← ownCalls `Risch.Test.C7aCsimpCalls.monoColEager) ++
+    (← ownCalls `Risch.Test.C7aCsimpCalls.monoColEager._redArg)
+  unless cs.contains `Risch.GC.sevalQ do throwError "control: monoColEager"
 
 end Risch.Test.C7aCsimpCalls
