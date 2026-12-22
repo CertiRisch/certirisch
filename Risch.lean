@@ -2427,6 +2427,9 @@ import Risch.GK.C3.TragerC
 import Risch.GK.C3.Lemma1b
 import Risch.GK.C3.HermCTot
 import Risch.GK.C4.ResZero
+import Risch.GK.C4b.Chain
+import Risch.GK.C4b.Inf
+import Risch.GK.C4b.S23
 
 /-!
 # Risch: a verified integration procedure
