@@ -1589,6 +1589,8 @@ import Risch.Analytic.QI.RealFormK
 import Risch.Analytic.QI.Reading
 import Risch.Analytic.QI.Rebase
 import Risch.Analytic.QI.Run
+import Risch.Analytic.QI.RealOn
+import Risch.Analytic.QI.Route
 import Risch.BuildK.Totality
 import Risch.Analytic.Endpoint
 import Risch.Analytic.EndpointProducer
