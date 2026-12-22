@@ -1892,16 +1892,3 @@ entry.
   drivers uniform.
 - **Found by:** the lead, 2026-12-21, during the `oom-guard` audit (a cgroup OOM kill of a control's compile was
   read as its rejection).
-
-## 2026-12-22-host-overlap-fixed-limit. `test_ci_local.sh`'s host-overlap-time case uses a fixed 19 s limit
-
-- **What:** the case times a 10 s host self-test stub beside a 10 s container step and requires the whole
-  `ci_local.sh` run to take under 19 s, a fixed figure that includes start-up overhead. Under ordinary load it
-  fails while the phases do overlap: 22 s at load about 11 (oom-guard's self-test run, 2026-12-21), 17 s earlier.
-- **Where:** `scripts/test_ci_local.sh`, the cases `host-overlap` and `host-overlap-time` (ADR-less: T4 of the
-  gate-throughput work, `scripts/ci_local.sh`'s host phase).
-- **Why it is debt:** a self-test that fails under normal load either blocks gates or teaches reruns until pass.
-- **Suggested fix:** measure against a reference run taken in the same test (the same 10 s step with an instant
-  host stub) and require the overlap run to add less than half the stub's time; a control takes the reference
-  run plus the stub's sleep in series and must be rejected. Drafted for sign-off (branch with the seed-copy script).
-- **Found by:** oom-guard's self-test run, 2026-12-21; the lead asked for the fix or this entry, 2026-12-22.
