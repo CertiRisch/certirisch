@@ -1872,3 +1872,23 @@ entry.
   `runC7a` call `integrateMCcQ`, so the ℚ chain stops being the run; (2) stage 3 (from timings): retire the old ℚ
   chain with milestones 3 and 4, or keep them as ℚ-only fast paths and record that here.
 - **Found by:** the lead's sign-off of stage 1 draft v1 (condition 4), 2026-12-21.
+
+## 2026-12-21-negctl-any-failure. Most negative controls accept any compile failure as the expected rejection
+
+- **What:** a negative control compiles a perturbed copy of a statement or check file and counts any failure as the
+  rejection it wants: `rc == 0 and "error" not in out` is the only test (e.g. `scripts/test_adr39_statements.py`,
+  `scripts/test_adr65c7b_statements.py`; about 92 scripts under `scripts/test_*.py`). A copy that fails for an
+  unrelated reason (a syntax slip in the perturbation, a missing import, a process killed from outside) passes the
+  control vacuously. A few require the expected kind of failure: `scripts/test_adr57k03_scans.py` ("failed, but not
+  at a scan"), `scripts/test_adr28R_statements.py`, `scripts/test_run_tests.py`.
+- **Where:** `scripts/test_*_statements.py` and the other negative-control drivers that call `proclimit.run_lean`.
+- **Why it is debt:** CLAUDE.md rule 9 asks that a control fail for a reason connected to what it tests (checklist
+  item 12); a failure of any kind does not show that. The kill case is closed by branch `oom-guard` (`run_lean`
+  raises `LeanCapError` on a signal kill; an uncaught one exits 3; `ci_local.sh` makes a passing run with an OOM
+  kill an ERROR), but the other causes remain.
+- **Suggested fix:** each perturbation names the error it must produce (the pin's message, e.g. the statement
+  check's mismatch line, or the elaboration error for a changed binder), and the driver requires it in the output,
+  as the scan tests do; a shared helper in `scripts/statement_perturb.py` or beside `proclimit.run_lean` keeps the
+  drivers uniform.
+- **Found by:** the lead, 2026-12-21, during the `oom-guard` audit (a cgroup OOM kill of a control's compile was
+  read as its rejection).
