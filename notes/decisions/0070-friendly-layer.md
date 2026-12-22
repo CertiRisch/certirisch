@@ -4217,6 +4217,51 @@ The lead's four decisions on §28.17's follow-ups.
   - A double space before the curve is kept in the display ("where  y² = x").
   - `y = sqrt(x)`, with no "where", still gets "unexpected character '='".
 
+### 28.27 Typed curves with exp and log in `r`, genus 0, through ADR 0009's G0-Q (the lead, 2026-12-22; phase A)
+
+- **Scope (phase A):** `r where F = 0` with `exp`/`log` in `r`, and `F = c·yⁿ − b(x)`: every middle coefficient is
+  zero, and `n = 1` means `y` is rational in `x`. Genus ≥ 1 is refused with the genus named. Curves of another
+  form are refused with "the curve must be yⁿ = a(x) … for now"; that is phase B. Trig and other functions keep §28.26's
+  reason.
+- **No new definitions in `Risch/`.** ADR 0009's signed-off G0-Q does the work: `Tool.Prod.g0` (untrusted) offers
+  `x = X(t)`, `y = Y(t)` and the coordinate. `rischG0With` checks the offer (`checkParam`, `checkSrc`) and runs v1
+  over `ℚ(t)`. The reading is G3, `Risch.G0.rischG0_sound`, for every producer and every realization, with `y` any
+  root of the curve: the typed-curve reading.
+- **New Tool code** (`Tool/C7a.lean`, about 150 lines), called from `typedOutcome?` when `toXYE` refuses `r`:
+  - `tyXY`: `r` as G0's source, one step per distinct `exp(u)`/`log(u)`, inner steps first.
+  - `g0Typed?`: `(source, n, a)`.
+  - `radGenus`: Riemann–Hurwitz over `ℚ̄`, used for the refusal.
+  - `typedG0Outcome?`: prints the answer with `Routed.inT`/`render` at `t = coord(x, y)`, with C7a's `y`
+    placeholder. A3 of ADR 0074 §17 converts that placeholder with C7a's own.
+  - Each answer is shown only after `C7aPrint.branchCheck`, `displayOkXY` and `RoundTrip.unicodeOk`; otherwise it is
+    reported as proved but not printed.
+- **The cusp probe** (before building, `~/scratch/g0typed/Probe.lean`): the hand-built `G0Input`s gave
+  `exp(y) where y² = x`: integral; `log(y) where y² = x³`: integral (`x = t²`, `y = t³`, `t = y/x`);
+  `exp(1/(3y² + 1)) where y = x`: notElementary; `exp(y) where y² = x³ + 1`: no offer.
+- **Outputs** (this branch's binary):
+  - `∫ exp(1/(3y² + 1)) dx, where y = x, is not an elementary function.`
+  - `∫ exp(y) dx = (2y − 2)·exp(y) + C, where y² = x`
+  - `∫ log(y) dx = (y/x)²·log((y/x)³) − (3/2)·(y/x)² + C, where y² = x³`: correct and checked, but not reduced on the
+    curve (`(y/x)² = x`). That reduction is display work for ADR 0074 §17.
+  - `y² = x³ + 1 has genus 1: exp and log together with "where" are taken only on curves of genus 0 for now.`
+- **Test** `Test/Adr70TypedG0.lean`:
+  - the answers and refusals above;
+  - the reading's theorem exists and is cited;
+  - the translation checked numerically on every typed input of the parity set (5 `where` inputs and the
+    `RootOf` one) and on 6 exp/log inputs. At the curve's real points, G0's source evaluated step by step equals the
+    user's `r`, and `yⁿ = a(x)` holds for curves of radical shape.
+  - Controls: a step's kind swapped, `y` read as `x`, and `a` off by one each fail the same check; algebraic typed
+    inputs are unchanged.
+- **Changed test expectations (rule 14), refused → answered, no integral↔notElementary flip.** In
+  `Test/Adr70WhereRefusals.lean` (§28.26, same branch line):
+  - `exp(1/(3*y^2 + 1)) where y = x`: old "Functions like exp aren't supported together with "where" yet", new
+    `notElementary`.
+  - `log(y) where y^2 = x`: old the same reason for log, new `integral`.
+  - `y*exp(x) where y^2 = x`: replaced by `cos(x)*y where y^2 = x`, which keeps the function reason.
+  - Why: phase A answers exp/log on genus-0 curves.
+- **Unchanged:** the 6 typed parity inputs give the same verdict and formula as the release binary. The 9 test files
+  with `where` inputs pass.
+
 ## 29. Standing goal for the scope theorems: the guarantee starts at "Read as" (the lead, 2026-12-20)
 
 **The lead (2026-12-20), verbatim:**
@@ -4244,3 +4289,11 @@ and ideally a run-time check on every input).
   round-trip test, `Test/Adr75Lower.lean`, which is not a proof. The total `lowerK` with its correspondence lemmas is
   the first piece of this goal. It is due when the scope theorems need the tool-level claim (ADR 0075, the lead's
   decision of 2026-12-20).
+- **The unproved translation steps** (the list, the lead 2026-12-22; each gets its Lean correspondence lemma here, and
+  is tested until then):
+  1. **The lowering** from `Src` to the library's input (`Tool/Trig.lean`'s `lowerK` and the ordinary lowering):
+     round-trip test `Test/Adr75Lower.lean`.
+  2. **Typed curves with exp/log, `(r, F) ↦ G0Input`** (§28.27: `C7a.tyXY`, `C7a.g0Typed?`, with `curveOfXY?`):
+     the statement due is that, in every realization of the typed input (`y` a root of `F`, the exp/log generators
+     of `r`), the `G0Input`'s curve is `yⁿ = a` and its source evaluates to `r`. Tested numerically by
+     `Test/Adr70TypedG0.lean` on every typed input of the parity set, with controls.

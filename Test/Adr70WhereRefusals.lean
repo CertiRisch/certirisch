@@ -25,14 +25,15 @@ def typedRefusal (s : String) : Bool :=
 
 /-! ## Functions in `r` -/
 
-#guard typedRefusal "exp(1/(3*y^2 + 1)) where y = x"
-#guard (plain "exp(1/(3*y^2 + 1)) where y = x").startsWith "Functions like exp aren't supported together with \"where\" yet"
-#guard typedRefusal "log(y) where y^2 = x"
-#guard (plain "log(y) where y^2 = x").startsWith "Functions like log aren't supported"
+-- exp and log in `r` are answered on genus-0 curves `yⁿ = a(x)` since §28.27 (`Test/Adr70TypedG0.lean`); before, both
+-- were refused here with "Functions like exp (log) aren't supported together with "where" yet"
+#guard (r "exp(1/(3*y^2 + 1)) where y = x").verdict == "notElementary"
+#guard (r "log(y) where y^2 = x").verdict == "integral"
+-- other functions keep the plain reason
 #guard typedRefusal "sin(y) where y^3 + y = x"
 #guard (plain "sin(y) where y^3 + y = x").startsWith "Functions like sin aren't supported"
 #guard (plain "arctan(y) where y^2 = x").startsWith "Functions like arctan aren't supported"
-#guard (plain "y*exp(x) where y^2 = x").startsWith "Functions like exp aren't supported"
+#guard (plain "cos(x)*y where y^2 = x").startsWith "Functions like cos aren't supported"
 -- a root in `r` keeps its own reason
 #guard (plain "sqrt(x)*y where y^2 = x^3 - x").startsWith "In r where F = 0, r must be built"
 
