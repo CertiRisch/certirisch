@@ -2224,7 +2224,7 @@ Lemma-map row RISCH-0039-5 (`logStage_no_of_cond`, `logStageK_no_cond`, `ofFP_st
 `dyn_sound`; Bronstein Thm 5.6.1(ii), p. 149). M5 adds no signed-off statement, so
 `Test/Adr39Statements.lean` is unchanged.
 
-## 19. Amendment F: the fast root sums' evidence by exact division (DRAFT for sign-off; package complete 2026-12-22)
+## 19. Amendment F: the fast root sums' evidence by exact division (signed off by the lead 2026-12-22, including the change to C_rootSumFK's pinned body)
 
 **The lead (2026-12-21), verbatim:**
 
