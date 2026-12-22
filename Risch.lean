@@ -2417,6 +2417,11 @@ import Risch.GK.C4b.Sound
 import Risch.GK.C4b.Bound
 import Risch.GK.C4b.Iff
 import Risch.GK.C4b.FinBound
+import Risch.GK.M4.P6.SupportNFP
+import Risch.GK.M4.P6.ResNFP
+import Risch.GK.M4.P6.FibNFPlaceP
+import Risch.GK.M4.P6.FibNFFibreP
+import Risch.GK.C2.FibreProdNF
 
 /-!
 # Risch: a verified integration procedure
