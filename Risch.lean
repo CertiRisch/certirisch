@@ -2441,6 +2441,10 @@ import Risch.GK.M4.P7.RemP
 import Risch.GK.M4.P8.RemBlocksP
 import Risch.GK.M4.P8.RemValP
 import Risch.GK.M2.RB.Run2
+import Risch.GK.M2.BCData
+import Risch.GK.C6a.ResDivK
+import Risch.GK.M2.RB.PsiK
+import Risch.GK.C6c.RBK
 
 /-!
 # Risch: a verified integration procedure
