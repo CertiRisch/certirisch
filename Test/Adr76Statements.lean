@@ -1,0 +1,286 @@
+import Risch.Analytic.QI.Lower
+import Risch.Analytic.QI.RealFormK
+
+/-!
+# ADR 0076's statements (the ℚ(i) transcendental path)
+
+Each statement is copied in `∀`-form and proved by the repository theorem of the same name, with
+`type_of% copy = type_of% repo := rfl` and `#same_binders copy repo`; definitions are pinned by their equations
+(recursive ones case by case; the structure `KHypsκ` by its constructor). Negative controls:
+`scripts/test_adr76_statements.py`. Docstrings are not compared.
+
+Q1 (this file's first part): QI-D0–D2, QI-D6, QI-D7; QI-KB, QI-L1, QI-L, QI-CJ and the bridge `cvalκ_σC`.
+-/
+
+open Lean Elab Command in
+/-- Fail unless two constants have the same leading binders: count, kinds, and names (instance
+binders' names excepted). -/
+elab "#same_binders " a:ident b:ident : command => do
+  let sig (id : Ident) : CommandElabM (List String) := do
+    let n ← liftCoreM <| realizeGlobalConstNoOverloadWithInfo id
+    let ci ← getConstInfo n
+    let rec go (e : Expr) (acc : List String) : List String :=
+      match e with
+      | .forallE nm _ body bi =>
+        let k := match bi with
+          | .default => s!"({nm})" | .implicit => "{" ++ toString nm ++ "}"
+          | .strictImplicit => s!"⦃{nm}⦄" | .instImplicit => "[inst]"
+        go body (acc ++ [k])
+      | _ => acc
+    return go ci.type []
+  let sa ← sig a
+  let sb ← sig b
+  unless sa == sb do
+    throwError "binders differ:\n  {a}: {sa}\n  {b}: {sb}"
+
+/-! ## ADR 0076 -/
+
+namespace Adr76Check
+
+set_option linter.unusedVariables false
+
+open Filter Topology
+open CompPoly Risch Risch.GC Risch.NumField Risch.S2 Risch.S2b Risch.S2b.E1b Risch.Roots Risch.M2I Risch.Analytic Risch.Printed
+open Risch.Trig
+open Risch.Analytic.QI Risch.Analytic.AC3 Risch.Analytic.A6b
+open scoped Differential
+
+/-! ### QI-D0 -/
+
+-- mi
+example : mi = ofList [1, 0, 1] := rfl
+-- Pi
+example : Pi = nfParams mi mid := rfl
+-- KI
+example : KI = NF Pi := rfl
+-- ιI
+example : ιI = NF.gen := rfl
+-- PE
+example : PE = RunParamsE.dyn (rootSystemNF Pi).toRootFinder := rfl
+
+/-! ### QI-D1 `InQI` (every constructor) -/
+
+example : InQI .x = true := rfl
+example (q : ℚ) : InQI (.rat q) = true := rfl
+example (a b : DExpr) : InQI (.add a b) = (InQI a && InQI b) := rfl
+example (a b : DExpr) : InQI (.mul a b) = (InQI a && InQI b) := rfl
+example (a : DExpr) : InQI (.neg a) = InQI a := rfl
+example (a : DExpr) : InQI (.inv a) = InQI a := rfl
+example (a : DExpr) (k : ℤ) : InQI (.zpow a k) = InQI a := rfl
+example (a : DExpr) : InQI (.exp a) = InQI a := rfl
+example (a : DExpr) : InQI (.log a) = InQI a := rfl
+example (a : DExpr) : InQI (.sin a) = InQI a := rfl
+example (a : DExpr) : InQI (.cos a) = InQI a := rfl
+example (a : DExpr) : InQI (.tan a) = InQI a := rfl
+example (a : DExpr) : InQI (.cot a) = InQI a := rfl
+example (a : DExpr) : InQI (.sec a) = InQI a := rfl
+example (a : DExpr) : InQI (.csc a) = InQI a := rfl
+example (i : ℕ) : InQI (.param i) = false := rfl
+example : InQI .pi = false := rfl
+example (a : DExpr) (q : ℚ) : InQI (.rpow a q) = false := rfl
+example (a : DExpr) : InQI (.abs a) = false := rfl
+example (a : DExpr) : InQI (.sinh a) = false := rfl
+example (a : DExpr) : InQI (.cosh a) = false := rfl
+example (a : DExpr) : InQI (.tanh a) = false := rfl
+example (a : DExpr) : InQI (.coth a) = false := rfl
+example (a : DExpr) : InQI (.sech a) = false := rfl
+example (a : DExpr) : InQI (.csch a) = false := rfl
+example (a : DExpr) : InQI (.arctan a) = false := rfl
+example (a : DExpr) : InQI (.arcsin a) = false := rfl
+example (a : DExpr) : InQI (.floor a) = false := rfl
+example (P : Polynomial ℚ) (k : ℕ) : InQI (.algRoot P k) = false := rfl
+
+/-! ### QI-D2 `sinQ`, `cosQ`, `lowerQ` (every constructor) -/
+
+section Lower
+variable {K : Type} [Field K]
+
+-- sinQ
+example (ι : K) (a : ExprK K) : sinQ ι a =
+    .mul (.add (.exp (.mul (.cst ι) a)) (.neg (.exp (.neg (.mul (.cst ι) a))))) (.inv (.mul (.cst 2) (.cst ι))) := rfl
+-- cosQ
+example (ι : K) (a : ExprK K) : cosQ ι a =
+    .mul (.add (.exp (.mul (.cst ι) a)) (.exp (.neg (.mul (.cst ι) a)))) (.cst ((1 / 2 : ℚ) : K)) := rfl
+
+-- lowerQ
+example (ι : K) : lowerQ ι .x = some .x := rfl
+example (ι : K) (q : ℚ) : lowerQ ι (.rat q) = some (.cst (q : K)) := rfl
+example (ι : K) (a b : DExpr) : lowerQ ι (.add a b) = (do pure (.add (← lowerQ ι a) (← lowerQ ι b))) := rfl
+example (ι : K) (a b : DExpr) : lowerQ ι (.mul a b) = (do pure (.mul (← lowerQ ι a) (← lowerQ ι b))) := rfl
+example (ι : K) (a : DExpr) : lowerQ ι (.neg a) = (do pure (.neg (← lowerQ ι a))) := rfl
+example (ι : K) (a : DExpr) : lowerQ ι (.inv a) = (do pure (.inv (← lowerQ ι a))) := rfl
+example (ι : K) (a : DExpr) (k : ℤ) : lowerQ ι (.zpow a k) = (do pure (.zpow (← lowerQ ι a) k)) := rfl
+example (ι : K) (a : DExpr) : lowerQ ι (.exp a) = (do pure (.exp (← lowerQ ι a))) := rfl
+example (ι : K) (a : DExpr) : lowerQ ι (.log a) = (do pure (.log (← lowerQ ι a))) := rfl
+example (ι : K) (a : DExpr) : lowerQ ι (.sin a) = (do pure (sinQ ι (← lowerQ ι a))) := rfl
+example (ι : K) (a : DExpr) : lowerQ ι (.cos a) = (do pure (cosQ ι (← lowerQ ι a))) := rfl
+example (ι : K) (a : DExpr) : lowerQ ι (.tan a) =
+    (do let b ← lowerQ ι a; pure (.mul (sinQ ι b) (.inv (cosQ ι b)))) := rfl
+example (ι : K) (a : DExpr) : lowerQ ι (.cot a) =
+    (do let b ← lowerQ ι a; pure (.mul (cosQ ι b) (.inv (sinQ ι b)))) := rfl
+example (ι : K) (a : DExpr) : lowerQ ι (.sec a) = (do pure (.inv (cosQ ι (← lowerQ ι a)))) := rfl
+example (ι : K) (a : DExpr) : lowerQ ι (.csc a) = (do pure (.inv (sinQ ι (← lowerQ ι a)))) := rfl
+example (ι : K) (i : ℕ) : lowerQ ι (.param i) = none := rfl
+example (ι : K) : lowerQ ι .pi = none := rfl
+example (ι : K) (a : DExpr) (q : ℚ) : lowerQ ι (.rpow a q) = none := rfl
+example (ι : K) (a : DExpr) : lowerQ ι (.abs a) = none := rfl
+example (ι : K) (a : DExpr) : lowerQ ι (.sinh a) = none := rfl
+example (ι : K) (a : DExpr) : lowerQ ι (.cosh a) = none := rfl
+example (ι : K) (a : DExpr) : lowerQ ι (.tanh a) = none := rfl
+example (ι : K) (a : DExpr) : lowerQ ι (.coth a) = none := rfl
+example (ι : K) (a : DExpr) : lowerQ ι (.sech a) = none := rfl
+example (ι : K) (a : DExpr) : lowerQ ι (.csch a) = none := rfl
+example (ι : K) (a : DExpr) : lowerQ ι (.arctan a) = none := rfl
+example (ι : K) (a : DExpr) : lowerQ ι (.arcsin a) = none := rfl
+example (ι : K) (a : DExpr) : lowerQ ι (.floor a) = none := rfl
+example (ι : K) (P : Polynomial ℚ) (k : ℕ) : lowerQ ι (.algRoot P k) = none := rfl
+
+end Lower
+
+/-! ### QI-D6 `cvalκ`, `cvalP`, `LprinK`, `KHypsκ` -/
+
+section Reading
+variable {K : Type} [Field K] [DecidableEq K]
+
+-- cvalκ
+example (κ : K →+* ℂ) (L : ExprK K → ℂ → ℂ) : cvalκ κ L .x = fun z => z := rfl
+example (κ : K →+* ℂ) (L : ExprK K → ℂ → ℂ) (c : K) : cvalκ κ L (.cst c) = fun _ => κ c := rfl
+example (κ : K →+* ℂ) (L : ExprK K → ℂ → ℂ) (a b : ExprK K) :
+    cvalκ κ L (.add a b) = fun z => cvalκ κ L a z + cvalκ κ L b z := rfl
+example (κ : K →+* ℂ) (L : ExprK K → ℂ → ℂ) (a b : ExprK K) :
+    cvalκ κ L (.mul a b) = fun z => cvalκ κ L a z * cvalκ κ L b z := rfl
+example (κ : K →+* ℂ) (L : ExprK K → ℂ → ℂ) (a : ExprK K) : cvalκ κ L (.neg a) = fun z => -cvalκ κ L a z := rfl
+example (κ : K →+* ℂ) (L : ExprK K → ℂ → ℂ) (a : ExprK K) : cvalκ κ L (.inv a) = fun z => (cvalκ κ L a z)⁻¹ := rfl
+example (κ : K →+* ℂ) (L : ExprK K → ℂ → ℂ) (a : ExprK K) (k : ℤ) :
+    cvalκ κ L (.zpow a k) = fun z => cvalκ κ L a z ^ k := rfl
+example (κ : K →+* ℂ) (L : ExprK K → ℂ → ℂ) (a : ExprK K) :
+    cvalκ κ L (.exp a) = fun z => Complex.exp (cvalκ κ L a z) := rfl
+example (κ : K →+* ℂ) (L : ExprK K → ℂ → ℂ) (a : ExprK K) : cvalκ κ L (.log a) = L a := rfl
+
+-- cvalP
+example (κ : K →+* ℂ) : cvalP κ .x = fun z => z := rfl
+example (κ : K →+* ℂ) (c : K) : cvalP κ (.cst c) = fun _ => κ c := rfl
+example (κ : K →+* ℂ) (a b : ExprK K) : cvalP κ (.add a b) = fun z => cvalP κ a z + cvalP κ b z := rfl
+example (κ : K →+* ℂ) (a b : ExprK K) : cvalP κ (.mul a b) = fun z => cvalP κ a z * cvalP κ b z := rfl
+example (κ : K →+* ℂ) (a : ExprK K) : cvalP κ (.neg a) = fun z => -cvalP κ a z := rfl
+example (κ : K →+* ℂ) (a : ExprK K) : cvalP κ (.inv a) = fun z => (cvalP κ a z)⁻¹ := rfl
+example (κ : K →+* ℂ) (a : ExprK K) (k : ℤ) : cvalP κ (.zpow a k) = fun z => cvalP κ a z ^ k := rfl
+example (κ : K →+* ℂ) (a : ExprK K) : cvalP κ (.exp a) = fun z => Complex.exp (cvalP κ a z) := rfl
+example (κ : K →+* ℂ) (a : ExprK K) : cvalP κ (.log a) = fun z => Complex.log (cvalP κ a z) := rfl
+
+-- LprinK
+example (κ : K →+* ℂ) : LprinK κ = fun a z => Complex.log (cvalP κ a z) := rfl
+
+-- KHypsκ (the structure: its constructor's fields, in order)
+example (κ : K →+* ℂ) (e : ExprK K) (z₀ : ℂ) (L : ExprK K → ℂ → ℂ) (D : ExpDomain z₀) :
+    type_of% (@KHypsκ.mk K _ _ κ e z₀ L D) =
+    ((∀ a, ExprK.log a ∈ e.subterms →
+      AnalyticAt ℂ (L a) z₀ ∧ ∀ᶠ z in 𝓝 z₀, Complex.exp (L a z) = cvalκ κ L a z) →
+    (∀ a, ExprK.Cond.nonzero a ∈ e.conditions → cvalκ κ L a z₀ ≠ 0) →
+    (∀ a, ExprK.exp a ∈ e.subterms → ∀ h : AnalyticAt ℂ (cvalκ κ L a) z₀,
+      mk z₀ (cvalκ κ L a) h.meromorphicAt ∈ D.A) →
+    (∀ a, ExprK.log a ∈ e.subterms → ∀ h : AnalyticAt ℂ (L a) z₀,
+      mk z₀ (L a) h.meromorphicAt ∈ D.A) → KHypsκ κ e z₀ L D) := rfl
+
+end Reading
+
+/-! ### QI-D7 `realFormK`, `RealReadOn` -/
+
+section RealFormK
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {n : ℕ} {T : TowerK K n} {f : LvlK K n}
+
+-- realFormK
+example (κ : K →+* ℂ) (c : TowerIntegralCertK T f) (V : ℝ → ℂ) (U : LvlK K n → ℝ → ℂ)
+    (θU : LvlK K n → ℝ → ℝ) (S : RootSumC K (LvlK K n) → ℂ → ℝ → ℂ) (θS : RootSumC K (LvlK K n) → ℂ → ℝ → ℝ)
+    (t : ℝ) : realFormK κ c V U θU S θS t =
+    ((V t).re + (c.logs.map fun cu => (κ cu.1).re * Real.log ‖U cu.2 t‖ - (κ cu.1).im * θU cu.2 t).sum +
+    (c.roots.map fun rs => ∑ α ∈ rootsCK κ rs, (α.re * Real.log ‖S rs α t‖ - α.im * θS rs α t)).sum : ℝ) := rfl
+
+-- RealReadOn
+example (κ : K →+* ℂ) (top : LvlK K n) (c : TowerIntegralCertK T top) (J : Set ℝ) (F : ℝ → ℝ)
+    (φ : ∀ s : ℝ, s ∈ J → (LvlK K n →+* M (s : ℂ))) (V : ℝ → ℂ) (U : LvlK K n → ℝ → ℂ) (θU : LvlK K n → ℝ → ℝ)
+    (S : RootSumC K (LvlK K n) → ℂ → ℝ → ℂ) (θS : RootSumC K (LvlK K n) → ℂ → ℝ → ℝ) :
+    RealReadOn κ top c J F φ V U θU S θS =
+  ((∀ s (hs : s ∈ J), (∀ a, φ s hs (T.D a) = (φ s hs a)′) ∧
+    ∀ c₀, φ s hs (LvlK.cst n c₀) = algebraMap ℂ (M (s : ℂ)) (κ c₀)) ∧
+  RealRep J (fun s hs => φ s hs top) (fun t => (F t : ℂ)) ∧
+  RealRep J (fun s hs => φ s hs c.v) V ∧
+  (∀ cu ∈ c.logs, RealRep J (fun s hs => φ s hs cu.2) (U cu.2) ∧ (∀ s ∈ J, U cu.2 s ≠ 0) ∧
+    ContArg J (U cu.2) (θU cu.2)) ∧
+  (∀ rs ∈ c.roots, ∀ α ∈ rootsCK κ rs,
+    RealRep J (fun s hs => rootArgK (s : ℂ) (φ s hs) rs α) (S rs α) ∧ (∀ s ∈ J, S rs α s ≠ 0) ∧
+    (α.im ≠ 0 → ContArg J (S rs α) (θS rs α))) : Prop) := rfl
+
+end RealFormK
+
+/-! ### Statements -/
+
+-- cvalκ_σC
+theorem cvalκ_σC :
+    ∀ (L : ExprK QI → ℂ → ℂ), cvalκ σC L = cvalL L :=
+  @_root_.Risch.Analytic.QI.cvalκ_σC
+example : type_of% @cvalκ_σC = type_of% @_root_.Risch.Analytic.QI.cvalκ_σC := rfl
+#same_binders cvalκ_σC _root_.Risch.Analytic.QI.cvalκ_σC
+
+-- kbridgeκ
+theorem kbridgeκ :
+    ∀ {K : Type} [inst : Field K] [inst_1 : DecidableEq K] (κ : K →+* ℂ) (z₀ : ℂ) (L : ExprK K → ℂ → ℂ)
+      (D : ExpDomain z₀) (e : ExprK K) (hk : KHypsκ κ e z₀ L D),
+      e.Defined ((algebraMap ℂ (M z₀)).comp κ) D.toExpLog (X z₀) ∧ ∃ hF : AnalyticAt ℂ (cvalκ κ L e) z₀,
+        e.eval ((algebraMap ℂ (M z₀)).comp κ) D.toExpLog (X z₀) = mk z₀ (cvalκ κ L e) hF.meromorphicAt :=
+  @_root_.Risch.Analytic.QI.kbridgeκ
+example : type_of% @kbridgeκ = type_of% @_root_.Risch.Analytic.QI.kbridgeκ := rfl
+#same_binders kbridgeκ _root_.Risch.Analytic.QI.kbridgeκ
+
+-- lowerQ_isSome
+theorem lowerQ_isSome :
+    ∀ {K : Type} [inst : Field K] [inst_1 : DecidableEq K] [inst_2 : CharZero K] (ι : K) (e : DExpr)
+      (h : InQI e = true), (lowerQ ι e).isSome = true :=
+  @_root_.Risch.Analytic.QI.lowerQ_isSome
+example : type_of% @lowerQ_isSome = type_of% @_root_.Risch.Analytic.QI.lowerQ_isSome := rfl
+#same_binders lowerQ_isSome _root_.Risch.Analytic.QI.lowerQ_isSome
+
+-- lowerQ_none
+theorem lowerQ_none :
+    ∀ {K : Type} [inst : Field K] [inst_1 : DecidableEq K] [inst_2 : CharZero K] (ι : K) (e : DExpr)
+      (h : InQI e = false), lowerQ ι e = none :=
+  @_root_.Risch.Analytic.QI.lowerQ_none
+example : type_of% @lowerQ_none = type_of% @_root_.Risch.Analytic.QI.lowerQ_none := rfl
+#same_binders lowerQ_none _root_.Risch.Analytic.QI.lowerQ_none
+
+-- lowerQ_real
+theorem lowerQ_real :
+    ∀ {K : Type} [inst : Field K] [inst_1 : DecidableEq K] [inst_2 : CharZero K] (κ : K →+* ℂ) (ι : K)
+      (hκ : κ ι * κ ι = -1) (e : DExpr) (k : ExprK K) (hk : lowerQ ι e = some k) (s : ℝ)
+      (hs : e.DefinedAt (fun _ => 0) s),
+      AnalyticAt ℂ (cvalP κ k) s ∧ ∀ᶠ t : ℝ in 𝓝 s, cvalP κ k t = (e.val (fun _ => 0) t : ℂ) :=
+  @_root_.Risch.Analytic.QI.lowerQ_real
+example : type_of% @lowerQ_real = type_of% @_root_.Risch.Analytic.QI.lowerQ_real := rfl
+#same_binders lowerQ_real _root_.Risch.Analytic.QI.lowerQ_real
+
+-- cvalκ_conj
+theorem cvalκ_conj :
+    ∀ {K : Type} [inst : Field K] [inst_1 : DecidableEq K] [inst_2 : CharZero K] (κ : K →+* ℂ)
+      (L : ExprK K → ℂ → ℂ) (e : ExprK K) (z : ℂ),
+      cvalκ ((starRingEnd ℂ).comp κ) (fun a z => (starRingEnd ℂ) (L a ((starRingEnd ℂ) z))) e z =
+        (starRingEnd ℂ) (cvalκ κ L e ((starRingEnd ℂ) z)) :=
+  @_root_.Risch.Analytic.QI.cvalκ_conj
+example : type_of% @cvalκ_conj = type_of% @_root_.Risch.Analytic.QI.cvalκ_conj := rfl
+#same_binders cvalκ_conj _root_.Risch.Analytic.QI.cvalκ_conj
+
+-- realFormK_conj
+theorem realFormK_conj :
+    ∀ {K : Type} [inst : Field K] [inst_1 : DecidableEq K] [inst_2 : CharZero K] {n : ℕ} {T : TowerK K n}
+      {f : LvlK K n} (κ : K →+* ℂ) (c : TowerIntegralCertK T f) (V : ℝ → ℂ) (U : LvlK K n → ℝ → ℂ)
+      (θU : LvlK K n → ℝ → ℝ) (S : RootSumC K (LvlK K n) → ℂ → ℝ → ℂ) (θS : RootSumC K (LvlK K n) → ℂ → ℝ → ℝ)
+      (t : ℝ),
+      realFormK ((starRingEnd ℂ).comp κ) c (fun t => (starRingEnd ℂ) (V t))
+          (fun u t => (starRingEnd ℂ) (U u t)) (fun u t => -θU u t)
+          (fun rs α t => (starRingEnd ℂ) (S rs ((starRingEnd ℂ) α) t))
+          (fun rs α t => -θS rs ((starRingEnd ℂ) α) t) t =
+        realFormK κ c V U θU S θS t :=
+  @_root_.Risch.Analytic.QI.realFormK_conj
+example : type_of% @realFormK_conj = type_of% @_root_.Risch.Analytic.QI.realFormK_conj := rfl
+#same_binders realFormK_conj _root_.Risch.Analytic.QI.realFormK_conj
+
+end Adr76Check
