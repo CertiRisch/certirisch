@@ -11324,3 +11324,41 @@ under the lock. The ℚ pins stay textually unchanged throughout."
 
 **Ownership (lead, 2026-12-21).** Analytic takes the ℚ(i) transcendental path (§28.45's probe) after P3-MC; this
 session keeps C7b, the dispatch design, then this ADR; the shared `NF P` instantiation is coordinated through the lead.
+
+**S0 measurement 1 (2026-12-21, read-only): the closure of `integrateMCc`.** A Lean walk of the constants used by
+`integrateMCc` and `completeOn_MCc`, against `integrateMC` and `completeOn_MC` (`~/scratch/adr65/s0/Closure.lean`,
+`closure_*.tsv`; declaration lines summed per module; approximate, auxiliary declarations can share a range):
+
+| | `integrateMCc` + `completeOn_MCc` | `integrateMC` + `completeOn_MC` |
+|---|---|---|
+| constants / Risch modules | 97,685 / 735 | 119,733 / 1,667 |
+| declaration lines (all `Risch/`; in files naming ℚ types) | 83,400; 35,600 | 247,200; 137,600 |
+| of which M1–M4 (in files naming ℚ types) | 12,900 (8,900): M2 7,400 (RB), M4 4,200 (P6, P2), M1 1,000, M3 300 | 107,500 (73,400) |
+
+The transcendental core, the G5 bulk and C5/C5b are outside `integrateMCc`'s closure (C6's `K` chain is used).
+
+**Lead (2026-12-21): stage around `integrateMCc` instead of choosing scope A or B up front.** "integrateMCc has to
+become generic under either scope, so stage the work around it: (1) integrateMCc's dependency closure, generic over
+K₀, including whatever parts of M1–M4 it uses, with completeness over NF P as the first headline; (2) tune it, with
+the speed-ups proved generically, so ℚ benefits too; (3) then decide, from timings, whether M3/M4 need generalizing,
+stay as ℚ-only fast paths, or can eventually be retired. The closure measurement comes first, since it sets the size
+of step 1." Also (earlier the same day): `integrateMCc` has had no tuning of its own (no `@[csimp]` under
+`Risch/GC/C6c*`), so the dispatch timings do not show it is inherently slower; profile it by stage (244 and two or
+three mid-speed entries), classify its costs, and estimate its tuned time before step 3.
+
+**Stages as restated (rough working days; firm in the ADR draft after S0):**
+- **Step 1 (20–30):** the input and spec over `K₀` (`AlgInput K₀`, `CompleteOn2` over `K₀`), the checked primitive
+  element (`K(α)` as `NF P′`), then `integrateMCc`'s closure generic (about 35,600 declaration lines in files naming ℚ
+  types, M1–M4's 8,900 among them), ℚ statements re-proved as instances with their pins unchanged; headline
+  `completeOn_MCc` over `NF P`. Gate criterion per stage group: no ℚ-path slowdown beyond S0's margin.
+- **Step 2 (5–10):** tune `integrateMCc` with generic `@[csimp]` speed-ups (the c7a-speed and ADR 0062 §2.29.26
+  pattern), sized by the profile.
+- **Step 3 (0 to 25–40, decided from timings):** M3/M4 kept as ℚ-only fast paths (0), retired (small: the chain
+  becomes `integrateMCc`, a rule-14 check of every changed answer form), or generalized (25–40).
+- **Tool (3–5):** typed algebraic constants, sharing the `NF P` front end with analytic's work (through the lead).
+
+**Debt by step.** Step 1 closes known debt 52 (C5's ℚ chains become instances of C6's `K` chain; C5 is outside the
+closure, so this is independent of scope) and `FFRed`/`bcMapK` (both in the closure); it closes RelMap0/RelMapK and
+debt 21 in part (the RB `K`-level files and the GC/Places, Div files in the closure). Step 2 bears on debt 20 (generic
+code slower at ℚ). Waiting for step 3: `2026-12-17-b2gen-dup` and `2026-12-17-remblocks-dup` (originals in class
+P/M4), the rest of RelMap0/RelMapK and debt 21, and `2026-12-20-mc-dispatch-slow` (gone if M3/M4 retire).
