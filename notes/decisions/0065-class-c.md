@@ -11442,3 +11442,19 @@ generator to map, so C6a-1's `Flat` is not the type as is). O2: which closure fi
 module-level list to follow). O3: import order: route R adds new generic modules and leaves the ℚ files alone, so the
 module cycle that blocked debt 21 (generic chain importing the ℚ chain through `Risch.GC.Generic`) does not arise;
 to confirm on the first ported group. O4: the checklist (items 1–18) on the draft once D-K2's stage list is fixed.
+
+**O5 (lead's question on D-K1, 2026-12-21): what the completeness proof uses from degree-one primes.** Not an
+abstract "reduction with good reduction almost everywhere". The torsion test's proofs use the p-adic structure
+concretely: a prime `R` of degree one with an embedding `σ : K →+* ℚ_p` (`R.Realizes σ`), tubes over `ℤ_p⟦t⟧` (C5b's
+CK′), lattices over `ℤ[x]` (C5c), residue maps to `ZMod p`. Files naming `Realizes` or `ℚ_[p]`: C6 52, G5/K 36–54, C5b
+16, C5c 9, C6c3b 9, C6c4 9, C6c5 5. Restating them for an abstract complete discrete valuation (mixed or equal
+characteristic) is weeks of work, not a day or two, so **D-K1 stays as drafted**, with one simplification to check:
+the run needs degree-one primes of the residue fields `K′` (absolute number fields through `absPres`), and C6c-4's
+`comapSys` already pulls a `K′` system back to `K`; so `dp` may be derivable from `absPres` and `degOnePrimeNF`, and
+then dropped from the class (decided with O1).
+**What would change later for `ℚ(a, b)` (`FQ k`), not built now:** (1) a second torsion test, by good specialization of
+the parameters to rational values, with its own soundness and completeness proofs (the analogue of C6-7's CK′ for a
+function field over `ℚ`); (2) an absolute presentation over `FQ k` in place of `absPres` (no number field to flatten
+to); (3) D-K1 split into a torsion-system interface with two implementations (the p-adic one for `ℚ` and `NF P`, the
+specialization one for `FQ k`), the run taking the interface. S-K1's statement would not change; its proof would go
+through the interface's two soundness lemmas.
