@@ -58,7 +58,9 @@ example := @Risch.C7a.rOfXY_value
 -- notElementary, with §29.5's sentence naming the principal root
 #guard (let o := run "1/(x^2+1)^(1/3)"
   o.verdict == "notElementary" && o.route == "runC7a" &&
-  o.notes.head? == some (C7a.neSentence "y³ = x² + 1" "(x² + 1)^(1/3)"))
+  -- the short note (the lead, 2026-12-21: on the whole line, no interval part); the full sentence under --details
+  o.notes.head? == some (C7a.neShort ["(−∞, ∞)"]) &&
+  o.detailNotes.head? == some (C7a.neSentence "y³ = x² + 1" "(x² + 1)^(1/3)"))
 -- the reducible control: the factorization (y = ±x) is printed only after it is multiplied back
 #guard (let o := run "(x^2)^(1/2)"
   o.verdict == "notAnswered" &&
@@ -68,7 +70,7 @@ example := @Risch.C7a.rOfXY_value
 
 #guard (let o := run "y/x where y^2 = x^3 - x"
   o.verdict == "notElementary" && o.route == "runC7a" &&
-  o.notes.head? == some (C7a.neSentenceF "y² = x³ − x"))
+  o.notes.head? == some (C7a.neShort []) && o.detailNotes.head? == some (C7a.neSentenceF "y² = x³ − x"))
 #guard (let o := run "x*RootOf(y^3 - x - 1)"
   o.kind == "unsupported" && o.route == "runC7a" && o.plainReason == some C7a.rootOfNotPrinted)
 #guard (let o := run "y/x where y^3 + y^2 - x^3 - x^2 = 0"
@@ -101,12 +103,12 @@ def flat (s : String) : String :=
     let c := if c.isWhitespace then ' ' else c
     if c == ' ' && acc.head? == some ' ' then acc else c :: acc) []).reverse)
 #guard (let t := flat ((run "1/(3*y^2 + 1) where y^3 + y = x^3 + 1").toResult "cli").toText
-  t.contains "proved in Lean, not a failed search (--details for the theorem)." &&
+  t.contains "Proved in Lean, not a failed search (--details for the theorem)." &&
   countSub t "(--details for the theorem)" == 1 && !t.contains "Proved in Lean (--details for the theorem).")
 #guard (let t := flat ((run "1/(x^2+1)^(1/3)").toResult "cli").toText
   countSub t "(--details for the theorem)" == 1 && !t.contains "Proved in Lean (--details for the theorem).")
 -- controls: a C7a integral keeps its display note; a non-C7a notElementary keeps the generic line
-#guard ((run "x^2/(x^3+1)^(2/3)").toResult "cli").toText.contains "this display rewrites it algebraically"
+#guard (flat ((run "x^2/(x^3+1)^(2/3)").toResult "cli").toText).contains (flat C7a.dispChecked)
 #guard ((run "exp(x^2)").toResult "cli").toText.contains "Proved in Lean (--details for the theorem)."
 
 /-! ## Conservativity (checklist item 11) -/
@@ -124,28 +126,32 @@ def flat (s : String) : String :=
 
 -- form 3, notElementary (P3-3N): the radicand x⁵ + 1 is negative left of −1 (an exact end, from an open Sturm cell)
 #guard (let o := run "1/(x^5+1)^(1/3)"
-  o.notes.contains "y is not real on (−∞, −1)." &&
-  o.notes.contains ("On (−1, ∞), where y = (x⁵ + 1)^(1/3) is real: no function elementary on that interval has the " ++
+  o.detailNotes.contains "y is not real on (−∞, −1)." &&
+  o.detailNotes.contains ("On (−1, ∞), where y = (x⁵ + 1)^(1/3) is real: no function elementary on that interval has the " ++
     "integrand as its derivative there (proved in Lean).") &&
-  (o.also.map (·.thm)).contains C7a.rP3NE.thm)
+  (o.also.map (·.thm)).contains C7a.rP3NE.thm &&
+  -- the short notes (the lead, 2026-12-21): the interval statement in one sentence, the not-real interval named once
+  o.notes.head? == some (C7a.neShort ["(−1, ∞)"]) && o.notes.contains "(x⁵ + 1)^(1/3) is not real on (−∞, −1).")
 -- irrational ends, to four decimals; the middle gap has a negative radicand
 #guard (let o := run "1/((x^2-2)*(x^2-2)^(1/3))"
-  o.notes.contains "y is not real on (−1.4142…, 1.4142…)." &&
-  o.notes.any (·.startsWith "On (1.4142…, ∞), where y = (x² − 2)^(1/3) is real: no function elementary"))
+  o.detailNotes.contains "y is not real on (−1.4142…, 1.4142…)." &&
+  o.detailNotes.any (·.startsWith "On (1.4142…, ∞), where y = (x² − 2)^(1/3) is real: no function elementary"))
 -- form 3, integral (P3-3), proved, not printed: logarithm coefficients over a cubic μ, so the jumps are named
 #guard (let o := run "x^6/((1-x^3)^(2/3)*(1+x^3))"
-  o.notes.contains "y is not real on (1, ∞)." &&
-  o.notes.contains (C7a.gapIntSentence "On (−1, 1), where y = (1 − x³)^(1/3) is real" false) &&
+  o.detailNotes.contains "y is not real on (1, ∞)." &&
+  o.detailNotes.contains (C7a.gapIntSentence "On (−1, 1), where y = (1 − x³)^(1/3) is real" false) &&
   (o.also.map (·.thm)).contains C7a.rP3Form3.thm)
 -- forms 1–2, integral (P3-12): one real branch on each gap, real coefficients (one constant)
 #guard (let o := run "x*y where y^3 = x + 1"
-  o.notes.contains (C7a.gapIntSentence "On (−∞, −1), along the real branch y of y³ = x + 1" true) &&
-  o.notes.contains (C7a.gapIntSentence "On (−1, ∞), along the real branch y of y³ = x + 1" true) &&
-  (o.also.map (·.thm)).contains C7a.rP3Form12.thm)
+  o.detailNotes.contains (C7a.gapIntSentence "On (−∞, −1), along the real branch y of y³ = x + 1" true) &&
+  o.detailNotes.contains (C7a.gapIntSentence "On (−1, ∞), along the real branch y of y³ = x + 1" true) &&
+  (o.also.map (·.thm)).contains C7a.rP3Form12.thm &&
+  -- the short note: both intervals merged, and no logarithm in the answer, so no log wording
+  o.holds == C7a.intShort "on (−∞, −1) and (−1, ∞), along each real branch y of y³ = x + 1" true false)
 -- a non-monic curve: a_F = x vanishes at the gap's end 0 only; no real y left of 0, two branches right of it
 #guard (let o := run "y/x where x*y^2 = 1"
-  o.notes.contains "y is not real on (−∞, 0)." &&
-  o.notes.any (·.startsWith "On (0, ∞), along each of the 2 real branches y of x·y² = 1: proved in Lean"))
+  o.detailNotes.contains "y is not real on (−∞, 0)." &&
+  o.detailNotes.any (·.startsWith "On (0, ∞), along each of the 2 real branches y of x·y² = 1: proved in Lean"))
 -- typed notElementary: no P3 theorem, so the germ reading only (no per-gap line)
 #guard (let o := run "y/x where y^2 = x^3 - x"
   o.verdict == "notElementary" && o.notes.length == 1 && !(o.also.map (·.thm)).contains C7a.rP3Form12.thm)

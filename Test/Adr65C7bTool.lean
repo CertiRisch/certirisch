@@ -28,12 +28,14 @@ def lowered (s : String) : Option Expr :=
 -- §5 (with the inputs `routeExpr6` already answers moved to the conservativity list below: `√x·√(x + 1)` is one):
 -- integral, printed in the input's own radicals, never the merged `T^(1/m)`
 #guard (let o := r "sqrt(1/x)*sqrt(x+1)"; let d := o.display.getD ""
-  o.verdict == "integral" && o.route == "runC7b" && has d "sqrt(x + 1)" && o.notes.head? == some C7b.intSentenceB)
+  o.verdict == "integral" && o.route == "runC7b" && has d "sqrt(x + 1)" && o.holds == C7a.germShort "the roots" &&
+  o.detailNotes.head? == some C7b.intSentenceB)
 #guard (let o := r "sqrt(x^2+1)*sqrt(x^2-1)"; o.route == "runC7b")
 #guard (let o := r "cbrt(x)*sqrt(x)"; o.verdict == "integral" && o.route == "runC7b" &&
   (o.also.map (·.thm)).contains C7b.rC7bCube.thm && o.notes.contains C7a.dispChecked)
 #guard (let o := r "sqrt(1-2*x)*(3*x+2)^(5/2)*sqrt(5*x+3)"
-  o.verdict == "notElementary" && o.route == "runC7b" && o.notes.head? == some C7b.neSentenceB &&
+  o.verdict == "notElementary" && o.route == "runC7b" && o.notes.head? == some (C7a.neShort []) &&
+  o.detailNotes.head? == some C7b.neSentenceB &&
   !o.notes.contains C7a.dispChecked)
 -- the reading cited is C7b's transfer theorem
 #guard ((r "sqrt(1/x)*sqrt(x+1)").main.map (·.thm)) == some "Risch.C7b.integrateMC_readsM"

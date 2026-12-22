@@ -201,6 +201,37 @@ def rbFactor (inp : AlgInput) (i : ℕ) [Fact (Irreducible (resField inp i).poly
     if us.all Option.isSome then .ok r.1 N (ds.map (·.1)) (us.map (·.getD default)) else .notPrin
   else .noOrder
 
+/-- **C7a speed-up (b)** (compiled code only; ADR 0065 §29.19): `rbFactor` with each place's `y`-powers
+(`supPre CK s'`) expanded once per factor and shared by every divisor's `prinOfK` (`prinOfKP`; `prinOfKF` expands them
+once per call). The support `s'` and the curve `CK` are the same for every divisor of the factor. -/
+def rbFactorS (inp : AlgInput) (i : ℕ) [Fact (Irreducible (resField inp i).poly)]
+    (h : superM1 inp.C = true) (f : PQ) (hf : superF inp.C = some f) : RBOut :=
+  let P := resField inp i
+  let r := resDivNFC F2 inp i
+  let fK : Poly (NF P) := mapP f
+  let p := primeRBS P r.2.1 fK inp.C h f hf
+  let Rp := Risch.GC.K.nfAt P p
+  let CK := inp.C.baseChange (NF P)
+  let ds : List (ℕ × Mults) := r.2.2.map fun Δ => (scaleOf Δ, divMults (scaleOf Δ) Δ)
+  let Nks := ds.map fun gd => ordRedK Rp CK r.2.1 gd.2 (ordFuel p CK.n fK.natDegree)
+  if Nks.all Option.isSome then
+    let N := (Nks.map (·.getD 1)).foldl Nat.lcm 1
+    let prec := (ds.map fun gd => precNK CK.n (Mults.smul (N : ℤ) gd.2)).foldl max 0
+    let s' := supportNK F2 P CK r.2.1 prec
+    let pre := supPre CK s'
+    -- c3: divisors with equal multiplicities `N·m` share one `prinOfKP` result (equal inputs, equal outputs)
+    let us := memoMapM (fun gd : ℕ × Mults => Mults.smul (N : ℤ) gd.2)
+      (fun mN => (prinOfKP CK s' pre mN).map fun pc => aeltOfK pc.u (piPow (s'.fins.map (·.π)) pc.aexp)) ds
+    if us.all Option.isSome then .ok r.1 N (ds.map (·.1)) (us.map (·.getD default)) else .notPrin
+  else .noOrder
+
+/-- **`rbFactor = rbFactorS`** (compiled code only). Stated here, before `rbAt`, so that the `@[csimp]` applies to
+`rbAt`'s compiled code in this file (and to everything compiled after it). -/
+@[csimp] theorem rbFactor_eq_S : @rbFactor = @rbFactorS := by
+  funext inp i _ h f hf
+  simp only [rbFactor, rbFactorS, prinOfK_eq_F, memoMapM_eq]
+  rfl
+
 /-- Factor `i`'s outcome (`.ok 1 1 [] []` for a linear factor; `noOrder`, i.e. a refusal, if the
 field check fails). -/
 def rbAt (inp : AlgInput) (h : superM1 inp.C = true) (f : PQ) (hf : superF inp.C = some f) (i : ℕ) :
