@@ -49,7 +49,7 @@ carry them are internal and unsigned.
 | `hεK` (the expansion agrees with `ι` on `K`) | `Risch.GK.C6a.res_fin_bc`, `res_inf_bc` | at their call sites: the expansion's constant clause `hε.2.2.2` through `Risch.GK.BC.bcMap_constK` and `iotaBK_const` (`res_fin_coreKK`, `SemResKK2.lean`) |
 | `hτ : ∀ k, τ (ι k) = algebraMap K Ck k` | `embRKK` and every `Kᵢ` lemma (`SemEmbK`, `SemTorsKK`, `SemTorsCKK`, `SemResKK`, `SemResKK2`) | `embP_presHom` (at `τ = embP`, a root of `Rᵢ`) |
 | `hK : Algebra.IsAlgebraic K K'` (along `φ`) | `reads_transferK`, `readsKK_*`, `Risch.GK.BC.suppFacts_bcSupp`, `listed_bcSupp(_of)` | `isAlgebraic_NF` (`Risch/GK/C6c5/RBK1.lean`) |
-| `hS2`, `halg` (S2 over `Kᵢ`, residues algebraic over `K`) | `torsion_of_elementary_CKK_of`, `rbCoreKK_of`, `rbGateKK_of`, `rbPrinKK_of` | not yet discharged: S2 over `Kᵢ` is in progress (`SemResDivK`, `SemResKK`, `SemResKK2` so far) |
+| `hS2`, `halg` (S2 over `Kᵢ`, residues algebraic over `K`) | `torsion_of_elementary_CKK_of`, `rbCoreKK_of`, `rbGateKK_of`, `rbPrinKK_of` | `resDivCK_resK` (S2 over `Kᵢ` with the algebraicity, `Risch/GK/C6c/SemResKK5.lean`); discharged in `rbCoreKK`, `rbGateKK`, `rbPrinKK` (same file) |
 | `hm : (tp π).Monic`, `[Fact (Irreducible (tp π))]` (the factor `Rᵢ`) | `SemTorsCKK`, `SemRBCore` | `resFactorsC_spec` (`Risch/GK/C6c/RBKExits.lean`) |
 | `[Fact (Irreducible (presField w).poly)]` | `Kᵢ` lemmas | `Risch.GK.M2.fact_presField` |
 | `[Fact (Irreducible (CM.mapC ι inp.C).toPolyK)]` | `embRKK` and the `Kᵢ` lemmas | `irr_mapC_of_acceptK` (`Risch/GK/C6c5/RatK1.lean`) |
