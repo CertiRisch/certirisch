@@ -257,3 +257,74 @@ terms from `RealReadOn`.
 route (Q4), the current routes' answers are pinned on T0's sets and on the exp/log inputs.
 
 **QI-CJ:** once proved, its file and name go to GC through the lead (item 6).
+
+## 4. The three risk-first statements (2026-12-22), and the rebasing revision (v2), for sign-off
+
+**Settled (proved in scratch; axioms `propext`, `Classical.choice`, `Quot.sound`).**
+- **The real reading on intervals.** `realFormK_hasDerivAt` (`~/scratch/qi/proofs/RealOn.lean`, 205 lines) holds
+  for any certificate `checkTowerIntegralK` accepts, with `RealReadOn`.
+  - It is A6b's local step, generalized. Log terms with coefficients in `K` are handled like root-sum terms: a local
+    logarithm whose imaginary part differs from the continuous argument θU by a constant (`ArgRep`, keyed by the
+    argument and valid for every coefficient).
+  - `runQ_real_on` follows directly. **QI-RE is true as frozen.**
+- **The builder never fails.** `buildK_total` (`~/scratch/qi/tot/`, 613 lines) states: `buildK` never answers
+  `failed`, and every representation it builds passes `repOfK`. It holds over any `ConstCoords` field.
+  - It ports ADR 0008 S5 (`go_spec`, `decide_good`, `repOf_of_walk`) and `Risch/Build/Order.lean`'s order lemmas.
+    Report checks are left out; QI-R needs them, and they come with Q2.
+  - The K-specific steps are `constOfK_cst` (a constant of a regular tower is found), `spanQK_spec`,
+    `stepCheckK_spec` and `regularB_iffK`.
+  - `runQ_ne_buildFailed` follows. **QI-T's third statement is true as frozen.**
+- **`rebase_germ` was false as frozen** (stopped and reported):
+  - The listed arguments could be any expression. A producer could list `1/(x − 5)` or `log(x − 5)`; the tower check
+    passes, but the built expression is undefined at 5.
+  - The first fix I proposed checked the identities in `k + 0·Σ identities`. The lead found it wrong: `k` is what the
+    builder refuses with `expRoot` when rebasing is needed. Checked: `buildK (k + 0·Σ ids)` on eˣ·sin(x/2)·sin(x/3)
+    with the honest witness gives `expRoot`; the identities alone build.
+
+**The revision (v2), as the lead set it (2026-12-22).**
+- **QI-D3 v2.**
+  - `coordsIn w k`: every listed argument is the argument of an `exp` node of `k`.
+  - `chkQ w := Σ identities`: the identities alone, without `k`.
+  - `idsZero w c o`: each identity's value is checked to be `0` **separately**, so nonzero ones cannot cancel in the
+    sum.
+  - `packQ` is removed.
+- **QI-D5 v2 (`runQ`).** With a witness that lists arguments, the run uses `rebase w k` only if all of these hold:
+  `coordsIn` holds, `chkQ w` builds, and every identity is `0` there. Otherwise it uses `k`.
+  - If the listed arguments themselves need rebasing (nested exponentials), the builder refuses `chkQ w`, and the
+    run falls back to `k` and its typed refusal.
+- **QI-RB v2 (`rebase_germ`).** New hypotheses: `coordsIn w k = true`, `repOfK (chkQ w) rc = .ok o`, and
+  `idsZero w (chkQ w) o = true`. The conclusion is about `rebase w k`.
+  - With `coordsIn`, every identity is built from subterms of `k`. So its hypotheses at z₀ come from `k`'s, and the
+    tower of `chkQ` is realized at z₀ before any rebased expression is used. The proof is not circular.
+- **QI-R v2.** The cited expression is `k` or `rebase (pr k) k`.
+
+**Tests (v2), all passing.**
+- **Required (the lead):** the honest witness makes eˣ·sin(x/2)·sin(x/3) answer integral **through the rebased
+  path**. The `#guard` checks that the run built `rebase wOK k`.
+- **Checks on the honest witness:** `chkQ wOK` builds with every identity `0`, and `coordsIn wOK k` holds.
+- **Forgeries:**
+  - `wBad1`: wrong coordinates;
+  - `wBad2`: wrong basis;
+  - `wBad3`: empty basis;
+  - `wBad4`: one sign wrong;
+  - `wBad5`: a listed argument `1/(x − 5)` that is not an `exp` argument (`coordsIn` refuses it);
+  - `wBad7`: a listed argument whose identity holds but that is not an `exp` argument (`coordsIn` alone refuses it);
+  - `wBad6`: identities that cancel in a sum, −b + b + b − b, but are nonzero separately.
+
+  Each falls back to `expRoot`.
+- **Nested:** listing `sin(x/2)·sin(x/3)`, the argument of `exp(sin(x/2)·sin(x/3))`, makes `chkQ` refused by the
+  builder, and the run falls back to `expRoot`. Listing the inner arguments instead (the honest witness) rebases
+  and answers.
+- **Monomial check:** `e^{ι·x/2} − (e^{ι·x/2 − ι·x/3})³` rebases to `0`.
+
+**Mutation table (v2).** Spec `notes/research/analytic-model/adr68/qi/mutants.json`; output `mut-v2.out`. Light mode, `--memory-max 12288`.
+- **BASE:** 0 failures, 89.0 s.
+- **Result:** 18 caught, 1 equivalent (M8, as in v1); exit 0.
+  - **New mutants:**
+    - M11 `coordsIn` always true (2 `#guard`s fail);
+    - M17 `chkQ` contains `k`, **the lead's required mutant** (3 fail, among them the rebased-path guard);
+    - M18 only the sum of the identities is checked (3 fail; `wBad6` among them);
+    - M19 `runQ` ignores `coordsIn` (1 fails; `wBad7`).
+
+**Draft v2:** `notes/research/analytic-model/adr68/qi/Draft.lean`, sha256 prefix `401094af92b1ad62`. The scratch proofs of the two settled statements are copied
+to `notes/research/analytic-model/adr68/qi/scratch-proofs/`.

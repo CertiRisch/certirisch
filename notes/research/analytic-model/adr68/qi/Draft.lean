@@ -21,8 +21,9 @@ Definitions for sign-off:
 * **QI-D1** `InQI`: the input fragment of ADR 0072's `DExpr` (x, rationals, + × − ⁻¹, integer powers, exp, log, sin,
   cos, tan, cot, sec, csc; arguments in the fragment).
 * **QI-D2** `sinQ`, `cosQ`, `lowerQ`: the lowering to ADR 0018's `ExprK K` (T0's `sinK`/`cosK` shapes, any argument).
-* **QI-D3** `RebaseW`, `monoW`, `linW`, `rebase`, `idsW`, `packQ`, `idsZero`: the rebasing witness and its check
-  (design §2(d)); the identities `a = Σ mₖ·bₖ` are checked as `0` in the built tower.
+* **QI-D3 (v2)** `RebaseW`, `combW`, `basW`, `monoW`, `linW`, `rebase`, `idsW`, `coordsIn`, `chkQ`, `idsZero`: the
+  rebasing witness and its check (design §2(d)); each identity `a = Σ mₖ·bₖ` is checked as `0`, separately, in the
+  tower built from the identities alone.
 * **QI-D4** `QRefuse`, `QResult`; **QI-D5** `runQ` (a provenance body: it fixes the expression the run builds).
 * **QI-D6** `cvalκ`, `cvalP`, `LprinK`, `KHypsκ`: AC-1's ℚ(i) reading (`cvalL`, `KHypsK`) with the embedding `κ` as a
   parameter (the existing texts unchanged; `cvalκ_σC` is the bridge).
@@ -162,17 +163,21 @@ def rebase (w : RebaseW K) : ExprK K → ExprK K
 def idsW (w : RebaseW K) : List (ExprK K) :=
   w.coords.map fun am => .add am.1 (.neg (linW w am.2))
 
-/-- **QI-D3.** The expression the run builds: `e` unchanged with no witness; otherwise the rebased `e` plus
-`0·(Σ identities)`, so that every identity is a subterm with a value in the built tower. -/
-def packQ (w : RebaseW K) (e : ExprK K) : ExprK K :=
-  if w.coords.isEmpty then e
-  else .add (rebase w e) (.mul (.cst 0) ((idsW w).foldr .add (.cst 0)))
+/-- **QI-D3 (v2).** Every listed argument `a` is the argument of an `exp` node of `k` (so it, and every identity, is
+built from subterms of `k`). -/
+def coordsIn (w : RebaseW K) (k : ExprK K) : Bool :=
+  w.coords.all fun am => decide (ExprK.exp am.1 ∈ k.subterms)
+
+/-- **QI-D3 (v2).** The expression the identities are checked in: the identities alone (not `k`, which the builder
+refuses when rebasing is needed). -/
+def chkQ (w : RebaseW K) : ExprK K := (idsW w).foldr .add (.cst 0)
 
 variable [CharZero K]
 
-/-- **QI-D3. The check:** every identity's value in the built tower is `0`. -/
-def idsZero (w : RebaseW K) (e : ExprK K) (o : RepOutK K) : Bool :=
-  (idsW w).all fun d => (o.vals.lookup ((packQ w e).subterms.idxOf d)) == some 0
+/-- **QI-D3 (v2). The check:** in the tower built from `c` (the run passes `chkQ w`), **each** identity's value is
+`0`, separately (two nonzero ones cannot cancel). -/
+def idsZero (w : RebaseW K) (c : ExprK K) (o : RepOutK K) : Bool :=
+  (idsW w).all fun d => (o.vals.lookup (c.subterms.idxOf d)) == some 0
 
 end Rebase
 
@@ -204,21 +209,24 @@ def runOn (P : RunParamsE K) (k' : ExprK K) : QResult K :=
     | .error _ => .refused .buildFailed
     | .ok o => .ran k' rc o h (rischK₀E P checkTowerS o.T o.top)
 
-/-- **QI-D5 (a provenance body).** Lower `e`; build `packQ w k` with the producer's witness `w = pr k`; if every
-identity is `0` there, run on it; otherwise run on `k` unrebased. The expression the run builds, so every cited
-position, is a function of `e` and of the checked witness (rule 9c). -/
+/-- **QI-D5 (v2; a provenance body).** Lower `e` to `k`; with the producer's witness `w = pr k`: if it lists
+arguments, all of them `exp` arguments of `k` (`coordsIn`), and every identity is `0` in the tower built from
+`chkQ w`, run on `rebase w k`; otherwise run on `k`. If the listed arguments themselves need rebasing (nested
+exponentials), `chkQ w` is refused by the builder and the run uses `k` (a typed refusal). The expression the run
+builds, so every cited position, is a function of `e` and of the checked witness (rule 9c). -/
 def runQ (P : RunParamsE K) (ι : K) (pr : ExprK K → RebaseW K) (e : DExpr) : QResult K :=
   if InQI e then
     match lowerQ ι e with
     | none => .refused .notInFragment
     | some k =>
       let w := pr k
-      if w.coords.isEmpty then runOn P k
+      if w.coords.isEmpty || !coordsIn w k then runOn P k
       else
-        match buildK (packQ w k) with
+        let c := chkQ w
+        match buildK c with
         | .rep rc =>
-          match repOfK (packQ w k) rc with
-          | .ok o => if idsZero w k o then runOn P (packQ w k) else runOn P k
+          match repOfK c rc with
+          | .ok o => if idsZero w c o then runOn P (rebase w k) else runOn P k
           | .error _ => runOn P k
         | _ => runOn P k
   else .refused .notInFragment
@@ -362,13 +370,14 @@ theorem realFormK_conj {n : ℕ} {T : TowerK K n} {f : LvlK K n} (κ : K →+* �
 
 variable [ConstCoords K]
 
-/-- **QI-RB.** A passing rebasing witness does not change the reading: if every identity is `0` in the tower built
-from `packQ w k`, then under `KHypsκ` for `k` the rebased expression has the same germ (any witness: rule 9c). -/
-theorem rebase_germ (w : RebaseW K) (k : ExprK K) (rc : RepCertK) (o : RepOutK K)
-    (h : repOfK (packQ w k) rc = .ok o) (hz : idsZero w k o = true)
+/-- **QI-RB (v2).** A passing rebasing witness does not change the reading: if every listed argument is an `exp`
+argument of `k` and every identity is `0` in the tower built from `chkQ w`, then under `KHypsκ` for `k` some branches
+meet `KHypsκ` for `rebase w k`, with the same germ (any witness: rule 9c). -/
+theorem rebase_germ (w : RebaseW K) (k : ExprK K) (hco : coordsIn w k = true) (rc : RepCertK) (o : RepOutK K)
+    (h : repOfK (chkQ w) rc = .ok o) (hz : idsZero w (chkQ w) o = true)
     (κ : K →+* ℂ) (z₀ : ℂ) (L : ExprK K → ℂ → ℂ) (D : ExpDomain z₀) (hk : KHypsκ κ k z₀ L D) :
-    ∃ (L' : ExprK K → ℂ → ℂ), KHypsκ κ (packQ w k) z₀ L' D ∧ ∀ᶠ z in 𝓝 z₀,
-      cvalκ κ L' (packQ w k) z = cvalκ κ L k z := by
+    ∃ (L' : ExprK K → ℂ → ℂ), KHypsκ κ (rebase w k) z₀ L' D ∧ ∀ᶠ z in 𝓝 z₀,
+      cvalκ κ L' (rebase w k) z = cvalκ κ L k z := by
   sorry
 
 end Statements
@@ -467,12 +476,12 @@ theorem runQ_ne_buildFailed (pr : ExprK KI → RebaseW KI) (e : DExpr) :
   sorry
 
 /-- **QI-R.** Every refusal is typed: outside the fragment exactly when `InQI` fails; otherwise the builder's own
-report on the expression the run built (`k` lowered from `e`, or `packQ (pr k) k`: a function of `e` and of the
+report on the expression the run built (`k` lowered from `e`, or `rebase (pr k) k`: a function of `e` and of the
 checked witness, rule 9c), checked by ADR 0018's `checkReportK` (its meaning is `ReportOutK.Holds`). -/
 theorem runQ_refused (pr : ExprK KI → RebaseW KI) (e : DExpr) (why : QRefuse KI)
     (hr : runQ PE ιI pr e = .refused why) :
     (why = .notInFragment ∧ InQI e = false) ∨
-      ∃ k : ExprK KI, lowerQ ιI e = some k ∧ ∃ k' : ExprK KI, (k' = k ∨ k' = packQ (pr k) k) ∧
+      ∃ k : ExprK KI, lowerQ ιI e = some k ∧ ∃ k' : ExprK KI, (k' = k ∨ k' = rebase (pr k) k) ∧
         ∃ (w : ReportCertK KI) (out : ReportOutK KI), buildK k' = .report w ∧ why = .report w.rep ∧
           checkReportK k' w = .ok out := by
   sorry

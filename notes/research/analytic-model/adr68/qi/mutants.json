@@ -32,13 +32,13 @@
   },
   {
    "name": "M6 idsZero always true",
-   "old": "(idsW w).all fun d => (o.vals.lookup ((packQ w e).subterms.idxOf d)) == some 0",
+   "old": "(idsW w).all fun d => (o.vals.lookup (c.subterms.idxOf d)) == some 0",
    "new": "true"
   },
   {
    "name": "M7 runQ skips the identity check",
-   "old": "if idsZero w k o then runOn P (packQ w k) else runOn P k",
-   "new": "runOn P (packQ w k)"
+   "old": "if idsZero w c o then runOn P (rebase w k) else runOn P k",
+   "new": "runOn P (rebase w k)"
   },
   {
    "name": "M8 runQ does not test InQI",
@@ -56,9 +56,9 @@
    "new": ".add (.mul (.cst (-(bk.2 : K))) bk.1) acc"
   },
   {
-   "name": "M11 packQ never packs",
-   "old": "  if w.coords.isEmpty then e\n",
-   "new": "  if true then e\n"
+   "name": "M11 coordsIn always true",
+   "old": "  w.coords.all fun am => decide (ExprK.exp am.1 ∈ k.subterms)",
+   "new": "  true"
   },
   {
    "name": "M12 log lowered as exp",
@@ -72,8 +72,8 @@
   },
   {
    "name": "M14 any identity value accepted",
-   "old": "== some 0",
-   "new": "!= none"
+   "old": "(c.subterms.idxOf d)) == some 0",
+   "new": "(c.subterms.idxOf d)) != none"
   },
   {
    "name": "M15 sinQ divides by 2 only",
@@ -84,6 +84,21 @@
    "name": "M16 basis coefficient negated",
    "old": ".add (.mul (.cst (an.2 : K)) an.1) acc",
    "new": ".add (.mul (.cst (-(an.2 : K))) an.1) acc"
+  },
+  {
+   "name": "M17 chkQ contains k (the lead's required mutant)",
+   "old": "        let c := chkQ w\n",
+   "new": "        let c := ExprK.add k (chkQ w)\n"
+  },
+  {
+   "name": "M18 only the sum of the identities is checked",
+   "old": "(idsW w).all fun d => (o.vals.lookup (c.subterms.idxOf d)) == some 0",
+   "new": "o.vals.lookup (c.subterms.idxOf c) == some 0"
+  },
+  {
+   "name": "M19 runQ ignores coordsIn",
+   "old": "if w.coords.isEmpty || !coordsIn w k then runOn P k",
+   "new": "if w.coords.isEmpty then runOn P k"
   }
  ],
  "equivalent": {

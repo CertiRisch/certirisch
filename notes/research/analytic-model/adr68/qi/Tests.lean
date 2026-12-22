@@ -90,13 +90,20 @@ def wOK : RebaseW KI := ⟨cs, [[1, 0, -1, 0]]⟩
 #guard run eR == "expRoot"
 -- with the honest witness: answered
 #guard run eR (fun _ => wOK) == "integral"
+-- (required) the honest witness answers **through the rebased path**: the run built `rebase wOK k`
 #guard (match lowerQ ιI eR with
-  | some k => match buildK (packQ wOK k) with
-    | .rep rc => match repOfK (packQ wOK k) rc with
-      | .ok o => idsZero wOK k o
-      | .error _ => false
+  | some k => match runQ PE ιI (fun _ => wOK) eR with
+    | .ran k' _ _ _ (.integral ..) => k' == rebase wOK k
     | _ => false
   | none => false) == true
+-- the check's own expression builds, and every identity is 0 there
+#guard (match buildK (chkQ wOK) with
+  | .rep rc => match repOfK (chkQ wOK) rc with
+    | .ok o => idsZero wOK (chkQ wOK) o
+    | .error _ => false
+  | _ => false) == true
+-- every listed argument is an `exp` argument of the input
+#guard (match lowerQ ιI eR with | some k => coordsIn wOK k | none => false) == true
 
 /-! Forged witnesses (rule 9b): each is refused by the check, and the run falls back to the unrebased input. -/
 -- wrong coordinates (ι·x/2 = 2b)
@@ -116,13 +123,39 @@ def wBad4 : RebaseW KI := ⟨[(A2, [3]), (.neg A2, [3]), (A3, [2]), (.neg A3, [-
 def wId : RebaseW KI := ⟨[(A2, [1])], [[1]]⟩
 #guard run (.mul (.exp X) (.sin (lin (1 / 2)))) (fun _ => wId) == "integral"
 
-/-! The rebased monomial agrees with the identity it was checked against: `e^{ι·x/2} − (e^{b})³` rebases to `0`. -/
+/-! The rebased monomial agrees with the identity it was checked against: `e^{ι·x/2} − (e^{ι·x/2 − ι·x/3})³` rebases
+to `0`. -/
 def kM : ExprK KI := .add (.exp A2) (.neg (.zpow (.exp (.add A2 (.neg A3))) 3))
-#guard (match buildK (packQ wOK kM) with
-  | .rep rc => match repOfK (packQ wOK kM) rc with
-    | .ok o => idsZero wOK kM o && o.top == 0
+#guard (match buildK (rebase wOK kM) with
+  | .rep rc => match repOfK (rebase wOK kM) rc with
+    | .ok o => o.top == 0
     | .error _ => false
   | _ => false) == true
+
+/-! A listed argument that is not an `exp` argument of the input (`1/(x − 5)`): refused by `coordsIn`. -/
+def wBad5 : RebaseW KI := ⟨cs ++ [(.inv (.add .x (.cst (-5))), [0])], [[1, 0, -1, 0, 0]]⟩
+#guard (match lowerQ ιI eR with | some k => coordsIn wBad5 k | none => true) == false
+#guard run eR (fun _ => wBad5) == "expRoot"
+
+/-! A listed argument that is not an `exp` argument of the input but whose identity holds (`ι·x/2 + ι·x/3 = 5b`):
+refused by `coordsIn` alone. -/
+def wBad7 : RebaseW KI := ⟨cs ++ [(.add A2 A3, [5])], [[1, 0, -1, 0, 0]]⟩
+#guard run eR (fun _ => wBad7) == "expRoot"
+
+/-! Identities that cancel in a sum (`−b + b + b − b = 0`) but are nonzero separately: refused (each is checked). -/
+def wBad6 : RebaseW KI := ⟨[(A2, [4]), (.neg A2, [-4]), (A3, [1]), (.neg A3, [-1])], [[1, 0, -1, 0]]⟩
+#guard run eR (fun _ => wBad6) == "expRoot"
+
+/-! Nested: a listed argument that itself needs rebasing (`sin(x/2)·sin(x/3)` inside `exp`): the builder refuses
+`chkQ`, and the run falls back to the input's typed refusal. -/
+def eN : DExpr := .exp (.mul (.sin (lin (1 / 2))) (.sin (lin (1 / 3))))
+def aN : ExprK KI := (lowerQ ιI (.mul (.sin (lin (1 / 2))) (.sin (lin (1 / 3))))).getD .x
+def wN : RebaseW KI := ⟨[(aN, [1])], [[1]]⟩
+#guard (match lowerQ ιI eN with | some k => coordsIn wN k | none => false) == true
+#guard (match buildK (chkQ wN) with | .report _ => true | _ => false) == true
+#guard run eN (fun _ => wN) == "expRoot"
+-- the same input with the inner arguments listed (the honest witness) is rebased and answered
+#guard run eN (fun _ => wOK) != "expRoot"
 
 /-! Degenerate inputs (checklist 2): the zero integrand, a constant, and division by an identically zero expression. -/
 #guard run (r 0) == "integral"
