@@ -282,3 +282,20 @@ checksum; the SymPy notice; the logo a 640×640 PNG with no ancillary chunk, and
     `~/scratch/publish/records/ffca1e0a88b090219aa65a496172493745910e25.md`.
 - Working copies (scratch, not durable): `~/scratch/publish/` (first run, `ci_local-*.log`,
   `records/`), `~/scratch/publish-rehearsal/`, the audit's outputs `~/scratch/audit-pub/`.
+
+## 5. At each release: the benchmarks (the lead, 2026-12-22)
+
+- **MIT Integration Bee, indefinite integrals** (a fixed benchmark). The 284 indefinite problems of the posted
+  qualifier and round sets, 2010–2026, with the published answers.
+  - **Private:** the problem sets are MIT's and not under an open licence, so the PDFs and the corpus stay in
+    `~/sources-local/mit-integration-bee/` (`benchmark/`), never in the repository.
+  - **Rerun at each release** on the release binary: `benchmark/bee.sh BINARY <version>` (a light job). It reports
+    by outcome: printed and agreeing with the published answer up to a constant; printed and correct where the
+    published answer is not; root sums; proved but not printed; not elementary; refused, by reason; time limit. It
+    also reports the change from the previous release. Every printed formula is also checked against the integrand,
+    independently of the tool.
+  - **Report** the numbers, and how they moved, with the release.
+  - **Preview.3** (`a12cd43e8`, default 60 s limit): 171 agree with the published answer; 7 differ, with the tool
+    correct (2 published misprints, 3 published answers valid only on an interval, 2 comparison noise); 2 root sums;
+    7 proved but not printed; 85 refused; 12 time limits. No wrong printed formula.
+- **The FriCAS-gap entries** (the 20 of the CHANGELOG): rerun at `--time-limit 300` and at the default limit.
