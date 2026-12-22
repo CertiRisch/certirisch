@@ -2445,6 +2445,8 @@ import Risch.GK.C6c.Tail
 import Risch.GK.C4.ResDivK
 import Risch.GK.C6c.RatK
 import Risch.GK.C6c5.RatK1
+import Risch.GK.C6c.RatKExits
+import Risch.GK.C6c5.RatK1Exits
 
 /-!
 # Risch: a verified integration procedure
