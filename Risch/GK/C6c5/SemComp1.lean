@@ -1,7 +1,6 @@
 import Risch.GK.C6c5.SemCases1
 import Risch.GK.C6c.SemComp
 import Risch.GC.C4.HBs
-import Risch.GC.C6c.CompOne
 
 /-!
 # ADR 0065 GK group 5 (over a constant field `K`): `ratBranchC1K` refuses only on a failing base point

@@ -1,4 +1,3 @@
-import Risch.GC.C3.Trager
 import Risch.GK.C3.Val
 
 /-!

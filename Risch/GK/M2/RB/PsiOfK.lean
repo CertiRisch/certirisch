@@ -1,6 +1,5 @@
 import Risch.GK.M2.RB.PsiSoundK
 import Risch.GK.M2.RB.ReconK
-import Risch.AlgC.M2.RB.PsiOf
 
 /-!
 # ADR 0065 GK group 4 (over a constant field `K`): M2-S12b over `K` (the producer answers and passes)

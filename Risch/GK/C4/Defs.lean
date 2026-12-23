@@ -1,4 +1,3 @@
-import Risch.GC.C4.Defs
 import Risch.GK.C3.HermC
 import Risch.GK.GCInt5.Defs
 

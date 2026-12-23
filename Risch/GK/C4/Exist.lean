@@ -1,4 +1,3 @@
-import Risch.GC.C4.Exist
 import Risch.GK.C4.PolyC
 
 /-!

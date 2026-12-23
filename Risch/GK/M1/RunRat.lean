@@ -1,4 +1,3 @@
-import Risch.AlgC.M1.RunRat
 import Risch.GK.Defs
 
 /-!

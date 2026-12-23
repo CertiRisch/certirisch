@@ -1,4 +1,3 @@
-import Risch.GCInt.Embed
 import Risch.GK.GCInt.Complete
 
 /-!

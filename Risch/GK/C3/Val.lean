@@ -1,4 +1,3 @@
-import Risch.GC.C3.Val
 import Risch.GK.C3.Order
 
 /-!
