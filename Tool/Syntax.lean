@@ -624,9 +624,10 @@ structure Partial where
   byRule : Bool := false
 
 /-- **Read an input:** parse, choose the variable, lower. -/
-def analyze (s : String) (userInput : Bool := false) : Except (Option Partial × (Unsupported ⊕ String)) Input :=
+def analyzeFrom (s : String) (pd : Except String (Src × Option String)) (userInput : Bool := false) :
+    Except (Option Partial × (Unsupported ⊕ String)) Input :=
   if s.contains '\\' || s.contains '{' then .error (none, .inl (.latex s)) else
-  match parseD s with
+  match pd with
   | .error m => .error (none, .inr m)
   | .ok (src, d) =>
     -- only the user's input: the tool's own printed answers (read back by the self-check and the round trip) have
@@ -649,6 +650,11 @@ def analyze (s : String) (userInput : Bool := false) : Except (Option Partial ×
       | .ok l => .ok ⟨l, v, ps, res, d.isNone⟩
       | .error u => .error (some pa, .inl u)
 
+
+/-- `analyzeFrom` on the input's own parse (`parseD s`). The run parses once and calls `analyzeFrom` (ADR 0077 step
+A); other callers keep this form. -/
+def analyze (s : String) (userInput : Bool := false) : Except (Option Partial × (Unsupported ⊕ String)) Input :=
+  analyzeFrom s (parseD s) userInput
 /-- `lowerIn "x"` (the library's variable). -/
 def lower (s : Src) : Except Unsupported Lowered := lowerIn "x" s
 

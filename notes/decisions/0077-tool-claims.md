@@ -1,0 +1,60 @@
+# ADR 0077: the tool's claims as typed, proved statements
+
+Status: A and B approved (the lead, 2026-12-22); C to be drafted, reviewed by the analytic session, then signed.
+Owner: the main session. Reserved 2026-12-22 (`RESERVED.md`, merge `26f44d702`).
+
+## 1. Why
+
+What the tool asserts lives in strings today: `holds`, `notes`, `displayFrom`, `checked`, the `Reading` names. The
+order in which inputs are tried lives in nested matches in `Tool/Run.lean`, with several parses of one input. The goal
+(the lead, 2026-12-22) is one top-level statement: every claim the tool makes about the "Read as" tree is true in ADR
+0072's semantics.
+
+## 2. The plan (the lead's decisions)
+
+- **A. One parse, an explicit ordered list of routes** with one interface. Parse failures come before the routes;
+  they are not one. typed-g0's route is in the list. A gates on its own, with identical output on the full comparison
+  set.
+- **B. `Outcome` holds typed claims; every asserting text is generated from them,** with a test.
+- **C. One top-level statement,** merged with the architecture document's §4 (`ARCHITECTURE-current.md`, accepted
+  2026-12-22) into one design:
+  - the route list, its claims and their proofs live in `Risch/`, with untrusted producers as parameters (as
+    `routeExpr6`);
+  - `Tool/` only parses, displays and prints;
+  - `run_claims_true` follows from `integrate_sound` plus the display checkers' reading theorems and a lemma per
+    post-run downgrade.
+
+  The lead's requirements:
+  1. each claim has a basis: `readTree`, or `engineInput` (proved about the route's own input; translation tested,
+     not proved); a missing lowering lemma means `engineInput`;
+  2. existence claims say elementary (`ElementaryOn`, or the germ form), not `∃ G : DForm`;
+  3. non-vacuity: a claim names where its conditions are proved to hold, or says that isn't proved;
+  4. soundness is a field of the route interface; `run_claims_true` by induction on the list;
+  5. all asserting text is generated from claims, with a test;
+  6. what stays outside is stated: reading typed text into the tree, the printer, time limits and process handling,
+     compiled execution.
+
+  Settled (the lead, 2026-12-22): each claim carries the form proved (interval or germ) with its conditions. The
+  theorem is not restricted to `AdmQ`, and the germ form must read as weaker. When ADR 0076's option (b) or an
+  interval form for runE arrives, only that route's claims change. Completeness per class is a separate, later
+  theorem (`integrate_total_on`).
+- **Order:** ADR 0074 §17's step 0 (merged `1d59ca2`), A, B, then C's draft to the analytic session, then to the lead.
+- **Also (ADR 0074 §17 group C):** after A, the wording decisions on trig, arctan and parameters read the parsed tree's
+  function names, not substrings of the input text.
+
+## 3. Step A build log (2026-12-23; branch `adr77-stepA`)
+
+- **One parse.** `runCoreD` parses once (`parseRawD`); the fold (`parseD`) and `analyze`'s reading
+  (`Syntax.analyzeFrom`, `analyze` on a given parse) follow from it, in `Parsed`. The routes read `Parsed`, never the
+  input text again. (The display checks after the run, `finalCheck` and the `∛` rewrite, still parse the input
+  themselves; they move with steps B and ADR 0074 §17's.)
+- **Not routes:** `notRead?` decides parse failures and the inputs this version does not take or must ask about.
+- **The routes, in order,** each a `Route` (`name`, `accepts`, `run`: answers or declines):
+  - `topRoutes`: typed curves (C7a's class runs and typed-g0's G0-Q), then the core run with its round trip;
+  - `coreRoutes`: `trig` (`routeTrig3`, then `runQ`), `param` (`runE`), `integrateExpr`;
+  - `fallbackRoutes`, after `integrateExpr`'s routable reports (`rootOverLog`, `expPair`): `routeExpr6`, its
+    not-shown answer, `runC7a`, `runC7b`, the milestone-3 refusal, the absent-route refusal, the report's own
+    refusal.
+- **The interface for later:** claims (step B) and display trees (ADR 0074 §17) join `Route`. In C the list moves to
+  `Risch/` with its soundness field.
+- **Identical output:** __COMPARE__
