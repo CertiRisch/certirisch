@@ -662,3 +662,40 @@ The plan, when it comes, will cover:
   prints. No deliberate change, so no rule-14 record.
 - **Gate:** step 0 gates alone, before A1 (the plan grouped 0 + A1), because `dexpr-y` (the `.arccos` + `.y`
   constructors, §17.4, which the analytic session's arcsin work waits for) is built on it.
+
+### 17.4 Two new `DExpr` constructors in one change: `arccos` and the curve variable `y` (the lead, 2026-12-23; signed)
+
+The lead's decision (2026-12-23): main adds `DExpr.arccos` (ADR 0076 §16, signed; the analytic session's cases,
+copied verbatim from its file `notes/research/analytic-model/adr68/qi/arcsin/arccos-cases-for-main.md` on
+`adr76-drafts`) and the curve variable `DExpr.y` (§17 decision 2) in one change, so every induction on `DExpr` changes
+once. Branch `dexpr-y`, on `display-step0`. **Signed by the lead (2026-12-23), D-F1-E's pin included, subject to the
+analytic session's review of its files; analytic reviewed `061e3a3db` and approved it (2026-12-23).**
+
+- **`.arccos`:** `val = Real.arccos`, `DefinedAt` on `(−1, 1)`, `derivD = −a′·((1 − a²)^(1/2))⁻¹` (proof by
+  `Real.hasDerivAt_arccos`), `defCond = .absLt1 a :: defCond a`. Not read as input yet: the parser refuses `arccos` by
+  name until §16's route.
+- **`.y`:** inert in every existing definition. `val .y = 0`, `DefinedAt .y = False`, `hasX .y = true`,
+  `defCond .y = [.ne0 (.rat 0)]` (unsatisfiable, so `conds_defined` holds), `derivD .y = .rat 0`; every encoder and
+  `lowerQ`/`InQI`/`AdmQ`/`val0` refuse it. Its meaning is new definitions, signed with the curve-variable draft
+  (`valY`, `IsBranch`, `IsBranch.hasDerivAt`, `AntiderivOnY`, the checker `checkC` and its reading theorem).
+- **The inductions that change** (the build with both constructors): `val`, `DefinedAt`, `hasX` (ADR 0072);
+  `derivD`, `defCond`, `trigMults`, `derivD_hasDerivAt'`, `conds_defined`, `derivD_conds` (this ADR, D-1–D-3 and their
+  proofs); `Print.ofDExprP`, `Print.exprJson` (step 0's printer). Everything else ends in a catch-all.
+- **Catch-alls that read a wrong value**, fixed in the same change: `RealForm.key` gave `arcsin`, `arccos` and `y`
+  the shared key `"?"` (two different functions compared equal in Q3a's normal form; `arcsin`'s was already wrong);
+  `QIRoute.noX` answered "no x" for them (`y` depends on `x`). The full classification of every catch-all is in the
+  sign-off note.
+- **Statement checks:** `test_adr74`, `test_adr76`, `test_adr68b` pass unchanged; `test_adr72`'s D-F1-E pin (the
+  recursor of `DExpr`) changes with the constructors, which is the signed text this change asks for.
+- **Could either catch-all have given a wrong output?** No, on `main` or in Preview.3 (the lead's question,
+  2026-12-23). `RealForm.key` runs only on `ofTower`'s output, which never builds `arcsin`; `QIRoute.noX` runs only in
+  `reportTextFor` on `InQI` inputs, and `InQI`'s constructors are exactly `noX`'s explicit arms; the parser refuses
+  `arcsin` by name. Preview.3 had neither file.
+- **The curve variable's meaning** (signed 2026-12-23 on the condition that `IsBranch.hasDerivAt` and D-YS are
+  proved in scratch first): the signed `IsBranch.hasDerivAt` was false when a coefficient of `F` has a pole in `I`
+  (counterexample in `~/scratch/dexpr-y/DraftAll3.lean`, `hasDerivAt_needs_coeffs`); the lead signed amendment (A),
+  `IsBranch`'s fifth condition (every coefficient defined on `I`). With it both are proved in scratch, the other
+  statements unchanged; the counterexample is a permanent test and mutant P1 (drop the fifth condition) is caught.
+  The mutation table (`~/scratch/dexpr-y/mutants3.json`, `--strict-listings`, exit 0): 10 caught, 3 equivalent, 2
+  required by a statement, M15 (the review's forgery) caught, which closes analytic's review of the draft. The
+  meaning moves into `Risch/` after this merge.

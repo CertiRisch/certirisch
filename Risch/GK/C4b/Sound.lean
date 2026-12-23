@@ -1,4 +1,3 @@
-import Risch.GC.C4b.Sound
 import Risch.GK.C4b.Defs
 import Risch.GK.C4.HermLink
 

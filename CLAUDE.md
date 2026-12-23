@@ -228,6 +228,17 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       origin/main` on the branch first, then rebuild and run pre-flight on the
       result, so the gate tests what you have already built and checked, and a
       conflict or a breakage from `main` shows up on the branch, not in the gate.
+    - **Tests before a gate** (lead, 2026-12-23): run the branch's own new and changed `Test/` files, and the `Tool`
+      set below when it applies. The full set of Test files that depend on the change is no longer required
+      beforehand: the gate runs every test and is the check. A session may still run that set for a risky change
+      (an edited linter, a widely used definition). If gates fail on correctness more than about 1 in 20, bring it
+      to the lead. Why: from 2026-12-08 to 2026-12-22, 239 gate runs, 28 failed; the Test step failed in 11, of which
+      4 were correctness failures in dependent tests (a pre-run would have caught them: 1.7% of gates), 2 Tool-text
+      failures (the rule below), 3 an environment-sensitive file and 2 busy-host timeouts (no pre-run catches those).
+      After the dependent-test pre-run became the practice (2026-12-22), 19 gates had 1 failure (a busy timeout), and
+      the 7 pre-runs found caught no failure in an existing test. A pre-run held the gate lock 15-25 minutes per gate
+      to save under a minute per gate on average; a nearest-tests filter would have caught 1 of the 4 (the failing
+      tests sat 2-11 import hops from the change, or imported all of Risch).
     - **Changes to the tool's own texts run every `Tool` test before the gate** (lead, 2026-12-21): any change to
       `coverage.json` or to the help or `:about` text runs all the `Test/*.lean` files that import `Tool`
       (`grep -l '^import Tool' Test/*.lean`), never a subset. Why: gate `a2962452` failed on `Test/Adr70Gloss.lean`

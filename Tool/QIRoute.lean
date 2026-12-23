@@ -4,6 +4,7 @@ import Tool.Print
 import Tool.DispCheck
 import Tool.Theorems
 import Risch.Analytic.QI.RealNV
+import Risch.Analytic.QI.SegCheck
 import Risch.AlgC.F2.Defs
 import Risch.Display.Tower
 
@@ -110,19 +111,7 @@ def wQ (d : Risch.Printed.DForm) (fD : Risch.Printed.DExpr) (c : ℚ := 0) : Opt
     | none => none
   [true, false].findSome? fun b => (one b).filter (Risch.Display.checkQ d fD ·)
 
-/-! ## The anchor (ADR 0076 §15; untrusted: `AdmQAt` checks the anchor, and the interval is where `SegOK` holds) -/
-
-/-- `b` as `p·x + q` with rational `p, q`, if it is one. -/
-partial def linOf : DExpr → Option (ℚ × ℚ)
-  | .x => some (1, 0)
-  | .rat r => some (0, r)
-  | .add a b => do let (p, q) ← linOf a; let (p', q') ← linOf b; pure (p + p', q + q')
-  | .neg a => do let (p, q) ← linOf a; pure (-p, -q)
-  | .mul a b => do
-      let (p, q) ← linOf a; let (p', q') ← linOf b
-      if p == 0 then pure (q * p', q * q') else if p' == 0 then pure (p * q', q * q') else none
-  | .inv a => do let (p, q) ← linOf a; if p == 0 && q != 0 then pure (0, q⁻¹) else none
-  | _ => none
+/-! ## The anchor (ADR 0076 §15, §17; untrusted search: `AdmQAt` checks the anchor, `segCheck` the interval) -/
 
 /-- Where a listed argument's own definedness can change: each `inv`, negative power and `log` inside it, with its
 linear argument `(p, q)` and whether it is a log (which needs a positive sign); `none` if one is not linear. -/
@@ -130,12 +119,12 @@ partial def breaks : DExpr → Option (List (ℚ × ℚ × Bool))
   | .x | .rat _ => some []
   | .add a b | .mul a b => do pure ((← breaks a) ++ (← breaks b))
   | .neg a | .exp a | .sin a | .cos a | .arctan a => breaks a
-  | .inv a => do let l ← linOf a; pure (⟨l.1, l.2, false⟩ :: (← breaks a))
-  | .zpow a k => do if k ≥ 0 then breaks a else let l ← linOf a; pure (⟨l.1, l.2, false⟩ :: (← breaks a))
-  | .log a => do let l ← linOf a; pure (⟨l.1, l.2, true⟩ :: (← breaks a))
+  | .inv a => do let l ← linD a; pure (⟨l.1, l.2, false⟩ :: (← breaks a))
+  | .zpow a k => do if k ≥ 0 then breaks a else let l ← linD a; pure (⟨l.1, l.2, false⟩ :: (← breaks a))
+  | .log a => do let l ← linD a; pure (⟨l.1, l.2, true⟩ :: (← breaks a))
   | _ => none
 
-/-- The interval around `c` on which every listed argument is defined (`SegOK` holds for its points): bounds `none`
+/-- A proposed interval around `c` on which every listed argument is defined (untrusted; `segCheck` decides): bounds `none`
 for ±∞; `none` when `c` itself is excluded or a break is not linear. -/
 def componentAt (args : List DExpr) (c : ℚ) : Option (Option ℚ × Option ℚ) := do
   let bs := (← args.mapM breaks).flatten
@@ -150,7 +139,7 @@ def componentAt (args : List DExpr) (c : ℚ) : Option (Option ℚ × Option ℚ
 /-- Candidate anchors: the zeros of the arguments' linear parts and the points where they are `1` (a log's argument),
 then `1` and `−1`. -/
 partial def linParts : DExpr → List (ℚ × ℚ)
-  | e => match linOf e with
+  | e => match linD e with
     | some l => [l]
     | none => match e with
       | .add a b | .mul a b => linParts a ++ linParts b
@@ -159,22 +148,32 @@ partial def linParts : DExpr → List (ℚ × ℚ)
       | _ => []
 
 /-- **The anchor and its interval.** `c = 0` with the whole line on `AdmQ` inputs (today's claims); otherwise the
-first candidate passing `AdmQAt c` whose interval is computable. -/
+first candidate passing `AdmQAt c` with an interval that `segCheck` accepts: the bounds returned, and printed, are
+the ones it accepted (`segCheck_sound`: `SegOK c s e` at every point `s` between them). -/
 def anchorFor (e : DExpr) : Option (ℚ × Option ℚ × Option ℚ) :=
   if AdmQ e then some (0, none, none) else
   let cands := ((linParts e).flatMap fun (p, q) => if p != 0 then [-q / p, (1 - q) / p] else []) ++ [1, -1]
   cands.findSome? fun c =>
-    if AdmQAt c e then (componentAt (segArgs e) c).map fun (lo, hi) => (c, lo, hi) else none
+    if AdmQAt c e then
+      (componentAt (segArgs e) c).bind fun (lo, hi) => if segCheck c lo hi e then some (c, lo, hi) else none
+    else none
 
 /-- A bound in words (`−2`, not `(−2)`). -/
 def boundText (q : ℚ) : String := if q < 0 then s!"−{Print.ratText (-q)}" else Print.ratText q
 
-/-- The interval in words (empty for the whole line). -/
-def intervalText (v : String) : Option ℚ → Option ℚ → String
-  | none, none => ""
-  | some a, none => s!", for {v} > {boundText a}"
-  | none, some b => s!", for {v} < {boundText b}"
-  | some a, some b => s!", for {boundText a} < {v} < {boundText b}"
+/-- The interval in words (`none` for the whole line). -/
+def intervalText (v : String) : Option ℚ → Option ℚ → Option String
+  | none, none => none
+  | some a, none => some s!"{v} > {boundText a}"
+  | none, some b => some s!"{v} < {boundText b}"
+  | some a, some b => some s!"{boundText a} < {v} < {boundText b}"
+
+/-- **Where a shown antiderivative holds** (the lead, 2026-12-23; ADR 0076 §17): the condition of D-S3T and Q3b-S, which
+ask the formula's own conditions as well as the integrand's (`arctan(eˣ/x)` breaks at `0`, where its derivative does
+not). -/
+def holdsShown : Option String → String
+  | none => "On every open interval where the integrand and the formula shown are both defined."
+  | some t => s!"For {t}, on every open interval where the integrand and the formula shown are both defined."
 
 /-! ## The proved form, as text (under `--details` only) -/
 
@@ -253,7 +252,9 @@ def noX : DExpr → Bool
   | .x => false
   | .add a b | .mul a b => noX a && noX b
   | .neg a | .inv a | .zpow a _ | .exp a | .log a | .sin a | .cos a | .tan a | .cot a | .sec a | .csc a
-  | .arctan a => noX a
+  | .arctan a | .arcsin a | .arccos a => noX a
+  -- the curve variable depends on x (y is a root of F(x, y) = 0)
+  | .y => false
   | _ => true
 
 /-- `arctan` of a number other than `0` (`arctan 1 = π/4`): a new constant. -/
@@ -388,7 +389,8 @@ def route? (src : Src) (v : String) : Option Out := do
   let anc := anchorFor e
   let adm := anc.isSome
   let at0 := AdmQ e
-  let sfx := match anc with | some (_, lo, hi) => intervalText v lo hi | none => ""
+  let iv := anc.bind fun (_, lo, hi) => intervalText v lo hi
+  let sfx := match iv with | some t => ", for " ++ t | none => ""
   match runQ PE ιI latticeRebase e with
   | .refused .notInFragment => none
   | .refused .buildFailed =>
@@ -426,8 +428,7 @@ def route? (src : Src) (v : String) : Option Out := do
     let base : Out := { verdict := "integral", main := some main, also := also, holds := holds,
                         provedForm := some proved, detailNotes := [howProved] }
     let qOk : Risch.Printed.DForm → Bool := fun d => match anc with
-      | some (c, lo, hi) => (wQ d e c).any fun w =>
-          componentAt (Risch.Analytic.QI.segArgs (Risch.Display.diffQ d e w.intFirst)) c == some (lo, hi)
+      | some (c, lo, hi) => (wQ d e c).any fun w => segCheck c lo hi (Risch.Display.diffQ d e w.intFirst)
       | none => false
     let disp : Option (String × String) :=
       match ofTower conjKI o.T c.v c.logs c.roots with
@@ -435,10 +436,12 @@ def route? (src : Src) (v : String) : Option Out := do
       | .ok d =>
         let txt := Print.toAscii v d.main
         if Risch.Display.checkT d e then some (txt, "checkT")
-        -- checkQ at the input's anchor, proved as printed only where the difference's interval is the input's
+        -- checkQ at the input's anchor, proved as printed only when the difference passes `segCheck` on the same interval
         else if qOk d then some (txt, "checkQ")
         else if DispCheck.check txt src v then some (txt, "numeric")
         else none
+    -- a formula is shown: the sentence speaks of it (the proved form's own, `holds` above, is kept when none is)
+    let base := if adm && disp.isSome then { base with holds := holdsShown iv } else base
     match disp with
     | some (txt, "checkT") | some (txt, "checkQ") =>
       pure { base with display := some txt, displayFrom := "rewrite", checkedBy := (disp.map (·.2)).getD "",

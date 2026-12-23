@@ -80,8 +80,11 @@ partial def ofDExprP (v : String) : DExpr → Doc × Nat
   | .sech a => (.fn "sech" (ofDExprP v a).1, 4) | .csch a => (.fn "csch" (ofDExprP v a).1, 4)
   | .arctan a => (.fn "arctan" (ofDExprP v a).1, 4)
   | .arcsin a => (.fn "arcsin" (ofDExprP v a).1, 4)
+  | .arccos a => (.fn "arccos" (ofDExprP v a).1, 4)
   | .floor a => (.fn "floor" (ofDExprP v a).1, 4)
   | .algRoot _ _ => (.lit "?", 4)
+  -- the curve variable, under its name (typed curves print it as the user wrote it: `y`)
+  | .y => (.lit "y", 4)
 where
   /-- The layout, in parentheses when its precedence is below `p`. -/
   wrap (v : String) (p : Nat) (d : DExpr) : Doc :=
@@ -157,7 +160,8 @@ partial def uni : Doc → String
 
 /-- The function names: MathJax's macros where it has them, `\operatorname` otherwise. -/
 def latexFn (f : String) : String :=
-  if ["exp", "log", "sin", "cos", "tan", "cot", "sec", "csc", "sinh", "cosh", "tanh", "coth", "arctan", "arcsin"].contains f
+  if ["exp", "log", "sin", "cos", "tan", "cot", "sec", "csc", "sinh", "cosh", "tanh", "coth", "arctan", "arcsin",
+      "arccos"].contains f
   then "\\" ++ f else "\\operatorname{" ++ f ++ "}"
 
 /-- A rational in LaTeX: `3`, `-3`, `\frac{2}{3}`, `-\frac{2}{3}`. -/
@@ -211,7 +215,8 @@ partial def exprJson : DExpr → Json
   | .cot a => un "cot" a | .sec a => un "sec" a | .csc a => un "csc" a
   | .sinh a => un "sinh" a | .cosh a => un "cosh" a | .tanh a => un "tanh" a
   | .coth a => un "coth" a | .sech a => un "sech" a | .csch a => un "csch" a
-  | .arctan a => un "arctan" a | .arcsin a => un "arcsin" a | .floor a => un "floor" a
+  | .arctan a => un "arctan" a | .arcsin a => un "arcsin" a | .arccos a => un "arccos" a | .floor a => un "floor" a
+  | .y => Json.mkObj [("op", "y")]
   -- the coefficients are a Mathlib `ℚ[X]`, which compiled code cannot read (step 0's computability check)
   | .algRoot _ k => Json.mkObj [("op", "algRoot"), ("k", k)]
 where

@@ -1,4 +1,3 @@
-import Risch.GC.C4.Value
 import Risch.GK.C4.Eigen
 
 /-!
