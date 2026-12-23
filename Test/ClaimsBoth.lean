@@ -100,3 +100,18 @@ def cosNoPass : Outcome := run "cos(x)^3" (proofPass := false)
   (stopgapPass cosNoPass).display == cosNoPass.display
 -- the pass leaves an unmarked answer alone
 #guard (stopgapPass (run "x*exp(x)" (proofPass := false))).notes == (run "x*exp(x)" (proofPass := false)).notes
+
+-- the analytic session's forgery (2026-12-23; rule 9b): `checkQ` accepts x·arctan(sin x / cos x) − x²/2 for x, whose
+-- derivative is arctan(tan x) − x (−1.14… at x = 2, where the integrand is 2), but its difference fails `segCheck`
+-- (Q3b-S's `SegOK`), so the stopgap refuses it; the honest sin(x) + x²/2 for x + cos(x) is accepted
+#guard (match parse "x" with
+  | .ok src => (match TrigProved.provedTree "x" "x*arctan(sin(x)/cos(x)) - (1/2)*x^2" src with
+      | .ok _ => false | .error _ => true)
+  | .error _ => false)
+#guard (match parse "x + cos(x)" with
+  | .ok src => (match TrigProved.provedTree "x" "x*arctan(sin(x)/cos(x)) - (1/2)*x^2 + sin(x)" src with
+      | .ok _ => false | .error _ => true)
+  | .error _ => false)
+#guard (match parse "x + cos(x)" with
+  | .ok src => (match TrigProved.provedTree "x" "sin(x) + (1/2)*x^2" src with | .ok _ => true | .error _ => false)
+  | .error _ => false)
