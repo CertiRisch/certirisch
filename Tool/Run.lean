@@ -110,8 +110,8 @@ instance : Inhabited Outcome := ⟨{ input := "", verdict := "" }⟩
 /-- "Read as": the input as typed (`parseRaw`, before constant radicands are evaluated), else `src`. -/
 def readText (s : String) (src : Src) : String :=
   match parseRaw s with
-  | .ok r => srcText r
-  | .error _ => srcText src
+  | .ok r => readSrcText r
+  | .error _ => readSrcText src
 
 /-- A root in the builder's encoding `exp(q·log u)` with `q` not an integer: its radicand `u` (`∛u` is
 `u·exp((−1/3)·log(u²))`, radicand `u²`). -/
@@ -524,7 +524,7 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
       route := "routeTrig3"
       verdict := ""
       var := v
-      integrand := some (srcText src) }
+      integrand := some (readSrcText src) }
   let scope := Explain.trigScope v
   if !params.isEmpty then
     { base with
@@ -839,7 +839,7 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
   let ns : Param.ParamNames := ps.toArray
   let base : Outcome :=
     { input := s, readAs := some (readText s src), readNotes := readClauses v ps reserved, route := "runE",
-      verdict := "", var := v, integrand := some (srcText src),
+      verdict := "", var := v, integrand := some (readSrcText src),
       varHint := if byRule then some (Explain.varHint v ps) else none }
   let notShown (why : String) : Outcome :=
     { base with
@@ -1325,7 +1325,7 @@ partial def runCoreD (depth : ℕ) (s : String) (probe : Bool := false) : Outcom
     -- "Read as" shows the input as parsed (implicit products and `**` made explicit), not its internal form
     -- (UT-1, D15); the internal form is under `--details` ("parsed as")
     match parseRaw s with
-    | .ok src => srcText src
+    | .ok src => readSrcText src
     | .error _ => printFamiliar e v
   match analyze s (userInput := true) with
   | .error (_, .inr m) =>
@@ -1352,7 +1352,7 @@ partial def runCoreD (depth : ℕ) (s : String) (probe : Bool := false) : Outcom
     | .error m => { input := s, verdict := "parseError", reason := some m, plainReason := some s!"I could not read that: {m}." }
   | .error (pa, .inl u) =>
     let ra : Option (String × List String) := match pa, parseRaw s with
-      | some p, .ok src => some (srcText src, readClauses (p.var.getD "x") p.params p.reserved)
+      | some p, .ok src => some (readSrcText src, readClauses (p.var.getD "x") p.params p.reserved)
       | _, _ => none
     let asks := match u with
       | .needVar _ | .reservedVar _ | .fnVar _ | .notFunction _ _ | .unknownName _ => true
