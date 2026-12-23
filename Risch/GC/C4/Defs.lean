@@ -4,7 +4,7 @@ import Risch.AlgC.M4.P4.ResPoly
 import Risch.AlgC.M1.ResPolyComp
 import Risch.GC.C2.SupportC2
 import Risch.GC.C4.Lift
-import Risch.GC.C4.LiftFast  -- integrateMCc speed-up D1: @[csimp] liftWN_eq_F (compiled code only)
+import Risch.GC.C4.LiftFast  -- class C speed-up D1: @[csimp] liftWN_eq_F (compiled code only)
 import Risch.K0.CompatPl
 
 /-!
