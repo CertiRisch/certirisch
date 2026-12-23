@@ -47,9 +47,11 @@ def fold : DExpr → DExpr
         | .inv c => (constVal? c).elim (fold b) fun q => .inv (.rat q)
         | _ => fold b
       -- a negative leading constant as a negation (the printer writes `−(1/2)·cos(x)` from `.neg (.mul …)`)
-      match fold a with
-      | .rat q => if q < 0 then .neg (.mul (.rat (-q)) fb) else .mul (.rat q) fb
-      | fa => .mul fa fb
+      match fold a, b with
+      | .rat q, _ => if q < 0 then .neg (.mul (.rat (-q)) fb) else .mul (.rat q) fb
+      -- `−x/2`: the parser reads `(−x)/2`, the printer writes `−x/2` from `.neg (.mul .x (.inv (.rat 2)))`
+      | .neg a', .inv _ => .neg (.mul a' fb)
+      | fa, _ => .mul fa fb
   | e@(.neg a) => (constVal? e).elim (.neg (fold a)) .rat
   | e@(.inv a) => (constVal? e).elim (.inv (fold a)) .rat
   | e@(.zpow a k) => (constVal? e).elim (.zpow (fold a) k) .rat
