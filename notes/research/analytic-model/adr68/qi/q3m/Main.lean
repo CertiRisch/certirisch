@@ -19,6 +19,17 @@ def classify (s : String) : String :=
       | .ran _ _ o _ (.integral c _) =>
         match ofTower conjKI o.T c.v c.logs c.roots with
         | .ok d =>
+          let one (b : Bool) : Risch.Display.CheckQW := match lowerQ ιI (Risch.Display.diffQ d e b) with
+            | some k => match Risch.M2I.buildK k with | .rep rc => ⟨b, rc⟩ | _ => ⟨b, ⟨[]⟩⟩
+            | none => ⟨b, ⟨[]⟩⟩
+          let q := if Risch.Display.checkQ d e (one true) then ":checkQ:intFirst"
+            else if Risch.Display.checkQ d e (one false) then ":checkQ:dispFirst" else ":noCheckQ"
+          (fun (r : String) => r ++ q) <|
+          let g := Risch.Display.derivD d.main
+          let tApp := match Risch.Trig.chooseQ (Risch.Display.trigMults g ++ Risch.Display.trigMults e) with
+            | some q => (Risch.Display.encT q g).isSome && (Risch.Display.encT q e).isSome
+            | none => false
+          (fun (r : String) => r ++ (if tApp then ":tApplies" else ":tNA") ++ "|" ++ esc (ToDExpr.toText "x" d.main)) <|
           if Risch.Display.checkT d e then "integral:display:checkT"
           else if DispCheck.check (ToDExpr.toText "x" d.main) src "x" then "integral:display:numeric"
           else s!"integral:display:checkFailed:{esc (ToDExpr.toText "x" d.main)}"

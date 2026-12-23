@@ -731,7 +731,8 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       merge (rule 23), (b) self-tests deleting their own work dirs on a passing exit, (c) the
       sweep, as scoped here, and (d) deleting a branch, locally and on `origin` (lead, 2026-12-22), once
       it is fully merged into `main`, its worktree is removed, and nothing else refers to it (no open
-      plan, script, or other session's work; the reference search above). Each deletion is logged in
+      plan, script, or other session's work; the reference search above). A historical mention that
+      cites a commit (which stays reachable) is not a live reference (lead, 2026-12-22). Each deletion is logged in
       `~/scratch/cleanup-logs/deleted-branches.log` with its tip sha, so it can be recreated. A branch
       not fully merged still needs the lead's approval. Every other deletion still needs the lead's
       approval.
