@@ -13266,3 +13266,53 @@ switch).**
 4. All counts use the scan rerun on current main. OPT was told by note which of its scans' columns read no theorem
    proofs (`~/scratch/notes-between/TO-OPT-2026-12-23-scan-theorem-values.md`: only the "ℚ in body" column of
    `generic_move_list.tsv`; its use and closure lists are unaffected).
+
+### 28.57 One integrator for curves: milestones 3 and 4 inside `integrateMC` (the lead, 2026-12-23)
+
+**Questions (the lead, for after the switch).** `integrateMC` still tries milestone 3 and milestone 4 before the
+general run. (1) Does the general run's proved scope contain theirs? (2) On the inputs they answer today, how do
+verdicts, times and written-form lengths compare? (3) What would retiring them take, and which declarations does the
+general run itself still use from them? The lead wants one integrator for curves unless they are clearly faster or
+give better answers.
+
+**Decisions (the lead, 2026-12-23, approving the plan).**
+1. The switch's comparison also records, per input, which stage answered `integrateMC` and the length of each written
+   form (no second run later).
+2. Q1 is proved in scratch now, while the switch waits; the switch keeps priority.
+3. Leaning, to be settled by the data: the smallest step first (`integrateMC` becomes the general run), removing
+   unused code afterwards as a separate step. Milestone 3 or 4 stays in front only for a clear speed gain that tuning
+   cannot close.
+4. No published theorem is lost: if Q1 holds, completeness on `S₃` and `S₄` follows for the new `integrateMC` as a
+   corollary, and the release statement and analytic's citations can point to that. Check this before proposing any
+   other change to them.
+5. Count the valid inputs outside `SC` that milestone 3 or 4 answers today; if there are any, the general run handles
+   them before anything is retired.
+6. Nothing else on this before the old run is retired.
+
+**Q1: holds (proved in scratch, 2026-12-23; `~/scratch/adr65/q1/Q1.lean`, compiled against main 786b2c60c, axioms
+`propext`, `Classical.choice`, `Quot.sound`; untrusted until it moves into `Risch/` with a review).**
+- `SC_of_S3 : S3 inp → SC inp` and `SC_of_S4 : S4 inp → SC inp`. This is stronger than the asked
+  `S4 inp → inp.Valid → SC inp`, because `S₄` implies `Valid`:
+  - class P's shape gives `n ≥ 3` and `n` coefficients;
+  - milestone 3's normal form gives `Curve.Valid`;
+  - irreducibility over `ℚ(x)` follows from absolute irreducibility: monic, then Gauss.
+- Kummer case:
+  - Eisenstein over `ℚ̄(x)` on the normalized curve `wⁿ = S` (`irreducible_of_checkEis` at `Ck := ℚ̄`);
+  - the scaling `y = Q·w` (`irreducible_pow_sub_mul_pow`);
+  - Gauss over `ℚ̄[x]`.
+- Class P case: milestone 4's `P4.irreducible_Ck` at `Ck := ℚ̄` is `AbsIrr` itself. No edge case failed. Constant
+  radicands are already excluded by `kumSqf`'s genus bound.
+- Point 4 checked: `CompleteOn2.mono` holds when the new scope lies inside the old one outright. That is needed for
+  the `outOfScope` meaning `¬ S`, and it is why the stronger form matters. It gives four corollaries:
+  - `completeOn_S3_MCcQ`, `completeOn_S4_MCcQ` for the run after the switch;
+  - `completeOn_S3_MC`, `completeOn_S4_MC` for today's `integrateMC`.
+  The release statement and analytic's citations can be re-pointed to these at full retirement. Under the smallest
+  step `integrateM3` and `integrateM4` stay, so their own headlines still hold unchanged.
+
+**The count: zero, by proof.**
+- `refused_M3_of_not_S3`: milestone 3 refuses every input outside `S₃`. `integrateM2` answers only on
+  `S₂ = superM1 ∧ den ≠ 0 ⊆ S₃` (`S3_of_S2`), and the K1 branch needs `kumIn ∧ den ≠ 0`.
+- `refused_M4_of_not_S4`: milestone 4's class P branches need `classPB ∧ den ≠ 0`; everything else goes to milestone 3.
+- Hence `SC_of_M3_answers` and `SC_of_M4_answers`: every input milestone 3 or 4 answers lies in `SC`. No valid input
+  outside `SC` is answered by them today, so nothing has to move to the general run before a retirement.
+- The switch's comparison will show the same in its data, through the answering stage it now records.
