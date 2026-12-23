@@ -12995,3 +12995,19 @@ Zariski-closed set". That is false in general.
 
 **S0 starts now as light work** (measurement only). Rubi's parametric entries are used as they are: no input
 chosen or rewritten to make the tool look good.
+
+**§28.56's correction checked against Silverman (1983)** (J. H. Silverman, "Heights and the specialization map for
+families of abelian varieties", J. reine angew. Math. 342 (1983), 197–211; Theorem C, §5, p. 208, read on the page
+image; local copy in `~/sources-local/`, not in the repository). Background only: nothing the tool prints rests on it.
+- **What the theorem gives.** For a family of abelian varieties over a curve with no constant part (zero K(C)/K-trace
+  of the generic fibre), the points where specialization fails to be injective form a set of bounded height. Over a
+  number field, specialization is therefore injective at all but finitely many points of bounded degree.
+- **Rational a (one parameter, the base curve ℙ¹ over ℚ).** The values a₀ ∈ ℚ at which a non-torsion divisor class
+  becomes torsion are finitely many **when the curve's Jacobian over ℚ(a) has no constant part**. §28.56's sentence
+  ("for rational a₀ they are finitely many") needs that hypothesis. With a constant part the theorem says nothing as
+  stated.
+- **Algebraic or complex a.** Bounded height allows infinitely many algebraic points (of unbounded degree), so the
+  theorem is consistent with infinitely many exceptional a₀. That there are infinitely many in general (e.g. one
+  non-torsion section of a non-isotrivial elliptic family) is background from the unlikely-intersections literature
+  (Masser–Zannier), **unverified here**. The correction's point stands without it: no proper Zariski-closed set is
+  claimed, and nothing about particular values is printed (the lead's answer 1).
