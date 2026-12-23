@@ -2500,10 +2500,12 @@ import Risch.GK.BC.SepP
 import Risch.GK.BC.B2Gen
 import Risch.GK.BC.LocalC
 import Risch.GK.BC.BCSupp
+import Risch.GK.BC.ResDivStruct
 import Risch.GK.BC.RatC6a
 import Risch.GK.C6c5.RBK1
 import Risch.GK.C6c5.RBK1Exits
 import Risch.GK.C6c5.RBK1Total
+import Risch.GK.C6a.ReadBC
 import Risch.GK.M2.RB.AvgK
 import Risch.GK.M2.RB.GaloisK
 import Risch.GK.M2.RB.PsiLinK
@@ -2515,6 +2517,28 @@ import Risch.GK.M2.RB.PsiRowQK
 import Risch.GK.M2.RB.PsiSysK
 import Risch.GK.M2.RB.PsiSoundK
 import Risch.GK.M2.RB.PsiOfK
+import Risch.GK.C6c.SemEmbK
+import Risch.GK.C6c.SemRBHolds
+import Risch.GK.C6c.SemTorsKK
+import Risch.GK.C6c.SemTorsCKK
+import Risch.GK.C6c.SemRBCore
+import Risch.GK.C6c.SemResDivK
+import Risch.GK.C6c.SemResKK
+import Risch.GK.C6c.SemResKK2
+import Risch.GK.C6c.SemResKK3
+import Risch.GK.C6c.SemResKK4
+import Risch.GK.C6c.SemResKK5
+import Risch.GK.C6c.SemRBNotPrin
+import Risch.GK.C6c.SemRBTail
+import Risch.GK.C6c.SemRBTail2
+import Risch.GK.C6c.SemRBTail3
+import Risch.GK.C6c.SemRBTail4
+import Risch.GK.C6c.SemMixedK
+import Risch.GK.C6c5.SemRB1
+import Risch.GK.C6c5.SemRB1b
+import Risch.GK.C6c7.Run
+import Risch.GK.C6c7.Complete
+import Risch.GK.C6c7.TestData
 
 /-!
 # Risch: a verified integration procedure

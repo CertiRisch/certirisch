@@ -1,5 +1,6 @@
 import Risch.AlgC.M2.DivBC
 import Risch.AlgC.M2.Under
+import Risch.GK.BC.PlaceOver
 
 /-!
 # ADR 0058 part A, S3: every place of the base change lies over a place of `C` (M2-S7a)
@@ -12,6 +13,7 @@ contraction contains `t = 1/x` (so it is an infinite place of `C`).
 namespace Risch.AlgC.M2
 
 open Polynomial CompPoly Risch.GC IsDedekindDomain
+open scoped Risch.GK.BC.RatInst
 
 lemma xF_eq_algebraMapK {K : Type} [Field K] [DecidableEq K] [CharZero K] (D : Curve K)
     [Fact (Irreducible D.toPolyK)] :
@@ -31,22 +33,14 @@ theorem exists_place_over (K : Type) [Field K] [DecidableEq K] [CharZero K]
     (hy : ι (yF C) = yF (C.baseChange K)) (Q : Risch.GC.K.Place (C.baseChange K)) :
     ∃ (P : Place C) (e : ℕ), 1 ≤ e ∧
       ∀ z : FF C, Risch.GC.K.Place.val (C.baseChange K) Q (ι z) = Place.val C P z ^ e := by
-  rw [bcMap_unique K C ι hx hy]
-  rcases Q with v | w
-  · obtain ⟨P, e, he, -, hval⟩ := exists_under hK C (C.baseChange K) (bcMap K C)
-      (bcMap_algebraMap K C) v
-    exact ⟨.inl P, e, he, hval⟩
-  · have hψ : ∀ r : RatFunc ℚ, bcMapInf K C (algebraMap (RatFunc ℚ) (FF C.atInf) r) =
-        algebraMap (RatFunc K) (FF (C.baseChange K).atInf) (ratBC K r) := fun r =>
-      AdjoinRoot.lift_of (eval₂_bcInf_root K C)
-    obtain ⟨P, e, he, hmem, hval⟩ := exists_under hK C.atInf (C.baseChange K).atInf (bcMapInf K C) hψ w.1
-    have hX : algebraMap ℚ[X] (OC C.atInf) X ∈ P.asIdeal := by
-      rw [hmem, ← xF_eq_algebraMap, bcMapInf_x, xF_eq_algebraMapK]
-      exact (w.1.valuation_lt_one_iff_mem _).2 w.2
-    refine ⟨.inr ⟨P, hX⟩, e, he, fun z => ?_⟩
-    have hc := RingHom.congr_fun (phiInf_bcMap K C) z
-    simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom] at hc
-    simp only [Risch.GC.K.Place.val, Place.val, hc]
-    exact hval _
+  obtain ⟨P, e, he, hval⟩ := Risch.GK.BC.exists_place_over (Rat.castHom K)
+    (by convert hK; exact Subsingleton.elim _ _) C ι hx hy (fun a => RingHom.congr_fun (RingHom.ext_rat
+      ((ι.comp (algebraMap (RatFunc ℚ) (FF C))).comp ((algebraMap ℚ[X] (RatFunc ℚ)).comp Polynomial.C))
+      (((algebraMap (RatFunc K) (FF (C.baseChange K))).comp ((algebraMap K[X] (RatFunc K)).comp Polynomial.C)).comp
+        (Rat.castHom K))) a) Q
+  refine ⟨P, e, he, fun z => ?_⟩
+  have h := hval z
+  rw [Risch.K0.Wrap.placeVal_eq] at h
+  exact h
 
 end Risch.AlgC.M2

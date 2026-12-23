@@ -330,13 +330,43 @@ nm34=$(find Risch/AlgC/M3 Risch/AlgC/M4 -name '*.lean' 2>/dev/null | wc -l)
 # (lead, 2026-12-20, after record 30ee78d1: c7a-speed's two new RB/ modules made the count 493, not 491)
 nrbnew=$(comm -13 <(git ls-tree -r --name-only 43bcdf6c -- Risch/AlgC/M2/RB | grep '\.lean$' | sort) \
                   <(find Risch/AlgC/M2/RB -name '*.lean' | sort) | wc -l)
-expect t8-scope-43bcdf6c 1 "^check_t8_scope: $((41 + nrbnew + nm34)) module\\(s\\)" python3 scripts/check_t8_scope.py
+# an RB/ module the old scan file now reaches only through Risch.GK (which postdates it) is no longer
+# missing: each removes one (lead, 2026-12-23, ADR 0065 §28.54: adr65-gk6's M2.Descent imports
+# GK.BC.Descent, which imports RB/DivBCK and through it RB/BCK)
+nrbgk=$(cd "$D" && python3 - <<'PYGK'
+import collections, sys
+from pathlib import Path
+sys.path.insert(0, "scripts")
+import check_t8_scope as c
+def reach(skip_gk):
+    seen, todo = set(), list(c.imports(Path("Test/Adr57K03Binders.lean")))
+    while todo:
+        m = todo.pop()
+        if m in seen or not m.startswith("Risch") or (skip_gk and m.startswith("Risch.GK")):
+            continue
+        seen.add(m)
+        p = Path(m.replace(".", "/") + ".lean")
+        if p.exists():
+            todo.extend(c.imports(p))
+    return seen
+rb = lambda s: {m for m in s if m.startswith("Risch.AlgC.M2.RB.")}
+print(len(rb(reach(False)) - rb(reach(True))))
+PYGK
+)
+expect t8-scope-43bcdf6c 1 "^check_t8_scope: $((41 - nrbgk + nrbnew + nm34)) module\\(s\\)" python3 scripts/check_t8_scope.py
+# control: the count that ignores the modules reached through Risch.GK must not match when there are some
+if [ "$nrbgk" -gt 0 ]; then
+  out=$(cd "$D" && python3 scripts/check_t8_scope.py 2>&1)
+  if printf '%s\n' "$out" | grep -Eq "^check_t8_scope: $((41 + nrbnew + nm34)) module\\(s\\)"; then
+    echo "FAIL t8-scope-43bcdf6c-gk: the count without the $nrbgk RB/ module(s) reached through Risch.GK matched"; fails=$((fails + 1))
+  else echo "ok   t8-scope-43bcdf6c-gk ($nrbgk RB/ module(s) reached through Risch.GK; $((41 + nrbnew + nm34)) rejected)"; fi
+fi
 # control: when RB/ has new modules, the count without them (nrbnew forced to 0) must not match
 if [ "$nrbnew" -gt 0 ]; then
   out=$(cd "$D" && python3 scripts/check_t8_scope.py 2>&1)
-  if printf '%s\n' "$out" | grep -Eq "^check_t8_scope: $((41 + nm34)) module\\(s\\)"; then
+  if printf '%s\n' "$out" | grep -Eq "^check_t8_scope: $((41 - nrbgk + nm34)) module\\(s\\)"; then
     echo "FAIL t8-scope-43bcdf6c-nonew: the count without the $nrbnew new RB/ module(s) matched"; fails=$((fails + 1))
-  else echo "ok   t8-scope-43bcdf6c-nonew ($nrbnew new RB/ module(s); $((41 + nm34)) rejected)"; fi
+  else echo "ok   t8-scope-43bcdf6c-nonew ($nrbnew new RB/ module(s); $((41 - nrbgk + nm34)) rejected)"; fi
 fi
 expect t8-scope-43bcdf6c-rb 1 'Risch/AlgC/M2/RB/Run2.lean' python3 scripts/check_t8_scope.py
 

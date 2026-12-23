@@ -3,11 +3,16 @@
 **Status: accepted by the lead as the current architecture (2026-12-22), with the changes recorded in §7.** It
 replaces `ARCHITECTURE.md` §G.2–§G.3, which are kept as history. Nothing here signs off a definition or a statement.
 
-Read at `main` `6090127f6` by reading and `grep` only (no Lean compiled). Items marked † are only on branches: ADR 0065 §28.40–§28.53 (`adr65-c6a-design`) and
-class C over K₀'s group 5 remainder (`adr65-gk6`). **Update (2026-12-23, rule 24):** class C over K₀'s groups 1–4 and group 5's first
+Read at `main` `6090127f6` by reading and `grep` only (no Lean compiled). Items marked † were on branches when this was written; since 2026-12-23 ADR 0065 §28.40–§28.56 and
+class C over K₀'s group 5 remainder are on `main` (merges `b9df077` and the ADR's docs merge). **Update (2026-12-23, rule 24):** class C over K₀'s groups 1–4 and group 5's first
 part (`Risch/GK`: the run's stages over K₀ at genus 0 and ≥ 1 with totality, generic base change, the rational branch
-with its semantic layer, the base-point search) are on `main` since merge `f058de2` (record `7f87f4381`); the root-block
-semantic layer is on `adr65-gk6`, and D-K2's body, S-K1 and S-K3 are in a package for sign-off.
+with its semantic layer, the base-point search) are on `main` since merge `f058de2` (record `7f87f4381`). **Update
+(2026-12-23, rule 24):** group 5's remainder is on `main` since merge `b9df077` (record `a8f7bb839`): the root-block semantic
+layer, and D-K2 (signed by the lead 2026-12-22, ADR 0065 §28.54†): the run `integrateMCcK [PresComplete K₀]` and its
+ℚ instance `integrateMCcQ = ofK ∘ integrateMCcK ∘ toK` (`Risch/GK/C6c7/Run.lean`), with S-K1 `completeOn_MCcK`,
+S-K2 `completeOn_MCcQ` and the `NF P` headline `completeOn_MCcNF` (`Risch/GK/C6c7/Complete.lean`). The tool and
+`integrateMC`/`runC7a` still call the ℚ run `integrateMCc`; the switch to `integrateMCcQ` (route R, §28.48 step 3) is
+its own gate, after OPT's generic move.
 [`ARCHITECTURE.md`](ARCHITECTURE.md)'s §2 (the recursion and its obligations) still holds.
 
 ## 1. In short
@@ -27,13 +32,13 @@ semantic layer is on `adr65-gk6`, and D-K2's body, S-K1 and S-K3 are in a packag
 | 2a. Transcendental run | exp/log towers over K₀(x), by level | `risch` (ℚ), `rischK₀E` (any K₀) | sound and total |
 | 2g. Curve geometry | integral bases, places, divisors, L(D), genus | `Risch/GC/K/`, `round2`, `absIrrDecide` | general definitions; producers tied to number fields (§5) |
 | 2b. Algebraic run | curves F(x, y) = 0 over ℚ, singular ones included | `integrateMC` (M3, then M4, then `integrateMCc`) | complete on class C |
-| 2c. Algebraic run over K₀ | the same, over number fields | `integrateMCcK`† | stages on `main` (`Risch/GK`, `f058de2`); the root-block semantic layer on `adr65-gk6`; body (D-K2, which now takes `[PresComplete K₀]`, ADR 0065 amendment B†) unsigned |
+| 2c. Algebraic run over K₀ | the same, over number fields | `integrateMCcK` | on `main` (`Risch/GK`; stages `f058de2`, the rest `b9df077`): body D-K2 signed (takes `[PresComplete K₀]`, ADR 0065 amendment B†), complete on class C over K₀ (S-K1), over ℚ (S-K2) and over `NF P`; not yet called by the tool (the switch is its own gate) |
 | 3. Fronts | expression to tower or curve, and back | `integrateExpr`, `integrateE`, `runQ`, `routeTrig3`, `routeExpr6`, `runC7a`, C7b | complete only on some classes |
 | 4. Real meaning | answers as statements on real intervals | `Risch/Analytic/` | most runs |
 | 5. Display checks | the printed formula differentiates to the integrand | `checkT`, `checkR`, `checkQ` | built |
 | 6. Tool | parse, choose a run, print | `Tool/Run.lean`, `Tool/Print.lean` | one printer (`Tool/Print.lean`: Unicode, ASCII, LaTeX, JSON `dform/1`; step 0, `1d59ca2`); the routes still print strings until ADR 0074 §17's steps A–D |
 
-**The tool's choice:** typed curves → `runC7a`, except a typed curve `r where yⁿ = a(x)` of genus 0 with exp or log in
+**The tool's choice** (since ADR 0077 step A, `3ff4937`: one parse, then explicit ordered route lists in `Tool/Run.lean`, `topRoutes`, `coreRoutes` and `fallbackRoutes`, each a `Route` with `accepts` and `run`; parse failures and refusals are decided before them, by `notRead?`): typed curves → `runC7a`, except a typed curve `r where yⁿ = a(x)` of genus 0 with exp or log in
 `r`, which goes to `rischG0With` (G0-Q's parametrization from `(r, F)`, read by `rischG0_sound`; typed-g0, `19d5cbf`); trig → `routeTrig3`, else `runQ`; parameters → `runE`; the rest →
 `integrateExpr`, and on a radical `routeExpr6`, C7a, C7b. `Risch/Spec/` (ADRs 0034, 0036) covers ℚ towers only.
 

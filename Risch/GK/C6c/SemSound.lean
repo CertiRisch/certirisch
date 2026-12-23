@@ -223,19 +223,21 @@ theorem ratBranchC0K_sound (inp : AlgInputK K) [Fact (Irreducible inp.C.toPolyK)
 end Sound
 
 omit [Differential K] [Fact (∀ c : K, c′ = 0)] in
-/-- **`ratBranchC0K` is sound** (C6c-6-S13's rational part over `K`; internal, unsigned): on an accepted curve of
-valid shape (`checkAccept`, `2 ≤ n`, `low.length = n`), with `mc.one.length ≤ n` (`absIrrDecide`'s answers have it),
+/-- **`ratBranchC0K` is sound** (C6c-6-S13's rational part over `K`; internal, unsigned): on a curve that
+`absIrrDecide` accepts with these certificates and `checkAccept` passes, of valid shape (`2 ≤ n`, `low.length = n`),
 genus `0`, a nonzero denominator and every residue in `K` (`resRatC`), every answer of `ratBranchC0K` holds in every
-realization whose constants fix `K`. -/
+realization whose constants fix `K` (`mc.one.length ≤ n` from `absIrrDecide_one_length`). -/
 theorem ratBranchC0K_holds (inp : AlgInputK K) {B : OrderBasis K} {mc : MaxCert K} {Bi : OrderBasis K}
-    {mci : MaxCert K} {δ : List ℤ} (hA : AC.checkAccept inp.C B mc Bi mci δ = true) (hn : 2 ≤ inp.C.n)
-    (hl : inp.C.low.length = inp.C.n) (hone : mc.one.length ≤ inp.C.n) (hg : C5c.genusC δ = 0) (hd : inp.den ≠ 0)
+    {mci : MaxCert K} {δ : List ℤ} (hacc : R2.absIrrDecide inp.C = .accept B mc Bi mci δ)
+    (hA : AC.checkAccept inp.C B mc Bi mci δ = true) (hn : 2 ≤ inp.C.n)
+    (hl : inp.C.low.length = inp.C.n) (hg : C5c.genusC δ = 0) (hd : inp.den ≠ 0)
     (hrat : Risch.GK.C4.resRatC inp.C B mc (remC inp B mc) = true) (Ck L : Type) [Field Ck] [IsAlgClosed Ck]
     [CharZero Ck] [Algebra K Ck] [Field L] [Differential L] [Algebra K L] [Algebra Ck L] [IsScalarTower K Ck L]
     [CharZero L] (R : AlgRealK inp Ck L) : (ratBranchC0K inp B mc Bi δ).Holds R := by
   let _ : Differential K := ⟨0⟩
   have : Fact (∀ c : K, c′ = 0) := ⟨fun _ => rfl⟩
   have : Fact (Irreducible inp.C.toPolyK) := ⟨irr_of_accept hA⟩
-  exact ratBranchC0K_sound inp (chyp_of_acceptK hA hn hl) hA hone hg hd hrat R
+  exact ratBranchC0K_sound inp (chyp_of_acceptK hA hn hl) hA (Risch.GC.C6c.absIrrDecide_one_length inp.C hacc)
+    hg hd hrat R
 
 end Risch.GK.C6c
