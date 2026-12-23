@@ -10231,6 +10231,881 @@ self-tests pass. (2) The statement-check split (§28.35), including the 1,200 s 
 `Test/*Statements*.lean`), with a control showing a row missing from one of them is now caught; a small separate
 change for sign-off.
 
+### 28.36 C7b: the plan, approved in principle (2026-12-20)
+
+The plan as put to the lead (verbatim apart from the title line):
+
+**Goal.** An integrand in `x` and several radicals `rᵢ = aᵢ^(1/nᵢ)`, nested ones included (`aⱼ` may contain `r₁…rⱼ₋₁`), is answered by `integrateMC` on one plane curve `F(x, y) = 0`, with a transfer theorem: the answer reads as an answer about `e`.
+
+**Translation (witnesses only, rule 9c).**
+- Untrusted producer: an integral primitive element `y = Σ cᵢ·dᵢ·rᵢ` (the `dᵢ` clear the radicands' denominators, so `F` is monic as `Curve` needs). `F` comes from linear dependency of the powers of `y` over the monomials `r^α`, and each `rᵢ = gᵢ(x, y)` from linear solves.
+- Trusted check `checkSrcM`: reduce modulo the triangular relations `rⱼ^nⱼ = aⱼ(x, r<j)`, each monic in `rⱼ`, and confirm two identities: `F(x, Σ cᵢdᵢrᵢ) ≡ 0` and `gᵢ(x, Σ cᵢdᵢrᵢ) ≡ rᵢ`. Then confirm the integrand rewritten by `rᵢ ↦ gᵢ(y)` equals `AlgInput`'s `num/den` modulo `F`.
+- Why that is enough: the identities hold in the quotient ring, so they hold for every choice of values satisfying the relations, so for every branch. `y` is then a root of `F`, and `F` absolutely irreducible (the run's own acceptance) gives the realization. No independence or degree check is needed for soundness.
+- Dependent radicals (`√x`, `√(4x)`) give a reducible `F`, which the run refuses. The proposed message is "simplify first". Constant radicals (`√2`) give `F` that is not absolutely irreducible, also refused (constants stay ℚ).
+
+**How it builds on C7a.**
+- `Reads` and `reads_of_sound` are reused unchanged, and the run is `integrateMC`, now on main.
+- `bridge3`'s signed statement stays. Its descent part (L generated over `K = C(x, y)` by the other subterms' values, `gc_bridge`'s tower argument) is factored into a lemma that takes any root `y ∈ L` of the curve with `e.eval = r(x, y)`. The new `bridgeM` is that lemma plus the identities lemma.
+- New front end `toXYm` with its semantic lemma, the multi-radical analogue of `toXY`/`assemble_spec`: atoms `exp(c·log aᵢ) ↦ rᵢ^(nᵢc)`, nested radicands included.
+- Transfer theorem `integrateMC_readsM`: `toXYm e = some q`, `checkSrcM q cert inp = true` ⟹ `Reads C S X e (integrateMC inp)`.
+- Reading sentence: "for any choice of each radical's root, in particular the principal roots".
+
+**Stages.**
+1. C7b-0, an untrusted spike on the ~1,300 multi-radical corpus entries. It measures how many convert, the primitive-element degrees, curve sizes, how many runs decide within 60 s, and how many radicals are dependent, constant or nested. It reports before any statement draft (about 1–2 days).
+2. C7b-1, design and statement draft, with the checklist (items 1–18) and sign-off.
+3. C7b-2, `toXYm` and its spec.
+4. C7b-3, the certificate check and the identities lemma.
+5. C7b-4, the `bridge3` refactor, `bridgeM` and the transfer theorem.
+6. C7b-5, the producer, tool wiring (via the lead, with main's C7a stage), printing through `rᵢ = gᵢ(y)`, the reading sentences and the reach report.
+7. The trust-base package (a separate statement file and script), then the gate.
+
+**Size (Lean, excluding the spike).**
+- Front end and spec: 800–1,500 lines.
+- Check and identities: 600–1,200.
+- Bridge and transfer: 500–1,200.
+- Producer: 500–1,000.
+- Tool and printing: 400–800.
+- Tests: 300–600.
+- Trust-base package: 150–300.
+- Total 3,250–6,600; stop at 8,600.
+
+**Risks.** Degree blow-up (three square roots give degree 8, and genus and the runs' time grow fast), so the spike decides whether C7b pays. Nested radicals may be cut to a later step if `toXYm`'s spec costs too much.
+
+**Decisions put to the lead.**
+- (a) Dependent radicals: refused for now, or split by branch later?
+- (b) Nested radicals: in C7b's first cut, or later?
+- (c) Run the spike before the statement draft, as proposed?
+
+**Lead (2026-12-20).** "C7b plan approved in principle. (a) Refuse dependent radicals for now ("simplify first");
+branch-splitting later if common. (b) Decide nested radicals by the spike's count. (c) Yes, spike C7b-0 first: report
+conversions, primitive-element degrees, curve sizes, how many runs decide within 60 s (and within 300 s), and the
+dependent/constant/nested counts, before any statement draft. Run it as a light/heavy job under the usual rules."
+
+Status at this entry: C6c-7 merged (9c8b7d6, record cbe06abd); the `check_lemma_map.py` glob merged (6799d0e, record
+ec4eae2a); the statement-check split (`adr65-stmt-ci`) awaiting its gate; the C7b-0 spike running
+(`~/scratch/adr65/c7b/spike/`).
+
+### 28.37 C7b-0: the spike's results (2026-12-21, untrusted measurement)
+
+Spike by a sub-agent in `~/scratch/adr65/c7b/spike/` (its report `REPORT.md` there, 355 lines; no repository file
+changed). Built on a copy of `wt-adr65c6c7` at `0a8ab6fe4` (descends from C6c-7's merge 9c8b7d6). Figures below
+re-counted by me from its JSON (`universe.json`, `conv.json`, `mc*.json`, `mcm.json`): all match.
+
+- **Universe:** 1,308 entries of `corpus/hyp_results.json` with ≥ 2 distinct x-dependent radicand bases (C7a's
+  criterion; 874 with 2, 405 with 3, 29 with 4).
+- **Classes:** 2 non-algebraic, 2 constant radicals, 4 dependent (F reducible over ℚ(x)), 6 hidden constant (F
+  irreducible, not absolutely), 68 nested among the converted (44 with inner radicals x^(1/q) only, 24 towers).
+- **Conversion:** 1,304 convert (c = (1,…,1) always primitive; ≤ 3.3 s). Degree N: 4 → 837, 6 → 7, 8 → 406, 9 → 15,
+  10 → 1, 16 → 37, 30 → 1. x-degree mostly 2 or 4 (≤ 18), coefficients ≤ 30 bits, ≤ 80 terms. Genus 0: 581, 1: 639,
+  4: 9, unknown 75. Numerical validation (50 digits) passes on all 1,304; controls (wrong F, gᵢ, integrand, c; the
+  forgery f(x, −r₀, …)) each rejected on every entry.
+- **Runs on the plan's curve** (`integrateMC`, 300 s): integral 596 (594 within 60 s), notElementary 227, refused 10
+  (exactly the dependent and hidden-constant entries), timed out 471. Decided within 60 s: 821; within 300 s: 823.
+  N = 4: 823 of 837 decide; N ≥ 6: 0 of 467. Nested: 32 of 68 decide (all N = 4).
+- **Merging radicals (side measurement):** 1,219 of the 1,226 non-nested full-degree entries lie in a one-radical
+  field w^m = T(x), m ∈ {2, 3, 4}; on those curves 1,215 decide within 60 s and all 1,219 within 300 s (575
+  integral, 644 notElementary), agreeing with the plan's curve wherever both decided (785/785) and with Rubi's
+  labels. Merge first, then the plan's curve: 1,252 within 60 s, 1,257 within 300 s. Caveat: √a·√b = ±√(ab), a sign
+  constant on intervals, so the reading needs the sign.
+- **Not verified:** answers beyond the run's soundness; conversions only numerically; one run per timeout on a
+  shared machine; no real-branch reading checked.
+
+**Spike's recommendation.** Nested radicals out of the first cut (only N = 4 ones decide; x^(1/q) inner radicals
+better served later by x = t^q). C7b redesigned merge-first: a cyclic-support test, then C7a's single-radical form
+(with the sign in the reading), and the primitive-element curve only for the rest.
+
+**Lead (2026-12-21).** "Approved: (1) nested radicals left out of C7b's first cut (later: x = t^q for the x^(1/q)
+cases); (2) C7b-1 redesigned as merge-first, with the primitive-element curve only as a fallback. For the C7b-1
+design: the merge is a witness plus a trusted exact check: a polynomial identity relating the original radicals to w
+with w^m = T. No numerical checks in the trusted path. Sign lemma proved for each case: even roots on intervals where
+the radicands are ≥ 0, odd roots everywhere, mixed indices, and powers with half-integer exponents. Item 2:
+degenerate cases (a radicand vanishing at an endpoint, T with repeated factors). Show how merged answers read back in
+the user's original radicals (Reads/bridge3), with the sign carried along. Re-estimate the size; say how much of the
+primitive-element work is still needed for the fallback, given that at degree ≥ 6 it decided 0 of 467. Item 8: a
+mutation that drops the sign must fail."
+
+### 28.38 C7b-1: the sign lemma's statements, for the analytic session (2026-12-21, draft, not frozen)
+
+The merged radical is defined as a monomial in the user's radicals, `w = q(x)·∏ rᵢ^eᵢ` (`rᵢ^nᵢ = aᵢ`), and the
+trusted check confirms `w^m = T` as an exact identity in `ℚ(x)[r]/(rᵢ^nᵢ − aᵢ)`. So the algebraic reading (`Reads`,
+`bridge3`) needs no sign: it holds for every choice of the roots. The sign enters only where a reading names the
+branch of `w^m = T` as a chosen root of `T` (AC-4 P3-style readings): there the user's monomial is `ζ·W` with `ζ` a
+constant `m`-th root of unity on each interval (SG), computed for principal roots by SP (`ζ = sign q ·
+exp(iπ(Σ eᵢ[aᵢ<0]/nᵢ − [T<0]/m))`), with the lead's case SP2 (`√a·√b = −√(ab)` for `a, b < 0`) and the real
+positive-radicand case SR (`ζ = sign q`).
+
+Probe (`~/scratch/adr65/c7b/d1/SignProbe.v1.lean`, proofs `sorry`; compiles, rc 0, only the four `sorry`
+warnings). Numerical check of SP on 20,000 random cases (k ≤ 3 radicals, nᵢ ∈ {2,3,4,6}, eᵢ ≤ 7, random signs of
+`aᵢ` and `q`): 0 failures; control with `ζ` dropped: 12,038 failures.
+
+```lean
+import Mathlib
+
+/-!
+# C7b-1 sign lemma: statement probe (draft, proofs `sorry`; scratch only)
+
+The merged radical is `w = q(x) · ∏ rᵢ^eᵢ` (a monomial in the user's radicals `rᵢ`, `rᵢ^nᵢ = aᵢ`), with
+`w^m = T` an exact identity checked by the trusted check. The algebraic reading (`Reads`) needs no sign: `w` is
+defined as the monomial. The sign enters only when a reading names the branch of `w^m = T` as a chosen root of `T`.
+-/
+
+open Complex
+
+namespace C7bSign
+
+/-- The principal `n`-th root, `exp(Log z / n)` (the complex reading's convention). -/
+noncomputable def proot (n : ℕ) (z : ℂ) : ℂ := Complex.exp (Complex.log z / n)
+
+/-- The merged monomial at `t`, for any choice of roots `r`. -/
+noncomputable def mono {k : ℕ} (e : Fin k → ℕ) (q : ℝ → ℝ) (r : Fin k → ℝ → ℂ) (t : ℝ) : ℂ :=
+  (q t : ℂ) * ∏ i, r i t ^ e i
+
+/-- **C7b-SG (general).** On a preconnected set where `T ≠ 0`, any continuous choice of the user's roots gives a
+monomial that is a constant `m`-th root of unity times any continuous branch `W` of `W^m = T`. -/
+theorem sign_general {J : Set ℝ} (hJ : IsPreconnected J) {k m : ℕ} (hm : 0 < m) (e : Fin k → ℕ)
+    (q T : ℝ → ℝ) (r : Fin k → ℝ → ℂ) (W : ℝ → ℂ)
+    (hmono : ∀ t ∈ J, mono e q r t ^ m = T t) (hW : ∀ t ∈ J, W t ^ m = T t)
+    (hc : ContinuousOn (mono e q r) J) (hWc : ContinuousOn W J) (hT : ∀ t ∈ J, T t ≠ 0) :
+    ∃ ζ : ℂ, ζ ^ m = 1 ∧ ∀ t ∈ J, mono e q r t = ζ * W t := by
+  sorry
+
+/-- Whether a real number is negative, as `0` or `1`. -/
+noncomputable def neg01 (x : ℝ) : ℝ := if x < 0 then 1 else 0
+
+/-- The constant for principal roots, read at one point `t` of the interval. -/
+noncomputable def zetaP {k : ℕ} (n e : Fin k → ℕ) (a : Fin k → ℝ → ℝ) (q T : ℝ → ℝ) (m : ℕ) (t : ℝ) : ℂ :=
+  (SignType.sign (q t) : ℂ) *
+    Complex.exp (Real.pi * I * ((∑ i, (e i : ℝ) * neg01 (a i t) / n i) - neg01 (T t) / m : ℝ))
+
+/-- **C7b-SP (principal roots).** On an interval where no `aᵢ`, `q` vanishes, with `T = q^m ∏ aᵢ^(m·eᵢ/nᵢ)`
+(`nᵢ ∣ m·eᵢ`), the principal roots' monomial is `ζ · proot m T`, `ζ = zetaP` (constant on the interval). -/
+theorem sign_principal {J : Set ℝ} (hJ : IsPreconnected J) {k m : ℕ} (hm : 0 < m) (n e : Fin k → ℕ)
+    (hn : ∀ i, 0 < n i) (hdiv : ∀ i, n i ∣ m * e i) (a : Fin k → ℝ → ℝ) (q T : ℝ → ℝ)
+    (hTdef : ∀ t, T t = q t ^ m * ∏ i, a i t ^ (m * e i / n i))
+    (ha : ∀ i, ∀ t ∈ J, a i t ≠ 0) (hq : ∀ t ∈ J, q t ≠ 0) {t₀ : ℝ} (ht₀ : t₀ ∈ J) :
+    zetaP n e a q T m t₀ ^ m = 1 ∧ ∀ t ∈ J,
+      mono e q (fun i t => proot (n i) (a i t)) t = zetaP n e a q T m t₀ * proot m (T t) := by
+  sorry
+
+/-- **C7b-SP2 (the lead's case).** Two principal square roots of negative reals: `√a·√b = −√(ab)`. -/
+theorem sqrt_neg_neg {a b : ℝ} (ha : a < 0) (hb : b < 0) :
+    proot 2 a * proot 2 b = - proot 2 (a * b) := by
+  sorry
+
+/-- **C7b-SR (real roots, positive radicands).** With `aᵢ > 0` on the interval, the real roots' monomial is
+`sign q · T^(1/m)` (`Real.rpow`; the reading AC-4's form 3 uses). -/
+theorem sign_real_pos {J : Set ℝ} {k m : ℕ} (hm : 0 < m) (n e : Fin k → ℕ) (hn : ∀ i, 0 < n i)
+    (hdiv : ∀ i, n i ∣ m * e i) (a : Fin k → ℝ → ℝ) (q T : ℝ → ℝ)
+    (hTdef : ∀ t, T t = q t ^ m * ∏ i, a i t ^ (m * e i / n i)) (ha : ∀ i, ∀ t ∈ J, 0 < a i t) :
+    ∀ t ∈ J, q t * ∏ i, (a i t ^ ((1 : ℝ) / n i)) ^ e i = SignType.sign (q t) * |T t| ^ ((1 : ℝ) / m) := by
+  sorry
+
+end C7bSign
+```
+
+Open for the draft: degenerate cases (a radicand vanishing at an interval's endpoint: SG/SP on the open interval,
+the identity at the endpoint is `0 = ζ·0`; `T` with repeated factors), odd real roots of negative radicands (the
+convention depends on what the tool's real reading defines there), and the item-8 mutation dropping `ζ`.
+
+### 28.39 C7b-1: the sign lemma, frozen v2 (2026-12-21; analytic's review adopted)
+
+**Lead's relay of analytic's review of §28.38.** SR → SR′ (preconnected `J`, `q ≠ 0` on `J`, a point `t₀`,
+conclusion `sign(q t₀)·|T t|^(1/m)` and `W^m = T`; `Real.rpow` kept, analytic proves the bridge from the tool's
+`exp(c·log a)`); SG fine; SP/SP2 correct, not on the critical path; negative exponents: choose; degenerate cases:
+SR′ on the open gap covers a radicand vanishing at an endpoint, repeated factors in `T` don't matter. Lead: add
+SR-odd (real odd roots of any sign) with its own numerical check and control; freeze after the degenerate cases and
+the ζ-drop mutation.
+
+**Changes from §28.38.**
+- SR′ adopted as analytic wrote it, plus `ContinuousOn q J` (the constant sign of `q` on `J` needs it; without it
+  the statement is false: `q` may jump sign).
+- SR-odd added: all `nᵢ` odd, `oroot n x = sign x·|x|^(1/n)` (the proposed `∛`): `q·∏ oroot(aᵢ)^eᵢ =
+  oroot_m(T)` exactly (`m` odd, `ζ = 1`). SR (pointwise, mixed indices: odd roots any sign, even roots `aᵢ > 0`)
+  kept, against `|T|^(1/m)` with `ζ = sign q·∏ sign(aᵢ)^eᵢ` (the lead's formula; correct).
+- `ζ` is computable (`zetaP`, `zetaR`, `mergeM`), so the printer and the statements share one definition and
+  `#guard`s reach it (item 8).
+- **Negative exponents: `eᵢ ∈ ℕ`, with the rewrite in C7b's front-end spec, stated in any field:** from `rⁿ = a`,
+  `a ≠ 0`: `r⁻¹ = r^(n−1)/a` (every root, so the real reading too, where `a ≠ 0`). The rewrite goes into the
+  integrand's `ℚ(x)` coefficients; the curve's `q` stays a polynomial (the radicands' denominators). No `zpow`.
+
+**Checks.**
+- Draft + tests compile (`lake env lean -DautoImplicit=false`, rc 0; only the `sorry` warnings).
+- Numerical (Python): SP 20,000 random cases, 0 failures (control, `ζ` dropped: 12,038 fail). SR / SR-odd 20,000
+  cases (k ≤ 3, nᵢ ∈ {2,…,9}, odd radicands of random sign, `|T|^(1/m)` in log space): 0 failures each; controls
+  (sign dropped) 10,084 and 4,709 fail. SR′ on intervals: 603,000 points, 0 failures, `W^m = T` 0 failures; controls:
+  sign dropped 294,666 fail, `q` changing sign inside `J` (hypothesis violated) 272,820 fail.
+- **Item 2 (degenerate), numerically on intervals (principal roots, 4,000 points each, 0 failures):** radicand
+  vanishing at the endpoint (`a = x − 1` on `(−3, 1)`, both negative: `ζ = −1`; control fails 4,000/4,000);
+  repeated factor `√(x²(x−1))·√(x−1)` (`T` a square: reducible curve, refused by the run as dependent; `ζ = 1`);
+  half-integer power `(3x+2)^(5/2)·√(1−2x)·√(5x+3)` (`ζ = 1` where all positive; `ζ = −1` where `3x+2, 5x+3 < 0`,
+  control fails 4,000/4,000); mixed indices `√(x−1)·∛(x−2)` (`ζ = e^(2πi/3)`); `q < 0` (`ζ = −1`). In SG a zero of
+  `T` makes both sides 0 (hypothesis: `{t ∈ J | T t ≠ 0}` preconnected).
+- **Item 8** (`scripts/mutate_common.py mutants.json --strict-listings`, exit 0), 9 of 9 caught, the ζ-drops among
+  them:
+```
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (3.3 s, peak 7447 MB)
+Z1 drop zeta (principal): 4 #guard failures, 0 other errors -> caught
+Z2 drop sign q (principal): 1 #guard failures, 0 other errors -> caught
+Z3 drop the radicands' signs (principal): 4 #guard failures, 0 other errors -> caught
+Z4 drop the T term (principal): 2 #guard failures, 0 other errors -> caught
+Z5 drop zeta (real): 3 #guard failures, 0 other errors -> caught
+Z6 ignore exponent parity (real): 1 #guard failures, 0 other errors -> caught
+Z7 drop sign q (real): 1 #guard failures, 0 other errors -> caught
+Z8 no reduction mod 2: 2 #guard failures, 0 other errors -> caught
+Z9 merged index without gcd: 1 #guard failures, 0 other errors -> caught
+summary: 9 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+```
+  SR′'s sign is a literal of its statement (`sign(q t₀)`, analytic's form), so no `#guard` reaches it there; its
+  drop is caught at the build, when SR′'s proof fails (proofs-on), and in the printer through `zetaR` (Z5, Z7).
+
+Files: `~/scratch/adr65/c7b/d1/{Draft.v2.lean, Tests.lean, mutants.json, mut2.out}`.
+
+```lean
+import Mathlib
+
+/-!
+# C7b-1 sign lemma: draft (statements `sorry`; scratch only)
+
+`w = q(x)·∏ rᵢ^eᵢ` with `w^m = T` checked exactly; `Reads`/`bridge3` need no sign. The sign enters where a reading
+names the branch as a chosen root `W` of `T`: then `w = ζ·W`, `ζ` a constant `m`-th root of unity per interval.
+`ζ` is computed (`zetaP`, `zetaR`) from the signs at one point, so the printer and the statements share one
+executable definition.
+-/
+
+open Complex
+
+namespace C7bSign
+
+/-! ## Definitions (computable: the printer uses them) -/
+
+/-- The least `m ≥ 1` with `nᵢ ∣ m·eᵢ` for all `i` (the merged index). -/
+def mergeM (n e : List ℕ) : ℕ :=
+  (List.zipWith (fun ni ei => ni / Nat.gcd ni ei) n e).foldl Nat.lcm 1
+
+/-- A root of unity `exp(iπ·ang)`, `ang ∈ [0, 2)`. -/
+structure Zeta where
+  ang : ℚ
+deriving DecidableEq, Repr
+
+/-- Reduce an angle (in units of `π`) to `[0, 2)`. -/
+def Zeta.mk' (a : ℚ) : Zeta := ⟨a - 2 * ⌊a / 2⌋⟩
+
+/-- `exp(iπ·ang)`. -/
+noncomputable def Zeta.toC (z : Zeta) : ℂ := Complex.exp (Real.pi * I * (z.ang : ℂ))
+
+/-- **C7b-DZP. `ζ` for principal roots**, from the signs at one point: `aneg i` (`aᵢ < 0`), `qneg`, `Tneg`.
+`ζ = sign q · exp(iπ(Σ eᵢ[aᵢ<0]/nᵢ − [T<0]/m))`. -/
+def zetaP (n e : List ℕ) (aneg : List Bool) (qneg Tneg : Bool) : Zeta :=
+  let m := mergeM n e
+  Zeta.mk' ((if qneg then 1 else 0) +
+    ((List.zipWith₃ (fun ni ei b => if b then (ei : ℚ) / ni else 0) n e aneg).sum) -
+    (if Tneg then (1 : ℚ) / m else 0))
+
+/-- **C7b-DZR. `ζ` for real roots** (odd roots of any sign, even roots of positive radicands), against `|T|^(1/m)`:
+`ζ = sign q · ∏ sign(aᵢ)^eᵢ`, as `0` (for `+1`) or `1` (for `−1`). -/
+def zetaR (e : List ℕ) (aneg : List Bool) (qneg : Bool) : Zeta :=
+  Zeta.mk' ((if qneg then 1 else 0) + ((List.zipWith (fun ei b => if b && ei % 2 == 1 then (1 : ℚ) else 0) e aneg).sum))
+
+/-! ## The roots -/
+
+/-- The principal `n`-th root `exp(Log z / n)` (the complex reading). -/
+noncomputable def proot (n : ℕ) (z : ℂ) : ℂ := Complex.exp (Complex.log z / n)
+
+/-- The real odd root `sign x · |x|^(1/n)` (the proposed `∛`). -/
+noncomputable def oroot (n : ℕ) (x : ℝ) : ℝ := SignType.sign x * |x| ^ ((1 : ℝ) / n)
+
+/-- The merged monomial `q ∏ rᵢ^eᵢ` for any choice of roots. -/
+noncomputable def mono {k : ℕ} (e : Fin k → ℕ) (q : ℝ → ℝ) (r : Fin k → ℝ → ℂ) (t : ℝ) : ℂ :=
+  (q t : ℂ) * ∏ i, r i t ^ e i
+
+/-! ## Statements -/
+
+/-- **C7b-SG (general; degenerate zeros allowed).** If `{t ∈ J | T t ≠ 0}` is preconnected, any continuous choice
+of roots gives `mono = ζ·W` on all of `J` for any continuous branch `W` of `W^m = T`, `ζ^m = 1` (at a zero of `T`
+both sides vanish: a radicand vanishing at an endpoint, `q = 0`, repeated factors). -/
+theorem sign_general {J : Set ℝ} {k m : ℕ} (hm : 0 < m) (e : Fin k → ℕ) (q T : ℝ → ℝ) (r : Fin k → ℝ → ℂ)
+    (W : ℝ → ℂ) (hJ : IsPreconnected {t | t ∈ J ∧ T t ≠ 0})
+    (hmono : ∀ t ∈ J, mono e q r t ^ m = T t) (hW : ∀ t ∈ J, W t ^ m = T t)
+    (hc : ContinuousOn (mono e q r) J) (hWc : ContinuousOn W J) :
+    ∃ ζ : ℂ, ζ ^ m = 1 ∧ ∀ t ∈ J, mono e q r t = ζ * W t := by
+  sorry
+
+/-- **C7b-SP (principal roots).** `T = q^m ∏ aᵢ^(m eᵢ/nᵢ)`, `m = mergeM n e`; on a preconnected `J` where no
+`aᵢ`, `q` vanishes, `mono = (zetaP …).toC · proot m T`, the signs read at any `t₀ ∈ J`. -/
+theorem sign_principal {J : Set ℝ} (hJ : IsPreconnected J) {k : ℕ} (n e : Fin k → ℕ) (hn : ∀ i, 0 < n i)
+    (a : Fin k → ℝ → ℝ) (q T : ℝ → ℝ)
+    (hT : ∀ t, T t = q t ^ mergeM (List.ofFn n) (List.ofFn e) *
+      ∏ i, a i t ^ (mergeM (List.ofFn n) (List.ofFn e) * e i / n i))
+    (ha : ∀ i, ∀ t ∈ J, a i t ≠ 0) (hq : ∀ t ∈ J, q t ≠ 0) {t₀ : ℝ} (ht₀ : t₀ ∈ J) :
+    ∀ t ∈ J, mono e q (fun i t => proot (n i) (a i t)) t =
+      (zetaP (List.ofFn n) (List.ofFn e) (List.ofFn fun i => decide (a i t₀ < 0)) (decide (q t₀ < 0))
+        (decide (T t₀ < 0))).toC * proot (mergeM (List.ofFn n) (List.ofFn e)) (T t) := by
+  sorry
+
+/-- **C7b-SP2 (the lead's case).** `√a·√b = −√(ab)` for principal roots of negative reals. -/
+theorem sqrt_neg_neg {a b : ℝ} (ha : a < 0) (hb : b < 0) : proot 2 a * proot 2 b = - proot 2 (a * b) := by
+  sorry
+
+/-- **C7b-SR′ (real roots, positive radicands, on an interval; analytic's form).** On a preconnected `J` where every
+`aᵢ > 0` and `q ≠ 0` (continuous), the real roots' monomial is `sign(q t₀)·|T|^(1/m)`, and that value `W` is a
+branch: `W^m = T` (even `m`: `T > 0`; odd `m`: `T` has `q`'s sign). Stated on the open gap, so a radicand vanishing at
+an endpoint is outside `J`. -/
+theorem sign_real' {J : Set ℝ} (hJ : IsPreconnected J) {k : ℕ} (n e : Fin k → ℕ) (hn : ∀ i, 0 < n i)
+    (a : Fin k → ℝ → ℝ) (q T : ℝ → ℝ)
+    (hT : ∀ t, T t = q t ^ mergeM (List.ofFn n) (List.ofFn e) *
+      ∏ i, a i t ^ (mergeM (List.ofFn n) (List.ofFn e) * e i / n i))
+    (ha : ∀ i, ∀ t ∈ J, 0 < a i t) (hq : ∀ t ∈ J, q t ≠ 0) (hqc : ContinuousOn q J) {t₀ : ℝ} (ht₀ : t₀ ∈ J) :
+    ∀ t ∈ J, q t * ∏ i, (a i t ^ ((1 : ℝ) / n i)) ^ e i =
+        (SignType.sign (q t₀) : ℝ) * |T t| ^ ((1 : ℝ) / mergeM (List.ofFn n) (List.ofFn e)) ∧
+      ((SignType.sign (q t₀) : ℝ) * |T t| ^ ((1 : ℝ) / mergeM (List.ofFn n) (List.ofFn e))) ^
+        mergeM (List.ofFn n) (List.ofFn e) = T t := by
+  sorry
+
+/-- **C7b-SR (real roots, pointwise; mixed indices).** Odd `nᵢ`: `oroot`, any sign; even `nᵢ`: `Real.rpow`, `aᵢ > 0`. Then
+`mono = ζ·|T|^(1/m)` with `ζ = (zetaR …)` (`±1`), at every `t` (no interval needed: signs read at `t`). -/
+theorem sign_real {k : ℕ} (n e : Fin k → ℕ) (hn : ∀ i, 0 < n i) (a : Fin k → ℝ → ℝ) (q T : ℝ → ℝ)
+    (hT : ∀ t, T t = q t ^ mergeM (List.ofFn n) (List.ofFn e) *
+      ∏ i, a i t ^ (mergeM (List.ofFn n) (List.ofFn e) * e i / n i))
+    (t : ℝ) (heven : ∀ i, n i % 2 = 0 → 0 < a i t) :
+    q t * ∏ i, (if n i % 2 = 1 then oroot (n i) (a i t) else a i t ^ ((1 : ℝ) / n i)) ^ e i =
+      ((zetaR (List.ofFn e) (List.ofFn fun i => decide (a i t < 0)) (decide (q t < 0))).toC).re *
+        |T t| ^ ((1 : ℝ) / mergeM (List.ofFn n) (List.ofFn e)) := by
+  sorry
+
+/-- **C7b-SR-odd.** All `nᵢ` odd: `m` is odd and `mono` is exactly the real `m`-th root of `T` (`ζ = 1`). -/
+theorem sign_real_odd {k : ℕ} (n e : Fin k → ℕ) (hodd : ∀ i, n i % 2 = 1) (a : Fin k → ℝ → ℝ) (q T : ℝ → ℝ)
+    (hT : ∀ t, T t = q t ^ mergeM (List.ofFn n) (List.ofFn e) *
+      ∏ i, a i t ^ (mergeM (List.ofFn n) (List.ofFn e) * e i / n i)) (t : ℝ) :
+    q t * ∏ i, oroot (n i) (a i t) ^ e i = oroot (mergeM (List.ofFn n) (List.ofFn e)) (T t) := by
+  sorry
+
+end C7bSign
+```
+
+```lean
+namespace C7bSign
+-- merged index
+#guard mergeM [2, 2] [1, 1] = 2
+#guard mergeM [2, 3] [1, 1] = 6
+#guard mergeM [2, 2, 2] [5, 1, 1] = 2
+#guard mergeM [3, 9] [2, 3] = 3
+-- principal: the lead's case (both negative square roots): ζ = −1
+#guard zetaP [2, 2] [1, 1] [true, true] false false = ⟨1⟩
+-- both positive: ζ = 1
+#guard zetaP [2, 2] [1, 1] [false, false] false false = ⟨0⟩
+-- one negative: the product is not real (T < 0): ζ = exp(iπ(1/2 − 1/2)) = 1
+#guard zetaP [2, 2] [1, 1] [true, false] false true = ⟨0⟩
+-- q < 0
+#guard zetaP [2, 2] [1, 1] [false, false] true false = ⟨1⟩
+-- mixed indices √(x−1)·∛(x−2) at x < 1: 1/2 + 1/3 − 1/6 = 2/3
+#guard zetaP [2, 3] [1, 1] [true, true] false true = ⟨2/3⟩
+-- half-integer power (3x+2)^(5/2)·√(1−2x)·√(5x+3) where 3x+2 < 0 and 5x+3 < 0: 5/2 + 1/2 = 3 ≡ 1
+#guard zetaP [2, 2, 2] [5, 1, 1] [true, false, true] false false = ⟨1⟩
+-- real roots: odd roots of negatives
+#guard zetaR [1, 1] [true, true] false = ⟨0⟩
+#guard zetaR [1, 2] [true, true] false = ⟨1⟩
+#guard zetaR [3] [true] false = ⟨1⟩
+#guard zetaR [1] [false] true = ⟨1⟩
+#guard zetaR [1, 1] [false, false] false = ⟨0⟩
+end C7bSign
+```
+
+### 28.40 C7b-1: the merge-first design (2026-12-21, design v1, before the statement draft)
+
+**Shape.** `toXYm e` (problem data, computed) → producer (untrusted: exponent witness `e`, input `inp`) →
+`checkSrcM` (trusted, exact) → `integrateMC inp` → `Reads C S X e` (C7a's, unchanged). Nested radicals are out
+(lead, 2026-12-21): `toXYm` answers `none` when a radicand contains `exp`/`log`.
+
+**1. Front end `toXYm` (problem data, rule 9c).** The radical atoms `exp(c·log aᵢ)` with `aᵢ ∈ ℚ(x)` non-constant,
+grouped by radicand (one base with several exponents is one radical, `nᵢ` = the lcm of the exponents' denominators),
+each atom ↦ `rᵢ^(nᵢ c)` (`zpowXY`, so negative powers stay `inv (pow …)`). Problem `XYMProblem := {n : List ℕ,
+a : List (Lvl 0), src : SourceM}` (the source in `x` and `r₀ … r_{k−1}`, with C7a's steps for the other
+`exp`/`log` nodes and an extra step `log aᵢ` per radical, so `L` is generated as in `bridge3`). Spec lemma
+`toXYm_def` (the analogue of `toXY_g0_def`): values `rᵢ ∈ L`, `rᵢ ≠ 0`, `rᵢ^nᵢ = aᵢ(X)`, the steps' laws, and
+`src.f`'s value is `e`'s value. Constant radicals (`√3`) and `k = 1` are not `toXYm`'s (`k = 1` is C7a's form 3).
+
+**2. Witness and computed data.**
+- Witness: `e : List ℕ`, one exponent per radical (from the producer's cyclic-support test), and `inp`
+  (`num : List PQ`, `den : PQ`, as C7a's `inpOf3`).
+- Computed from `p` and `e` (never supplied): `m = mergeM n e` (§28.39), `q = ∏_{eᵢ>0} den(aᵢ)`, `T = q^m ∏
+  aᵢ^(m eᵢ/nᵢ)` (a polynomial since `eᵢ < nᵢ`), the curve `curveM p e = ⟨m, −T :: 0^(m−1)⟩`, and `w(r) = q·∏ rᵢ^eᵢ`.
+
+**3. Trusted check `checkSrcM p e inp` (exact; no numerics).**
+(i) `length e = k`, every `eᵢ < nᵢ`, `m ≥ 2`; (ii) `inp.C = curveM p e`; (iii) `inp.den ≠ 0`; (iv) the identity:
+`fracGCm src = some (N, M)` (the source as a fraction over `A = ℚ(x)[r]/(rᵢ^nᵢ − aᵢ)`, reduced basis `r^α`,
+`αᵢ < nᵢ`; an inverse of a monomial is `r^(n−1)/a`, the field-level rewrite of §28.39), and
+`N·den − M·Σⱼ numⱼ·w(r)^j ≡ 0` in `A` (exponents reduced mod `nᵢ`, each reduction multiplying by `aᵢ`).
+An identity in `A` holds for every choice of values with `rᵢ^nᵢ = aᵢ`, so for every branch: no sign anywhere.
+
+**4. Bridge `bridgeM`** (the analogue of `bridge3`, same conclusion: `∃ K` D-stable, `R : AlgReal inp C K`,
+`R.gVal = e.eval S X`, descent). Proof plan:
+- `w := q(X)·∏ rᵢ^eᵢ`; `w^m = T(X)` by ring arithmetic from `rᵢ^nᵢ = aᵢ` (sign-free).
+- `K = C⟮X, w⟯`; D-stable since `w′ = w·(q′/q + Σ eᵢ aᵢ′/(nᵢ aᵢ))` (log-derivative of a monomial; `rᵢ′ = rᵢ aᵢ′/(nᵢ aᵢ)`).
+- The tower `K ⊆ L`: first the `rᵢ` (algebraic over `K`: `rᵢ^nᵢ − aᵢ`, `aᵢ ∈ K`; `IsElementaryOver`'s first
+  case), then C7a's steps. In `bridge3` `y ∈ K`; here the `rᵢ` need not be (`√x ∉ ℚ(x, √(x(x+1)))`), hence the
+  algebraic steps. `top` from `hgen` as in `bridge3`.
+- The value: the evaluation `ℚ(x)[r] → L` factors through `A`; (iv) and `M ≠ 0` in `L` (from definedness, as
+  `fracGC_eval_def`) give `e.eval = Σ numⱼ w^j / den = R.gVal`.
+- Shared with `bridge3`: the descent part factored into a lemma (the plan's refactor); `bridge3`'s signed statement
+  unchanged.
+
+**5. Transfer.** `readsM_of_sound` and `integrateMC_readsM`: `toXYm e = some p`, `checkSrcM p e inp = true` ⟹
+`Reads C S X e (integrateMC inp)`, the shape of `reads_of_sound`/`runC7a_reads`. `Reads` is C7a's, unchanged.
+
+**6. Reading back in the user's radicals.** The answer is in `(x, w)`; the printer substitutes
+`w ↦ q·∏ rᵢ^eᵢ`, so the printed antiderivative is in the user's own radicals and is exact for every choice of
+roots (`Reads`; no sign). The sign enters only in a reading that names the branch of `w^m = T` as a root of `T`:
+analytic's P3-style real readings, which cite SR′ (§28.39) for `w = sign(q t₀)·|T|^(1/m)` on a gap (and SR-odd
+once `∛` lands). A compact display `ζ·T^(1/m)` would use `zetaP`/`zetaR`; not proposed for the first cut.
+
+**7. The primitive-element fallback.** On the spike's data, with nested radicals out, the fallback's marginal
+reach is **6 entries** (all `integral`, all degree 4) of 1,236 non-nested ones: the merge decides 1,215 within
+60 s and 1,219 within 300 s, merge ∪ fallback 1,221 and 1,225. The 17 non-mergeable: 10 refused (4 dependent, 6
+hidden constant), 6 decided by the fallback, 1 at degree 30 (timeout). At degree ≥ 6 it decided 0 of 467. Its cost
+beyond the merge: witnesses `F`, `gᵢ`, the identities `F(x, Σ cᵢdᵢrᵢ) ≡ 0` and `gᵢ(y) ≡ rᵢ` in the same `A`,
+D-stability through the `gᵢ`, a general monic curve in the bridge, and the linear-algebra producer: about
+1,200–2,000 lines. **Proposed: defer it** to the later step with nested radicals (`x = t^q`), where it would also
+reach the 32 nested degree-4 entries.
+
+**8. Size (merge-first, no fallback; Lean lines).**
+
+| part | lines |
+|---|---|
+| `toXYm` + `toXYm_def` (multi-radical `toXY`, `assemble_spec`, `toXY_g0_def`) | 700–1,300 |
+| `A`, `fracGCm`, the evaluation lemma | 500–1,000 |
+| `checkSrcM`, `curveM` facts | 200–400 |
+| `bridgeM` (descent refactor, algebraic steps, log-derivative) | 400–900 |
+| sign lemma proofs (SG, SR′, SR-odd, SR; SP/SP2 optional, ~150) | 250–500 |
+| producer (cyclic-support test, `inpOfM`) | 300–600 |
+| tool wiring and printing (`w ↦ q·∏ rᵢ^eᵢ`) | 300–600 |
+| tests | 300–500 |
+| trust-base package | 150–300 |
+| **total** | **3,100–6,100** (stop at 8,000); fallback +1,200–2,000 |
+
+Expected reach (spike): 1,215 of 1,236 non-nested entries within 60 s, 1,219 within 300 s; refusals 10 (4 dependent:
+"simplify first"; 6 hidden constant: the run's own `outOfScope`).
+
+**9. Item 2 rows to test at the draft.** `e = 0` (`m = 1`: rejected by (i)); `eᵢ ≥ nᵢ` (rejected); `den = 0`
+(rejected); empty `num` (the zero integrand: accepted, answer `integral 0`); one base with two exponents
+(`√x·x^(1/3)`: one radical, `n = 6`); `k = 1` (agrees with C7a's form 3 on the same input); `T` a perfect power
+(dependent radicals: reducible curve, the run refuses); a radicand vanishing at an interval's endpoint (SR′ on the
+open gap); a forged `inp` (the integrand changed in one coefficient: (iv) rejects); a forged `e` (a wrong exponent:
+(ii) or (iv) rejects).
+
+**Lead (2026-12-21).** "Approved: primitive-element fallback deferred to the nested-radical step; C7b's first cut
+is merge-only. Draft the Lean statements on that basis (3,100–6,100 lines, stop at 8,000). In the draft: toXYm's
+spec: show that grouping radicals with the same base (e.g. √x and ∛x into one x^(1/6)) and the dependent-radical
+refusal are both stated, so nothing that should refuse slips through. Item 2: a radical with exponent 0, repeated
+identical radicals, and radicands differing only by a constant factor. Test the empty-integrand prediction
+(integral 0) rather than leaving it a prediction. Item 8: a forged eᵢ, a wrong m, and a source identity off by a
+sign must each fail checkSrcM."
+
+### 28.41 C7b-1: statement draft v1 (2026-12-21, merge-only; checklist)
+
+Draft `~/scratch/adr65/c7b/d1/stmt/Draft.lean` (statements `sorry`; computable definitions), probes `Tests.lean`
+(45 `#guard`s), compiled together against the built tree (`lake env lean -DautoImplicit=false`, rc 0, 6.4 s, peak
+5.5 GB; only `sorry` warnings). Negative control: two guards flipped give exactly 2 `#guard` failures.
+
+**Definitions (to be signed).** C7b-D0 `MExpr`, `MStep`, `MSource`, `MExpr.eval`, `MDef`; C7b-D1 `radBases`
+(grouping), `nodeBases`, `atomsM`, `trM`, `stepNodesM`, `srcStepM`, `isConstQ`, `XYMProblem`, `toXYm`; C7b-D3
+`mergeM`, `qM`, `curveTM`, `curveM`; C7b-D4 `AP` and its arithmetic (`apMono`, `apMul`, `apPow`, …), `fracGCm`, `wA`,
+`checkSrcM`; C7b-D5 `ProducerM` (untrusted). Trusted: `toXYm` (problem data) and `checkSrcM`; the producer's output
+is a witness.
+
+**Statements.** S1 `toXYm_groups` (grouping and scope: radicands pairwise distinct, `≥ 2`, each `nᵢ` the lcm of its
+nodes' denominators and `≥ 2`, every non-integer radical node in its base's radical, radicands free of `exp`/`log`,
+computed in `ℚ(x)`, not constant); S2 `toXYm_def` (semantics: `rᵢ = E(Lg(bᵢ)/nᵢ)`, `rᵢ ≠ 0`, `rᵢ^nᵢ = aᵢ(X)`, the
+steps' laws, the source's value is `e`'s, the generated fields, definedness); S3 `notAbsIrr_of_pow` (dependent
+radicals: `T = c·U^d`, `d ≥ 2`, `d ∣ m` ⟹ not in `SC`); S4 `checkSrcM_eval` (trusted check's meaning, for every
+`r` with `rᵢ^nᵢ = aᵢ`: `w^m = T`, the source's value is `Σ numⱼ w^j/den`); S5 `bridgeM`; S6 `readsM_of_sound`; S7
+`integrateMC_readsM`. The sign lemma: §28.39 (separate frozen draft).
+
+**How the lead's points are met.**
+- *Grouping stated:* S1's `Nodup` and lcm conjuncts; guard `e2` (`√x·∛x·√(x+1)` → bases `[x, x+1]`, `n = [6, 2]`).
+- *Dependent-radical refusal stated:* the check is an identity in `A`, so a branch-dependent merge is rejected
+  (guard `e6`: `√x + √(4x)` with `√(4x) = 2√x`: `checkSrcM` false); an honest merge of dependent radicals gives a
+  curve outside `SC` (S3), and the run refuses it (guards `e5` `√x·√(4x)` and `e7` `√(4x²+2)·√(6x²+3)`: `refused`).
+  S3 is the direction needed (dependent ⟹ not `SC`); an answer the run gave anyway would still read (S6), so nothing
+  unsound can slip through; that the run refuses is tested, not stated (`total` promises nothing outside `SC`).
+- *Item 2:* exponent 0 (`e4`: `exp(0·log x)` reads 1, `x` is no radicand); repeated identical radicals (`e3`: one
+  radical per base); radicands differing by a constant factor (`e5`, `e6`); also one radical (C7a's: `toXYm` none),
+  a constant radical (none), a nested radical (none), `e = 0` (`m = 1`, rejected), `eᵢ ≥ nᵢ` (rejected), too few
+  exponents (rejected), `den = 0` (rejected), a trailing zero (rejected); a radicand with a denominator (`e8`: `√(1/x)·√(x+1)`, `q = x`); an index with
+  `gcd(nᵢ, eᵢ) > 1` (`e9`); a radical-free integrand with `m = 1` (`e10`, rejected); a short exponent list (`e11`,
+  rejected: non-canonical).
+- *Empty integrand tested:* `0·√x·√(x+1)` with `num = [0, 0]`: `checkSrcM` true, `integrateMC` answers
+  `integral 0` (guard `e0`; the prediction holds).
+- *Item 8:* a forged `eᵢ`, a wrong `m`, and a source identity off by a sign each fail `checkSrcM` (guards), and their
+  mutants (M1–M5) are caught (table below).
+
+**Checklist.**
+1. *Rule 9c.* Problem data computed from `e`: `XYMProblem` (`toXYm`), `m`, `q`, `T`, the curve, `w` (D3), the source
+   fraction (`fracGCm`). Witnesses: `ex` (exponents) and `inp` (`num`, `den`), checked by `checkSrcM`. Nothing else
+   is supplied.
+2. *Degenerate settings:* the rows above, each a `#guard`; zero integrand (accepted, `integral 0`); `m = 1` and
+   `eᵢ ≥ nᵢ` (rejected). Characteristic `p`/zero derivation: not applicable to the check (it is over `ℚ(x)`); S2,
+   S4–S7 take `CharZero L` as C7a's.
+3. *Honest controls:* `e1`, `e0`, `e2`, `e3`, `e4`, `e5`, `e7` pass `checkSrcM`; `e1`'s run answers `integral`.
+4. *No unstated signatures:* every trusted definition has S1, S2 or S4; the producer is untrusted (signature only).
+5. *Path:* `e1` flows through `toXYm`, `checkSrcM` and `integrateMC` (`integral`); `e5`/`e7` through the refusal.
+6. *Stand-ins:* the witnesses `ex` and `inp` in the probes are hand-supplied (the producer is C7b-5's); to be
+   re-run with the computed output before C7b's completeness is signed.
+7. *Failure sites:* the table below; `check_failure_sites.py` output after it.
+8. *Mutation:* below.
+9. *Reach through the Lean entry points:* the spike's figures (§28.37) are untrusted estimates (no `checkSrcM`
+   then); C7b-5 measures reach through `toXYm`, the producer, `checkSrcM` and `integrateMC`.
+10. *Non-vacuity:* `bridgeM` gives a realization (`R : AlgReal inp C K`); failure-site row "no realization exists".
+11. *Routing conservativity:* guards: C7a's form-3 example keeps its route (`toXY` and `inpOf3` answer, `toXYm`
+    none); `toXY` refuses `e1`, `e5`, `e7` (two radicals), where `toXYm` answers.
+12. *Controls non-vacuous:* each forgery differs from the honest `i1` in one place (an exponent, the degree, a sign,
+    a coefficient, a power, a trailing zero, the denominator), and `e6`'s merge is the natural wrong one.
+13. *`ImplSound`:* not applicable (no level questions).
+14. *Statement check in `ci.yml` with `fullsuite.sh`:* at the trust-base package (its own statement file and script).
+15. *Generalization keeps hypotheses:* `bridgeM`/`readsM_of_sound`/`integrateMC_readsM` restate `bridge3`/
+    `reads_of_sound`/`runC7a_reads` with every hypothesis except `hi : inpOf3 p = some inp` (unused in `bridge3`
+    too: "only `checkSrc3` is trusted") and with `toXY`/`checkSrc3` replaced by `toXYm`/`checkSrcM` (+ `ex`).
+16. *Adversarial instances:* (a) an exp/log structure whose `Lg(4x) = Lg 4 + Lg x` up to a shift making
+    `√(4x) = −2√x`: the merge `√(4x) = 2√x` is not an identity in `A` and `checkSrcM` rejects it (`e6`); S4
+    quantifies over every `r` with `rᵢ^nᵢ = aᵢ`, so every branch is covered; (b) forged witnesses: the item-8
+    guards; (c) a realization in another field: S6/S7 take any (`Reads` as C7a's).
+17. *Section hypotheses:* `scan_omit.py Draft.lean`: no findings (exit 0); every statement states its hypotheses.
+18. *`Prop` structures:* none new (`MDef` is a definition, body-pinned at the package).
+
+**Item 8** (`scripts/mutate_common.py mutants.json --strict-listings --root <built tree>`, under `heavy_run.sh` and
+`capped.sh 16384`). **First run: 12 of 20 caught, 8 survivors** (M1, M3, M4, M6, M7, M10, M15, M17; `mut.v0.out`).
+Resolutions: M1 found a real gap in the tests: with `eᵢ ≥ nᵢ` and a radicand with a denominator, `curveTM`'s `m − k`
+truncates and the check (without `eᵢ < nᵢ`) accepts a wrong curve (`√(1/x)·√(x+1)`, `e = (3, 1)`: `w² = x + 1`
+accepted, truly `w² = (x+1)/x`); the check has the conjunct, no guard reached it; guard added (`e8`). M3, M4, M6, M7,
+M10, M17: each existing guard was rejected for another reason first, or no example exercised the case (every radicand
+had denominator 1, every gcd was 1); targeted guards added (`e1` degree 3; `e9` gcd 3; `e1` scaled `T`; `e10` `m = 1`;
+`e11` a short exponent list, non-canonical; `e8` honest with `q = x`). M15 (nested radicals admitted): the check was
+redundant (`toLvl0` with no atoms fails on any `exp`/`log`), so it was removed from `toXYm` and the mutant dropped; S1
+still states the property. **Second run: 19 of 19 caught, exit 0:**
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (6.1 s, peak 6213 MB)
+M1 forged e: exponent range unchecked: 1 #guard failures, 0 other errors -> caught
+M2 forged e: w ignores the exponents: 5 #guard failures, 0 other errors -> caught
+M3 wrong m: degree of the curve unchecked: 1 #guard failures, 0 other errors -> caught
+M4 wrong m: mergeM without the gcd: 1 #guard failures, 0 other errors -> caught
+M5 identity off by a sign: 10 #guard failures, 0 other errors -> caught
+M6 curve's T unchecked: 1 #guard failures, 0 other errors -> caught
+M7 m >= 2 unchecked: 1 #guard failures, 0 other errors -> caught
+M8 den != 0 unchecked: 1 #guard failures, 0 other errors -> caught
+M9 coefficient count unchecked: 1 #guard failures, 0 other errors -> caught
+M10 exponent count unchecked: 1 #guard failures, 0 other errors -> caught
+M11 reduction drops the radicand factor: 1 #guard failures, 0 other errors -> caught
+M12 grouping: first denominator only: 4 #guard failures, 0 other errors -> caught
+M13 grouping off: same base twice: 4 #guard failures, 0 other errors -> caught
+M14 constant radicals admitted: 1 #guard failures, 0 other errors -> caught
+M16 one radical admitted: 2 #guard failures, 0 other errors -> caught
+M17 q forgotten: 1 #guard failures, 0 other errors -> caught
+M18 T's exponent k off: 2 #guard failures, 0 other errors -> caught
+M19 exponent-0 node of another base dropped: 1 #guard failures, 0 other errors -> caught
+M20 radical atom's power ignores n: 2 #guard failures, 0 other errors -> caught
+summary: 19 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+```
+Frozen files: `Draft.v1.lean` (sha256 `1b426168a687ce7c…`), `Tests.v1.lean` (`5b171a56d57f15b3…`), `mutants.json` (`097eb3e2c2179e1d…`).
+
+**Failure sites.**
+
+| failure site | excluded by |
+|---|---|
+| two radical nodes with the same base read as independent radicals | `toXYm_groups` |
+| a nested, constant or single radical given a problem | `toXYm_groups` |
+| a radical's index not the lcm of its nodes' denominators | `toXYm_groups` |
+| `rᵢ` not a root of its radicand, or not the user's root | `toXYm_def` |
+| the source's value is not `e`'s | `toXYm_def` |
+| an inverse of zero in the source | `toXYm_def`, `checkSrcM_eval` |
+| a forged exponent, a wrong `m` or a wrong curve accepted | `checkSrcM_eval` |
+| a merge true on one branch only (`√(4x) = 2√x`) | `checkSrcM_eval` |
+| `K = C(x, w)` not `D`-stable | `bridgeM` |
+| `L` not elementary over `K` (the `rᵢ` need not lie in `K`) | `bridgeM` |
+| no realization exists | `bridgeM` |
+| dependent radicals treated as independent | `notAbsIrr_of_pow` |
+| an answer about the curve, not about `e` | `readsM_of_sound`, `integrateMC_readsM` |
+
+### 28.42 C7b-1: signed off; amendment v1.1 for the real cube root (2026-12-21)
+
+**Sign-off (lead, 2026-12-21).** "Signed off: C7b-1 statement draft v1 (ADR §28.41, 47b33737a), with one item before
+the build: Main now lowers ∛u (real cube root) to u·(u²)^(−1/3). As written, toXYm sees base u², so ∛x·√x (bases x², x)
+would be refused as dependent. Have toXYm recognize that lowered pattern as one radical r with r³ = u (the check's
+identity holds for every root, the real one included), and state in S2 which realization ∛ nodes get (the real cube
+root where u ≠ 0). Guards: ∛x·√x, ∛x·√(x+1), ∛(x−1)·∛(x+1), plus a negative control showing x·(x²)^(−1/3) written by
+hand gets the same treatment, or a documented different one. Then start the build (stop at 8,000)."
+
+**The change (v1 → v1.1).** Main's lowering is `cbrtE u = u·exp((−1/3)·log(u²))` (`Tool/Syntax.lean`, outside the
+library; restated in the draft as `cbrtE`). New: `cubeBases e` (each `u` with `cbrtE u` a subterm) and `cubeNode?`
+(a node `exp(c·log(u²))` of a cube `u` with `3c ∈ ℤ`). A cube radical is a radical of index 3, kind cube
+(`XYMProblem.cube`, after the plain ones); its nodes read `(r/u)^(−3c)`, so `cbrtE u` reads `u·(r/u) = r`;
+`radBases` skips them. S1: radicals are distinct (base, kind) pairs; a cube entry has index 3 and `cbrtE u ∈ e`;
+every `cbrtE u` is a cube radical. S2: a cube radical is `r = u·E(−⅓·Lg(u²))` (from definedness `u² ∈ P`, so
+`u ≠ 0`, and `r³ = u³·E(−Lg u²) = u`). New S2c `cube_real`: over `ℝ`, `u ≠ 0`: `u·exp(−⅓·log u²) =
+sign u·|u|^(1/3)` (the real cube root) and its cube is `u`. The check is unchanged: its identity in `A` holds for
+every root, the real one included.
+
+**Guards (11 new, 56 in all, all pass).** `∛x·√x`: radicals `[x (plain, 2), x (cube, 3)]`, not dependent; `e = (1,
+1)`, `m = 6`, `T = x⁵`, check true, the run answers `integral`. `∛x·√(x+1)`: `T = (x+1)³x²`, check true.
+`∛(x−1)·∛(x+1)`: two cube radicals, `m = 3`, `T = x² − 1`, check true; a forged exponent `(1, 2)` rejected. Negative
+control: `x·(x²)^(−1/3)` written by hand is the same `Expr` as `cbrtE x` (guard `hand == cbrtE .x`) and gets the same
+radicals. Documented different treatment: `(x²)^(−1/3)` without the factor `x` is a plain radical of base `x²`, index 3.
+
+**Checks.** Draft and tests compile (rc 0). Mutation (4 new mutants for the cube path), 23 of 23 caught, exit 0:
+```
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (18.2 s, peak 6217 MB)
+M2 forged e: w ignores the exponents: 5 #guard failures, 0 other errors -> caught
+M20 radical atom's power ignores n: 2 #guard failures, 0 other errors -> caught
+M21 cube roots not recognized: 6 #guard failures, 0 other errors -> caught
+M22 cube atom's exponent sign flipped: 3 #guard failures, 0 other errors -> caught
+M23 cube nodes also made plain radicals: 6 #guard failures, 0 other errors -> caught
+M24 cube atom points at the wrong radical: 2 #guard failures, 0 other errors -> caught
+summary: 23 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+```
+`scan_omit.py`: no findings. Failure sites: unchanged rows (S1/S2 carry the cube conjuncts); re-run below.
+Frozen: `Draft.v1.1.lean` (c7773c8234849a26…), `Tests.v1.1.lean` (45339c1082bf1c33…), `mutants.json`
+(5b70b32d3522e1d5…).
+
+### 28.43 C7b build: the sign lemma's SP is false as signed (2026-12-21, stop and report)
+
+The sign-lemma sub-agent (`~/scratch/adr65/c7b/build/sign/Sign.lean`) proved SR′, SR-odd, SG, SR and SP2 (no
+`sorry`; axioms `propext`, `Classical.choice`, `Quot.sound`; statements verbatim, `verify_stmts.py` six `ok`; the
+diff against the pristine copy removes only five `sorry` lines), and found **SP (`sign_principal`, §28.39) false**:
+it assumes `q` and `aᵢ` nonzero on `J` but not continuous, so their signs can jump inside `J` while `ζ` is read at
+`t₀`. Machine-checked counterexample `sign_principal_counterexample` (compiles; axioms the three): `J = ℝ`, `k = 1`,
+`n = 2`, `e = 1`, `a ≡ 1`, `q t = −1` for `t < 0` and `1` otherwise, `t₀ = 0` (`ζ = 1`), `t = −1`: left side `−1`,
+right side `1`. Re-checked by me (compile rc 0; `#print axioms` as stated).
+
+Why §28.39's checks missed it: the numerical checks of SP used only continuous `q`, `aᵢ` (intervals between zeros),
+so a sign jump inside `J` was never tried (item 16's adversarial instance should have been a discontinuous `q`).
+SR′ has `ContinuousOn q J` (added at §28.39 for exactly this reason); SP did not get the same hypothesis.
+SP is not on the critical path (analytic: "correct, not used"); nothing else cites it.
+
+Proposed repair (for the lead): SP with `(hqc : ContinuousOn q J) (hac : ∀ i, ContinuousOn (a i) J)` added after
+`hq`; its proof is being attempted as a proposal (`SignSPfix.lean`). Alternative: drop SP from the library (SP2 stays).
+
+**Decision (lead, 2026-12-21).** "Drop SP from the library; keep SP2. Record the amended SP (ContinuousOn q J and
+ContinuousOn aᵢ J) in ADR §28.43 as a deferred candidate, not signed; stop the sub-agent's proof. Rule-14 record for
+the removal. Audit: for each frozen statement in §28.39–§28.41 that takes functions on an interval or set, check that
+it either assumes the continuity it needs or holds pointwise without it. Add a discontinuous adversarial instance
+(item 16) for each, and report any other statement that fails."
+
+Done: the sub-agent's proof of the amended SP was stopped (not completed). `Risch/C7b/Sign.lean` on `adr65-c7b`
+(67ddf72db) has SG, SP2, SR′, SR, SR-odd proved, no `sorry`, and no SP.
+
+**Deferred candidate (not signed).** SP with `(hqc : ContinuousOn q J) (hac : ∀ i, ContinuousOn (a i) J)` inserted
+after `hq`, the rest of §28.39's text unchanged. Not proved; not in the library.
+
+**Rule-14 record (a signed statement removed).** Old: SP `sign_principal` (§28.39 v2), signed in the frozen sign
+lemma, claimed `mono = ζ·proot m T` on a preconnected `J` with `q`, `aᵢ` nonzero, `ζ` read at `t₀`. New: no SP in
+the library. Why: false as signed (counterexample above); not cited by any statement or reading (analytic: "not
+used"). No test's expected answer changed (`zetaP` and its guards stay: the printer may use it).
+
+**Audit** (`Test/Adr65C7bSignAudit.lean` on `adr65-c7b`; compiles with the library, rc 0; the three theorems' axioms
+`propext`, `Classical.choice`, `Quot.sound`). Statements in §28.39–§28.41 that take functions on a set: **SG** and
+**SR′** only. SR, SR-odd, SP2 and `cube_real` are pointwise; S1–S7 (§28.41) take field elements, no functions on
+sets.
+- SG assumes continuity of the monomial (`hc`) and of the branch (`hWc`), nothing of `q`, `T`, `r` separately.
+  Discontinuous instance meeting every hypothesis: a root `r = ±1` jumping at 0 with continuous monomial `r²`: SG
+  applies (an `example`). Necessity: `sg_needs_hc` (without `hc`: `k = 0`, `mono = q = ±1` jumping, `W = 1`: false)
+  and `sg_needs_hWc` (without `hWc`: `mono = 1`, `W = ±1` jumping: false), both proved.
+- SR′ assumes `ContinuousOn q J` (`hqc`) and only pointwise positivity of the `aᵢ`. Discontinuous instance meeting
+  every hypothesis: `a = 1` for `t < 0`, `4` otherwise, `q = 1`: SR′ applies (an `example`). Necessity:
+  `srp_needs_hqc` (without `hqc`: `q = ±1` jumping, `a ≡ 1`: false; SP's failure), proved.
+- SR, SR-odd: pointwise (signs read at `t`); an `example` applies SR-odd at every `t` to a jumping `q = a = ±1`.
+**No other statement fails.**
+
+### 28.44 After C7b: the order (lead, 2026-12-21)
+
+Remaining class C items listed for the lead (C7b-0 spike's universe of 1,308): nested `x^(1/q)` (44 entries, via
+`x = t^q`), nested towers (24), the primitive-element fallback (6 non-nested, up to ~32 nested degree 4), dependent
+radicals (4), constant and hidden-constant radicals (2 + 6), one degree-30 entry; C8 (systems), C6-9 and C6-RT
+(optional), S9 (deferred proof), debts (mc-dispatch-slow, timeout-only mutants, FFRed and RelMap0/RelMapK
+duplication), the amended SP (deferred candidate).
+
+**Lead (2026-12-21).** "Agreed on the picture. Order: finish C7b (gate, tool wiring, reach through the Lean entry
+points); then the parallel M3/M4 dispatch (2026-12-20-mc-dispatch-slow), since it helps every timed-out class C input.
+Bring a short design with its size and the measured gain on the timeout entries first. C7c (x = t^q plus the
+primitive-element fallback) after that. Items 4–6 not now."
+
+### 28.45 Beyond class C over ℚ: scope and order (lead, 2026-12-21)
+
+Scoping plan (plan only) for algebraic constants (Part 1), symbolic parameters (Part 2), mixed towers (Part 3) and
+inverse-trig input (Part 4) given to the lead (printed in the session; the text is kept verbatim in §28.45a below, since the scratch file it was
+written to now holds a different plan). Correction found while
+answering the lead: the tool answers `eˣ·√x` (`notElementary`), `exp(√x)`, `log(x)/√(1−x²)`, `eˣ/√(1+eˣ)`, `√x·log x`
+through `routeExpr6` (the single radical's genus-0 curve parametrized, then v1's run on the tower over `ℚ(t)`); it
+refuses `eˣ·√(x³+1)` (genus 1). So Part 3's genus-0 slice exists; what remains is genus `≥ 1` and several radicals.
+arcsin/arccos of degree-1 `u` are genus 0: `arcsin u = 2·arctan(u/(1 + √(1 − u²)))` on `(−1, 1)`.
+
+**Lead (2026-12-21).** "Revised order approved: (1) arctan, plus arcsin/arccos at genus 0 (half-angle through
+routeExpr6); (2) algebraic constants; (3) symbolic parameters after a spike; (4) the primitive half of (3a); (5) the
+exponential half last. All after C7b and the parallel dispatch, with the section-5 and mixed-section extraction first.
+README goes to main; I'm forwarding your wording."
+
+**Queued (lead, 2026-12-21).** A route-level completeness statement for `routeExpr6`'s genus-0 single-radical mixed
+towers does not exist (the G0 level has `rischG0_ne_unknown` and `rischG0_correct_logTower`, relative to a passing
+certificate). "Thanks, clear. Not now. Queue for after C7b and the dispatch: measure, through the Lean entry points,
+how often routeExpr6's producer fails to find a parametrization on genus-0 single-radical inputs that toXY accepts
+(corpus + mixed sections once extracted), and how often the transformed tower is irregular. If both are rare, the
+conditional route-level statement (items 1 and 4) becomes worth building; coverage stays answers-some until then."
+
+**Correction (2026-12-21, after analytic's (4b) measurement and the lead's reconcile).** The scope put arctan first
+"because the trig layer already integrates over ℚ(i)". That was wrong. ADR 0018's M2-I (`integrateK`) only checks a
+supplied antiderivative over ℚ(i) (answers `integral` or `refused`); ADR 0022 decides only integrands in trig of `q·x`,
+by descent to `ℚ(t)`, `t = tan(qx/2)`, so `∫ eˣ·sin x` (a second monomial `eˣ`; `x` not rational in `t`) is outside it;
+the tool answers none of the 76 mixed entries. A first draft of the reconcile then proposed building full M2 over `K`
+(ADR 0018 F1, 12–20 days); that was also wrong, since F1 predates ADR 0039/0051 (S2b), which made the run generic.
+**What exists:** S2b's run `rischK₀E` (`Risch/S2b/Run.lean`) is generic over any char-0 `K₀` with `DecidableEq`
+(`ConstSpan` for the tower check `checkTowerS`); B-S2 `rischK₀E_sound` (both answers, every realization over `K₀`) and
+B-S3 `rischK₀E_total` (given `TotalE`) are generic; B-S7 `RunParamsE.dyn_total` gives `TotalE` for `dyn F` from a
+complete root finder `F` and E2-S1 `dynOrc_sound` (generic). Discharged on `main` at `ℚ` (`ofQ_total`) and `FQ k`
+(`dyn_total_FQ`, S2b's headline); nothing on `main` instantiated it at a number field.
+
+**Step 0 probe (lead: "run step 0 now in scratch"; 2026-12-21).** `~/scratch/probe-qi/Probe.lean`, compiled with
+`lake env lean` against `adr65-c7b`'s build (main at `77239042e`), 29 s, rc 0. `K₀ = NF Pi`, `Pi = z² + 1` (`Fact`
+by `decide +kernel` on `zcertOf`), run `rischK₀E (RunParamsE.dyn (rootSystemNF Pi).toRootFinder) checkTowerS`. Nine
+`#guard`s, all pass:
+- `integral`: `e^{(1+i)x}`; `eˣ·sin x = (e^{(1+i)x} − e^{(1−i)x})/(2i)` and `eˣ·cos x` on the tower
+  `ℚ(i)(x)(e^{(1+i)x})(e^{(1−i)x})`; `x·e^{(1+i)x}` (each certificate checked by `checkTowerIntegralK` inside the run);
+- `notElementary`: `e^{ix²}`, `e^{(1+i)x}/x`, `e^{x²}`;
+- `invalidTower`: `e^{(2+2i)x}` after `e^{(1+i)x}`; `e^{(1+i)x}` after `eˣ`, `e^{ix}` (the check uses `ℚ(i)`'s
+  coordinates).
+Totality over `ℚ(i)`, and over every number field, is three lines: `RunParamsE.dyn_total _ (rootSystemNF P).complete
+(fun orc h => RunParamsE.dynOrc_sound _ orc h)`, then `rischK₀E_total` with `checkTowerS_regular` gives
+`rischK₀E … ≠ .unknown` on every tower; axioms `propext`, `Classical.choice`, `Quot.sound`. Harness control: the same
+file with one expectation flipped (`e^{ix²}` expected `integral`) fails at that guard (rc 1).
+**So ∫ eˣ·sin x lacks only a front end (trig → complex exponentials over ℚ(i), tower building over `NF P`), real
+readings (back-substitution; Rioboo for complex-residue logs) and a tool route.** Totality is not a separate stage.
+Per the lead, this path becomes item 4.1, replacing "arctan first"; arcsin/arccos at genus 0 stay early; ownership
+is the lead's; C7b's gate, wiring and the dispatch design keep priority. Not built; nothing on a branch.
+
+### 28.45a The scope text of §28.45 (verbatim, as printed 2026-12-21 14:51Z)
+
+Recovered from the session transcript (the version given to the lead; §28.45's corrections and the lead's revised
+order supersede it where they differ: arctan is not first, the trig layer does not integrate over ℚ(i), and S2b's
+generic run exists). Headings demoted two levels; text otherwise unchanged.
+
+### Scope: class C over algebraic constants, symbolic parameters, mixed towers and inverse trig (plan only)
+
+#### Part 1: algebraic constants (√3, i, 2^(1/4))
+- **Constant field.** The run works over a number field K = ℚ[z]/(m) instead of ℚ. ADR 0033's N1–N3 give the field type `NF P`, its checked irreducibility certificate (`checkIrrZ`), and general-curve places over K. N4 and N5 were never built.
+- **Front end.** `toXY`/`toXYm` also collect constant radicals. The producer computes a primitive element of ℚ(√3, i, …) and its minimal polynomial, and witnesses each constant's expression in it. A trusted check confirms those identities in ℚ[z]/(m), the same idea as C7b's merge check.
+- **The run.** The class C stages become generic in the field: absolute irreducibility over K̄, genus, residues, the log part's constants (ADR 0033's places), and the Hermite and Trager steps over `Poly (NF P)`.
+- **The torsion test.** Reduction modulo primes of K: residue fields F_{p^f}, so point counts over extension fields; certificates of non-torsion at two good primes, as over ℚ. This is ADR 0033's N5, which was waiting for a consumer.
+- **"Hidden constant" curves** (√(4x²+2)·√(6x²+3), refused today) become absolutely irreducible once √2 or √3 is adjoined. The run should find that field itself: the constant field of the curve's function field, computed from a factorisation over ℚ̄.
+- **Honest statement.** `CompleteOn2 (SC over K) integrateMC_K`, and `Reads` with C ⊇ K. An answer says: "for the embedding of K that sends z to this root of m", with the root printed explicitly. Is it for every embedding? Yes for the identity of answers in K, but a real reading has to pick the real embedding. Stated per embedding.
+- **Size.** About 6,000–12,000 lines. Generalising the class C stages from ℚ to `NF P` dominates; many are written for `PQ`. The torsion test over F_{p^f} alone is about 1,500–3,000.
+- **Corpus.** 78 algebraic entries of `hyp_results.json` (5,309 entries) contain algebraic constants, for example `(x + 1)/(√(x³+1)·(x + 1 + √3))`, `(4x² + 3i·x)^(3/2)` and `√(x⁴ − 4√3x² − 4)`. Add the C7b spike's 2 constant-radical and 6 hidden-constant entries.
+- **Typical user inputs.** `1/√(x² + √2)`, `√(x² + i)`, `x/((x + √3)·√(x³ + 1))`, and integrands from rotations or complex substitutions.
+
+#### Part 2: symbolic parameters (constant field ℚ(a, b, …))
+- **Constant field.** K₀ = ℚ(a, b, …), already used by ADR 0044's `integrateP` (log-only) and ADR 0073's localisation route.
+- **The run.** Class C over ℚ(a, b) needs genus, residues and Hermite/Trager over a rational-function field: generic computations with exceptional values recorded. Each division by a nonzero element of ℚ(a, b) adds its numerator to the exclusion list D, as in ADR 0073.
+- **Generic torsion.** A divisor is torsion over ℚ(a, b) only if it stays torsion at every good specialisation. So one good specialisation a₀ ∈ ℚⁿ where it is non-torsion, under certified good-reduction conditions at a₀, proves generic non-torsion. A `notElementary` answer is then generic: "for all a outside a proper Zariski-closed set". Its exceptional set is not computed, only proved proper. Generic torsion (an `integral` answer) needs the torsion relation over ℚ(a, b) itself, checked symbolically.
+- **Honest statement.** `integral`: ADR 0073's form, "for every a with d(a) ≠ 0 for each d ∈ D"; zeros of D are not covered (not failures). `notElementary`: "for all a except a proper algebraic subset", plus "and at the certified specialisation a₀". The exceptional set itself is not listed (deciding it is the hard problem). Specialisation lemma: answers over K₀ read at a₀ through the local ring (ADR 0073's LOC-T1–T4).
+- **Size.** About 5,000–10,000 lines on top of Part 1's field-generic stages. Without Part 1 it is larger, since the same generalisation from `PQ` is needed, to `QT k`.
+- **Corpus.** The corpora we hold are instantiated (`hyp_results.json`: 0 entries with parameters), and `param_entries.json` (490) is log-only, with no radicals. Rubi's algebraic sections (1.1.x, 1.2.x) are parametric at the source (`(a + b x²)^(3/2)`, `x^m/√(a + b xⁿ)`). Their count is unmeasured; the first step would be a parametric algebraic corpus extracted through the Lean entry points.
+- **Typical user inputs.** `1/√(a + b x²)`, `x/√(x³ + a)`, `√(x² + a)/x`, `1/(x √(x³ + a x + b))` (genus 1: notElementary generically).
+
+#### Part 3: mixed towers
+**(a) Transcendental over algebraic** (eˣ·√x, log(x)/√(1−x²)).
+- **Today:** nothing general. v1's `risch` works over ℚ(x) towers only. ADR 0036 (S1) is the transcendental core over an *abstract level*, designed for this, but its later stages (S3/S5: extension over an abstract level) were never built. Class C supplies the algebraic level: curve, genus, residues, Hermite over ℚ(x, y).
+- **What it would take:** the level ℚ(x, y) as an ADR 0036 level (canonical form, derivation, equality). The RDE over the function field (Risch's degree bounds at the curve's places; Bronstein 1990, Davenport) and the parametric RDE. The log-derivative problem (is f = u′/u + c·v′ over ℚ(x, y)?), which over a curve is a divisor question: principality and torsion. That is class C's torsion test again, so (a) reuses it.
+- **Honest statement:** `CompleteOn` for towers `ℚ(x, y)(θ₁ … θₙ)` with regular steps, `Reads` as in C7a/C7b, `notElementary` through Liouville over the curve.
+- **Size:** about 12,000–25,000 lines (the RDE over a function field is the largest single piece in the project's plan).
+- **Corpus:** in the corpora we hold, 3 entries (`x·log(√(x+2))`, `x·log(∛(3x+1))`, `log(√((x+1)/x))`), all of which simplify to towers over ℚ(x). The exp/log corpora were filtered to towers over ℚ(x), and `hyp_results.json` has 7 transcendental entries. Rubi's sections 2–3 have mixed entries at the source, but the count is unmeasured.
+- **Typical inputs:** `eˣ√x`, `eˣ/√(1 + eˣ)`, `log(x)/√(1 − x²)`, `x·e^(√x)`, `atan`-free physics integrands.
+
+**(b) Algebraic over transcendental** (√(log x), √(1 + eˣ)).
+- **Today:** a slice exists. C7a's `toXY` already routes a single radical whose radicand is in ℚ(e^(q₀x)) or ℚ(log x) (`RouteKind.sub`) through the genus-0 substitution and G0 routes. Nothing at genus ≥ 1.
+- **Shared with (2):** the curve lives over a rational function field ℚ(θ), and the torsion test needs specialisation θ ↦ θ₀ with good-reduction certificates: the same core as (2)'s generic torsion. **Not shared:** θ is not a constant (θ′ ≠ 0), so residues and the log part live over the differential field ℚ(x, θ), not over constants. That is Bronstein's algebraic case over a tower, which needs (a)'s RDE machinery for the non-constant base.
+- **Size:** about 8,000–15,000 lines beyond (2) and (a).
+- **Corpus:** 0 in the corpora we hold beyond the `sub` routes' existing entries; unmeasured at Rubi's source.
+- **Typical inputs:** `√(log x)/x` (elementary), `1/√(1 + eˣ)`, `√(eˣ − 1)`, `eˣ·√(1 + e^(2x))`.
+
+#### Part 4: inverse-trig input (arctan, arcsin, arccos)
+**arctan: close.**
+- **Today:** the tool refuses `atan`/`asin`/`acos` (`Tool/Syntax.lean`'s `notYetInputNames`). The trig layer already integrates over the constant field ℚ(i) (ADR 0018's M2I, v1's log towers over ℚ(i)), and `Tool/Rioboo.lean` turns complex log pairs into real arctans.
+- **Encoding:** `arctan(u) = (1/(2i))·log((1 + iu)/(1 − iu))`, `u ∈ ℚ(x)`: a log monomial over ℚ(i)(x). The run is unchanged. New are the front-end lowering and a transfer theorem: the answer about the lowered expression is an answer about `arctan(u)`.
+- **Real values:** for real `u`, `(1 + iu)/(1 − iu)` has modulus 1 and argument `2·arctan u ∈ (−π, π)`. So the principal `Log` gives exactly `2i·arctan u` at every real `x` where `u` is defined. The integrand needs no branch correction.
+  - The answer's θ reads back as `arctan u` exactly.
+  - Its other complex logs go through Rioboo for continuous real arctans; the real reading (ADR 0069's jumps, AC-4-style intervals) is extended to the new step kind.
+- **Size:** about 1,500–3,000 lines (lowering and its semantics, the transfer, printing, the real reading).
+- **Alternative:** arctan as a general primitive monomial over ℚ (`θ′ = u′/(1 + u²)`) needs ADR 0036's `MonoKind.general` (S3/S5, unbuilt): larger. The ℚ(i) route is the close one.
+
+**arcsin, arccos: depend on (3a), but only its primitive half.**
+- `θ = arcsin u` has `θ′ = u′/√(1 − u²)` ∈ K = ℚ(x, y), `y² = 1 − u²`: a primitive monomial over a curve's function field. No ℚ(i) is needed if it is taken directly as a primitive.
+  - (Through `−i·log(iu + y)` it would be a log over ℚ(i)(x, y) and need (1) as well.)
+- Risch's primitive case over K needs no RDE:
+  - integration in K (class C's run, exists);
+  - limited integration in K (`∫ f = c·θ′ + g′`: class C's run with one prescribed log, a small extension);
+  - the monomial check (θ′ has no antiderivative in K: class C answers `notElementary` on θ′);
+  - a tower over the curve (ADR 0036's abstract level instantiated at ℚ(x, y)).
+- So: confirmed to depend on (3a), on its primitive (log) half only; the exponential half's RDE is not needed. **Size:** about 5,000–10,000 lines.
+
+**Corpus.** 0 integrands with inverse trig in the corpora we hold: the 16 hits in `sympy_crosscheck.json` and the textbook file are in answers, not integrands. Rubi's section 5 (inverse trigonometric functions) is large at the source and unmeasured: extract it through the Lean entry points first.
+
+**Calculus-class examples.**
+- arctan: `∫ arctan x dx = x·arctan x − ½·log(1 + x²)`, `∫ arctan(x)/(1 + x²) dx = arctan(x)²/2`, `∫ x·arctan x dx = ((x² + 1)·arctan x − x)/2`, `∫ arctan(1/x) dx`.
+- arcsin/arccos: `∫ arcsin x dx = x·arcsin x + √(1 − x²)`, `∫ arcsin(x)/√(1 − x²) dx = arcsin(x)²/2`, `∫ x·arcsin x dx`, `∫ arccos x dx = x·arccos x − √(1 − x²)`.
+
+#### Recommendation
+- **arctan (4) first:** small (1,500–3,000), reuses the ℚ(i) run, Rioboo and the real reading, and it is the most common calculus-class gap.
+- **Then (1):** measured reach (78 + 8 entries), N5's consumer, and the field-generic refactor of class C's stages that (2), (3) and arcsin/arccos reuse.
+- **Then (2), after a measurement spike** (Rubi's parametric algebraic entries through the Lean entry points); (3b) shares its specialisation core.
+- **Then the primitive half of (3a), which brings arcsin/arccos (4);** the exponential half (the RDE over a function field) last, after measuring Rubi's mixed sections.
+- **Shared risk:** class C's stages are pinned at ℚ; field-generic versions need generalised copies of signed statements (checklist item 15).
+
+### 28.46 C7b: build and trust-base package (2026-12-21, for the lead's sign-off)
+
+**Build** (branch `adr65-c7b`). All signed statements proved by sub-agents, verified by me (statements verbatim by
+`verify_stmts.py`; only `sorry` lines replaced; axioms `propext`, `Classical.choice`, `Quot.sound`): `Front.lean`
+(S1, S2, S2c), `Check.lean` (S3, S4), `Bridge.lean` (S5–S7), `Sign.lean` (SG, SP2, SR′, SR, SR-odd; SP removed,
+§28.43), `Producer.lean` (untrusted: `prodM`, `runC7b`, `runC7bFull`). S1/S2/S2c's statement text is byte-identical
+(sha256) in the signed draft, the bridge agent's input and result, the proved front end and the library
+(`~/scratch/adr65/c7b/same_text.py`, exit 0); the library's `Bridge.lean` imports the proved `Front.lean`. Full build
+of the branch (13,151 jobs) and `check_axioms.sh` (52,647 declarations) passed; `Test/Adr65C7b.lean` (74 guards,
+35 s) and `Test/Adr65C7bSignAudit.lean` (3 s) pass; `check_lemma_map.py` passed (532 proved rows); `check_imports.py`
+passed after `Sign.lean` imports `Risch.Lint.DroppedHyp` (no linter findings in C7b).
+
+**Two fixes found against the built branch (no statement, definition or proof text changed).** (1) `Front.lean`'s
+proof helpers used `′` before the file's `open scoped Differential` (in the scratch concatenation `Defs`' opens were
+in scope): the opens added at the file's top (7626c11b2); also found by main building `c7b-wiring` (ADR 0070 §28.21).
+(2) In the statement file, `checkSrcM`'s body pin ended `delta …; with_reducible rfl`; against the built library the
+body's `match` is the library's own matcher and the copy's a new one, which a reducible comparison does not unfold
+(the single-file check shared one matcher). Now `delta …; rfl`: **pinned-check text changed** (the tactic only; the
+copied body unchanged); flagged to the lead.
+
+**The package.** `Test/Adr65C7bStatements.lean` (`import Risch`): 13 statement pins (S1–S7, S2c; SG, SP2, SR′, SR,
+SR-odd), each a verbatim copy proved by the library theorem, `type_of%` `rfl` and `#same_binders`; body pins for
+every definition they name (recursive ones by equations; `trM` by `eq_def`; `checkSrcM`, `apAdd`, `apMul` by
+`delta`; `XYMProblem`, `MStep`, `MSource`, `Zeta` by constructor types, `MExpr` by its constructors and `casesOn`),
+the producer's contract (`ProducerM`, `type_of% @prodM`, `runC7b`'s body: the run only on inputs passing
+`checkSrcM`). `scripts/test_adr65c7b_statements.py`: C7a's driver, logic unchanged (diff: names only), 2 honest and
+76 perturbations (22 statement, 54 body), including the ∛ pattern (`cbrtE` −1/3 → 1/3, `cubeBases` matching 1/3,
+`cubeNode?` without `3c ∈ ℤ`, the cube atom's sign, S2's cube conjunct), S4 without `hr` and with `w^(m+1)`, S1
+without `Nodup`, S3 with `1 ≤ d`, `checkSrcM` without `eᵢ < nᵢ` and without the curve's degree, SR′ without `hqc`, SG
+without `hc`. **Against the built library:** the script passed ("2 positive, 76 negative controls", 339 s solo); the
+per-error runner: honest clean, all 76 fail at their own comparison line (kinds only `Type mismatch`, `rfl` failed,
+`binders differ`; no unknown identifier, parse error or timeout). Wired into `ci.yml`'s statement step and
+`fullsuite.sh` (checklist item 14); `run_selftests.py`'s default 900 s limit (339 s solo, ×1.9 gate ratio ≈ 645 s,
+72%). Lemma map RISCH-0065-84 (transfer), -85 (sign lemma).
+
+**∛ (lead's point 1).** `toXYm` reads `u·(u²)^(−1/3)` as one radical (cube kind, index 3, `r = u·E(−⅓·Lg u²)`, `r³ = u`;
+S1, S2, S2c `cube_real`); guards in `Test/Adr65C7b.lean`: `∛x·√x` (radicals `[x plain 2, x cube 3]`, `m = 6`,
+`T = x⁵`, integral), `∛x·√(x+1)` (check true), `∛(x−1)·∛(x+1)` (`m = 3`, `T = x² − 1`, check true; a forged exponent
+rejected), the hand-written `x·(x²)^(−1/3)` equal to `cbrtE x` with the same radicals, and `(x²)^(−1/3)` without the
+factor `x` a plain radical (documented); the producer's re-runs pass the check on all three. Pinned: `cbrtE`,
+`cubeBases`, `cubeNode?`, `atomsM`, S2, S2c; perturbed as listed.
+
+**Reach through the Lean entry points** (`~/scratch/adr65/c7b/reach/`: an exe per entry, the tool's parser and
+lowering, then `routeExpr6` with the tool's producers, `toXY`, and `toXYm → prodM → checkSrcM → integrateMC`; 300 s,
+6 at a time; the spike's 1,308 entries): **(a) library reach** 1,216 decided within 60 s, 1,220 within 300 s (576
+integral, 644 notElementary); 70 outside `toXYm` (nested, constant), 9 no merge, 6 refused (dependent), 2 not read by
+the lowering, 1 timeout. **(b) tool reach** (entries `routeExpr6` and C7a do not answer: 768; C7a answers none of the
+1,308, `toXY` refuses them): C7b decides 685 within 60 s, 689 within 300 s (45 integral, 644 notElementary). Where
+`routeExpr6` and C7b both decide (531), they agree on all. Decided runs: median 102 ms, 90th percentile 611 ms.
+
 ## 29. Amendment C7a/C7b: C7 split; C7a's transfer theorem (frozen draft v1, 2026-12-19, for the lead's sign-off)
 
 **Decision (the lead, 2026-12-19, approved in principle; the general-curves session agreed the same day).** Stage C7
@@ -11376,3 +12251,877 @@ budget (the lead's target: under about 40 s).
 These are under `Risch/GC/C5b/` and `Risch/GC/C5c/`, never edited, so they are exempt from the linter and not in its baseline (found by its census of 2026-12-19, before the exemption).
 
 Lean leaves a section `variable` out of a theorem whose statement does not mention it. `#print axioms` gives `propext`, `Classical.choice`, `Quot.sound` only, and each statement's elaborated binders were listed (a `run_cmd` over `forallTelescope`). Recorded at the lead's request (2026-12-19); no fix is planned here (the files are never edited).
+
+### 28.47 Field-generic class C: direction approved (lead, 2026-12-21)
+
+Plan (in the session; plan only): class C generic in the constant field `K₀`, aimed at `NF P`, later `ℚ(a, b)` (`FQ k`)
+as one more instance of a reduction-system interface. Staging S0 (measure) → S1 input, spec, checked primitive
+element → S2 absolute irreducibility, genus, places → S3 integral basis, Hermite, residues/Trager → S4 torsion as an
+instance of C6-7's `K` chain (closes debt 52) → S5 milestones and C7a/C7b fronts over `K` → S6 consolidation (debt 21's
+remainder, RelMap0/RelMapK, `FFRed`/`bcMapK`, debt 20) → S7 typed algebraic constants. Rough total 45–70 working days,
+firm after S0. Signed ℚ statements stay textually unchanged and are re-proved as instances of generic statements
+(checklist item 15); no parallel copies.
+
+**Lead (2026-12-21).** "Plan approved as the direction, ADR to follow S0 (after C7b and the dispatch). One addition:
+make 'no ℚ-path slowdown' a gate criterion for each stage group: the parity set and the class C timing set must not
+slow down by more than an agreed margin (propose one in S0, e.g. 10% median, no new timeouts), measured before/after
+under the lock. The ℚ pins stay textually unchanged throughout."
+
+**Ownership (lead, 2026-12-21).** Analytic takes the ℚ(i) transcendental path (§28.45's probe) after P3-MC; this
+session keeps C7b, the dispatch design, then this ADR; the shared `NF P` instantiation is coordinated through the lead.
+
+**S0 measurement 1 (2026-12-21, read-only): the closure of `integrateMCc`.** A Lean walk of the constants used by
+`integrateMCc` and `completeOn_MCc`, against `integrateMC` and `completeOn_MC` (`~/scratch/adr65/s0/Closure.lean`,
+`closure_*.tsv`; declaration lines summed per module; approximate, auxiliary declarations can share a range):
+
+| | `integrateMCc` + `completeOn_MCc` | `integrateMC` + `completeOn_MC` |
+|---|---|---|
+| constants / Risch modules | 97,685 / 735 | 119,733 / 1,667 |
+| declaration lines (all `Risch/`; in files naming ℚ types) | 83,400; 35,600 | 247,200; 137,600 |
+| of which M1–M4 (in files naming ℚ types) | 12,900 (8,900): M2 7,400 (RB), M4 4,200 (P6, P2), M1 1,000, M3 300 | 107,500 (73,400) |
+
+The transcendental core, the G5 bulk and C5/C5b are outside `integrateMCc`'s closure (C6's `K` chain is used).
+
+**Lead (2026-12-21): stage around `integrateMCc` instead of choosing scope A or B up front.** "integrateMCc has to
+become generic under either scope, so stage the work around it: (1) integrateMCc's dependency closure, generic over
+K₀, including whatever parts of M1–M4 it uses, with completeness over NF P as the first headline; (2) tune it, with
+the speed-ups proved generically, so ℚ benefits too; (3) then decide, from timings, whether M3/M4 need generalizing,
+stay as ℚ-only fast paths, or can eventually be retired. The closure measurement comes first, since it sets the size
+of step 1." Also (earlier the same day): `integrateMCc` has had no tuning of its own (no `@[csimp]` under
+`Risch/GC/C6c*`), so the dispatch timings do not show it is inherently slower; profile it by stage (244 and two or
+three mid-speed entries), classify its costs, and estimate its tuned time before step 3.
+
+**Stages as restated (rough working days; firm in the ADR draft after S0):**
+- **Step 1 (20–30):** the input and spec over `K₀` (`AlgInput K₀`, `CompleteOn2` over `K₀`), the checked primitive
+  element (`K(α)` as `NF P′`), then `integrateMCc`'s closure generic (about 35,600 declaration lines in files naming ℚ
+  types, M1–M4's 8,900 among them), ℚ statements re-proved as instances with their pins unchanged; headline
+  `completeOn_MCc` over `NF P`. Gate criterion per stage group: no ℚ-path slowdown beyond S0's margin.
+- **Step 2 (5–10):** tune `integrateMCc` with generic `@[csimp]` speed-ups (the c7a-speed and ADR 0062 §2.29.26
+  pattern), sized by the profile.
+- **Step 3 (0 to 25–40, decided from timings):** M3/M4 kept as ℚ-only fast paths (0), retired (small: the chain
+  becomes `integrateMCc`, a rule-14 check of every changed answer form), or generalized (25–40).
+- **Tool (3–5):** typed algebraic constants, sharing the `NF P` front end with analytic's work (through the lead).
+
+**Debt by step.** Step 1 closes known debt 52 (C5's ℚ chains become instances of C6's `K` chain; C5 is outside the
+closure, so this is independent of scope) and `FFRed`/`bcMapK` (both in the closure); it closes RelMap0/RelMapK and
+debt 21 in part (the RB `K`-level files and the GC/Places, Div files in the closure). Step 2 bears on debt 20 (generic
+code slower at ℚ). Waiting for step 3: `2026-12-17-b2gen-dup` and `2026-12-17-remblocks-dup` (originals in class
+P/M4), the rest of RelMap0/RelMapK and debt 21, and `2026-12-20-mc-dispatch-slow` (gone if M3/M4 retire).
+
+### 28.48 Field-generic class C, stage 1: route R and draft v0 (2026-12-21, definitions and statements for sign-off)
+
+**Lead's decisions (2026-12-21), in order.** Focus on `integrateMCc`: generalize it, then tune it (the dispatch race
+dropped, debt entry updated on `main`, 777530bc4). OPT profiles and tunes `integrateMCc`; its and [FRONT]'s fast
+versions stay outside the signed bodies, on the generic functions (route R). Route R approved: "define the ℚ run as
+`integrateMCcQ inp := ofK (integrateMCcK (toK inp))` … `SC` and `CompleteOn2` stay the signed texts." The switch is
+its own step and gate: "Stage 1 merges the generic chain, completeOn_MCc over NF P, and integrateMCcQ with its
+CompleteOn2, while integrateMC and runC7a keep calling the old run, so the ℚ path can't slow down at that gate. Then
+tuning. Then the switch: the two bodies re-signed, the comparisons, and the ℚ-speed criterion applied there." At the
+switch: list every changed written form, bring any that gets longer or stops printing before the gate; a verdict that
+differs inside `SC` would contradict the theorems: stop and report.
+
+**The riskiest piece, tried first (`~/scratch/adr65/s1/InstTest.lean`, axioms clean).** The spec generic in `K₀`
+(`AlgInputK`, `Valid`, `SCK`, `AEltK`, `AlgAntider2K`, `AlgResult2K`, `AlgRealK` with `K₀ → Ck → L`, `Holds`,
+`meaningK`, `CompleteOn2K`) and the signed ℚ texts as its instance through field-wise conversions `toK`, `ofK`.
+Definitionally equal (`rfl`): `Valid`, `SC`, each refusal reason's meaning, `gVal`, every realization field; instance
+search at `ℚ` finds `Algebra ℚ Ck` and `IsScalarTower ℚ Ck L`. Not definitional, proved: `Holds` on `integral`
+(`holds_ofK`: the conversion maps the block lists). Transfer: `completeOn2_of_K : run = ofK ∘ runK ∘ toK →
+CompleteOn2K ℚ … runK → CompleteOn2 S run`. No ℚ text re-signed.
+
+**Routes (sized).** (E) prove `ℚ function = generic at ℚ` for each of the 362 changed definitions: about 15–25 days on
+top of stage 1, two code paths kept in step. (R) replace the run: 4–6 days (at the switch), one code path; the ℚ path
+then runs generic code (debt 20's risk, held by the gate criterion and by tuning). **Recommended and approved: R.**
+
+**Staging.**
+1. *Stage 1 (gate 1):* the generic chain (`integrateMCc`'s closure over `K₀`), `completeOn_MCcK` with its instance at
+   `NF P` as the headline, `integrateMCcQ` with `completeOn_MCcQ : CompleteOn2 SC integrateMCcQ`. `integrateMC`,
+   `runC7a` unchanged, so the ℚ path cannot slow down at gate 1.
+2. *Tuning (OPT):* on the generic functions.
+3. *The switch (gate 2):* `integrateMC` and `runC7a` call `integrateMCcQ` (two bodies re-signed: C6c-7-D2, C7a-D3, and
+   their pins and perturbations); comparisons on the parity and class C sets (verdicts must agree inside `SC`; every
+   changed written form listed, longer or unprinted ones brought before the gate); the ℚ-speed criterion.
+4. *Stage 3 (later, from timings):* milestones 3 and 4 kept, retired or generalized; include what restating ADR 0068's
+   Coverage2 for `integrateMCc` would free.
+
+**What names the old run (Lean scan of `Risch/`, `Tool/`; 41 direct users of `integrateMCc`, `integrateMC0`,
+`integrateMC1`, `genusMC`, `integrateMC`, `runC7a`).** 17 statements about the inner functions stay true of the old
+functions (unchanged). 8 theorems about `integrateMC`/`runC7a` and 10 ADR 0068 statements keep their texts and get new
+proofs at the switch (through soundness and completeness). The tool's `form3?`, `typedOutcome?` and C7b's `runC7b`,
+`runC7bFull` call `runC7a`/`integrateMC` by name (no change). **Correction to the earlier reply:** the two theorems
+expected to need generic counterparts do not.
+- `runC7a_refused` (C7a-S4): its proof uses only `completeOn_MC.refused_meaning` and `runC7a_eq_integrateMC`; `genusMC`
+  occurs only as a predicate on the input in the statement. It is re-proved at the switch from the re-proved
+  `completeOn_MC`; no inner fact of the new run is needed.
+- `integral_of_genus0_resZero` (C6c-7-S8): its hypotheses read the old functions (`absIrrDecide`, `resZeroC`), and its
+  proof already argues by soundness: the old `integrateMC0` answers `integral` (an elementary integral exists in the
+  realization `exists_algReal_C`), so a sound run complete on `SC` cannot answer `notElementary` and must answer
+  `integral`. That argument applies unchanged to `integrateMCcQ` (S-K2) in place of `integrateMCc`; stated in the draft
+  as **S-K4** (below), no generic counterpart of `integrateMC0`'s lemma needed.
+
+**Draft v0 (`~/scratch/adr65/s1/Draft.lean`, sha256 prefix 94204171ee5fcf37; compiles, `sorry` only in D-K2 and
+S-K1).** Definitions for sign-off:
+- **D-K0** (the spec over `K₀`): `AlgInputK`, `AlgInputK.Valid`, `SCK`, `AEltK`, `AlgAntider2K`, `AlgResult2K`,
+  `AlgRealK`, `AlgRealK.{vx,gVal,kx,eval}`, `cvalK`, `rootsZK`, `blockValK`, `AlgResult2K.Holds`, `meaningK`,
+  `CompleteOn2K` (the ℚ texts with `ℚ` replaced by `K₀`; `sound` quantifies over `[Algebra K₀ Ck] [Algebra K₀ L]
+  [IsScalarTower K₀ Ck L]`); the conversions `toK`, `ofKE`, `ofKA`, `ofK`, `toKR`.
+- **D-K1** `ClassCBase K₀`: `fs : FactorSystem K₀`, `dp : DegOnePrimeSystem K₀`, `absPres` (an absolute presentation
+  of `K₀[z]/(q)`, witness only, checked at use). Instances: `ℚ` (F2's ℚ system, `degOnePrimeQ`, `nfParams q`) and
+  `NF P` (`factorSystemNF`, `degOnePrimeNF`, C6a-1's `flattenNF`).
+- **D-K2** `integrateMCcK`: `integrateMCc`'s body with each stage replaced by its port; the ported signed bodies
+  (C6c-1+2's, C6c-5's, C6c-7-D1) are body-pinned like the ℚ ones, the rest are untrusted helpers as today.
+- **D-K3** `integrateMCcQ inp := ofK (integrateMCcK (toK inp))`.
+Statements for sign-off:
+- **S-K0** `holds_ofK`, `completeOn2_of_K` (proved in scratch).
+- **S-K1** `completeOn_MCcK : CompleteOn2K K₀ SCK integrateMCcK` for every `[ClassCBase K₀]`; **headline:** its
+  instance at `NF P`.
+- **S-K2** `completeOn_MCcQ : CompleteOn2 SC integrateMCcQ` (from S-K1 at `ℚ`; proved in the draft by
+  `completeOn2_of_K … (fun _ => rfl)`).
+- **S-K3** (non-vacuity, rule R1–R2): `#guard`s of `integrateMCcK` at `NF P` (`ℚ(i)`, `ℚ(√2)`) on valid in-scope inputs
+  with `integral` and `notElementary` answers, and of `integrateMCcQ` on the ℚ statement check's inputs.
+- **S-K4** (at the switch, replacing S8's proof): `integral_of_genus0_resZero` with `integrateMCcQ`: same statement,
+  proof through S-K2's soundness and totality.
+
+**Open items before sign-off (S0, parts stage 1 depends on).** O1: `absPres`'s exact type (the ℚ instance has no
+generator to map, so C6a-1's `Flat` is not the type as is). O2: which closure files carry over unchanged (from
+`~/scratch/adr65/s0/mcc_defs.tsv`: 1,444 computable definitions in the run's closure, 362 with ℚ-specific types;
+module-level list to follow). O3: import order: route R adds new generic modules and leaves the ℚ files alone, so the
+module cycle that blocked debt 21 (generic chain importing the ℚ chain through `Risch.GC.Generic`) does not arise;
+to confirm on the first ported group. O4: the checklist (items 1–18) on the draft once D-K2's stage list is fixed.
+
+**O5 (lead's question on D-K1, 2026-12-21): what the completeness proof uses from degree-one primes.** Not an
+abstract "reduction with good reduction almost everywhere". The torsion test's proofs use the p-adic structure
+concretely: a prime `R` of degree one with an embedding `σ : K →+* ℚ_p` (`R.Realizes σ`), tubes over `ℤ_p⟦t⟧` (C5b's
+CK′), lattices over `ℤ[x]` (C5c), residue maps to `ZMod p`. Files naming `Realizes` or `ℚ_[p]`: C6 52, G5/K 36–54, C5b
+16, C5c 9, C6c3b 9, C6c4 9, C6c5 5. Restating them for an abstract complete discrete valuation (mixed or equal
+characteristic) is weeks of work, not a day or two, so **D-K1 stays as drafted**, with one simplification to check:
+the run needs degree-one primes of the residue fields `K′` (absolute number fields through `absPres`), and C6c-4's
+`comapSys` already pulls a `K′` system back to `K`; so `dp` may be derivable from `absPres` and `degOnePrimeNF`, and
+then dropped from the class (decided with O1).
+**What would change later for `ℚ(a, b)` (`FQ k`), not built now:** (1) a second torsion test, by good specialization of
+the parameters to rational values, with its own soundness and completeness proofs (the analogue of C6-7's CK′ for a
+function field over `ℚ`); (2) D-K1's `B` and `emb` replaced for `FQ k`: there is no absolute number field to embed it
+in, so residue fields would need a presentation over `FQ k` itself (v0.1: `B`/`emb` replaced `absPres`, and `dp`
+is gone, so these two fields are what changes); (3) D-K1 split into a torsion-system interface with two
+implementations (the p-adic one for `ℚ` and `NF P`, through `B`/`emb`; the specialization one for `FQ k`), the run
+taking the interface. S-K1's statement would not change; its proof would go
+through the interface's two soundness lemmas.
+**O5 addendum (lead, 2026-12-22): `coordQ` and symbolic parameters; `coordQ` kept.** Decision 1's generalized rational
+branch (and decision 5's root-block split) use `coordQ`, coordinates over a ℚ-basis of `K`; `FQ k` has none, but the
+ℚ-span `V` of the residues that occur is always finite-dimensional. (1) **What the proofs use** (`SemTors2`'s `lamK`,
+`SemResSpec`, `SemSound`/`SemSound1`, `RatKExits`' `coord_sum`): only that `coordQ(·)ⱼ` is ℚ-linear; that it extends to
+a ℚ-linear `λⱼ : Ck → ℚ` (by choice: true for any ℚ-linear functional on a ℚ-subspace, so for one on `V`); and
+reconstruction `q = Σⱼ coordQ(q)ⱼ·basisⱼ`. (2) **Span-basis design:** a per-run ℚ-basis `b₁…bₛ` of `V` with rational
+coordinates `qᵢ = Σⱼ cᵢⱼ bⱼ` (a witness, checked by equality in `K`), coordinate functionals on `V` in place of
+`coordQ(·)ⱼ`; `coordQ` is its number-field instance (`V ⊆ K`, the global basis restricted). (3) **The independence
+certificate is a D-K1 change:** coordinates are functionals only if the `bⱼ` are ℚ-independent (else a
+`notElementary` could rest on a functional that does not exist); checking that is field-specific (a rank check on
+`coordQ` vectors for `NF P`; on numerator coefficients over a common denominator for `FQ k`), so `ClassCBase` would
+provide a per-run ℚ-linear map to `ℚᴺ` injective on `V`. (4) **Timing and cost:** now ≈ 2–3 days (≈ 600–1,200 lines of
+churn over 15 GK files: `resDivK`/`resCoordK`, `ratBranchC0K`/`C1K`, `crdKQ`, the producer and checker, the semantic
+proofs, the guards; written forms of log coefficients change in general, checked at the switch); later about the same,
+plus re-signing what is built on it by then (D-K2's body if it names `resDivK`'s shape; S-K1). **Kept `coordQ`.** Until
+D-K2's body comes for sign-off, `coordQ`'s uses stay as concentrated as now (2026-12-22: 15 GK files; `ResDivK` 18,
+`SemTors2` 8, the rest 1–5), and no new code spreads its shape. **Before D-K2's body is brought for sign-off, remind the
+lead of this addendum**, to decide then whether to make the change first.
+**O5b (lead, 2026-12-22): the interface split, recorded, not built.** A scan of `Risch/GK` on `adr65-gk6` (`67658edad`;
+`~/scratch/adr65/s1/cbscan/`): of 631 declarations taking `ClassCBase` (72 modules), 79 use nothing from it, 20 only
+`fs`, 200 `fs` and the ℚ-coordinates, 332 reach `pres`/`PresComplete`; by module only 9 of 72 never reach presentations
+(`GK.Real`, `M2.RB.PsiRowQK`; `C6c.SemRem`, `M4.P8.RemBlocksP`; `M2.BCData`, `M2.RB.EmbK`, `M2.RB.PsiBlockK`,
+`M2.RB.PsiRowK`, `M2.RB.Run2`). The rest reach `pres` mostly through the geometry, not the torsion test: group 3's
+support producer (decision 2: `M4/P6/SupportNFP`, `ResNFP`, `FibNF*`, `C2/FibreProdNF`) presents each residue field
+`K[z]/(π)` as a number field to factor fibres there, and every place computation inherits it; the torsion test
+(`BaseSearchK`, `BaseK`, the genus ≥ 1 order step) is the second user. **The split:** I1 (geometry: factoring over `K`
+and over each simple extension `K[z]/(π)` as an abstract field), I2 (coordinates: `coordQ`/`basis`, or the span-basis
+of the O5 addendum above), I3 (torsion: presentation to a number field + `PresComplete`, p-adic degree-one primes);
+`ClassCBase` for ℚ and `NF P` = I1 + I2 + I3; for `FQ k`, I1 plausible, I2 needs the span-basis, I3 the second torsion
+test (O5). **Cost (2026-12-22):** I1 is not a binder change: the producer and the residue-reading chain (`ιOf`, `backOf`,
+`crdKQ`, readings, `factorSystemNF` on `NF M`) handle `NF M` concretely; re-typing them ≈ 3,000–6,000 lines (estimate,
+not measured), plus a D-K1 change (signed). After D-K2 is signed: the same, plus re-signing the class binders of D-K2,
+S-K1, S-K2/D-K3 and their pins (a few hundred lines and a review round; D-K2's body names no service). The cheap part
+(smaller classes on the 9 modules) is skipped. **Decided when symbolic parameters are scheduled.** `coordQ` stays as
+I2 of this item: nothing about it is left to decide at D-K2's sign-off; new uses are kept out where possible.
+
+**Draft v0.1 (2026-12-21; `Draft.lean` sha256 prefix in the commit message; compiles, `sorry` only in D-K2, S-K1,
+S-K5).**
+- **O1 settled, `dp` dropped (lead: "a smaller interface is better").** D-K1 is now `fs : FactorSystem K₀`, an absolute
+  number field `B` with `Fact (Irreducible B.poly)`, and `emb : K₀ →+* NF B`. The ℚ run already works this way: it
+  flattens `NF Qi[z]/(q)` through `ℚ → NF Qi` (C6c-5-D, `embOf`, `flattenNF`) and takes `degOnePrimeNF` of the
+  flattened field; C6c-4's `comapSys` pulls primes back. So the residue fields' presentations and primes are derived,
+  not interface data. Instances, compiled in the draft: `ClassCBase ℚ := ⟨factorSystemQ, Qi, _, algebraMap ℚ _⟩`,
+  `ClassCBase (NF P) := ⟨factorSystemNF P, P, _, RingHom.id _⟩`. Adversarial instances (item 16) are limited by the
+  types: `fs` carries its correctness proof, `emb` is a ring hom.
+- **analytic's review (2026-12-21).** `AlgRealK`, `AlgAntider2K`, `CompleteOn2K` work for its readings. The real-place
+  presentation (a real root `θ` of the modulus with an isolating interval, restricting to `κ` on `K₀` and sending `z`
+  to the chosen root of `μ`) is **supplied separately as a checked witness**, as analytic preferred: the run never
+  needs it, and with `absPres` gone D-K1 has nothing to accommodate. Readings quantify over every witness that passes
+  the check. Added, as asked: **S-K0b `CompleteOn2K.sound_hom`** (proved, 6 lines): soundness for the algebras
+  `κ : K₀ →+* Ck` induces (`Algebra K₀ L` through `Ck`, the scalar tower by `of_algebraMap_eq`).
+- **S-K5 `exists_algRealK`** (checklist item 10): every `SCK` input has a realization over `AlgebraicClosure K₀` (the
+  generic analogue of C6c-5's `exists_algReal_C`), so the answers' meanings are not vacuous.
+
+**Ports and OPT's profile (`~/scratch/mcprof/REPORT.md`; lead, 2026-12-21: under route R the generic bodies need not
+match the ℚ ones; compute repeated work once where it does not make the proofs harder, otherwise keep the simple body
+and OPT adds a `@[csimp]`).**
+- `resDivCK` with `resSuppC`, `resFieldC`, `resFactorsC` (53–78% on mid-speed entries): **computed once.** The generic
+  port splits them into a shared part (the support over `K₀`, the factorization of the residue polynomial, the pair at
+  infinity), computed once per run, and a per-factor part taking it as an argument. The per-factor specs keep their
+  form (they read the shared value through its definition), so the proofs are no harder.
+- `remBlocksP` (30% on 244): **simple body kept.** The block-remainder lemmas the run uses (C6c-1+2's, copied from class
+  P; debt `remblocks-dup`) are proved on the simple body; a fast body would need them redone through an equality. OPT
+  adds the generic `@[csimp]` on M2's `remBlocks_eq_F` pattern once the port lands (group 4).
+- `prinOfC`, `liftW1`/`liftWN` (already generic): unchanged by stage 1; OPT's `@[csimp]`s on them carry over as they
+  are. No conflict.
+- `psiOf` (up to 7%): ported as is.
+
+### 28.49 Field-generic class C, stage 1: draft v1 for sign-off (2026-12-21)
+
+Files (Lean, outside the repo): `~/scratch/adr65/s1/Draft.v1.lean` (sha256 prefix 4b73cdb8a32a9bd2), `Tests.v1.lean` (066242f9311e8dfb),
+`mutants.json`. v1 = v0.1 (§28.48) with `completeOn2_of_K`'s proof in tactic form (the harness cannot `sorry` a
+`where` proof) and the tests below. Draft + tests compile against `main` 0a69b4d83 (`lake env lean`, light mode, 0
+errors); `sorry` only in D-K2 `integrateMCcK` (the stand-in, item 6), S-K1 `completeOn_MCcK`, S-K5
+`exists_algRealK`.
+
+**O2 (which closure files carry over).** Of the 735 modules in `integrateMCc`'s closure
+(`~/scratch/adr65/s0/o2_modules.tsv`): **289 generic already** (57,000 file lines; carry over unchanged), **67 base
+arithmetic** (number fields over ℚ, polynomials, linear algebra; unchanged by design), **379 to port** (88,900 file
+lines, 42,100 declaration lines used; an upper bound: the test is textual and flags generic files that mention a ℚ
+type, e.g. some R2 files). Largest areas to port: M2 (59 modules), M1 (36), C6c (32), M4 (31), C5c (29), C6 (20),
+C4 (17), C6c5 (14), C6c3b (12), C6a (11).
+
+**O3 (import order).** Route R adds new modules above the closure and edits no ℚ file before the switch, so no cycle
+can arise at gate 1 (the debt-21 cycle needed ℚ files to import generic ones). One rule for the build: no new module
+imports `Risch.GC.C6c7.Run` (nor `Core`, `InSC`, `Risch.C7a.*`), since at the switch `Run.lean` will import the
+new run; today `Run.lean` imports only `C6c.Defs`, `C6c5.Defs`, `M3.RunK1`, `M4.P8.RbBranchP`, which the new
+modules may import. Checked by an import-graph scan at the build.
+
+**Pre-sign-off checklist (items 1–18).**
+1. *Rule 9c.* Problem data: the input (`AlgInputK`: curve, numerator, denominator). Interface data, fixed per field,
+   not per problem, each carrying its own correctness: `ClassCBase` (`fs` with its spec, `B` with its
+   irreducibility, `emb` a ring hom). Witnesses computed by the run and checked: flattened residue fields
+   (`flattenNF` + `checkFlat`), factorizations (`fs`, proved), degree-one primes (`degOnePrimeNF`, searched and
+   proved). No problem data supplied. Unchanged from the ℚ run.
+2. *Degenerate settings.* Characteristic `p`: excluded (`CharZero K₀`). Zero derivation: impossible (`x′ = 1` in
+   `AlgRealK`). Zero or constant inputs: `den = 0` → `zeroDenominator`; `n < 2` → `invalidCurve`; empty numerator
+   → integrand `0`; `toK` keeps each unchanged (machine-checked, `Tests.v1`: `inpD`). Repeated factors: `Valid`
+   requires irreducibility over `K₀(x)`. Degenerate witnesses: a block list that is empty, or a block with no logs
+   (`ofKA`'s guards). Item 2's call-site generality: `ClassCBase` instances other than the two (a larger `B`, a
+   non-identity `emb`, e.g. conjugation on `ℚ(i)`) are legitimate; S-K1 quantifies over them (item 16).
+3. *Honest-input controls.* For the conversions: every `ofK` constructor (`integral`, `notElementary`, each refusal
+   reason) is guarded to come through unchanged. For the run: S-K3's `#guard`s at the build (`integral` and
+   `notElementary` at `ℚ(i)`, `ℚ(√2)` and at `ℚ` through `integrateMCcQ`).
+4. *No unstated signatures.* D-K0–D-K3 and S-K0–S-K5 are stated (Draft.v1); the ported stages' statements are the ℚ
+   stages' texts with `ℚ` replaced by `K₀` (item 15).
+5. *Path coverage.* `integrateMCcK` has `integrateMCc`'s branches (genus 0: zero residues → C4b, rational residues →
+   `ratBranchC0`, otherwise `rbBranchC0`; genus ≥ 1: the same three through C6c-5; anything not accepted →
+   `outOfScope`). The end-to-end path test runs at the build on `ℚ(i)` inputs reaching each branch (S-K3).
+6. *Stand-ins.* `integrateMCcK`'s body is `sorry` in the draft; it is the port of `integrateMCc`'s body, pinned at
+   the build. Recorded here; S-K3 re-runs on the computed run.
+7. *Failure-site table* (below), checked by `check_failure_sites.py`.
+8. *Mutation table* (shared harness, `--strict-listings`; exit 0): 9 caught of 9 (`toK`, `ofKE`, `ofKA`, `ofK`;
+   by `#guard`), and in the proofs-on mode 9 caught of 9 (`Valid`, `SCK`, the refusal meaning, `Holds` on
+   `integral` and on `notElementary`, `gVal`, `CompleteOn2K`'s `refused_meaning`, the realization's curve
+   equation, `rootsZK`). The proofs-on catches are the point of the instance design: any divergence from the
+   signed ℚ text breaks `holds_ofK`, `completeOn2_of_K` or the `rfl` checks.
+9. *Reach through the Lean entry points:* at the build (S-K3) and at the switch (the parity and class C sets).
+10. *Non-vacuity:* S-K5 `exists_algRealK` (every `SCK` input has a realization over `AlgebraicClosure K₀`).
+11. *Routing conservativity:* at the switch (gate 2), not stage 1 (no routing change at gate 1).
+12. *Negative controls are non-vacuous:* the mutants above fail; at the build, the statement check's perturbations.
+13. *`ImplSound`:* not applicable (no level questions are implemented here).
+14. *Statement check in ci.yml:* at the build (`Test/Adr65GKStatements.lean` and its script).
+15. *Generalization keeps hypotheses.* S-K1 against `completeOn_MCc`: no hypothesis dropped; it adds only the
+    instance `[ClassCBase K₀]` (discharged at `ℚ` and `NF P`). S-K2 is `completeOn_MCc`'s statement with
+    `integrateMCcQ`. `CompleteOn2K.sound` adds `[IsScalarTower K₀ Ck L]` (item 16).
+16. *Adversarial instances.* `ClassCBase`: `fs` carries its spec and `emb` is a ring hom, so forgeries are limited to
+    legitimate alternatives (a larger `B`, conjugation as `emb`); S-K1 holds for every instance, so the build adds a
+    permanent `#guard` that the run's verdict is the same under `ℚ(i)`'s identity and conjugation instances. The
+    realization: without `IsScalarTower K₀ Ck L` the constants of `K₀` could reach `L` other than through `Ck`,
+    and `Holds` (which reads `μ` through `K₀ → Ck → L`) would be false for a sound answer; so the binder stays in
+    `CompleteOn2K.sound`, and `sound_hom` shows every `κ : K₀ →+* Ck` supplies it.
+17. *Section hypotheses:* the draft compiles with `Risch.Lint.DroppedHyp` active (imported through `C6c7.Main`); no
+    flag. `sound_hom` omits the unused instances explicitly (`omit … in`).
+18. *Prop structures body-pinned:* `CompleteOn2K` and `AlgRealK` are named by signed statements; both get body pins
+    in the statement check (as `CompleteOn2`'s).
+
+| failure site | what goes wrong | excluded by |
+|---|---|---|
+| the generic spec at `ℚ` differs from the signed ℚ spec | ℚ statements would need re-signing | `holds_ofK`, `completeOn2_of_K` |
+| constants of `K₀` reach `L` other than through `Ck` | a sound answer's `Holds` fails | `CompleteOn2K.sound_hom` |
+| no realization exists | every answer vacuously sound | `exists_algRealK` |
+| the ℚ run through the generic one is incomplete on the signed scope | `integrateMCcQ` refuses an `SC` input | `completeOn_MCcQ` |
+| the generic run is unsound or incomplete at `NF P` | wrong or missing answers over number fields | `completeOn_MCcK` |
+| a refusal reason is false | a refusal claims something untrue of the input | `completeOn_MCcK`, `completeOn2_of_K` |
+
+Item 7 output: `python3 scripts/check_failure_sites.py notes/decisions/0065-class-c.md --section "28.49 Field-generic
+class C" --draft ~/scratch/adr65/s1/Draft.v1.lean --root <main worktree>`: 6 rows ok, "failure-site check passed",
+exit 0. Item 8 command: `scripts/heavy_run.sh --light scripts/capped.sh 16384 -- python3 scripts/mutate_common.py
+~/scratch/adr65/s1/mutants.json --strict-listings --root <main worktree>`: exit 0, "9 caught … 0 unexplained
+survivors", proofs-on "9 caught … 0 unexplained survivors".
+
+### 28.50 Roadmap: genus-0 mixed towers over number fields, its own track (lead, 2026-12-21)
+
+From the session's estimate (read-only; G0K is level 0, radicand over ℚ, parametrization over `K`, `integral` only;
+`routeExpr6`'s mixed path ties to ℚ in its front end, `toXY`, the parametrization producer, v1's `risch` and the
+bridge statements). **Lead:** "Record it in the roadmap as its own track, after analytic's ℚ(i) route and arctan:
+(a) the level-n G0 checks and transfer, stated over any K₀ from the start rather than for ℚ(i); (b) arcsin/arccos
+on top; (c) radicands with coefficients in NF P. Ownership is decided then. Constants in typed input are built once,
+by whichever of your S7 and analytic's front end gets there first. Stay on stage 1."
+Rough sizes (working days): (a)+(b) about 8–12 (the level-n checks and transfer over `K₀` are most of it; the run is
+analytic's `rischK₀E` over `NF P`); (c) about 7–14 more (`toXY` over `K₀`, a parametrization producer over `NF P`
+using C6a-1's `flattenNF` for `NF P(√d)`, readings).
+
+### 28.51 Field-generic class C, stage 1: group 2 (the curve front) built on `adr65-gk2` (2026-12-22)
+
+18 new files under `Risch/GK/` (GCInt: Defs, Herm, Real, Places, Lin, Coords, PlaceOf, Witnessed, Nil, ResInf,
+Complete, Embed, EmbedFib, GIS4; GCInt5: Defs, ResRead, Sound; C2: FibreProd), **3,109 lines** (estimate 4,000, stop
+5,500), 16 commits `e4f508d1b`…`68026e56c`, pushed; builds; axioms `propext`, `Classical.choice`, `Quot.sound`
+(scan of all 314 declarations; re-checked by hand on `herm_sound`, `GReal.res_fin_read`, `GReal.res_inf_read`,
+`GReal.det_vals_ne_zero`); `check_gk_imports.py`: 21 modules, 0 forbidden. Scope from a closure fixpoint
+(`~/scratch/adr65/s1/g2/ClosureG2.lean`): 330 ℚ-specific declarations in the group's modules. `Div.Data`'s `aexp`,
+`aexp'`, `u`, `u'` needed no port (fields of the already-generic `PCert`; S0's textual test counted them).
+Retirement map (`notes/adr65-gk-retirement-map.tsv`) extended with every ported function and the reused twins
+(`GInput` → `AlgInputK`, `rootsZ` → `rootsZK`, `IsExpansion`, `PlaceCheck`, …).
+**Internal statements that differ from ℚ** (unsigned helpers; needed because a ring hom need not fix a general `K`):
+lemmas about the realization assume `[Algebra K Ck] [IsScalarTower K Ck L]` (as `CompleteOn2K.sound`); `map_eval₂₂`,
+`ffHom_ext`, `exists_place_of_hom(Inf)`, `det_vals_ne_zero` gain a "fixes `K`" (or "fixes `Ck`") hypothesis, discharged
+inside the proofs; `card_roots_irr` takes an `IrrCertSystem`'s `check` in place of `checkIrrQZ`.
+**Moved to group 4:** `emaxOf`, `fibreC2`, `fibreC2F`, `fibreC2_eq_F`, `checkFibre_fibreC2`: their bodies call M4's
+`fibreP` (factoring over `K[z]/(π)`, i.e. the residue-field presentation), which is group 4. Ported there with
+`fibreP`, keeping `fibreC2F` and its `@[csimp]` right after the definitions (no new interface; the group's own budget).
+**Slow spots noted, not tuned (for OPT, at tuning):** `resFinAt`/`resInfAt` through `PlaceWK.elemSeries` rebuild
+y-powers per `i` (as `PlaceWK.G`); `resInfAt` recomputes `infCoords … R.d [0]` and both readings `R.d * denExcept B n n`
+at every place; `checkDeriv` recomputes `denExcept B n k` per row; `checkHerm` re-runs `checkDeriv` and recomputes
+`derivative H.d` per coordinate; `cPowNeg` powers without reducing mod `μ`; `precK` recomputes the curve-level
+`normFyE C B mc` per fibre.
+
+### 28.52 Field-generic class C: D-K1 amendment A (residue-field presentation) and decision 1 revisited — draft v0 for sign-off (2026-12-22)
+
+**Why.** The fibre producer needs every place over `K` of a fibre over an irreducible `π`, i.e. factoring over the
+residue field `K[z]/(π)` with the factors written back over `K`. D-K1's `B`/`emb` cannot give that: `π` can split
+over `NF B` (`ℚ`'s `B = ℚ(i)`, `π = z² + 1`), the flattened field is larger than `K(α)` whenever `NF B ≠ K`, and `emb`
+has no inverse. **Lead (2026-12-22):** option (d): replace `B`/`emb` by a residue-field presentation, a producer whose
+output is checked (rule 9c); hold `adr65-gk1` and gate it with the amended D-K1 as one group 1; decision 1 revisited
+(below).
+
+**Draft** (`~/scratch/adr65/s1/dk1a/Draft.lean`, sha256 prefix 8e5786bc182de920; `Tests.lean` 8a681147e692a226;
+`mutants.json`; compiles against `adr65-gk1` with `sorry` only in four proofs: S-K6, S-K7a/b, the `NF P` instance's
+`coordQ_basis`).
+- **D-K1a `ClassCBase K₀`:** `fs : FactorSystem K₀`; `d : ℕ` and `coordQ : K₀ → Fin d → ℚ` (additive, ℚ-linear,
+  injective) with `basis : Fin d → K₀` of unit coordinates (the proofs are fields); `pres : Poly K₀ → PresW`, the
+  producer (untrusted). `B` and `emb` are removed.
+- **D-K1a-W `PresW`:** `M : PQ`, `ιb : List PQ` (images of the basis in `ℚ[w]/(M)`), `θ : PQ` (the image of `z`),
+  `back : List (List ℚ)` (the back matrix: `NF M`'s ℚ-coordinates → the `K₀`-coordinates in the basis `θⁱ`, through
+  the basis of `K₀`). Data only.
+- **D-K1a-C `checkPres π w`:** `M` monic, degree ≥ 2, irreducible (`checkIrrZ`), `deg M = deg π · d`; `ι` (ℚ-linear
+  from `ιb`) has `ι 1 = 1` and is multiplicative on basis pairs; `π^ι(θ) = 0`; the back map inverts
+  `c ↦ Σᵢ ι(cᵢ) θⁱ` on `NF M`'s power basis. `presOf π` = the producer's witness if it passes, else `none`.
+- **D-K1a-P `PresComplete K₀`** (a `Prop` class over `ClassCBase`, an instance obligation, so S-K1 can assume it for
+  every instance): on monic irreducible `π` with `deg π · d ≥ 2`, the producer's witness passes.
+- **Instances.** `ℚ`: `d = 1`, `pres π = (M := π, ιb := [1], θ := w, back := identity)` (as the ℚ run today; a linear
+  `π` over ℚ has no presentation: the run keeps its ℚ path for ℚ-linear factors). `NF P`: `coordQ = NF.coord`, the
+  power basis; `pres` = C6a-1's `flattenNF` (`M`, `β`, `α`), `ιb = βʲ`, `θ = α`, `back` = the ℚ-inverse of
+  `(i, j) ↦ coords(βʲ αⁱ)` (through `solveArr`).
+- **Statements.** **S-K6 `checkPres_sound`:** a passing witness gives `Fact (Irreducible M)`, a ring hom
+  `ι : K₀ →+* NF M` equal to `ιOf w`, `π^ι(θ) = 0`, and `c ↦ Σ ι(cᵢ)θⁱ` a bijection `K₀ⁿ → NF M` with inverse `backOf`.
+  **S-K7a/b:** `PresComplete ℚ`, `PresComplete (NF P)`.
+- **What else changes.** The "rational residue" test reads `coordQ` (a residue is rational iff its coordinates are those
+  of a rational multiple of `1`); decision 1's coordinates come from `coordQ`. S-K1 gains the instance argument
+  `[PresComplete K₀]`. Group 1's package is updated (D-K1a's body pins, the instances, the new statements) and gated
+  with it as one group 1. Analytic's real-place reading still fits: a real place `κ : K₀ →+* ℝ` and a real root of `M`
+  restricting to it through `ι` are a separate checked witness on top of a checked presentation; readings quantify
+  over both. **O5 update:** for `ℚ(a, b)` (`FQ k`) both new parts change: `FQ k` has no finite ℚ-coordinates and no
+  absolute number field to present residue fields in, so `d`/`coordQ`/`basis`/`pres` give way to a torsion-system
+  interface with the p-adic implementation (`ℚ`, `NF P`) and a specialization one (`FQ k`).
+
+**Checklist (items 1–18) on amendment A.** 1 (9c): `PresW` is a witness, every part checked by `checkPres`; the
+producer is untrusted; nothing supplied is problem data. 2 (degenerate): linear `π` over ℚ rejected (no NF of degree
+1; tested); reducible `π` presented by one factor's field rejected by the degree check (tested); reducible `M`
+rejected (tested); `ι(1) ≠ 1` and non-multiplicative `ι` rejected (tested, each so that only that check catches it);
+the conjugate root (`θ = −w` for `z² + 1`) is legitimate and passes (tested). 3 (honest controls): the producer's
+witnesses pass for `z² + 1`, `z³ − 2` over ℚ and `z² − 3`, `z − √2`, `z² + 1` over `ℚ(√2)` (tested). 4: D-K1a,
+D-K1a-W/C/P and S-K6, S-K7a/b stated. 5/6: the generic run uses `presOf`; stand-ins: S-K6/S-K7 proofs (`sorry`) are
+built after sign-off. 7: the table below. 8: shared harness on `mutants.json`, `--strict-listings`: 6 caught, 1
+equivalent (M3, `ι(1) = 1`, implied by multiplicativity and the back check: `ι(1)` is an idempotent of the field
+`NF M`, and `ι = 0` cannot span), exit 0. 9/11/14: at the build. 10: S-K5 unchanged. 12: the mutants. 13: n/a.
+15: S-K1 keeps its hypotheses and adds `[PresComplete K₀]` (an instance obligation discharged at ℚ and `NF P`).
+16: adversarial instances: a producer that always fails is excluded by `PresComplete`; a wrong witness is excluded by
+`checkPres` (tested forgeries). 17: no `Prop` section variables. 18: `PresComplete` is a `Prop` class named by S-K1:
+body-pinned in the package.
+
+| failure site | what goes wrong | excluded by |
+|---|---|---|
+| a witness presents the wrong field (wrong `M`, `θ`, `ι`, or a reducible `π`) | places over `K` computed in a different field | `checkPres_sound` |
+| the producer fails on a valid `π` | the run refuses an input in scope | `presComplete_Q`, `presComplete_NF` |
+
+**Decision 1 revisited (analysis, read-only; `~/scratch/adr65/s1/d1an/` scope).** The lead's route (residues in
+coordinates over a ℚ-basis of `K`, one integer divisor per coordinate) **carries over, and the multi-coordinate
+argument is already proved**: `torsion_of_elementary_CK_of` (`Risch/GC/C6c/SemTorsCK.lean`) is Trager's span step
+(`trager_span_any`) with the coordinate functionals `lamK` and gives one torsion statement per coordinate divisor; for
+residues already in `K` the averaging map is the identity (`avgOver_self`), so the generalized rational branch is that
+argument with no base change. The run side exists too: `rbFactorC0`/`rbFactorC1` are "the rational branch per
+coordinate" over a residue field; the generalized branch is their body with `C` itself, no averaging, and block
+coefficients `θᵏ·g_k/(m·N)`; at ℚ (`d = 1`) it is today's single block. Rough cost: 1,000–1,300 new lines (residue
+divisor by coordinates, S1 per coordinate, S9 per coordinate, the genus-0 and genus-≥1 gates, the residue-free tail,
+bookkeeping), reusing `trager_span_any`, `lamK`, `avgOver_self`, `principal_descent_gen`, `ordAtC`, `prinOfC`,
+`residueFreeC`. **The root-block route does not work as written** for a residue `√2` over `ℚ(√2)`: linear factors are
+assumed to have rational roots throughout (`rbAtC0`'s linear case, `psiOf` zeroing them, `avgOver` killing `√2`:
+`avgOver_zero_sqrt2`), and with only linear factors `rbTail_residueFree` is false (documented, `SemTail4.lean`).
+Making it work needs `ψ`/`reconE`/`exists_recon`/`checkPsi` restated over `K` (about 3,100 lines). **Recommendation:
+the Trager-style generalized rational branch** (power basis of `K` first); the root-block branch over `K` keeps
+residues outside `K`. Tests at the build: genus 0 `y² = x`, `√2·dx/x` (integral, `√2·log x`); genus 1 `y² = x³ − 2`,
+`5√2·dx/((x − 3)·y)` (not elementary: the `√2`-coordinate divisor `(3, 5) − (3, −5)` is non-torsion, Nagell–Lutz);
+the same with `1 + √2`; the ℚ regressions unchanged. Statements false over `K` as written (to be restated, not ported):
+`resDivC` (`q.den`), S1 `resDivC_res` and S9's `hS1`, `res_of_match`/`phiC_rat`, `hnl_of_resRat` (true only if the
+guard means "splits over `K`"), `rbTail_residueFree`, `checkPsi_linear_zero`, `rbAtC0`'s linear case, the `pC(g/m)`
+blocks.
+
+Item 7 output: `check_failure_sites.py … --section "28.52 Field-generic class C" --draft
+~/scratch/adr65/s1/dk1a/Draft.lean`: 2 rows ok, "failure-site check passed", exit 0 (the instances' completeness is
+named by `presComplete_Q`, `presComplete_NF`, from which the instances are built).
+
+**Lead (2026-12-22): signed off** D-K1 amendment A (§28.52, `7b61464be`: D-K1a, D-K1a-W/C/P, S-K6, S-K7a/b, the two
+instances) and the Trager-style generalized rational branch as decision 1's design. Conditions: prove S-K6 first (stop
+if it needs a change); group 1 (amended) gates as one package with updated pins and perturbations, at its turn after
+oom-guard; the amendment counts in group 1's budget, the branch in group 5's; report before group 5 would pass its stop;
+the three `√2` tests and the ℚ regressions become permanent guards.
+
+### 28.53 Field-generic class C, stage 1: overnight decisions and the group 1 package sign-off (2026-12-22)
+
+Built overnight on `adr65-gk5` (not merged; groups 1–5 chain `adr65-gk1` ← … ← `adr65-gk5`): the generalized rational
+branch over `K` (run side `901dce29e`; soundness and totality of both genera through C6c's semantic layer over `K`,
+`ba9fde64d`: `ratBranchC0K_holds`/`_ne_refused`, `ratBranchC1K_holds`/`_ne_refused`, internal); the genus ≥ 1
+base-point search over `K` (`63e2fae82`, `afc96be60`: `xASearchK`, `baseSearchK_spec`, `ratBranchC1Ks_holds`/`_ne_refused`).
+
+**Item 17 (lead): the base point when `deg π · d < 2`.** Option (a), triggered exactly when `deg π · d < 2`:
+present `K[z]/(z² + 1)` (irreducible over `K` when `d = 1`), `K′ = NF M`, `y_A = ι(−π₀)` (C6c-4 departure 5's analogue).
+When `deg π · d ≥ 2` and `presOf` returns none, that `x` is rejected and the search moves on, as the ℚ code's
+`checkFlat` guard (never the fallback; unreachable under `PresComplete`). Tests: a `d = 1` input with a linear first
+factor (M = z² + 1), a `d ≥ 2` input that never uses it, and the mutant "fall back whenever `presOf` fails", caught
+by a broken-producer test (`mutate_common.py`: 1 caught, exit 0). Item 18 (lead): that reading confirmed.
+
+**Lead (2026-12-22): signed off** the amended group 1 package (`adr65-gk1` at `99de68df4`: amendment A in
+`Risch/GK/Defs.lean`; `Test/Adr65GKStatements.lean` with the old D-K1 pins dropped and S-K6/S-K7a/b, the D-K1a body
+pins, instance fields and constructor types added; negative control in four parts a 26, b 24, c 22, d 25 (85 s,
+78 s, 74 s, 82 s under the lock); part d wired in `ci.yml`/`fullsuite.sh`; RISCH-0065-88). Merge main and gate next.
+
+**Lead (2026-12-22): decisions.** (1) Group 4 next (group 2 was already built). (2) Group 3's fibre producer presents
+residue fields through `ClassCBase (NF P)` instead of M1's `alphaIn` route (an untrusted producer; output passes
+`checkFibreK`). (3) The generic run's services are fixed (`Fk = ClassCBase.fs`, `Sk`, `FDk = factorSystemNF`), to be
+confirmed again at D-K2's sign-off. (4) Group 4's budget: estimate 7,000, stop 8,500; the overall stop (37,000)
+unchanged. (5) Root-block divisors over `K` are split by `coordQ` (`deg Rᵢ · d` divisors per factor, log coefficients
+`c_k · basis_j`). (6) Mixed linear and nonlinear factors mirror ℚ, "linear" meaning linear over `K`, the averaging
+map relative to `K`: the rational branch when every residue is in `K`, otherwise the root-block branch, folding the
+`K`-residues in. (7) Base change `K → Kᵢ = NF(presField w)` by a computable coefficient map through `ιOf`, with S-K6's
+`ι` in proofs. (9) The semantic layer counts in group 5. (10) Accepted: coordinates with divisor 0 are skipped; the
+base point is a witness checked by `baseCheckC`. (16b) `ratBranchC1K_holds`/`_ne_refused` keep the stronger form
+(no genus hypothesis). Addition for (5)–(6): a permanent test over ℚ(√2) where a linear factor carries residue `√2`
+(or `1 + √2`) and another factor is nonlinear, so the mixed branch folds a residue in `K∖ℚ` into the root-block run;
+an integral case and a not-elementary case (the `√2` coordinate deciding it) if both can be found; stop and report if
+it needs anything beyond (5)–(6).
+
+**Lead (2026-12-22, later): group 4's base change, option (a), written generically.** Base change is written over a
+general `φ : K → Kᵢ`, with the existing ℚ results (M2 `B2`/`CheckBC`/`ExpBC`/`BCMap`/`Under`/`Bases`/`DivBC`/`LocalBC`,
+C6a's base-change files) as instances of it; each pair is recorded in the retirement map. `rbFactorC1K` carries both
+proofs (`checkAccept_runK`, `suppFacts_runK`) exactly as ℚ's `rbFactorC1`, with no run-time checks in its body.
+Reason: the tool does not use the generic run before the switch, which needs these proofs for S-K1 anyway; run-time
+checks would put text into D-K2's signed body to be removed or kept for no reason. Budget: group 4's stop 8,500 → 9,000
+(report at 8,500), group 5's stop 12,000 → 11,500; the overall stop stays 37,000. If restating the ℚ results as
+instances costs much more than a port, stop and report first. Then the genus ≥ 1 run and the not-elementary half of the
+mixed test. (The hour's look: no direct instantiation; ≈ 25 ℚ-specific proof steps, none through `ratCast`; port-sized,
+≈ 2,600–2,900 lines.)
+
+**Lead (2026-12-22, evening): group 4 stop 9,000 → 10,500, taken from group 5 (stop 11,500 → 10,000); overall 37,000
+unchanged.** Group 4 (8,189 inserted at `47d7f1384`; net ≈ 6,840, the ℚ base-change files shrinking as instances of the
+generic ones) finishes as one piece: the C6a closure, `suppFacts_runK`, `rbFactorC1K`/`rbAtC1K`/`rbBranchC1K` carrying
+both proofs, the not-elementary mixed test, and `GK/M2/BCData` merged into `GK/BC/Data`. Line reports from now on give
+both inserted lines and the net change. Before group 5's remainder: a one-hour scope scan (the root-block semantic
+layer, D-K2, S-K1, S-K3, measured from `completeOn_MCc`'s closure) against the overall 37,000, including what stage 3
+could retire and the net size; the decision on the overall stop is taken then, before the work.
+
+**Lead (2026-12-22, evening): group 5 scope scan and the overall stop.** Scan (`~/scratch/adr65/s1/g5scope/REPORT.md`,
+on `adr65-gk5` `47d7f1384`): group 5's remainder ≈ 6,900–9,600 inserted (root-block semantic layer port 4,450–6,200;
+restating `DescentK`/`FFRed`/`Descent`/`PlaceOverK`/`BCK` over `φ` 1,400–1,600; D-K2 60–120; S-K1 assembly 650–850;
+S-K3 guards and D-K2 pins 400–800); stage 3 could delete 8,236 ℚ lines (switch only), 14,729 (with ADR 0068's
+`Coverage*` restated), 65,219 (milestones 3 and 4 retired), 71,975 (both). **Overall stop 37,000 → 40,000; group 5's stop
+10,000 → 15,500, report at 13,500.** Decisions: (1) the genus ≥ 1 dispatch follows the same rule as decision 6,
+mirroring ℚ's, and is signed with D-K2's body, together with decision 3's confirmation and the §28.48 O5 `coordQ`
+reminder; (2) `DescentK`, `FFRed`, `Descent`, `PlaceOverK`, `BCK` are restated over `φ` with the ℚ files as instances,
+pairs in the retirement map; (3) group boundary: the genus ≥ 1 root-block exits in group 4, `C6a/ReadBC` in group 5;
+(4) retiring pinned ℚ bodies (`Test/Adr65C6c`, `C6c5`, `C6c7`, `C7a`, `Adr68c` statement files) is decided at stage 3
+with its own sign-off. The 350 root-block lines the scan counted as ported only by a name match are checked early in
+group 5. Line reports give inserted and net lines.
+
+**Lead (2026-12-22, night): group 4's last pieces.** (1) The genus ≥ 1 totality proof (`rbAtC1K_ne_noOrder`,
+`rbBranchC1K_ne_refused`) stays in group 4 (stop 10,500). (2) The not-elementary mixed guard: a cheaper guard showing
+that the `√2` coordinate decides (the `√2`-coordinate divisor and its order step directly); the full-run guards
+(396 s, 347 s) stay in scratch until the run is tuned, then are promoted; budget entries (≈ 500 s) only if the cheaper
+guard cannot isolate the `√2` coordinate's effect, and only after telling the lead. (3) `coordQ`: decided when D-K2's body
+comes for sign-off. Then group 4 is done, reported with inserted and net lines.
+
+**Lead (2026-12-22, night): OPT's speed-ups in the generic callers.** OPT's `integrateMCc` speed-ups are on main
+(`e69a972`): `Risch/GC/C4/LiftFast.lean` (`@[csimp] liftWN_eq_F`, `liftWNF`) and `Risch/GC/C6c/PrinFast.lean`
+(`@[csimp] prinOfC_eq_F`, `prinOfCF`). Every GK module whose compiled definitions call `liftWN` or `prinOfC` (the
+generic genus-0 and genus ≥ 1 callers: `RatK`, `RatK1`, `RBK`, `RBK1`, `C4/Defs`, `C4/ReadRes`, and any other found)
+imports both, on `adr65-gk6` (group 5; `adr65-gk5` stays frozen for its gate). A permanent compiled-callers test
+(`Test/Adr65GKCsimpCalls.lean`, modeled on FRONT's `Test/Adr65C7aCsimpCalls.lean`) reads the compiled IR and checks that
+each caller calls `liftWNF`/`prinOfCF` and not the old versions, with a control the check must reject. The IR check of
+`remBlocksP`'s fast version joins it once that exists.
+
+**Lead (2026-12-22, night): group 5 steps 1–3 questions.** (1) `FFRed` needs no restatement (already generic over any
+field map); its three parallel coefficient maps (`FFRed.bcMap`, M2 `bcMapK`, `GK.BC.bcMap`) are duplication debt,
+recorded in the group notes and the retirement map, to clear at stage 3 or during tuning. (2) The internal hypotheses
+`hεK` (`res_fin_bc`/`res_inf_bc`), `hτ` and `hK` (the root-block semantic layer) are accepted, provided each is
+discharged at the run by a named lemma (`embP_presHom`, `isAlgebraic_NF`, …) and none appears in a signed statement;
+each is listed with its discharging lemma in the group notes (`notes/adr65-gk-group5.md`).
+
+**Amendment B to signed text (lead, 2026-12-22): `PresComplete` on the run; D-K3 and S-K2 without a class binder.**
+Found while drafting D-K2's package (`~/scratch/adr65/s1/dk2/`): the signed slot `integrateMCcK` (draft v1) takes only
+`[DecidableEq K₀] [CharZero K₀] [ClassCBase K₀]`, and amendment A added `[PresComplete K₀]` to S-K1 alone; the genus ≥ 1
+stages need it (`xASearchK = Nat.find (exists_baseOKK …)`, whose existence uses `checkPres_presPolyK` from
+`PresComplete`): `DK2.lean` with the slot's binders fails to synthesize `PresComplete K` at the `ratBranchC1Ks` and
+`rbBranchC1K` calls; with `[PresComplete K₀]` every D-K2 definition compiles (`DK2a.lean`; reproduced 2026-12-22).
+D-K3 (`integrateMCcQ [ClassCBase ℚ] …`) and S-K2 (`completeOn_MCcQ [ClassCBase ℚ] : CompleteOn2 SC integrateMCcQ`) take
+a `ClassCBase ℚ` binder that shadows the library instance. **The adversarial instance:** the library `ClassCBase ℚ` with
+`pres := fun _ => default` (a witness failing `checkPres`, `M = 0`): no `PresComplete ℚ` holds for it, the genus ≥ 1
+base-point search has no passing `x` (even the `z² + 1` fallback fails `checkPres`), so S-K2's proof from S-K1 does not go
+through for it; `probe3.lean`: the shape with the binder fails, without it compiles. (No formal counterexample to S-K2
+under that instance was built; the binder is dropped because the statement must not depend on it.) **Amended:** (a) `integrateMCcK` takes
+`[PresComplete K₀]` (no built code changes; S-K1 unchanged); D-K3 and S-K2 drop `[ClassCBase ℚ]` and use the library
+instances (`ClassCBase ℚ`, `presComplete_Q`); `probe2.lean`: D-K3 compiles without the binder. The new binders are
+pinned in D-K2's statement package.
+**Audit of §28.49–§28.53's signed texts for the same flaw** (a class binder admitting an instance the text is false for,
+or shadowing the library instance): D-K0 (`AlgInputK`, `SCK`, `AlgRealK`, `Holds`, `meaningK`, `CompleteOn2K`,
+`toK`/`ofK`): `[Field K₀]` only, no class binder. D-K1/D-K1a (`ClassCBase`, `PresW`, `presField`, `ιOf`, `backOf`,
+`checkPres`, `presOf`, `PresComplete`): generic in `[ClassCBase K₀]` by design; correct for every instance (the
+coordinate laws are fields of the class; `checkPres` checks the producer). S-K6 `checkPres_sound`: true for every
+instance (it assumes only the class's own laws). S-K7a/b `presComplete_Q`, `presComplete_NF`: no class binder (the
+library instances). The two instances: `ClassCBase ℚ`; `ClassCBase (NF P)` with `[Fact (Irreducible P.poly)]` only (a
+`Prop`, not a choice). S-K0 `completeOn2_of_K`, S-K0b `sound_hom`: no class binder. S-K5 `exists_algRealK`: binder
+`[ClassCBase K₀]` unused (true for every instance; harmless, kept as signed). D-K2 `integrateMCcK`, S-K1
+`completeOn_MCcK`: generic in `[ClassCBase K₀] [PresComplete K₀]`, true for every lawful pair (the factor system, the
+coordinate laws and `PresComplete` are what the proofs use). **Flawed:** D-K3 and S-K2 only (amended above). **The `NF P`
+headline** (§28.49's failure-site row "the generic run at `NF P`", excluded by `completeOn_MCcK`): not stated as its own
+signed text; it is S-K1 at `K₀ := NF P` with the library instances. To keep it free of the flaw, D-K2's package states it
+as `completeOn_MCcNF {P} [Fact (Irreducible P.poly)] : CompleteOn2K (NF P) SCK integrateMCcK` (the `Fact` its only
+binder) and pins it.
+
+### 28.54 Field-generic class C, stage 1: the D-K2 package — signed off (lead, 2026-12-22)
+
+**Signed off** (lead, 2026-12-22), as presented: the body with `[PresComplete K₀]`, decision 3's fixed services
+(confirmed), S-K1, S-K2 and the `NF P` headline, the S-K3 guards, the pins, and the new negative-control part e with
+its `scripts/` change; at landing, the S-K3 files share one helper module. **Definitions.** D-K2 `integrateMCcK` (with amendment B's `[PresComplete K₀]`) and its stage functions
+`genusMCK`, `integrateMC0K`, `integrateMC1K` (`~/scratch/adr65/s1/dk2/DK2.lean`): `integrateMCc`'s, `genusMC`'s,
+`integrateMC0`'s and `integrateMC1`'s bodies with each stage replaced by its port (side-by-side diff: `DK2-vs-Q.md`;
+the bodies differ only by port names). D-K3 `integrateMCcQ` without a class binder (amendment B). **Statements:** S-K1
+`completeOn_MCcK` (signed text, amendment A's `[PresComplete K₀]`), S-K2 `completeOn_MCcQ` (amendment B), the `NF P`
+headline `completeOn_MCcNF` (amendment B): all proved in scratch (`SK1.lean`), axioms `propext`, `Classical.choice`,
+`Quot.sound`.
+
+**Decision 3 confirmed** (lead, at this sign-off): D-K2's text names no service; its stages read
+`Risch.GK.C4.Fk K = ClassCBase.fs`, `Sk K = (Fk K).toIrrCert`, `FDk = factorSystemNF`. **Decision 6 / the genus ≥ 1
+dispatch:** zero residues ↦ `residueFreeC`; every residue in `K` (`resRatC` over `K`) ↦ `ratBranchC1Ks`; otherwise
+`rbBranchC1K`, as ℚ's `integrateMC1`. **`coordQ`:** nothing to decide here (I2 of O5b); D-K2 adds no use.
+**The derivation is fixed to `d/dx` by choice** (lead, 2026-12-22): `checkDeriv` and `AlgRealK` (`x′ = 1`, constants
+`Ck`) fix it, so curves over a transcendental level will need a supplied derivation; nothing to rework now.
+
+**Failure-site table.**
+
+| failure site | what goes wrong | excluded by |
+|---|---|---|
+| a genus-0 answer is wrong | an `integral` that does not differentiate back, or a false `notElementary` | `integrateMC0K_sound` (through `logBranchC0K_holds`) |
+| a genus ≥ 1 answer is wrong | the same at genus ≥ 1 (base point, order step) | `integrateMC1K_sound` (through `logBranchC1K_holds`) |
+| residues in `K∖ℚ` reach code that assumes rational linear factors | a wrong root-block answer | `integrateMC0K_sound`, `integrateMC1K_sound` (decision 6: `hnl_of_resRatK` in the dispatch) |
+| the genus-0 run refuses an in-scope input | incompleteness | `integrateMC0K_refused` |
+| the genus ≥ 1 run refuses an in-scope input (no base point, no order) | incompleteness | `integrateMC1K_refused` (`logBranchC1K_ne_refused`, `baseSearchK_spec`) |
+| the genus dispatch sends an input to the stage that refuses it | incompleteness | `integrateMCcK_refused` |
+| a refusal reason is false | a refusal claims something untrue of the input | `integrateMCcK_refused` |
+| an invalid input gets an answer | an answer outside the specification's domain | `integrateMCcK_refused_of_invalid` |
+| the run is used with a producer that never passes `checkPres` | the base-point search has no passing `x` | `completeOn_MCcK` (amendment B: `[PresComplete K₀]` on the run, so no such instance can be passed) |
+| the ℚ run through the generic one is incomplete or unsound | wrong ℚ answers at the switch | `completeOn_MCcQ` |
+| the generic run at `NF P` is incomplete or unsound | the headline over number fields fails | `completeOn_MCcNF` |
+
+**Before the gate (lead, at the sign-off).**
+1. **M12, the run's `checkAccept` test.** The lead asked for a test where a forged producer's certificate fails
+   `checkAccept`, so that the run must refuse, or the reason none can reach that point. **None can:** the
+   certificate comes from `R2.absIrrDecide inp.C`, a fixed function whose only instance arguments are `[Field K]
+   [DecidableEq K]` (`Risch/GC/R2Decide.lean`). It reads neither `ClassCBase` nor `PresComplete`, and `DecidableEq`
+   is a subsingleton, so no instance a caller passes can change the certificate. A test that fails when the check is
+   dropped would need an input on which `absIrrDecide` accepts with a certificate failing `checkAccept`, that is, a
+   bug in `absIrrDecide`. Under `SCK` there is none (`absIrrDecide_complete`; S-K1's `checkAccept_of_SCK`). Outside
+   `SCK` no such input is known, but `absIrrDecide`'s acceptance is not proved sound by itself: soundness goes
+   through `checkAccept` (`accept_sound`). So the test stays, listed in the mutation table as required by S-K1
+   (`integrateMC0K_sound` applies `logBranchC0K_holds`, which needs `hA`). Added at landing: `Test/Adr65GKDK2g.lean`
+   checks over `ℚ(√2)` that `checkAccept` passes `absIrrDecide`'s own certificates on `y² = x` and `y² = x³ − 2` and
+   rejects two forgeries of each (`δ₁ := 0`; `δ₁` raised by one, which only `Bi = z^δ·B` can reject). (A third
+   candidate, the finite basis given as the basis at infinity, is no forgery on these curves: the two bases coincide
+   there, so `checkAccept` rightly accepts it; first landing run, corrected in `046756df8`.) This is the check
+   over `K`, not the run's use of it.
+2. **A genus ≥ 1 root-block `integral`: found.** (T1) `dx/(x·y)` on `y² = x³ − 2` over `ℚ(√2)`. Its residues
+   `±√−2/2 ∉ ℚ(√2)` lie at the flexes `(0, ±√−2)`, so the divisor is `3`-torsion: `3·((0, √−2) − (0, −√−2))` is the
+   divisor of `(y − √−2)/(y + √−2)`. The route is guarded as `(accepted, genus 1, not resZero, not resRat)`, so the
+   input takes `rbBranchC1K`. The answer is `integral`, with residue polynomial `z² + 1/2` and log coefficient `1/6`,
+   compared with one specific value in `Test/Adr65GKDK2h.lean`: 67.6 s, peak 5.5 GB, under the 300 s default. Not
+   tried to the end: `6·dx/(x² − 3)` on the same curve (principal, `N = 1`; still running after 5 min, stopped)
+   and `√2·dx/(x·y)`. The mixed genus ≥ 1 input M1 (347 s) stays in scratch until tuning.
+3. **D-K3's agreement with the ℚ run rests on five inputs** (`Test/Adr65GKDK2f.lean`: J1, Q2, J4, H1 with the
+   `d = 1` fallback, and R1): verdicts and written forms are identical there. This is a spot check, not evidence of
+   agreement in general. **The real check is the switch's comparison** (parity, the class C set and the Bee), which
+   runs when route R's switch is its own gate.
+
+**Landing** (`adr65-gk6`): D-K2 and D-K3 in `Risch/GK/C6c7/Run.lean`; S-K1, S-K2 and `completeOn_MCcNF` in
+`Risch/GK/C6c7/Complete.lean`. The S-K3 helpers are in `Risch/GK/C6c7/TestData.lean`: untrusted test support that no
+proof uses. It is in `Risch/` because `Test/` files cannot import each other and `lakefile.toml` stays unchanged. The
+guards are `Test/Adr65GKDK2a.lean`–`h.lean` (h is item 2's T1). The pins are appended to
+`Test/Adr65GKStatements.lean` (`Risch.AlgCK.PinDK2`), and part e of `scripts/test_adr65gk_statements.py` (wrapper
+`scripts/test_adr65gke_statements.py`) holds the 14 perturbations; it is wired in `fullsuite.sh` and `ci.yml`.
+`Complete.lean` does not import `Risch.GC.C6c7.Core` (condition 5: `check_gk_imports.py`, 0 forbidden chains).
+
+**Checklist results (from the package, `~/scratch/adr65/s1/dk2/PACKAGE.md`).** Items 1–6 as in the package. Item 7,
+the failure-site table above: `check_failure_sites.py`, 11 rows ok, exit 0. Item 8, the shared harness on
+`~/scratch/adr65/s1/dk2/mutants.json` (`mutate_common.py --strict-listings --timeout 900`, BASE 247.5 s, peak 6,948
+MB), exit 0:
+```
+summary: 11 caught, 0 equivalent, 1 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+```
+M1–M11 are caught. M12 (the `checkAccept` test dropped) is required by `completeOn_MCcK` (item 1 above). The
+statement package's negative control (part e): 2 positive and 14 negative controls, each rejected at its comparison.
+
+### 28.55 D-K2 landed; the switch planned; its dry run (2026-12-23)
+
+**Landed.** Merged to `main` through the gate: merge `b9df077`, record `a8f7bb839`. Local CI passed; no timed item
+came within 80% of its limit (891 items). Before the gate: `adr65-gk6` merged with `main`, build (13,421 jobs) and
+preflight passed; full suite 809 files, 0 failures; the four CI self-tests passed.
+
+**Lead, 2026-12-23:**
+1. `test_preflight.sh` case 21 (`5ee34ee0b`, option (a): the expected count subtracts RB/ modules reached only
+   through `Risch.GK`) signed off. It has broken twice on correct changes, so it is recorded as debt: it should check
+   named modules, not a count (`notes/known-debt.md`, 2026-12-23-preflight-case21-count).
+2. The switch's speed criterion: compiled code only (rule 25): median at most 10% slower and no new timeouts, on the
+   parity set and the class C timing set. Every input over 1 s that gets more than 25% slower is listed. For `Test/`
+   files, the only condition is that none goes above 80% of its limit. No interpreted timings.
+3. The switch plan (route R, §28.48 step 3) approved, with these changes:
+   - The main comparison is direct, `integrateMCc` against `integrateMCcQ`, on every class C input, including those
+     milestones 3 and 4 answer: verdicts, written forms, times. The `integrateMC` comparison is the second check.
+   - The old run gets an end point: the comparison record lists what still depends on `integrateMCc` and what
+     retiring it would take (re-prove, restate or drop), and the lead decides.
+   - The switch is built after OPT's generic move is on `main`, and that move starts from `main` after gk6.
+4. M12's explanation accepted: no forged certificate can reach the run's `checkAccept` test.
+
+**The dry run** (compiled code, light jobs, first pass at the tool's 60 s limit; `integrateMCc` against
+`integrateMCcQ`, each in its own process; harness and data in `~/scratch/adr65/s1/switch/dry/`):
+- **Inputs:** 491 candidates (the class C timing set 71, the parity set 136, the Bee's 284 indefinite integrands).
+  147 reach class C's input.
+- **Verdicts and answers:** both runs answer 111 of them, with identical verdicts and identical raw answers (hash of the
+  answer data) on all 111: 84 `integral`, 26 `notElementary`, 1 refused. The comparison's control (a changed answer
+  hash and a changed verdict planted in a copy) is caught.
+- **Times** (78 inputs both finish, ≥ 50 ms): median new/old 0.955, p90 2.16. By set: the class C timing set 1.056
+  (30), the parity set 0.962 (24), the Bee 0.899 (24). 18 inputs over 1 s are more than 25% slower (worst
+  1.1.2.3:271, 26.5 → 55.6 s).
+- **Finished by the old run only** (light mode): 1.2.1.2:3828, 1.2.1.2:3836 (10.4 s and 10.6 s old) and
+  bee:2024-final-TB1 (33.8 s old). 33 more finish in neither run within 60 s. All 36 are re-timed under the lock
+  after the gates (`retime-shortlist.json`).
+- **Where the time goes** (stage harness, 6 inputs, all through the root-block branch):
+  - Before that branch, the stages take the same time in both runs.
+  - Per nonlinear residue factor, the `ordAtC` part is 3.1–4.6× slower for base-point fields of degree 2–4, and
+    8.5× at degree 9 (3828).
+  - The base search is 2–4.5× slower; `resDivCK` +10–20%; `prinOfC` and the answer step are unchanged.
+  - `ordAtC` is the same function in both runs. Its arguments differ: the embedding (`presHom`/`ιOf` against
+    `embOf`) and the certificate system (`FDk` against `C4.F P`). These two are not yet separated.
+  - Sent to OPT as facts (`~/scratch/notes-between/TO-OPT-2026-12-23-switch-dry-run-hotspots.md`).
+
+**The old run's exclusive part** (environment scan, `~/scratch/adr65/s1/switch/retire/`):
+- After the switch, 40 declarations are reachable only through `integrateMCc`: the definitions `integrateMCc` and
+  `integrateMC1`, and 38 theorems (C6c7/Core's S1–S5; GC/C6c5 30; GC/C6c/RunARef 6; GC/C6c4 `xASearch_spec`).
+- `integrateMC0` stays, used by Analytic.AC4.
+- `rbBranchC1`/`ratBranchC1` stay, used by the GK ports.
+- Tests naming the old run: 10 files.
+
+### 28.56 Symbolic parameters (constants in ℚ(a)): the plan, the lead's answers, and a correction to §28.45a (2026-12-23)
+
+**Correction to §28.45a, Part 2.** §28.45a says a `notElementary` answer holds "for all a outside a proper
+Zariski-closed set". That is false in general.
+- The values a₀ where the divisor D_{a₀} becomes torsion can be infinitely many (countably many) complex numbers,
+  and a proper Zariski-closed subset of the a-line is finite.
+- For rational a₀ they are finitely many (Masser–Zannier 2020, Proposition 1.4; checked below). Nothing about
+  particular values would be proved by the run.
+- §28.45a stays as the verbatim record of the session text; this section supersedes its "honest statement" for
+  `notElementary`.
+
+**The plan** (plan only, printed in the session 2026-12-23):
+- **Carries over unchanged.** The generic GK run, `R2.absIrrDecide`, `checkAccept`/`checkMax`, Hermite, residues,
+  genus, `prinOfC`, and `FQ k`'s arithmetic.
+- **Another algorithm.**
+  - Factoring over ℚ(a): specialize, Hensel-lift (a − a₀)-adically, recombine.
+  - Generic shift-and-norm factoring over K₀(θ).
+  - Simple extensions over K₀ in place of number-field presentations (I1).
+  - The span-basis (I2).
+- **New mathematics: torsion by good specialization** a ↦ a₀, or a place of ℚ(a)(θ) with a number-field residue
+  field. Two results are needed:
+  - (i) principal divisors stay principal under good specialization;
+  - (ii) CK′ in equal characteristic 0: a divisor that becomes principal under good specialization but isn't
+    principal is non-torsion.
+
+  One good a₀ then decides: run the number-field test on D_{a₀}, then check N·D principal over ℚ(a). Genus 0 needs
+  no torsion test.
+- **Stages.**
+  - S0: measure.
+  - S1: base services.
+  - S2: the O5b split.
+  - S3: genus 0 over ℚ(a), end to end.
+  - S4: torsion by search, sound, with refusals.
+  - S5: (ii), making S4 complete.
+  - S6: several parameters.
+
+**The lead's answers (2026-12-23):**
+1. **Meaning.** Generic a only (realizations embed ℚ(a)), plus ADR 0073's exclusion list for `integral` ("for every
+   a with d(a) ≠ 0 for each d ∈ D"). `notElementary` answers say "for generic a" and nothing about particular
+   values.
+2. **Torsion.** S4 first with honest refusals, then S5. Before S5 is estimated, find the most elementary proof of
+   (ii): in residue characteristic 0 the kernel of good specialization is torsion-free (J[N] étale for every N, or
+   the formal-group logarithm). Check whether CK′'s one-disc argument adapts with the p-adic difficulties gone, and
+   re-estimate after that.
+3. **Factoring over ℚ(a).** A complete certificate (Hensel lifting plus exhaustive recombination; no Hilbert
+   irreducibility), with an irreducible specialization as the fast path.
+4. **The O5b split.** Needed, but after the switch and the old run's retirement, so the re-proofs are not done
+   twice. The re-signed binders come as one ADR section for sign-off.
+5. **Parameters.** `FQ 1` first. Genus 0 may take `FQ k` from the start if that costs nothing extra.
+6. **Genus 0 route.** Decided after S0. Strong preference for the class C run over ℚ(a). A separate route through
+   parametrization only if it covers every genus-0 curve (including conics with no point over ℚ(a)), not only
+   quadratic radicals, and is much smaller.
+7. This correction is recorded now, as docs only.
+8. **Order.** The switch, tuning, retiring the old run, then this. GC owns it. Budget: S0–S3 as one stage, stopping
+   at 22,000 lines with a report; each later stage gets its own budget when reached.
+9. **Sources.** The lead obtains Silverman (1983). GC finds a reference for (ii) and lists what it would want.
+   Copyrighted PDFs stay out of the public repository.
+
+**S0 starts now as light work** (measurement only). Rubi's parametric entries are used as they are: no input
+chosen or rewritten to make the tool look good.
+
+**§28.56's correction checked against the sources: Masser–Zannier (2020) is the main reference, Silverman (1983) stands beside it** (background only: nothing the tool prints rests on either;
+local copies in `~/sources-local/`, listed in `sources/SOURCES.md`, not in the repository; cited by reference).
+- **Masser & Zannier**, "Torsion points, Pell's equation, and integration in elementary terms", *Acta Math.* 225
+  (2020), 227–312, read on the page image of p. 233:
+  - **Theorem 1.3.** For f in a one-parameter family over the algebraic numbers that is not elementary integrable,
+    either (a) only finitely many complex specializations c make f(c) elementary integrable, or (b) ("elusive" f)
+    infinitely many do. Both cases occur; their example (1.5), `x/((x² − t²)√(x³ − x))`, is case (b).
+  - **Proposition 1.4.** For any bound D, only finitely many c with [ℚ(c):ℚ] ≤ D make f(c) elementary integrable.
+    So for rational a the exceptional values are finitely many, with no further hypothesis.
+  - The correction stands: for complex a the exceptional set can be infinite (Theorem 1.3(b)), so no proper
+    Zariski-closed set is claimed; for rational a it is finite (Proposition 1.4), but nothing about particular values
+    is printed or proved (the lead's answer 1).
+- **Silverman**, "Heights and the specialization map for families of abelian varieties", *J. reine angew. Math.* 342
+  (1983), 197–211, **Theorem C** (§5, p. 208, read on the page image). For a family of abelian varieties over a curve
+  with no constant part, the points where specialization of sections fails to be injective have bounded height. Over
+  a number field it is therefore injective at all but finitely many points of bounded degree. This is the background
+  for the specialization approach to torsion (S4, S5).
+
+**Result (ii), the most elementary proof, and S5 re-estimated (2026-12-23; the lead's answer 2).**
+- **References for (ii)** (in `~/sources-local/`, listed in `sources/SOURCES.md`; background only):
+  - Silverman, *The Arithmetic of Elliptic Curves*, 2nd ed., Proposition IV.3.2(b), p. 124 (read on the page image). A formal group over a complete
+    local ring whose residue field has characteristic p ("p is allowed to equal 0") has only p-power torsion, so none
+    when p = 0. The first proof is one line: [m] is an automorphism since m is a unit. Its proof works unchanged in
+    any dimension, since [m] has linear term m·I.
+  - Same book, Proposition VII.3.1, p. 192: for elliptic curves, the kernel of reduction has no m-torsion for m
+    prime to char k, and m-torsion injects under good reduction.
+  - Serre & Tate, "Good reduction of abelian varieties", *Ann. of Math.* 88 (1968), §1, Lemma 2, p. 495 (read on the page image). For any
+    discrete valuation and residue characteristic, via the Néron model: the kernel of reduction is uniquely divisible
+    by m prime to char k, so with good reduction all torsion of order prime to char k (all torsion in residue
+    characteristic 0) injects. This is the "J[N] étale" proof.
+  - The link for that route, good reduction of the curve (our certificates) implies good reduction of its Jacobian:
+    Milne, "Jacobian Varieties" (revised 2021 version of Ch. VII of *Arithmetic Geometry*, Springer 1986), §8,
+    Theorem 8.1 (p. 27) and the paragraph after it (p. 28; read on the page image). The Jacobian scheme of a
+    projective flat family of integral curves commutes with base change, and it is an abelian scheme when the family
+    is smooth. The proof there is a sketch, citing Grothendieck's Bourbaki talk 232; enough for a background
+    cross-check. Bosch–Lütkebohmert–Raynaud, *Néron Models* (1990), §9.5, Theorem 1 (p. 264; read on the page
+    image) states it with full proof and these hypotheses: X a flat projective curve over a discrete valuation ring,
+    regular, with geometrically reduced and irreducible fibres; then Pic⁰_{X/S} is a Néron model of the generic fibre's
+    Jacobian. A smooth model whose special fibre is geometrically irreducible (as HC4 asks of the normalization)
+    meets them, and Pic⁰ of a smooth projective geometrically integral curve is an abelian variety, so the Jacobian
+    has good reduction. Background only; not part of the proof to be formalized (the lead, 2026-12-23).
+- **The most elementary proof for Lean is CK′'s own argument, with t = a − a₀ in place of p.**
+  - CK′'s one-disc argument (ADR 0062 PK′ steps 1–7 with TA and LL; §10 here) is the formal-logarithm proof written
+    for divisors: abelian integrals of the differentials `ω_{i,a}` in A's residue disc.
+  - In residue characteristic 0 the series `log(1 + tB/D) = Σ (−1)^{j+1} t^j (B/D)^j / j` converges formally (each
+    `1/j` is a unit), so HC3 (p odd) and the convergence estimates go.
+  - HC1, HC2, HC4–HC10 become the same checks mod t at a₀; the residue field ℚ (or a number field) needs a rational
+    base point, as now.
+  - Everything can be formal power series over finite extensions of ℚ̄((t^{1/e})); no analogue of ℂ_p is needed.
+  - Checked against the code: the point and tube counts (M4 `PointCount`, `TubeCount`) are geometric and do not use
+    that 𝔽_p is finite.
+  - The Néron-model route is not available in Lean: Mathlib has neither Néron models nor Jacobians.
+- **Census of what a port touches** (scan of CK′'s Lean proof `GC/C5b` and its import closure, 731 modules):
+  - About 27,300 lines in 165 files are p-specific: AlgC/M4 6,040, G5/K 4,752, GC/C5b 3,267, Jac/Disc 3,202,
+    G5/Base 1,461, JacK/Cp 1,116, Tor/Kernel 641, and others.
+  - Only about 4% of those lines touch estimates, valuations or limits; the rest is algebra written over ℤ_p and
+    𝔽_p (Hensel over ℤ_p⟦T⟧, Weierstrass preparation, reduction maps).
+  - So removing the p-adic difficulties simplifies the mathematics more than it shortens the code.
+- **S5 re-estimated** (replacing 8,000–20,000):
+  - (a) A parallel t-adic copy of the p-specific chain, estimates dropped: about 11,000–19,000 lines; a duplication
+    debt, as `JacK/Cp` was for `Jac/Disc`.
+  - (b) Generalizing the chain to an abstract complete discrete valuation ring of characteristic 0 (p-adic and
+    t-adic as two instances; the §28.47 "reduction-system interface"): about 15,000–25,000 lines of churn, no
+    duplication; proofs change, signed statements need not.
+  - A calibration spike would firm up either figure: port tiny Abel (`JacK/Cp`, 1,116 lines) to t-adic, about 2–3
+    days, and measure the ratio. A decision for the lead when S4 is done.
+
+**S5's target example (the lead, 2026-12-23).** Masser–Zannier's (1.5), `x/((x² − t²)·√(x³ − x))`, with t as the
+parameter: not elementary integrable over ℚ(t), but elementary integrable at infinitely many complex values of t
+(Theorem 1.3(b), p. 233). It is the target example for S5: the run must answer `notElementary` "for generic t", with
+the good specialization and the equal-characteristic CK′ doing the work, and must print nothing about particular
+values. It also exercises the honest-statement rule of the lead's answer 1.
+**S5's choice** waits until S4 is done. The lead's preference is (b), one chain over an abstract complete discrete
+valuation ring (96% of it is algebra; no second copy of 27,000 lines). The calibration spike is therefore a
+generalization: tiny Abel over an abstract complete DVR, with ℤ_p and k⟦t⟧ as instances, measured. Scratch only,
+in time S0 and the re-timing leave free.
+
+**S0 results (2026-12-23; records in `notes/research/adr65-s0/`; untrusted measurement).**
+- **Population and sample.**
+  - Rubi's algebraic files, as they are, hold 20,164 parametric entries: 17,484 algebraic in x, 2,674 with a
+    symbolic exponent, 6 not algebraic.
+  - Seeded stratified sample: seed 20261223; 2,005 entries; 97 strata (file × 0, 1 or 2+ radicals).
+  - Each sampled entry with a radical is classified through the tool's class C input builder at two seeded
+    specializations, combined by the lead's rule.
+- **Shares of the 17,484** (95% margins):
+  - **Genus 0:** 39.1% ± 1.4 (≈ 6,840 entries).
+  - **Genus ≥ 1:** 20.2% ± 1.2 (≈ 3,530).
+  - **Outside class C:**
+    - no radical (rational in x): 32.3% (5,646);
+    - radicals only of constants (ℚ(a) with a root added, not a curve): 1,013 exactly (5.8%; strict 50, plus 963
+      after removing perfect powers of x, e.g. `sqrt(c*x^2)`), and 439 more that mix such radicals with radicals
+      in x;
+    - no single curve: 2.9% ± 0.4.
+  - **Not classified in time (20 s):** 0.5% ± 0.3.
+- **Entries with two or more radicals:** 47.4% ± 3.5 reduce to one genus-0 curve and 37.5% ± 3.2 to one curve of
+  genus ≥ 1; 13.1% ± 2.0 to no single curve; 2.0% ± 1.4 are not classified in time.
+- **What S3 alone would answer:**
+  - All of genus 0 with `FQ k`, but only 4.7% ± 1.4 of it with `FQ 1` (most entries have two or more parameters).
+  - At genus ≥ 1, the residue-free part needs no torsion: 61.6% ± 4.1 of genus ≥ 1 with `FQ k` (1.0% with `FQ 1`).
+    The rest, 38.4% ± 4.1, has algebraic residues (root blocks) and waits for S4/S5. No sampled genus ≥ 1 entry
+    had all residues in ℚ(a).
+- **The tool today** answers none of the sampled genus 0 or genus ≥ 1 entries (all "Not answered"). Of the rational
+  entries it answers 320 and does not answer 326 (the parametric rational route; not class C).
+- **Disagreement between the two draws:** 32 of 1,359 (2.4%): 29 branch only (rb, rat or residue-free, from
+  specially simple values), 2 a time limit on one side, 1 constant radicals. Only 1 (0.1%) changes the group.
+- **Checks of the method:**
+  - The first specialization (sympy substitution) pulled constants out of radicals, creating irrational constants
+    the front end refuses; replaced by text substitution.
+  - 30 entries with negative or fractional values agree numerically with exact substitution on the parsed form. A
+    control without parentheses (`a^2` at a = −3) is caught.
+
+**S5 calibration spike (2026-12-23; scratch only, `~/scratch/adr65/params/s5spike/`; the lead's preference (b)).**
+- **What was generalized.** Tiny Abel (`JacK/Cp` `Decay`, `Series`, `TinyAbel`; 867 lines over ℂ_p), now over an
+  abstract complete ultrametric normed field 𝕂 of characteristic 0 with an element ϖ, ‖ϖ‖ ≤ 1/2, and ‖n‖·n ≥ 1 for
+  n ≥ 1 (class `TAData`).
+  - Result: 861 lines plus a 23-line setting.
+  - Edits are mostly renames (ℂ_p → 𝕂, p → ϖ). About 40 lines changed in substance: the decay bound from
+    ‖ϖ‖ ≤ 1/2 in place of p ≥ 2, the p-adic lemma ‖1/n‖ ≤ n as a field of the setting, two imports, and a
+    characteristic-0 assumption.
+- **Instances.**
+  - ℂ_p with ϖ = p: 23 lines, reusing `norm_p` and `one_le_norm_natCast_mul`.
+  - K((X)) for any field K of characteristic 0, with ϖ = X: 89 lines. A `RankLeOne` from Mathlib's value-group
+    embedding composed with `WithZeroMulInt.toNNReal` at base 2, `RankOne` at X, completeness from Mathlib's
+    `instLaurentSeriesComplete`, a `CharZero` instance, ‖X‖ = 1/2, and ‖n‖ = 1.
+  - Both instantiated theorems depend only on `propext`, `Classical.choice`, `Quot.sound`.
+- **Cost.** About 50 minutes. For this layer the generalization is line-neutral and the t-adic instance small.
+- **Not extrapolated.** This is 1,116 of about 27,300 p-specific lines. The deeper layers (Hensel over ℤ_p⟦T⟧,
+  Weierstrass preparation, reduction to 𝔽_p in M4 and G5/K) have more p-specific structure. The S5 choice still
+  waits for S4.
