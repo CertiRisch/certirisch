@@ -6,6 +6,7 @@ import Risch.S2b.E2.DynOrcSound
 import Risch.AlgC.F2.Deliver
 import Risch.BuildK.Check
 import Risch.Trig.T0
+import Mathlib.Analysis.SpecialFunctions.Complex.Arctan
 
 /-!
 # ADR 0076 Q1: the field, the fragment and the lowering (QI-D0–D2, QI-L1, QI-L)
@@ -60,12 +61,13 @@ open CompPoly Risch Risch.GC Risch.NumField Risch.S2 Risch.S2b Risch.M2I Risch.A
 /-! ## QI-D1: the fragment -/
 
 /-- **QI-D1.** The input fragment: `x`, rationals, `+ × − ⁻¹`, integer powers, `exp`, `log` and the six trigonometric
-functions, with arguments in the fragment. No `π`, parameters, `|·|`, rational powers, `⌊·⌋`, inverse or hyperbolic
-functions, or algebraic constants. -/
+functions and `arctan` (ADR 0076 §13), with arguments in the fragment. No `π`, parameters, `|·|`, rational powers,
+`⌊·⌋`, other inverse or hyperbolic functions, or algebraic constants. -/
 def InQI : DExpr → Bool
   | .x | .rat _ => true
   | .add a b | .mul a b => InQI a && InQI b
-  | .neg a | .inv a | .zpow a _ | .exp a | .log a | .sin a | .cos a | .tan a | .cot a | .sec a | .csc a => InQI a
+  | .neg a | .inv a | .zpow a _ | .exp a | .log a | .sin a | .cos a | .tan a | .cot a | .sec a | .csc a
+  | .arctan a => InQI a
   | _ => false
 
 /-! ## QI-D2: the lowering -/
@@ -81,6 +83,12 @@ def sinQ (ι : K) (a : ExprK K) : ExprK K :=
 /-- **QI-D2.** `cos a = (e^{ιa} + e^{−ιa})/2` (T0's `cosK` at any argument). -/
 def cosQ (ι : K) (a : ExprK K) : ExprK K :=
   .mul (.add (.exp (.mul (.cst ι) a)) (.exp (.neg (.mul (.cst ι) a)))) (.cst ((1 / 2 : ℚ) : K))
+
+/-- **QI-D2 (ADR 0076 §13).** `arctan b = (ι/2)·(log(1 − ιb) − log(1 + ιb))`: for real `b`, both arguments have real
+part `1`, so the principal logs stay off the cut. -/
+def atanQ (ι : K) (b : ExprK K) : ExprK K :=
+  .mul (.cst (ι / 2)) (.add (.log (.add (.cst 1) (.neg (.mul (.cst ι) b))))
+                            (.neg (.log (.add (.cst 1) (.mul (.cst ι) b)))))
 
 /-- **QI-D2.** The lowering of the fragment; `none` outside it. `tan`, `cot`, `sec`, `csc` as T0's quotients. -/
 def lowerQ (ι : K) : DExpr → Option (ExprK K)
@@ -99,6 +107,7 @@ def lowerQ (ι : K) : DExpr → Option (ExprK K)
   | .cot a => do let b ← lowerQ ι a; pure (.mul (cosQ ι b) (.inv (sinQ ι b)))
   | .sec a => do pure (.inv (cosQ ι (← lowerQ ι a)))
   | .csc a => do pure (.inv (sinQ ι (← lowerQ ι a)))
+  | .arctan a => do pure (atanQ ι (← lowerQ ι a))
   | _ => none
 
 end Lower
@@ -119,7 +128,7 @@ theorem lowerQ_isSome (ι : K) (e : DExpr) (h : InQI e = true) : (lowerQ ι e).i
     obtain ⟨kb, hkb⟩ := Option.isSome_iff_exists.1 (ihb h.2)
     simp [lowerQ, hka, hkb]
   | neg a ih | inv a ih | zpow a _ ih | exp a ih | log a ih | sin a ih | cos a ih | tan a ih | cot a ih | sec a ih
-  | csc a ih =>
+  | csc a ih | arctan a ih =>
     simp only [InQI] at h
     obtain ⟨ka, hka⟩ := Option.isSome_iff_exists.1 (ih h)
     simp [lowerQ, hka]
@@ -135,7 +144,7 @@ theorem lowerQ_none (ι : K) (e : DExpr) (h : InQI e = false) : lowerQ ι e = no
     · simp [lowerQ, iha h]
     · simp [lowerQ, ihb h]
   | neg a ih | inv a ih | zpow a _ ih | exp a ih | log a ih | sin a ih | cos a ih | tan a ih | cot a ih | sec a ih
-  | csc a ih =>
+  | csc a ih | arctan a ih =>
     simp only [InQI] at h
     simp [lowerQ, ih h]
   | _ => rfl
@@ -174,6 +183,50 @@ theorem cvalP_cosQ (κ : K →+* ℂ) (ι : K) (hκ : κ ι * κ ι = -1) (b : E
   · rw [show -Complex.I * cvalP κ b z = -cvalP κ b z * Complex.I by ring,
       show -(-cvalP κ b z * Complex.I) = cvalP κ b z * Complex.I by ring]
     push_cast; ring
+
+/-- `atanQ` reads as `(κι/2)·(log(1 − κι·b) − log(1 + κι·b))`. -/
+theorem cvalP_atanQ (κ : K →+* ℂ) (ι : K) (b : ExprK K) (z : ℂ) :
+    cvalP κ (atanQ ι b) z =
+      κ ι / 2 * (Complex.log (1 - κ ι * cvalP κ b z) - Complex.log (1 + κ ι * cvalP κ b z)) := by
+  simp only [atanQ, cvalP, map_div₀, map_one, map_ofNat, sub_eq_add_neg, neg_mul]
+
+/-- For `c = ±i` and real `y`, `(c/2)·(log(1 − cy) − log(1 + cy)) = arctan y` (Mathlib's `Complex.arctan`,
+`Complex.ofReal_arctan`; the quotient split by `log_mul` and `log_inv`, both factors in the right half-plane). -/
+theorem atan_log_eq (c : ℂ) (hc : c = Complex.I ∨ c = -Complex.I) (y : ℝ) :
+    c / 2 * (Complex.log (1 - c * y) - Complex.log (1 + c * y)) = (Real.arctan y : ℂ) := by
+  have key : ∀ u : ℝ, Complex.I / 2 * (Complex.log (1 - Complex.I * u) - Complex.log (1 + Complex.I * u)) =
+      (Real.arctan u : ℂ) := by
+    intro u
+    rw [Complex.ofReal_arctan, Complex.arctan]
+    have hre1 : 0 < (1 + (u:ℂ) * Complex.I).re := by simp
+    have hre2 : 0 < (1 - (u:ℂ) * Complex.I).re := by simp
+    have h1 : (1 + (u:ℂ) * Complex.I) ≠ 0 := fun h => by simp [h] at hre1
+    have h2 : (1 - (u:ℂ) * Complex.I) ≠ 0 := fun h => by simp [h] at hre2
+    have a1 := Complex.abs_arg_lt_pi_div_two_iff.2 (Or.inl hre1)
+    have a2 := Complex.abs_arg_lt_pi_div_two_iff.2 (Or.inl hre2)
+    have hpi2 : (1 - (u:ℂ) * Complex.I).arg ≠ Real.pi := by
+      intro h; rw [h, abs_of_pos Real.pi_pos] at a2; linarith [Real.pi_pos]
+    have hsplit : Complex.log ((1 + (u:ℂ) * Complex.I) / (1 - (u:ℂ) * Complex.I)) =
+        Complex.log (1 + (u:ℂ) * Complex.I) - Complex.log (1 - (u:ℂ) * Complex.I) := by
+      have harg : (1 + (u:ℂ) * Complex.I).arg + ((1 - (u:ℂ) * Complex.I)⁻¹).arg ∈ Set.Ioc (-Real.pi) Real.pi := by
+        rw [Complex.arg_inv, if_neg hpi2]
+        rw [abs_lt] at a1 a2
+        constructor <;> linarith [a1.1, a1.2, a2.1, a2.2, Real.pi_pos]
+      rw [div_eq_mul_inv, Complex.log_mul h1 (inv_ne_zero h2) harg, Complex.log_inv _ hpi2]
+      ring
+    rw [hsplit, show (1 - Complex.I * (u:ℂ)) = 1 - (u:ℂ) * Complex.I by ring,
+      show (1 + Complex.I * (u:ℂ)) = 1 + (u:ℂ) * Complex.I by ring]
+    ring
+  rcases hc with rfl | rfl
+  · exact key y
+  · rw [← key y]
+    rw [show (1 : ℂ) - -Complex.I * y = 1 + Complex.I * y by ring, show (1 : ℂ) + -Complex.I * y = 1 - Complex.I * y by ring]
+    ring
+
+open scoped ContDiff in
+/-- `Real.arctan` is real-analytic: Mathlib's `Real.contDiff_arctan` at `n = ω`. -/
+theorem analyticAt_arctan (y : ℝ) : AnalyticAt ℝ Real.arctan y :=
+  (Real.contDiff_arctan (n := ω)).contDiffAt.analyticAt
 
 /-- Along the reals, an analytic reading is eventually close to its value. -/
 theorem ev_real_of_analytic {f : ℂ → ℂ} {s : ℝ} (hf : AnalyticAt ℂ f s) {U : Set ℂ} (hU : IsOpen U)
@@ -304,6 +357,27 @@ theorem lowerQ_real (κ : K →+* ℂ) (ι : K) (hκ : κ ι * κ ι = -1) (e : 
     have h0 : Complex.sin ((a.val (fun _ => 0) s : ℝ) : ℂ) ≠ 0 := by rw [← Complex.ofReal_sin]; exact_mod_cast hs.2
     exact comp_real (F := fun w => (Complex.sin w)⁻¹) ha ea (Complex.analyticAt_sin.inv h0)
       (.of_forall fun t => by simp [DExpr.val])
+  | arctan a ih =>
+    simp only [lowerQ, Bind.bind, Option.bind_eq_some_iff, pure, Option.some.injEq] at hk
+    obtain ⟨ka, hka, rfl⟩ := hk
+    obtain ⟨ha, ea⟩ := ih ka hka hs
+    have hc := kappa_iota κ ι hκ
+    rw [show cvalP κ (atanQ ι ka) = fun z => κ ι / 2 * (Complex.log (1 - κ ι * cvalP κ ka z) -
+        Complex.log (1 + κ ι * cvalP κ ka z)) from funext (cvalP_atanQ κ ι ka)]
+    have hsl : ∀ (σ : ℂ) (y : ℝ), (σ = Complex.I ∨ σ = -Complex.I) → 1 + σ * (y : ℂ) ∈ Complex.slitPlane := by
+      intro σ y hσ; refine Complex.mem_slitPlane_iff.2 (Or.inl ?_); rcases hσ with rfl | rfl <;> simp
+    have hneg : (-κ ι = Complex.I ∨ -κ ι = -Complex.I) := by rcases hc with h | h <;> simp [h]
+    have hF : AnalyticAt ℂ (fun w : ℂ => κ ι / 2 * (Complex.log (1 - κ ι * w) - Complex.log (1 + κ ι * w)))
+        ((a.val (fun _ => 0) s : ℝ) : ℂ) := by
+      have e1 : AnalyticAt ℂ (fun w : ℂ => Complex.log (1 - κ ι * w)) ((a.val (fun _ => 0) s : ℝ) : ℂ) := by
+        have h' : (1 : ℂ) - κ ι * ((a.val (fun _ => 0) s : ℝ) : ℂ) ∈ Complex.slitPlane := by
+          convert hsl (-κ ι) (a.val (fun _ => 0) s) hneg using 1; ring
+        exact (analyticAt_const.sub (analyticAt_const.mul analyticAt_id)).clog (by simpa using h')
+      have e2 : AnalyticAt ℂ (fun w : ℂ => Complex.log (1 + κ ι * w)) ((a.val (fun _ => 0) s : ℝ) : ℂ) :=
+        (analyticAt_const.add (analyticAt_const.mul analyticAt_id)).clog (by simpa using hsl _ (a.val (fun _ => 0) s) hc)
+      exact analyticAt_const.mul (e1.sub e2)
+    exact comp_real (F := fun w : ℂ => κ ι / 2 * (Complex.log (1 - κ ι * w) - Complex.log (1 + κ ι * w)))
+      ha ea hF (.of_forall fun t => by simp only [DExpr.val]; exact atan_log_eq _ hc _)
   | _ => simp [lowerQ] at hk
 
 end Transfer

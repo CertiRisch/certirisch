@@ -37,6 +37,7 @@ def val0 : DExpr → Option ℚ
   | .exp a => if val0 a = some 0 then some 1 else none
   | .sin a => if val0 a = some 0 then some 0 else none
   | .cos a => if val0 a = some 0 then some 1 else none
+  | .arctan a => if val0 a = some 0 then some 0 else none
   | _ => none
 
 /-- **QI-D8.** A3b's admissibility, decided by syntax: every trigonometric argument has a rational value at `0` by
@@ -46,6 +47,7 @@ def AdmQ : DExpr → Bool
   | .add a b | .mul a b => AdmQ a && AdmQ b
   | .neg a | .inv a | .zpow a _ | .exp a | .log a => AdmQ a
   | .sin a | .cos a | .tan a | .cot a | .sec a | .csc a => (val0 a).isSome && AdmQ a
+  | .arctan a => AdmQ a && val0 a == some 0
   | _ => false
 
 /-! ## `val0`'s meaning -/
@@ -118,6 +120,13 @@ theorem val0_spec (env : ℕ → ℝ) : ∀ (a : DExpr) (q : ℚ), val0 a = some
     simp only [Option.some.injEq] at h; subst h
     obtain ⟨ha1, ha2⟩ := iha 0 h0
     exact ⟨fun t => Real.analyticAt_cos.comp (ha1 t), by simp [DExpr.val, ha2]⟩
+  | arctan a iha =>
+    intro q h
+    simp only [val0] at h
+    split_ifs at h with h0
+    simp only [Option.some.injEq] at h; subst h
+    obtain ⟨ha1, ha2⟩ := iha 0 h0
+    exact ⟨fun t => (analyticAt_arctan _).comp (ha1 t), by simp [DExpr.val, ha2]⟩
   | _ => intro q h; simp [val0] at h
 
 /-! ## The domain `Ac s` -/
@@ -199,6 +208,35 @@ theorem good_cosQ (κ : K →+* ℂ) (ι : K) (s : ℝ) (ka : ExprK K)
   simp only [cosQ, ExprK.allSub, List.forall_mem_append, List.forall_mem_singleton]
   repeat' apply And.intro
   all_goals first | exact hka | exact h1 | exact h2 | trivial
+
+/-- **The arctan logs are admissible (ADR 0076 §13).** `log(1 + c·b)` for `c = ±i`, `b` read near `s` as a function
+`A` real-analytic on `ℝ` with `A 0 = 0` (an arctan argument with `val0 = some 0`): the imaginary part
+`Im log(1 + c·A(t))` is analytic on `ℝ` and `0` at `0`. Without `A 0 = 0` it can fail: `arctan(x + 1)` gives `∓π/4`
+at `0`, irrational (`Test/Adr76Arctan.lean`). -/
+theorem good_log_one_add (κ : K →+* ℂ) (s : ℝ) (c : ℂ) (hc : c = Complex.I ∨ c = -Complex.I) (b : ExprK K)
+    (A : ℝ → ℝ) (hA : ∀ t, AnalyticAt ℝ A t) (hA0 : A 0 = 0) (hb : AnalyticAt ℂ (cvalP κ b) s)
+    (eb : ∀ᶠ t : ℝ in 𝓝 s, cvalP κ b t = A t) (e : ExprK K) (he : ∀ z, cvalP κ e z = 1 + c * cvalP κ b z) :
+    GoodSub κ s (.log e) := by
+  have hre : ∀ y : ℝ, 0 < (1 + c * (y : ℂ)).re := by
+    intro y; rcases hc with rfl | rfl <;> simp
+  have hsl : ∀ y : ℝ, (1 + c * (y : ℂ)) ∈ Complex.slitPlane := fun y => Complex.mem_slitPlane_iff.2 (Or.inl (hre y))
+  have hes : cvalP κ e s = 1 + c * (A s : ℂ) := by rw [he, eb.self_of_nhds]
+  have hean : AnalyticAt ℂ (cvalP κ e) s := by
+    have : cvalP κ e = fun z => 1 + c * cvalP κ b z := funext he
+    rw [this]; exact analyticAt_const.add (analyticAt_const.mul hb)
+  refine ⟨hean, by rw [hes]; exact hsl _, fun h => ?_⟩
+  let u : ℝ → ℝ := fun t => Complex.imCLM (Complex.log (1 + c * Complex.ofRealCLM (A t)))
+  have hu : ∀ t, AnalyticAt ℝ u t := by
+    intro t
+    have hin : AnalyticAt ℝ (fun t => 1 + c * Complex.ofRealCLM (A t)) t :=
+      analyticAt_const.add (analyticAt_const.mul (Complex.ofRealCLM.analyticAt _ |>.comp (hA t)))
+    have hlog : AnalyticAt ℝ Complex.log (1 + c * Complex.ofRealCLM (A t)) :=
+      (analyticAt_clog (hsl (A t))).restrictScalars
+    exact (Complex.imCLM.analyticAt _).comp (hlog.comp (f := fun t => 1 + c * Complex.ofRealCLM (A t)) hin)
+  refine ⟨_, h, u, ⟨fun t _ => hu t, 0, ?_⟩, ?_, rfl⟩
+  · simp [u, hA0]
+  · filter_upwards [eb] with t ht
+    simp [u, he, ht]
 
 /-- The unary step: a new node over a lowered child. -/
 theorem good_unary {κ : K →+* ℂ} {s : ℝ} {ka : ExprK K} {f : ExprK K → ExprK K}
@@ -292,6 +330,26 @@ theorem lower_good (κ : K →+* ℂ) (ι : K) (hκ : κ ι * κ ι = -1) (s : �
     first
       | exact good_sinQ κ ι hκ s ka (ih ka hka hadm hs) g1 g2
       | exact good_cosQ κ ι s ka (ih ka hka hadm hs) g1 g2
+  | arctan a ih =>
+    intro k hk hadm hs
+    simp only [lowerQ, Bind.bind, Option.bind_eq_some_iff, pure, Option.some.injEq] at hk
+    obtain ⟨ka, hka, rfl⟩ := hk
+    simp only [AdmQ, Bool.and_eq_true, beq_iff_eq] at hadm
+    obtain ⟨hadm, h0⟩ := hadm
+    obtain ⟨ha, ea⟩ := lowerQ_real κ ι hκ a ka hka s hs
+    obtain ⟨hA, hA0⟩ := val0_spec (fun _ => 0) a 0 h0
+    have hc := kappa_iota κ ι hκ
+    have hneg : (-κ ι = Complex.I ∨ -κ ι = -Complex.I) := by rcases hc with h | h <;> simp [h]
+    have IH := ih ka hka hadm hs
+    have g1 := good_log_one_add κ s (-κ ι) hneg ka _ hA (by exact_mod_cast hA0) ha ea
+      (.add (.cst 1) (.neg (.mul (.cst ι) ka))) (fun z => by simp only [cvalP, map_one]; ring)
+    have g2 := good_log_one_add κ s (κ ι) hc ka _ hA (by exact_mod_cast hA0) ha ea
+      (.add (.cst 1) (.mul (.cst ι) ka)) (fun z => by simp [cvalP])
+    simp only [atanQ, ExprK.allSub, List.forall_mem_append, List.forall_mem_singleton]
+    repeat' apply And.intro
+    all_goals first
+      | exact IH | exact g1 | exact g2 | exact g1.1 | exact g1.2.1 | exact g1.2.2 | exact g2.1 | exact g2.2.1
+      | exact g2.2.2 | trivial
   | tan a ih | cot a ih | sec a ih | csc a ih =>
     intro k hk hadm hs
     simp only [lowerQ, Bind.bind, Option.bind_eq_some_iff, pure, Option.some.injEq] at hk
