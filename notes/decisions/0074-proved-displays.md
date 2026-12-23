@@ -461,6 +461,9 @@ formula as a string. The lead's rule: **display code transforms formula trees, n
   `Answer.rootArgText`, `Hyperbolic.rewrite`, `TrigSinCos.ratParts`, `TrigBack.text`, `Run.linText`.
 - **C. Decisions read from printed text** (about 40): `trigOutcome`'s holds and notes (`⌊`, `|`, `tan`), `Run`'s
   `log(`/`log|` notes and printed-sign flip, `RadDisplay.bestTrig`'s count of "-".
+  Also (the lead, 2026-12-22; after ADR 0077's step A): the wording decisions on trig, arctan and parameters read the
+  parsed tree's function names, not substrings of the input text (`Explain.trigParams`'s test for "arctan"/"atan" in
+  the input, ADR 0070 §28.28; `trigOutcome`'s and `paramOutcome`'s refusals).
 - **D. Line layout** (about 300): `Display.formula`, `termsAt`, and the text parser behind them.
 - **Out of scope:** readers of printed text by design, which check the exact form shown (`DispCheck.prep`,
   `RoundTrip`, `C7aRootSum.sumsOf`); input parsing (`whereParts?`, `Latex`); message-only replacements.
