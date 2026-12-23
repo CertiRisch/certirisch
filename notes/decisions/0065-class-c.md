@@ -13016,13 +13016,13 @@ local copies in `~/sources-local/`, listed in `sources/SOURCES.md`, not in the r
 
 **Result (ii), the most elementary proof, and S5 re-estimated (2026-12-23; the lead's answer 2).**
 - **References for (ii)** (in `~/sources-local/`, listed in `sources/SOURCES.md`; background only):
-  - Silverman, *The Arithmetic of Elliptic Curves*, 2nd ed., Proposition IV.3.2(b). A formal group over a complete
+  - Silverman, *The Arithmetic of Elliptic Curves*, 2nd ed., Proposition IV.3.2(b), p. 124 (read on the page image). A formal group over a complete
     local ring whose residue field has characteristic p ("p is allowed to equal 0") has only p-power torsion, so none
     when p = 0. The first proof is one line: [m] is an automorphism since m is a unit. Its proof works unchanged in
     any dimension, since [m] has linear term m·I.
   - Same book, Proposition VII.3.1, p. 192: for elliptic curves, the kernel of reduction has no m-torsion for m
     prime to char k, and m-torsion injects under good reduction.
-  - Serre & Tate, "Good reduction of abelian varieties", *Ann. of Math.* 88 (1968), §1, Lemma 2, p. 495. For any
+  - Serre & Tate, "Good reduction of abelian varieties", *Ann. of Math.* 88 (1968), §1, Lemma 2, p. 495 (read on the page image). For any
     discrete valuation and residue characteristic, via the Néron model: the kernel of reduction is uniquely divisible
     by m prime to char k, so with good reduction all torsion of order prime to char k (all torsion in residue
     characteristic 0) injects. This is the "J[N] étale" proof.
