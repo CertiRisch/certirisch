@@ -135,6 +135,61 @@ kill "$b" 2>/dev/null; wait "$b" 2>/dev/null
 RISCH_BUILD_SLICE="rischbuildnone$$.slice" bash -c '. scripts/ci_local/timing_window.sh; tw_hold' 2>"$T/err"; rc=$?
 [ "$rc" = 0 ] && ok "tw_hold on an inactive slice: no error" || bad "tw_hold inactive" "rc=$rc err=$(cat "$T/err")"
 
+# --- time limits by running time (lead, 2026-12-22): a freeze never trips --limit; a build really
+# running past it is stopped; the wall-clock backstop fires even while frozen. Negative control: the
+# old wall-clock timer (`timeout` around build_run) kills the first case's build at the thaw. Each case
+# runs under `timeout -s KILL 60` so a hang fails it (rc 137) instead of hanging the test. ---
+export RISCH_BUILD_GRACE=2
+for a in "--limit -- 512 -- true" "--limit 0 512 -- true" "--limit x 512 -- true" "--backstop 0 512 -- true" "--backstop"; do
+  rm -f "$T/ran"
+  # shellcheck disable=SC2086
+  timeout 20 $BR $a >/dev/null 2>&1; rc=$?
+  [ "$rc" = 2 ] && ok "usage '$a': exit 2" || bad "usage '$a'" "rc=$rc"
+done
+# 20 steps of 0.25 s: about 5 s of running time
+STEPS='i=0; while [ $i -lt 20 ]; do echo $i >>"$0"; sleep 0.25; i=$((i+1)); done'
+frozen_run() {  # CMD...: the 20-step build, frozen for 12 s after 1.5 s, then thawed
+  : >"$T/prog"; local s0=$SECONDS
+  "$@" sh -c "$STEPS" "$T/prog" 2>"$T/err-limit" & local b=$!; PIDS+=("$b")
+  sleep 1.5; tw_enter gateL "$holder" $(( $(date +%s) + 600 )); sleep 12; tw_leave gateL
+  wait "$b"; RC=$?; LINES=$(wc -l <"$T/prog"); WALL=$((SECONDS - s0)); }
+frozen_run timeout -s KILL 60 $BR --limit 8 512 --
+[ "$RC" = 0 ] && [ "$LINES" = 20 ] && [ "$WALL" -gt 8 ] && ! grep -q 'TIME LIMIT' "$T/err-limit" \
+  && ok "--limit 8: frozen 12 s (wall ${WALL} s), not killed; finishes after the thaw (20/20 steps)" \
+  || bad "--limit frozen" "rc=$RC steps=$LINES wall=$WALL err=$(cat "$T/err-limit")"
+frozen_run timeout -s KILL 60 timeout 8 $BR 512 --
+[ "$RC" = 124 ] && [ "$LINES" -lt 20 ] \
+  && ok "negative control: the old timer (timeout 8) kills the same frozen build at the thaw (rc 124, $LINES/20 steps)" \
+  || bad "old-timer control" "rc=$RC steps=$LINES wall=$WALL (expected 124 and fewer than 20 steps)"
+# really running past the limit: stopped, every process of the scope gone (one ignores SIGTERM: SIGKILL after the grace)
+rm -f "$T/pids"; s0=$SECONDS
+timeout -s KILL 60 $BR --limit 3 512 -- sh -c 'echo $$ >>"$0"; (trap "" TERM; echo $(sh -c "echo \$PPID") >>"$0"; while :; do sleep 0.2; done) & while :; do sleep 0.2; done' "$T/pids" 2>"$T/err"; rc=$?
+w=$((SECONDS - s0)); left=0
+for p in $(cat "$T/pids" 2>/dev/null); do kill -0 "$p" 2>/dev/null && left=$((left + 1)); done
+[ "$rc" = 124 ] && grep -q 'TIME LIMIT: running time [0-9]* s reached the limit of 3 s' "$T/err" && [ "$w" -le 12 ] && [ "$left" = 0 ] \
+  && [ "$(wc -l <"$T/pids")" = 2 ] && ok "--limit 3 on a running build: stopped after ${w} s (rc 124), both processes gone (one ignored SIGTERM)" \
+  || bad "--limit running" "rc=$rc wall=$w left=$left pids=$(tr '\n' ' ' <"$T/pids") err=$(cat "$T/err")"
+# the backstop fires while frozen, and kills the frozen processes
+rm -f "$T/pids"; s0=$SECONDS
+timeout -s KILL 60 $BR --limit 100 --backstop 6 512 -- sh -c 'echo $$ >"$0"; while :; do sleep 0.2; done' "$T/pids" 2>"$T/err" & b=$!; PIDS+=("$b")
+sleep 1.5; tw_enter gateL "$holder" $(( $(date +%s) + 600 ))
+wait "$b"; rc=$?; w=$((SECONDS - s0)); st=$(tw_state)
+p=$(cat "$T/pids" 2>/dev/null); sleep 0.5
+[ "$rc" = 124 ] && [ "$st" = frozen ] && grep -q 'BACKSTOP: wall-clock time [0-9]* s reached the backstop of 6 s' "$T/err" && [ "$w" -le 12 ] \
+  && [ -n "$p" ] && ! kill -0 "$p" 2>/dev/null && ok "--backstop 6: fires while frozen (after ${w} s, rc 124), the frozen process is killed" \
+  || bad "backstop" "rc=$rc wall=$w state=$st pid=$p alive=$(kill -0 "$p" 2>/dev/null && echo yes) err=$(cat "$T/err")"
+tw_leave gateL
+# control: a build within its limit, never frozen, passes its status through
+timeout -s KILL 60 $BR --limit 30 512 -- sh -c 'sleep 1; exit 5' 2>/dev/null; rc=$?
+[ "$rc" = 5 ] && ok "--limit 30, a 1 s build: its status (5) passed through (control)" || bad "limit control" "rc=$rc"
+# SIGTERM to build_run stops the scope (a caller's own timeout or kill still ends the build)
+rm -f "$T/pids"
+$BR 512 -- sh -c 'echo $$ >"$0"; while :; do sleep 0.2; done' "$T/pids" 2>/dev/null & b=$!; PIDS+=("$b")
+for _ in $(seq 25); do [ -s "$T/pids" ] && break; sleep 0.2; done
+kill -TERM "$b"; wait "$b"; rc=$?; p=$(cat "$T/pids"); sleep 0.5
+[ "$rc" = 143 ] && ! kill -0 "$p" 2>/dev/null && ok "SIGTERM to build_run: exit 143, the build's process gone" || bad "sigterm" "rc=$rc alive=$(kill -0 "$p" 2>/dev/null && echo yes)"
+unset RISCH_BUILD_GRACE
+
 # --- load_wait leaves capped builds out: the subtraction equals the slice's own CPU over the same
 # interval (measured, not assumed: on a busy host an idle-weight slice gets fewer cores than its
 # loops want; 2026-12-17, a fixed "about 4 cores" check failed at 2.5 under load) ---

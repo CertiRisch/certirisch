@@ -149,6 +149,10 @@ BLOCK_R7 = [
     "scripts/build_run.sh -- lake build",
     "scripts/build_run.sh lake build",
     "scripts/build_run.sh 16384 -- true; lake build",
+    # its time-limit options take a number; a malformed one leaves the compile uncapped (2026-12-22)
+    "scripts/build_run.sh --limit -- 16384 -- lake build",
+    "scripts/build_run.sh --limit 3600 -- lake build",
+    "scripts/build_run.sh --timeout 3600 16384 -- lake build",
     "lake build",
     "lake build Risch.Rational.Derivation",
     "lake env lean Test/Foo.lean",
@@ -181,6 +185,8 @@ BLOCK_R7 = [
 ALLOW_R7 = [
     "scripts/capped.sh 16384 -- lake build",
     "scripts/build_run.sh 16384 -- lake build",
+    "scripts/build_run.sh --limit 3600 16384 -- lake build",
+    "scripts/build_run.sh --limit 3600 --backstop 21600 16384 -- lake build Risch.Foo",
     "cd ~/scratch/wt-x && scripts/build_run.sh 24576 -- lake build Risch.Foo 2>&1 | tail -3",
     "scripts/capped.sh 16384 -- lake env lean Test/Foo.lean",
     "/home/claude/risch/scripts/capped.sh 16384 lake lean Test/Foo.lean",
