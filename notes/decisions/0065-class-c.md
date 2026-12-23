@@ -12017,3 +12017,53 @@ summary: 11 caught, 0 equivalent, 1 required by a statement, 0 unexplained survi
 ```
 M1–M11 are caught. M12 (the `checkAccept` test dropped) is required by `completeOn_MCcK` (item 1 above). The
 statement package's negative control (part e): 2 positive and 14 negative controls, each rejected at its comparison.
+
+### 28.55 D-K2 landed; the switch planned; its dry run (2026-12-23)
+
+**Landed.** Merged to `main` through the gate: merge `b9df077`, record `a8f7bb839`. Local CI passed; no timed item
+came within 80% of its limit (891 items). Before the gate: `adr65-gk6` merged with `main`, build (13,421 jobs) and
+preflight passed; full suite 809 files, 0 failures; the four CI self-tests passed.
+
+**Lead, 2026-12-23:**
+1. `test_preflight.sh` case 21 (`5ee34ee0b`, option (a): the expected count subtracts RB/ modules reached only
+   through `Risch.GK`) signed off. It has broken twice on correct changes, so it is recorded as debt: it should check
+   named modules, not a count (`notes/known-debt.md`, 2026-12-23-preflight-case21-count).
+2. The switch's speed criterion: compiled code only (rule 25): median at most 10% slower and no new timeouts, on the
+   parity set and the class C timing set. Every input over 1 s that gets more than 25% slower is listed. For `Test/`
+   files, the only condition is that none goes above 80% of its limit. No interpreted timings.
+3. The switch plan (route R, §28.48 step 3) approved, with these changes:
+   - The main comparison is direct, `integrateMCc` against `integrateMCcQ`, on every class C input, including those
+     milestones 3 and 4 answer: verdicts, written forms, times. The `integrateMC` comparison is the second check.
+   - The old run gets an end point: the comparison record lists what still depends on `integrateMCc` and what
+     retiring it would take (re-prove, restate or drop), and the lead decides.
+   - The switch is built after OPT's generic move is on `main`, and that move starts from `main` after gk6.
+4. M12's explanation accepted: no forged certificate can reach the run's `checkAccept` test.
+
+**The dry run** (compiled code, light jobs, first pass at the tool's 60 s limit; `integrateMCc` against
+`integrateMCcQ`, each in its own process; harness and data in `~/scratch/adr65/s1/switch/dry/`):
+- **Inputs:** 491 candidates (the class C timing set 71, the parity set 136, the Bee's 284 indefinite integrands).
+  147 reach class C's input.
+- **Verdicts and answers:** both runs answer 111 of them, with identical verdicts and identical raw answers (hash of the
+  answer data) on all 111: 84 `integral`, 26 `notElementary`, 1 refused. The comparison's control (a changed answer
+  hash and a changed verdict planted in a copy) is caught.
+- **Times** (78 inputs both finish, ≥ 50 ms): median new/old 0.955, p90 2.16. By set: the class C timing set 1.056
+  (30), the parity set 0.962 (24), the Bee 0.899 (24). 18 inputs over 1 s are more than 25% slower (worst
+  1.1.2.3:271, 26.5 → 55.6 s).
+- **Finished by the old run only** (light mode): 1.2.1.2:3828, 1.2.1.2:3836 (10.4 s and 10.6 s old) and
+  bee:2024-final-TB1 (33.8 s old). 33 more finish in neither run within 60 s. All 36 are re-timed under the lock
+  after the gates (`retime-shortlist.json`).
+- **Where the time goes** (stage harness, 6 inputs, all through the root-block branch):
+  - Before that branch, the stages take the same time in both runs.
+  - Per nonlinear residue factor, the `ordAtC` part is 3.1–4.6× slower for base-point fields of degree 2–4, and
+    8.5× at degree 9 (3828).
+  - The base search is 2–4.5× slower; `resDivCK` +10–20%; `prinOfC` and the answer step are unchanged.
+  - `ordAtC` is the same function in both runs. Its arguments differ: the embedding (`presHom`/`ιOf` against
+    `embOf`) and the certificate system (`FDk` against `C4.F P`). These two are not yet separated.
+  - Sent to OPT as facts (`~/scratch/notes-between/TO-OPT-2026-12-23-switch-dry-run-hotspots.md`).
+
+**The old run's exclusive part** (environment scan, `~/scratch/adr65/s1/switch/retire/`):
+- After the switch, 40 declarations are reachable only through `integrateMCc`: the definitions `integrateMCc` and
+  `integrateMC1`, and 38 theorems (C6c7/Core's S1–S5; GC/C6c5 30; GC/C6c/RunARef 6; GC/C6c4 `xASearch_spec`).
+- `integrateMC0` stays, used by Analytic.AC4.
+- `rbBranchC1`/`ratBranchC1` stay, used by the GK ports.
+- Tests naming the old run: 10 files.
