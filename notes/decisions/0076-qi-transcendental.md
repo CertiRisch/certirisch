@@ -838,3 +838,228 @@ has no printer of its own: the debug format lives in the test file.
   `Test/Adr76Tool.lean` through `route?` directly). Through the tool, `checkT` will judge `runQ`'s displays only with
   Q3b (`checkT` on towers). **Q3b is the next item after Q4 gates** (the lead, 2026-12-22): design and statements
   first, for sign-off.
+
+## 11. Q3b: the display check on the built towers (design and statements, for sign-off; 2026-12-22)
+
+**Why.** ADR 0074's `checkT` encodes a display only in `ℚ(i)(E)`, `E = e^{iqx}`: no x outside a trig function, no
+exp, no log, no non-linear trig argument. Every answer the ℚ(i) route gives through the tool has one of these, so none
+can be proved as printed today (§10). Q3b gives them a checker.
+
+**Design.** `checkQ` is a **new checker beside `checkT`**, not an edit to it. `checkT`, D-5T and D-S3T stay as signed.
+It reuses the run's own machinery instead of a new encoding:
+1. Form the difference: the display's derivative (`derivD`, ADR 0074 D-1) minus the integrand.
+2. Lower it to `ExprK ℚ(i)` with QI-D2's `lowerQ`, and require it admissible (QI-D8's `AdmQ`).
+3. Accept when a tower representation of it, checked by `repOfK` (ADR 0018), has value `0`.
+
+The representation's certificate is a witness, produced by `buildK` in the tool (untrusted). So is the order of the
+difference's two parts. The builder meets generators in order and refuses a later generator that is a root of an
+earlier one (`e^{iu}` after `e^{2iu}`), so either order can be the one that builds. S1 has one display of each kind.
+
+**Draft:** `notes/research/analytic-model/adr68/qi/q3b/DraftQ3b.lean` (sha256 prefix `2f761676bb9ca148`), tests in
+`TestsQ3b.lean` beside it. It compiles against `adr76-q4` with `sorry` only in the statement's proof, and every
+`#guard` passes.
+
+**Definitions (for sign-off).**
+
+```lean
+/-- **Q3b-D1.** The difference, in the order the witness chooses (`intFirst`: the integrand first). -/
+def diffQ (d : DForm) (fD : DExpr) (intFirst : Bool) : DExpr :=
+  if intFirst then .add (.neg fD) (derivD d.main) else .add (derivD d.main) (.neg fD)
+
+/-- **Q3b-W.** The witness: the order, and the builder's certificate for the difference in that order. -/
+structure CheckQW where
+  intFirst : Bool
+  rc : RepCertK
+
+/-- **Q3b-D2.** No root sums, the difference admissible, its lowering exists, and the certificate represents it with
+value `0`. -/
+def checkQ (d : DForm) (fD : DExpr) (w : CheckQW) : Bool :=
+  d.sums.isEmpty && AdmQ (diffQ d fD w.intFirst) &&
+    match lowerQ ιI (diffQ d fD w.intFirst) with
+    | none => false
+    | some k =>
+      match repOfK k w.rc with
+      | .ok o => decide (o.top = 0)
+      | .error _ => false
+```
+
+**Statement (for sign-off).** Q3b-S is D-S3T's reading, for `checkQ`, for any witness:
+
+```lean
+theorem checkQ_antiderivOn (env : ℕ → ℝ) {d : DForm} {fD : DExpr} {w : CheckQW} (h : checkQ d fD w = true)
+    {I : Set ℝ} (hI : ∀ t ∈ I, CondsAt env t (defCond d.main) ∧ CondsAt env t (defCond fD)) :
+    d.AntiderivOn env (fun t => fD.val env t) I
+```
+
+**Proof plan** (every link is a library theorem, at each `t ∈ I`):
+1. `conds_defined` and `derivD_conds` (ADR 0074) give `DefinedAt` of the difference.
+2. `lower_good` and `khyps_of_good` (option (a), using `AdmQ`) give `KHypsκ` at `t` with the principal branches.
+3. `kbridgeκ` and `repOfK_sound` give φ(o.top) = mk(reading), so `o.top = 0` makes the reading's germ 0.
+4. `cvalκ_LprinK` and `lowerQ_real` make the reading the real difference near `t`.
+5. `derivD_hasDerivAt` (D-S1) finishes.
+
+Two small lemmas are new:
+- `admQ_inQI`: `AdmQ` implies `InQI`;
+- `val_env`: the value of a parameter-free formula does not depend on `env`. `InQI` excludes parameters, so
+  `lowerQ_real`'s `fun _ => 0` meets the statement's `env`.
+
+**Trust-base implications.**
+- **New signed text:** Q3b-D1, Q3b-W, Q3b-D2 and Q3b-S, in a new file `Risch/Display/Tower.lean`. It imports
+  `Risch.Display.Core` and `Risch.Analytic.QI.Adm`, a new edge: Display now depends on the QI stack.
+- **Signed text it depends on, unchanged:** D-1 `derivD` and D-2 `defCond` (ADR 0074), QI-D2 `lowerQ` and QI-D8
+  `AdmQ` (this ADR), and `repOfK` (ADR 0018 CK).
+- **Statement check:** `Test/Adr76Statements.lean` pins Q3b-D1, Q3b-W and Q3b-D2 by their equations and copies Q3b-S
+  in ∀-form. `scripts/test_adr76_statements.py` gets rows in its established pattern (to be reported). The script is
+  already in `ci.yml` and `fullsuite.sh`.
+- **Option (a)'s limit carries over.** `checkQ` requires `AdmQ`, so a display whose difference is not admissible
+  (a log of x, which has no value at 0) can only be checked numerically, as today. If option (b) is built later and
+  restores the statements without `hadm`, dropping `AdmQ` from `checkQ` would be a change to signed text, with its
+  own sign-off.
+- **The integrand.** Q3b-S is about `fD`. In the tool, `fD` comes from the untrusted converter `ToDExpr.ofSrc`, and
+  `runQ`'s own verdict is already about the same `fD` (Q4). Its meaning as the user's input rests on "Read as" being
+  printed from it. That printing is main's single printer, with a round-trip test (ADR 0074's note on `fD`, as for
+  `checkT`).
+- **The tool** (untrusted wiring, after sign-off and Q4's merge): try `checkT`, then `checkQ` with the producer's
+  witness (both orders tried). Either pass is worded "proved as printed" with `checked` set; otherwise DispCheck
+  numerically, as today.
+
+**Checklist.**
+- **Item 1, rule 9c:** `d` is the claim (untrusted, judged). `fD` is problem data, the user's integrand.
+  `w.intFirst` and `w.rc` are witnesses: `rc` is checked by `repOfK`, and the order does not change the value.
+  Nothing else is supplied.
+- **Item 2, degenerate settings (tests):**
+  - a forged witness (the empty certificate) is refused in both orders;
+  - a sign flipped is refused;
+  - the dropped linear term (the principal-argument form) is refused;
+  - outside the fragment (π) is refused;
+  - an honest but inadmissible display (cos(log x)'s antiderivative) is refused;
+  - root sums: no `#guard` can build one (`RootSum.A` is noncomputable), so the test is pinned by the proof (mutant B1).
+- **Item 3, honest controls:**
+  - beside the inadmissible refusal, x·cos(x + 1) is admissible and accepted;
+  - eˣ·sin x, x·sin x and sin(eˣ)·eˣ are accepted (sin(eˣ)·eˣ is a case DispCheck cannot follow);
+  - so are 1/(5 + 3 cos x) with its arctan, and arctan(eˣ);
+  - beside the order refusal, the other order is accepted (log(½ − ½cos 2x)·cos x).
+- **Item 7, failure sites:**
+
+| failure site | excluded by |
+|---|---|
+| a display that is not an antiderivative is accepted | `checkQ_antiderivOn` |
+| a forged certificate makes a nonzero difference look zero | `repOfK_sound` (inside Q3b-S's proof) |
+| the lowering changes the difference | `lowerQ_real` |
+| a branch or domain mismatch at the point (logs, exponents) | `lower_good`, `khyps_of_good` (with `AdmQ`) |
+| root sums ignored | the `d.sums.isEmpty` test (Q3b-D2), required by Q3b-S |
+| a point where the display or the integrand is undefined | Q3b-S's `hI` (`defCond`) |
+| an inadmissible difference | `AdmQ` in Q3b-D2 |
+| a builder refusal read as a pass | `repOfK`'s `.error` → `false` |
+
+- **Item 8, mutations** (`mutants-q3b.json`, output `mut-q3b.out` beside the draft; `scripts/mutate_common.py … --root .
+  --memory-max 12288`; **exit 0**): 6 caught, 2 equivalent.
+  - **Caught (failing `#guard`s):**
+    - B2 no `AdmQ` (1);
+    - B3 any representation accepted (2);
+    - B4 a failed representation accepted (3);
+    - B6 the difference's sign (10);
+    - B7 the display instead of its derivative (9);
+    - B8 the order witness ignored (2).
+  - **Equivalent:**
+    - B1, no root-sums test: no `#guard` builds a root sum (as ADR 0074's M17), and the test is required by Q3b-S's
+      proof;
+    - B5, outside the fragment accepted: unreachable after `AdmQ` (`admQ_inQI`, then QI-L1 `lowerQ_isSome`).
+  - BASE peaks at 6.4 GB, over half the 12 GB cap.
+- **Item 9, reach through the Lean definition** (the draft's `checkQ` in `notes/research/analytic-model/adr68/qi/q3m`;
+  compiled; correctness run):
+  - S1: **58 of the 66 displays** `ofTower` builds for `runQ`'s integral answers pass, 57 with the integrand first and
+    1 with the display first. The 8 that do not are exactly the inadmissible ones (a log of x or of 3x + 6).
+  - The 11 trig-of-eˣ displays that DispCheck cannot follow all pass.
+  - T0's sets: 498 of 498.
+- **Item 10, non-vacuity:** at the build, eˣ·sin x on all of ℝ (its display has no conditions; `checkQ` true by
+  `#guard`, and by `decide +kernel` if the kernel can run `repOfK` on it; otherwise the statement is applied to the
+  `#guard`ed instance in a test).
+- **Size:** definitions about 30 lines, proof about 200, tests about 120, statement check about 40, tool wiring about
+  30: **about 420, stop 550.**
+
+**Signed off (the lead, 2026-12-22):** Q3b, ADR 0076 §11 at f292263a1: `diffQ`, `CheckQW`, `checkQ` and Q3b-S
+(`checkQ_antiderivOn`), in the new `Risch/Display/Tower.lean`. The conditions:
+1. Prove Q3b-S first; stop if it needs a change.
+2. Where both checkers apply (T0's sets), `checkT` and `checkQ` agree on every display, as a permanent test.
+3. No import cycle with main's display work; record the edge.
+4. "Proved as printed" only when `checkQ` (or `checkT`) accepted, read from the outcome's own field; the 8
+   inadmissible answers keep "checked numerically".
+5. Statement-check pins and rows in the existing pattern, with the script's time reported.
+
+Build after Q4 merges; stop at 550.
+
+**Before the build (2026-12-22):**
+- **Condition 1: Q3b-S is proved as signed** in scratch (`notes/research/analytic-model/adr68/qi/q3b/Q3bProof.lean`).
+  It depends on `propext`, `Classical.choice` and `Quot.sound` only, and needs no change. The proof follows §11's
+  plan, with the three helpers `admQ_inQI`, `val_env` and `defAt_env`.
+- **Condition 3: the import edge** `Risch.Display.Tower → Risch.Analytic.QI.Adm` (plus `Risch.BuildK.Rep` and
+  `Risch.Analytic.RealForm`). That import closure, 2,011 modules, contains no `Risch.Display` module. The only importer
+  of `Risch.Display.Core` today is `Risch/Display/Radical.lean`. Main's display branches touch neither `Risch/Display`
+  nor the QI files, and main's printer is Tool code, which `Risch` never imports. So there is no cycle.
+- **Condition 2: agreement, measured through both checkers' Lean definitions** (q3m, `q3mt.jsonl`). "Both apply"
+  means `checkT`'s encoding covers both the display's derivative and the integrand.
+  - **T0's sets:** both apply on 288 of the 498 displays, and both accept all 288. The other 210 contain x outside a
+    trig function, a linear term the normal form puts into a fraction (tan²(3x) gives
+    (3x·cos 3x − sin 3x)/(−3 cos 3x)), which `checkT`'s encoding refuses by design; `checkQ` accepts all 210.
+  - **S1:** both apply on 1 display, and both accept it.
+  - **Disagreements where both apply: 0.**
+  - The permanent test (at the build) runs this comparison on a fixed sample of T0's sets in Lean, with the full count
+    by the harness.
+- **A display item for Q3a (readability, not correctness):** the normal form folds a linear term into a fraction
+  (−x + tan(3x)/3 printed as one quotient). Splitting the polynomial part out would read better, and would also let
+  `checkT` judge those 210.
+
+## 12. Q3b built; Q3a's polynomial-part rule (2026-12-22)
+
+**Q3a, the polynomial part kept separate** (the lead, 2026-12-22: −x + tan(3x)/3, not one quotient). In
+`Tool/RealForm.lean`, at level 0 and at a real generator the polynomial quotient is printed apart from the proper
+fraction (`pdivmod`). At a circular generator with a denominator not a power of t, the Laurent part of the quotient is
+printed apart from the rest, which keeps the old `Q`-multiplier path (`circFrac`). Before and after (q3m, the tool's
+converter):
+
+| Input | Before | After |
+|---|---|---|
+| tan²(3x) | `(-1/3)*(3*cos(3*x)*x - sin(3*x))/cos(3*x)` | `-x + (1/3)*sin(3*x)/cos(3*x)` |
+| −cot²(3x) | `(1/3)*(cos(3*x) + 3*sin(3*x)*x)/sin(3*x)` | `x + (1/3)*cos(3*x)/sin(3*x)` |
+| tan²(3x) + sec(3x) | `(-1/3)*(3*cos(3*x)*x - sin(3*x))/cos(3*x) - (1/6)*log(1 - sin(3*x)) + (1/6)*log(1 + sin(3*x))` | `-x + (1/3)*sin(3*x)/cos(3*x) - (1/6)*log(1 - sin(3*x)) + (1/6)*log(1 + sin(3*x))` |
+
+**Agreement rerun** (q3m against the library's `checkQ`, `q3mt3.jsonl`; 968 inputs, 1 min 50 s; compared with
+`q3mt.jsonl` by `~/scratch/qi/q3b/cmp.py`):
+- **T0's sets:** both checkers apply on **311** of the 498 displays (was 288) and both accept all 311. Of the 210
+  that `checkT` could not judge, **23 now can**, all accepted.
+- **Correction to §11:** it said all 210 had x outside a trig function. Only those 23 did. The other **187** have
+  trig arguments that are fractional multiples of x (x/2, x/3) in the input itself, which `checkT`'s encoding does not
+  cover whatever the display; `checkQ` accepts all 187.
+- **S1:** unchanged (1 where both apply, both accept; 58 of 66 pass `checkQ`, the 8 inadmissible do not).
+- **Disagreements where both apply: 0.** No verdict changed; the only display-class changes are those 23
+  (numeric → `checkT`).
+
+**Q3b built, as signed** (`Risch/Display/Tower.lean`, imported from `Risch.lean`):
+- **Condition 1:** Q3b-S (`checkQ_antiderivOn`) builds in the library with the §11 proof unchanged.
+- **Condition 2, the permanent test:** `Test/Adr76Display.lean` compares `checkT` and `checkQ` on a fixed sample
+  (honest displays accepted by both; wrong ones refused by both); the harness count is the agreement above.
+- **Condition 3:** the edge as recorded in §11; the merge with main (d8f575039) builds.
+- **Condition 4, the tool** (`Tool/QIRoute.lean`): the display is tried with `checkT`, then with `checkQ` and the
+  untrusted producer `wQ` (the builder's certificate in each order, the first that `checkQ` accepts). `checked`
+  (JSON `rechecked`) and the "Proved as printed" line are set from that outcome only, with `checkedBy` `checkT` or
+  `checkQ`. Otherwise DispCheck, worded "checked numerically" as before: the 8 inadmissible answers fail `checkQ`'s
+  `AdmQ` and stay numeric.
+- **Condition 5:** `Test/Adr76Statements.lean` pins `diffQ` (both orders), `CheckQW` (constructor and eta) and
+  `checkQ` (its body), and copies Q3b-S. `scripts/test_adr76_statements.py` gains 6 rows in the established pattern
+  (logic unchanged): Q3b-S without the integrand's conditions (genuinely false: `checkQ` accepts the display 0 for
+  (x−1)·(x−1)⁻¹ − 1, which reads −1 at 1; tested in `Test/Adr76Display.lean`), h implicit, `diffQ` without the minus,
+  `checkQ` without the root-sum guard, without `AdmQ`, and accepting any represented value. Run: **passed, 2
+  positive, 38 negative controls, 144 s.**
+- **Non-vacuity:** eˣ·sin x on all of ℝ: `Test/Adr76Display.lean` applies Q3b-S with `I = Set.univ`, the conditions
+  discharged by `simp` and `checkQ` by `native_decide` (in Test only).
+- **Mutation table** (`mutants-q3b-built.json` on the library file and the test file;
+  `python3 scripts/mutate_common.py mutants-q3b-built.json --root .`): 6 caught (B2–B4, B6–B8), 2 equivalent (B1,
+  B5, as in §11), 0 unexplained survivors, exit 0; BASE 12.2 s, peak 6.6 GB.
+- **Lemma map:** RISCH-0076-3.
+- **Changed test expectations (rule 14; no integral/notElementary flip):** `Test/Adr76Tool.lean`, eˣ·sin x: before,
+  "checked numerically" (`noteNumeric`, `checked` false); now "Proved as printed" (`noteCheckT`, `checked` true,
+  `checkedBy` `checkQ`), because `checkQ` accepts its display (condition 4). x·sin x likewise. New guards: the
+  inadmissible answers among the six germ-only inputs that have a display keep `noteNumeric` and `checked` false.
+- **Tests run before the gate:** all 57 Test files that import Tool plus `Test/Adr76Display.lean`, each with
+  `lake env lean`: 58 of 58 pass after the change above (`Adr76Tool` failed only on its two eˣ·sin x guards before it).

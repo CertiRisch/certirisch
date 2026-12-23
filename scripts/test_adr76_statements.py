@@ -2,10 +2,11 @@
 
 ADR 0076 (the ℚ(i) transcendental path). The check file pins QI-D0 (mi, Pi, KI, ιI, PE), QI-D1 (InQI), QI-D2 (sinQ,
 cosQ, lowerQ), QI-D6 (cvalκ, cvalP, LprinK, KHypsκ) and QI-D7 (realFormK, RealReadOn), and pins QI-D3–D5 (v2) and QI-D8 (val0, AdmQ; option (a)), and copies
-18 statements in `∀`-form (Q1: cvalκ_σC, kbridgeκ, lowerQ_isSome, lowerQ_none, lowerQ_real, cvalκ_conj,
+19 statements in `∀`-form (Q1: cvalκ_σC, kbridgeκ, lowerQ_isSome, lowerQ_none, lowerQ_real, cvalκ_conj,
 realFormK_conj; Q2: rebase_germ, runQ_ne_unknown, runQ_ne_invalid, runQ_ne_buildFailed, runQ_integral_germ,
 runQ_notElementary_germ, runQ_real_on, runQ_refused; option (a): runQ_khyps_exist, runQ_notElementary_on,
-runQ_real_nonvacuous, each with hadm). Each
+runQ_real_nonvacuous, each with hadm; Q3b, §11: pins diffQ, CheckQW, checkQ and copies
+checkQ_antiderivOn). Each
 perturbed copy below must **fail** to compile, and the unmodified copy (and a whitespace-only change) must pass
 (CLAUDE.md rules 9, 9b). Copies are compiled from the repo root in a fresh per-run directory
 ~/scratch/test_adr76_statements-XXXXXXXX/ (rule 8), removed when the run passes and kept when it fails. The code is
@@ -93,6 +94,20 @@ PERTURB = [
      'example (a : DExpr) : val0 (.exp a) = if val0 a = some 0 then some 1 else none := rfl',
      'example (a : DExpr) : val0 (.exp a) = if (val0 a).isSome then some 1 else none := rfl', 'a different definition'),
     ('QI-D8 val0 inverting 0', None, 'if q ≠ 0 then some q⁻¹ else none', 'some q⁻¹', 'a different definition'),
+    ('Q3b-S without the integrand\'s conditions (false: display 0, integrand (x−1)·(x−1)⁻¹ − 1, accepted (Test/Adr76Display.lean); at 1 it reads −1)',
+     'checkQ_antiderivOn', ' ∧ CondsAt env t (defCond fD)', '', 'a different statement'),
+    ('Q3b-S with h implicit', 'checkQ_antiderivOn', '(h : checkQ d fD w = true)', '{h : checkQ d fD w = true}',
+     'a binder change'),
+    ('Q3b-D1 diffQ (integrand first) without the minus sign', None,
+     'diffQ d fD true = .add (.neg fD) (derivD d.main)', 'diffQ d fD true = .add fD (derivD d.main)',
+     'a different definition'),
+    ('Q3b-D2 checkQ without the root-sum guard (sums would be dropped unchecked)', None,
+     '    (d.sums.isEmpty && AdmQ (diffQ d fD w.intFirst) &&', '    (AdmQ (diffQ d fD w.intFirst) &&',
+     'a different definition'),
+    ('Q3b-D2 checkQ without AdmQ (option (a): cos(log x) has no reading at 0)', None,
+     '    (d.sums.isEmpty && AdmQ (diffQ d fD w.intFirst) &&', '    (d.sums.isEmpty &&', 'a different definition'),
+    ('Q3b-D2 checkQ accepting any represented value', None, '        | .ok o => decide (o.top = 0)',
+     '        | .ok _ => true', 'a different definition'),
 ]
 HONEST = [('unchanged', None, None),
           ('whitespace only', 'theorem lowerQ_real :', 'theorem  lowerQ_real :')]

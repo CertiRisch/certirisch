@@ -197,6 +197,8 @@ jobs:
         # 1,200 s, the global 900 s unchanged; no Lean); lead, 2026-11-29.
         # scripts/ci_local/test_near_limit.py: the gate record's near-limit line (scripts/ci_local/near_limit.py: every
         # timed item at >= 80% of its limit; warns only; no Lean); lead, 2026-12-21.
+        # scripts/ci_local/test_check_workflows.py: pre-flight's workflow key check (check_workflows.py; keys shared
+        # with run_steps.py in workflow_keys.py; a86d25d's comment-made key refused; no Lean); lead, 2026-12-21.
         # test_statement_perturb.py: scripts/statement_perturb.py, which the statement scripts use to replace a
         # perturbed statement's proof by sorry so that only the pins judge it (T5's first piece; lead, 2026-12-18;
         # one small core-only Lean file, capped).
@@ -299,6 +301,7 @@ jobs:
             scripts/test_k0_compat.py scripts/test_k0_iface.py scripts/test_k0_wrappers.py scripts/test_k0g5_wrappers.py \
             scripts/test_t1_watch.py scripts/test_run_selftests.py scripts/test_statement_perturb.py \
             scripts/ci_local/test_near_limit.py \
+            scripts/ci_local/test_check_workflows.py \
             scripts/check_no_implemented_by.py \
             scripts/test_no_implemented_by_lean.py scripts/check_no_implemented_by_lean.py \
             scripts/test_adr53_statements.py \

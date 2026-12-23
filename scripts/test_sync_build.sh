@@ -16,7 +16,7 @@ S=$PWD/scripts/ci_local/sync_build.sh
 work=$(mktemp -d "$HOME/scratch/test_sync_build-XXXXXX")
 fails=0
 pids=()
-cleanup() { for p in "${pids[@]}"; do kill "$p" 2>/dev/null; done; rm -rf "$work"; }
+cleanup() { for p in "${pids[@]}"; do kill "$p" 2>/dev/null; done; chmod -R u+w "$work" 2>/dev/null; rm -rf "$work"; }
 trap cleanup EXIT
 
 mk() {  # mk DIR: a git checkout with toolchain, manifest and a build
@@ -25,6 +25,7 @@ mk() {  # mk DIR: a git checkout with toolchain, manifest and a build
     && git add lean-toolchain lake-manifest.json && git -c user.name=t -c user.email=t@t commit -q -m "base $1" )
 }
 reset() {
+  chmod -R u+w "$work" 2>/dev/null   # the read-only cases leave read-only trees (ours)
   rm -rf "$work/src" "$work/tgt"
   mk "$work/src"; mk "$work/tgt"
   echo src-olean > "$work/src/.lake/build/lib/A.olean"
@@ -72,6 +73,31 @@ expect "clean copy" 0 --from "$work/src" "$work/tgt" && {
 reset; spawn "$work/src" run_corpus.py; r=$last
 expect "runner in the source allowed" 0 --from "$work/src" "$work/tgt" && { copied || { echo "FAIL runner-in-source: not copied"; fails=$((fails+1)); }; }
 kill "$r" 2>/dev/null
+
+# positive: write permission restored on the target only (lead, 2026-12-21)
+writable_tgt() { [ -z "$(find "$work/tgt/.lake/build" ! -perm -u+w -print -quit)" ]; }
+reset; chmod -R a-w "$work/src/.lake/build"   # a source copied from a seed: read-only
+expect "read-only source" 0 --from "$work/src" "$work/tgt" && {
+  copied || { echo "FAIL read-only source: not copied"; fails=$((fails+1)); }
+  writable_tgt || { echo "FAIL read-only source: the target copy is not writable"; fails=$((fails+1)); }
+  [ -z "$(find "$work/src/.lake/build" -perm -u+w -print -quit)" ] || { echo "FAIL read-only source: the source was made writable"; fails=$((fails+1)); }
+}
+reset; chmod -R a-w "$work/tgt/.lake/build"   # an earlier hand copy from a seed: read-only target
+expect "read-only target" 0 --from "$work/src" "$work/tgt" && {
+  copied || { echo "FAIL read-only target: not copied"; fails=$((fails+1)); }
+  writable_tgt || { echo "FAIL read-only target: still read-only"; fails=$((fails+1)); }
+}
+# control: without the permission step the read-only-source check fails
+M=$work/sync_build_noperm.sh
+grep -v '^chmod -R u+w "\$tgt/.lake/build" ||' "$S" > "$M"; chmod +x "$M"
+reset; chmod -R a-w "$work/src/.lake/build"
+if [ "$(grep -c '^chmod -R u+w' "$S")" -ne 2 ] || [ "$(grep -c '^chmod' "$M")" -ne 0 ]; then
+  echo "FAIL noperm control: mutant not made"; fails=$((fails+1))
+elif ! "$M" --from "$work/src" "$work/tgt" > /dev/null 2>&1 || ! copied; then
+  echo "FAIL noperm control: the mutant did not copy (the control would be vacuous)"; fails=$((fails+1))
+elif writable_tgt; then
+  echo "FAIL noperm control: the copy is writable without the permission step"; fails=$((fails+1))
+else echo "ok   noperm control (the mutant copies, and the copy stays read-only without the permission step)"; fi
 
 # negative: mismatches
 reset; echo "leanprover/lean4:v4.36.0" > "$work/tgt/lean-toolchain"

@@ -1,6 +1,7 @@
 import Risch.AlgC.M2.BCMap
 import Risch.AlgC.M2.FinSupp
 import Risch.AlgC.M2.ValPow
+import Risch.GK.BC.DivBC
 
 /-!
 # ADR 0058 part A, S3: `divBC`, the base change of divisors (M2-D10, M2-S7b)
@@ -21,6 +22,7 @@ with `ι = bcMap`, `bcMap_unique`).
 namespace Risch.AlgC.M2
 
 open Polynomial CompPoly Risch.GC IsDedekindDomain
+open scoped Risch.GK.BC.RatInst
 
 /-! ### Powers of valuations at height-one primes -/
 
@@ -29,32 +31,13 @@ section Pow
 variable {A F : Type*} [CommRing A] [IsDedekindDomain A] [Field F] [Algebra A F] [IsFractionRing A F]
 
 lemma pow_lt_one_iff_of_le_one {x : WithZero (Multiplicative ℤ)} (hx : x ≤ 1) {e : ℕ} (he : 1 ≤ e) :
-    x ^ e < 1 ↔ x < 1 := by
-  constructor
-  · intro h
-    rcases lt_or_eq_of_le hx with h' | rfl
-    · exact h'
-    · simp at h
-  · intro h
-    calc x ^ e ≤ x ^ 1 := pow_le_pow_right_of_le_one' hx he
-      _ = x := pow_one x
-      _ < 1 := h
+    x ^ e < 1 ↔ x < 1 :=
+  Risch.GK.BC.pow_lt_one_iff_of_le_one hx he
 
 /-- Two height-one primes with equal powers of their valuations are equal, with equal powers. -/
 lemma pow_val_inj (v v' : HeightOneSpectrum A) {e e' : ℕ} (he : 1 ≤ e) (he' : 1 ≤ e')
-    (h : ∀ z : F, v.valuation F z ^ e = v'.valuation F z ^ e') : v = v' ∧ e = e' := by
-  have hv : v = v' := by
-    ext a
-    rw [← v.valuation_lt_one_iff_mem (K := F), ← v'.valuation_lt_one_iff_mem (K := F),
-      ← pow_lt_one_iff_of_le_one (v.valuation_le_one a) he,
-      ← pow_lt_one_iff_of_le_one (v'.valuation_le_one a) he', h]
-  subst hv
-  refine ⟨rfl, ?_⟩
-  obtain ⟨π, hπ⟩ := v.valuation_exists_uniformizer F
-  have := h π
-  rw [hπ, ← WithZero.exp_nsmul, ← WithZero.exp_nsmul, WithZero.exp_inj] at this
-  simp only [smul_neg, nsmul_eq_mul, mul_one, neg_inj, Nat.cast_inj] at this
-  exact this
+    (h : ∀ z : F, v.valuation F z ^ e = v'.valuation F z ^ e') : v = v' ∧ e = e' :=
+  Risch.GK.BC.pow_val_inj v v' he he' h
 
 end Pow
 
@@ -63,52 +46,19 @@ end Pow
 variable (C : Curve) [Fact (Irreducible C.toPolyK)]
 
 lemma xF_eq_algebraMap :
-    xF C = algebraMap (OC C) (FF C) (algebraMap ℚ[X] (OC C) X) := by
-  rw [← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_apply ℚ[X] (RatFunc ℚ) (FF C),
-    RatFunc.algebraMap_X]
-  rfl
+    xF C = algebraMap (OC C) (FF C) (algebraMap ℚ[X] (OC C) X) :=
+  Risch.GK.BC.xF_eq_algebraMap C
 
-lemma val_xF_le_one (v : HeightOneSpectrum (OC C)) : Place.val C (.inl v) (xF C) ≤ 1 := by
-  rw [Place.val, xF_eq_algebraMap]
-  exact v.valuation_le_one _
+lemma val_xF_le_one (v : HeightOneSpectrum (OC C)) : Place.val C (.inl v) (xF C) ≤ 1 :=
+  by rw [← Risch.K0.Wrap.placeVal_eq]; exact Risch.GK.BC.val_xF_le_one C v
 
-lemma one_lt_val_xF (w : InfPlace C) : 1 < Place.val C (.inr w) (xF C) := by
-  rw [Place.val, phiInf_xF, map_inv₀]
-  have hx : xF C.atInf = algebraMap (OC C.atInf) (FF C.atInf) (algebraMap ℚ[X] (OC C.atInf) X) :=
-    xF_eq_algebraMap C.atInf
-  have hlt : w.1.valuation (FF C.atInf) (xF C.atInf) < 1 := by
-    rw [hx]; exact (w.1.valuation_lt_one_iff_mem _).2 w.2
-  have hne : w.1.valuation (FF C.atInf) (xF C.atInf) ≠ 0 := by
-    rw [Valuation.ne_zero_iff]
-    rw [hx]
-    refine (map_ne_zero_iff _ (IsFractionRing.injective (OC C.atInf) (FF C.atInf))).2 ?_
-    refine (map_ne_zero_iff _ (FaithfulSMul.algebraMap_injective ℚ[X] (OC C.atInf))).2 X_ne_zero
-  exact one_lt_inv_iff₀.2 ⟨zero_lt_iff.2 hne, hlt⟩
+lemma one_lt_val_xF (w : InfPlace C) : 1 < Place.val C (.inr w) (xF C) :=
+  by rw [← Risch.K0.Wrap.placeVal_eq]; exact Risch.GK.BC.one_lt_val_xF C w
 
 /-- Place values agree up to powers only for equal places, with equal powers. -/
 lemma place_pow_inj (P P' : Place C) {e e' : ℕ} (he : 1 ≤ e) (he' : 1 ≤ e')
-    (h : ∀ z : FF C, Place.val C P z ^ e = Place.val C P' z ^ e') : P = P' ∧ e = e' := by
-  rcases P with v | w <;> rcases P' with v' | w'
-  · obtain ⟨rfl, rfl⟩ := pow_val_inj (F := FF C) v v' he he' h
-    exact ⟨rfl, rfl⟩
-  · exfalso
-    have h1 := h (xF C)
-    have hl : Place.val C (.inl v) (xF C) ^ e ≤ 1 := pow_le_one' (val_xF_le_one C v) e
-    have hr : 1 < Place.val C (.inr w') (xF C) ^ e' := one_lt_pow₀ (one_lt_val_xF C w') (by omega)
-    rw [h1] at hl
-    exact absurd hl (not_le.2 hr)
-  · exfalso
-    have h1 := h (xF C)
-    have hl : Place.val C (.inl v') (xF C) ^ e' ≤ 1 := pow_le_one' (val_xF_le_one C v') e'
-    have hr : 1 < Place.val C (.inr w) (xF C) ^ e := one_lt_pow₀ (one_lt_val_xF C w) (by omega)
-    rw [← h1] at hl
-    exact absurd hl (not_le.2 hr)
-  · have h' : ∀ z : FF C.atInf, w.1.valuation (FF C.atInf) z ^ e = w'.1.valuation (FF C.atInf) z ^ e' :=
-      fun z => by
-        have := h ((phiInf C).symm z)
-        simpa only [Place.val, RingEquiv.apply_symm_apply] using this
-    obtain ⟨hw, rfl⟩ := pow_val_inj (F := FF C.atInf) w.1 w'.1 he he' h'
-    exact ⟨congrArg Sum.inr (Subtype.ext hw), rfl⟩
+    (h : ∀ z : FF C, Place.val C P z ^ e = Place.val C P' z ^ e') : P = P' ∧ e = e' :=
+  Risch.GK.BC.place_pow_inj C P P' he he' (by rw [Risch.K0.Wrap.placeVal_eq]; exact h)
 
 /-- A uniformizer at each place. -/
 lemma exists_uniformizer (P : Place C) : ∃ z : FF C, Place.val C P z = WithZero.exp (-1) := by
@@ -129,7 +79,8 @@ variable {C K}
 
 lemma liesOver_unique {Q : Risch.GC.K.Place (C.baseChange K)} {P P' : Place C} {e e' : ℕ}
     (h : LiesOver C K Q P e) (h' : LiesOver C K Q P' e') : P = P' ∧ e = e' :=
-  place_pow_inj C P P' h.1 h'.1 fun z => (h.2 z).symm.trans (h'.2 z)
+  Risch.GK.BC.liesOver_unique (φ := Rat.castHom K) (C := C)
+    ⟨h.1, by rw [Risch.K0.Wrap.placeVal_eq]; exact h.2⟩ ⟨h'.1, by rw [Risch.K0.Wrap.placeVal_eq]; exact h'.2⟩
 
 variable (C K)
 
