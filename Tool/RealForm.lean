@@ -151,6 +151,7 @@ partial def key : DExpr → String
   | .arcsin a => s!"arcsin({key a})"
   | .arccos a => s!"arccos({key a})"
   | .y => "y"
+  | .rpow a q => s!"({key a}^^{q})"
   | .floor a => s!"floor({key a})"
   | _ => "?"
 
@@ -727,13 +728,20 @@ partial def evalF (t : Float) : DExpr → Option Float
   | .zpow a k => do
     let y ← evalF t a
     if k ≥ 0 then pure (y ^ Float.ofInt k) else if y == 0 then none else pure (1 / y ^ Float.ofInt (-k))
+  | .rpow a q => do
+    let y ← evalF t a
+    if y > 0 then pure (y ^ (Float.ofInt q.num / Float.ofNat q.den)) else none
   | .exp a => do pure (Float.exp (← evalF t a))
   | .log a => do let y ← evalF t a; if y == 0 then none else pure (Float.log y.abs)
   | .abs a => do pure (← evalF t a).abs
   | .sin a => do pure (Float.sin (← evalF t a))
   | .cos a => do pure (Float.cos (← evalF t a))
   | .tan a => do pure (Float.tan (← evalF t a))
+  | .cot a => do let y ← evalF t a; if y.sin == 0 then none else pure (y.cos / y.sin)
+  | .sec a => do let y ← evalF t a; if y.cos == 0 then none else pure (1 / y.cos)
+  | .csc a => do let y ← evalF t a; if y.sin == 0 then none else pure (1 / y.sin)
   | .arctan a => do pure (Float.atan (← evalF t a))
+  | .arcsin a => do pure (Float.asin (← evalF t a))
   | .arccos a => do pure (Float.acos (← evalF t a))
   | _ => none
 

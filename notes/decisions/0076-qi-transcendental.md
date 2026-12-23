@@ -1523,6 +1523,31 @@ producer and the front end (estimate 300) and the statement check (100). **Stop:
 **Arcsin and arccos together** are refused for now (the lead, 2026-12-23). Once π is allowed as a constant,
 `arccos u = π/2 − arcsin u` turns such an input into one with arcsin only, which this route then handles.
 
+### 16.4 Built (2026-12-23); two statements and three definitions await signature
+
+**Library:** `Risch/Analytic/QI/ArcDefs.lean`, `ArcSound.lean` (the signed definitions and statements), `ArcAffine.lean`
+(new: `segAll`, `checkArc`, `checkArcNE`, `affine_printed_on`, `affine_notElementary_on`). **Tool:** `Tool/ArcRoute.lean`.
+
+**For which `u`.** `u = αx + β`, rationals `α ≠ 0`, `β`; one such `u` in the integrand; not arcsin and arccos together. The
+witness is the circle (arcsin: `u = 2s/(1 + s²)`; arccos: `u = (1 − s²)/(1 + s²)`), so `s = 0` is the anchor, and it is
+usable on all of `|αx + β| < 1` (`wAff_usable`). Other `u` need an interval check that `segCheck` cannot give (the review's
+F3), and a rational point with `u = 0` (arccos: `u = 1`), which arcsin(1/x) does not have. `√(1 − u²)` is recognized only as
+written: `√(4 − x²)` with `arcsin(x/2)` is not.
+
+**One check per claim.** The review showed `checkQ` accepting false formulas when `Plain` or `SegOK` is forgotten. So
+`checkArc` holds every hypothesis, `affine_printed_on` assumes only `checkArc = true`, and the tool calls only it
+(`checkArcNE` for `notElementary`).
+
+**The formula shown** is written back in `x` by untrusted code and is itself checked, so "Proved as printed". Its logarithms
+have no `|…|` (`Plain` excludes it); the sign is chosen on the interval. A formula undefined where the integrand is defined
+is not printed.
+
+**Tests changed (rule 14):** `acos(x)`, `asin(x)`, `sin⁻¹(x)`, `cos⁻¹(x)`, `arcsin(x)`: refused → `integral`
+(`Adr70Variable`, `Adr70ReadAsInput3`, `Adr76ArctanTool`); the symbolic-constants sentence names arcsin and arccos
+(`Adr70ArctanText`). No flip between `integral` and `notElementary`.
+
+**Review:** `notes/reviews/2026-12-adr76-arcsin-review.md`.
+
 ## 17. What backs a printed interval: the sentence and `segCheck` (2026-12-23)
 
 **The question (the lead):** the theorems need their conditions on the whole printed interval; is that proved, or does

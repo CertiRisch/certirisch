@@ -30,7 +30,8 @@ def defAll : DExpr → Bool
   | .zpow a k => defAll a && (decide (0 ≤ k) || nz a)
   | _ => false
 
-/-- **The check:** in the fragment, and every trigonometric and arctan argument defined at every `s`. -/
+/-- **AS-D4 `segAll`:** in the fragment, and every trigonometric and arctan argument defined at every `s`. This is
+reachability (`SegOK`), not definedness: divisors, logarithms and `exp`'s argument outside those are not looked at. -/
 def segAll (e : DExpr) : Bool := InQI e && (segArgs e).all defAll
 
 theorem noRoot_ne {p : Poly ℚ} (h : noRoot p = true) (t : ℝ) :
@@ -123,26 +124,41 @@ theorem wAff_usable (α β : ℚ) (cos : Bool) {x : ℝ} (hx : |(α : ℝ) * x +
     · exact hc _
     · exact hs _
 
-/-- **AS-S3 for `u = αx + β`:** the printed formula is an antiderivative of the integrand at every `x` with `|αx + β| < 1`
-where both are defined. -/
-theorem affine_printed_on {α β : ℚ} {cos : Bool} (hw : checkParam (uAff α β) (wAff α β cos) = true) {e P : DExpr}
-    (he : Plain e = true) (hP : Plain P = true) {q : CheckQW}
-    (h : checkQ ⟨fwd (uAff α β) (wAff α β cos) P, []⟩ (gOf (uAff α β) (wAff α β cos) e) q = true)
-    (hs : segAll (diffQ ⟨fwd (uAff α β) (wAff α β cos) P, []⟩ (gOf (uAff α β) (wAff α β cos) e) q.intFirst) = true) :
-    (⟨P, []⟩ : DForm).AntiderivOn e0 (fun t => e.val e0 t)
-      {x | |(α : ℝ) * x + β| < 1 ∧ e.DefinedAt e0 x ∧ P.DefinedAt e0 x} :=
-  arc_printed_on hw he hP h fun _ hx => ⟨wAff_usable α β cos hx.1, hx.2.1, hx.2.2, segAll_sound hs _ _⟩
+/-- **AS-D5 `checkArc`:** everything the printed formula's claim rests on, in one check (`checkQ` alone accepts false
+formulas: `Test/Adr76Arcsin.lean`, the review's F1 and F2). -/
+def checkArc (α β : ℚ) (cos : Bool) (e P : DExpr) (q : CheckQW) : Bool :=
+  checkParam (uAff α β) (wAff α β cos) && Plain e && Plain P &&
+    checkQ ⟨fwd (uAff α β) (wAff α β cos) P, []⟩ (gOf (uAff α β) (wAff α β cos) e) q &&
+    segAll (diffQ ⟨fwd (uAff α β) (wAff α β cos) P, []⟩ (gOf (uAff α β) (wAff α β cos) e) q.intFirst)
 
-/-- **AS-S2 for `u = αx + β`:** no function elementary on `J` is an antiderivative of the integrand on `J`, for any real set
-`J` containing a point with `|αx + β| < 1` where the integrand is defined (`J` read as in `arc_notElementary_on`). -/
-theorem affine_notElementary_on {α β : ℚ} {cos : Bool} (hw : checkParam (uAff α β) (wAff α β cos) = true) {e : DExpr}
-    (he : Plain e = true) (pr : ExprK KI → RebaseW KI) (c : ℚ) (hc : AdmQAt c (gOf (uAff α β) (wAff α β cos) e) = true)
-    (hs : segAll (gOf (uAff α β) (wAff α β cos) e) = true)
-    (k' : ExprK KI) (rc : RepCertK) (o : RepOutK KI) (h : repOfK k' rc = .ok o)
+/-- **AS-D6 `checkArcNE`:** what the notElementary claim rests on besides the run's answer; `c` is the anchor. -/
+def checkArcNE (α β : ℚ) (cos : Bool) (e : DExpr) (c : ℚ) : Bool :=
+  checkParam (uAff α β) (wAff α β cos) && Plain e && AdmQAt c (gOf (uAff α β) (wAff α β cos) e) &&
+    segAll (gOf (uAff α β) (wAff α β cos) e)
+
+/-- **AS-S3 for `u = αx + β`:** the printed formula `P` has the integrand as its derivative at every `x` with
+`|αx + β| < 1` where both are defined. The set need not be an interval: `P` can be undefined at a point where the integrand
+is not (`arctan(1/x)` at 0), and its constant can then differ between the two sides; it can also be empty. So the claim
+is made on each open interval where both are defined. -/
+theorem affine_printed_on {α β : ℚ} {cos : Bool} {e P : DExpr} {q : CheckQW} (h : checkArc α β cos e P q = true) :
+    (⟨P, []⟩ : DForm).AntiderivOn e0 (fun t => e.val e0 t)
+      {x | |(α : ℝ) * x + β| < 1 ∧ e.DefinedAt e0 x ∧ P.DefinedAt e0 x} := by
+  simp only [checkArc, Bool.and_eq_true] at h
+  obtain ⟨⟨⟨⟨hw, he⟩, hP⟩, h⟩, hs⟩ := h
+  exact arc_printed_on hw he hP h fun _ hx => ⟨wAff_usable α β cos hx.1, hx.2.1, hx.2.2, segAll_sound hs _ _⟩
+
+/-- **AS-S2 for `u = αx + β`:** let `J` be any real set containing a point `x` with `|αx + β| < 1` where the integrand is
+defined. No function elementary on `J` has the integrand as its derivative at the real points near `x`. The strongest case is
+`J = {x}` ("near `x`"); nothing is said about points where the integrand is undefined. -/
+theorem affine_notElementary_on {α β : ℚ} {cos : Bool} {e : DExpr} {c : ℚ} (hc : checkArcNE α β cos e c = true)
+    (pr : ExprK KI → RebaseW KI) (k' : ExprK KI) (rc : RepCertK) (o : RepOutK KI) (h : repOfK k' rc = .ok o)
     (hr : runQ PE ιI pr (gOf (uAff α β) (wAff α β cos) e) = .ran k' rc o h .notElementary) {J : Set ℝ} {x : ℝ}
     (hxJ : x ∈ J) (hx : |(α : ℝ) * x + β| < 1) (hed : e.DefinedAt e0 x) :
     ¬ ∃ F : ℂ → ℂ, ElementaryOn J F ∧ ∀ᶠ t : ℝ in 𝓝 x, deriv F t = (e.val e0 t : ℂ) := by
+  simp only [checkArcNE, Bool.and_eq_true] at hc
+  obtain ⟨⟨⟨hw, he⟩, ha⟩, hs⟩ := hc
   rintro ⟨F, hE, hd⟩
-  exact arc_notElementary_near hw he pr c hc k' rc o h hr (wAff_usable α β cos hx) hed (segAll_sound hs _ _)
+  exact arc_notElementary_near hw he pr c ha k' rc o h hr (wAff_usable α β cos hx) hed (segAll_sound hs _ _)
     ⟨F, fun s h => by obtain rfl : s = x := h; exact hE _ hxJ, hd⟩
+
 end Risch.Analytic.ArcG0
