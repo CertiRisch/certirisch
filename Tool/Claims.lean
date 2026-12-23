@@ -50,11 +50,32 @@ inductive Verdict where
   | refusal
   deriving BEq, Repr, Inhabited
 
+/-- **Where a statement holds** (B2): the set the route proved it on, in the words the layout prints. -/
+inductive Where where
+  /-- every real `x` (one interval: the whole line) -/
+  | everywhere
+  /-- the listed intervals, separately (`x < −1`, `−1 < x < 1`, …; the constant may differ on each) -/
+  | intervals (texts : List String)
+  /-- the integrand's own conditions, as one clause (`x ≠ 0 and log(x) + 3 ≠ 0`) -/
+  | conditions (text : String)
+  /-- each open interval where the integrand and the formula shown are both defined (the analytic session's sentence,
+  ADR 0076 §17), with an optional named bound (`x > 0`) that a proved check accepted -/
+  | definedBoth (bound : Option String)
+  /-- near each point where the integrand is defined (a germ) -/
+  | nearPoints
+  /-- along each real branch of a typed curve -/
+  | branches (curve : String)
+  /-- no set is claimed (refusals) -/
+  | unstated
+  deriving BEq, Repr, Inhabited
+
 /-- **A claim** (B1). -/
 structure Claim where
   verdict : Verdict
   label : Label := .provedAsPrinted
   form : Form := .realization
+  /-- B2: where the claim holds -/
+  where_ : Where := .unstated
   basis : Basis := .engineInput
   /-- the route that made it (for B1's report; B2 drops route-specific wording) -/
   route : String := ""
