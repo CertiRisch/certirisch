@@ -41,6 +41,7 @@ lemma tp_backPoly (m : ℕ) (w : PresW) (y : NF (presField w)) :
   simp only [Function.comp_apply, CPolynomial.toPoly_mul, CPolynomial.toPoly_pow, pXK, pCK, CPolynomial.C_toPoly,
     CPolynomial.X_toPoly]
 
+omit [ClassCBase K] in
 lemma tp_castQ (p : PQ) : tp (castQ (K := K) p) = (tp p).map (algebraMap ℚ K) := by
   rw [castQ, tp_lsum, List.map_map, list_sum_range]
   ext k
@@ -98,24 +99,29 @@ variable {E : Type} [Field E] (e : K →+* E) (μ : Poly K) [Fact (Irreducible (
 /-- `K[z]/(μ) → E`, `z ↦ γ`. -/
 noncomputable def Φμ : Kμ μ →+* E := AdjoinRoot.lift e γ hμ
 
+omit [ClassCBase K] in
 include hgen in
 lemma Φμ_bij : Function.Bijective (Φμ e μ γ hμ) := by
   refine ⟨(Φμ e μ γ hμ).injective, fun y => ?_⟩
   obtain ⟨p, rfl⟩ := hgen y
   exact ⟨AdjoinRoot.mk _ p, by rw [Φμ, AdjoinRoot.lift_mk]⟩
 
+omit [ClassCBase K] in
 /-- Its inverse `E ≃ K[z]/(μ)` when `γ` generates `E` over `K`. -/
 noncomputable def Ψμ : E ≃+* Kμ μ := (RingEquiv.ofBijective (Φμ e μ γ hμ) (Φμ_bij e μ γ hμ hgen)).symm
 
+omit [ClassCBase K] in
 lemma Ψμ_eval₂ (p : K[X]) : Ψμ e μ γ hμ hgen (p.eval₂ e γ) = AdjoinRoot.mk (tp μ) p := by
   apply (Ψμ e μ γ hμ hgen).symm.injective
   rw [RingEquiv.symm_apply_apply]
   simp only [Ψμ, RingEquiv.symm_symm, RingEquiv.ofBijective_apply, Φμ, AdjoinRoot.lift_mk]
 
+omit [ClassCBase K] in
 lemma Ψμ_e (k : K) : Ψμ e μ γ hμ hgen (e k) = algebraMap K (Kμ μ) k := by
   have := Ψμ_eval₂ e μ γ hμ hgen (Polynomial.C k)
   rwa [eval₂_C, AdjoinRoot.mk_C, ← AdjoinRoot.algebraMap_eq] at this
 
+omit [ClassCBase K] in
 lemma Ψμ_γ : Ψμ e μ γ hμ hgen γ = AdjoinRoot.root (tp μ) := by
   have := Ψμ_eval₂ e μ γ hμ hgen X
   rwa [eval₂_X, AdjoinRoot.mk_X] at this
