@@ -1,4 +1,5 @@
 import Risch.Display.Radical
+import Risch.Display.Curve
 
 /-!
 # ADR 0074's statements (the display checker: `derivD`, `defCond`, the trig and radical encodings, the readings)
@@ -237,3 +238,104 @@ example : type_of% @checkR_antiderivOn = type_of% @_root_.Risch.Display.checkR_a
 #same_binders checkR_antiderivOn _root_.Risch.Display.checkR_antiderivOn
 
 end Adr74Check
+
+/-! ## ADR 0074 §17.4: the curve variable's meaning and `checkC` (signed 2026-12-23, with amendment (A)) -/
+
+namespace Adr74CurveCheck
+
+set_option linter.unusedVariables false
+
+open Risch Risch.Printed Risch.Display Risch.Display.Curve
+
+-- D-Y1 `CurveQ` and its evaluations
+example : type_of% @CurveQ.mk = (List (Lvl 0) → CurveQ) := rfl
+example (C : CurveQ) (t u : ℝ) : C.ev t u = ∑ i : Fin C.F.length, evalQ (C.F.get i) t * u ^ (i : ℕ) := rfl
+example (C : CurveQ) (t u : ℝ) : C.evx t u =
+    ∑ i : Fin C.F.length, evalQ ((Risch.TowerK.base : Risch.TowerK ℚ 0).D (C.F.get i)) t * u ^ (i : ℕ) := rfl
+example (C : CurveQ) (t u : ℝ) : C.evy t u = ∑ i : Fin C.F.length, (i : ℝ) * evalQ (C.F.get i) t * u ^ ((i : ℕ) - 1) :=
+  rfl
+
+-- D-Y2 `IsBranch`, with the fifth condition (amendment (A))
+example (C : CurveQ) (I : Set ℝ) (yb : ℝ → ℝ) : IsBranch C I yb =
+    (IsOpen I ∧ ContinuousOn yb I ∧ (∀ t ∈ I, C.ev t (yb t) = 0 ∧ C.evy t (yb t) ≠ 0) ∧
+      ∀ t ∈ I, ∀ c ∈ C.F, ((show Frac ℚ from c).1.den : Polynomial ℚ).eval₂ (algebraMap ℚ ℝ) t ≠ 0) := rfl
+
+-- the implicit derivative
+theorem IsBranch.hasDerivAt :
+    ∀ {C : CurveQ} {I : Set ℝ} {yb : ℝ → ℝ} (h : IsBranch C I yb) {t : ℝ} (ht : t ∈ I),
+    HasDerivAt yb (-(C.evx t (yb t)) / C.evy t (yb t)) t :=
+  @_root_.Risch.Printed.IsBranch.hasDerivAt
+example : type_of% @IsBranch.hasDerivAt = type_of% @_root_.Risch.Printed.IsBranch.hasDerivAt := rfl
+#same_binders IsBranch.hasDerivAt _root_.Risch.Printed.IsBranch.hasDerivAt
+
+-- D-Y3 `valY`, D-Y4 `DefinedAtY`, `hasY` (the cases `.y` changes, and samples of the rest)
+example (env : ℕ → ℝ) (yb : ℝ → ℝ) (t : ℝ) : DExpr.valY env yb t .y = yb t := rfl
+example (env : ℕ → ℝ) (yb : ℝ → ℝ) (t : ℝ) : DExpr.valY env yb t .x = t := rfl
+example (env : ℕ → ℝ) (yb : ℝ → ℝ) (t : ℝ) (a : DExpr) : DExpr.valY env yb t (.inv a) = (DExpr.valY env yb t a)⁻¹ := rfl
+example (env : ℕ → ℝ) (yb : ℝ → ℝ) (t : ℝ) (a : DExpr) :
+    DExpr.valY env yb t (.log a) = Real.log (DExpr.valY env yb t a) := rfl
+example (env : ℕ → ℝ) (yb : ℝ → ℝ) (t : ℝ) (a : DExpr) :
+    DExpr.valY env yb t (.arccos a) = Real.arccos (DExpr.valY env yb t a) := rfl
+example (env : ℕ → ℝ) (yb : ℝ → ℝ) (t : ℝ) : DExpr.DefinedAtY env yb t .y = True := rfl
+example (env : ℕ → ℝ) (yb : ℝ → ℝ) (t : ℝ) (a : DExpr) :
+    DExpr.DefinedAtY env yb t (.inv a) = (DExpr.DefinedAtY env yb t a ∧ DExpr.valY env yb t a ≠ 0) := rfl
+example (env : ℕ → ℝ) (yb : ℝ → ℝ) (t : ℝ) (a : DExpr) :
+    DExpr.DefinedAtY env yb t (.log a) = (DExpr.DefinedAtY env yb t a ∧ 0 < DExpr.valY env yb t a) := rfl
+example (env : ℕ → ℝ) (yb : ℝ → ℝ) (t : ℝ) (a : DExpr) :
+    DExpr.DefinedAtY env yb t (.arccos a) = (DExpr.DefinedAtY env yb t a ∧ |DExpr.valY env yb t a| < 1) := rfl
+example : DExpr.hasY .y = true := rfl
+example : DExpr.hasY .x = false := rfl
+example (a b : DExpr) : DExpr.hasY (.add a b) = (DExpr.hasY a || DExpr.hasY b) := rfl
+
+-- agreement on a y-free formula
+theorem DExpr.valY_eq_val :
+    ∀ (env : ℕ → ℝ) (yb : ℝ → ℝ) (t : ℝ), ∀ a : DExpr, a.hasY = false → a.valY env yb t = a.val env t :=
+  @_root_.Risch.Printed.DExpr.valY_eq_val
+example : type_of% @DExpr.valY_eq_val = type_of% @_root_.Risch.Printed.DExpr.valY_eq_val := rfl
+#same_binders DExpr.valY_eq_val _root_.Risch.Printed.DExpr.valY_eq_val
+theorem DExpr.definedAtY_iff :
+    ∀ (env : ℕ → ℝ) (yb : ℝ → ℝ) (t : ℝ),
+    ∀ a : DExpr, a.hasY = false → (a.DefinedAtY env yb t ↔ a.DefinedAt env t) :=
+  @_root_.Risch.Printed.DExpr.definedAtY_iff
+example : type_of% @DExpr.definedAtY_iff = type_of% @_root_.Risch.Printed.DExpr.definedAtY_iff := rfl
+#same_binders DExpr.definedAtY_iff _root_.Risch.Printed.DExpr.definedAtY_iff
+
+-- D-Y5 the readings
+example (env : ℕ → ℝ) (C : CurveQ) (d : DForm) (fD : DExpr) (I : Set ℝ) : d.AntiderivOnY env C fD I =
+    (d.sums = [] ∧ ∀ yb, IsBranch C I yb → ∀ t ∈ I,
+      d.main.DefinedAtY env yb t ∧ HasDerivAt (fun s => d.main.valY env yb s) (fD.valY env yb t) t) := rfl
+example (env : ℕ → ℝ) (d : DForm) (fD : DExpr) (I : Set ℝ) (yb : ℝ → ℝ) : d.AntiderivAlongY env fD I yb =
+    (d.sums = [] ∧ ∀ t ∈ I,
+      d.main.DefinedAtY env yb t ∧ HasDerivAt (fun s => d.main.valY env yb s) (fD.valY env yb t) t) := rfl
+
+-- non-vacuity: y² = x, yb = √t on (0, ∞)
+theorem isBranch_sqrt : IsBranch ⟨[-(Risch.LvlK.x 0), 0, 1]⟩ (Set.Ioi 0) Real.sqrt :=
+  @_root_.Risch.Printed.isBranch_sqrt
+example : type_of% @isBranch_sqrt = type_of% @_root_.Risch.Printed.isBranch_sqrt := rfl
+
+-- the checker and its conditions
+example (d : DForm) (fD : DExpr) (C : CurveC) (W : RElt) (wit : List RElt) : checkC d fD C W wit =
+    (d.sums.isEmpty && 1 ≤ C.n && C.lead != 0 && C.polyCoeffs && eqC C (mulC C (reduce C C.Fy) W) [1] &&
+      match encC C wit d.main, encC C wit fD with
+      | some v, some f => eqC C (derivC C W v) f
+      | _, _ => false) := rfl
+example (d : DForm) (fD : DExpr) (C : CurveC) (W : RElt) (wit : List RElt) : condsC d fD C W wit =
+    defCondY d.main ++ defCondY fD ++ witConds (W :: wit) ++ C.F.map Cond.denNe0 ++ [.denNe0 C.lead⁻¹] := rfl
+example (env : ℕ → ℝ) (yb : ℝ → ℝ) (t : ℝ) (a : DExpr) : Cond.HoldsY env yb t (.ne0 a) = (a.valY env yb t ≠ 0) := rfl
+example (env : ℕ → ℝ) (yb : ℝ → ℝ) (t : ℝ) (c : Lvl 0) : Cond.HoldsY env yb t (.denNe0 c) =
+    (((show Frac ℚ from c).1.den : Polynomial ℚ).eval₂ (algebraMap ℚ ℝ) t ≠ 0) := rfl
+example : defCondY .y = [] := rfl
+example (a : DExpr) : defCondY (.inv a) = .ne0 a :: defCondY a := rfl
+example (a : DExpr) : defCondY (.log a) = .pos a :: defCondY a := rfl
+
+-- D-YS
+theorem checkC_antiderivAlongY :
+    ∀ (env : ℕ → ℝ) {d : DForm} {fD : DExpr} {C : CurveC} {W : RElt}
+    {wit : List RElt} (h : checkC d fD C W wit = true) {I : Set ℝ} {yb : ℝ → ℝ} (hb : IsBranch C I yb)
+    (hI : ∀ t ∈ I, ∀ c ∈ condsC d fD C W wit, Cond.HoldsY env yb t c),
+    d.AntiderivAlongY env fD I yb :=
+  @_root_.Risch.Display.Curve.checkC_antiderivAlongY
+example : type_of% @checkC_antiderivAlongY = type_of% @_root_.Risch.Display.Curve.checkC_antiderivAlongY := rfl
+#same_binders checkC_antiderivAlongY _root_.Risch.Display.Curve.checkC_antiderivAlongY
+
+end Adr74CurveCheck

@@ -4,7 +4,9 @@ ADR 0074 (the display checker). The check file pins D-1 `derivD`, D-2 `Cond.Hold
 `cosE`, `okMult`, `linX`, `encT`, D-5T `checkT`, and part 2's D-4 `RElt` operations, `encQ`, `radOf`, `encR`,
 `witConds`, D-5R `checkR`, `evalQ`, `evalR` by their equations (case by case), and copies D-S1
 `derivD_hasDerivAt`, D-S2T `encT_sound`, D-S3T `checkT_antiderivOn`, D-S2R `encR_sound` and D-S3R
-`checkR_antiderivOn` in `∀`-form. Each perturbed copy below must
+`checkR_antiderivOn` in `∀`-form; §17.4's curve variable (`CurveQ`, `IsBranch`, `valY`, `DefinedAtY`, the readings,
+`checkC`, `condsC`) by its equations, and `IsBranch.hasDerivAt`, the agreement lemmas, `isBranch_sqrt` and D-YS
+`checkC_antiderivAlongY` in `∀`-form. Each perturbed copy below must
 **fail** to compile, and the unmodified copy (and a whitespace-only change) must pass (CLAUDE.md rules 9, 9b). Copies
 are compiled from the repo root in a fresh per-run directory ~/scratch/test_adr74_statements-XXXXXXXX/ (rule 8),
 removed when the run passes and kept when it fails. The code is `scripts/test_adr73_statements.py`'s.
@@ -85,6 +87,27 @@ PERTURB = [
     ('witConds empty', None, 'witConds wit = wit.flatMap fun v => v.map Cond.denNe0', 'witConds wit = []',
      'a different definition'),
     ('evalR: y read as p', None, 'Real.rpow (evalQ p t) ((1 : ℝ) / n) ^ i', 'evalQ p t ^ i', 'a different definition'),
+    # ADR 0074 §17.4: the curve variable's meaning and checkC (signed 2026-12-23, amendment (A))
+    ('§17.4 IsBranch without the fifth condition (false: hasDerivAt_needs_coeffs)', None,
+     ' ∧\n      ∀ t ∈ I, ∀ c ∈ C.F, ((show Frac ℚ from c).1.den : Polynomial ℚ).eval₂ (algebraMap ℚ ℝ) t ≠ 0) := rfl',
+     ') := rfl', 'a different definition'),
+    ('§17.4 hasDerivAt with +F_x/F_y (false: y² = x)', 'IsBranch.hasDerivAt', 'HasDerivAt yb (-(C.evx t (yb t))',
+     'HasDerivAt yb ((C.evx t (yb t))', 'a different statement'),
+    ('§17.4 hasDerivAt without the branch', 'IsBranch.hasDerivAt', '(h : IsBranch C I yb) ', '', 'a different statement'),
+    ('§17.4 valY reading y as 0', None, 'DExpr.valY env yb t .y = yb t := rfl', 'DExpr.valY env yb t .y = 0 := rfl',
+     'a different definition'),
+    ('§17.4 AntiderivAlongY without DefinedAtY', None,
+     '(d.sums = [] ∧ ∀ t ∈ I,\n      d.main.DefinedAtY env yb t ∧ HasDerivAt', '(d.sums = [] ∧ ∀ t ∈ I,\n      HasDerivAt',
+     'a different definition'),
+    ('§17.4 checkC without the witness check (W·F_y ≡ 1)', None, ' && eqC C (mulC C (reduce C C.Fy) W) [1] &&', ' &&',
+     'a different definition'),
+    ('§17.4 condsC without the coefficients\' denominators', None, ' ++ C.F.map Cond.denNe0 ++', ' ++',
+     'a different definition'),
+    ('§17.4 D-YS without the branch', 'checkC_antiderivAlongY', ' (hb : IsBranch C I yb)', '', 'a different statement'),
+    ('§17.4 D-YS without the conditions', 'checkC_antiderivAlongY',
+     '\n    (hI : ∀ t ∈ I, ∀ c ∈ condsC d fD C W wit, Cond.HoldsY env yb t c)', '', 'a different statement'),
+    ('§17.4 isBranch_sqrt on the whole line (false: no square root of a negative t)', 'isBranch_sqrt', '(Set.Ioi 0)',
+     'Set.univ', 'a different statement'),
 ]
 HONEST = [('unchanged', None, None),
           ('whitespace only', 'theorem encT_sound :', 'theorem  encT_sound :')]
