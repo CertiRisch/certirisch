@@ -83,6 +83,8 @@ structure Outcome where
   `none` when the answer has root sums, which the parser cannot read). -/
   answerExpr : Option Expr := none
   asciiForm : Option String := none
+  /-- The ASCII form is the display's own text (`asciiOf`, ADR 0076 §13), not the checked form's. -/
+  asciiFromDisplay : Bool := false
   sample : Option ℚ := none
   certificate : Json := Json.null
   /-- The plain-language explanation lines (default output). -/
@@ -108,8 +110,8 @@ instance : Inhabited Outcome := ⟨{ input := "", verdict := "" }⟩
 /-- "Read as": the input as typed (`parseRaw`, before constant radicands are evaluated), else `src`. -/
 def readText (s : String) (src : Src) : String :=
   match parseRaw s with
-  | .ok r => srcText r
-  | .error _ => srcText src
+  | .ok r => readSrcText r
+  | .error _ => readSrcText src
 
 /-- A root in the builder's encoding `exp(q·log u)` with `q` not an integer: its radicand `u` (`∛u` is
 `u·exp((−1/3)·log(u²))`, radicand `u²`). -/
@@ -463,12 +465,23 @@ def piText (cs0 : String) : String :=
   | _ => s!"({cs})·π"
 
 /-- U4: a trig answer's text in input syntax, when it has one: the ASCII form parses back, and it uses only
-functions the input accepts (no `floor`, `arctan`, `|…|` or root sums). -/
+functions the input accepts (no `floor`, `|…|` or root sums; `arctan` is input since ADR 0076 §13). -/
 def trigAscii (d : String) : Option String :=
   let a := Display.asciiText d
-  if ["floor", "arctan", "|", "Σ", "sum"].any (fun w => (a.splitOn w).length > 1) then none
+  if ["floor", "|", "Σ", "sum"].any (fun w => (a.splitOn w).length > 1) then none
   else match Risch.Tool.parse a with
     | .ok _ => some a
+    | .error _ => none
+
+/-- **A display's text in input syntax** (`--format=ascii`, `:as ascii`), when it has one: its ASCII text, if that uses
+only what the input syntax reads (no `floor`, `|…|`, root sums or `RootOf`; `arctan` is input since ADR 0076 §13),
+parses back, and agrees with the display at the round-trip sample points (`RoundTrip.displayOk`, at least three
+defined). Untrusted text; the round trip is its check. -/
+def asciiOf (d : String) (v : String) : Option String :=
+  let a := Display.asciiText d
+  if ["floor", "|", "Σ", "sum", "RootOf"].any (fun w => (a.splitOn w).length > 1) then none
+  else match Risch.Tool.parse a with
+    | .ok _ => if RoundTrip.displayOk d a v then some a else none
     | .error _ => none
 
 /-- **UR (ADR 0070 §27.5 item 1).** `true` only if the trig integrand `e` is **defined** at `x₀ = π/q`, where
@@ -511,12 +524,12 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
       route := "routeTrig3"
       verdict := ""
       var := v
-      integrand := some (srcText src) }
+      integrand := some (readSrcText src) }
   let scope := Explain.trigScope v
   if !params.isEmpty then
     { base with
       verdict := "unsupported"
-      plainReason := some "Symbolic constants with trigonometric functions are not in this version."
+      plainReason := some (Explain.trigParams s)
       reason := some "trig with parameters" } else
   match Trig.lowerK v src with
   | .error u =>
@@ -826,7 +839,7 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
   let ns : Param.ParamNames := ps.toArray
   let base : Outcome :=
     { input := s, readAs := some (readText s src), readNotes := readClauses v ps reserved, route := "runE",
-      verdict := "", var := v, integrand := some (srcText src),
+      verdict := "", var := v, integrand := some (readSrcText src),
       varHint := if byRule then some (Explain.varHint v ps) else none }
   let notShown (why : String) : Outcome :=
     { base with
@@ -846,7 +859,7 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
     { base with
       verdict := "unsupported"
       reason := some "trig with parameters"
-      plainReason := some "Symbolic constants with trigonometric functions are not in this version." }
+      plainReason := some (Explain.trigParams s) }
   | .error u => { base with verdict := "unsupported", reason := some u.msg, plainReason := some (unsupportedPlain s u) }
   | .ok l =>
     let e := Param.normalize l.expr
@@ -1304,135 +1317,216 @@ def c7aOutcome (base : Outcome) (o : C7a.Out) : Outcome :=
               main := o.main, also := o.also, holds := if o.holds = "" then base.holds else o.holds,
               detailNotes := o.detailNotes, displayFrom := o.displayFrom }
 
-/-- The run, before the refusals are folded into one verdict (`depth`: U5's special answers nest). `probe`: the per-run
-budget's marker (see `run`); nested runs (the special answers) are not probed, so they stay under the overall time
-limit. -/
-partial def runCoreD (depth : ℕ) (s : String) (probe : Bool := false) : Outcome :=
-  let srcOr (e : Expr) (v : String) : String :=
-    -- "Read as" shows the input as parsed (implicit products and `**` made explicit), not its internal form
-    -- (UT-1, D15); the internal form is under `--details` ("parsed as")
-    match parseRaw s with
-    | .ok src => srcText src
-    | .error _ => printFamiliar e v
-  match analyze s (userInput := true) with
+/-! ## ADR 0077 step A: one parse, then an explicit ordered list of routes
+
+The lead's plan (2026-12-22, approved): the input is parsed once (`Parsed`); parse failures and inputs this version
+does not take are decided before any route (`notRead?`; they are not routes); then the routes are tried in a fixed,
+explicit order (`coreRoutes`; after `integrateExpr`'s routable reports, `fallbackRoutes`), each with one interface
+(`Route`: a name, an `accepts` test, a `run` that answers or declines). The order is the one the nested matches had,
+so no output changes (checked on the comparison set before the gate). Typed claims (step B) and display trees (ADR
+0074 §17) join the interface later. -/
+
+/-- What one parse of the input gives every route: the input, the run's flags, the raw parse (`parseRawD`, once)
+and what follows from it (`parseD`'s fold, `analyze`'s reading), and the nested run for U5's special answers. -/
+structure Parsed where
+  input : String
+  depth : ℕ
+  probe : Bool
+  /-- the input as typed (`parseRawD`) -/
+  raw : Except String (Src × Option String)
+  /-- `parseD`: the raw parse with constant radicands folded -/
+  folded : Except String (Src × Option String)
+  analyzed : Except (Option Partial × (Unsupported ⊕ String)) Input
+  /-- the run itself, one level down (U5's special answers nest; `paramOutcome`) -/
+  sub : String → Outcome
+
+namespace Parsed
+/-- The input as typed, for "Read as" (`parseRaw`). -/
+def rawSrc (p : Parsed) : Except String Src := (·.1) <$> p.raw
+/-- `parse`. -/
+def src (p : Parsed) : Except String Src := (·.1) <$> p.folded
+end Parsed
+
+/-- A route (ADR 0077 step A): `accepts` says whether it takes the input at all; `run` then answers (`some`) or
+declines (`none`), and the next route is tried. -/
+structure Route (α : Type) where
+  name : String
+  accepts : α → Bool
+  run : α → Option Outcome
+
+/-- The first route, in order, that accepts and answers. -/
+def firstRoute {α : Type} (rs : List (Route α)) (a : α) : Option Outcome :=
+  rs.findSome? fun r => if r.accepts a then r.run a else none
+
+/-- **Not routes** (the lead): an input that does not parse, and an input this version does not take or must ask
+about, decided from `analyze`'s reading before any route. Trigonometric input and input with parameters go on to the
+routes (`none`). -/
+def notRead? (p : Parsed) : Option Outcome :=
+  let s := p.input
+  match p.analyzed with
   | .error (_, .inr m) =>
     if m.startsWith "absolute values" then
-      { input := s
-        verdict := "unsupported"
-        reason := some m
-        plainReason := some (Explain.notYetInput "abs") }
+      some { input := s
+             verdict := "unsupported"
+             reason := some m
+             plainReason := some (Explain.notYetInput "abs") }
     else
-    { input := s
-      verdict := "parseError"
-      reason := some m
-      plainReason := some s!"I could not read that: {m}." }
-  | .error (pa, .inl (.trig _)) =>
-    match parseD s, pa with
-    | .ok (src, _), some p => trigOutcome s src (p.var.getD "x") p.params p.reserved
-    | _, _ =>
-      { input := s
-        verdict := "parseError"
-        plainReason := some "I could not read that." }
-  | .error (some pa, .inl (.param _)) =>
-    match parseD s with
-    | .ok (src, _) => paramOutcome (runCoreD (depth + 1)) depth s src (pa.var.getD "x") pa.params pa.reserved pa.byRule
-    | .error m => { input := s, verdict := "parseError", reason := some m, plainReason := some s!"I could not read that: {m}." }
+    some { input := s
+           verdict := "parseError"
+           reason := some m
+           plainReason := some s!"I could not read that: {m}." }
+  | .error (_, .inl (.trig _)) => none
+  | .error (some _, .inl (.param _)) => none
   | .error (pa, .inl u) =>
-    let ra : Option (String × List String) := match pa, parseRaw s with
-      | some p, .ok src => some (srcText src, readClauses (p.var.getD "x") p.params p.reserved)
+    let ra : Option (String × List String) := match pa, p.rawSrc with
+      | some pa, .ok src => some (readSrcText src, readClauses (pa.var.getD "x") pa.params pa.reserved)
       | _, _ => none
     let asks := match u with
       | .needVar _ | .reservedVar _ | .fnVar _ | .notFunction _ _ | .unknownName _ => true
       | _ => false
     let vh : Option String := match pa with
-      | some p => if p.byRule && !p.params.isEmpty then some (Explain.varHint (p.var.getD "x") p.params) else none
+      | some pa => if pa.byRule && !pa.params.isEmpty then some (Explain.varHint (pa.var.getD "x") pa.params) else none
       | none => none
     let ra := match u with | .unknownName _ => none | _ => ra
-    { input := s
-      readAs := ra.map (·.1)
-      readNotes := (ra.map (·.2)).getD []
-      varHint := vh
-      verdict := if asks then "needsInput" else "unsupported"
-      reason := some u.msg
-      plainReason := some (unsupportedPlain s u)
-      notes := [] }
-  | .ok inp =>
-    let l := inp.lowered
-    let v := inp.var
-    let e := l.expr
-    let obl := l.obligations.map (printFamiliar · v)
-    let base : Outcome :=
-      { input := s, readAs := some (srcOr e v), readNotes := readClauses v inp.params inp.reserved,
-        exact := some (printExpr e), obligations := obl, route := "integrateExpr", verdict := "",
-        var := v, integrand := some (srcOr e v),
-        varHint := if inp.byRule && !inp.params.isEmpty then some (Explain.varHint v inp.params) else none }
-    match integrateExpr e with
-    | .ran _ o _ r =>
-      match r with
-      | .integral c _ => integralOutcome base v e o.T o.top c
-      | .notElementary =>
-        { base with
-          verdict := "notElementary"
-          notes := [Explain.notElemShort, Explain.elemDef, Explain.provedShort] ++
-            ((Special.name? e).map Explain.special).toList
-          main := some rExprNE
-          also := [rNEOn, rNEReal]
-          certificate := Json.mkObj [("tower", Json.arr (towerJson o.T (gensOf o.T)).toArray)] }
-      | .invalidTower _ =>
-        { base with
-          verdict := "refused"
-          plainReason := some Explain.internal
-          reason := some "invalidTower: the computed tower is irregular" }
-      | .unknown _ =>
-        { base with
-          verdict := "refused"
-          plainReason := some Explain.internal
-          reason := some "unknown (not expected on this route: risch_ne_unknown)" }
-    | .report _ o _ =>
-      let (p, t) := reportWords o.kind (culprit o.kind e v) (rootCase e)
-      let refused : Outcome :=
-        { base with verdict := "refused", plainReason := some p, reason := some t, main := some rExprReport }
-      -- U6: a routable report (`rootOverLog`, `expPair`) goes to the routes; the refusal stays when they don't answer
-      if o.kind == .rootOverLog || o.kind == .expPair then
-        match parse s with
-        | .ok src =>
-          (radicalOutcome base src e v).getD <|
-            -- the route proved an antiderivative but nothing printable passed the checks: say so (§14.12), before
-            -- any refusal text (which would wrongly suggest the input is out of reach)
-            let (pr, pr2) := routedProducers
-            if (GCRoute.routeExpr6 pr pr2 (fun _ => none) (fun _ => none) e).verdict == some true then
-              let real := SelfCheck.candidates.any fun t => (DispCheck.evalSrc v src t).isSome
-              { base with
-                verdict := "unsupported"
-                plainReason := some (if real then Explain.routedNotShown else Explain.routedNotReal)
-                reason := some "routeExpr6: integral, not printed (no printed form passed DispCheck and the round trip)"
-                main := some rRoute6 }
-            else
-            -- ADR 0065 C7a (milestone B): the class runs through the signed transfer theorem, before the refusals
-            match C7a.form3? src e v probe with
-            | some o => c7aOutcome base o
-            | none =>
-            -- ADR 0065 C7b: several radicals that merge into one (GC's wiring spec), before the refusals
-            match C7b.outcome? src e v probe with
-            | some o => { c7aOutcome base o with route := "runC7b" }
-            | none =>
-            match m3Refusal? e v with
-            | some m =>
-              let why := "milestone 3 (ADR 0060) decides this curve's integrals; typed input reaches them with C7 (ADR 0065)"
-              { refused with plainReason := some m, reason := some why }
-            | none =>
-              match absentRoute? e with
-              | some m =>
-                { refused with plainReason := some m,
-                               reason := some "routeExpr6's G0-F/GC routes: no producer in this version (U6b)" }
-              | none => refused
-        | .error _ => refused
-      else refused
-    | .failed m =>
+    some { input := s
+           readAs := ra.map (·.1)
+           readNotes := (ra.map (·.2)).getD []
+           varHint := vh
+           verdict := if asks then "needsInput" else "unsupported"
+           reason := some u.msg
+           plainReason := some (unsupportedPlain s u)
+           notes := [] }
+  | .ok _ => none
+
+/-- What `integrateExpr`'s routable report (`rootOverLog`, `expPair`) gives the routes after it. -/
+structure Reported where
+  p : Parsed
+  src : Src
+  e : Expr
+  v : String
+  base : Outcome
+  refused : Outcome
+
+/-- **The routes after a routable report**, in order (U6, ADR 0065 C7a/C7b, then the refusal texts). The last one
+always answers: the report's own refusal. -/
+def fallbackRoutes : List (Route Reported) :=
+  [ -- U6: the routed radical runs (`routeExpr6`)
+    ⟨"routeExpr6", fun _ => true, fun r => radicalOutcome r.base r.src r.e r.v⟩,
+    -- the route proved an antiderivative but nothing printable passed the checks: say so (§14.12), before any
+    -- refusal text (which would wrongly suggest the input is out of reach)
+    ⟨"routeExpr6-notShown", fun _ => true, fun r =>
+      let (pr, pr2) := routedProducers
+      if (GCRoute.routeExpr6 pr pr2 (fun _ => none) (fun _ => none) r.e).verdict == some true then
+        let real := SelfCheck.candidates.any fun t => (DispCheck.evalSrc r.v r.src t).isSome
+        some { r.base with
+          verdict := "unsupported"
+          plainReason := some (if real then Explain.routedNotShown else Explain.routedNotReal)
+          reason := some "routeExpr6: integral, not printed (no printed form passed DispCheck and the round trip)"
+          main := some rRoute6 }
+      else none⟩,
+    -- ADR 0065 C7a (milestone B): the class runs through the signed transfer theorem, before the refusals
+    ⟨"runC7a", fun _ => true, fun r => (C7a.form3? r.src r.e r.v r.p.probe).map (c7aOutcome r.base)⟩,
+    -- ADR 0065 C7b: several radicals that merge into one (GC's wiring spec), before the refusals
+    ⟨"runC7b", fun _ => true, fun r => (C7b.outcome? r.src r.e r.v r.p.probe).map fun o =>
+      { c7aOutcome r.base o with route := "runC7b" }⟩,
+    ⟨"m3Refusal", fun _ => true, fun r => (m3Refusal? r.e r.v).map fun m =>
+      let why := "milestone 3 (ADR 0060) decides this curve's integrals; typed input reaches them with C7 (ADR 0065)"
+      { r.refused with plainReason := some m, reason := some why }⟩,
+    ⟨"absentRoute", fun _ => true, fun r => (absentRoute? r.e).map fun m =>
+      { r.refused with plainReason := some m,
+                       reason := some "routeExpr6's G0-F/GC routes: no producer in this version (U6b)" }⟩,
+    ⟨"report", fun _ => true, fun r => some r.refused⟩ ]
+
+/-- **The integrateExpr route** (U1): the library's run on the lowered input; a routable report goes on to
+`fallbackRoutes`. -/
+def integrateExprRoute (p : Parsed) (inp : Input) : Outcome :=
+  let s := p.input
+  let srcOr (e : Expr) (v : String) : String :=
+    -- "Read as" shows the input as parsed (implicit products and `**` made explicit), not its internal form
+    -- (UT-1, D15); the internal form is under `--details` ("parsed as")
+    match p.rawSrc with
+    | .ok src => readSrcText src
+    | .error _ => printFamiliar e v
+  let l := inp.lowered
+  let v := inp.var
+  let e := l.expr
+  let obl := l.obligations.map (printFamiliar · v)
+  let base : Outcome :=
+    { input := s, readAs := some (srcOr e v), readNotes := readClauses v inp.params inp.reserved,
+      exact := some (printExpr e), obligations := obl, route := "integrateExpr", verdict := "",
+      var := v, integrand := some (srcOr e v),
+      varHint := if inp.byRule && !inp.params.isEmpty then some (Explain.varHint v inp.params) else none }
+  match integrateExpr e with
+  | .ran _ o _ r =>
+    match r with
+    | .integral c _ => integralOutcome base v e o.T o.top c
+    | .notElementary =>
+      { base with
+        verdict := "notElementary"
+        notes := [Explain.notElemShort, Explain.elemDef, Explain.provedShort] ++
+          ((Special.name? e).map Explain.special).toList
+        main := some rExprNE
+        also := [rNEOn, rNEReal]
+        certificate := Json.mkObj [("tower", Json.arr (towerJson o.T (gensOf o.T)).toArray)] }
+    | .invalidTower _ =>
       { base with
         verdict := "refused"
         plainReason := some Explain.internal
-        reason := some s!"failed: {m}" }
+        reason := some "invalidTower: the computed tower is irregular" }
+    | .unknown _ =>
+      { base with
+        verdict := "refused"
+        plainReason := some Explain.internal
+        reason := some "unknown (not expected on this route: risch_ne_unknown)" }
+  | .report _ o _ =>
+    let (pw, t) := reportWords o.kind (culprit o.kind e v) (rootCase e)
+    let refused : Outcome :=
+      { base with verdict := "refused", plainReason := some pw, reason := some t, main := some rExprReport }
+    -- U6: a routable report (`rootOverLog`, `expPair`) goes to the routes after it; the refusal stays when they don't
+    -- answer
+    if o.kind == .rootOverLog || o.kind == .expPair then
+      match p.src with
+      | .ok src => (firstRoute fallbackRoutes ⟨p, src, e, v, base, refused⟩).getD refused
+      | .error _ => refused
+    else refused
+  | .failed m =>
+    { base with
+      verdict := "refused"
+      plainReason := some Explain.internal
+      reason := some s!"failed: {m}" }
+
+/-- **The routes**, in order, after `notRead?` (ADR 0077 step A). -/
+def coreRoutes : List (Route Parsed) :=
+  [ -- U4: trigonometric input (`routeTrig3`, then the ℚ(i) route `runQ`, inside `trigOutcome`)
+    ⟨"trig", fun p => match p.analyzed with | .error (_, .inl (.trig _)) => true | _ => false, fun p =>
+      match p.analyzed, p.folded with
+      | .error (some pa, _), .ok (src, _) => some (trigOutcome p.input src (pa.var.getD "x") pa.params pa.reserved)
+      | _, _ => some { input := p.input, verdict := "parseError", plainReason := some "I could not read that." }⟩,
+    -- U5: input with symbolic constants (`runE`, ADR 0073's localization), inside `paramOutcome`
+    ⟨"param", fun p => match p.analyzed with | .error (some _, .inl (.param _)) => true | _ => false, fun p =>
+      match p.analyzed, p.folded with
+      | .error (some pa, _), .ok (src, _) =>
+        some (paramOutcome p.sub p.depth p.input src (pa.var.getD "x") pa.params pa.reserved pa.byRule)
+      | _, .error m => some { input := p.input, verdict := "parseError", reason := some m,
+                              plainReason := some s!"I could not read that: {m}." }
+      | _, _ => none⟩,
+    -- U1: everything the library's expression run takes (`integrateExpr`), with its routable reports' routes
+    ⟨"integrateExpr", fun p => p.analyzed matches .ok _, fun p =>
+      match p.analyzed with
+      | .ok inp => some (integrateExprRoute p inp)
+      | _ => none⟩ ]
+
+/-- The run, before the refusals are folded into one verdict (`depth`: U5's special answers nest). `probe`: the per-run
+budget's marker (see `run`); nested runs (the special answers) are not probed, so they stay under the overall time
+limit. One parse (`parseRawD`), then `notRead?`, then the first route that answers (ADR 0077 step A). -/
+partial def runCoreD (depth : ℕ) (s : String) (probe : Bool := false) : Outcome :=
+  let raw := parseRawD s
+  let folded : Except String (Src × Option String) := do let (a, d) ← raw; pure (foldConst a, d)
+  let p : Parsed := ⟨s, depth, probe, raw, folded, analyzeFrom s folded (userInput := true), runCoreD (depth + 1)⟩
+  match notRead? p with
+  | some o => o
+  | none => (firstRoute coreRoutes p).getD
+      { input := s, verdict := "refused", plainReason := some Explain.internal, reason := some "no route took the input" }
 
 /-- **The run** (U1: `integrateExpr`). Every way of not answering is the one verdict `notAnswered` (UT-1, E),
 with its `kind`. -/
@@ -1520,13 +1614,18 @@ def finalCheck (s : String) (o : Outcome) : Outcome :=
                plainReason := some Explain.routedNotShown, notes := [],
                reason := some s!"{o.route}: integral, not printed (the formula shown failed the final check: its derivative differs from the integrand at {bad} sample point(s))" }
 
+/-- **The top-level routes** (ADR 0077 step A), in order: typed curves first (`r where F = 0`, `RootOf(F)`: ADR 0065
+C7a's class runs, and typed genus-0 curves with exp/log through G0-Q, typed-g0), then the core run with its round
+trip. -/
+def topRoutes : List (Route (String × Bool)) :=
+  [ ⟨"typed", fun _ => true, fun (s, probe) =>
+      (C7a.typedOutcome? s probe).map (c7aOutcome { input := s, verdict := "", readAs := some s })⟩,
+    ⟨"core", fun _ => true, fun (s, probe) => some (roundTrip (runCore s probe))⟩ ]
+
 /-- The run. With `probe` (ADR 0065 C7a's per-run budget, `Tool/Main.lean`), an input that would go to the class runs
 stops just before them, with verdict `pending`. -/
 def run (s : String) (probe : Bool := false) : Outcome :=
-  -- ADR 0065 C7a (milestone B): typed curves (`r where F = 0`, `RootOf(F)`) go to the class runs
-  let o := match C7a.typedOutcome? s probe with
-    | some c => c7aOutcome { input := s, verdict := "", readAs := some s } c
-    | none => roundTrip (runCore s probe)
+  let o := (firstRoute topRoutes (s, probe)).getD (roundTrip (runCore s probe))
   let o := symbolGuard o
   -- an answer to a `∛` input printed with `∛` (§28.18), checked on both signs of the radicand, else unchanged: the
   -- run's own printed formula rewritten; failing that, the principal twin's formula read on the real branch (display
@@ -1565,6 +1664,12 @@ def run (s : String) (probe : Bool := false) : Outcome :=
   let o := if o.readAs.isSome && (s.contains '∛' || (s.splitOn "cbrt").length > 1) && !o.readNotes.contains cbrtClause
     then { o with readNotes := o.readNotes ++ [cbrtClause] } else o
   let o := finalCheck s o
+  -- ADR 0076 §13: arctan is input, so an answer whose display was withheld from ASCII only for its arctan has an ASCII
+  -- form now (the display's own text, read back and compared by `asciiOf`); typed curves and symbolic constants keep
+  -- theirs
+  let o := if o.verdict == "integral" && o.asciiForm.isNone && (C7a.whereParts? s).isNone && o.symbolic.isEmpty then
+      let a := o.display.bind (asciiOf · o.var)
+      { o with asciiForm := a, asciiFromDisplay := a.isSome } else o
   if ["refused", "unsupported", "needsInput", "parseError"].contains o.verdict then
     { o with kind := o.verdict, verdict := "notAnswered" }
   else o
@@ -1755,7 +1860,9 @@ def Outcome.toResult (o : Outcome) (front : String := "cli") : Result :=
     assumed_positive := o.obligations.map fun a => s!"{a} > 0",
     route := o.route, verdict := o.verdict, reason_kind := if o.kind = "" then none else some (kindWords o.kind),
     kind := o.kind, headline := headline, antiderivative := anti, ascii_form := o.asciiForm,
-    ascii_note := if o.answer.isSome && o.display != o.answer then some Explain.logFormNote else none,
+    -- the log(u) note is for an ASCII form taken from the checked form, not `asciiOf`'s (the display's own text)
+    ascii_note := if o.answer.isSome && o.display != o.answer && !o.asciiFromDisplay then some Explain.logFormNote
+      else none,
     certificate := o.certificate, reason := o.reason, explanation := o.plainReason.map (cmd · ++ limitHint), refusal := refusal,
     notes := o.notes.map cmd, readings := (o.main.map (rdg · true)).toList ++ o.also.map (rdg · false),
     caveats := o.caveats, details := details }

@@ -1,5 +1,6 @@
 import Tool.RealForm
 import Tool.ToDExpr
+import Tool.Print
 import Tool.DispCheck
 import Tool.Theorems
 import Risch.Analytic.QI.RealNV
@@ -181,9 +182,9 @@ def intervalText (v : String) : Option ℚ → Option ℚ → String
 def kText (z : KI) : String :=
   let p := z.toCPoly
   let (a, b) := (p.coeff 0, p.coeff 1)
-  let bi := if b == 1 then "i" else if b == -1 then "(-i)" else s!"{ToDExpr.ratText b}*i"
-  if b == 0 then ToDExpr.ratText a
-  else if a == 0 then bi else s!"({ToDExpr.ratText a} + {bi})"
+  let bi := if b == 1 then "i" else if b == -1 then "(-i)" else s!"{Print.ratText b}*i"
+  if b == 0 then Print.ratText a
+  else if a == 0 then bi else s!"({Print.ratText a} + {bi})"
 
 /-- An element of level `n` with the generators named `gs` (`exp(…)`, `log(…)`). -/
 partial def lvlText (v : String) (gs : Array String) : (n : ℕ) → LvlK KI n → String
@@ -432,7 +433,7 @@ def route? (src : Src) (v : String) : Option Out := do
       match ofTower conjKI o.T c.v c.logs c.roots with
       | .error _ => none
       | .ok d =>
-        let txt := ToDExpr.toText v d.main
+        let txt := Print.toAscii v d.main
         if Risch.Display.checkT d e then some (txt, "checkT")
         -- checkQ at the input's anchor, proved as printed only where the difference's interval is the input's
         else if qOk d then some (txt, "checkQ")

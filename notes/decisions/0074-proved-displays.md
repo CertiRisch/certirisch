@@ -461,6 +461,9 @@ formula as a string. The lead's rule: **display code transforms formula trees, n
   `Answer.rootArgText`, `Hyperbolic.rewrite`, `TrigSinCos.ratParts`, `TrigBack.text`, `Run.linText`.
 - **C. Decisions read from printed text** (about 40): `trigOutcome`'s holds and notes (`⌊`, `|`, `tan`), `Run`'s
   `log(`/`log|` notes and printed-sign flip, `RadDisplay.bestTrig`'s count of "-".
+  Also (the lead, 2026-12-22; after ADR 0077's step A): the wording decisions on trig, arctan and parameters read the
+  parsed tree's function names, not substrings of the input text (`Explain.trigParams`'s test for "arctan"/"atan" in
+  the input, ADR 0070 §28.28; `trigOutcome`'s and `paramOutcome`'s refusals).
 - **D. Line layout** (about 300): `Display.formula`, `termsAt`, and the text parser behind them.
 - **Out of scope:** readers of printed text by design, which check the exact form shown (`DispCheck.prep`,
   `RoundTrip`, `C7aRootSum.sumsOf`); input parsing (`whereParts?`, `Latex`); message-only replacements.
@@ -636,3 +639,26 @@ The plan, when it comes, will cover:
     3. the lead uploads it together with the site and the repository.
   - The commit map and the publish record name the wheel's version and hashes beside the site's and the repository's
     commits.
+
+### 17.3 Step 0 build log (2026-12-23; branch `display-step0`)
+
+- **The printer:** `Tool/Print.lean`. A `DExpr` becomes a `Doc` once (`ofDExpr`: precedence, signs, `a − b`, `a/b`),
+  rendered four ways: `ascii` (input syntax), `uni` (the default display), `latex` (MathJax subset: `\frac`, `\cdot`,
+  `\left( \right)`, `\operatorname{sech}`, `\lfloor`), `formJson`/`exprJson` (`dform/1`: the tree, the three texts,
+  the label `proved-as-printed` / `checked-numerically` / `proved-not-printed`, where it holds, the theorem).
+  QIRoute prints through it; `ToDExpr.toText` (Q4's stopgap) is deleted.
+- **Unchanged output:** `uni` is exactly `Display.uniMath` of `ascii` (the product rule `2x`, `−`, superscript integer
+  powers, including integer rational powers); `Test/Adr74Print.lean` checks this on 38 hand-built trees and on the trees
+  read from 120 inputs of the rescan's comparison set (at least 80 are read), plus LaTeX/JSON snapshots and controls.
+  `Display.uniMath` stays for the text the routes still print as strings, until steps A–D move them to trees.
+- **Computability check (decision 1):** Mathlib's `ℚ[X]` cannot be built or read in compiled code (`Polynomial.X`,
+  `C`, `+`, `−` are noncomputable; checked with a compiled probe). So `DExpr.algRoot` and `RootSum` (which hold a
+  `ℚ[X]`) print as `?` and are counted only in JSON, as before; nothing compiled builds them today. The computable
+  mirror with an exact map into `DExpr` (decision 1's fallback) comes with the first step that prints them.
+- **Old-vs-new comparison** (§17's method; the binaries of main 29ebe10 and of this branch on it): CLI text and
+  `--json` identical on all 1,665 distinct inputs of the rescan's comparison set (`inputs.txt`, `corpus2.txt`,
+  `ctl-inputs.txt`) and on all 275 distinct MIT Integration Bee indefinite integrands (private, run from
+  `~/sources-local`). 23 of the rescan inputs (and 38 of the Bee's) answer through runQ, whose displays the new printer
+  prints. No deliberate change, so no rule-14 record.
+- **Gate:** step 0 gates alone, before A1 (the plan grouped 0 + A1), because `dexpr-y` (the `.arccos` + `.y`
+  constructors, §17.4, which the analytic session's arcsin work waits for) is built on it.
