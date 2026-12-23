@@ -11915,8 +11915,9 @@ stages need it (`xASearchK = Nat.find (exists_baseOKK …)`, whose existence use
 D-K3 (`integrateMCcQ [ClassCBase ℚ] …`) and S-K2 (`completeOn_MCcQ [ClassCBase ℚ] : CompleteOn2 SC integrateMCcQ`) take
 a `ClassCBase ℚ` binder that shadows the library instance. **The adversarial instance:** the library `ClassCBase ℚ` with
 `pres := fun _ => default` (a witness failing `checkPres`, `M = 0`): no `PresComplete ℚ` holds for it, the genus ≥ 1
-base-point search has no passing `x`, and S-K2 is unprovable for it (and false: no total run exists through it under
-D-K2's body); `probe3.lean`: the shape with the binder fails, without it compiles. **Amended:** (a) `integrateMCcK` takes
+base-point search has no passing `x` (even the `z² + 1` fallback fails `checkPres`), so S-K2's proof from S-K1 does not go
+through for it; `probe3.lean`: the shape with the binder fails, without it compiles. (No formal counterexample to S-K2
+under that instance was built; the binder is dropped because the statement must not depend on it.) **Amended:** (a) `integrateMCcK` takes
 `[PresComplete K₀]` (no built code changes; S-K1 unchanged); D-K3 and S-K2 drop `[ClassCBase ℚ]` and use the library
 instances (`ClassCBase ℚ`, `presComplete_Q`); `probe2.lean`: D-K3 compiles without the binder. The new binders are
 pinned in D-K2's statement package.
