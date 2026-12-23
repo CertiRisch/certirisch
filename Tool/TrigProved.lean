@@ -82,6 +82,17 @@ def trivialCond : Cond → Bool
 whole-line sentence: `checkT`'s and `checkQ`'s theorems assume the display's conditions as well as the integrand's. -/
 def definedEverywhere (d : DExpr) : Bool := (defCond d).all trivialCond
 
+/-- **`definedEverywhere` is sound** (the lead, 2026-12-23: the whole-line sentence needs a theorem): when it holds,
+every condition of the formula holds at every real point, so the formula is defined there (`conds_defined`). -/
+theorem definedEverywhere_sound {d : DExpr} (h : definedEverywhere d = true) (env : ℕ → ℝ) (t : ℝ) :
+    CondsAt env t (defCond d) := by
+  intro c hc
+  have hc' := List.all_eq_true.mp h c hc
+  cases c with
+  | ne0 a => cases a <;> simp_all [trivialCond, Cond.Holds, DExpr.val]
+  | pos a => cases a <;> simp_all [trivialCond, Cond.Holds, DExpr.val]
+  | _ => simp [trivialCond] at hc'
+
 /-- The size bound for `checkT` (set from the corpus measurement; see the module docstring). -/
 def maxNodes : Nat := 400
 

@@ -28,9 +28,14 @@ def has (hay needle : String) : Bool := (hay.splitOn needle).length ≥ 2
 -- under --details, the rewrite's sentence
 #guard (let o := r "(((cos((1/3)*x))^(0)) * (cos((1/2)*x) * sec((1/2)*x)))"
   o.claimsOk && o.display == some "x" && o.notes.contains QIRoute.noteNumeric && o.provedForm == o.theoremForm)
--- the whole line needs the formula defined everywhere: −log(2 + cos(x)) has the condition 2 + cos(x) > 0, so it
--- stays a rewrite checked numerically
-#guard (let o := r "sin(x)/(2+cos(x))"; o.claimsOk && o.notes.contains QIRoute.noteNumeric)
+-- "every real x" needs a proof that the formula and the integrand are defined everywhere (definedEverywhere_sound);
+-- 2 + cos(x) is not covered yet (the constant-plus-sin/cos rule is step B), so −log(2 + cos(x)) is proved as printed
+-- with the interval answers' sentence (a true "every real x" stated more weakly, listed in ADR 0070 §28.31)
+#guard (let o := r "sin(x)/(2+cos(x))"; o.claimsOk && o.notes.contains QIRoute.noteCheckT &&
+  o.holds == "Holds on each interval where the integrand and the formula are defined (C may differ on each).")
+-- with both defined everywhere (cos(x)³), "every real x" stays, and --details names the theorem
+#guard (let o := r "cos(x)^3"; o.holds == "Holds for every real x." &&
+  o.detailNotes.any fun n => (n.splitOn "definedEverywhere_sound").length > 1)
 -- on intervals: proved as printed
 #guard (let o := r "tan(x)"; o.claimsOk && o.checked && o.notes.contains QIRoute.noteCheckT && o.theoremForm == o.display)
 -- the stopgap's own controls: a wrong sign is refused by the check, a text that does not reprint exactly is refused
@@ -82,8 +87,8 @@ def cosAfter : Outcome :=
 #guard { cosAfter with main := some rTrigFloorRw }.claimsOk
 #guard { cosAfter with main := some rTrigCross }.claimsOk
 -- the run itself: the checked text is the shown one
-#guard (let o := r "sin(x)/(2+cos(x))"; o.numChecked == o.display &&
-  o.main.map (·.claim) == some rTrigFloorRw.claim)
+#guard (let o := r "(((cos((1/3)*x))^(0)) * (cos((1/2)*x) * sec((1/2)*x)))"; o.numChecked == o.display &&
+  (o.main.map (·.claim) == some rTrigFloorRw.claim || o.main.map (·.claim) == some rTrigFloorCheckedRw.claim))
 -- (b) the rewrite's sentence with a --details form that is not the theorem's (the form itself rewritten)
 #guard !{ cosAfter with provedForm := some "(3/4)·sin(x) + (1/12)·sin(3x)" }.claimsOk
 -- (c) a formula that is not the theorem's, with no line saying how it was obtained (runE gets no default line)
