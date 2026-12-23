@@ -50,10 +50,23 @@ def cosBefore : Outcome :=
     display := some "(3/4)·sin(x) + (1/12)·sin(3x)", holds := "Holds for every real x.",
     theoremForm := some "(-2/3)*tan(x/2)^3/(tan(x/2)^2 + 1)^3", notes := [Explain.provedShort] }
 #guard !cosBefore.claimsOk
--- its honest form passes
-#guard { cosBefore with notes := [QIRoute.noteNumeric], provedForm := cosBefore.theoremForm }.claimsOk
+-- its honest form passes (the rewrite's sentence, the theorem's formula under --details, the shown text checked)
+def cosAfter : Outcome :=
+  { cosBefore with notes := [QIRoute.noteNumeric], provedForm := cosBefore.theoremForm, numChecked := cosBefore.display }
+#guard cosAfter.claimsOk
+-- (d) "checked numerically" with no check of this run on exactly that text (none, or another text)
+#guard !{ cosAfter with numChecked := none }.claimsOk
+#guard !{ cosAfter with numChecked := some "(3/4)·sin(x) + (1/12)·sin(3x) + 1" }.claimsOk
+-- (e) a theorem line about "the printed formula" next to a rewrite (Preview.3's --details for cos(x)³); the rewrite's
+-- variant passes, and so does a line saying the printed formula is not proved
+#guard !{ cosAfter with main := some rTrigFloor }.claimsOk
+#guard { cosAfter with main := some rTrigFloorRw }.claimsOk
+#guard { cosAfter with main := some rTrigCross }.claimsOk
+-- the run itself: the checked text is the shown one
+#guard (let o := r "cos(x)^3"; o.numChecked == o.display && o.main.map (·.thm) == some "Risch.Analytic.A6r.trig_floor" &&
+  o.main.map (·.claim) == some rTrigFloorRw.claim)
 -- (b) the rewrite's sentence with a --details form that is not the theorem's (the form itself rewritten)
-#guard !{ cosBefore with notes := [QIRoute.noteNumeric], provedForm := some "(3/4)·sin(x) + (1/12)·sin(3x)" }.claimsOk
+#guard !{ cosAfter with provedForm := some "(3/4)·sin(x) + (1/12)·sin(3x)" }.claimsOk
 -- (c) a formula that is not the theorem's, with no line saying how it was obtained (runE gets no default line)
 #guard !{ cosBefore with route := "runE", notes := ["The |…| keeps each logarithm real where its argument is negative."] }.claimsOk
 def cAfter : Outcome :=
