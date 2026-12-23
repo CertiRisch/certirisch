@@ -4453,7 +4453,7 @@ session's finding on the ℚ(i) route); on the interval branch, for any display 
 
 **Reach** (the comparison set plus the parity inputs, 1,666 inputs, `--internal-claims` on the branch's build; 28 inputs
 did not finish within 60 s in-process and are not counted). "Proved as printed": 659 of 1,250 integral answers (on main
-19, all on the ℚ(i) route). On the trig route 640 of 852; of the 121 whole-line rewrites of §28.30, 117. The 212 trig
+19, all on the ℚ(i) route; 662 of 1,249 after the corrections below). On the trig route 640 of 852; of the 121 whole-line rewrites of §28.30, 117. The 212 trig
 answers not proved as printed: 6 show the theorem's own formula (proved in that form: `0`, and tan(x/2) with ⌊…⌋); 141
 have a square-root constant (`1/sqrt(3)`, left numeric: the lead); 4 a ⌊…⌋ term; 11 an arctan; 50 others that neither
 checker accepts (arguments like tan(x/4) or tan(x/12), which `checkT`'s linear-argument reader does not take, and
@@ -4462,6 +4462,26 @@ among them.
 
 **Time** (the compiled `certirisch` CLI, `--time-limit 0 --json`, the 852 trig integral answers, main's build against the
 branch's, one run each, under the gate lock; `~/scratch/trigproved/timing.py`): 294 of the 852 trig integral answers, chosen as the first 279 in corpus order plus every one of the 20 slowest (found by timing main's build alone on all 852) not already among them. Median added time 4.2 %, mean +0.034 s; total 671.1 s → 681.0 s. The 20 slowest: median +0.7 %, largest +21 % on one run (24.1 s → 29.1 s); the slowest (53 s in the selection pass) 44.2 s → 45.0 s. No answer became a timeout and no exit code changed (the CLI's own limit is 60 s). The stopgap also skips trees over 400 nodes.
+
+**Every condition of the theorems** (the analytic session's finding and the lead's decisions, 2026-12-23).
+- `checkQ_antiderivOn` needs three conditions at each point: the display's, the integrand's, and `SegOK w.c t (diffQ …)`.
+  The first build tested only `checkQ`; `x·arctan(sin x / cos x) − x²/2` for `x` passed it and is wrong (its derivative
+  is arctan(tan x)). `provedTree` now accepts by `checkQ` only when `segCheck w.c none none (diffQ …)` holds on the
+  whole line (`segCheck_sound`: `SegOK` at every point), as the ℚ(i) route does; both forgeries are permanent guards.
+  Recount: no answer lost the label (0 of 661), so no shown formula depended on the missing condition.
+- "Every real x" for a formula proved as printed needs the display's and the integrand's conditions at every real
+  point. `definedEverywhere` (each condition a nonzero or positive rational constant) is proved sound
+  (`TrigProved.definedEverywhere_sound`, axioms `propext`, `Classical.choice`, `Quot.sound`) and is required of both;
+  `--details` names it. Otherwise the answer says "Holds on each interval where the integrand and the formula are
+  defined (C may differ on each)." Recount (1,666 inputs, 29 timeouts in-process): 662 of 1,249 integral answers proved
+  as printed; 61 move from "every real x" to that sentence. In 57 the integrand as typed is undefined at isolated
+  points (sec, csc, cot, tan, or an inverse of a cosine, e.g. `1/(1/cos(x))`), so the new sentence is the true one. In 4
+  the old sentence was true and is now stated more weakly: `cos(x)/(2+sin(x))` (and `sin(x)/(2+cos(x))` in the tests),
+  which the constant-plus-sines-and-cosines rule will cover, and `1/(cos(x/2))⁰`, `1/(cos(2x))⁰`,
+  `(cos(x/2))⁰·(−1)^(−1)`, which a `u⁰` case and a negated constant will cover; all three in step B (the lead:
+  not mostly the 2 + cos(x) kind, so not now).
+- Step B (the lead): every checker bundled with all its theorem's conditions in one check per claim, and a test that
+  fails if `Tool/` calls a bare checker.
 
 **Never at the cost of an answer** (the lead, 2026-12-23). The check is a pass after the run (`stopgapPass`; the run
 marks the candidates, `Outcome.sgKind`). Where a time limit applies (the CLI's child, `Main.budgetedRun`; the web
