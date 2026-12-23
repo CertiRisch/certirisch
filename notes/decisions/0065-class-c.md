@@ -11984,7 +11984,9 @@ dispatch:** zero residues ↦ `residueFreeC`; every residue in `K` (`resRatC` ov
    through `checkAccept` (`accept_sound`). So the test stays, listed in the mutation table as required by S-K1
    (`integrateMC0K_sound` applies `logBranchC0K_holds`, which needs `hA`). Added at landing: `Test/Adr65GKDK2g.lean`
    checks over `ℚ(√2)` that `checkAccept` passes `absIrrDecide`'s own certificates on `y² = x` and `y² = x³ − 2` and
-   rejects two forgeries of each (`δ₁ := 0`; the finite basis given as the basis at infinity). This is the check
+   rejects two forgeries of each (`δ₁ := 0`; `δ₁` raised by one, which only `Bi = z^δ·B` can reject). (A third
+   candidate, the finite basis given as the basis at infinity, is no forgery on these curves: the two bases coincide
+   there, so `checkAccept` rightly accepts it; first landing run, corrected in `046756df8`.) This is the check
    over `K`, not the run's use of it.
 2. **A genus ≥ 1 root-block `integral`: found.** (T1) `dx/(x·y)` on `y² = x³ − 2` over `ℚ(√2)`. Its residues
    `±√−2/2 ∉ ℚ(√2)` lie at the flexes `(0, ±√−2)`, so the divisor is `3`-torsion: `3·((0, √−2) − (0, −√−2))` is the
