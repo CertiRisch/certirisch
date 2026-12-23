@@ -114,7 +114,9 @@ def mentions (s t : String) : Bool := (((r s).plainReason.getD "").splitOn t).le
 
 def plain (s : String) : String := (r s).plainReason.getD ""
 def refusedPlainly (s : String) : Bool := (r s).kind == "unsupported" && !(plain s).startsWith "I could not read"
-#guard ["arctan(x)", "atan(x)", "tan⁻¹(x)", "tan^-1(x)", "tan^(-1) x", "sin⁻¹(x)", "sinh⁻¹(x)", "|x|", "abs(x)",
+-- arctan and atan are read since ADR 0076 §13 (answered through the ℚ(i) route); tan⁻¹ is main's parser
+#guard ["arctan(x)", "atan(x)"].all fun s => (r s).verdict == "integral"
+#guard ["tan⁻¹(x)", "tan^-1(x)", "tan^(-1) x", "sin⁻¹(x)", "sinh⁻¹(x)", "|x|", "abs(x)",
   "pi*x", "π*x", "⌊x⌋", "floor(x)", "x*⌊x⌋"].all refusedPlainly
 -- the inverse is read under its written name, which "Read as" shows (and ASCII prints `tan^(-1)(x)`, read back the same)
 #guard ["tan⁻¹(x)", "tan^-1(x)", "tan^(-1) x", "tan^(-1)(x)"].all fun s => (r s).readAs == some "tan⁻¹(x)"

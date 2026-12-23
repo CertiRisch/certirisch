@@ -1134,3 +1134,40 @@ signed text changed. Committed alone (8bc2c975c) and checked alone before any ar
 said `false`/`none`) and `atanQ`'s body. `scripts/test_adr76_statements.py` gains 5 rows (logic unchanged): `atanQ`
 with `−ι/2`, `atanQ` without its second log, `AdmQ` without the `val0` condition, `val0` giving arctan `1`, `InQI`
 refusing arctan. Run: **passed, 2 positive, 43 negative controls, 156 s.**
+
+**After the build (2026-12-23):**
+- **Mutation table** (`notes/research/analytic-model/adr68/qi/arctan/mutants-arctan.json`; draft list `Lower`,
+  `Rebase`, `Run`, `Route`, `Adm`, test `Test/Adr76Arctan.lean`): A1 `AdmQ` without the `val0` condition (3 guards),
+  A2 `atanQ` with `−ι/2`, A3 `atanQ` without its second log, A4 `val0` giving arctan `1`, A5 `InQI` refusing arctan,
+  A6 `lowerQ` not lowering arctan, A7 `val0` accepting any value: **7 caught, 0 equivalent, exit 0**; BASE 17.1 s,
+  6.4 GB.
+- **Tests:** `Test/Adr76ArctanTool.lean` and `Test/Adr76ArctanTool2.lean` (the tool; one run per input, 92 s and
+  159 s), `Test/Adr76Arctan.lean` (with `admQ_needs_val0`: admitting arctan(x + 1) would contradict `lower_good`).
+  One file of 251 s (84% of the 300 s limit) was split in two.
+- **One log form (the lead):** Q3a's `logAbsD` prints `log u` instead of `log|u|` when `u` is provably positive by a
+  sound syntactic check (`posD`: positive rationals, `exp`, sums and products with even powers). log(1 + x²)·arctan x
+  now shows only `log(1 + x²)`. The rule is Q3a's (the displays it builds); other routes keep their own forms.
+- **Memory by the 60 s limit, natively** (the lead's Preview.4 question): arctan x + arctan(2x) 851 MB, arctan x ·
+  arctan(2x) 815 MB, both unanswered at 60 s. Under the 2 GB line. (At 300 s the product reached 3.4 GB; at 1,500 s,
+  22 GB.)
+- **Read-back gain** (the 2026-12-21 scan's 160 printed answers, fed to the branch binary; `rb.py`): of the 84 that did
+  not read back, **20 now do** (16 answered: 10 integral, 6 notElementary; 2 refused by the builder; 2 at the time
+  limit). Of the 64 that still do not: 41 contain `|…|`, 9 a constant root (√2, √3, √6), 6 `arcsin`, and the rest
+  parameters, a root sum `Σ`, a square root, or arctan(x²), whose own answer needs the roots of x⁴ + 1 (not in ℚ(i);
+  plan B's constants).
+- **Speed item:** arctan x·arctan(2x) and arctan x + arctan(2x) (two conjugate pairs, height 4) do not finish in
+  280–1,500 s, so the two-pair display is not reached end to end (`checkQ` checks it when it is).
+- **Changed test expectations (rule 14; no integral/notElementary flip: refused or outside the fragment → answered):**
+  - `Test/Adr70ReadAsInput.lean`: "arctan(x)", "atan(x)" were refused plainly as "not yet"; now `integral`. The rest of
+    the list (tan⁻¹, sin⁻¹, |x|, π, ⌊x⌋, …) is unchanged.
+  - `Test/Adr70Variable.lean`: arctan(x) was `unsupported` with `Explain.notYetInput "arctan"`; now `integral`. The
+    guard moves to acos(x), still refused plainly.
+  - `Test/Adr76Lower.lean`, `Test/Adr76Run.lean`: `InQI (.arctan X)` was `false`, now `true`; `runQ` on arctan x was
+    `notInFragment`, now `integral`. arcsin takes the old guards' place.
+- **All Test files importing Tool, plus `Test/Adr76*.lean`** (67 files; every test that reaches the changed modules
+  other than through the root `Risch` import is among them): 67 of 67 pass after the changes above, on the branch
+  merged with main (981a8d50c).
+- **Conservativity (checklist item 11; `q4/conserv.py`, correctness run, no lock):** the tool on main (d49a6bc) against
+  the branch merged with main (981a8d50c), on Q4's 1,006 inputs (T0's sets and the parity set; none contains arctan),
+  60 s per run: **1,006 identical, 0 differences** (22 min). The per-generator display rule and the positivity rule
+  change no existing answer.

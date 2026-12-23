@@ -40,7 +40,8 @@ def lin (q : ℚ) : DExpr := .mul (.rat q) .x
 #guard InQI (.exp (.sin (.mul X X))) == true
 #guard InQI (.mul X .pi) == false
 #guard InQI (.rpow X (1 / 2)) == false
-#guard InQI (.arctan X) == false
+#guard InQI (.arctan X) == true   -- ADR 0076 §13
+#guard InQI (.arcsin X) == false
 #guard InQI (.abs X) == false
 #guard (lowerQ ιI (.sin .pi)).isNone
 #guard (lowerQ ιI (.sin (.log X))).isSome
@@ -82,7 +83,8 @@ def embT0 : Risch.Trig.T0.T0Expr → DExpr
 #guard run (.exp (.add (.zpow (.sin X) 2) (.zpow (.cos X) 2))) == "expConst"
 -- outside the fragment
 #guard run (.mul (.exp X) (.cos (.mul .pi X))) == "notInFragment"
-#guard run (.arctan X) == "notInFragment"
+#guard run (.arctan X) == "integral"   -- ADR 0076 §13
+#guard run (.arcsin X) == "notInFragment"
 
 /-! ## Rebasing (§2(d)): eˣ·sin(x/2)·sin(x/3) (the lead's mixed test) -/
 
