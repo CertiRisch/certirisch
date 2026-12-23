@@ -51,19 +51,20 @@ theorem AlgResult2.elementary_of_holds {inp : AlgInput} {Ck L : Type} [Field Ck]
 
 /-- **C6c-7-S8 (unpinned, §28.12, §28.16).** The genus-0 corollary's zero-residue case, through `integrateMC`: under
 `SC`, at genus `0`, with CG-5 on the curve (`CG5C`, debt 51), an input whose Hermite remainder is residue-free on the
-run's certificate gets `integral`. If milestone 3 or 4 answers first, its answer is not `notElementary`
-(`integral_of_genus0_MC0_resZero`, soundness of both answers in the realization `exists_algReal_C`, and S7). -/
+run's certificate gets `integral`. The genus-0 run `integrateMC0` answers `integral` there
+(`integral_of_genus0_MC0_resZero`), so in the realization `exists_algReal_C` the integrand is elementary (S7). Whichever
+stage answers `integrateMC` is sound there, so none answers `notElementary`, and the last stage, `integrateMCcQ`, does
+not refuse on `SC` (S-K2; route R's switch, ADR 0065 §28.48 step 3). -/
 theorem integral_of_genus0_resZero (inp : AlgInput) (hS : SC inp) (hg : genusMC inp = 0)
     (h5 : CG5C inp.C hS.1.2.1)
     (hz : ∀ B mc Bi mci δ, R2.absIrrDecide inp.C = .accept B mc Bi mci δ →
       C4.resZeroC inp.C B mc (remC inp B mc) = true) :
     ∃ a, integrateMC inp = .integral a := by
   obtain ⟨a0, h0⟩ := integral_of_genus0_MC0_resZero inp hS hg h5 hz
-  have hc : integrateMCc inp = .integral a0 := by unfold integrateMCc; rw [if_pos hg, h0]
   obtain ⟨L, i1, i2, i3, i4, ⟨R⟩⟩ := Risch.GC.C6c.D5.exists_algReal_C hS
   have hel : HasElementaryIntegralAnyConstants L R.gVal := by
-    have h' := integrateMCc_sound inp (AlgebraicClosure ℚ) L R
-    rw [hc] at h'
+    have h' := integrateMC0_sound inp (AlgebraicClosure ℚ) L R
+    rw [h0] at h'
     exact AlgResult2.elementary_of_holds R a0 h'
   unfold integrateMC
   rcases e3 : Risch.AlgC.M3.integrateM3 inp with a | _ | w
@@ -78,6 +79,12 @@ theorem integral_of_genus0_resZero (inp : AlgInput) (hS : SC inp) (hg : genusMC 
       have h4 := Risch.AlgC.M4.P8.completeOn_M4.sound inp (AlgebraicClosure ℚ) L R
       rw [e4] at h4
       exact h4 hel
-    · exact ⟨a0, hc⟩
+    · rcases e : Risch.AlgCK.integrateMCcQ inp with a | _ | w
+      · exact ⟨a, rfl⟩
+      · exfalso
+        have hq := Risch.AlgCK.completeOn_MCcQ.sound inp (AlgebraicClosure ℚ) L R
+        rw [e] at hq
+        exact hq hel
+      · exact absurd e (Risch.AlgCK.completeOn_MCcQ.total inp hS.1 hS w)
 
 end Risch.GC.C6c7
