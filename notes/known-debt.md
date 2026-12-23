@@ -1917,3 +1917,20 @@ entry.
   integrals); (3) the tool's interval wording taken from the checker's outcome; (4) retire, with the lead's sign-off
   for any signed statement, superseded lemma-map rows and reduced statement checks.
 - **Found by:** the lead, 2026-12-22 (plan accepted as drafted by the analytic-model session).
+
+## 2026-12-22-nf-zpow-linear. `NF P`'s compiled ℤ power multiplies linearly
+
+- **What:** `NF.instField` sets no `zpow`, so it takes Mathlib's `DivInvMonoid` default `zpowRec npowRec`: a power
+  `c ^ (z : ℤ)` of a number-field constant costs |z| products (Mathlib's own `@[csimp] npowRec_eq_npowBinRec` covers
+  only `npowRecAuto`, not this `npowRec`). The ℕ power is already fast: `NF P` is CompPoly's `Ext P`, whose `Pow ℕ` is
+  `npowBinRec` (repeated squaring) and whose `CommRing` uses it.
+- **Where:** `Risch/NumField/Field.lean`, `NF.instField`; Mathlib's `DivInvMonoid` default (`zpowRec npowRec`).
+- **Why it is debt:** a linear compiled power where the ℕ side is logarithmic; `Frac`'s and `FQ`'s powers were made
+  logarithmic by the fastpow `@[csimp]`s (branch `fastpow`, F1). Not seen on a hot path yet (not profiled).
+- **Suggested fix (only if a profile shows it on a hot path; the lead, 2026-12-22):** the fastpow pattern, no body
+  change: `NF.instFieldFast`, equal to `NF.instField` except `zpow := zpowRec npowBinRec`, compiled after it, and
+  `@[csimp] @NF.instField = @NF.instFieldFast`, proved field by field (the `zpow` fields agree because
+  `npowRec = npowBinRec` in any monoid); an identity test against a verbatim copy of the old power with a
+  wrong-version control, and a check in `Test/Adr65C7aCsimpCalls.lean` that compiled callers reach `npowBinRec`.
+- **Found by:** the C7a session, 2026-12-22, checking whether the generic levels (`LvlK` over `NF P`, used by `runQ`)
+  power linearly as `Frac` did (they do not: `LvlK` is `Frac` and has F1's fix; only `NF P`'s ℤ power is linear).

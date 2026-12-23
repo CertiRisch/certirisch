@@ -10,8 +10,7 @@ takes a `DExpr` (ADR 0076's `runQ` first) and for main's display work, so that t
 
 - `ofSrc v s`: `none` for what `DExpr` cannot say or the tool does not read as input here (other letters, unknown
   calls, `cbrt`, `∜`, `acos`, a non-numeric power not of `e`). `e` is `exp(1)`, `π` is `pi`.
-- `toText v d`: ASCII that the tool's parser reads back (the round trip), `|a|` for `abs` (DispCheck reads bars).
-  It is a stopgap until main's single `DForm` printer exists, and is to be replaced by it, not grown.
+- Printing is `Tool/Print.lean`'s (ADR 0074 §17 step 0), which replaced this module's stopgap `toText`.
 -/
 
 namespace Risch.Tool.ToDExpr
@@ -57,52 +56,5 @@ partial def ofSrc (v : String) : Src → Option DExpr
     | "floor" => pure (.floor a)
     | _ => none
   | .call _ _ => none
-
-/-- A rational in ASCII: `3`, `(-3)`, `(2/3)`, `(-2/3)`. -/
-def ratText (q : ℚ) : String :=
-  if q.den == 1 then (if q < 0 then s!"({q.num})" else toString q.num)
-  else s!"({q.num}/{q.den})"
-
-/-- `toText`'s worker: the text and its precedence (1 sum, 2 product, 3 power base, 4 atom). -/
-partial def go (v : String) : DExpr → String × Nat
-  | .x => (v, 4)
-  | .param i => (s!"p{i}", 4)
-  | .rat q => (ratText q, 4)
-  | .pi => ("pi", 4)
-  | .add a (.mul (.rat c) m) =>
-    let t := fun (k : ℚ) => if k == 1 then wrap v 2 m else wrap v 2 (.mul (.rat k) m)
-    if c < 0 then (s!"{(go v a).1} - {t (-c)}", 1) else (s!"{(go v a).1} + {t c}", 1)
-  | .add a (.neg b) => (s!"{(go v a).1} - {wrap v 2 b}", 1)
-  | .add a b => (s!"{(go v a).1} + {wrap v 1 b}", 1)
-  | .mul (.rat c) m => if c == -1 then (s!"-{wrap v 2 m}", 1) else (s!"{ratText c}*{wrap v 2 m}", 2)
-  | .mul a (.inv b) => (s!"{wrap v 2 a}/{wrap v 3 b}", 2)
-  | .mul a b => (s!"{wrap v 2 a}*{wrap v 3 b}", 2)
-  | .neg a => (s!"-{wrap v 2 a}", 1)
-  | .inv a => (s!"1/{wrap v 3 a}", 2)
-  | .zpow a k => (s!"{wrap v 4 a}^{if k < 0 then s!"({k})" else toString k}", 3)
-  | .rpow a q => (s!"{wrap v 4 a}^{ratText q}", 3)
-  | .abs a => (s!"|{(go v a).1}|", 4)
-  | .exp a => (s!"exp({(go v a).1})", 4)
-  | .log (.abs a) => (s!"log|{(go v a).1}|", 4)
-  | .log a => (s!"log({(go v a).1})", 4)
-  | .sin a => (s!"sin({(go v a).1})", 4) | .cos a => (s!"cos({(go v a).1})", 4)
-  | .tan a => (s!"tan({(go v a).1})", 4) | .cot a => (s!"cot({(go v a).1})", 4)
-  | .sec a => (s!"sec({(go v a).1})", 4) | .csc a => (s!"csc({(go v a).1})", 4)
-  | .sinh a => (s!"sinh({(go v a).1})", 4) | .cosh a => (s!"cosh({(go v a).1})", 4)
-  | .tanh a => (s!"tanh({(go v a).1})", 4) | .coth a => (s!"coth({(go v a).1})", 4)
-  | .sech a => (s!"sech({(go v a).1})", 4) | .csch a => (s!"csch({(go v a).1})", 4)
-  | .arctan a => (s!"arctan({(go v a).1})", 4)
-  | .arcsin a => (s!"arcsin({(go v a).1})", 4)
-  | .floor a => (s!"floor({(go v a).1})", 4)
-  | .algRoot _ _ => ("?", 4)
-where
-  /-- The text, in parentheses when its precedence is below `p`. -/
-  wrap (v : String) (p : Nat) (d : DExpr) : String :=
-    let (s, q) := go v d
-    if q < p then s!"({s})" else s
-
-/-- **The ASCII text of a formula** in the variable `v`. **TEMPORARY** (the lead, 2026-12-22): kept only until main's
-single `DForm` printer exists, which replaces it; not to be extended. -/
-def toText (v : String) (d : DExpr) : String := (go v d).1
 
 end Risch.Tool.ToDExpr

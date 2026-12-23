@@ -146,6 +146,11 @@ def expect (c : Char) : P Unit := do
   | some t => throw s!"expected '{c}', found '{t.show}'"
   | none => throw s!"expected '{c}' at the end of the input"
 
+/-- The name an inverse written `f⁻¹` (`tan⁻¹`, `tan^-1`) is read under: `tan⁻¹` is `arctan`, input since ADR 0076
+§13 (the lead, 2026-12-22); the others keep their written name (`sin⁻¹`), refused by name until arcsin and arccos are
+input. -/
+def invName (f : String) : String := if f == "tan" then "arctan" else f ++ "⁻¹"
+
 mutual
   partial def pExpr : P Src := do
     let mut a ← pTerm
@@ -190,9 +195,12 @@ mutual
           advance
           let a ← pExpr
           expect ')'
-          pure (.app f a)
-        -- `tan⁻¹(x)`, `tan^-1 x`: the inverse function, kept under the name as written (`tan⁻¹`) and refused by
-        -- name when lowered, with a plain reason (the lead, 2026-12-21); never a parse error
+          -- `atan` is read as `arctan`, so "Read as" shows the one name (the lead, 2026-12-22)
+          pure (.app (if f == "atan" then "arctan" else f) a)
+        -- `tan⁻¹(x)`, `tan^-1 x`: the inverse function. `tan⁻¹` is read as `arctan` (the lead, 2026-12-22: "Read as"
+        -- prints `arctan(…)`, so the reading is unambiguous); the others are kept under the name as written (`sin⁻¹`)
+        -- and refused by name when lowered, with a plain reason (the lead, 2026-12-21), until arcsin/arccos are input;
+        -- never a parse error
         | some (.op '^') =>
           let st ← get
           let ahead (n : Nat) : List Tok := (st.toks.extract st.pos (st.pos + n)).toList
@@ -207,10 +215,10 @@ mutual
             advance
             let a ← pExpr
             expect ')'
-            pure (.app (f ++ "⁻¹") a)
+            pure (.app (invName f) a)
           | some (.op c) => throw s!"'{f}⁻¹' needs an argument, found '{c}'"
           | none => throw s!"'{f}⁻¹' needs an argument"
-          | _ => pure (.app (f ++ "⁻¹") (← pPower))
+          | _ => pure (.app (invName f) (← pPower))
         | some (.op c) => throw s!"'{f}' needs an argument, found '{c}'"
         | none => throw s!"'{f}' needs an argument"
         | _ => pure (.app f (← pPower))       -- `log x`, `sqrt 2`, `sin x^2` = sin(x^2)
@@ -277,6 +285,38 @@ partial def srcText : Src → String
   | .paren a => s!"({srcText a})"
   | .call n a => s!"{n}({srcText a})"
 
+/-- A negative integer exponent `-k` (`^-k`, `^(-k)`, the superscript `⁻ᵏ`), as `k`. -/
+partial def negPow? : Src → Option Nat
+  | .paren e => negPow? e
+  | .neg (.num k) => match k.toNat? with | some n => if n ≥ 1 then some n else none | none => none
+  | _ => none
+
+/-- **The "Read as" form** (display only; the lead, 2026-12-22): a reciprocal power of a trigonometric function is
+written `1/tan(x)` (`1/tan(x)^k`), never `(tan(x))⁻¹`, which reads like the inverse `tan⁻¹`. The tree run is unchanged:
+this is applied only where the input is printed back ("Read as", the `∫ … dx` line). -/
+partial def readForm : Src → Src
+  | .pow b e =>
+    let base := match b with | .paren (.app f a) => some (f, a) | .app f a => some (f, a) | _ => none
+    match base, negPow? e with
+    | some (f, a), some k =>
+      if f ∈ ["sin", "cos", "tan", "cot", "sec", "csc"] then
+        let t := Src.app f (readForm a)
+        .div (.num "1") (if k == 1 then t else .pow t (.num (toString k)))
+      else .pow (readForm b) (readForm e)
+    | _, _ => .pow (readForm b) (readForm e)
+  | .add a b => .add (readForm a) (readForm b)
+  | .sub a b => .sub (readForm a) (readForm b)
+  | .mul a b => .mul (readForm a) (readForm b)
+  | .div a b => .div (readForm a) (readForm b)
+  | .neg a => .neg (readForm a)
+  | .paren a => .paren (readForm a)
+  | .app f a => .app f (readForm a)
+  | .call f a => .call f (readForm a)
+  | s => s
+
+/-- The input printed back for "Read as" and the `∫ … dx` line: `srcText` of `readForm`. -/
+def readSrcText (s : Src) : String := srcText (readForm s)
+
 /-! ## Lowering to `Expr`, exactly as written -/
 
 /-- What `lower` refuses, with the stage that will accept it. -/
@@ -329,7 +369,7 @@ structure Lowered where
 def trigNames : List String := ["sin", "cos", "tan", "cot", "sec", "csc"]
 /-- Names recognized but not read as input yet (ADR 0070 stage U11): the inverse trigonometric functions and
 `abs`. Answers may still contain `arctan` (from root sums, U3). -/
-def notYetInputNames : List String := ["asin", "acos", "atan", "arcsin", "arccos", "arctan", "abs", "floor"]
+def notYetInputNames : List String := ["asin", "acos", "arcsin", "arccos", "abs", "floor"]
 
 /-- A function refused by name as input: `notYetInputNames`, or an inverse written `f⁻¹` (`tan⁻¹`). -/
 def notYetInput? (f : String) : Bool := f ∈ notYetInputNames || f.endsWith "⁻¹"
@@ -530,7 +570,8 @@ partial def lowerIn (v : String) (s : Src) : Except Unsupported Lowered := do
         let b ← lowerIn v b
         pure ⟨.exp (.mul b.expr (.log a.expr)), a.obligations ++ b.obligations ++ [a.expr]⟩
   | .app f a =>
-    if f ∈ trigNames then throw (.trig f) else
+    -- arctan goes the trig way, to the ℚ(i) route (ADR 0076 §13)
+    if f ∈ trigNames || f = "arctan" || f = "atan" then throw (.trig f) else
     if notYetInput? f then throw (.notYetInput f) else
     let a ← lowerIn v a
     match f with

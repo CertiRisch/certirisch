@@ -470,20 +470,139 @@ end
 
 /-! ## Generators from the tower -/
 
-/-- The generators' kinds and displays, bottom up. -/
-def gensOf (c : ConjK K) : (n : ℕ) → TowerK K n → Except Refuse (Array Gen)
-  | 0, .base => pure #[]
+/-- How a complex log generator `log(1 + ιw)` (`w` real) is made real (ADR 0076 §13), by
+`log(1 + ιw) = ½·log(1 + w²) + ι·arctan w` (principal logs, real part `1`):
+- `one k j`: generator `j < k` is already `log(1 + w²)`; generator `k`'s top is reread as `arctan w`;
+- `pair m`: generators `m, m + 1` are `log(1 + ιw)`, `log(1 − ιw)`; their tops are reread as `log(1 + w²)`, `arctan w`;
+- `pairB m`: generator `m` is `log(1 + ιw)`, generator `m + 1` is `log(1 + w²)`; `m`'s top is reread as `arctan w`. -/
+inductive Sub where
+  | one (k j : ℕ) (σ : Int)
+  | pair (m : ℕ) (σ : Int)
+  | pairB (m : ℕ) (σ : Int)
+  deriving BEq, Inhabited
+
+/-- The sign `σ` of `Sub`: the generator is `log(1 + σ·ι·w)`, with `w` chosen so its display does not lead with a minus
+(`arctan(x)`, not `−arctan(−x)`; cosmetic, the display is checked). -/
+def negLead : DExpr → Bool
+  | .neg _ => true
+  | .rat q => q < 0
+  | .mul a _ => negLead a
+  | .add a _ => negLead a
+  | _ => false
+
+/-- The sub of level `m + 2`'s two-level kinds, with its sign. -/
+def Sub.twoAt (m : ℕ) : Sub → Option (Bool × Int)
+  | .pair k σ => if k == m then some (true, σ) else none
+  | .pairB k σ => if k == m then some (false, σ) else none
+  | _ => none
+
+/-- Generator `j` (the top of level `j + 1`) as an element of level `n`. -/
+def genAt (j : ℕ) : (n : ℕ) → LvlK K n
+  | 0 => 0
+  | n + 1 => if j = n then LvlK.t n else LvlK.up (genAt j n)
+
+/-- **The change of variables** (`Sub`): every element of the tower rewritten in the new, real generators. On reals
+it is the identity. -/
+partial def substL (c : ConjK K) (subs : List Sub) : (m : ℕ) → LvlK K m → LvlK K m
+  | 0, f => f
+  | 1, f =>
+    let φ := fun a => LvlK.up (substL c subs 0 a)
+    evalMap φ (LvlK.t 0) (numS f) / evalMap φ (LvlK.t 0) (denS f)
+  | m + 2, f =>
+    let tl : LvlK K (m + 2) := LvlK.up (LvlK.t m)
+    let th : LvlK K (m + 2) := LvlK.t (m + 1)
+    let io : LvlK K (m + 2) := iotaL c (m + 2)
+    let two (gLo gHi : LvlK K (m + 2)) : LvlK K (m + 2) :=
+      let ψ : LvlK K (m + 1) → LvlK K (m + 2) := fun a =>
+        let φ := fun d => LvlK.up (LvlK.up (substL c subs m d))
+        evalMap φ gLo (numS a) / evalMap φ gLo (denS a)
+      evalMap ψ gHi (numS f) / evalMap ψ gHi (denS f)
+    match subs.findSome? (Sub.twoAt m) with
+    | some (true, σ) => two (tl / 2 + (σ : LvlK K (m + 2)) * io * th) (tl / 2 - (σ : LvlK K (m + 2)) * io * th)
+    | some (false, σ) => two (th / 2 + (σ : LvlK K (m + 2)) * io * tl) th
+    | none =>
+      let φ := fun a => LvlK.up (substL c subs (m + 1) a)
+      let g : LvlK K (m + 2) := match subs.find? (fun x => match x with | .one k _ _ => k == m + 1 | _ => false) with
+        | some (.one _ j σ) => genAt j (m + 2) / 2 + (σ : LvlK K (m + 2)) * io * th
+        | _ => th
+      evalMap φ g (numS f) / evalMap φ g (denS f)
+
+/-- The element of level `n` that `y` (of level `n + 1`) is, when it does not involve the top generator. -/
+def downOf {n : ℕ} (y : LvlK K (n + 1)) : Option (LvlK K n) :=
+  match numS y, denS y with
+  | [], _ => some 0
+  | [a], [b] => some (a / b)
+  | _, _ => none
+
+/-- The upper generator of a two-level `Sub` (`pair` or `pairB`): generator `m + 1` is `log u`, generator `m`
+(pending) is `log u'` with `Re u' = 1`, `w = Im u'`. -/
+def pairUp (c : ConjK K) (gs : Array Gen) (subs : List Sub) (pend : List ℕ) (m : ℕ) (T : TowerK K (m + 1))
+    (u : LvlK K (m + 1)) : Except Refuse (Array Gen × List Sub × List ℕ) :=
+  match T with
+  | .snoc _ (.log u' _) => do
+    let some ud := downOf u | throw .complexLog
+    let u' := substL c subs m u'
+    let g0 := gs.pop
+    unless reL c g0 m u' = 1 do throw .complexLog
+    let w0 := imL c g0 m u'
+    let (w, σ) := if negLead (← realD c g0 m w0) then (-w0, (-1 : Int)) else (w0, 1)
+    let wd ← realD c g0 m w
+    let ell : Gen := .real (.log (D.add (.rat 1) (.zpow wd 2)))
+    if ud = sig c g0 m u' && !(ud = u') then
+      return ((g0.push ell).push (.real (.arctan wd)), .pair m σ :: subs, pend.erase m)
+    else if ud = 1 + w * w then
+      return ((g0.push (.real (.arctan wd))).push ell, .pairB m σ :: subs, pend.erase m)
+    else throw .complexLog
+  | _ => throw .complexLog
+
+/-- `pairUp` at level `n ≥ 1`. -/
+def pairUpN (c : ConjK K) (gs : Array Gen) (subs : List Sub) (pend : List ℕ) :
+    (n : ℕ) → TowerK K n → LvlK K n → Except Refuse (Array Gen × List Sub × List ℕ)
+  | 0, _, _ => throw .complexLog
+  | m + 1, T, u => pairUp c gs subs pend m T u
+
+/-- The generators' kinds and displays, bottom up, the changes of variables (`Sub`), the pending lower halves, and
+the real log generators' arguments (lifted to level `n`). A complex log is taken only when it is `log(1 + ιw)` with
+`w` real and `log(1 + w²)` is an earlier generator (`one`) or the next one, or the next is `log(1 − ιw)`. -/
+def gensOfP (c : ConjK K) : (n : ℕ) → TowerK K n →
+    Except Refuse (Array Gen × List Sub × List ℕ × List (ℕ × LvlK K n))
+  | 0, .base => pure (#[], [], [], [])
   | n + 1, .snoc T s => do
-    let gs ← gensOf c n T
+    let (gs, subs, pend, args) ← gensOfP c n T
+    let args' := args.map fun (j, a) => (j, LvlK.up a)
+    let pending := n ≥ 1 && pend.contains (n - 1)
     match s with
     | .exp b =>
+      if pending then throw .complexLog
+      let b := substL c subs n b
       let sb := sig c gs n b
-      if sb = b then return gs.push (.real (.exp (← realD c gs n b)))
-      else if sb = -b then return gs.push (.circ (← realD c gs n (b / iotaL c n)))
+      if sb = b then return (gs.push (.real (.exp (← realD c gs n b))), subs, pend, args')
+      else if sb = -b then return (gs.push (.circ (← realD c gs n (b / iotaL c n))), subs, pend, args')
       else throw .mixedExp
     | .log u _ =>
-      if sig c gs n u = u then return gs.push (.real (.log (← realD c gs n u)))
+      let u := substL c subs n u
+      if pending then
+        let (gs2, subs2, pend2) ← pairUpN c gs subs pend n T u
+        let isB := subs2.any fun x => match x with | .pairB k _ => k == n - 1 | _ => false
+        let args2 := if isB then (n, LvlK.up u) :: args' else args'
+        return (gs2, subs2, pend2, args2)
+      if sig c gs n u = u then
+        return (gs.push (.real (.log (← realD c gs n u))), subs, pend, (n, LvlK.up u) :: args')
+      -- a complex log: `log(1 + ιw)`, `w` real
+      if reL c gs n u = 1 then
+        let w0 := imL c gs n u
+        let (w, σ) := if negLead (← realD c gs n w0) then (-w0, (-1 : Int)) else (w0, 1)
+        match args.find? (fun (_, a) => a = 1 + w * w) with
+        | some (j, _) =>
+          return (gs.push (.real (.arctan (← realD c gs n w))), .one n j σ :: subs, pend, args')
+        | none => return (gs.push (.real (.rat 0)), subs, n :: pend, args')
       else throw .complexLog
+
+/-- The generators' kinds and displays, bottom up. -/
+def gensOf (c : ConjK K) (n : ℕ) (T : TowerK K n) : Except Refuse (Array Gen) := do
+  let (gs, _, pend, _) ← gensOfP c n T
+  unless pend.isEmpty do throw .complexLog
+  pure gs
 
 /-! ## The argument of an element -/
 
@@ -537,10 +656,33 @@ end
 
 /-! ## The entry point -/
 
-/-- `log|u|`: `log|u|` when `σu = u`, else `½·log(u·σu)`. -/
+mutual
+/-- **Provably positive on ℝ, by syntax** (the lead, 2026-12-23: one form, `log(1 + x²)`, not also `log|1 + x²|`):
+a positive rational, an exponential, and sums and products of these with nonnegative terms (even powers). Sound,
+not complete; used only to drop `|·|` in `log|u|` (the display is checked, and `log u`'s condition `u > 0` then holds
+everywhere `log|u|`'s did). -/
+partial def posD : DExpr → Bool
+  | .rat q => 0 < q
+  | .exp _ => true
+  | .add a b => (posD a && nonnegD b) || (nonnegD a && posD b)
+  | .mul a b => posD a && posD b
+  | .zpow a _ => posD a
+  | .inv a => posD a
+  | _ => false
+/-- Nonnegative on ℝ, by syntax: positive, or an even power, or sums and products of nonnegative terms. -/
+partial def nonnegD : DExpr → Bool
+  | .zpow _ k => k % 2 == 0 && 0 ≤ k
+  | .add a b => nonnegD a && nonnegD b
+  | .mul a b => (nonnegD a && nonnegD b) || (posD a && posD b)
+  | d => posD d
+end
+
+/-- `log|u|`: `log|u|` when `σu = u` (`log u` when `u` is provably positive), else `½·log(u·σu)`. -/
 def logAbsD (c : ConjK K) (gs : Array Gen) (n : ℕ) (u : LvlK K n) : Except Refuse DExpr := do
   let su := sig c gs n u
-  if su = u then pure (.log (.abs (← realD c gs n u)))
+  if su = u then
+    let d ← realD c gs n u
+    pure (if posD d then .log d else .log (.abs d))
   else pure (D.mul (.rat (1 / 2)) (.log (← realD c gs n (u * su))))
 
 /-- A root sum `Σ_{R(α)=0} α·log S(α)` whose roots are all simple and in `K`, as log terms `(α, S(α))`. -/
@@ -553,10 +695,13 @@ Root sums are taken when all their roots are simple and in `K` (`ConjK.roots`); 
 Untrusted: the caller checks it. -/
 def ofTower (c : ConjK K) {n : ℕ} (T : TowerK K n) (v : LvlK K n) (logs : List (K × LvlK K n))
     (roots : List (S2.RootSumC K (LvlK K n)) := []) : Except Refuse DForm := do
-  let gs ← gensOf c n T
+  let (gs, ps, pend, _) ← gensOfP c n T
+  unless pend.isEmpty do throw .complexLog
+  let v := substL c ps n v
+  let logs := logs.map fun (a, u) => (a, substL c ps n u)
   let main ← realD c gs n (reL c gs n v)
   let mut terms : List DExpr := [main]
-  let extra ← roots.mapM (rootLogs c)
+  let extra := (← roots.mapM (rootLogs c)).map (·.map fun (a, u) => (a, substL c ps n u))
   for (a, u) in logs ++ extra.flatten do
     let some (re, im) := c.reIm a | throw .nonRatConst
     if re != 0 then terms := terms ++ [D.mul (.rat re) (← logAbsD c gs n u)]

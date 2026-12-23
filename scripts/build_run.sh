@@ -2,7 +2,21 @@
 # Run a capped build: a `lake build` or a single-file check, beside a gate (lead, 2026-12-17, signed
 # off subject to measurement: the interim concurrency rule; CLAUDE.md rule 12).
 #
-#   scripts/build_run.sh MB -- CMD [ARG]...        MB: the build's memory cap, at most 24576
+#   scripts/build_run.sh [--limit SECS] [--backstop SECS] MB -- CMD [ARG]...
+#                                                  MB: the build's memory cap, at most 24576
+#
+# Time limits (lead, 2026-12-22): a gate's freeze must never trip them, so callers use these instead of
+# wrapping the build in `timeout` (which counts wall-clock time, frozen or not, and kills at the thaw).
+#   --limit SECS     the build's RUNNING time: polled every RISCH_BUILD_POLL s (default 5), an interval
+#                    counts only if the slice was running (tw_state) at both of its ends, so time frozen,
+#                    freezing or thawing never counts. Default: none.
+#   --backstop SECS  wall-clock time since the command started, frozen or not (default 14400, 4 h: the
+#                    signed rule-12 backstop on freezable work), so a build frozen for ever still ends.
+# At either one the whole scope is stopped (SIGTERM to every process of the scope if it is running, then
+# SIGKILL after RISCH_BUILD_GRACE s, default 15; SIGKILL at once if it is frozen), this prints to stderr
+#   build_run: TIME LIMIT: ... | build_run: BACKSTOP: ...
+# with the running, frozen and wall-clock seconds, and exits 124 (as `timeout`). SIGTERM, SIGINT or SIGHUP
+# to build_run itself stops the scope the same way (exit 143, 130, 129).
 #
 # The command runs, whether or not the gate lock is held, at nice 19 under scripts/capped.sh MB in
 # rischbuild.slice, which is set first (runtime, idempotent) to CPUQuota=800%, CPUWeight=idle,
@@ -20,7 +34,17 @@
 # build: those are heavy (scripts/heavy_run.sh). Self-test: scripts/test_build_run.sh.
 set -u
 HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
-usage() { echo "usage: scripts/build_run.sh MB -- CMD [ARG]...   (MB <= 24576)" >&2; exit 2; }
+usage() { echo "usage: scripts/build_run.sh [--limit SECS] [--backstop SECS] MB -- CMD [ARG]...   (MB <= 24576)" >&2; exit 2; }
+limit= backstop=14400
+while :; do
+  case ${1:-} in
+    --limit) limit=${2:-}; shift 2 || usage
+             case $limit in ''|*[!0-9]*) usage;; esac; [ "$limit" -ge 1 ] || usage ;;
+    --backstop) backstop=${2:-}; shift 2 || usage
+                case $backstop in ''|*[!0-9]*) usage;; esac; [ "$backstop" -ge 1 ] || usage ;;
+    *) break ;;
+  esac
+done
 mb=${1:-}
 case $mb in ''|*[!0-9]*) usage;; esac
 [ "$mb" -ge 1 ] && [ "$mb" -le 24576 ] || usage
@@ -54,4 +78,47 @@ if ! systemctl --user set-property --runtime "$TW_SLICE" CPUQuota=800% CPUWeight
   exit 2
 fi
 export CAPPED_SLICE=$TW_SLICE CAPPED_SWAP_MB=${CAPPED_SWAP_MB:-8192}
-exec nice -n 19 -- "$HERE/capped.sh" "$mb" -- "$@"
+nice -n 19 -- "$HERE/capped.sh" "$mb" -- "$@" &
+child=$!
+poll=${RISCH_BUILD_POLL:-5} grace=${RISCH_BUILD_GRACE:-15}
+# The scope's cgroup: systemd-run --scope moves the child (it then execs capped.sh --inner, same PID) into
+# a scope under the slice. Read when needed, since the move happens just after the fork.
+# cgroupfs files report size 0, so emptiness is read from the contents, never with test -s.
+scope_busy() { [ -n "$(cat "/sys/fs/cgroup$1/cgroup.procs" 2>/dev/null)" ]; }
+scope_cg() { local cg; cg=$(sed -n 's/^0:://p' "/proc/$child/cgroup" 2>/dev/null); [[ $cg == */$TW_SLICE/*.scope ]] && echo "$cg"; }
+cg=
+stop_scope() {  # stop every process of the build's scope (frozen or not)
+  local c=${cg:-$(scope_cg)} i
+  if [ -z "$c" ]; then kill -KILL "$child" 2>/dev/null; return; fi
+  if [ "$(tw_state)" = running ]; then
+    systemctl --user kill --signal=TERM "$(basename "$c")" 2>/dev/null
+    for ((i = 0; i < grace * 5; i++)); do scope_busy "$c" || return; sleep 0.2; done
+  fi
+  # whatever is left (or all of it, frozen: a frozen process acts on SIGTERM only after the thaw)
+  scope_busy "$c" || return
+  echo 1 >"/sys/fs/cgroup$c/cgroup.kill" 2>/dev/null || systemctl --user kill --signal=KILL "$(basename "$c")" 2>/dev/null
+}
+on_signal() { stop_scope; wait "$child" 2>/dev/null; exit "$1"; }
+trap 'on_signal 143' TERM; trap 'on_signal 130' INT; trap 'on_signal 129' HUP
+start=$(date +%s); last=$start; prev=$(tw_state); run=0 why=
+while kill -0 "$child" 2>/dev/null; do
+  sleep "$poll" & wait $!
+  [ -n "$cg" ] || cg=$(scope_cg)
+  now=$(date +%s); st=$(tw_state)
+  [ "$prev" = running ] && [ "$st" = running ] && run=$((run + now - last))
+  prev=$st last=$now
+  kill -0 "$child" 2>/dev/null || break
+  if [ -n "$limit" ] && [ "$run" -ge "$limit" ]; then why=limit
+  elif [ $((now - start)) -ge "$backstop" ]; then why=backstop
+  else continue; fi
+  wall=$((now - start))
+  if [ "$why" = limit ]; then
+    echo "build_run: TIME LIMIT: running time ${run} s reached the limit of ${limit} s (wall ${wall} s, not running $((wall - run)) s): $*" >&2
+  else
+    echo "build_run: BACKSTOP: wall-clock time ${wall} s reached the backstop of ${backstop} s (running ${run} s, slice $st): $*" >&2
+  fi
+  stop_scope
+  wait "$child" 2>/dev/null
+  exit 124
+done
+wait "$child"

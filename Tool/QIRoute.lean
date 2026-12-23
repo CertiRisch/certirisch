@@ -1,5 +1,6 @@
 import Tool.RealForm
 import Tool.ToDExpr
+import Tool.Print
 import Tool.DispCheck
 import Tool.Theorems
 import Risch.Analytic.QI.RealNV
@@ -39,7 +40,7 @@ def conjKI : ConjK KI where
 
 /-- A trigonometric function occurs. -/
 def hasTrig : DExpr → Bool
-  | .sin _ | .cos _ | .tan _ | .cot _ | .sec _ | .csc _ => true
+  | .sin _ | .cos _ | .tan _ | .cot _ | .sec _ | .csc _ | .arctan _ => true
   | .add a b | .mul a b => hasTrig a || hasTrig b
   | .neg a | .inv a | .zpow a _ | .rpow a _ | .exp a | .log a | .abs a => hasTrig a
   | _ => false
@@ -109,9 +110,9 @@ def wQ (d : Risch.Printed.DForm) (fD : Risch.Printed.DExpr) : Option Risch.Displ
 def kText (z : KI) : String :=
   let p := z.toCPoly
   let (a, b) := (p.coeff 0, p.coeff 1)
-  let bi := if b == 1 then "i" else if b == -1 then "(-i)" else s!"{ToDExpr.ratText b}*i"
-  if b == 0 then ToDExpr.ratText a
-  else if a == 0 then bi else s!"({ToDExpr.ratText a} + {bi})"
+  let bi := if b == 1 then "i" else if b == -1 then "(-i)" else s!"{Print.ratText b}*i"
+  if b == 0 then Print.ratText a
+  else if a == 0 then bi else s!"({Print.ratText a} + {bi})"
 
 /-- An element of level `n` with the generators named `gs` (`exp(…)`, `log(…)`). -/
 partial def lvlText (v : String) (gs : Array String) : (n : ℕ) → LvlK KI n → String
@@ -162,9 +163,150 @@ def reportText : ReportK KI → String
       "which this version does not rewrite yet."
   | .logRoot .. => "The logarithms in the input would need a common root, which this version does not rewrite yet."
 
+/-- `arctan` inside `sin`, `cos`, …: `sin(arctan x) = x/√(1 + x²)`, a square root. -/
+def arctanInTrig : DExpr → Bool
+  | .sin a | .cos a | .tan a | .cot a | .sec a | .csc a => hasArctan a || arctanInTrig a
+  | .add a b | .mul a b => arctanInTrig a || arctanInTrig b
+  | .neg a | .inv a | .zpow a _ | .exp a | .log a | .arctan a => arctanInTrig a
+  | _ => false
+where
+  hasArctan : DExpr → Bool
+    | .arctan _ => true
+    | .add a b | .mul a b => hasArctan a || hasArctan b
+    | .neg a | .inv a | .zpow a _ | .exp a | .log a | .sin a | .cos a | .tan a | .cot a | .sec a | .csc a => hasArctan a
+    | _ => false
+
+/-- No `x` in the expression (a number). -/
+def noX : DExpr → Bool
+  | .x => false
+  | .add a b | .mul a b => noX a && noX b
+  | .neg a | .inv a | .zpow a _ | .exp a | .log a | .sin a | .cos a | .tan a | .cot a | .sec a | .csc a
+  | .arctan a => noX a
+  | _ => true
+
+/-- `arctan` of a number other than `0` (`arctan 1 = π/4`): a new constant. -/
+def arctanConst : DExpr → Bool
+  | .arctan a => (noX a && val0 a != some 0) || arctanConst a
+  | .add a b | .mul a b => arctanConst a || arctanConst b
+  | .neg a | .inv a | .zpow a _ | .exp a | .log a | .sin a | .cos a | .tan a | .cot a | .sec a | .csc a => arctanConst a
+  | _ => false
+
+/-- The builder's report, worded; for `arctan` inputs the reason is named (ADR 0076 §13, the lead's texts). -/
+def reportTextFor (e : DExpr) (r : ReportK KI) : String :=
+  match r with
+  | .expRoot .. =>
+    if arctanInTrig e then
+      "arctan inside sin or cos gives a square root here (cos(arctan x) = 1/√(1 + x²)), which this route does not take yet."
+    else reportText r
+  | .logConst .. =>
+    if arctanConst e then
+      "arctan of a number (arctan(1) = π/4) is a constant this route does not take yet, as for π."
+    else reportText r
+  | _ => reportText r
+
 /-- The empty rebasing producer: inputs that need rebasing get the builder's typed `expRoot` report (every signed
 statement holds for any producer). -/
 def noRebase : ExprK KI → RebaseW KI := fun _ => ⟨[], []⟩
+
+/-! ## The rebasing producer (the lead, 2026-12-23; untrusted, validated by QI-D3's check) -/
+
+/-- The value of a closed constant expression (the parser writes `x/2` as `x·2⁻¹`). -/
+partial def constK : ExprK KI → Option KI
+  | .cst c => some c
+  | .add a b => do pure ((← constK a) + (← constK b))
+  | .mul a b => do pure ((← constK a) * (← constK b))
+  | .neg a => do pure (-(← constK a))
+  | .inv a => do let c ← constK a; if c == 0 then none else pure c⁻¹
+  | .zpow a k => do let c ← constK a; if c == 0 && k < 0 then none else pure (c ^ k)
+  | _ => none
+
+/-- A product as its constant factor times the list of its non-constant factors. -/
+partial def splitC (e : ExprK KI) : KI × List (ExprK KI) :=
+  match constK e with
+  | some c => (c, [])
+  | none => match e with
+    | .mul a b => let (c1, f1) := splitC a; let (c2, f2) := splitC b; (c1 * c2, f1 ++ f2)
+    | .neg a => let (c, f) := splitC a; (-c, f)
+    | e => (1, [e])
+
+/-- An exponent as a ℚ(i)-linear form `Σ cₜ·t` over its non-constant parts `t` (products of non-constant factors);
+the constant term under the key `[]`. -/
+partial def linForm : ExprK KI → List (List (ExprK KI) × KI)
+  | .add a b => linForm a ++ linForm b
+  | .neg a => (linForm a).map fun (t, c) => (t, -c)
+  | e => let (c, fs) := splitC e; [(fs, c)]
+
+/-- The coordinates `(re, im)` of a constant of `ℚ(i)`. -/
+def reIm (z : KI) : ℚ × ℚ := let p := z.toCPoly; (p.coeff 0, p.coeff 1)
+
+/-- The distinct `exp` arguments of `k`. -/
+def expArgs (k : ExprK KI) : List (ExprK KI) :=
+  (k.subterms.filterMap fun t => match t with | .exp a => some a | _ => none).eraseDups
+
+/-- **Hermite normal form with its transform.** Row operations on the integer matrix `A` (one row per argument),
+tracking `U` (with `B = U·A`) and `V = U⁻¹` (so `A = V·B`). Returns the rank `r`, `U`, `V`; the first `r` rows of
+`B` are the lattice basis. Small sizes only (one row per exponential of the input). -/
+partial def hnf (A : Array (Array ℤ)) : ℕ × Array (Array ℤ) × Array (Array ℤ) := Id.run do
+  let n := A.size
+  let d := if n == 0 then 0 else A[0]!.size
+  let mut B := A
+  let mut U : Array (Array ℤ) := (Array.range n).map fun i => (Array.range n).map fun j => if i == j then 1 else 0
+  let mut V := U
+  let mut r := 0
+  for c in [0:d] do
+    if r ≥ n then break
+    -- repeatedly bring the smallest nonzero |entry| of column c (rows r..) to row r and reduce the others by it
+    let mut go := true
+    while go do
+      let mut best : Option ℕ := none
+      for i in [r:n] do
+        if (B[i]!)[c]! != 0 then
+          match best with
+          | none => best := some i
+          | some b => if ((B[i]!)[c]!).natAbs < ((B[b]!)[c]!).natAbs then best := some i
+      match best with
+      | none => go := false
+      | some b =>
+        if b != r then
+          B := B.swapIfInBounds b r; U := U.swapIfInBounds b r
+          V := V.map fun row => row.swapIfInBounds b r
+        let piv := (B[r]!)[c]!
+        let mut done := true
+        for i in [r+1:n] do
+          let q := (B[i]!)[c]! / piv
+          if q != 0 then
+            B := B.set! i ((B[i]!).zipWith (fun x y => x - q * y) (B[r]!))
+            U := U.set! i ((U[i]!).zipWith (fun x y => x - q * y) (U[r]!))
+            -- R_i ← R_i − q·R_r on (B, U) is C_r ← C_r + q·C_i on V
+            V := V.map fun row => row.set! r (row[r]! + q * row[i]!)
+          if (B[i]!)[c]! != 0 then done := false
+        if done then go := false
+    if (List.range (n - r)).any (fun k => (B[r + k]!)[c]! != 0) then r := r + 1
+  return (r, U, V)
+
+/-- **The producer.** The arguments' coordinates over `{t, ιt}` for every non-constant part `t` (and the constant
+term), scaled to integers; the Hermite basis of their ℤ-lattice; each basis vector `bₖ = Σⱼ Uₖⱼ·aⱼ` and each argument
+`aⱼ = Σₖ Vⱼₖ·bₖ`. A witness only when some basis vector is not `±` an argument (otherwise the builder takes its bases
+among the input's exponentials). Untrusted: QI-D3's check validates each identity in the built tower. -/
+def latticeRebase (k : ExprK KI) : RebaseW KI :=
+  let as := expArgs k
+  if as.length < 2 then ⟨[], []⟩ else
+  let forms := as.map linForm
+  let keys : List (List (ExprK KI)) := (forms.flatMap (·.map (·.1))).eraseDups
+  let vecQ : List (List ℚ) := forms.map fun f => keys.flatMap fun t =>
+    let c := (f.filter (·.1 == t)).foldl (fun s (_, c) => s + c) 0
+    let (re, im) := reIm c
+    [re, im]
+  let L : ℕ := vecQ.foldl (fun l v => v.foldl (fun l q => Nat.lcm l q.den) l) 1
+  let A : Array (Array ℤ) := (vecQ.map fun v => (v.map fun q => (q * (L : ℚ)).num).toArray).toArray
+  let (r, U, V) := hnf A
+  if r == as.length then ⟨[], []⟩ else  -- ℚ-independent: no relation, nothing to rebase
+  -- the basis rows of B = U·A
+  let Brow := fun (k : ℕ) => (A[0]!.mapIdx fun c _ => (List.range as.length).foldl (fun s j => s + (U[k]!)[j]! * (A[j]!)[c]!) 0)
+  let isArg := fun (v : Array ℤ) => A.any fun a => a == v || a == v.map (- ·)
+  if (List.range r).all (fun k => isArg (Brow k)) then ⟨[], []⟩ else
+  ⟨(as.zipIdx).map (fun (a, j) => (a, (List.range r).map fun k => (V[j]!)[k]!)),
+   (List.range r).map fun k => (List.range as.length).map fun j => (U[k]!)[j]!⟩
 
 /-- **The route.** `none` when it does not apply (not a `DExpr`, outside `InQI`, or no trigonometric function):
 the caller keeps its own outcome. -/
@@ -172,13 +314,13 @@ def route? (src : Src) (v : String) : Option Out := do
   let e ← ToDExpr.ofSrc v src
   if !InQI e || !hasTrig e then none
   let adm := AdmQ e
-  match runQ PE ιI noRebase e with
+  match runQ PE ιI latticeRebase e with
   | .refused .notInFragment => none
   | .refused .buildFailed =>
     pure { verdict := "refused", plainReason := some "Internal error: the builder failed (it should not; ADR 0076 QI-T).",
            reason := some "runQ: buildFailed" }
   | .refused (.report r) =>
-    pure { verdict := "refused", plainReason := some (reportText r), reason := some "runQ: the builder's report" }
+    pure { verdict := "refused", plainReason := some (reportTextFor e r), reason := some "runQ: the builder's report" }
   | .ran _ _ _ _ .notElementary =>
     if adm then
       pure { verdict := "notElementary", main := some rQINE, also := [rQINEg],
@@ -212,7 +354,7 @@ def route? (src : Src) (v : String) : Option Out := do
       match ofTower conjKI o.T c.v c.logs c.roots with
       | .error _ => none
       | .ok d =>
-        let txt := ToDExpr.toText v d.main
+        let txt := Print.toAscii v d.main
         if Risch.Display.checkT d e then some (txt, "checkT")
         else if (wQ d e).isSome then some (txt, "checkQ")
         else if DispCheck.check txt src v then some (txt, "numeric")
