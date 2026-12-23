@@ -17,13 +17,32 @@ open Risch.Tool
 def r (s : String) : Outcome := run s
 def has (hay needle : String) : Bool := (hay.splitOn needle).length ≥ 2
 
--- routeTrig3, whole line, a rewrite: the theorem's formula under --details, the rewrite's sentence
+-- routeTrig3, whole line, a rewrite proved as printed by the trig stopgap (read back, exact reprint, checkT/checkQ;
+-- ADR 0074 §17 step A1 removes it): the checker's theorem first, the floor theorem's rewrite variant after it
 #guard (let o := r "cos(x)^3"
-  o.claimsOk && o.display == some "(3/4)·sin(x) + (1/12)·sin(3x)" && o.notes.contains QIRoute.noteNumeric &&
-  !o.notes.contains Explain.provedShort && (o.provedForm.map (has · "tan(x/2)")) == some true &&
-  o.provedForm == o.theoremForm)
--- the arctangent collapse (a linear term): also a rewrite
-#guard (let o := r "1/(cos(x/2))^0"; o.claimsOk && o.display == some "x" && o.notes.contains QIRoute.noteNumeric)
+  o.claimsOk && o.display == some "(3/4)·sin(x) + (1/12)·sin(3x)" && o.notes.contains QIRoute.noteCheckT &&
+  !o.notes.contains Explain.provedShort && o.theoremForm == o.display &&
+  (o.main.map (·.thm) == some rDispT.thm || o.main.map (·.thm) == some rDispQ.thm) &&
+  o.also.any (·.claim == rTrigFloorRw.claim))
+-- a rewrite the stopgap cannot prove (the arctangent collapse to x; checkQ finds no witness): the theorem's formula
+-- under --details, the rewrite's sentence
+#guard (let o := r "(((cos((1/3)*x))^(0)) * (cos((1/2)*x) * sec((1/2)*x)))"
+  o.claimsOk && o.display == some "x" && o.notes.contains QIRoute.noteNumeric && o.provedForm == o.theoremForm)
+-- the whole line needs the formula defined everywhere: −log(2 + cos(x)) has the condition 2 + cos(x) > 0, so it
+-- stays a rewrite checked numerically
+#guard (let o := r "sin(x)/(2+cos(x))"; o.claimsOk && o.notes.contains QIRoute.noteNumeric)
+-- on intervals: proved as printed
+#guard (let o := r "tan(x)"; o.claimsOk && o.checked && o.notes.contains QIRoute.noteCheckT && o.theoremForm == o.display)
+-- the stopgap's own controls: a wrong sign is refused by the check, a text that does not reprint exactly is refused
+#guard (match parse "tan(x)" with
+  | .ok src => (match TrigProved.provedTree "x" "log|cos(x)|" src with | .error .check => true | _ => false)
+  | .error _ => false)
+#guard (match parse "tan(x)" with
+  | .ok src => (match TrigProved.provedTree "x" "−(log|cos(x)|)" src with | .error .reprint => true | _ => false)
+  | .error _ => false)
+#guard (match parse "tan(x)" with
+  | .ok src => (match TrigProved.provedTree "x" "−log|cos(x)|" src with | .ok _ => true | _ => false)
+  | .error _ => false)
 -- routeTrig3, whole line, the theorem's own formula (tan(x/2) and ⌊…⌋): proved as printed
 #guard (let o := r "1/(2 + cos(x))"; o.claimsOk && o.notes.contains Explain.provedShort && o.theoremForm == o.display)
 -- routeTrig3 on intervals: existence proved, the formula checked numerically
@@ -63,7 +82,7 @@ def cosAfter : Outcome :=
 #guard { cosAfter with main := some rTrigFloorRw }.claimsOk
 #guard { cosAfter with main := some rTrigCross }.claimsOk
 -- the run itself: the checked text is the shown one
-#guard (let o := r "cos(x)^3"; o.numChecked == o.display && o.main.map (·.thm) == some "Risch.Analytic.A6r.trig_floor" &&
+#guard (let o := r "sin(x)/(2+cos(x))"; o.numChecked == o.display &&
   o.main.map (·.claim) == some rTrigFloorRw.claim)
 -- (b) the rewrite's sentence with a --details form that is not the theorem's (the form itself rewritten)
 #guard !{ cosAfter with provedForm := some "(3/4)·sin(x) + (1/12)·sin(3x)" }.claimsOk
