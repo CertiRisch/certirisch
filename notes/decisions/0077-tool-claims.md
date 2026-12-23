@@ -58,3 +58,47 @@ order in which inputs are tried lives in nested matches in `Tool/Run.lean`, with
 - **The interface for later:** claims (step B) and display trees (ADR 0074 §17) join `Route`. In C the list moves to
   `Risch/` with its soundness field.
 - **Identical output:** __COMPARE__
+
+## 4. Step B, the plan in detail (approved in outline 2026-12-22; this is the inventory it rests on)
+
+**The claim type** (Tool-side in B; it moves to `Risch/` in C):
+```lean
+inductive Basis | readTree | engineInput            -- C's requirement 1 (B sets engineInput everywhere but runQ)
+inductive Form  | interval | germ | realization      -- what was proved: on intervals, near each point, or in every
+                                                     -- exp/log structure (integrateExpr_sound's reading)
+inductive Label | provedAsPrinted | rewrittenChecked | separateChecked | provedNotPrinted
+structure Claim where
+  verdict : Verdict          -- integral | notElementary | refusal (with its kind)
+  label   : Label            -- how the display relates to the proof (integral only)
+  form    : Form
+  basis   : Basis
+  conds   : List String      -- where it holds, as the run states it (the `holds` sentence's parts)
+  theorem : Reading          -- the covering theorem (today's `main`), and `also`
+```
+
+**The status lines today, and the claim each one becomes** (Explain, C7a, QIRoute; the `proofLines` list in
+`toResult` is the set of them):
+
+| Text (today) | Label | Form |
+|---|---|---|
+| `Explain.provedShort` "Proved in Lean (--details for the theorem)." | provedAsPrinted | realization / interval |
+| `Explain.provedChecked` "…the formula printed here was also read back and checked again." | provedAsPrinted | interval |
+| `Explain.provedCompact` "Proved in Lean in the form shown by --details; this display rewrites it algebraically." | rewrittenChecked | interval |
+| `Explain.provedNotRechecked` | rewrittenChecked (not rechecked) | interval |
+| `Explain.existsChecked` "An antiderivative is proved to exist on each interval; this formula is checked numerically." | separateChecked | interval |
+| `Explain.existsProved` + `Explain.separateChecked` | separateChecked | interval |
+| `Explain.routedChecked` "…to exist near each point…; this formula is checked numerically." | separateChecked | germ |
+| `Explain.routedNotShown`, `routedNotReal` | provedNotPrinted | germ |
+| `QIRoute.noteCheckT` "Proved as printed: the library's checker confirms…" | provedAsPrinted | interval (AdmQ) / germ |
+| `QIRoute.noteNumeric` | rewrittenChecked | interval / germ |
+| `C7a.dispChecked`, `sumsChecked`, `branchChecked` | rewrittenChecked | interval, along each branch |
+| `Explain.notElemShort` (+ `elemDef`) | — (notElementary) | interval / germ / realization |
+
+**The `holds` sentences** (26 assignment sites: C7a, C7b, QIRoute, Result, Run) become `conds` plus `form`; the
+sentence is printed from them. **The generator** replaces `toResult`'s string tests (`proofLines`, `rewriteLines`,
+`claimsOk`, the `displayFrom` rewrite): one function from `Claim` to the status line, the `holds` sentence and JSON's
+`label`, with a test that every asserting text in a result comes from it.
+
+**Expected output changes** (each recorded under rule 14 when B is built): texts that say the same claim in two
+wordings today become one wording; the germ form reads as weaker everywhere ("near each point"), as the lead ruled.
+No verdict changes.
