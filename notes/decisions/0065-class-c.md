@@ -12996,7 +12996,7 @@ Zariski-closed set". That is false in general.
 **S0 starts now as light work** (measurement only). Rubi's parametric entries are used as they are: no input
 chosen or rewritten to make the tool look good.
 
-**§28.56's correction checked against the sources** (background only: nothing the tool prints rests on either;
+**§28.56's correction checked against the sources: Masser–Zannier (2020) is the main reference, Silverman (1983) stands beside it** (background only: nothing the tool prints rests on either;
 local copies in `~/sources-local/`, listed in `sources/SOURCES.md`, not in the repository; cited by reference).
 - **Masser & Zannier**, "Torsion points, Pell's equation, and integration in elementary terms", *Acta Math.* 225
   (2020), 227–312, read on the page image of p. 233:
@@ -13013,3 +13013,62 @@ local copies in `~/sources-local/`, listed in `sources/SOURCES.md`, not in the r
   with no constant part, the points where specialization of sections fails to be injective have bounded height. Over
   a number field it is therefore injective at all but finitely many points of bounded degree. This is the background
   for the specialization approach to torsion (S4, S5).
+
+**Result (ii), the most elementary proof, and S5 re-estimated (2026-12-23; the lead's answer 2).**
+- **References for (ii)** (in `~/sources-local/`, listed in `sources/SOURCES.md`; background only):
+  - Silverman, *The Arithmetic of Elliptic Curves*, 2nd ed., Proposition IV.3.2(b), p. 124 (read on the page image). A formal group over a complete
+    local ring whose residue field has characteristic p ("p is allowed to equal 0") has only p-power torsion, so none
+    when p = 0. The first proof is one line: [m] is an automorphism since m is a unit. Its proof works unchanged in
+    any dimension, since [m] has linear term m·I.
+  - Same book, Proposition VII.3.1, p. 192: for elliptic curves, the kernel of reduction has no m-torsion for m
+    prime to char k, and m-torsion injects under good reduction.
+  - Serre & Tate, "Good reduction of abelian varieties", *Ann. of Math.* 88 (1968), §1, Lemma 2, p. 495 (read on the page image). For any
+    discrete valuation and residue characteristic, via the Néron model: the kernel of reduction is uniquely divisible
+    by m prime to char k, so with good reduction all torsion of order prime to char k (all torsion in residue
+    characteristic 0) injects. This is the "J[N] étale" proof.
+  - The link for that route, good reduction of the curve (our certificates) implies good reduction of its Jacobian:
+    Milne, "Jacobian Varieties" (revised 2021 version of Ch. VII of *Arithmetic Geometry*, Springer 1986), §8,
+    Theorem 8.1 (p. 27) and the paragraph after it (p. 28; read on the page image). The Jacobian scheme of a
+    projective flat family of integral curves commutes with base change, and it is an abelian scheme when the family
+    is smooth. The proof there is a sketch, citing Grothendieck's Bourbaki talk 232; enough for a background
+    cross-check. Bosch–Lütkebohmert–Raynaud, *Néron Models* (1990), §9.5, Theorem 1 (p. 264; read on the page
+    image) states it with full proof and these hypotheses: X a flat projective curve over a discrete valuation ring,
+    regular, with geometrically reduced and irreducible fibres; then Pic⁰_{X/S} is a Néron model of the generic fibre's
+    Jacobian. A smooth model whose special fibre is geometrically irreducible (as HC4 asks of the normalization)
+    meets them, and Pic⁰ of a smooth projective geometrically integral curve is an abelian variety, so the Jacobian
+    has good reduction. Background only; not part of the proof to be formalized (the lead, 2026-12-23).
+- **The most elementary proof for Lean is CK′'s own argument, with t = a − a₀ in place of p.**
+  - CK′'s one-disc argument (ADR 0062 PK′ steps 1–7 with TA and LL; §10 here) is the formal-logarithm proof written
+    for divisors: abelian integrals of the differentials `ω_{i,a}` in A's residue disc.
+  - In residue characteristic 0 the series `log(1 + tB/D) = Σ (−1)^{j+1} t^j (B/D)^j / j` converges formally (each
+    `1/j` is a unit), so HC3 (p odd) and the convergence estimates go.
+  - HC1, HC2, HC4–HC10 become the same checks mod t at a₀; the residue field ℚ (or a number field) needs a rational
+    base point, as now.
+  - Everything can be formal power series over finite extensions of ℚ̄((t^{1/e})); no analogue of ℂ_p is needed.
+  - Checked against the code: the point and tube counts (M4 `PointCount`, `TubeCount`) are geometric and do not use
+    that 𝔽_p is finite.
+  - The Néron-model route is not available in Lean: Mathlib has neither Néron models nor Jacobians.
+- **Census of what a port touches** (scan of CK′'s Lean proof `GC/C5b` and its import closure, 731 modules):
+  - About 27,300 lines in 165 files are p-specific: AlgC/M4 6,040, G5/K 4,752, GC/C5b 3,267, Jac/Disc 3,202,
+    G5/Base 1,461, JacK/Cp 1,116, Tor/Kernel 641, and others.
+  - Only about 4% of those lines touch estimates, valuations or limits; the rest is algebra written over ℤ_p and
+    𝔽_p (Hensel over ℤ_p⟦T⟧, Weierstrass preparation, reduction maps).
+  - So removing the p-adic difficulties simplifies the mathematics more than it shortens the code.
+- **S5 re-estimated** (replacing 8,000–20,000):
+  - (a) A parallel t-adic copy of the p-specific chain, estimates dropped: about 11,000–19,000 lines; a duplication
+    debt, as `JacK/Cp` was for `Jac/Disc`.
+  - (b) Generalizing the chain to an abstract complete discrete valuation ring of characteristic 0 (p-adic and
+    t-adic as two instances; the §28.47 "reduction-system interface"): about 15,000–25,000 lines of churn, no
+    duplication; proofs change, signed statements need not.
+  - A calibration spike would firm up either figure: port tiny Abel (`JacK/Cp`, 1,116 lines) to t-adic, about 2–3
+    days, and measure the ratio. A decision for the lead when S4 is done.
+
+**S5's target example (the lead, 2026-12-23).** Masser–Zannier's (1.5), `x/((x² − t²)·√(x³ − x))`, with t as the
+parameter: not elementary integrable over ℚ(t), but elementary integrable at infinitely many complex values of t
+(Theorem 1.3(b), p. 233). It is the target example for S5: the run must answer `notElementary` "for generic t", with
+the good specialization and the equal-characteristic CK′ doing the work, and must print nothing about particular
+values. It also exercises the honest-statement rule of the lead's answer 1.
+**S5's choice** waits until S4 is done. The lead's preference is (b), one chain over an abstract complete discrete
+valuation ring (96% of it is algebra; no second copy of 27,000 lines). The calibration spike is therefore a
+generalization: tiny Abel over an abstract complete DVR, with ℤ_p and k⟦t⟧ as instances, measured. Scratch only,
+in time S0 and the re-timing leave free.
