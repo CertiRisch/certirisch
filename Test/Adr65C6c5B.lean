@@ -22,13 +22,13 @@ set_option autoImplicit false
 
 
 /-! # Probes (checklist items 2, 3, 5; rules 9, 9b): the genus-≥-1 run (`mc1`) on real inputs -/
-/-- The genus-≥-1 run since the old ℚ run's retirement (ADR 0065 §28.59): `integrateMC1`'s port `integrateMC1K` at
-`ℚ`, read back with `ofK` (the probes below called `integrateMC1`, removed with the old run). -/
-def mc1 (inp : AlgInput) : AlgResult2 inp := Risch.AlgCK.ofK (Risch.GK.C6c.integrateMC1K (Risch.AlgCK.toK inp))
-
 
 namespace C6c5Probes
 open CompPoly Risch Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M2 Risch.GC.C6c Risch.GC.C6c.D5
+
+/-- The genus-≥-1 run since the old ℚ run's retirement (ADR 0065 §28.59): `integrateMC1`'s port `integrateMC1K` at
+`ℚ`, read back with `ofK` (the probes below called `integrateMC1`, removed with the old run). -/
+def mc1 (inp : AlgInput) : AlgResult2 inp := Risch.AlgCK.ofK (Risch.GK.C6c.integrateMC1K (Risch.AlgCK.toK inp))
 
 def X : PQ := CPolynomial.X
 /-- `y² = x³ + 1` (genus 1; `(0, ±1)` have order 3). -/

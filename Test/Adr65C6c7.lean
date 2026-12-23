@@ -30,11 +30,11 @@ def X : PQ := CPolynomial.X
 def pq (p : PQ) : List ℚ := (List.range (p.natDegree + 1)).map p.coeff
 abbrev AD := List (List (List ℚ)) × List (List ℚ)
 def ae (e : AElt) : AD := (e.num.map (·.map pq), e.den.map pq)
-/-- An answer as data (for comparing two runs' answers). -/
 /-- The genus-≥-1 run since the old ℚ run's retirement (ADR 0065 §28.59): `integrateMC1`'s port `integrateMC1K` at
 `ℚ`, read back with `ofK` (the probes below called `integrateMC1`, removed with the old run). -/
 def mc1 (inp : AlgInput) : AlgResult2 inp := Risch.AlgCK.ofK (Risch.GK.C6c.integrateMC1K (Risch.AlgCK.toK inp))
 
+/-- An answer as data (for comparing two runs' answers). -/
 def dat {inp : AlgInput} : AlgResult2 inp → String
   | .integral a => s!"int {repr (ae a.v, a.blocks.map fun b => (pq b.1, b.2.map fun cu => (pq cu.1, ae cu.2)))}"
   | .notElementary => "notElem"
