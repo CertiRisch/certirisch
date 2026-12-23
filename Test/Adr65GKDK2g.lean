@@ -1,4 +1,5 @@
 import Risch.GK.C6c7.TestData
+import Risch.GC.C6c7.Run
 
 /-! ## S-K3 (g): refusals and degenerate inputs (checklist items 2–3)
 
@@ -9,10 +10,11 @@ fails, or `SCK` does). Over ℚ through D-K3, `y² = −x²` (irreducible over `
 `outOfScope`, as `integrateMCc`. Degenerate integrands on `y² = x` over `ℚ(√2)`: the empty numerator (`integral`,
 `v = 0`, C4b) and the constant `√2` (`integral`).
 
-The acceptance check over `K` (mutant M12; lead, 2026-12-22): `checkAccept` passes `absIrrDecide`'s own certificates
-on `y² = x` and `y² = x³ − 2` over `ℚ(√2)` and rejects two forgeries of each (`δ₁ := 0`; the finite basis as the basis
-at infinity). No forged certificate can reach the run's test: `absIrrDecide` takes no producer (only `[Field K]
-[DecidableEq K]`), so the run's test is required by S-K1's proof (ADR 0065 §28.54), not by a guard.
+The acceptance check over `K` (mutant M12; lead, 2026-12-22): `checkAccept` passes `absIrrDecide`'s own certificates on
+`y² = x` and `y² = x³ − 2` over `ℚ(√2)` and rejects two forgeries of each (`δ₁ := 0`; `δ₁` raised by one, which only `Bi
+= z^δ·B` can reject; the finite basis is no forgery here, since on these curves it equals the basis at infinity). No
+forged certificate can reach the run's test: `absIrrDecide` takes no producer (only `[Field K] [DecidableEq K]`), so the
+run's test is required by S-K1's proof (ADR 0065 §28.54), not by a guard.
 -/
 
 namespace Adr65DK2T
@@ -38,9 +40,9 @@ def Ni : AlgInput := ⟨⟨2, [X ^ 2, 0]⟩, [1], X⟩
 def Cg1 : Curve K2 := ⟨2, [pK [2, 0, 0, -1], 0]⟩
 #guard accK Cyf
 #guard !accBadδK Cyf
-#guard !accBadBiK Cyf
+#guard !accBadδ1K Cyf
 #guard accK Cg1
 #guard !accBadδK Cg1
-#guard !accBadBiK Cg1
+#guard !accBadδ1K Cg1
 
 end Adr65DK2T

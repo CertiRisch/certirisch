@@ -1,4 +1,5 @@
 import Risch.GK.C6c7.TestData
+import Risch.GC.C6c7.Run
 
 /-! ## S-K3 (f): D-K3 against the ℚ run, and the `d = 1` fallback
 

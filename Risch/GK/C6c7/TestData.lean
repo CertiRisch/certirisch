@@ -94,9 +94,11 @@ def accBadδK {K : Type} [Field K] [DecidableEq K] (C : Curve K) : Bool := match
   | .accept B mc Bi mci δ => AC.checkAccept C B mc Bi mci (δ.set 1 0)
   | _ => true
 
-/-- Forgery (control): the basis at infinity replaced by the finite one (`true` if not accepted). -/
-def accBadBiK {K : Type} [Field K] [DecidableEq K] (C : Curve K) : Bool := match R2.absIrrDecide C with
-  | .accept B mc _ mci δ => AC.checkAccept C B mc B mci δ
+/-- Forgery (control): `absIrrDecide`'s certificate with `δ₁` raised by one, so the conditions `δ₀ = 0`, `δᵢ ≥ 1` still
+hold and only the relation `Bi = z^δ·B` can reject it (`true` if not accepted). (The finite basis given as the basis at
+infinity is no forgery on `y² = x` or `y² = x³ − 2`: there the two bases coincide.) -/
+def accBadδ1K {K : Type} [Field K] [DecidableEq K] (C : Curve K) : Bool := match R2.absIrrDecide C with
+  | .accept B mc Bi mci δ => AC.checkAccept C B mc Bi mci (δ.set 1 (δ.getD 1 0 + 1))
   | _ => true
 
 end Risch.GK.C6c7.T
