@@ -509,7 +509,8 @@ gap above costs a proof of equality as well as an implementation. Upstream `@[cs
 - **Missing:** `Complex.arctan` (`Mathlib/Analysis/SpecialFunctions/Complex/Arctan.lean`, defined as
   `-I / 2 * log ((1 + z * I) / (1 - z * I))`) has `tan_arctan`, `arctan_tan`, `ofReal_arctan` and the series
   `hasSum_arctan`. It has no `HasDerivAt` (`1/(1 + z²)` off `±i` and the branch cuts) and no `AnalyticAt`
-  lemma. `Real.arctan` has both (`Real.hasDerivAt_arctan`, `Trigonometric/ArctanDeriv.lean`). Checked on the pin
+  lemma. `Real.arctan` has both (`Real.hasDerivAt_arctan`, `Trigonometric/ArctanDeriv.lean`; analyticity through
+  `Real.contDiff_arctan` at `n = ω` and `ContDiffAt.analyticAt`, with no named lemma: §3 item 11). Checked on the pin
   by searching `Mathlib/` for `arctan` together with `deriv`, `analytic` or `differentiable`: only the real
   versions exist.
 - **Where we hit it:** ADR 0068 AC-1. The positive control `elementaryOn_arctan` needs an elementary antiderivative
@@ -610,6 +611,11 @@ an upper bound. Items 1–6 are milestone 4's, ADR 0062 (where each was used is 
      from orders of vanishing at `a` (checked on the pin, 2026-12-21; not yet against master).
    - **Proof:** if `‖z‖ > 2M`, write `zⁿ = −Σ_{k<n} (cₖ/cₙ) zᵏ`; with `M < ‖z‖/2`,
      `‖z‖ⁿ ≤ ‖z‖ⁿ·Σ_{k<n} 2^(−(n−k)) < ‖z‖ⁿ`. About 40 lines with the geometric sum.
+11. **(Withdrawn, 2026-12-23.) `Real.arctan` is real-analytic.** Not missing: it is
+   `(Real.contDiff_arctan (n := ω)).contDiffAt.analyticAt` (`ContDiffAt.analyticAt`, `Calculus/ContDiff/Defs.lean`).
+   Only a named `Real.analyticAt_arctan`, as for `sin`/`cos`/`exp`, is absent, so a search for `arctan` with
+   `analytic` finds nothing. ADR 0076 §13 uses the one-liner (`Risch.Analytic.QI.analyticAt_arctan`). Recorded so the
+   next search does not miss it again.
 
 ADR 0062 §2.22b adds `charpoly = minpoly^[L : K(a)]`, through
 `smulTower_leftMulMatrix_algebraMap`, as a candidate.
