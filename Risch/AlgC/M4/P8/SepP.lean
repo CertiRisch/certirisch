@@ -1,6 +1,7 @@
 import Risch.AlgC.M4.P8.B2P
 import Risch.AlgC.M2.RB.ResDivKSuppOk
 import Risch.AlgC.M3.ResDivNF3Supp
+import Risch.GK.BC.SepP
 
 /-!
 # ADR 0062 P8 (§2.29.2 step 2): the base-changed fibres with `sepFK`'s separators pass (class P)
@@ -13,6 +14,7 @@ set_option linter.unusedSectionVars false
 namespace Risch.AlgC.M4.P8
 
 open Polynomial CompPoly Risch.GC Risch.G5 Risch.GCInt Risch.AlgC Risch.AlgC.M1 Risch.AlgC.M2 Risch.NumField IsDedekindDomain
+open scoped Risch.GK.BC.RatInst
 open Risch.AlgC.M4 Risch.AlgC.M4.P6
 
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
@@ -168,48 +170,7 @@ theorem suppFacts_b2_P (S₀ : IrrCertSystem ℚ W₀) (S : IrrCertSystem K W) (
     (hpi : finf.π = pXK) :
     Risch.GC.K.SuppFacts S (C.baseChange K) (OrderBasis.bc B) (MaxCert.bc mc)
       (OrderBasis.bc Bi) (MaxCert.bc mci)
-      ⟨(b2_G S Fs sepF (s'.fins.zip m.fin)).map Prod.fst, finf⟩ := by
-  classical
-  set Z := s'.fins.zip m.fin with hZdef
-  have hZfib : ∀ z ∈ Z, z.1 ∈ s'.fins := fun z hz => (List.of_mem_zip hz).1
-  have hZchk : ∀ z ∈ Z, Risch.GC.K.checkFibreK S₀ C B z.1 = true := fun z hz =>
-    hs.fibs _ (hZfib z hz)
-  have hZpi : ∀ z ∈ Z, z.1.π.leadingCoeff = 1 ∧ Irreducible (CPolynomial.toPoly z.1.π) := fun z hz =>
-    b2_fibre_pi (hZchk z hz) (by omega)
-  refine ⟨hBK, hspK, hBKi, ?_,
-      hinf, hpi, ?_⟩
-  · intro fw hfw
-    simp only [b2_G, List.map_flatMap, List.map_map, List.mem_flatMap, List.mem_map,
-      Function.comp_apply] at hfw
-    obtain ⟨z, hz, πj, hπ, rfl⟩ := hfw
-    exact hsepF z hz πj hπ
-  · have hnd : (((b2_G S Fs sepF (s'.fins.zip m.fin)).map Prod.fst).map (·.π)).Nodup := by
-      have hmap : ((b2_G S Fs sepF (s'.fins.zip m.fin)).map Prod.fst).map (·.π) = Z.flatMap fun z => b2_facs Fs (mapP z.1.π) := by
-        simp [b2_G, List.map_flatMap, List.map_map, Function.comp_def, hZdef]
-      rw [hmap, List.nodup_flatMap]
-      refine ⟨fun z hz => b2_facs_nodup Fs (b2_mapP_ne_zero (hZpi z hz).1), ?_⟩
-      rw [List.pairwise_iff_getElem]
-      intro i j hi hj hij q hq1 hq2
-      have hi' : i < s'.fins.length := by rw [List.length_zip] at hi; omega
-      have hj' : j < s'.fins.length := by rw [List.length_zip] at hj; omega
-      have e1 : (Z[i]).1 = s'.fins[i] := by simp only [hZdef, List.getElem_zip]
-      have e2 : (Z[j]).1 = s'.fins[j] := by simp only [hZdef, List.getElem_zip]
-      have hd := hs.dist i j hi' hj' (by omega)
-      rw [List.getElem?_eq_getElem hi', List.getElem?_eq_getElem hj'] at hd
-      simp only [Option.map_some, Option.getD_some] at hd
-      obtain ⟨lci, irri⟩ := hZpi _ (List.getElem_mem hi)
-      obtain ⟨lcj, irrj⟩ := hZpi _ (List.getElem_mem hj)
-      have hcop := b2_coprime_of_ne lci lcj irri irrj (by rw [e1, e2]; exact hd)
-      have hcopK := hcop.map (Polynomial.mapRingHom (Rat.castHom K))
-      have hd1 := b2_facs_dvd Fs (b2_mapP_ne_zero lci) hq1
-      have hd2 := b2_facs_dvd Fs (b2_mapP_ne_zero lcj) hq2
-      rw [ebc_toPoly_mapP] at hd1 hd2
-      exact (b2_facs_irr Fs (b2_mapP_ne_zero lci) hq1).not_isUnit (hcopK.isUnit_of_dvd' hd1 hd2)
-    intro i j hi hj hij heq
-    rw [List.getElem?_eq_getElem hi, List.getElem?_eq_getElem hj] at heq
-    simp only [Option.map_some, Option.getD_some] at heq
-    have hi2 : i < (((b2_G S Fs sepF (s'.fins.zip m.fin)).map Prod.fst).map (·.π)).length := by simpa using hi
-    have hj2 : j < (((b2_G S Fs sepF (s'.fins.zip m.fin)).map Prod.fst).map (·.π)).length := by simpa using hj
-    exact hij ((List.Nodup.getElem_inj_iff hnd (hi := hi2) (hj := hj2)).1 (by simpa using heq))
+      ⟨(b2_G S Fs sepF (s'.fins.zip m.fin)).map Prod.fst, finf⟩ :=
+  Risch.GK.BC.suppFacts_b2_P (Rat.castHom K) S₀ S Fs C hn B mc Bi mci hBK hspK hBKi s' hs m hm sepF hsepF finf hinf hpi
 
 end Risch.AlgC.M4.P8

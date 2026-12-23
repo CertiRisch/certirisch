@@ -1,5 +1,6 @@
 import Risch.GC.C6a.BCBridge
 import Risch.GC.C6a.B2Gen
+import Risch.GK.BC.RatC6a
 
 /-!
 # ADR 0065 C6a-3 (d), (e): `bcSupp`'s `SuppFacts` and coverage, given the local facts (§27.9; draft `4f4df082…`)
@@ -16,6 +17,8 @@ set_option linter.unusedVariables false
 open Polynomial CompPoly Risch.GC Risch.AlgC Risch.AlgC.M2 Risch.AlgC.M4 Risch.AlgC.M4.P6 Risch.AlgC.M4.P8
 open IsDedekindDomain Risch.NumField
 
+open scoped Risch.GK.BC.RatInst
+
 namespace Risch.GC.C6a
 
 variable {W₀ : Type} [Inhabited W₀]
@@ -29,42 +32,10 @@ theorem suppFacts_bcSupp_of (F : FactorDeliverable) (P : CompPoly.Extension.Exte
     (s : Risch.GC.K.WSuppK ℚ W₀) (hs : Risch.GC.K.SuppFacts S₀ C B mc Bi mci s)
     (hc : CompleteBC S₀ (F P).toIrrCert C B) (hd : DistinctBC S₀ (F P).toIrrCert C B) :
     Risch.GC.K.SuppFacts (F P).toIrrCert (C.baseChange (NF P)) (OrderBasis.bc B) (MaxCert.bc mc)
-      (OrderBasis.bc Bi) (MaxCert.bc mci) (bcSupp F P C mc mci s) := by
-  classical
-  have : Fact (Irreducible C.atInf.toPolyK) := inferInstance
-  have : Fact (Irreducible (C.atInf.baseChange (NF P)).toPolyK) := by
-    rw [← atInf_baseChange]; infer_instance
-  have hm := checkMults_zeroOnK s
-  obtain ⟨hBK, hBKi⟩ := basisFacts_bcC (K := NF P) C hB hBi
-  have hspK := span_bcC (K := NF P) C hB
-  have hlenOf : ∀ z ∈ s.fins.zip (zeroOnK s).fin, z.2.length = z.1.places.length := by
-    have hm' := hm
-    simp only [Risch.GC.K.checkMults, Bool.and_eq_true, beq_iff_eq, List.all_eq_true] at hm'
-    exact fun z hz => hm'.1.2 z hz
-  have hleni : (zeroOnK s).inf.length = s.inf.places.length := by
-    have hm' := hm
-    simp only [Risch.GC.K.checkMults, Bool.and_eq_true, beq_iff_eq] at hm'
-    exact hm'.2
-  have hπ : s.inf.π = pX := hs.piInf
-  unfold bcSupp
-  dsimp only
-  refine suppFacts_b2_P S₀ (F P).toIrrCert (F P) C hn B mc Bi mci hBK hspK hBKi s hs (zeroOnK s) hm _
-    (fun z hz πj hπj => ?_) _ ?_ ?_
-  · exact sepFK_fibre_ok_gen NF.isAlgebraic S₀ (F P).toIrrCert (F P) C hn B mc hs.fin hBK hc hd hspK z
-      (hlenOf z hz) (hs.fibs _ (List.of_mem_zip hz).1) πj hπj
-  · have hBKi' : Risch.GC.K.BasisFacts (C.atInf.baseChange (NF P))
-        (OrderBasis.bc (K := NF P) Bi) (MaxCert.bc mci) :=
-      cb_basisFacts_transfer C.atInf _ (bcMap _ C.atInf) (bcMap_y _ C.atInf)
-        (bcMap_algebraMap _ C.atInf) rfl rfl hs.inf
-    rw [hπ, b2_facs_pX, List.headD_cons, atInf_baseChange]
-    exact sepFK_fibre_named S₀ (F P).toIrrCert (F P) C.atInf (by show 1 ≤ C.n; omega) hs.inf hBKi'
-      (s.inf, (zeroOnK s).inf) hleni hs.fibInf pXK (by rw [hπ, b2_facs_pX]; simp)
-      (b2_sum_pX _ _ _ _ hleni hs.fibInf hπ)
-      (fun w _ => by
-        rw [show (pXK : Poly (NF P)).natDegree = 1 by
-          rw [CPolynomial.natDegree_toPoly, show CPolynomial.toPoly (pXK : Poly (NF P)) = X
-            from CPolynomial.X_toPoly, natDegree_X], Nat.mod_one])
-  · rw [hπ, b2_facs_pX]; rfl
+      (OrderBasis.bc Bi) (MaxCert.bc mci) (bcSupp F P C mc mci s) :=
+  Risch.GK.BC.suppFacts_bcSupp_of (Rat.castHom (NF P)) (F P) S₀ C hn
+    (Risch.GK.BC.RatC6a.isAlgebraic_rat NF.isAlgebraic) hB hBi s hs
+    ((Risch.GK.BC.RatC6a.completeBC_iff _ _ C B).1 hc) hd
 
 /-- **C6a-3-S7 given the local facts.** Coverage over `NF P`: if every finite place of `C` containing `g` is named in
 `s`, then every finite place of `C_K` containing `g` is named in `bcSupp s`. -/
