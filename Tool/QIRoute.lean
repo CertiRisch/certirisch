@@ -167,7 +167,7 @@ def anchorFor (e : DExpr) : Option (ℚ × Option ℚ × Option ℚ) :=
     if AdmQAt c e then (componentAt (segArgs e) c).map fun (lo, hi) => (c, lo, hi) else none
 
 /-- A bound in words (`−2`, not `(−2)`). -/
-def boundText (q : ℚ) : String := if q < 0 then s!"−{ToDExpr.ratText (-q)}" else ToDExpr.ratText q
+def boundText (q : ℚ) : String := if q < 0 then s!"−{Print.ratText (-q)}" else Print.ratText q
 
 /-- The interval in words (empty for the whole line). -/
 def intervalText (v : String) : Option ℚ → Option ℚ → String
