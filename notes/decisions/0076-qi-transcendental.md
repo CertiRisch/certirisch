@@ -1141,7 +1141,7 @@ refusing arctan. Run: **passed, 2 positive, 43 negative controls, 156 s.**
   A2 `atanQ` with `−ι/2`, A3 `atanQ` without its second log, A4 `val0` giving arctan `1`, A5 `InQI` refusing arctan,
   A6 `lowerQ` not lowering arctan, A7 `val0` accepting any value: **7 caught, 0 equivalent, exit 0**; BASE 17.1 s,
   6.4 GB.
-- **Tests:** `Test/Adr76ArctanTool.lean` and `Test/Adr76ArctanTool2.lean` (the tool; one run per input, 92 s and
+- **Tests:** `Test/Adr76ArctanTool.lean` and `Test/Adr76ArctanTool2.lean` (split into parts 2–4 at §15, the lead, 2026-12-23; the tool; one run per input, 92 s and
   159 s), `Test/Adr76Arctan.lean` (with `admQ_needs_val0`: admitting arctan(x + 1) would contradict `lower_good`).
   One file of 251 s (84% of the 300 s limit) was split in two.
 - **One log form (the lead):** Q3a's `logAbsD` prints `log u` instead of `log|u|` when `u` is provably positive by a
@@ -1347,13 +1347,24 @@ wording ("for x > 0"), which the first estimate did not have; the anchor inside 
 place, its statement check rows); the two reduction lemmas proved as lemmas (not only tested); the statement checks
 and tests for all of it.
 
-**One correction to the signed draft (for the lead's confirmation): log arguments left out of `segArgs`.** The draft
-listed trigonometric, arctan **and log** arguments in `SegOK`. With log arguments listed, `segOK_of_admQ` is false:
-`log x` is `AdmQ` (`AdmQ (.log a) = AdmQ a`), but `x` would have to be defined along `[0, s]` only for the log's own
-sake, while a log's germ condition is local (its imaginary part is `0` near `s`; `GoodSub`'s log case asks nothing on
-the segment). A log inside a listed argument is still covered, by that argument's `DefinedAt`. So `segArgs` lists
-trigonometric and arctan arguments only. This weakens the hypothesis, so every statement says more, not less; the
-draft's mutant N3 ("`segArgs` without log arguments") is now the definition and is dropped from the table.
+**One correction to the signed draft: log arguments left out of `segArgs` (confirmed by the lead, 2026-12-23).**
+The draft listed trigonometric, arctan **and log** arguments in `SegOK`. With log arguments listed, the signed lemma
+`segOK_of_admQ` is false. **Example: `log(1/x)`.** It is `AdmQ` (`AdmQ (.log a) = AdmQ a`), but the draft lists its
+argument `1/x`, which is undefined at `0`, inside `[0, s]` for every `s > 0`; so `SegOK 0 s (log(1/x))` fails, and so
+does the c = 0 reduction that makes the old statements corollaries. (`log x`, the example first reported, is not one:
+its argument `x` is defined everywhere. `log(log x)` is another.) Why the draft was wrong: a log's germ condition is
+local (its imaginary part is `0` near `s`; `GoodSub`'s log case asks nothing on the segment), so nothing in the proofs
+needs a log argument along the segment; listing it only made the reduction false. A log inside a listed argument is
+still covered, by that argument's `DefinedAt`. So `segArgs` lists trigonometric and arctan arguments only.
+Machine-checked: `Test/Adr76Anchor.lean` (the draft's `segArgs` refuses `log(1/x)` on `[0, 1]` while `AdmQ` accepts it;
+the built one passes by `segOK_of_admQ`). The draft's mutant N3 ("`segArgs` without log arguments") is now the
+definition and is dropped from the table.
+
+**Where `SegOK` occurs (the lead's check before the gate).** In the signed statements it is a hypothesis everywhere:
+Q3b-S′'s `hI`, `runQ_khyps_exist_at`'s and `runQ_notElementary_on_at`'s `hseg`, `runQ_real_nonvacuous_at`'s `hseg`,
+and `lower_good`'s premise. It is a conclusion in one signed lemma, `segOK_of_admQ`, the reduction itself
+(`AdmQ e → SegOK 0 s e`). There the weaker `SegOK` is the point: it is exactly what the hypotheses above consume, so the
+c = 0 corollaries (the old signed statements, text unchanged) follow with nothing lost.
 
 **Built (standard axioms):**
 - `Risch/Analytic/QI/AnchorDefs.lean`: QI-D9 (`valAt`, `AdmQAt`, `segArgs`, `SegOK`, `ImAdmAt`, `CsetAt`, `AcAt`,

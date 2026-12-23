@@ -52,4 +52,24 @@ def interval (r : Outcome) : Bool := r.holds.startsWith "On every"
 #guard let r := o "log(x)*sin(x*log(x)) + sin(x*log(x))"; r.checked && r.holds.endsWith "for x > 0."
 #guard let r := o "exp(3*x)*arctan(exp(x))"; r.verdict == "integral" && !interval r && !r.checked   -- (b)'s reason
 
+/-! ## Why `segArgs` leaves log arguments out (ADR 0076 §15.6; the lead confirmed, 2026-12-23)
+
+With the signed draft's `segArgs` (log arguments listed), `segOK_of_admQ` is false: `log(1/x)` is `AdmQ`, but its
+argument `1/x` is undefined at `0`, inside `[0, 1]`. (`log x` is no counterexample: its argument `x` is defined
+everywhere.) The built `segArgs` lists none for it, and `segOK_of_admQ` holds. -/
+
+def segArgsDraft : DExpr → List DExpr
+  | .add a b | .mul a b => segArgsDraft a ++ segArgsDraft b
+  | .neg a | .inv a | .zpow a _ | .exp a => segArgsDraft a
+  | .log a | .sin a | .cos a | .tan a | .cot a | .sec a | .csc a | .arctan a => a :: segArgsDraft a
+  | _ => []
+
+example : AdmQ (.log (.inv X)) = true ∧
+    ¬ (∀ a ∈ segArgsDraft (.log (.inv X)), ∀ t ∈ Set.uIcc ((0 : ℚ) : ℝ) 1, a.DefinedAt (fun _ => 0) t) := by
+  refine ⟨by decide, fun h => ?_⟩
+  have := h (.inv X) (by simp [segArgsDraft]) 0 (by simp [Set.uIcc])
+  simp [X, DExpr.DefinedAt, DExpr.val] at this
+
+example : SegOK 0 1 (.log (.inv X)) := segOK_of_admQ _ (by decide) 1
+
 end Risch.Tool.TestAdr76Anchor
