@@ -2527,6 +2527,7 @@ import Risch.GK.C6c5.SemRB1
 import Risch.GK.C6c5.SemRB1b
 import Risch.GK.C6c7.Run
 import Risch.GK.C6c7.Complete
+import Risch.GK.C6c7.TestData
 
 /-!
 # Risch: a verified integration procedure
