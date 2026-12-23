@@ -111,6 +111,11 @@ structure Outcome where
   apply, the route's own check of that text). A status line saying the formula was checked numerically needs the
   display to be exactly this text (`Outcome.claimsOk`). -/
   numChecked : Option String := none
+  /-- **The trig stopgap's mark** (the lead, 2026-12-23; ADR 0074 §17 step A1 removes it): `some true` for a whole-line
+  rewrite, `some false` for an interval answer without ⌊…⌋, where `stopgapPass` may prove the shown formula as printed;
+  with the integrand's parse it reads (`sgSrc`). -/
+  sgKind : Option Bool := none
+  sgSrc : Option Src := none
   /-- UR: the time limit, in seconds, of a `timeLimit` answer (the suggestion's wording depends on the front end). -/
   limitSecs : Nat := 0
   /-- A parametric `notElementary` answer: the constants it treats as symbols (the headline's qualifier). -/
@@ -723,17 +728,13 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
             let rewritten := dtext != thmText
             let floorR : Reading := if c.roots.isEmpty then (if rewritten then rTrigFloorRw else rTrigFloor)
               else (if rewritten then rTrigFloorCheckedRw else rTrigFloorChecked)
-            -- the stopgap (the lead, 2026-12-23; ADR 0074 §17 step A1 removes it): a rewrite read back and proved as
-            -- printed by `checkT`, else `checkQ`
-            let asPrinted : Option TrigProved.By := if !rewritten then none else
-              -- "every real x" needs the formula defined everywhere: `checkT`'s and `checkQ`'s theorems assume the
-              -- display's conditions as well as the integrand's (analytic's finding on the ℚ(i) route, 2026-12-23)
-              match TrigProved.provedTree v dtext src with
-              | .ok (d, b) => if TrigProved.definedEverywhere d then some b else none
-              | .error _ => none
+            -- the stopgap runs after the run, when time allows (`stopgapPass`); here it is only marked
+            let asPrinted : Option TrigProved.By := none
             { base with
               verdict := "integral"
               display := some dtext
+              sgKind := if rewritten then some true else none
+              sgSrc := some src
               asciiForm := trigAscii dtext
               provedForm := if rewritten then some thmText else none
               theoremForm := some (if asPrinted.isSome then dtext else thmText)
@@ -790,13 +791,11 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
                 let d2 := disp ++ " " ++ f
                 if DispCheck.check d2 src v && (DispCheck.jumps d2 src v p.q).isEmpty then (d2, false) else (disp, true)
               | none => (disp, true)
-            -- the stopgap (the lead, 2026-12-23; ADR 0074 §17 step A1 removes it): the formula read back and proved as
-            -- printed by `checkT`, else `checkQ`, on each interval where the integrand and the formula are defined
-            let asPrinted : Option TrigProved.By := if disp.contains "⌊" then none else
-              match TrigProved.provedTree v disp src with
-              | .ok (_, b) => some b
-              | .error _ => none
+            -- the stopgap runs after the run, when time allows (`stopgapPass`); here it is only marked
+            let asPrinted : Option TrigProved.By := none
             { base with
+              sgKind := if disp.contains "⌊" then none else some false
+              sgSrc := some src
               verdict := "integral"
               display := some disp
               asciiForm := trigAscii disp
@@ -1691,9 +1690,49 @@ def topRoutes : List (Route (String × Bool)) :=
       (C7a.typedOutcome? s probe).map (c7aOutcome { input := s, verdict := "", readAs := some s })⟩,
     ⟨"core", fun _ => true, fun (s, probe) => some (roundTrip (runCore s probe))⟩ ]
 
+/-- **The trig stopgap** (the lead, 2026-12-23; ADR 0074 §17 step A1 removes it), after the run: a marked trig answer's
+shown formula read back and proved as printed by `checkT`, else `checkQ` (`TrigProved.provedTree`: exact reprint in both
+styles). Both theorems assume the display's and the integrand's conditions, so on the whole line "every real x" stays
+only when both are proved defined everywhere (`TrigProved.definedEverywhere_sound`); otherwise the sentence is the
+interval answers' ("on each interval where the integrand and the formula are defined"). It changes the status line (`QIRoute.noteCheckT`) and puts the checker's
+theorem first; the formula, the "Holds" line and the verdict are unchanged. The front ends with a time limit run it only
+when the run left enough time (`Main.budgetedRun`, the web pages), so it never costs an answer: otherwise the answer
+keeps today's wording. -/
+def stopgapPass (o : Outcome) : Outcome :=
+  match o.verdict, o.sgKind, o.sgSrc, o.display with
+  | "integral", some whole, some src, some d =>
+    match TrigProved.provedTree o.var d src with
+    | .ok (t, b) =>
+      -- "every real x" only with a proof that the formula and the integrand are defined at every real point
+      -- (`TrigProved.definedEverywhere_sound`); otherwise the interval answers' sentence (the lead, 2026-12-23)
+      let everyX := (ToDExpr.ofSrc o.var src).any fun f =>
+        TrigProved.definedEverywhere t && TrigProved.definedEverywhere f
+      let up : Outcome :=
+        { o with notes := o.notes.map (fun n => if n == QIRoute.noteNumeric || n == Explain.existsChecked then
+                   QIRoute.noteCheckT else n),
+                 main := some (match b with | .checkT => rDispT | .checkQ _ => rDispQ),
+                 also := o.main.toList ++ o.also, checked := true, theoremForm := some d, displayFrom := "" }
+      if !whole then up
+      else if everyX then
+        { up with detailNotes := up.detailNotes ++ [s!"every real {o.var}: the formula and the integrand are defined " ++
+            "at every real point (Risch.Tool.TrigProved.definedEverywhere_sound: each of their conditions is a nonzero " ++
+            "or positive constant)"] }
+      else
+        { up with holds := "Holds on each interval where the integrand and the formula are defined (C may differ on each)." }
+    | .error _ => o
+  | _, _, _, _ => o
+
+/-- **The stopgap under a time limit** (the lead, 2026-12-23: it must never cost an answer): `stopgapPass` only if the
+run, started at `startMs` (`IO.monoMsNow`), took at most 3/4 of the limit (45 s of the default 60, as C7a's budget);
+otherwise the answer keeps today's wording. The largest cost measured for the check was +5 s (ADR 0070 §28.31). -/
+def stopgapWithin (limitSecs startMs : Nat) (o : Outcome) : IO Outcome := do
+  let now ← IO.monoMsNow
+  return if now - startMs ≤ limitSecs * 750 then stopgapPass o else o
+
 /-- The run. With `probe` (ADR 0065 C7a's per-run budget, `Tool/Main.lean`), an input that would go to the class runs
-stops just before them, with verdict `pending`. -/
-def run (s : String) (probe : Bool := false) : Outcome :=
+stops just before them, with verdict `pending`. With `proofPass := false` the trig stopgap is left to the caller
+(`stopgapPass`, under its time check). -/
+def run (s : String) (probe : Bool := false) (proofPass : Bool := true) : Outcome :=
   let o := (firstRoute topRoutes (s, probe)).getD (roundTrip (runCore s probe))
   let o := symbolGuard o
   -- an answer to a `∛` input printed with `∛` (§28.18), checked on both signs of the radicand, else unchanged: the
@@ -1739,6 +1778,7 @@ def run (s : String) (probe : Bool := false) : Outcome :=
   let o := if o.verdict == "integral" && o.asciiForm.isNone && (C7a.whereParts? s).isNone && o.symbolic.isEmpty then
       let a := o.display.bind (asciiOf · o.var)
       { o with asciiForm := a, asciiFromDisplay := a.isSome } else o
+  let o := if proofPass then stopgapPass o else o
   if ["refused", "unsupported", "needsInput", "parseError"].contains o.verdict then
     { o with kind := o.verdict, verdict := "notAnswered" }
   else o

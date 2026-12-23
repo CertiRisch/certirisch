@@ -107,8 +107,8 @@ Read as:  1/(2 + cos(x))
 <!-- /example -->
 
 <!-- example -->
-Where the integrand itself has poles, as tan x does, the answer holds on each interval between them. Lean proves an
-antiderivative exists there; the printed formula is checked numerically.
+Where the integrand itself has poles, as tan x does, the answer holds on each interval between them. The printed
+formula is proved as printed: the library's checker confirms that its derivative is the integrand there.
 
 ```input
 tan(x)
@@ -121,7 +121,8 @@ Read as:  tan(x)
 
   Holds on each interval where the integrand and the formula are defined (C may differ on each).
   The |…| keeps each logarithm real where its argument is negative.
-  An antiderivative is proved to exist on each interval; this formula is checked numerically.
+  Proved as printed: the library's checker confirms that this formula's derivative is the integrand
+  (--details for the theorem).
 ```
 <!-- /example -->
 

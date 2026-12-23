@@ -159,8 +159,12 @@ past it, the answer is `c7aTimeOutcome`: the input was tried and ran out of time
 ends it too. Every other input is answered by the probing run itself (it never reached the class runs). -/
 def budgetedRun (opts : Opts) (s : String) : IO Result := do
   let front := opts.internalFront
-  let o := run s (probe := true)
-  if o.verdict != "pending" then return o.toResult front
+  let t0 ← IO.monoMsNow
+  let o := run s (probe := true) (proofPass := false)
+  -- the trig stopgap only when the run left enough time (`stopgapWithin`)
+  if o.verdict != "pending" then
+    let o ← stopgapWithin opts.timeLimit t0 o
+    return o.toResult front
   let budget := max 1 (opts.timeLimit * 3 / 4)
   let self ← IO.appPath
   let child ← IO.Process.spawn

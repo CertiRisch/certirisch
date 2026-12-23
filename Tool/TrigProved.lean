@@ -85,6 +85,17 @@ def trivialCond : Cond → Bool
 whole-line sentence: `checkT`'s and `checkQ`'s theorems assume the display's conditions as well as the integrand's. -/
 def definedEverywhere (d : DExpr) : Bool := (defCond d).all trivialCond
 
+/-- **`definedEverywhere` is sound** (the lead, 2026-12-23: the whole-line sentence needs a theorem): when it holds,
+every condition of the formula holds at every real point, so the formula is defined there (`conds_defined`). -/
+theorem definedEverywhere_sound {d : DExpr} (h : definedEverywhere d = true) (env : ℕ → ℝ) (t : ℝ) :
+    CondsAt env t (defCond d) := by
+  intro c hc
+  have hc' := List.all_eq_true.mp h c hc
+  cases c with
+  | ne0 a => cases a <;> simp_all [trivialCond, Cond.Holds, DExpr.val]
+  | pos a => cases a <;> simp_all [trivialCond, Cond.Holds, DExpr.val]
+  | _ => simp [trivialCond] at hc'
+
 /-- The size bound for `checkT` (set from the corpus measurement; see the module docstring). -/
 def maxNodes : Nat := 400
 
@@ -123,11 +134,16 @@ def provedTree (v disp : String) (integrand : Src) : Except Miss (DExpr × By) :
   let cands := [raw, fold raw].filter printsAsShown
   if cands.isEmpty then .error .reprint
   -- `checkT` first; where it refuses (e.g. `x` outside a trig function), ADR 0076's `checkQ` with `QIRoute.wQ`'s
-  -- witness (soundness holds for every witness, Q3b-S)
+  -- witness (Q3b-S holds for every witness, given its three conditions: the display's, the integrand's and `SegOK`)
   match cands.find? (fun d => checkT ⟨d, []⟩ f) with
   | some d => .ok (d, .checkT)
   | none =>
-    match cands.findSome? (fun d => (QIRoute.wQ ⟨d, []⟩ f).map fun w => (d, w)) with
+    -- `checkQ_antiderivOn` also needs `SegOK w.c t (diffQ …)` at each point (Q3b-S's third condition; the analytic
+    -- session's finding, 2026-12-23: without it a wrong formula, x·arctan(sin x / cos x) − x²/2 for x, passed):
+    -- `segCheck` on the whole line gives it at every point (`segCheck_sound`), as the ℚ(i) route does
+    match cands.findSome? (fun d => (QIRoute.wQ ⟨d, []⟩ f).bind fun w =>
+        if Risch.Analytic.QI.segCheck w.c none none (Risch.Display.diffQ ⟨d, []⟩ f w.intFirst) then some (d, w)
+        else none) with
     | some (d, w) => .ok (d, .checkQ w)
     | none => .error .check
 

@@ -84,7 +84,9 @@ def disp (s : String) : Option String := (r s).display
 -- a whole-line answer; `sin(x)/(2+cos(x))`, defined everywhere, carries these checks now.
 #guard disp "sin(x)/(2+cos(x))" == some "−log(2 + cos(x))"
 #guard (r "sin(x)/(2+cos(x))").provedForm == some "log(tan(x/2)^2 + 1) - log(tan(x/2)^2 + 3)"
-#guard (r "sin(x)/(2+cos(x))").notes.contains QIRoute.noteNumeric
+-- (since the trig stopgap: proved as printed, with the interval answers' sentence, as 2 + cos(x) > 0 is not yet proved
+-- everywhere; rule 14, ADR 0070 §28.31)
+#guard (r "sin(x)/(2+cos(x))").notes.contains QIRoute.noteCheckT
 #guard !((r "sin(x)/(2+cos(x))").notes.contains Explain.provedShort)
 #guard ((r "sin(x)/(2+cos(x))").toJson.getObjValD "antiderivative").getObjValD "checked_form" ==
   Lean.Json.str "log(tan(x/2)^2 + 1) - log(tan(x/2)^2 + 3)"
