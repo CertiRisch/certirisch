@@ -1233,3 +1233,104 @@ cb9fe84) against the branch, on the 1,006 inputs (T0's sets and the parity set),
 notes). No T0 or parity input needs rebasing, so the producer changes none of them.
 
 **Tests:** all Test files importing Tool plus `Test/Adr76*.lean` (68 files, including `Adr76Rebase`): 68 of 68 pass.
+
+## 15. (b′): the anchor (frozen draft v1, for sign-off; 2026-12-23)
+
+**The lead's decisions (2026-12-23):** (b′) first, then arcsin/arccos; (b) waits, its reason the one input (b′) cannot
+take, e^{3x}·arctan(eˣ). The anchor `c` is a checked witness; the statements hold for any `c` that passes, at every
+point reachable from `c` (a hypothesis on the segment, for the trigonometric, arctan and log arguments only); at
+`c = 0` it reduces to today's `AdmQ`; `checkQ` is decided in the same draft.
+
+**Draft:** `notes/research/analytic-model/adr68/qi/bprime/DraftBPrime.lean`, tests `TestsBPrime.lean` beside it. It
+compiles on main 21398d6f5 with the statements `sorry`, and the `#guard`s pass. At the build it becomes
+`Risch/Analytic/QI/Anchor.lean`.
+
+**Measured on the draft (2026-12-23):**
+- **The reduction at `c = 0` on the 1,006 inputs** (`Reduction.lean`, the tool's parser and converter): 972 give a
+  `DExpr`, 943 are `AdmQ`, and **0** of those fail `AdmQAt 0`. No current answer gets a weaker claim.
+- **Mutation table** (`mutants-bprime.json`, `mut-bprime.out`; shared harness): N1 `valAt` of `log` at value 1 giving
+  1, N2 arctan accepted at any rational value, N3 `segArgs` without log arguments, N4 without trigonometric
+  arguments, N5 `checkQ'` ignoring the anchor, N6 a trigonometric argument not checked, N7 an inverse of zero
+  accepted: **7 caught, 0 equivalent, exit 0**; BASE 4.7 s.
+- **checkQ′ on arctan(x + 1):** its display is refused with `c = 0` and accepted with `c = −1` (a `#guard`).
+
+### 15.1 Definitions (QI-D9, for sign-off)
+
+- `valAt c`: a rational value at `x = c` by syntax (`val0` at `c`, plus inverses of nonzero values, integer powers,
+  `log` of an argument with value `1`, `arctan` of one with value `0`).
+- `AdmQAt c`: every trigonometric argument has a rational `valAt c`, every arctan argument the value `0`.
+- `segArgs`, `SegOK c s e`: every trigonometric, arctan and log argument is defined along the segment `[c, s]` (log:
+  positive). The whole integrand may be undefined at `c`.
+- `ImAdmAt c r u`, `CsetAt c r`, `acDomAt c s`: A3b's domain with `c` for `0` (A3b's own definitions unchanged;
+  `csetAt_zero : CsetAt 0 r = Cset r`).
+- **Q3b-W′, Q3b-D2′:** `CheckQW'` gains `c : ℚ := 0`, and `checkQ'` uses `AdmQAt w.c` (see 15.4).
+
+### 15.2 Statements (for sign-off)
+
+- `csetAt_zero`; `admQ_imp_at0`, `segOK_of_admQ` (the reduction: an `AdmQ` input is `AdmQAt 0` and every point is
+  reachable from 0, since its arguments are defined everywhere).
+- **QI-NV′ `runQ_khyps_exist_at`, QI-NE′ `runQ_notElementary_on_at`, QI-NV′ `runQ_real_nonvacuous_at`:** the signed
+  statements with `(hadm : AdmQ e = true)` replaced by `(c : ℚ) (hc : AdmQAt c e = true)` and the point's
+  `(hseg : SegOK c s e)`.
+- **Q3b-S′ `checkQ'_antiderivOn`:** Q3b-S with `SegOK w.c t (diffQ …)` added to the pointwise hypothesis on `I`.
+- The option-(a) statements stay (they follow at `c = 0`); the tool cites the `_at` ones.
+
+### 15.3 How the tool finds the anchor and the intervals (untrusted; the claim is checked as stated)
+
+- **The anchor:** candidates `0` first (today's answers unchanged), then the points where an argument's parts are
+  `0` or `1` by syntax: zeros of linear arctan/trig arguments, `log u` with `u` linear (`u(c) = 1`), and `c = 1` for
+  `log x`; the first that passes `AdmQAt c` is the witness.
+- **The intervals:** the segment hypothesis holds for every `s` in the connected component, around `c`, of the set
+  where every argument in `segArgs e` is defined. The tool computes it from the arguments' singular points (zeros of
+  denominators and of log arguments, nonpositive log arguments): for factors linear over ℚ the endpoints are exact
+  (`x > 0`, `x > −2`); otherwise the real roots are isolated by ADR 0071's Sturm sequences and printed as decimals
+  with their polynomial under `--details`, as EP's interval readings are. The wording names the component: "On every
+  open interval where the integrand is defined, for x > 0", and the germ form outside it.
+- **The claim is checked as stated:** the reading cites `SegOK c s e` for `s` in the named component; the component
+  is a convex set on which each argument is defined (the tool's root isolation is ADR 0071's, proved), so `SegOK`
+  holds there. Points outside the component get the germ form (QI-I, QI-NEg), as option (a)'s inadmissible inputs do
+  today.
+
+### 15.4 `checkQ`: the anchor in the same change (proposed)
+
+`checkQ` needs `AdmQ` of the difference `derivD(display) − integrand` (Q3b-D2). Without the anchor, arctan(x + 1)'s
+display stays "checked numerically" although QI-NV′ gives its interval. **Proposed: `CheckQW'.c` in the same change**,
+the producer passing the input's anchor (the display's arguments are the input's, so the same `c` passes), and
+Q3b-S′'s `SegOK` on `I`. Then arctan(x + 1) and the six log-argument entries are proved as printed on their components.
+
+### 15.5 Checklist
+
+1. **Rule 9c.** Inputs: `e` (problem data), `c` (a witness, checked by `AdmQAt`), `s` (the point, quantified),
+   `pr` (the rebasing producer's witness, checked by QI-D3). No problem data is supplied.
+2. **Degenerate settings** (machine-checked as `#guard`s or test lemmas at the build): `c` where an argument's value
+   is irrational (refused: arctan(x + 1) at `c = 1`); `c` at a singularity of an argument (`SegOK` fails at `s = c`;
+   log x at `c = 0`: `valAt 0 (log x) = none`); `s = c`; an argument constant (`valAt` its value); `c = 0` on every
+   `AdmQ` input (the reduction); inputs whose arguments need different anchors (sin(log x)·arctan(x + 1): refused for
+   every `c`, a guard).
+3. **Honest-input controls:** sin(log x) at `c = 1` accepted; cos(log(3x + 6)) at `−5/3`; arctan(x + 1) at `−1`;
+   x⁵·log x and x·log x at `1`; sin(e^{3x−1}) at `1/3`.
+4. **No unstated signatures:** every definition and statement above is in the draft.
+5. **Path coverage:** a path test on sin(log x) (S0's `x:sinlog`) through the tool: integral, the interval form for
+   x > 0, `checkQ'` with `c = 1`.
+6. **Stand-ins:** none.
+7. **Failure-site table:**
+
+   | Site | Excluded by |
+   |---|---|
+   | the germ's imaginary part not rational at the anchor | `AdmQAt c` (`valAt` sound: `valAt_spec`, at the build) |
+   | an arctan argument nonzero at `c` | `AdmQAt` asks `0` |
+   | the segment crossing an argument's singularity | `SegOK c s e` (hypothesis) |
+   | `exp` not injective on the domain | `acDomAt` (`Ec_injOn`'s proof at `c`) |
+   | no realization exists | `runQ_real_nonvacuous_at` (non-vacuity) |
+   | a weaker claim than today's | `admQ_imp_at0`, `segOK_of_admQ`, and the 1,006-input test |
+
+8. **Mutation table:** above (7 caught). At the build it is rerun on the library file with the statements proved.
+9. **Reach through Lean:** S1/S0's 9 covered entries and arctan(x + 1) as `#guard`s on `AdmQAt` with the tool's
+   anchor; e^{3x}·arctan(eˣ) refused.
+10. **Non-vacuity:** `runQ_real_nonvacuous_at`; the failure-site row above.
+11. **Conservativity:** the tool on the 1,006 inputs before and after, identical (anchor `0` first).
+12. **Negative controls non-vacuous:** each refused anchor is near an accepted one (arctan(x + 1) at `1` vs `−1`).
+
+**Size:** `valAt`/`AdmQAt` and their spec (150), `CsetAt`/`acDomAt` (Ec_injOn at `c`, 120), the three statements'
+proofs (option (a)'s with `c`: `lower_good`'s cases, `cset_eventually` at `c`; 250), `checkQ'` (60), the tool's anchor
+and interval finder and wording (200), tests and statement checks (150): **about 930; proposed stop 1,200.**
