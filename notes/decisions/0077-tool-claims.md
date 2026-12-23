@@ -57,7 +57,12 @@ order in which inputs are tried lives in nested matches in `Tool/Run.lean`, with
     refusal.
 - **The interface for later:** claims (step B) and display trees (ADR 0074 §17) join `Route`. In C the list moves to
   `Risch/` with its soundness field.
-- **Identical output:** __COMPARE__
+- **Identical output** (the lead's condition): CLI text and `--json` identical between main's binary (`1d59ca2`) and
+  this branch's, on all 1,665 distinct inputs of the full comparison set (the rescan's `inputs.txt`, `corpus2.txt`,
+  `ctl-inputs.txt`) and on all 275 distinct MIT Integration Bee integrands (private, run from `~/sources-local`). Every
+  route is exercised: of the rescan's answers, `routeTrig3` 1,086, `integrateExpr` 420, `routeExpr6` 72, `runQ` 23,
+  `runC7a` 19 (typed curves and form 3), `runE` 18, `runC7b` 1. All 64 Test files importing Tool pass; preflight and
+  the full lemma-map check passed.
 
 ## 4. Step B, the plan in detail (approved in outline 2026-12-22; this is the inventory it rests on)
 
