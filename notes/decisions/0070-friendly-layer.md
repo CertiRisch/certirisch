@@ -4279,6 +4279,57 @@ The lead's four decisions on §28.17's follow-ups.
       curves". Why: the same, with the lead's wording.
     - the conditional-form control: old "Decides for genus 0: class C curves", new "… : curves" (the banner name).
 
+### 28.28 arctan as input: the wording and the ASCII form (the lead, 2026-12-22; after ADR 0076 §13)
+
+ADR 0076 §13 (the analytic session, branch `adr76-arctan`) makes the tool read `arctan` and `atan`, through the ℚ(i)
+route. Main's review of its two `Tool/Syntax.lean` lines (approved) found three texts that the change makes inaccurate;
+the lead had them fixed before Preview.4 (on main's branch `arctan-wording`, after `adr76-arctan` merged, since its
+gate had started):
+
+- **The ASCII form.** `--format=ascii` and `:as ascii` withheld every answer whose display had `arctan`, saying the input
+  syntax "cannot express yet: arctan, …". Now an answer whose ASCII form was withheld only for its `arctan` gets one:
+  `Run.asciiOf`, the display's own ASCII text, if it uses only what the input syntax reads (no `floor`, `|…|`, root sums
+  or `RootOf`), parses back, and agrees with the display at the round-trip sample points (`RoundTrip.displayOk`). It is
+  filled in after the final check (`run`), for answers that are not typed curves and have no symbolic constants.
+  `trigAscii` no longer excludes `arctan`. The log(u) note ("the form the checker reads") is not attached to these
+  forms, which are the display, not the checked form (`Outcome.asciiFromDisplay`). `Explain.asciiUnreadableCli`/`Repl`
+  no longer list arctan.
+- **The scope sentence** (`Explain.trigScope`) names arctan, with an example (`x·arctan(x)`) and its two limits (not
+  inside sin, cos, …; not of a number). `coverage.json`'s trig row: the plain text, the library and tool notes and the
+  second condition mention arctan; "inverse trigonometric functions" in its not-yet list becomes "other than arctan,
+  arctan inside sin, cos, … or of a number". README table regenerated. The `short` text (the summary line) is unchanged.
+- **Symbolic constants:** trig input with parameters says "with trigonometric functions or arctan" when the input has
+  arctan (`Explain.trigParams`); unchanged otherwise. It tests the input text for now; once ADR 0077's step A lands it
+  reads the parsed tree's function names (the lead: the string decisions, group C).
+
+Tests: `Test/Adr70ArctanText.lean` (the ASCII forms of `1/(1+x^2)`, `arctan(x)`, `x*arctan(x)`, `arctan(x)/(1+x^2)`,
+`atan(t)`, each parsed back, its Unicode display reread to the same tree, compared with the display, and read back by
+the parser to a "Read as" form equal to the display; no log(u) note; the texts). Each input runs once and the read back
+is the parser's alone: the first version also integrated the ASCII forms again and ran each input several times, and
+timed out in the gate (record `6f8b86f7`, 300 s of 300 s; `(1/2)·arctan(x)²` alone takes 8.3 s in the compiled CLI);
+the second runs in 35 s. Controls: an ASCII text with a constant
+added and one with a factor changed fail the comparison; displays with `|…|` (`tan(x)`) or `⌊…⌋` (`1/(2+cos(x))`) keep
+none, as do `asciiOf`'s own `|…|` and `⌊…⌋` inputs; a checked-form ASCII answer (`1/(x^2 - 1)`) keeps its note;
+`a·sin(x)`'s sentence is unchanged (`Test/Adr70U5.lean`). Changed test expectations (rule 14): none; all 62 Test files importing Tool pass on the branch.
+Cosmetic points from the review (`x·arctan(x)`, keeping `x + 1`'s order) go to the display trees' normalizations
+(ADR 0074 §17).
+
+### 28.29 tan⁻¹ read as arctan; reciprocal trig powers read back as 1/… (the lead, 2026-12-22)
+
+- **tan⁻¹ and atan are arctan.** The parser reads `tan⁻¹(u)`, `tan^-1 u`, `tan^(-1)(u)` and `atan(u)` as `arctan(u)`
+  (`Syntax.invName`; `atan` at the call), so "Read as" prints `arctan(…)` for every spelling and the reading is
+  unambiguous. They are answered through the ℚ(i) route (ADR 0076 §13). `sin⁻¹`, `cos⁻¹` and the other inverses keep
+  their written name and their refusal until arcsin and arccos are input; then they are accepted the same way, with
+  "Read as" showing `arcsin(…)`/`arccos(…)`.
+- **Reciprocal powers of trig functions** read back as `1/tan(x)`, `1/sin(x)^2`, never `(tan(x))⁻¹`, which looks like
+  the inverse (`Syntax.readForm`, display only: "Read as" and the `∫ … dx` line). The tree that runs is unchanged, so
+  the answer is the same. Positive powers, non-trig bases (`x^(-1)`, `(log(x))^(-1)`) and the hyperbolic functions
+  keep their form.
+- **Changed test expectations (rule 14),** `Test/Adr70ReadAsInput.lean`: `tan⁻¹(x)`, `tan^-1(x)`, `tan^(-1) x`: old
+  refused (`notYetInput "tan⁻¹"`), new integral; "Read as" of the four tan⁻¹ spellings: old `tan⁻¹(x)`, new
+  `arctan(x)`, and of `atan(x)`: old `atan(x)`, new `arctan(x)`. Why: the lead's rule above. The refusal and the
+  written-name guards move to `sin⁻¹(x)` (unchanged behaviour). No integral↔notElementary flip.
+
 ## 29. Standing goal for the scope theorems: the guarantee starts at "Read as" (the lead, 2026-12-20)
 
 **The lead (2026-12-20), verbatim:**
