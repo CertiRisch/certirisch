@@ -13106,3 +13106,22 @@ in time S0 and the re-timing leave free.
     the front end refuses; replaced by text substitution.
   - 30 entries with negative or fractional values agree numerically with exact substitution on the parsed form. A
     control without parentheses (`a^2` at a = −3) is caught.
+
+**S5 calibration spike (2026-12-23; scratch only, `~/scratch/adr65/params/s5spike/`; the lead's preference (b)).**
+- **What was generalized.** Tiny Abel (`JacK/Cp` `Decay`, `Series`, `TinyAbel`; 867 lines over ℂ_p), now over an
+  abstract complete ultrametric normed field 𝕂 of characteristic 0 with an element ϖ, ‖ϖ‖ ≤ 1/2, and ‖n‖·n ≥ 1 for
+  n ≥ 1 (class `TAData`).
+  - Result: 861 lines plus a 23-line setting.
+  - Edits are mostly renames (ℂ_p → 𝕂, p → ϖ). About 40 lines changed in substance: the decay bound from
+    ‖ϖ‖ ≤ 1/2 in place of p ≥ 2, the p-adic lemma ‖1/n‖ ≤ n as a field of the setting, two imports, and a
+    characteristic-0 assumption.
+- **Instances.**
+  - ℂ_p with ϖ = p: 23 lines, reusing `norm_p` and `one_le_norm_natCast_mul`.
+  - K((X)) for any field K of characteristic 0, with ϖ = X: 89 lines. A `RankLeOne` from Mathlib's value-group
+    embedding composed with `WithZeroMulInt.toNNReal` at base 2, `RankOne` at X, completeness from Mathlib's
+    `instLaurentSeriesComplete`, a `CharZero` instance, ‖X‖ = 1/2, and ‖n‖ = 1.
+  - Both instantiated theorems depend only on `propext`, `Classical.choice`, `Quot.sound`.
+- **Cost.** About 50 minutes. For this layer the generalization is line-neutral and the t-adic instance small.
+- **Not extrapolated.** This is 1,116 of about 27,300 p-specific lines. The deeper layers (Hensel over ℤ_p⟦T⟧,
+  Weierstrass preparation, reduction to 𝔽_p in M4 and G5/K) have more p-specific structure. The S5 choice still
+  waits for S4.
