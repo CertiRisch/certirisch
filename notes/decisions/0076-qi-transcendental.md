@@ -1335,6 +1335,67 @@ Q3b-S′'s `SegOK` on `I`. Then arctan(x + 1) and the six log-argument entries a
 proofs (option (a)'s with `c`: `lower_good`'s cases, `cset_eventually` at `c`; 250), `checkQ'` (60), the tool's anchor
 and interval finder and wording (200), tests and statement checks (150): **about 930; proposed stop 1,200.**
 
+### 15.6 Signed and built (2026-12-23)
+
+**Signed (the lead, 2026-12-23), §15 as frozen on adr76-drafts (c282394ca), with:** the anchor goes into `checkQ` in
+the same change, one checker (Q3b-D2, Q3b-S amended, old text below); `AdmQ e → AdmQAt 0 e` proved as a lemma; the
+statement most likely to be false proved first; a line estimate before the first commit (sent: about 835, range
+780–950; the lead: go, **stop 950**).
+
+**What made the estimate grow from 300–500 (the lead's condition):** the segment hypothesis and the tool's interval
+wording ("for x > 0"), which the first estimate did not have; the anchor inside `checkQ` (one checker, amended in
+place, its statement check rows); the two reduction lemmas proved as lemmas (not only tested); the statement checks
+and tests for all of it.
+
+**One correction to the signed draft (for the lead's confirmation): log arguments left out of `segArgs`.** The draft
+listed trigonometric, arctan **and log** arguments in `SegOK`. With log arguments listed, `segOK_of_admQ` is false:
+`log x` is `AdmQ` (`AdmQ (.log a) = AdmQ a`), but `x` would have to be defined along `[0, s]` only for the log's own
+sake, while a log's germ condition is local (its imaginary part is `0` near `s`; `GoodSub`'s log case asks nothing on
+the segment). A log inside a listed argument is still covered, by that argument's `DefinedAt`. So `segArgs` lists
+trigonometric and arctan arguments only. This weakens the hypothesis, so every statement says more, not less; the
+draft's mutant N3 ("`segArgs` without log arguments") is now the definition and is dropped from the table.
+
+**Built (standard axioms):**
+- `Risch/Analytic/QI/AnchorDefs.lean`: QI-D9 (`valAt`, `AdmQAt`, `segArgs`, `SegOK`, `ImAdmAt`, `CsetAt`, `AcAt`,
+  `acDomAt`), `csetAt_zero`, `valAt_spec`, `analyticAt_val_of_lower` (an expression of the fragment is real-analytic
+  where defined, from QI-L).
+- `Risch/Analytic/QI/Adm.lean`: `val0_valAt0`, `val0_defined`, **`admQ_imp_at0`** and **`segOK_of_admQ`** (the
+  reduction); `GoodSub`, `trig_mem`, `good_log_one_add`, **`lower_good`** (proved first: the statement most likely to
+  be false) and `khyps_of_good` generalized in place to the anchor; **`runQ_khyps_exist_at`**,
+  **`runQ_notElementary_on_at`**, with the option-(a) statements as their `c = 0` corollaries (their text unchanged).
+- `Risch/Analytic/QI/RealNV.lean`: `uIcc_eventually`, `cset_eventually`, `HypAt`, `khyps_eventually` at the anchor;
+  **`runQ_real_nonvacuous_at`**; `runQ_real_nonvacuous` its `c = 0` corollary.
+- `Risch/Display/Tower.lean`: Q3b-W, Q3b-D2, Q3b-S amended. **Old texts (replaced):** `structure CheckQW where
+  intFirst : Bool; rc : RepCertK`; `checkQ`'s second conjunct `AdmQ (diffQ d fD w.intFirst)`; Q3b-S's hypothesis
+  `hI : ∀ t ∈ I, CondsAt env t (defCond d.main) ∧ CondsAt env t (defCond fD)`. **New:** `CheckQW.c : ℚ := 0`;
+  `AdmQAt w.c (diffQ d fD w.intFirst)`; `hI` with `∧ SegOK w.c t (diffQ d fD w.intFirst)`. With `c = 0` and an `AdmQ`
+  difference the old check is the new one (`admQ_imp_at0`, `segOK_of_admQ`).
+- **The tool** (`Tool/QIRoute.lean`): `anchorFor` (`c = 0` with the whole line on `AdmQ` inputs; otherwise candidates
+  from the arguments' linear parts, the first passing `AdmQAt c`), `componentAt` (the interval around `c` where every
+  listed argument is defined, when their `inv`/`log`/negative-power breaks are linear; otherwise no anchor), the
+  interval named in the wording, readings citing the `_at` theorems when `c ≠ 0`, and `checkQ` at the input's anchor,
+  "proved as printed" only where the difference's interval is the input's.
+
+**Results:**
+- sin(log x), x·sin(log x), sin²(log x)/x, the S1 entries with `log x`, `x·log x`, `x⁵·log x` as arguments: interval
+  readings "for x > 0", proved as printed; cos(log(3x + 6)): "for x > −2"; arctan(x + 1): the interval reading on ℝ,
+  proved as printed; sin(x·log x) (notElementary): the interval form for x > 0. e^{3x}·arctan(eˣ): germ, checked
+  numerically ((b)'s reason).
+- **Statement check:** `Test/Adr76Statements.lean` pins QI-D9, copies `admQ_imp_at0`, `segOK_of_admQ`, `csetAt_zero`
+  and the three `_at` statements, and the amended Q3b pins; `scripts/test_adr76_statements.py` gains 5 rows (logic
+  unchanged; two Q3b rows' patterns follow the amended text): checkQ ignoring the anchor, Q3b-S without `SegOK`, QI-NE′
+  without `SegOK`, `AdmQAt` accepting arctan at any rational value, `valAt` giving log the value 1. **Passed, 2
+  positive, 48 negative controls, 184 s.**
+- **Mutation table** (library: `AnchorDefs`, `Adm`, `Tower`; `mutants-bprime-lib.json`, `mut-bprime-lib.out`): N1, N2,
+  N4–N7 as in the draft (N3 dropped, above): **6 caught, 0 equivalent, exit 0.**
+- **Conservativity** (`q4/conserv.py`; main's tool, seed 29ebe10, against the branch; the 1,006 inputs, 60 s per run):
+  **1,006 identical, 0 differences** (T0's sets and the parity set are admissible at `0` or not on the route).
+- **Changed test expectations (rule 14; no integral/notElementary flip):** `Test/Adr76Tool.lean`: sin(x·log x) was
+  the germ form (QI-NEg), now the interval form for x > 0 (QI-NE′); the six S1 entries were germ-only (QI-I) and, where
+  displayed, "checked numerically"; now the interval reading (QI-RE) and proved as printed. `Test/Adr76ArctanTool.lean`:
+  arctan(x + 1) was germ / numeric, now interval / proved. `Test/Adr76Display.lean`, `Test/Adr76Arctan.lean`: the new
+  signatures (`CheckQW`'s third field; `GoodSub`'s anchor; the non-vacuity example's `SegOK` by `segOK_of_admQ`).
+
 ## 16. arcsin/arccos at genus 0 (frozen draft v1, for sign-off; 2026-12-23)
 
 **The lead's decisions (2026-12-23):** direction approved; any rational `u` whose curve `y² = 1 − u²` has genus 0,
