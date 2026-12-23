@@ -75,7 +75,7 @@ def outcome? (src : Src) (e : Expr) (v : String) (probe : Bool := false) : Optio
   | .integral a =>
     match printChecked a wE src v with
     | some (shown, exact, ascii) =>
-      some { verdict := "integral", display := some shown, answer := some exact, asciiForm := some ascii,
+      some { verdict := "integral", display := some shown, numChecked := some shown, answer := some exact, asciiForm := some ascii,
              -- the short notes (the lead, 2026-12-21); the full sentence and the interval line under --details
              holds := C7a.germShort "the roots", notes := [C7a.dispChecked], displayFrom := "rewrite",
              detailNotes := [intSentenceB, intervalUnavailable], main := some rC7bReads, also := also,
