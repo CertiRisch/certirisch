@@ -1539,5 +1539,14 @@ untouched (the change is inside `route?`).
 Both are now the sentence above, because the old one left out the formula's condition. `Test/Adr76Anchor.lean` and the
 six S1 entries: "…, for x > 0." is now "For x > 0, on every open interval …". The `interval` helpers accept both forms.
 
+**Amended with the constructors `.y` and `.arccos` (the lead, 2026-12-23; in `dexpr-y`).** `segCheck` refuses both by
+explicit cases, not through a catch-all: `linD` gives `none`, `defOn` gives `false`. Those cases reach only an argument
+`segArgs` lists; for a bare `arccos x` or `y` it lists nothing and the check passed (harmless: `AdmQAt` refuses both
+first, and `SegOK` is then true). So `segCheck` now starts with `InQI e &&`, and `InQI` names both (values unchanged).
+`segCheck_sound`'s statement is unchanged. Mutation table: S10, S13, S14 added
+and caught; S11 and S12 (one defence dropped) are equivalent alone, since `InQI` refuses the same inputs.
+**For §16:** when `InQI` starts accepting arcsin and arccos, `segArgs` must list their arguments in the same change.
+`inQI_handled` (`Test/Adr76Interval.lean`) fails otherwise; three controls show it does.
+
 **Recorded for later (the lead):** `−arctan(x·e^(−x))` is the same antiderivative as `arctan(eˣ/x)`, with no break at
 `0`. Choosing pole-free forms in general (Rioboo's idea) would improve the display.

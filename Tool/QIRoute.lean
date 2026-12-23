@@ -252,7 +252,9 @@ def noX : DExpr → Bool
   | .x => false
   | .add a b | .mul a b => noX a && noX b
   | .neg a | .inv a | .zpow a _ | .exp a | .log a | .sin a | .cos a | .tan a | .cot a | .sec a | .csc a
-  | .arctan a => noX a
+  | .arctan a | .arcsin a | .arccos a => noX a
+  -- the curve variable depends on x (y is a root of F(x, y) = 0)
+  | .y => false
   | _ => true
 
 /-- `arctan` of a number other than `0` (`arctan 1 = π/4`): a new constant. -/

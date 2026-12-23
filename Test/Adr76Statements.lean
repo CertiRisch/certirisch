@@ -95,6 +95,8 @@ example (a : DExpr) : InQI (.sech a) = false := rfl
 example (a : DExpr) : InQI (.csch a) = false := rfl
 example (a : DExpr) : InQI (.arctan a) = InQI a := rfl  -- ADR 0076 §13
 example (a : DExpr) : InQI (.arcsin a) = false := rfl
+example (a : DExpr) : InQI (.arccos a) = false := rfl
+example : InQI .y = false := rfl
 example (a : DExpr) : InQI (.floor a) = false := rfl
 example (P : Polynomial ℚ) (k : ℕ) : InQI (.algRoot P k) = false := rfl
 
@@ -144,6 +146,8 @@ example (ι : K) (a : DExpr) : lowerQ ι (.sech a) = none := rfl
 example (ι : K) (a : DExpr) : lowerQ ι (.csch a) = none := rfl
 example (ι : K) (a : DExpr) : lowerQ ι (.arctan a) = (do pure (atanQ ι (← lowerQ ι a))) := rfl  -- §13
 example (ι : K) (a : DExpr) : lowerQ ι (.arcsin a) = none := rfl
+example (ι : K) (a : DExpr) : lowerQ ι (.arccos a) = none := rfl
+example (ι : K) : lowerQ ι .y = none := rfl
 example (ι : K) (a : DExpr) : lowerQ ι (.floor a) = none := rfl
 example (ι : K) (P : Polynomial ℚ) (k : ℕ) : lowerQ ι (.algRoot P k) = none := rfl
 
@@ -348,6 +352,8 @@ example (a : DExpr) : val0 (.sech a) = none := rfl
 example (a : DExpr) : val0 (.csch a) = none := rfl
 example (a : DExpr) : val0 (.arctan a) = if val0 a = some 0 then some 0 else none := rfl  -- §13
 example (a : DExpr) : val0 (.arcsin a) = none := rfl
+example (a : DExpr) : val0 (.arccos a) = none := rfl
+example : val0 .y = none := rfl
 example (a : DExpr) : val0 (.floor a) = none := rfl
 example (P : Polynomial ℚ) (k : ℕ) : val0 (.algRoot P k) = none := rfl
 
@@ -379,6 +385,8 @@ example (a : DExpr) : AdmQ (.sech a) = false := rfl
 example (a : DExpr) : AdmQ (.csch a) = false := rfl
 example (a : DExpr) : AdmQ (.arctan a) = (AdmQ a && val0 a == some 0) := rfl  -- §13
 example (a : DExpr) : AdmQ (.arcsin a) = false := rfl
+example (a : DExpr) : AdmQ (.arccos a) = false := rfl
+example : AdmQ .y = false := rfl
 example (a : DExpr) : AdmQ (.floor a) = false := rfl
 example (P : Polynomial ℚ) (k : ℕ) : AdmQ (.algRoot P k) = false := rfl
 
@@ -661,6 +669,8 @@ example (a b : DExpr) : linD (.mul a b) = (match linD a, linD b with
 example (a : DExpr) : linD (.inv a) = (match linD a with
     | some l => if l.1 = 0 then some (0, l.2⁻¹) else none | none => none) := rfl
 example (a : DExpr) : linD (.log a) = none := rfl
+example : linD .y = none := rfl
+example (a : DExpr) : linD (.arccos a) = none := rfl
 -- the interval, and the sign tests
 example (lo hi : Option ℚ) (t : ℝ) : InIv lo hi t = ((∀ a ∈ lo, (a : ℝ) < t) ∧ ∀ b ∈ hi, t < (b : ℝ)) := rfl
 example (lo hi : Option ℚ) (l : ℚ × ℚ) : posOn lo hi l = (if l.1 = 0 then decide (0 < l.2)
@@ -678,9 +688,12 @@ example (lo hi : Option ℚ) (a : DExpr) (k : ℤ) : defOn lo hi (.zpow a k) =
 example (lo hi : Option ℚ) (a : DExpr) : defOn lo hi (.log a) =
     (defOn lo hi a && (match linD a with | some l => posOn lo hi l | none => false)) := rfl
 example (lo hi : Option ℚ) (a : DExpr) : defOn lo hi (.tan a) = false := rfl
+example (lo hi : Option ℚ) : defOn lo hi .y = false := rfl
+example (lo hi : Option ℚ) (a : DExpr) : defOn lo hi (.arccos a) = false := rfl
 -- segCheck
 example (c : ℚ) (lo hi : Option ℚ) (e : DExpr) : segCheck c lo hi e =
-    ((match lo with | some a => decide (a < c) | none => true) &&
+    (InQI e &&
+     (match lo with | some a => decide (a < c) | none => true) &&
      (match hi with | some b => decide (c < b) | none => true) && (segArgs e).all (defOn lo hi)) := rfl
 
 -- segCheck_sound

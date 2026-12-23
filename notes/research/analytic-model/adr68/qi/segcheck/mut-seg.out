@@ -1,6 +1,6 @@
 proofs sorried (rule 12): 5; kept: []
 memory cap (rule 13): 16384 MB per compile
-BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (7.7 s, peak 6645 MB)
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (17.6 s, peak 6685 MB)
 S1 anchor below the lower end accepted: 1 #guard failures, 0 other errors -> caught
 S2 anchor at the lower end accepted: 1 #guard failures, 0 other errors -> caught
 S3 anchor above the upper end accepted: 1 #guard failures, 0 other errors -> caught
@@ -10,4 +10,9 @@ S6 a log's argument only nonzero: 1 #guard failures, 0 other errors -> caught
 S7 a nonlinear log argument accepted: 1 #guard failures, 0 other errors -> caught
 S8 an inverse not checked: 2 #guard failures, 0 other errors -> caught
 S9 the constant term dropped: 3 #guard failures, 0 other errors -> caught
-summary: 9 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+S10 outside the fragment accepted: 2 #guard failures, 0 other errors -> caught
+S11 y defined: 0 #guard failures, 0 other errors -> survives (equivalent: defence in depth: `InQI` refuses any expression with `.y`; caught together with S10 (S13))
+S12 arccos accepted without its condition: 0 #guard failures, 0 other errors -> survives (equivalent: defence in depth: `InQI` refuses any expression with `.arccos`; caught together with S10 (S14))
+S13 both dropped: y defined, no fragment test (S10 + S11): 3 #guard failures, 0 other errors -> caught
+S14 both dropped: arccos accepted, no fragment test (S10 + S12): 3 #guard failures, 0 other errors -> caught
+summary: 12 caught, 2 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []

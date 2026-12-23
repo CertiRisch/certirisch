@@ -54,7 +54,8 @@ example : type_of% @DExpr.rec.{u} = ∀ {motive : DExpr → Sort u},
     (∀ a, motive a → motive (.sinh a)) → (∀ a, motive a → motive (.cosh a)) → (∀ a, motive a → motive (.tanh a)) →
     (∀ a, motive a → motive (.coth a)) → (∀ a, motive a → motive (.sech a)) → (∀ a, motive a → motive (.csch a)) →
     (∀ a, motive a → motive (.arctan a)) → (∀ a, motive a → motive (.arcsin a)) →
-    (∀ a, motive a → motive (.floor a)) → (∀ P k, motive (.algRoot P k)) → ∀ t, motive t := rfl
+    (∀ a, motive a → motive (.arccos a)) →
+    (∀ a, motive a → motive (.floor a)) → (∀ P k, motive (.algRoot P k)) → motive .y → ∀ t, motive t := rfl
 
 -- D-F1-R
 example (P : ℚ[X]) : realRoots P = ((P.map (algebraMap ℚ ℝ)).roots.toFinset.sort (· ≤ ·)) := rfl

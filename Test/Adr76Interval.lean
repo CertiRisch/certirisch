@@ -42,6 +42,53 @@ def neg : DExpr := .cos (.log (L (-1) 1))
 #guard !segCheck 1 (some 0) none (.sin (.log (.mul X X)))    -- not linear: refused, not guessed
 #guard !segCheck 1 (some 0) none (.arctan (.inv (.rat 0)))   -- 1/0
 
+-- the curve variable and arccos, inside a listed argument (`defOn`) and bare (`InQI`: `segArgs` lists nothing there)
+#guard !segCheck 0 none none (.sin .y)
+#guard !segCheck 0 none none (.sin (.arccos .x))
+#guard !segCheck 0 none none .y
+#guard !segCheck 0 none none (.arccos .x)
+#guard !segCheck 0 none none (.arcsin .x)
+#guard !segCheck 0 none none (.add (.sin .x) (.arccos .x))
+#guard segCheck 0 none none (.add (.sin .x) (.cos .x))       -- (non-vacuous: the honest neighbour)
+
+/-! ## `InQI` and `segArgs` together (the lead, 2026-12-23)
+
+Every function `InQI` accepts must be handled by `segArgs`: its argument listed, or the function named here as one whose
+condition is local (`isLocal`; the pins below say `segArgs` looks through it). A function newly accepted by `InQI`
+(arcsin, arccos in §16) makes `inQI_handled` fail until `segArgs` lists its argument in the same change. -/
+
+/-- Accepted without listing an argument. No function is added here without a proof that its condition is local. -/
+def isLocal : DExpr → Bool
+  | .x | .rat _ | .add _ _ | .mul _ _ | .neg _ | .inv _ | .zpow _ _ | .exp _ | .log _ => true
+  | _ => false
+
+/-- The argument of the functions that must be listed. A new constructor has none here, so accepting it fails too. -/
+def listedArg : DExpr → Option DExpr
+  | .sin a | .cos a | .tan a | .cot a | .sec a | .csc a | .arctan a | .arcsin a | .arccos a => some a
+  | _ => none
+
+def Handled (F : DExpr → Bool) : Prop :=
+  ∀ e, F e = true → isLocal e = true ∨ ∃ a, listedArg e = some a ∧ segArgs e = a :: segArgs a
+
+theorem inQI_handled : Handled InQI := by
+  intro e; cases e <;> simp [InQI, isLocal, listedArg, segArgs]
+
+example (a b : DExpr) : segArgs (.add a b) = segArgs a ++ segArgs b := rfl
+example (a b : DExpr) : segArgs (.mul a b) = segArgs a ++ segArgs b := rfl
+example (a : DExpr) : segArgs (.neg a) = segArgs a := rfl
+example (a : DExpr) : segArgs (.inv a) = segArgs a := rfl
+example (a : DExpr) (k : ℤ) : segArgs (.zpow a k) = segArgs a := rfl
+example (a : DExpr) : segArgs (.exp a) = segArgs a := rfl
+example (a : DExpr) : segArgs (.log a) = segArgs a := rfl
+
+-- controls: `InQI` accepting one more function, with `segArgs` as it is, is not handled
+example : ¬ Handled (fun e => InQI e || match e with | .arcsin _ => true | _ => false) := fun h => by
+  simpa [isLocal, listedArg, segArgs] using h (.arcsin .x) rfl
+example : ¬ Handled (fun e => InQI e || match e with | .arccos _ => true | _ => false) := fun h => by
+  simpa [isLocal, listedArg, segArgs] using h (.arccos .x) rfl
+example : ¬ Handled (fun e => InQI e || match e with | .sinh _ => true | _ => false) := fun h => by
+  simpa [isLocal, listedArg] using h (.sinh .x) rfl
+
 /-! ## The producer: every interval it returns is one the check accepted -/
 
 def fam : List DExpr :=
