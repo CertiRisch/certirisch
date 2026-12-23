@@ -527,11 +527,21 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       Mathlib clone on its first `lake env lean` (lead). Self-test:
       `scripts/test_new_worktree.sh`;
     - a new worktree should start from a copy of an up-to-date
-      `.lake/build` from another worktree at the same (or a nearby)
-      base, then rebuild; only changed files and their dependents
-      recompile (minutes, versus a long from-scratch build). Copy, never
-      symlink, `.lake/build`; `.lake/packages` stays a symlink to the
-      shared checkout's. Why: ADR 0039 M2 rebuilt in 1m52s this way,
+      `.lake/build` at the same (or a nearby) base, then rebuild; only
+      changed files and their dependents recompile (minutes, versus a
+      long from-scratch build). Copy with a script, never by hand
+      (`cp -a`): `scripts/ci_local/seed_copy.sh TARGET` from a gate
+      seed (default `~/scratch/ci-local/seed/current`), or
+      `scripts/ci_local/sync_build.sh [--from SRC] TARGET` from another
+      checkout. Both copy into `TARGET/.lake/build` and restore write
+      permission on the copy only (lead, 2026-12-21). Why: a hand
+      `cp -a` of a seed keeps the seed's read-only modes, so
+      `git worktree remove` failed halfway (wt-adr75, 2026-12-21), and
+      `cp -a` onto an existing `.lake/build` nested the copy as
+      `.lake/build/build`, leaving no usable build (oom-guard,
+      2026-12-22). Copy, never symlink, `.lake/build`; `.lake/packages`
+      stays a symlink to the shared checkout's (`scripts/new_worktree.sh`
+      makes it). Why: ADR 0039 M2 rebuilt in 1m52s this way,
       where a from-scratch build was two-thirds done after much longer
       (lead, 2026-11-18);
     - the shared checkout `/home/claude/risch` stays on `main`: never
