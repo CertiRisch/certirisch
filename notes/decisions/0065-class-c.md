@@ -13179,3 +13179,21 @@ still uses, 66 are the O5b split; 59 of them were matched by name here.
   - Re-pointing the GK users and re-signing D-K1/D-K2's binders, S-K1, S-K2 and the pins, 1,000–2,000.
 - With S1 (8,300–15,500) and S3 (2,500–6,500), S0–S3 now comes to about 17,800–36,000 lines against the 22,000
   report point.
+
+**S0: Rubi's `e` and `i` renamed (the lead, 2026-12-23; recorded as rule 14 asks).**
+- **Why.** The tool reads `e` as Euler's number and `i` as the imaginary unit. Rubi uses both as coefficient names,
+  so as given those entries ask a different question (a transcendental constant e, a complex constant i).
+- **What changed.** In every sampled entry that uses `e` or `i` as a parameter (639 entries), the parameter was
+  renamed to the first letter of k, q, r, s, u, v, w, z not used in that entry (whole-token substitution). Records
+  in `notes/research/adr65-s0/`: `s0_renamed_e_i.json` (old text, new text, map) and `s0_renamed_runs.json` (new
+  verdicts).
+- **Old answer → new answer** (the tool today, 30 s limit), over the 639:
+  - 96 not answered → `integral` (all rational entries);
+  - 541 not answered → not answered;
+  - 2 `integral` → `integral`;
+  - no flip between `integral` and `notElementary`.
+  - Among rational entries, those that stay unanswered now hit the time limit (185 in all) or the printed-form
+    check (45 in all). Both notes were extended.
+- **Corrected share of rational parametric entries the tool answers today:** 64.5% ± 3.3 (was 49.6% ± 3.1 with the
+  names as given). Of the 646 sampled rational entries, 230 are still unanswered: 185 time limits, 45 check failures.
+- **Entries with radicals:** no change (406 renamed, all still not answered).
