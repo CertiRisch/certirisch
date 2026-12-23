@@ -10,6 +10,8 @@ import Risch.AlgC.M4.P8.CompleteM4
 import Risch.GC.C6c7.Main
 import Risch.Loc.Real
 import Risch.Trig.T0
+import Risch.Analytic.QI.Route
+import Risch.Analytic.QI.Adm
 import Risch.GC.C6c7.Main
 
 /-!

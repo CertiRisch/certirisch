@@ -287,10 +287,12 @@ def internal : String :=
   "The integrator could not process this expression. This is a limitation of the tool, not a statement about " ++
   "the integral."
 
-/-- U4's scope sentence (the trig route's input, ADR 0070 §14.3). -/
+/-- The trig scope sentence: the trig route's input (U4, ADR 0070 §14.3) and, since ADR 0076 Q4, the ℚ(i) route's
+(`InQI`: sin … csc, exp and log of any such expression in the variable). Shown where neither route answers. -/
 def trigScope (v : String) : String :=
-  "Trigonometric input in this version: sin, cos, tan, cot, sec and csc of a rational multiple of " ++
-    s!"{v}, combined with + − × ÷ and integer powers (no {v} outside them)."
+  "Trigonometric input in this version: sin, cos, tan, cot, sec and csc together with exp, log, + − × ÷ and " ++
+    s!"integer powers, of any expression in {v} built the same way (such as exp({v})·sin({v}) or cos(log({v}))); " ++
+    s!"roots only of rational functions of sin, cos, … of rational multiples of {v} (no {v}, exp or log outside them)."
 /-- A trig refusal outside `trigOutcome` (a fallback): the scope sentence, naming the function. -/
 def trig (f : String) : String :=
   s!"This input uses {f} outside what the tool handles. " ++ trigScope "x"

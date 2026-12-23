@@ -1,0 +1,13 @@
+name = "qis1"
+packagesDir = "/home/claude/scratch/wt-qi/.lake/packages"
+
+[[require]]
+name = "CertiRisch"
+path = "/home/claude/scratch/wt-qi"
+
+[[lean_lib]]
+name = "QIRun"
+
+[[lean_exe]]
+name = "qis1"
+root = "Main"
