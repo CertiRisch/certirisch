@@ -2361,6 +2361,7 @@ import Risch.GC.C6c7.Core
 import Risch.GC.C6c7.Main
 import Risch.GC.C6c7.Genus0
 import Risch.GC.C6c7.InSC
+import Risch.GC.C6c7.Scope34
 import Risch.GK.Defs
 import Risch.GK.Transfer
 import Risch.GK.Real

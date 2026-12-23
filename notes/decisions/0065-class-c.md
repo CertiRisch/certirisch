@@ -13316,3 +13316,115 @@ give better answers.
 - Hence `SC_of_M3_answers` and `SC_of_M4_answers`: every input milestone 3 or 4 answers lies in `SC`. No valid input
   outside `SC` is answered by them today, so nothing has to move to the general run before a retirement.
 - The switch's comparison will show the same in its data, through the answering stage it now records.
+
+### 28.58 Route R's switch: built, measured and compared (2026-12-23)
+
+**What changed (branch `adr65-switch`).**
+- C6c-7-D2 `integrateMC` and C7a-D3 `runC7a` end in `integrateMCcQ` (D-K3, `ofK ∘ integrateMCcK ∘ toK`) in place of
+  `integrateMCc`; statement texts unchanged; both body pins and their negative controls updated (signed by the lead,
+  2026-12-23: data only, drivers unchanged).
+- Re-proofs:
+  - `completeOn_MC` takes S-K2 `completeOn_MCcQ`'s four fields;
+  - S6 `integrateMC_eq_runC7a` is still proved by unfolding;
+  - S8 `integral_of_genus0_resZero` is proved by soundness. The genus-0 run `integrateMC0` answers `integral` there
+    (`integral_of_genus0_MC0_resZero`), so the integrand is elementary in the realization `exists_algReal_C` (S7).
+    Every stage of `integrateMC` is sound, so none answers `notElementary`, and `integrateMCcQ` does not refuse on `SC`.
+  - **S8 relies on `integrateMC0` staying**, which it does (Analytic.AC4 uses it as well). The planned S-K4 (the
+    zero-residue case through the generic run) is dropped (the lead, 2026-12-23).
+  - Nothing else in `Risch/` needed a change.
+- `Test/Adr65C7aMC.lean` keeps §29.15's proof against a verbatim copy of the §29.15 body (`runC7aMid`, `mid_eq_old`);
+  until the switch it was `new_eq_old` against `runC7a`.
+- §28.57's Q1 in `Risch/GC/C6c7/Scope34.lean`:
+  - `SC_of_S3`, `SC_of_S4`, `CompleteOn2.mono`;
+  - completeness on `S₃` and `S₄` for `integrateMCcQ` and `integrateMC`;
+  - milestones 3 and 4 answer only inside `SC`.
+  Q1's two lemmas and the four corollaries are pinned in `Test/Adr65C6c7Statements.lean`.
+- `ARCHITECTURE-current.md` updated (rule 24).
+
+**The speed criterion (median at most 10% slower, no new timeouts; compiled code only).**
+- The 21 inputs that decided it (the 3 new timeouts and the 18 inputs over 1 s that got > 25% slower in the first dry
+  run), re-timed against main with rb-embed-fast (786b2c60c):
+  - method: compiled harness, each run in its own process under OPT's `scripts/timing_run.sh` taken verbatim from its
+    branch (blob 2fc4eceef; the lead: the wrapper is signed); order old, new, old, new; minimum of two;
+  - all 84 runs `ok`; verdicts identical;
+  - the 3 former timeouts now finish (3828 3.14 s against 4.18 s; 3836 2.85 s against 3.75 s; TB1 15.97 s against
+    15.87 s).
+- Busy: another session's capped build ran throughout, and so did the light dry run. The two runs of each pair
+  alternate, so the load falls on both.
+- Over 1 s and more than 25% slower (accepted by the lead; par:cbrt-02 is kept as a profiling example for later
+  tuning):
+
+  | Input | Old run | New run | Ratio |
+  |---|---|---|---|
+  | par:cbrt-02 | 4.10 s | 6.75 s | 1.65 |
+  | par:c7a-02 | 1.93 s | 2.64 s | 1.37 |
+  | cc:1.1.1.4:216 | 1.93 s | 2.58 s | 1.34 |
+  | cc:1.2.1.2:1127 | 1.33 s | 1.77 s | 1.33 |
+  | cc:1.2.1.2:1130 | 1.39 s | 1.77 s | 1.27 |
+
+- The 147-input dry run on main (light jobs, 60 s limit):
+  - the same 147 class C inputs;
+  - 122 answered by both runs, verdicts and answer hashes identical;
+  - median 0.955 over the 84 timed inputs (p90 1.147); class C 0.913, parity 0.965, Bee 0.945;
+  - total time 610 s old against 566 s new;
+  - no new timeouts; the new run answers cc:1.1.2.3:496, which the old one does not;
+  - 24 time out in both.
+- **The criterion holds.**
+
+**The comparisons (the approved plan; the lead's additions of §28.57; untrusted measurements,
+`~/scratch/adr65/s1/switch/dry/`).**
+
+*Main comparison: `integrateMCc` against `integrateMCcQ` on every class C input (compiled harness).*
+- Results:
+  - verdicts and raw answers identical wherever both answer (122 of 147);
+  - printed forms identical (81 printed by both, every length ratio 1.0);
+  - the new run answers cc:1.1.2.3:496, which the old one does not within 60 s. Inside `integrateMC`, milestone 3
+    answers it first, in about 18 s, on both sides, so the tool's answer (`integral` through `runC7a`) is the same.
+- Re-runs: form runs that timed out under another gate's load (60 s) were re-run at 300 s (forms, not times).
+  On all 11 inputs (TB1, quarterfinal-3.1, 1465, 1466, 1468–1471, c7a-02, c7a-05, cbrt-02) the two runs give the same
+  raw answer and the same printed form, or are both not printed (1465, 1466, cbrt-02: a root sum, as before).
+- Reach: every class C branch appears among the compared inputs (route flags `routeK`):
+
+  | | C4b | Rational branch | Root-block branch |
+  |---|---|---|---|
+  | Genus 0 | 21 | 10 | 34 |
+  | Genus ≥ 1 | 26 | 6 | 47 |
+
+  One input is not accepted by `absIrrDecide`, and 2 timed out computing their flags.
+
+*Second check: the tool at main against the tool on the switch branch (all 491 inputs, `--json --time-limit 60`).*
+- Verdicts, main → switch, after the quiet re-run:
+
+  | Main | Switch | Inputs |
+  |---|---|---|
+  | `integral` | `integral` | 373 |
+  | `notAnswered` | `notAnswered` | 91 |
+  | `notElementary` | `notElementary` | 27 |
+
+- No `integral`/`notElementary` flip, no answer lost, no form stops printing.
+- All 373 `integral` answers print the same text.
+- Two inputs changed route from `runC7a` to `runC7b` (1464, 1468). Both are time-budget effects under load: on main
+  `runC7a` hit its 45 s budget; on the switch the tool went on to `runC7b`. 1468 was re-run one input at a time,
+  back to back: both sides answer `integral` through `runC7b`, with the same text. 1464 is not answered on either side.
+- The tool's wall time (under load, indicative): median switch/main 1.003 over 52 answered inputs over 1 s.
+- **The lead's gate conditions hold:** no form longer by more than 25%, none stops printing, no input answered today
+  unanswered after (`gatecheck.py`, exit 0 with the re-runs; its control plants a longer form, a lost print, a lost
+  answer and a flip, and flags all four). The switch is gated without coming back to the lead, as decided.
+
+*Q2 record (§28.57, for after the old run's retirement).*
+- The answering stage of `integrateMC` on the 147 class C inputs: the general run 74, milestone 3 58, milestone 4 1.
+  On 14 inputs milestone 3 itself does not finish in 60 s.
+- On the 59 inputs milestone 3 or 4 answers:
+  - the general run gives the same verdict on 52 and times out on 7 (where milestone 3 takes 5–59 s);
+  - the general run is 2.48 times slower on the median, at most 19.9 times (35 inputs, both over 50 ms).
+- These feed Q2 (milestones in front only for a speed gain tuning cannot close).
+
+*S2.0 and what comes next.*
+- S2.0 (§28.56, branch `adr65-s2-0`, bdbc4350e) is built and checked:
+  - 64 unused `[ClassCBase K]` binders dropped;
+  - build green on main 0e9fc314d;
+  - the rescan on the built tree finds no further candidate.
+  By the lead's decision it is not in this gate, so that a failure can come only from the switch. It goes with the
+  old run's retirement, which is next.
+- After the merge, tool-main gets a note: the web build contains the new run, and its native-against-web comparison
+  should include class C inputs, with their times.
