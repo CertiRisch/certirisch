@@ -1171,3 +1171,65 @@ refusing arctan. Run: **passed, 2 positive, 43 negative controls, 156 s.**
   the branch merged with main (981a8d50c), on Q4's 1,006 inputs (T0's sets and the parity set; none contains arctan),
   60 s per run: **1,006 identical, 0 differences** (22 min). The per-generator display rule and the positivity rule
   change no existing answer.
+
+## 14. The tool's rebasing producer (2026-12-23)
+
+**Why (FRONT's finding, the lead's instruction).** `route?` passed `noRebase` to `runQ`, so the tool never rebased:
+eˣ·sin(x/2)·sin(x/3) and Bee 12 were refused with `expRoot`. The lead: a general producer, by lattice rather than by
+direction. It is untrusted; QI-D3's check (v2) validates every witness, and a failed check runs on the input itself,
+so **no signed text changes** (QI-D3–D5 and every statement hold for any producer).
+
+**`latticeRebase`** (`Tool/QIRoute.lean`):
+- each `exp` argument of the lowered input is written as a ℚ(i)-linear form over its non-constant parts (closed
+  constant subexpressions folded: the parser writes `x/2` as `x·2⁻¹`), and each coefficient split into `(re, im)`
+  (`ℚ(i)`'s coordinates): coordinates over `{t, ιt}` for every part `t`, scaled to integers;
+- the Hermite normal form of that integer matrix by unimodular row operations, tracking `U` (`B = U·A`) and `V = U⁻¹`
+  (`A = V·B`); the first `r` rows of `B` are a basis of the ℤ-lattice the arguments span;
+- the witness: `basis` row `k` is `Uₖ` (each base `bₖ = Σⱼ Uₖⱼ·aⱼ`, an integer combination of the input's arguments,
+  as QI-D3 requires), and each argument's `coords` are `Vⱼ` (`aⱼ = Σₖ Vⱼₖ·bₖ`);
+- **a witness only when some basis vector is not `±` an argument** (otherwise the builder takes its bases among the
+  input's exponentials, as today), and none when the arguments are ℚ-independent. For one direction this is the gcd
+  of the coefficients (the case the lead's first design described).
+
+**Rule 9c:** the witness (`coords`, `basis`) is a witness; the identities it implies are computed from the input and
+the witness and checked in a tower the builder builds from them (`chkQ`, `idsZero`); `coordsIn` makes every listed
+argument an `exp` argument of the input. Nothing problem-derived is supplied.
+
+**Tests** (`Test/Adr76Rebase.lean`):
+- eˣ·sin(x/2)·sin(x/3): `expRoot` without the producer; with it, the witness checks (base `ιx/6 = −ιx/2 + 2·(ιx/3)`)
+  and the run answers `integral`; through the tool, answered and proved as printed (`checkQ`).
+- **Forgeries:** the honest witness with one exponent off by one (near it: same arguments, same basis) fails the
+  check and the run falls back to the input (`expRoot`, never the forged rebasing); a witness listing an argument
+  not in the input (`7x`) fails `coordsIn`.
+- **A two-generator lattice** (the lead's case), built below the parser since input cannot write `ι`:
+  e^{(1+ι)x/3}·e^{x/2}·sin(x/2). Its arguments `x/2`, `±ιx/2`, `(1 + ι)x/3` span a rank-2 lattice in `(x, ιx)` whose
+  basis is not among them; the check accepts the witness, the builder refuses the input (`expRoot`) and builds the
+  rebased one, and the run answers `integral`. So the check and the builder take a multi-generator basis.
+- **No witness** for inputs the builder already takes: sin x·sin 2x, eˣ·sin x, e^{2x}·eˣ, sin(x/2)·cos x, x·sin x.
+- **Still refused, worded:** nested exponentials needing rebasing inside an argument, e.g. sin(e^{x/2})·e^{x/3}
+  (the check's own tower needs the rebasing: QI-D5's typed fallback).
+
+**Changed test expectations (rule 14; refused → answered, no integral/notElementary flip):**
+- `Test/Adr76Tool.lean`: eˣ·sin(x/2)·sin(x/3) was `notAnswered` (`expRoot`, "The exponentials in the input would need
+  a common root"); now `integral`, proved as printed. The refusal guard moves to sin(e^{x/2})·e^{x/3}.
+- `Test/Adr76ArctanTool.lean`: the "unrelated expRoot keeps its text" control e^{x/2}·e^{x/3}·sin x is now answered
+  (`(−36/61)·exp((1/6)·x)⁵·cos(x) + (30/61)·exp((1/6)·x)⁵·sin(x)`); the control moves to sin(e^{x/2})·e^{x/3}.
+
+**Bee 12** ((tan(1012x) + tan(1013x))·cos(1012x)·cos(1013x)/cos(2025x), line 221 of the Bee inputs): not answered on
+either binary. Main's tool times out at 60 s before reaching the ℚ(i) route; the branch times out at 300 s (93 MB).
+Rebased, the run works with `e^{ix}` to powers about 1,000–2,000: **a speed item with the big-exponent ones**, not a
+correctness question.
+
+**Cosmetic, recorded:** a rebased exponential prints as a power of the base, `exp((1/6)·x)⁵`, where `exp(5x/6)` would
+read better.
+
+**No mutation table:** the change adds no signed definition and no checker; soundness does not depend on the
+producer (every statement holds for any producer, QI-D5), and the forgeries above are its negative controls.
+
+**Conservativity (checklist item 11; `q4/conserv.py`, correctness run, no lock):** main's tool (the arctan merge,
+cb9fe84) against the branch, on the 1,006 inputs (T0's sets and the parity set), 60 s per run: **1,004 identical,
+0 other differences**, 2 differing by the time limit only, in opposite directions (one timed out on each binary):
+`routeTrig3` inputs taking 46–56 s, identical on both binaries at 300 s (verdict, route, antiderivative, holds,
+notes). No T0 or parity input needs rebasing, so the producer changes none of them.
+
+**Tests:** all Test files importing Tool plus `Test/Adr76*.lean` (68 files, including `Adr76Rebase`): 68 of 68 pass.

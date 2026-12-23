@@ -112,9 +112,11 @@ def six : List String :=
 -- checkT through the route (not reachable through the tool, where routeTrig3 answers these first): checked
 -- the proved form is under --details
 #guard (o "exp(x)*sin(x)").provedForm.isSome
--- a refusal: rebasing is needed and no producer is wired, so the builder's typed report is worded
-#guard (o "exp(x)*sin(x/2)*sin(x/3)").route == "runQ" && (o "exp(x)*sin(x/2)*sin(x/3)").verdict == "notAnswered"
-#guard ((o "exp(x)*sin(x/2)*sin(x/3)").plainReason.getD "").startsWith "The exponentials in the input would need"
+-- rebasing (ADR 0076 §14, the lattice producer): answered and proved as printed (before §14: notAnswered, expRoot);
+-- nested exponentials still need rebasing the producer cannot give: the builder's typed report, worded
+#guard let r := o "exp(x)*sin(x/2)*sin(x/3)"; r.route == "runQ" && r.verdict == "integral" && r.checked
+#guard let r := o "sin(exp(x/2))*exp(x/3)"; r.verdict == "notAnswered" &&
+  (r.plainReason.getD "").startsWith "The exponentials in the input would need"
 
 -- root sums (Q3a, 2026-12-22): runQ keeps log parts as root sums; those whose roots are all simple and in ℚ(i) are
 -- shown as log terms (here through the route itself: the tool answers these inputs by routeTrig3)
