@@ -80,6 +80,11 @@ def rExprReport : Reading :=
 def rCross : Reading :=
   ⟨"interval", "Risch.Analytic.A6c.realForm_cross_unconditional", "Risch/Analytic/Cross.lean",
    "on each open interval where the integrand's conditions hold, one real antiderivative on the whole interval, equal to the printed formula (with log|u|) at every point where that formula is defined", true, ""⟩
+/-- `rCross` when the display rewrites the certificate's form (the lead, 2026-12-23): the theorem is about the proved
+form under --details, not the printed formula. -/
+def rCrossRw : Reading :=
+  ⟨"interval", "Risch.Analytic.A6c.realForm_cross_unconditional", "Risch/Analytic/Cross.lean",
+   "on each open interval where the integrand's conditions hold, one real antiderivative on the whole interval, equal to the proved form under --details (with log|u|) at every point where that form is defined", true, ""⟩
 def rCrossInt : Reading :=
   ⟨"definite", "Risch.Analytic.A6c.realForm_cross_integral", "Risch/Analytic/Cross.lean",
    "the definite integral over [a, b] inside such an interval is the formula at b minus the formula at a (at points where the formula is defined)", true, ""⟩
@@ -102,6 +107,14 @@ def rTrigFloor : Reading :=
 def rTrigFloorChecked : Reading :=
   ⟨"whole line (trig, checked)", "Risch.Analytic.A6r.trig_floor_checked", "Risch/Analytic/RiobooTrigQ.lean",
    "with H the real form read off the accepted whole-line certificate (the printed one), H(tan(qx/2)) + P·⌊(qx + π)/(2π)⌋ is an antiderivative of the integrand on the whole real line, every definite integral is its difference, and P = π·Σ Im α·Σ oddSign is the integral over one period", true, ""⟩
+/-- `rTrigFloor` and `rTrigFloorChecked` when the display rewrites H(tan(qx/2)) (sin/cos, the arctangent collapse; the
+lead, 2026-12-23): the theorem is about the proved form under --details, not the printed formula. -/
+def rTrigFloorRw : Reading :=
+  ⟨"whole line (trig)", "Risch.Analytic.A6r.trig_floor", "Risch/Analytic/FloorForm.lean",
+   "with t = tan(qx/2), the proved form under --details, H(tan(qx/2)) + P·⌊(qx + π)/(2π)⌋, is an antiderivative of the integrand on the whole real line (its value at the points where tan(qx/2) is undefined is its limit), and P is the integral over one period", true, ""⟩
+def rTrigFloorCheckedRw : Reading :=
+  ⟨"whole line (trig, checked)", "Risch.Analytic.A6r.trig_floor_checked", "Risch/Analytic/RiobooTrigQ.lean",
+   "with H the real form read off the accepted whole-line certificate (the proved form under --details), H(tan(qx/2)) + P·⌊(qx + π)/(2π)⌋ is an antiderivative of the integrand on the whole real line, every definite integral is its difference, and P = π·Σ Im α·Σ oddSign is the integral over one period", true, ""⟩
 def rTrigCross : Reading :=
   ⟨"each interval (trig, existence)", "Risch.Analytic.A6d.trig_cross_of_hyps", "Risch/Analytic/TrigCross.lean",
    "on each open interval, an antiderivative of the integrand exists that agrees with the route's real form off the excluded points; the printed formula itself is checked numerically, not proved", true, ""⟩

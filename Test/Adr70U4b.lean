@@ -76,12 +76,14 @@ def disp (s : String) : Option String := (r s).display
 #guard ["tan(x)", "sec(x)^2", "1/(1+sin(x))", "cot(x)", "csc(x)^2"].all fun s =>
   (r s).verdict == "integral" && !(r s).checked && (r s).notes.contains Explain.existsChecked &&
     !((r s).toText.contains "Proved in Lean")
--- whole line: the proved tan form under --details and in JSON, and the "rewrites it algebraically" proof line.
+-- whole line: the proved tan form under --details and in JSON, and the rewrite's proof line (rule 14, ADR 0070 §28.30:
+-- was "rewrites it algebraically", `Explain.provedCompact`; the lead, 2026-12-23: "the formula shown is that form
+-- rewritten, checked numerically at sample points", `QIRoute.noteNumeric`).
 -- UR (ADR 0070 §27.6, rule 14): this was `sin(x)/(1+cos(x))`, which is undefined at x = (2k+1)π, so it is no longer
 -- a whole-line answer; `sin(x)/(2+cos(x))`, defined everywhere, carries these checks now.
 #guard disp "sin(x)/(2+cos(x))" == some "−log(2 + cos(x))"
 #guard (r "sin(x)/(2+cos(x))").provedForm == some "log(tan(x/2)^2 + 1) - log(tan(x/2)^2 + 3)"
-#guard (r "sin(x)/(2+cos(x))").notes.contains Explain.provedCompact
+#guard (r "sin(x)/(2+cos(x))").notes.contains QIRoute.noteNumeric
 #guard !((r "sin(x)/(2+cos(x))").notes.contains Explain.provedShort)
 #guard ((r "sin(x)/(2+cos(x))").toJson.getObjValD "antiderivative").getObjValD "checked_form" ==
   Lean.Json.str "log(tan(x/2)^2 + 1) - log(tan(x/2)^2 + 3)"

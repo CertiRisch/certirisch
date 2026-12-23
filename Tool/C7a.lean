@@ -43,6 +43,9 @@ open Risch Risch.Build Risch.Tool Risch.Route Risch.C7a Risch.AlgC Risch.AlgC.M2
 structure Out where
   verdict : String
   display : Option String := none
+  /-- The exact text a numeric check of this run accepted (`printChecked`, `printWithSums`, the branch check): the display
+  it chose after that check (`Outcome.numChecked`). -/
+  numChecked : Option String := none
   answer : Option String := none
   asciiForm : Option String := none
   notes : List String := []
@@ -660,13 +663,13 @@ def form3? (src : Src) (e : Expr) (v : String) (probe : Bool := false) : Option 
     let full := [intSentence curve root] ++ gapLines3 inp p root (some (realCoeffs a))
     match printChecked a wE src v with
     | some (shown, exact, ascii) =>
-      some { verdict := "integral", display := some shown, answer := some exact, asciiForm := some ascii,
+      some { verdict := "integral", display := some shown, numChecked := some shown, answer := some exact, asciiForm := some ascii,
              holds := mainS, notes := extra ++ [dispChecked], detailNotes := full, displayFrom := "rewrite",
              main := some rC7aGerm, also := [rC7aReads, rC7aRoot, rP3Form3] }
     | none =>
     match printWithSums a wE src v with
     | some (shown, exact, ascii, info) =>
-      some { verdict := "integral", display := some shown, answer := some exact, asciiForm := some ascii,
+      some { verdict := "integral", display := some shown, numChecked := some shown, answer := some exact, asciiForm := some ascii,
              holds := mainS, notes := extra ++ info.map (fun (d, r, P) => sumLine d r P) ++ [sumsChecked],
              detailNotes := full, displayFrom := "rewrite", main := some rC7aGerm, also := [rC7aReads, rC7aRoot, rP3Form3] }
     | none =>
@@ -1006,7 +1009,7 @@ def typedG0Outcome? (rSrc : Src) (F : List PQ) (curve : String) : Option Out := 
             RoundTrip.unicodeOk shown then some (shown, exact, ascii) else none
       match printed with
       | some (shown, exact, ascii) =>
-        return { verdict := "integral", display := some shown, answer := some exact, asciiForm := some ascii,
+        return { verdict := "integral", display := some shown, numChecked := some shown, answer := some exact, asciiForm := some ascii,
                  holds := s!"Holds near each point where the integrand and the formula are defined, for y any root of {curve} (C may differ on each interval).",
                  notes := [branchChecked], detailNotes := [intSentenceF curve],
                  displayFrom := "rewrite", main := some rG0Typed }
@@ -1082,7 +1085,7 @@ def typedOutcome? (s : String) (probe : Bool := false) : Option Out := do
     let full := [intSentenceF curve] ++ gapLines12 inp F aF curve (realCoeffs a)
     match printed with
     | some (shown, exact, ascii, info) =>
-      some { verdict := "integral", display := some shown, answer := some exact, asciiForm := some ascii,
+      some { verdict := "integral", display := some shown, numChecked := some shown, answer := some exact, asciiForm := some ascii,
              holds := mainS, notes := extra ++ info.map (fun (d, r, P) => sumLine d r P) ++ [branchChecked],
              detailNotes := full, displayFrom := "rewrite", main := some rC7aGerm,
              also := [rC7aReads, rC7aMonic, rC7aValue, rP3Form12] }

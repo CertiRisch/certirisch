@@ -106,6 +106,11 @@ structure Outcome where
   of it; `none` when no formula is proved (existence only). Set where the route has that object. A status line that
   calls the shown formula proved needs the display to be exactly this text (`Outcome.claimsOk`). -/
   theoremForm : Option String := none
+  /-- **The text a numeric check accepted in this run** (the lead, 2026-12-23): the exact display a check of this run
+  compared with the integrand at one sample point or more (the final check, `finalCheck`; or, where that check does not
+  apply, the route's own check of that text). A status line saying the formula was checked numerically needs the
+  display to be exactly this text (`Outcome.claimsOk`). -/
+  numChecked : Option String := none
   /-- UR: the time limit, in seconds, of a `timeLimit` answer (the suggestion's wording depends on the front end). -/
   limitSecs : Nat := 0
   /-- A parametric `notElementary` answer: the constants it treats as symbols (the headline's qualifier). -/
@@ -442,7 +447,8 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
     notes := notes
     holds := w.line v
     main := some rExprInt
-    also := [{ rCross with cond := s!"{condTxt}; {gapCond}" },
+    -- the interval reading is about the printed formula only when that is the re-checked tree's printing
+    also := [{ (if x₀.isSome then rCross else rCrossRw) with cond := s!"{condTxt}; {gapCond}" },
              { rCrossInt with cond := "for a, b in such an interval (values of definite integrals: a later version)" }]
     caveats := caveats
     certificate := Json.mkObj [("tower", Json.arr (towerJson T g).toArray),
@@ -715,6 +721,8 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
             -- a display that is not the theorem's formula is worded as that form rewritten, checked numerically,
             -- with the theorem's formula under --details
             let rewritten := dtext != thmText
+            let floorR : Reading := if c.roots.isEmpty then (if rewritten then rTrigFloorRw else rTrigFloor)
+              else (if rewritten then rTrigFloorCheckedRw else rTrigFloorChecked)
             -- the stopgap (the lead, 2026-12-23; ADR 0074 §17 step A1 removes it): a rewrite read back and proved as
             -- printed by `checkT`, else `checkQ`
             let asPrinted : Option TrigProved.By := if !rewritten then none else
@@ -741,13 +749,13 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
                 [if asPrinted.isSome then QIRoute.noteCheckT else if rewritten then QIRoute.noteNumeric
                   else Explain.provedShort]
               -- with a certificate, R2Q-T (its H is the printed real form); with no root sums, A6d-1b's trig_floor;
-              -- proved as printed: the checker's theorem first
+              -- a rewrite cites their variants (the proved form under --details); proved as printed: the checker's
+              -- theorem first
               main := some (match asPrinted with
                 | some .checkT => rDispT
                 | some (.checkQ _) => rDispQ
-                | none => if c.roots.isEmpty then rTrigFloor else rTrigFloorChecked)
-              also := (if asPrinted.isSome then [if c.roots.isEmpty then rTrigFloor else rTrigFloorChecked] else []) ++
-                [rTrigInt] }
+                | none => floorR)
+              also := (if asPrinted.isSome then [floorR] else []) ++ [rTrigInt] }
           else
             -- real singularities (the lead, 2026-12-16): the formula on each interval, checked numerically; an
             -- antiderivative is proved to exist on each interval (A6d-C); never "Proved in Lean" for the formula
@@ -1117,6 +1125,8 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
           answer := some exact
           -- `shown`, its fallbacks and `exact` are all printings of the proved tree `G`
           theoremForm := some shown
+          -- checked at the sample values (`checked`, or the fallback's `passes`); `finalCheck` exempts `runE`
+          numChecked := some shown
           asciiForm := some ascii
           holds := "Holds on each interval where the integrand and the formula are defined (C may differ on each)."
           notes := (if absArgs.isEmpty then [] else [Explain.absGeneric]) ++ signNote ++
@@ -1190,7 +1200,9 @@ def radicalOutcome (base : Outcome) (src : Src) (e : Expr) (v : String) : Option
       none else
     some { base with
       verdict := "integral", route := "routeExpr6", display := some shown, answer := some exact,
-      theoremForm := some exact,
+      -- `shown` and `exact` print the same pieces (`RadDisplay.render`); the germ readings call `shown` the answer's
+      -- real part
+      theoremForm := some shown,
       asciiForm := some ascii, checked := false
       holds := "Holds on each interval where the integrand and the formula are defined (C may differ on each)."
       notes := (if (shown.splitOn "log|").length > 1 then [Explain.absGeneric] else []) ++ [Explain.routedChecked]
@@ -1370,7 +1382,7 @@ def c7aOutcome (base : Outcome) (o : C7a.Out) : Outcome :=
               main := o.main, also := o.also, holds := if o.holds = "" then base.holds else o.holds,
               detailNotes := o.detailNotes, displayFrom := o.displayFrom,
               -- C7a's and C7b's readings are about the proved form (`answer`)
-              theoremForm := o.answer }
+              theoremForm := o.answer, numChecked := o.numChecked }
 
 /-! ## ADR 0077 step A: one parse, then an explicit ordered list of routes
 
@@ -1665,8 +1677,8 @@ def finalCheck (s : String) (o : Outcome) : Outcome :=
     match (parseD s).toOption with
     | none => o
     | some (src, _) =>
-      let (_, bad) := DispCheck.counts d src o.var finalPts
-      if bad == 0 then o else
+      let (good, bad) := DispCheck.counts d src o.var finalPts
+      if bad == 0 then (if good > 0 then { o with numChecked := some d } else o) else
       { o with verdict := "unsupported", display := none, answer := none, asciiForm := none, provedForm := none,
                plainReason := some Explain.routedNotShown, notes := [],
                reason := some s!"{o.route}: integral, not printed (the formula shown failed the final check: its derivative differs from the integrand at {bad} sample point(s))" }
@@ -1857,7 +1869,10 @@ shown (`shownOutcome`), for an `integral` answer with a formula:
     display is exactly `theoremForm`;
 (b) a line pointing to the proved form under `--details` (`formLine`) has that form there (`answer` or
     `provedForm`), and it is the theorem's own formula;
-(c) conversely, a formula that is not the theorem's own carries a line saying how it was obtained (`rewriteLine`).
+(c) conversely, a formula that is not the theorem's own carries a line saying how it was obtained (`rewriteLine`);
+(d) a line saying the formula was checked numerically stands only where a check of this run accepted exactly the text
+    shown (`numChecked`);
+(e) a theorem line (main or also) about "the printed formula" stands only next to the theorem's formula.
 `web/parity/compare.py check` checks (b)'s first half over the parity inputs. -/
 def Outcome.claimsOk (o : Outcome) : Bool :=
   let o := o.shownOutcome
@@ -1868,7 +1883,14 @@ def Outcome.claimsOk (o : Outcome) : Bool :=
     let b := !lines.any formLine ||
       ((o.answer.isSome || o.provedForm.isSome) && (o.theoremForm == o.answer || o.theoremForm == o.provedForm))
     let c := o.theoremForm == some d || lines.any rewriteLine
-    a && b && c
+    -- (d) "checked numerically" only where a check of this run accepted exactly the text shown
+    let numLine (l : String) : Bool := (l.splitOn "hecked numerically").length > 1
+    let dd := !lines.any numLine || o.numChecked == some d
+    -- (e) a theorem line about "the printed formula" (or "the printed one", "as printed") only next to that theorem's
+    -- formula; a line saying the printed formula is not proved is not such a claim
+    let aboutPrinted (r : Reading) : Bool := (r.claim.splitOn "printed").length > 1 && (r.claim.splitOn "not proved").length == 1
+    let e := !((o.main.toList ++ o.also).any aboutPrinted) || o.theoremForm == some d
+    a && b && c && dd && e
   | _, _ => true
 
 /-- **UR: every content decision, in one place.** The wording the old renderers composed (the headline, "Not
