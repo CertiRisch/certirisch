@@ -4418,7 +4418,10 @@ among the 12. The audit did not sample the outputs where text and fields agree (
 compare the displayed formula with the formula the cited theorem is about; whole-line trig answers rewritten to
 sin/cos or to a linear term were represented only by `sin(x)^2`.
 
-**Changed test expectations (rule 14).** No verdict changes; no display changes.
+**Changed test expectations (rule 14).** No verdict and no displayed formula changes. What changes: the proof line of the
+affected answers, and their `--details` "proved form" (JSON's `antiderivative.checked_form`), which is now the theorem's
+formula (new for the 121; for the 7 already worded as a rewrite, the theorem's formula where the old one had been
+rewritten).
 - `Test/Adr70U4b.lean`, `sin(x)/(2+cos(x))` (whole line, display `−log(2 + cos(x))`): the proof line was
   `Explain.provedCompact` ("… this display rewrites it algebraically."), now `QIRoute.noteNumeric` ("… the formula
   shown is that form rewritten, checked numerically at sample points."). Why: the display is not the theorem's formula,
