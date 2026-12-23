@@ -13072,3 +13072,56 @@ values. It also exercises the honest-statement rule of the lead's answer 1.
 valuation ring (96% of it is algebra; no second copy of 27,000 lines). The calibration spike is therefore a
 generalization: tiny Abel over an abstract complete DVR, with ℤ_p and k⟦t⟧ as instances, measured. Scratch only,
 in time S0 and the re-timing leave free.
+
+**S0 results (2026-12-23; records in `notes/research/adr65-s0/`; untrusted measurement).**
+- **Population and sample.**
+  - Rubi's algebraic files, as they are, hold 20,164 parametric entries: 17,484 algebraic in x, 2,674 with a
+    symbolic exponent, 6 not algebraic.
+  - Seeded stratified sample: seed 20261223; 2,005 entries; 97 strata (file × 0, 1 or 2+ radicals).
+  - Each sampled entry with a radical is classified through the tool's class C input builder at two seeded
+    specializations, combined by the lead's rule.
+- **Shares of the 17,484** (95% margins):
+  - **Genus 0:** 39.1% ± 1.4 (≈ 6,840 entries).
+  - **Genus ≥ 1:** 20.2% ± 1.2 (≈ 3,530).
+  - **Outside class C:**
+    - no radical (rational in x): 32.3% (5,646);
+    - radicals only of constants (ℚ(a) with a root added, not a curve): 1,013 exactly (5.8%; strict 50, plus 963
+      after removing perfect powers of x, e.g. `sqrt(c*x^2)`), and 439 more that mix such radicals with radicals
+      in x;
+    - no single curve: 2.9% ± 0.4.
+  - **Not classified in time (20 s):** 0.5% ± 0.3.
+- **Entries with two or more radicals:** 47.4% ± 3.5 reduce to one genus-0 curve and 37.5% ± 3.2 to one curve of
+  genus ≥ 1; 13.1% ± 2.0 to no single curve; 2.0% ± 1.4 are not classified in time.
+- **What S3 alone would answer:**
+  - All of genus 0 with `FQ k`, but only 4.7% ± 1.4 of it with `FQ 1` (most entries have two or more parameters).
+  - At genus ≥ 1, the residue-free part needs no torsion: 61.6% ± 4.1 of genus ≥ 1 with `FQ k` (1.0% with `FQ 1`).
+    The rest, 38.4% ± 4.1, has algebraic residues (root blocks) and waits for S4/S5. No sampled genus ≥ 1 entry
+    had all residues in ℚ(a).
+- **The tool today** answers none of the sampled genus 0 or genus ≥ 1 entries (all "Not answered"). Of the rational
+  entries it answers 320 and does not answer 326 (the parametric rational route; not class C).
+- **Disagreement between the two draws:** 32 of 1,359 (2.4%): 29 branch only (rb, rat or residue-free, from
+  specially simple values), 2 a time limit on one side, 1 constant radicals. Only 1 (0.1%) changes the group.
+- **Checks of the method:**
+  - The first specialization (sympy substitution) pulled constants out of radicals, creating irrational constants
+    the front end refuses; replaced by text substitution.
+  - 30 entries with negative or fractional values agree numerically with exact substitution on the parsed form. A
+    control without parentheses (`a^2` at a = −3) is caught.
+
+**S5 calibration spike (2026-12-23; scratch only, `~/scratch/adr65/params/s5spike/`; the lead's preference (b)).**
+- **What was generalized.** Tiny Abel (`JacK/Cp` `Decay`, `Series`, `TinyAbel`; 867 lines over ℂ_p), now over an
+  abstract complete ultrametric normed field 𝕂 of characteristic 0 with an element ϖ, ‖ϖ‖ ≤ 1/2, and ‖n‖·n ≥ 1 for
+  n ≥ 1 (class `TAData`).
+  - Result: 861 lines plus a 23-line setting.
+  - Edits are mostly renames (ℂ_p → 𝕂, p → ϖ). About 40 lines changed in substance: the decay bound from
+    ‖ϖ‖ ≤ 1/2 in place of p ≥ 2, the p-adic lemma ‖1/n‖ ≤ n as a field of the setting, two imports, and a
+    characteristic-0 assumption.
+- **Instances.**
+  - ℂ_p with ϖ = p: 23 lines, reusing `norm_p` and `one_le_norm_natCast_mul`.
+  - K((X)) for any field K of characteristic 0, with ϖ = X: 89 lines. A `RankLeOne` from Mathlib's value-group
+    embedding composed with `WithZeroMulInt.toNNReal` at base 2, `RankOne` at X, completeness from Mathlib's
+    `instLaurentSeriesComplete`, a `CharZero` instance, ‖X‖ = 1/2, and ‖n‖ = 1.
+  - Both instantiated theorems depend only on `propext`, `Classical.choice`, `Quot.sound`.
+- **Cost.** About 50 minutes. For this layer the generalization is line-neutral and the t-adic instance small.
+- **Not extrapolated.** This is 1,116 of about 27,300 p-specific lines. The deeper layers (Hensel over ℤ_p⟦T⟧,
+  Weierstrass preparation, reduction to 𝔽_p in M4 and G5/K) have more p-specific structure. The S5 choice still
+  waits for S4.
