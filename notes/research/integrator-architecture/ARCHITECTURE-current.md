@@ -31,9 +31,9 @@ semantic layer is on `adr65-gk6`, and D-K2's body, S-K1 and S-K3 are in a packag
 | 3. Fronts | expression to tower or curve, and back | `integrateExpr`, `integrateE`, `runQ`, `routeTrig3`, `routeExpr6`, `runC7a`, C7b | complete only on some classes |
 | 4. Real meaning | answers as statements on real intervals | `Risch/Analytic/` | most runs |
 | 5. Display checks | the printed formula differentiates to the integrand | `checkT`, `checkR`, `checkQ` | built |
-| 6. Tool | parse, choose a run, print | `Tool/Run.lean` | one printer planned (ADR 0074 §17) |
+| 6. Tool | parse, choose a run, print | `Tool/Run.lean`, `Tool/Print.lean` | one printer (`Tool/Print.lean`: Unicode, ASCII, LaTeX, JSON `dform/1`; step 0, `1d59ca2`); the routes still print strings until ADR 0074 §17's steps A–D |
 
-**The tool's choice:** typed curves → `runC7a`, except a typed curve `r where yⁿ = a(x)` of genus 0 with exp or log in
+**The tool's choice** (since ADR 0077 step A, `3ff4937`: one parse, then explicit ordered route lists in `Tool/Run.lean`, `topRoutes`, `coreRoutes` and `fallbackRoutes`, each a `Route` with `accepts` and `run`; parse failures and refusals are decided before them, by `notRead?`): typed curves → `runC7a`, except a typed curve `r where yⁿ = a(x)` of genus 0 with exp or log in
 `r`, which goes to `rischG0With` (G0-Q's parametrization from `(r, F)`, read by `rischG0_sound`; typed-g0, `19d5cbf`); trig → `routeTrig3`, else `runQ`; parameters → `runE`; the rest →
 `integrateExpr`, and on a radical `routeExpr6`, C7a, C7b. `Risch/Spec/` (ADRs 0034, 0036) covers ℚ towers only.
 
@@ -134,7 +134,7 @@ written now: D-K2's sign-off could record that the derivation is fixed by choice
 |---|---|---|---|
 | ℚ bodies duplicated by `integrateMCcK`† | stage 3, after the switch | 8,236 lines (14,729 with ADR 0068's `Coverage*` restated) | needs sign-off (pinned bodies) |
 | `integrateM3`, `integrateM4` | stage 3, from timings | 65,219 in total (71,975 with both) | open: one of them was fastest on all 8 measured inputs |
-| display string rewriting (`uniMath`, `asciiText`, `ToDExpr.toText`) | ADR 0074 §17, after `typed-g0` | about 980 lines | planned |
+| display string rewriting (`uniMath`, `asciiText`, `ToDExpr.toText`) | ADR 0074 §17, after `typed-g0` | about 980 lines | `ToDExpr.toText` retired (step 0, `1d59ca2`); `uniMath`, `asciiText` and the rest in steps A–D |
 | interval theorems backing only printed integrals | when display checks cover most printed answers | not measured | plan only; `notElementary` theorems stay |
 | older radical routes (`Routed`…`Routed6`; Hyp, Jac, Sup, Sq, G5) | after measuring what only they answer (§7) | not measured | no decision yet; class C reuses parts of Jac and G5 |
 
