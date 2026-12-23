@@ -83,6 +83,8 @@ structure Outcome where
   `none` when the answer has root sums, which the parser cannot read). -/
   answerExpr : Option Expr := none
   asciiForm : Option String := none
+  /-- The ASCII form is the display's own text (`asciiOf`, ADR 0076 §13), not the checked form's. -/
+  asciiFromDisplay : Bool := false
   sample : Option ℚ := none
   certificate : Json := Json.null
   /-- The plain-language explanation lines (default output). -/
@@ -463,12 +465,23 @@ def piText (cs0 : String) : String :=
   | _ => s!"({cs})·π"
 
 /-- U4: a trig answer's text in input syntax, when it has one: the ASCII form parses back, and it uses only
-functions the input accepts (no `floor`, `arctan`, `|…|` or root sums). -/
+functions the input accepts (no `floor`, `|…|` or root sums; `arctan` is input since ADR 0076 §13). -/
 def trigAscii (d : String) : Option String :=
   let a := Display.asciiText d
-  if ["floor", "arctan", "|", "Σ", "sum"].any (fun w => (a.splitOn w).length > 1) then none
+  if ["floor", "|", "Σ", "sum"].any (fun w => (a.splitOn w).length > 1) then none
   else match Risch.Tool.parse a with
     | .ok _ => some a
+    | .error _ => none
+
+/-- **A display's text in input syntax** (`--format=ascii`, `:as ascii`), when it has one: its ASCII text, if that uses
+only what the input syntax reads (no `floor`, `|…|`, root sums or `RootOf`; `arctan` is input since ADR 0076 §13),
+parses back, and agrees with the display at the round-trip sample points (`RoundTrip.displayOk`, at least three
+defined). Untrusted text; the round trip is its check. -/
+def asciiOf (d : String) (v : String) : Option String :=
+  let a := Display.asciiText d
+  if ["floor", "|", "Σ", "sum", "RootOf"].any (fun w => (a.splitOn w).length > 1) then none
+  else match Risch.Tool.parse a with
+    | .ok _ => if RoundTrip.displayOk d a v then some a else none
     | .error _ => none
 
 /-- **UR (ADR 0070 §27.5 item 1).** `true` only if the trig integrand `e` is **defined** at `x₀ = π/q`, where
@@ -516,7 +529,7 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
   if !params.isEmpty then
     { base with
       verdict := "unsupported"
-      plainReason := some "Symbolic constants with trigonometric functions are not in this version."
+      plainReason := some (Explain.trigParams s)
       reason := some "trig with parameters" } else
   match Trig.lowerK v src with
   | .error u =>
@@ -846,7 +859,7 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
     { base with
       verdict := "unsupported"
       reason := some "trig with parameters"
-      plainReason := some "Symbolic constants with trigonometric functions are not in this version." }
+      plainReason := some (Explain.trigParams s) }
   | .error u => { base with verdict := "unsupported", reason := some u.msg, plainReason := some (unsupportedPlain s u) }
   | .ok l =>
     let e := Param.normalize l.expr
@@ -1565,6 +1578,12 @@ def run (s : String) (probe : Bool := false) : Outcome :=
   let o := if o.readAs.isSome && (s.contains '∛' || (s.splitOn "cbrt").length > 1) && !o.readNotes.contains cbrtClause
     then { o with readNotes := o.readNotes ++ [cbrtClause] } else o
   let o := finalCheck s o
+  -- ADR 0076 §13: arctan is input, so an answer whose display was withheld from ASCII only for its arctan has an ASCII
+  -- form now (the display's own text, read back and compared by `asciiOf`); typed curves and symbolic constants keep
+  -- theirs
+  let o := if o.verdict == "integral" && o.asciiForm.isNone && (C7a.whereParts? s).isNone && o.symbolic.isEmpty then
+      let a := o.display.bind (asciiOf · o.var)
+      { o with asciiForm := a, asciiFromDisplay := a.isSome } else o
   if ["refused", "unsupported", "needsInput", "parseError"].contains o.verdict then
     { o with kind := o.verdict, verdict := "notAnswered" }
   else o
@@ -1755,7 +1774,9 @@ def Outcome.toResult (o : Outcome) (front : String := "cli") : Result :=
     assumed_positive := o.obligations.map fun a => s!"{a} > 0",
     route := o.route, verdict := o.verdict, reason_kind := if o.kind = "" then none else some (kindWords o.kind),
     kind := o.kind, headline := headline, antiderivative := anti, ascii_form := o.asciiForm,
-    ascii_note := if o.answer.isSome && o.display != o.answer then some Explain.logFormNote else none,
+    -- the log(u) note is for an ASCII form taken from the checked form, not `asciiOf`'s (the display's own text)
+    ascii_note := if o.answer.isSome && o.display != o.answer && !o.asciiFromDisplay then some Explain.logFormNote
+      else none,
     certificate := o.certificate, reason := o.reason, explanation := o.plainReason.map (cmd · ++ limitHint), refusal := refusal,
     notes := o.notes.map cmd, readings := (o.main.map (rdg · true)).toList ++ o.also.map (rdg · false),
     caveats := o.caveats, details := details }
