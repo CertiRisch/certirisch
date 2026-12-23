@@ -636,3 +636,27 @@ The plan, when it comes, will cover:
     3. the lead uploads it together with the site and the repository.
   - The commit map and the publish record name the wheel's version and hashes beside the site's and the repository's
     commits.
+
+### 17.3 Two new `DExpr` constructors in one change: `arccos` and the curve variable `y` (the lead, 2026-12-23; for sign-off)
+
+The lead's decision (2026-12-23): main adds `DExpr.arccos` (ADR 0076 §16, signed; the analytic session's cases,
+copied verbatim from its file `notes/research/analytic-model/adr68/qi/arcsin/arccos-cases-for-main.md` on
+`adr76-drafts`) and the curve variable `DExpr.y` (§17 decision 2) in one change, so every induction on `DExpr` changes
+once. Branch `dexpr-y`, on `display-step0`. **For sign-off; not merged.**
+
+- **`.arccos`:** `val = Real.arccos`, `DefinedAt` on `(−1, 1)`, `derivD = −a′·((1 − a²)^(1/2))⁻¹` (proof by
+  `Real.hasDerivAt_arccos`), `defCond = .absLt1 a :: defCond a`. Not read as input yet: the parser refuses `arccos` by
+  name until §16's route.
+- **`.y`:** inert in every existing definition. `val .y = 0`, `DefinedAt .y = False`, `hasX .y = true`,
+  `defCond .y = [.ne0 (.rat 0)]` (unsatisfiable, so `conds_defined` holds), `derivD .y = .rat 0`; every encoder and
+  `lowerQ`/`InQI`/`AdmQ`/`val0` refuse it. Its meaning is new definitions, signed with the curve-variable draft
+  (`valY`, `IsBranch`, `IsBranch.hasDerivAt`, `AntiderivOnY`, the checker `checkC` and its reading theorem).
+- **The inductions that change** (the build with both constructors): `val`, `DefinedAt`, `hasX` (ADR 0072);
+  `derivD`, `defCond`, `trigMults`, `derivD_hasDerivAt'`, `conds_defined`, `derivD_conds` (this ADR, D-1–D-3 and their
+  proofs); `Print.ofDExprP`, `Print.exprJson` (step 0's printer). Everything else ends in a catch-all.
+- **Catch-alls that read a wrong value**, fixed in the same change: `RealForm.key` gave `arcsin`, `arccos` and `y`
+  the shared key `"?"` (two different functions compared equal in Q3a's normal form; `arcsin`'s was already wrong);
+  `QIRoute.noX` answered "no x" for them (`y` depends on `x`). The full classification of every catch-all is in the
+  sign-off note.
+- **Statement checks:** `test_adr74`, `test_adr76`, `test_adr68b` pass unchanged; `test_adr72`'s D-F1-E pin (the
+  recursor of `DExpr`) changes with the constructors, which is the signed text this change asks for.
