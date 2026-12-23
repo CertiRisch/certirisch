@@ -6,7 +6,7 @@ cosQ, lowerQ), QI-D6 (cvalκ, cvalP, LprinK, KHypsκ) and QI-D7 (realFormK, Real
 realFormK_conj; Q2: rebase_germ, runQ_ne_unknown, runQ_ne_invalid, runQ_ne_buildFailed, runQ_integral_germ,
 runQ_notElementary_germ, runQ_real_on, runQ_refused; option (a): runQ_khyps_exist, runQ_notElementary_on,
 runQ_real_nonvacuous, each with hadm; Q3b, §11: pins diffQ, CheckQW, checkQ and copies
-checkQ_antiderivOn; §13: pins arctan's cases in InQI, lowerQ, atanQ, val0, AdmQ; §15: pins QI-D9 and copies the anchored
+checkQ_antiderivOn; §13: pins arctan's cases in InQI, lowerQ, atanQ, val0, AdmQ; §17: pins segCheck and copies segCheck_sound; §15: pins QI-D9 and copies the anchored
 statements, with Q3b-W/D2/S amended). Each
 perturbed copy below must **fail** to compile, and the unmodified copy (and a whitespace-only change) must pass
 (CLAUDE.md rules 9, 9b). Copies are compiled from the repo root in a fresh per-run directory
@@ -133,6 +133,19 @@ PERTURB = [
      'AdmQAt c (.arctan a) = (AdmQAt c a && (valAt c a).isSome) := rfl', 'a different definition'),
     ('§15 valAt giving log the value 1', None, 'valAt c (.log a) = if valAt c a = some 1 then some 0 else none := rfl',
      'valAt c (.log a) = if valAt c a = some 1 then some 1 else none := rfl', 'a different definition'),
+    ('§17 segCheck without the anchor inside (false: sin(log x) from c = -1)', None,
+     '    ((match lo with | some a => decide (a < c) | none => true) &&', '    (true &&', 'a different definition'),
+    ('§17 segCheck_sound without the interval (false: sin(log x) at s = -1)', 'segCheck_sound', ' (hs : InIv lo hi s)', '',
+     'a different statement'),
+    ('§17 defOn letting a log have a nonzero argument (false: sin(log x) for x < 0)', None,
+     '(match linD a with | some l => posOn lo hi l | none => false)) := rfl\nexample (lo hi : Option ℚ) (a : DExpr) : defOn lo hi (.tan a)',
+     '(match linD a with | some l => nzOn lo hi l | none => false)) := rfl\nexample (lo hi : Option ℚ) (a : DExpr) : defOn lo hi (.tan a)',
+     'a different definition'),
+    ('§17 defOn accepting an unread argument (false: sin(log(x²)) at 0)', None,
+     '(defOn lo hi a && (match linD a with | some l => posOn lo hi l | none => false)) := rfl',
+     '(defOn lo hi a && (match linD a with | some l => posOn lo hi l | none => true)) := rfl', 'a different definition'),
+    ('§17 posOn reading the wrong end', None, '(match lo with | some a => decide (0 ≤ l.1 * a + l.2) | none => false)',
+     '(match hi with | some a => decide (0 ≤ l.1 * a + l.2) | none => false)', 'a different definition'),
 ]
 HONEST = [('unchanged', None, None),
           ('whitespace only', 'theorem lowerQ_real :', 'theorem  lowerQ_real :')]

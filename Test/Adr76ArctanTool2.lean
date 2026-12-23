@@ -11,7 +11,8 @@ repeated runs cost. Split from part 2 (the lead, 2026-12-23: part 2 took 258 s o
 namespace Risch.Tool.TestAdr76ArctanTool2
 
 def o (s : String) := run s
-def interval (r : Outcome) : Bool := r.holds.startsWith "On every"
+def interval (r : Outcome) : Bool := r.holds.startsWith "On every" ||
+  r.holds.endsWith "where the integrand and the formula shown are both defined."
 def germ (r : Outcome) : Bool := (r.holds.splitOn "No interval is claimed").length > 1 ||
   (r.holds.splitOn "no interval is claimed").length > 1
 

@@ -13125,3 +13125,75 @@ in time S0 and the re-timing leave free.
 - **Not extrapolated.** This is 1,116 of about 27,300 p-specific lines. The deeper layers (Hensel over ℤ_p⟦T⟧,
   Weierstrass preparation, reduction to 𝔽_p in M4 and G5/K) have more p-specific structure. The S5 choice still
   waits for S4.
+
+**The lead's decisions after S0 (2026-12-23), and what followed.**
+1. **S3 scope.** S3 covers genus 0 and the residue-free part of genus ≥ 1, over `FQ k` (several parameters) from the
+   start. This replaces answer 5; torsion (S4/S5) still starts with one parameter.
+2. **S1 re-estimated for `FQ k`: 8,300–15,500 lines** (was 4,500–9,000 for `FQ 1`). Anchors: factoring over ℚ is
+   4,093 lines (`Risch/Fac`), shift-and-norm over number fields 1,163 (`AlgC/F2`), and `FQ k` arithmetic exists
+   (`Risch/FF`, 4,443).
+   - Factoring in ℚ[a₁…a_k][z] with a complete certificate: 6,000–11,000. The one-parameter case is
+     specialization, (a − a₀)-adic Hensel lifting and recombination within degree bounds, 3,000–5,000; Kronecker
+     substitution reduces k parameters to one, with exhaustive recombination and the inverse map, 1,500–3,000; the
+     irreducible-specialization fast path and multivariate content and primitive parts take the rest.
+   - Generic shift-and-norm over K₀(θ): 1,500–3,000.
+   - Simple extensions over K₀: 800–1,500.
+   - With S2 (3,600–7,200) and S3 (2,500–6,500, now with residue-free genus ≥ 1), S0–S3 comes to
+     14,400–29,200 lines. The upper end exceeds the 22,000 stop, so the lead decides before S1 starts.
+3. **The 963 entries like `sqrt(c*x^2)` are not covered by S1's simple extension alone.**
+   - Class C cannot take them by design: y² = c·x² splits over the algebraic closure.
+   - They need a front-end rewrite to √c·x, with a statement of the branch, and rational integration over
+     ℚ(a)(√c). `integrateRational` is over ℚ, and the parametric route's constants are ℚ(a, …).
+   - The tool today refuses them (`runE refused: notFree`; a lone `sqrt(a)` goes to D6).
+   - An add-on of about 1,500–4,000 lines, not counted in S3.
+4. **Why the tool does not answer 326 of the 646 sampled rational parametric entries** (diagnosis only):
+   - 183 (179 D6 "an answer shape with new constants", 4 "the imaginary unit i") come from Rubi's coefficient names
+     `e` and `i`, which the tool reads as Euler's number and the imaginary unit. Every one of them uses `e` or `i`
+     as a parameter; renamed (e → k), the examples checked are answered (e.g. `(A + B*x)*(a + b*x)/(d + k*x)^5`).
+     A reading convention, not a gap in the integrator.
+   - 113 hit the 30 s limit, almost all at 3 or more parameters (4 parameters: 48 of 165 time out). Examples:
+     `x^2/((a + b*x)*(c + d*x))` (over 60 s; the same shape with two parameters takes 0.2 s) and
+     `1/((a + b*x)^3*(c + d*x)^8)`. A speed gap of arithmetic in ℚ(a, …); it bears on `FQ k` in S1–S3.
+   - 30: "the printed form failed the numerical check at a sample value". Examples: `(a + b*x)^2*(c + d*x)^7`
+     (a polynomial; `^6` passes), and `(a + b*x)^5/(c*(a + b*x))^6`, which is `1/(c^6 (a + b x))`. Not degree
+     alone (`(c + d*x)^9` passes). Most likely a fault in the printed form or in its check; nothing wrong is
+     printed, since the check refuses it. The display layer's question.
+
+**The lead's decisions on the re-estimate (2026-12-23):**
+- S1 takes option (a): 22,000 stays the report-and-decide point.
+- S1 does not start until arithmetic in ℚ(a, …) is fast enough; FRONT profiles it first.
+- The switch comes before all of this.
+- The 963 `sqrt(c*x^2)`-type entries are not scheduled now. They are an add-on after S3. When done, it is done in
+  general: take the square part out of any radicand, not a special case for c·x².
+
+**S2 (the O5b split) sized from OPT's list** (`~/scratch/notes-between/TO-GC-2026-12-23-o5b-scope.md`;
+`~/scratch/layers/options/remaining78.txt`; after the generic move's medium option). Of the 78 ℚ-located modules GK
+still uses, 66 are the O5b split; 59 of them were matched by name here.
+- **I3 (residue fields as number fields, base points, p-adic torsion):** 23 modules, 64 declarations used by GK,
+  5,563 lines in those modules, used by 26 GK modules.
+- **I1 (curve geometry stated over `NF P` or ℚ coordinates):** 36 modules, 73 declarations used by GK, 7,005 lines,
+  used by 46 GK modules.
+- **Re-estimate (replacing 3,600–7,200):** about 7,000–14,000 lines of churn.
+  - I1: re-typing most of the 36 modules over an abstract simple extension of K₀, 4,000–8,000.
+  - I3: extracting the interface while keeping the ℚ and `NF P` implementation, 2,000–4,000.
+  - Re-pointing the GK users and re-signing D-K1/D-K2's binders, S-K1, S-K2 and the pins, 1,000–2,000.
+- With S1 (8,300–15,500) and S3 (2,500–6,500), S0–S3 now comes to about 17,800–36,000 lines against the 22,000
+  report point.
+
+**S0: Rubi's `e` and `i` renamed (the lead, 2026-12-23; recorded as rule 14 asks).**
+- **Why.** The tool reads `e` as Euler's number and `i` as the imaginary unit. Rubi uses both as coefficient names,
+  so as given those entries ask a different question (a transcendental constant e, a complex constant i).
+- **What changed.** In every sampled entry that uses `e` or `i` as a parameter (639 entries), the parameter was
+  renamed to the first letter of k, q, r, s, u, v, w, z not used in that entry (whole-token substitution). Records
+  in `notes/research/adr65-s0/`: `s0_renamed_e_i.json` (old text, new text, map) and `s0_renamed_runs.json` (new
+  verdicts).
+- **Old answer → new answer** (the tool today, 30 s limit), over the 639:
+  - 96 not answered → `integral` (all rational entries);
+  - 541 not answered → not answered;
+  - 2 `integral` → `integral`;
+  - no flip between `integral` and `notElementary`.
+  - Among rational entries, those that stay unanswered now hit the time limit (185 in all) or the printed-form
+    check (45 in all). Both notes were extended.
+- **Corrected share of rational parametric entries the tool answers today:** 64.5% ± 3.3 (was 49.6% ± 3.1 with the
+  names as given). Of the 646 sampled rational entries, 230 are still unanswered: 185 time limits, 45 check failures.
+- **Entries with radicals:** no change (406 renamed, all still not answered).
