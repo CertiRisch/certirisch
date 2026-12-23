@@ -1523,7 +1523,7 @@ producer and the front end (estimate 300) and the statement check (100). **Stop:
 **Arcsin and arccos together** are refused for now (the lead, 2026-12-23). Once π is allowed as a constant,
 `arccos u = π/2 − arcsin u` turns such an input into one with arcsin only, which this route then handles.
 
-### 16.4 Built (2026-12-23); two statements and three definitions await signature
+### 16.4 Built (2026-12-23); `segAll`, `checkArc`, `checkArcNE` and the two `affine_` statements signed the same day
 
 **Library:** `Risch/Analytic/QI/ArcDefs.lean`, `ArcSound.lean` (the signed definitions and statements), `ArcAffine.lean`
 (new: `segAll`, `checkArc`, `checkArcNE`, `affine_printed_on`, `affine_notElementary_on`). **Tool:** `Tool/ArcRoute.lean`.
@@ -1545,6 +1545,16 @@ is not printed.
 **Tests changed (rule 14):** `acos(x)`, `asin(x)`, `sin⁻¹(x)`, `cos⁻¹(x)`, `arcsin(x)`: refused → `integral`
 (`Adr70Variable`, `Adr70ReadAsInput3`, `Adr76ArctanTool`); the symbolic-constants sentence names arcsin and arccos
 (`Adr70ArctanText`). No flip between `integral` and `notElementary`.
+
+**Old binary against new** (`main` b5048d65b's tool against 01f44b586's; 60 s limit): the 1,006 corpus inputs: 0 changed. The 275 Bee
+integrands: 1 newly answered (`arcsin(x)^2`), 2 still refused with the new sentence. Two more differed only by machine load
+and are identical when run alone.
+
+**Times** (compiled, alone): `arcsin(x)` 2 s; `x*arcsin(x)` 14.5 s; `x^2*arccos(x)` no answer in 200 s; `arcsin(x)/x` 1.3 s;
+`eˣ·arcsin(x)` 4 s. Searching with the integrand reduced to lowest terms was tried and does not help. The phases are being
+measured; a faster `checkQ` needs a proved equality and is separate work.
+
+**Later:** `defAll` and main's `TrigProved.definedEverywhere` do nearly the same job; one of the two is to be kept.
 
 **Review:** `notes/reviews/2026-12-adr76-arcsin-review.md`.
 

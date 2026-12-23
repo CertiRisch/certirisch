@@ -707,7 +707,7 @@ example : type_of% @segCheck_sound = type_of% @_root_.Risch.Analytic.QI.segCheck
 
 end B17
 
-/-! ### §16: arcsin and arccos at genus 0 (signed 2026-12-23; `ArcAffine.lean`'s: see ADR 0076 §16) -/
+/-! ### §16: arcsin and arccos at genus 0 (signed 2026-12-23) -/
 
 section B16
 open Risch.Display Risch.Analytic.ArcG0
