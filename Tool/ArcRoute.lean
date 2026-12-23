@@ -37,9 +37,20 @@ def ratD (f : RatFn ℚ) : DExpr :=
   let p (c : CompPoly.CPolynomial ℚ) := polyD .x ((coeffsOf c).map .rat)
   D.div (p f.num) (p f.den)
 
+/-- `e(z)` in `ℚ(x)[y]/(y² − q)`: `e` as one reduced fraction, then Horner's rule, reduced at every step. (`composeQY`
+reduces nothing, and its fractions grow: `x·arccos x` took 62 s there. Untrusted: `checkArc` checks the formula.) -/
+def composeN (q : RatFn ℚ) (e : DExpr) (z : QY) : Option QY := do
+  let red (u : QY) : QY := ⟨u.a.normalize, u.b.normalize⟩
+  let f := (← evalR sVar 0 e).normalize
+  let z := red z
+  let at' (p : CompPoly.CPolynomial ℚ) : QY := (coeffsOf p).foldr (init := ⟨0, 0⟩) fun c u =>
+    let v := mulQY q z u
+    red ⟨v.a + RatFn.ofPoly (CompPoly.CPolynomial.C c), v.b⟩
+  pure (red (mulQY q (at' f.num) (red (← invQY q (at' f.den)))))
+
 /-- `a(x) + b(x)·√(1 − u²)` for a rational expression in `s`; `b·√` as `b(1 − u²)/√` when that is simpler. -/
 def ratBack (q : RatFn ℚ) (root : DExpr) (z₀ : QY) (e : DExpr) : Option DExpr := do
-  let z ← composeQY q e z₀
+  let z ← composeN q e z₀
   let (a, b, b') := (z.a.normalize, z.b.normalize, (z.b * q).normalize)
   let t := if b'.den.natDegree < b.den.natDegree then D.div (ratD b') root else D.mul (ratD b) root
   pure (D.add (ratD a) t)

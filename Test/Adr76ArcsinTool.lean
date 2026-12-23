@@ -16,6 +16,8 @@ def refused (s : String) : Bool :=
 #guard shown "arcsin(x)" "sqrt(1 - x^2) + arcsin(x)*x" "−1 < x < 1"
 #guard shown "arccos(x)" "-sqrt(1 - x^2) + arccos(x)*x" "−1 < x < 1"
 #guard shown "arcsin(x)/sqrt(1-x^2)" "(1/2)*arcsin(x)^2" "−1 < x < 1"
+-- the write-back's fractions stay reduced (`composeN`; before it, no answer in 200 s)
+#guard shown "x^2*arccos(x)" "(-1/9)*sqrt(1 - x^2)*(2 + x^2) + (1/3)*x^3*arccos(x)" "−1 < x < 1"
 -- the wording: proved as printed, with the interval (never "checked numerically")
 #guard let r := (o "arccos(x/2)"); r.displayFrom == "proved" && r.notes == [QIRoute.noteCheckT] && r.holds.startsWith "For −2 < x < 2"
 -- the other spellings (parser only: each run costs): asin, sin⁻¹, sin^-1 are arcsin; acos, cos⁻¹ are arccos

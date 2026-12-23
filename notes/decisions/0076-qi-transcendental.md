@@ -1550,9 +1550,14 @@ is not printed.
 integrands: 1 newly answered (`arcsin(x)^2`), 2 still refused with the new sentence. Two more differed only by machine load
 and are identical when run alone.
 
-**Times** (compiled, alone): `arcsin(x)` 2 s; `x*arcsin(x)` 14.5 s; `x^2*arccos(x)` no answer in 200 s; `arcsin(x)/x` 1.3 s;
-`eˣ·arcsin(x)` 4 s. Searching with the integrand reduced to lowest terms was tried and does not help. The phases are being
-measured; a faster `checkQ` needs a proved equality and is separate work.
+**Times** (compiled, alone; before → after the fix below): `arcsin(x)` 2 → 1.5 s; `x*arcsin(x)` 14.5 → 2.0 s; `x^2*arccos(x)`
+no answer in 200 s → 3.1 s; `arcsin(x)^2` 14.5 s (not helped); `arcsin(x)/x` 1.1 s; `eˣ·arcsin(x)` 3.6 s.
+**The cause and the fix (2026-12-23):** measured phase by phase, `x*arcsin(x)` spent 11.5 of 13.8 s, and `x*arccos(x)` 62 of
+66 s, in the write-back `s ↦ σ(x)`: `composeQY` never reduces its fractions. The search took 2–3 s and `checkArc` under 0.5 s.
+The route now substitutes with `composeN` (`Tool/ArcRoute.lean`: one reduced fraction, then Horner's rule, reduced at each
+step). It is untrusted, `composeQY` and every signed definition are unchanged, and `checkArc` checks the formula shown as before.
+The formulas printed before are unchanged (10 of 10 compared); `x^2*arcsin(x)`, `x^3*arcsin(x)`, `x*arcsin(x)^2`, `x*arccos(2x)`
+are newly answered within 60 s. `arcsin(x)^3` and `log(x)*arcsin(x)` still reach the limit.
 
 **Later:** `defAll` and main's `TrigProved.definedEverywhere` do nearly the same job; one of the two is to be kept.
 
