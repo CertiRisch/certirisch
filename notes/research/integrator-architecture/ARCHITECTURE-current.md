@@ -1,144 +1,142 @@
 # Architecture of the integrator, as of 2026-12-22
 
-**Status: draft for the lead's review. Nothing here is signed off.**
+**Status: accepted by the lead as the current architecture (2026-12-22), with the changes recorded in §7.** It
+replaces `ARCHITECTURE.md` §G.2–§G.3, which are kept as history. Nothing here signs off a definition or a statement.
 
-Read at `main` `6090127f6`. Two sources are not on `main`: ADR 0065 §28.40–§28.53 (branch
-`adr65-c6a-design`, `c4eae016d`) and groups 2–5 of the field-generic class C (branches `adr65-gk2` to `adr65-gk6`;
-`main` has only `Risch/GK/{Defs,Real,Transfer}.lean`). Items marked † are on those branches only.
-[`ARCHITECTURE.md`](ARCHITECTURE.md) (v2.2, 2026-11-21) is still right about the recursion (§2) and its obligations
-(§2.6). Its status table (§G.2) and stage order (§G.3) are out of date.
+Read at `main` `6090127f6` by reading and `grep` only (no Lean compiled). Items marked † are only on branches: ADR 0065 §28.40–§28.53 (`adr65-c6a-design`) and
+class C over K₀'s groups 2–5 (`adr65-gk2` to `adr65-gk6`).
+[`ARCHITECTURE.md`](ARCHITECTURE.md)'s §2 (the recursion and its obligations) still holds.
 
 ## 1. In short
 
-- The integrator is **several complete or partly complete runs side by side**, not one recursion. The tool picks one.
-- The transcendental run recurses over levels, but only `log` and `exp` levels. Algebraic functions are handled by
-  separate runs over constants.
-- **There is no single top-level theorem.** Each run has its own, and most already end in the same conclusion about real
-  functions. §4 proposes to build the top-level theorem from that.
-- **Class C over K₀ fits the layer design only as a bottom layer.** It integrates on a curve over constants. It cannot
-  sit above a transcendental level, and nothing can sit on top of it (§5).
+- The integrator is **several runs side by side**, not one recursion; the tool picks one. Only the transcendental run
+  recurses, over `log` and `exp` levels; algebraic functions have separate runs over constants.
+- **There is no single top-level theorem yet.** ADR 0077 part C will state one; §4 gives what it must say.
+- **Class C over K₀ fits the layer design only as a bottom layer:** it cannot sit above a transcendental level, and
+  nothing can sit on top of it. Its geometry is generic in its definitions, but the producers are tied to number fields;
+  separating three interfaces comes first (§5).
 
 ## 2. Layers as built
 
 | Layer | What it does | Main declarations | State |
 |---|---|---|---|
-| 1. Constants | exact fields K₀: ℚ, `NF P` (number fields), `FQ k` (k symbolic parameters) | `ConstSpan`, `RootFinder`, `FactorSystem`, `ClassCBase` | built |
-| 2a. Transcendental run | exp/log towers over K₀(x), recursive by level | `risch` (ℚ); `rischK₀E` (any K₀) | sound and total; `risch` never answers `unknown` (`risch_ne_unknown`) |
-| 2b. Algebraic run | curves F(x, y) = 0 over ℚ(x), including singular ones | `integrateMC` = `integrateM3`, then `integrateM4`, then `integrateMCc` | complete on class C (`completeOn_MC`) |
-| 2c. Algebraic run over K₀ | the same, over number fields | `integrateMCcK`† | parts built; the run's body (D-K2) is not signed |
-| 3. Fronts | turn an expression into a tower or a curve, and carry the answer back | `integrateExpr`, `integrateE`, `runQ`, `routeTrig3`, `routeExpr6`, `runC7a`, C7b | built; completeness from expressions only on some classes |
-| 4. Real meaning | what an answer says about real functions on an interval | `Risch/Analytic/`, the `…_notElementary_on` theorems | built for most runs |
-| 5. Display checks | prove the printed formula differentiates to the integrand | `checkT`, `checkR`; `checkQ` | first two merged; `checkQ` is in its gate |
-| 6. Tool | parse, choose a run, print | `Tool/Run.lean` | built; one printer planned (ADR 0074 §17) |
+| 1. Constants | ℚ, number fields `NF P`, parameters `FQ k` | `ConstSpan`, `RootFinder`, `FactorSystem`, `ClassCBase` | built |
+| 2a. Transcendental run | exp/log towers over K₀(x), by level | `risch` (ℚ), `rischK₀E` (any K₀) | sound and total |
+| 2g. Curve geometry | integral bases, places, divisors, L(D), genus | `Risch/GC/K/`, `round2`, `absIrrDecide` | general definitions; producers tied to number fields (§5) |
+| 2b. Algebraic run | curves F(x, y) = 0 over ℚ, singular ones included | `integrateMC` (M3, then M4, then `integrateMCc`) | complete on class C |
+| 2c. Algebraic run over K₀ | the same, over number fields | `integrateMCcK`† | partly built; body (D-K2) unsigned |
+| 3. Fronts | expression to tower or curve, and back | `integrateExpr`, `integrateE`, `runQ`, `routeTrig3`, `routeExpr6`, `runC7a`, C7b | complete only on some classes |
+| 4. Real meaning | answers as statements on real intervals | `Risch/Analytic/` | most runs |
+| 5. Display checks | the printed formula differentiates to the integrand | `checkT`, `checkR`, `checkQ` | built |
+| 6. Tool | parse, choose a run, print | `Tool/Run.lean` | one printer planned (ADR 0074 §17) |
 
-**How the tool chooses today.** Typed curves go to `runC7a`. Trigonometric input goes to `routeTrig3`, then to the ℚ(i)
-route `runQ` where `routeTrig3` has no route. Input with parameters goes to `runE`, `integrateE`'s run over `FQ k`.
-Everything else goes to `integrateExpr`; if that reports a radical, the tool tries `routeExpr6`, then C7a, then C7b.
-
-**Outside this picture.** `Risch/Spec/` (ADRs 0034 and 0036) is the composition model: programs that ask questions of
-the level below. It covers ℚ towers only and nothing executable uses it. `risch` is proved to agree with it.
+**The tool's choice:** typed curves → `runC7a`; trig → `routeTrig3`, else `runQ`; parameters → `runE`; the rest →
+`integrateExpr`, and on a radical `routeExpr6`, C7a, C7b. `Risch/Spec/` (ADRs 0034, 0036) covers ℚ towers only.
 
 ## 3. Interfaces, and where they disagree
 
 | Interface | Transcendental side | Algebraic side | Consequence |
 |---|---|---|---|
-| Constant field | `ConstSpan` + `RootFinder`; works for `FQ k` | `ClassCBase`: a factorizer, finite ℚ-coordinates and checked residue fields; ℚ and `NF P` only | no curve run with parameters |
+| Constant field | `ConstSpan`, `RootFinder`; includes `FQ k` | `ClassCBase`; ℚ and `NF P` only | no curve run with parameters |
 | Input | a tower `TowerK K₀ n` and an element | `AlgInputK K₀`: a curve and a fraction | no input type for a mixed integrand |
 | Answer | `RischResultK`: integral, notElementary, unknown, invalid tower | `AlgResult2K`: integral, notElementary, refused with a true reason | no common answer type |
-| Abstract meaning | `RealizationK` | `AlgRealK` (x′ = 1, L = C(x, y)) | same idea, two definitions |
-| Completeness | totality theorems; `ExpCompleteOn` from expressions | `CompleteOn2`, `CompleteOn2K` | same shape, three definitions |
-| Questions to the level below | callbacks in `RunParamsE`: limited integration and the Risch differential equation (RDE) | none | algebraic runs cannot be asked anything except "integrate this" |
+| Questions to the level below | `RunParamsE`: limited integration, the Risch differential equation (RDE) | none | a curve can only be asked "integrate this" |
 
-What already agrees, and §4 relies on it: `notElementary` means `¬ HasElementaryIntegralAnyConstants` in every run, and
-all runs except the one with parameters carry it to the same statement about real functions (`ElementaryOn`).
+What agrees: `notElementary` means `¬ HasElementaryIntegralAnyConstants` everywhere, and every run but `runE` carries
+it to the same real statement (`ElementaryOn`).
 
 ## 4. The top-level theorem
 
-**Today** there is one theorem or family per run: `risch_sound`, `integrateExpr_sound`, `rischK₀E_sound`/`_total`,
-`completeOn_MC`, `routeTrig3_sound`, `runQ_notElementary_on` and `runQ_real_on`. `ARCHITECTURE.md`'s `integrate_sound`
-and `integrate_total_on` do not exist in Lean.
-
-**Proposal (a sketch, for discussion; the names are new).** State the theorem about what the user reads, a real integrand
-`e : DExpr`, instead of about towers:
+Today each run has its own theorems (`risch_sound`, `completeOn_MC`, `runQ_notElementary_on`, …). ADR 0077 part C
+(the main session) will state `run_claims_true`: every claim the tool prints holds in ADR 0072's semantics. Its shape,
+about what the user reads, a real integrand `e : DExpr` (a sketch; names new, nothing signed):
 
 ```lean
-theorem integrate_sound (e : DExpr) (s : ℝ) (hs : e.DefinedAt θ s) :
+theorem integrate_sound (e : DExpr) :
     match integrate e with
-    | .integral G    => -- G is an antiderivative of e wherever both are defined
-    | .notElementary => -- no function elementary on a real set J containing s has derivative e on J
-    | .refused why   => why.Meaning e        -- a true reason, never a guess
+    | .integral G f  => G elementary near some s where e is defined, and an antiderivative of e
+                        in the form f proved (on intervals, or as germs near each point)
+    | .notElementary f => in the form f proved: no function elementary on a real set J ∋ s has
+                        derivative e on J (interval), or no elementary germ does (germ)
+    | .refused why   => why.Meaning e              -- a reason with a proved meaning
+    | .notCovered    => True                       -- "not covered yet": claims nothing
 theorem integrate_total_on (Cls) (e) (h : Cls e) : (integrate e).Decided
 ```
 
-`integrate` would be the tool's dispatch, moved into `Risch/`. Compared with the November sketch:
+What it must say, given the runs as they are:
 
-- **`unknown` is dropped.** `risch` and `rischK₀E` never answer it, and class C has no such answer, so nothing needs to cite an
-  open question. It would return only if a future layer cannot decide something.
-- **Completeness stays per class**, and grows by adding classes. This part of the November plan is unchanged.
+- **The answer carries the form proved.** `runQ_notElementary_on` (interval form) needs `AdmQ e`; otherwise `runQ`
+  proves only germ forms, as `runE` does. The alternative is to restrict to `AdmQ` until ADR 0076's option (b).
+- **`integral` says G is elementary and defined near some s**, or it holds of a G defined nowhere; the non-vacuity
+  theorems (e.g. `runQ_real_nonvacuous`) supply this.
+- **Two kinds of refusal.** "Not covered yet" claims nothing; a refusal with a reason (an invalid curve, a reducible
+  curve, a zero denominator, outside a proved class) states that reason and proves it.
+- **No `unknown`:** `risch` and `rischK₀E` never answer it; class C has none. **Completeness stays per class.**
 
-**What is missing:**
-1. A lowering lemma from `DExpr` to each run's input. `runQ` has one (`lowerQ_real`); the others start from other types.
-2. The real-interval form for `runE`, which has only complex-germ forms, each under scope conditions (such as `S2bIn`).
-3. A curve variable in `DExpr` for typed curves. ADR 0074 §17 has this waiting for sign-off.
-4. Display checks that cover the printed answers. Until then `integral` has to speak about the proved form, not the
-   printed one.
+**Missing:** lowering lemmas from `DExpr` to each run's input (only `runQ` has one, `lowerQ_real`); interval forms for
+`runE` and for `runQ` outside `AdmQ`; a curve variable in `DExpr` (ADR 0074 §17, awaiting sign-off); and display checks
+covering the printed answers, without which `integral` speaks about the proved form, not the printed one.
 
 ## 5. Does class C over K₀ fit the recursive layer design?
 
-In that design a layer is a field built on the one below by a log, an exp or an algebraic step. Each layer must
-answer questions from the one above: integrate this, solve this RDE, find this limited integral.
+In that design each layer (a log, exp or algebraic step over the one below) answers the layer above: integrate this,
+solve this RDE, find this limited integral. Two things must be told apart: the **class C run** (`integrateMCcK`†: Hermite reduction, residues, the residue-free
+linear algebra, the torsion test) and the **curve geometry** under it (layer 2g).
 
-**Where it fits.** As the lowest algebraic layer, K₀(x)(y) with K₀ constants:
-- It answers "integrate this" completely, once `completeOn_MCcK`† is proved.
-- It passes to larger constant fields inside the run, through checked presentations, as the design asks.
-- It decides torsion (whether a multiple of a divisor is principal), the hard question at this layer.
-- Its realizations match the design's. `GReal.toFF_deriv`† already gives the derivative-preserving map from the
-  curve's function field.
+**The geometry.** A curve over k(θ), with k = K₀(x) or a tower level, would use it with k for the constants and θ
+for x. Its definitions (`round2`, `absIrrDecide`, `checkPlaceK`, `checkSuppK`, divisors, `checkRedK`, `riemannC`, the
+genus) need only a field with decidable equality and an irreducibility service. **It is not reusable as it stands:**
+GC's scan of `Risch/GK`† (`~/scratch/adr65/s1/cbscan/`; ADR 0065 O5b†) found that the place and residue-support
+producers present each residue field K₀[z]/(π) as a number field to factor fibres there, and 63 of the 72 modules
+taking `ClassCBase` inherit that. There is also no factorization over K₀(x) or a tower level, and the torsion test
+needs embeddings into ℚ_p (`DegOnePrimeSystem`), which a function field lacks (GAP-2: specialization instead).
+
+**The first step, for parameters and for curves over k(θ): GC's three interfaces** (O5b†, recorded, not built):
+
+- **I1, geometry:** factoring over K₀ and over each simple extension K₀[z]/(π), as an abstract field;
+- **I2, coordinates:** `coordQ`/`basis`, or the span basis of the O5 addendum;
+- **I3, torsion:** presentation as a number field with `PresComplete`, and p-adic degree-one primes.
+
+`ClassCBase` for ℚ and `NF P` is I1 + I2 + I3. For `FQ k`, I2 needs the span basis and I3 a second torsion test; for
+a curve over k(θ), I1 needs factorization over k and I3 becomes specialization. Separating them is not a change of
+binders (the producer and the residue-reading chain handle `NF M` concretely): GC estimates **3,000–6,000 lines**, not
+measured, plus a change to the signed D-K1.
+
+**Where the run fits:** as the lowest algebraic layer, K₀(x)(y). It integrates completely (once `completeOn_MCcK`† is
+proved), extends constants through checked presentations, and decides torsion.
 
 **Where it does not fit:**
 
-| # | Mismatch | What it blocks | What it would take |
+| # | Mismatch | Blocks | Needs |
 |---|---|---|---|
-| 1 | The derivation is fixed to d/dx: `checkDeriv`† uses the polynomial derivative, and `AlgRealK` has x′ = 1 | curves over a transcendental level, such as √(eˣ + x) | `checkDeriv` against a supplied derivation (deferred by the lead, ADR 0032 item 1) |
-| 2 | The base is constant: the residue-free part is linear algebra over K₀ | the same | over k(θ) that step becomes RDE systems over k, and torsion is over a function field, where the present p-adic test does not apply. This is new mathematics, not a port |
-| 3 | It answers only "integrate this", not RDEs or limited integration on the curve | logs and exps above a curve, such as eˣ·√(x³ + 1) | new solvers on curves (`ARCHITECTURE.md`'s O3, O4 and GAP-1) |
-| 4 | A tower cannot start from a curve: `StepK` has only `log` and `exp`, and `LvlK` starts at `Frac K₀` | the same | an algebraic step, and an executable curve field with decidable equality (`FF` is noncomputable) |
-| 5 | `ClassCBase` needs K₀ finite over ℚ | parameters, such as √(x³ + a) | splitting the torsion test from the interface (§28.48 O5, §28.52)† |
-| 6 | A curve that splits over a larger constant field is refused (`outOfScope`) | such as y² = 2x², which needs √2 | rerun over the larger field. Possible once 2c exists, since `NF P` is then an allowed K₀ |
+| 1 | derivation fixed to d/dx (`checkDeriv`†, x′ = 1) | curves over a transcendental level, √(eˣ + x) | a supplied derivation (deferred, ADR 0032 item 1) |
+| 2 | constant base: residue-free part is linear algebra over K₀ | the same | RDE systems over k, torsion over a function field: new mathematics |
+| 3a | no limited integration on the curve | logs above a curve (primitive half), log(x)·√(x³ + 1)/x | integration with a log-derivative term; no RDE |
+| 3b | no RDE on the curve | exps above a curve (exponential half), eˣ·√(x³ + 1) | an RDE solver on curves (O4, GAP-1) |
+| 4 | no tower over a curve: `StepK` is log/exp, `LvlK` starts at `Frac K₀` | the same | an algebraic step; a computable curve field (`FF` is not) |
+| 5 | `ClassCBase` needs K₀ finite over ℚ | parameters, √(x³ + a) | I1–I3, a second torsion test |
+| 6 | a curve splitting over a larger constant field is refused | y² = 2x² (needs √2) | rerun over that field, once 2c exists |
 
 **Conclusion.** Class C over K₀ is worth finishing as planned: every algebraic tower needs this bottom layer. But it
 is not a step toward mixed integrands on its own. Mismatches 1–4 are the mixed case, and changing K₀ helps with none of
-them. The one mixed family answered today, genus 0, avoids the recursion by a change of variable that removes the curve.
-
-**A cheap precaution.** Mismatch 1 is the only one that affects code being written now. Nothing should be reworked in
-groups 2–5, but D-K2's sign-off could record that the derivation is fixed by choice.
+them; what carries over is the geometry, once I1–I3 are separated. The one mixed family answered today, genus 0,
+avoids the recursion by a change of variable that removes the curve. Mismatch 1 is the only one that touches code being
+written now: D-K2's sign-off could record that the derivation is fixed by choice.
 
 ## 6. What gets retired, and when
 
 | What | When | Size | Status |
 |---|---|---|---|
-| ℚ bodies that `integrateMCcK`† duplicates | after the switch (ℚ calls the generic run), at stage 3 | 8,236 lines; 14,729 if ADR 0068's `Coverage*` files are restated | needs sign-off (pinned bodies) |
-| `integrateM3` and `integrateM4` | stage 3, from timings | total rises to 65,219 lines, or 71,975 with both | open. Not yet: one of them was fastest on all 8 measured inputs that finished, `integrateMCc` on none |
-| String rewriting in the display code (`Display.uniMath`, `asciiText`, `ToDExpr.toText`) | ADR 0074 §17, after `typed-g0` | about 980 lines, in 4 gates | planned; the curve variable needs sign-off |
-| Interval theorems used only to back printed integrals | once `checkT`, `checkR` and `checkQ` cover most printed answers | not measured | plan only, not on `main`. The `notElementary` theorems stay |
-| The older radical routes (`Routed` to `Routed6`, and the Hyp, Jac, Sup, Sq and G5 runs behind them) | no date | not measured | **no decision found** by searching the ADRs. Class C reuses parts of Jac and G5, and `routeExpr6` still answers genus-0 mixed input |
-| `Risch/Spec/` | keep | 9,614 lines | no retirement proposed; it is the reference if layers are ever composed |
-| `ARCHITECTURE.md` §G.2–§G.3 | when this document is accepted | – | mark as history; keep §2 |
+| ℚ bodies duplicated by `integrateMCcK`† | stage 3, after the switch | 8,236 lines (14,729 with ADR 0068's `Coverage*` restated) | needs sign-off (pinned bodies) |
+| `integrateM3`, `integrateM4` | stage 3, from timings | 65,219 in total (71,975 with both) | open: one of them was fastest on all 8 measured inputs |
+| display string rewriting (`uniMath`, `asciiText`, `ToDExpr.toText`) | ADR 0074 §17, after `typed-g0` | about 980 lines | planned |
+| interval theorems backing only printed integrals | when display checks cover most printed answers | not measured | plan only; `notElementary` theorems stay |
+| older radical routes (`Routed`…`Routed6`; Hyp, Jac, Sup, Sq, G5) | after measuring what only they answer (§7) | not measured | no decision yet; class C reuses parts of Jac and G5 |
 
-The line counts for the first two rows are from `adr65-gk6`'s retirement map and the group 5 scoping report.
+Line counts from `adr65-gk6`'s retirement map and the group 5 scoping report.
 
-## 7. Decisions for the lead
+## 7. The lead's decisions (2026-12-22)
 
-1. **Top-level theorem:** state it on real integrands (§4) rather than on towers? I recommend yes. The pieces mostly
-   exist, and it matches the goal that the guarantee starts at "Read as" (ADR 0070 §29).
-2. **`unknown`:** drop it from the top-level answer? I recommend yes, for the reason in §4.
-3. **Constant fields:** when D-K2 comes for sign-off, should `ClassCBase` be split so that parameters could be added
-   later? The `coordQ` question is already due then (§28.52)†. I recommend deciding the split then and building it only
-   when parameters are scheduled.
-4. **Older radical routes:** once 2c is in the tool, measure which inputs only they answer? I recommend yes, before any
-   retirement decision.
-5. **Mixed integrands:** §28.45† orders the primitive half first and the exponential half last. Should that
-   work start with a design note covering mismatches 1–4? I recommend yes.
-
-**How this was checked.** By reading and searching only: no Lean was compiled, and names were found by `grep`, not
-`#check`. Timings and line counts are quoted from the cited notes, except `Risch/Spec`'s, which I counted.
+(1) Top-level theorem on real integrands, in ADR 0077 part C with the main session. (2) No `unknown`. (3) `ClassCBase`'s
+split: decided at D-K2 (O5b†), I1–I3 first (§5). (4) Measure what only the older radical routes answer, once 2c is in
+the tool. (5) A design note on mismatches 1–4 before mixed work; the scope is GC's, going into ADR 0065.
