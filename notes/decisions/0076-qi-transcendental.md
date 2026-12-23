@@ -1485,18 +1485,21 @@ statements. v1's text and draft are in git history (`003d3e275`).
 
    | Failure site | Excluded by |
    |---|---|
-   | the witness not a parametrization of the curve | `checkCurve` |
-   | `S` not inverse to the parametrization | `checkLeft`, `checkRight` |
-   | the curve split (two branches of `√`) | `checkRight` |
-   | **a pole of `S` at `(x, √(1 − u²))` (v1's flaw, `x = 4/5`)** | `ParamAt` (`S` defined there) |
-   | a pole of `X` or `Y` at `σ x`, or of `u` at `x` | `ParamAt` |
+   | the witness not a parametrization of the curve | `checkCurve` (used by `at_near`) |
+   | `S` not inverse to the parametrization | `checkRight` (`right_near`, `X_sigma_near`) |
+   | the curve split (two branches of `√`) | `checkRight` (`right_near`: `Y(σ t) = √(1 − u²)`) |
+   | **a pole of `S` at `(x, √(1 − u²))` (v1's flaw, `x = 4/5`)** | `ParamAt` (`S` defined there): `compose_sound`'s hypothesis; `pole_not_usable` |
+   | a pole of `X` or `Y` at `σ x`, or of `u` at `x` | `ParamAt`; `paramAt_open` |
    | the wrong branch of `√` (`Y(σ x) < 0`) | `paramAt_at` (check 3 gives `Y(σ x) = √(1 − u²)`) |
    | `X′ = 0`, `X` constant | `X_sigma_near` |
-   | `|u| ≥ 1` (arcsin undefined, `√` not differentiable) | `ParamAt` |
-   | a node the transform does not handle | `Plain` |
-   | another argument, another root | `sameV` (left as it is; `InQI` refuses it) |
-   | a wrong printed formula | `checkQ` |
+   | `u ≤ −1` or `u ≥ 1` (arcsin undefined, `√` not differentiable) | `ParamAt`; `dy_at` |
+   | a node the transform does not handle | `Plain` (`fwd_spec`'s hypothesis) |
+   | another argument, another root | `sameV_val` (else left as it is, and `InQI` refuses it) |
+   | a wrong printed formula | `checkQ` (`checkQ_point`, `arc_printed`) |
    | notElementary in `s` but elementary in `x` | `elementaryAt_comp`, `arc_notElementary_on` |
+
+   Every row checked by `check_failure_sites.py` against the draft. **`checkLeft` is used by no proof** (check 3 is the one
+   that carries AS-S1′ to AS-S3); it stays, as signed, as a second refusal of a wrong `S`.
 
 8. **Mutation table** (`mutants-arcsin.json`, `mut-arcsin.out`; `--strict-listings`): **11 caught, 0 equivalent, exit 0.** A
    first run had one survivor (the exponent `k` ignored: every test had `k = 1`); tests with `k = −1, 3` were added.
