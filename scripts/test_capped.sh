@@ -50,9 +50,14 @@ UNIT='basename "$(sed -n "s/^0:://p" /proc/self/cgroup)" >"$0"; sleep 2'
 cmode() { local u; for _ in $(seq 25); do [ -s "$1" ] && break; sleep 0.2; done; u=$(cat "$1" 2>/dev/null)
   systemctl --user show "$u" -p CollectMode --value 2>/dev/null; }
 scripts/capped.sh 200 -- sh -c "$UNIT" "$T/u1" & p1=$!
-scripts/build_run.sh 200 -- sh -c "$UNIT" "$T/u2" 2>/dev/null & p2=$!
+# build_run with its own timing dir and slice: this test runs as a gate's host self-test, where the gate's
+# timing-window marker is live and build_run would wait for it to end (never: the gate waits for this test)
+TSL=rischbuildcaptest$$.slice
+RISCH_TIMING_DIR="$T/td" RISCH_BUILD_SLICE=$TSL timeout -s KILL 60 \
+  scripts/build_run.sh 200 -- sh -c "$UNIT" "$T/u2" 2>/dev/null & p2=$!
 systemd-run --user --scope -q sh -c "$UNIT" "$T/u3" & p3=$!
 m1=$(cmode "$T/u1"); m2=$(cmode "$T/u2"); m3=$(cmode "$T/u3"); wait "$p1" "$p2" "$p3"
+systemctl --user stop "$TSL" 2>/dev/null
 [ "$m1" = inactive-or-failed ] && echo "ok   capped.sh's scope: CollectMode=inactive-or-failed" || { echo "FAIL capped.sh's scope: CollectMode '$m1'"; fail=1; }
 [ "$m2" = inactive-or-failed ] && echo "ok   build_run.sh's scope: CollectMode=inactive-or-failed" || { echo "FAIL build_run.sh's scope: CollectMode '$m2'"; fail=1; }
 [ "$m3" = inactive ] && echo "ok   a scope without --collect: CollectMode=inactive (control)" || { echo "FAIL control scope: CollectMode '$m3'"; fail=1; }
