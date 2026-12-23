@@ -1,0 +1,63 @@
+{
+ "draft": [
+  "../../../../../../Risch/Analytic/QI/SegCheck.lean"
+ ],
+ "tests": [
+  "TestsSeg.lean"
+ ],
+ "helpers": [
+  "linD_val",
+  "posOn_sound",
+  "nzOn_sound",
+  "defOn_sound",
+  "segCheck_sound"
+ ],
+ "equivalent": {},
+ "mutants": [
+  {
+   "name": "S1 anchor below the lower end accepted",
+   "old": "  (match lo with | some a => decide (a < c) | none => true) &&",
+   "new": "  (match lo with | some _ => true | none => true) &&"
+  },
+  {
+   "name": "S2 anchor at the lower end accepted",
+   "old": "  (match lo with | some a => decide (a < c) | none => true) &&",
+   "new": "  (match lo with | some a => decide (a ≤ c) | none => true) &&"
+  },
+  {
+   "name": "S3 anchor above the upper end accepted",
+   "old": "  (match hi with | some b => decide (c < b) | none => true) && (segArgs e)",
+   "new": "  (match hi with | some _ => true | none => true) && (segArgs e)"
+  },
+  {
+   "name": "S4 an unbounded end accepted for a rising argument",
+   "old": "(match lo with | some a => decide (0 ≤ l.1 * a + l.2) | none => false)",
+   "new": "(match lo with | some a => decide (0 ≤ l.1 * a + l.2) | none => true)"
+  },
+  {
+   "name": "S5 a falling argument not checked at the upper end",
+   "old": "(match hi with | some b => decide (0 ≤ l.1 * b + l.2) | none => false)",
+   "new": "(match hi with | some _ => true | none => false)"
+  },
+  {
+   "name": "S6 a log's argument only nonzero",
+   "old": "  | .log a => defOn lo hi a && (match linD a with | some l => posOn lo hi l | none => false)",
+   "new": "  | .log a => defOn lo hi a && (match linD a with | some l => nzOn lo hi l | none => false)"
+  },
+  {
+   "name": "S7 a nonlinear log argument accepted",
+   "old": "  | .log a => defOn lo hi a && (match linD a with | some l => posOn lo hi l | none => false)",
+   "new": "  | .log a => defOn lo hi a && (match linD a with | some l => posOn lo hi l | none => true)"
+  },
+  {
+   "name": "S8 an inverse not checked",
+   "old": "  | .inv a => defOn lo hi a && (match linD a with | some l => nzOn lo hi l | none => false)",
+   "new": "  | .inv a => defOn lo hi a"
+  },
+  {
+   "name": "S9 the constant term dropped",
+   "old": "    | some l, some m => some (l.1 + m.1, l.2 + m.2) | _, _ => none",
+   "new": "    | some l, some m => some (l.1 + m.1, l.2) | _, _ => none"
+  }
+ ]
+}

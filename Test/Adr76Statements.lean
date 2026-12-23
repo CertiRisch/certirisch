@@ -2,6 +2,7 @@ import Risch.Analytic.QI.Lower
 import Risch.Analytic.QI.RealFormK
 import Risch.Analytic.QI.Route
 import Risch.Analytic.QI.RealNV
+import Risch.Analytic.QI.SegCheck
 import Risch.Display.Tower
 
 /-!
@@ -643,5 +644,53 @@ example : type_of% @runQ_real_nonvacuous_at = type_of% @_root_.Risch.Analytic.QI
 #same_binders runQ_real_nonvacuous_at _root_.Risch.Analytic.QI.runQ_real_nonvacuous_at
 
 end B15
+
+/-! ### §17: the interval check (signed 2026-12-23) -/
+
+section B17
+-- linD (every constructor it reads; the rest `none`)
+example : linD .x = some (1, 0) := rfl
+example (r : ℚ) : linD (.rat r) = some (0, r) := rfl
+example (a b : DExpr) : linD (.add a b) = (match linD a, linD b with
+    | some l, some m => some (l.1 + m.1, l.2 + m.2) | _, _ => none) := rfl
+example (a : DExpr) : linD (.neg a) = (match linD a with | some l => some (-l.1, -l.2) | none => none) := rfl
+example (a b : DExpr) : linD (.mul a b) = (match linD a, linD b with
+    | some l, some m => if l.1 = 0 then some (l.2 * m.1, l.2 * m.2)
+        else if m.1 = 0 then some (l.1 * m.2, l.2 * m.2) else none
+    | _, _ => none) := rfl
+example (a : DExpr) : linD (.inv a) = (match linD a with
+    | some l => if l.1 = 0 then some (0, l.2⁻¹) else none | none => none) := rfl
+example (a : DExpr) : linD (.log a) = none := rfl
+-- the interval, and the sign tests
+example (lo hi : Option ℚ) (t : ℝ) : InIv lo hi t = ((∀ a ∈ lo, (a : ℝ) < t) ∧ ∀ b ∈ hi, t < (b : ℝ)) := rfl
+example (lo hi : Option ℚ) (l : ℚ × ℚ) : posOn lo hi l = (if l.1 = 0 then decide (0 < l.2)
+    else if 0 < l.1 then (match lo with | some a => decide (0 ≤ l.1 * a + l.2) | none => false)
+    else (match hi with | some b => decide (0 ≤ l.1 * b + l.2) | none => false)) := rfl
+example (lo hi : Option ℚ) (l : ℚ × ℚ) : nzOn lo hi l = (posOn lo hi l || posOn lo hi (-l.1, -l.2)) := rfl
+-- defOn
+example (lo hi : Option ℚ) (a b : DExpr) : defOn lo hi (.add a b) = (defOn lo hi a && defOn lo hi b) := rfl
+example (lo hi : Option ℚ) (a b : DExpr) : defOn lo hi (.mul a b) = (defOn lo hi a && defOn lo hi b) := rfl
+example (lo hi : Option ℚ) (a : DExpr) : defOn lo hi (.sin a) = defOn lo hi a := rfl
+example (lo hi : Option ℚ) (a : DExpr) : defOn lo hi (.inv a) =
+    (defOn lo hi a && (match linD a with | some l => nzOn lo hi l | none => false)) := rfl
+example (lo hi : Option ℚ) (a : DExpr) (k : ℤ) : defOn lo hi (.zpow a k) =
+    (defOn lo hi a && (decide (0 ≤ k) || (match linD a with | some l => nzOn lo hi l | none => false))) := rfl
+example (lo hi : Option ℚ) (a : DExpr) : defOn lo hi (.log a) =
+    (defOn lo hi a && (match linD a with | some l => posOn lo hi l | none => false)) := rfl
+example (lo hi : Option ℚ) (a : DExpr) : defOn lo hi (.tan a) = false := rfl
+-- segCheck
+example (c : ℚ) (lo hi : Option ℚ) (e : DExpr) : segCheck c lo hi e =
+    ((match lo with | some a => decide (a < c) | none => true) &&
+     (match hi with | some b => decide (c < b) | none => true) && (segArgs e).all (defOn lo hi)) := rfl
+
+-- segCheck_sound
+theorem segCheck_sound :
+    ∀ {c : ℚ} {lo hi : Option ℚ} {e : DExpr} (h : segCheck c lo hi e = true) {s : ℝ} (hs : InIv lo hi s),
+      SegOK c s e :=
+  @_root_.Risch.Analytic.QI.segCheck_sound
+example : type_of% @segCheck_sound = type_of% @_root_.Risch.Analytic.QI.segCheck_sound := rfl
+#same_binders segCheck_sound _root_.Risch.Analytic.QI.segCheck_sound
+
+end B17
 
 end Adr76Check

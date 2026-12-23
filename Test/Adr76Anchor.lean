@@ -44,12 +44,13 @@ def X : DExpr := .x
 /-! ## Through the tool (each input once) -/
 
 def o (s : String) := run s
-def interval (r : Outcome) : Bool := r.holds.startsWith "On every"
+def interval (r : Outcome) : Bool := r.holds.startsWith "On every" ||
+  r.holds.endsWith "where the integrand and the formula shown are both defined."
 #guard let r := o "sin(log(x))"; r.verdict == "integral" && interval r && r.checked &&
-  r.holds.endsWith "for x > 0."
-#guard let r := o "cos(log(3*x+6))"; r.checked && r.holds.endsWith "for x > −2."
+  r.holds.startsWith "For x > 0, on every open interval"
+#guard let r := o "cos(log(3*x+6))"; r.checked && r.holds.startsWith "For x > −2, on every open interval"
 #guard let r := o "arctan(x+1)"; r.checked && interval r          -- before §15: germ wording, checked numerically
-#guard let r := o "log(x)*sin(x*log(x)) + sin(x*log(x))"; r.checked && r.holds.endsWith "for x > 0."
+#guard let r := o "log(x)*sin(x*log(x)) + sin(x*log(x))"; r.checked && r.holds.startsWith "For x > 0, on every open interval"
 #guard let r := o "exp(3*x)*arctan(exp(x))"; r.verdict == "integral" && !interval r && !r.checked   -- (b)'s reason
 
 /-! ## Why `segArgs` leaves log arguments out (ADR 0076 §15.6; the lead confirmed, 2026-12-23)

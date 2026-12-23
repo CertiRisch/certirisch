@@ -11,7 +11,8 @@ repeated runs cost. Compiled times: 0.1–9.5 s each (log(1 + x²)·arctan x the
 namespace Risch.Tool.TestAdr76ArctanTool
 
 def o (s : String) := run s
-def interval (r : Outcome) : Bool := r.holds.startsWith "On every"
+def interval (r : Outcome) : Bool := r.holds.startsWith "On every" ||
+  r.holds.endsWith "where the integrand and the formula shown are both defined."
 def germ (r : Outcome) : Bool := (r.holds.splitOn "No interval is claimed").length > 1 ||
   (r.holds.splitOn "no interval is claimed").length > 1
 

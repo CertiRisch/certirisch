@@ -71,7 +71,9 @@ def o (s : String) := run s
 
 /-! ## The wording rule -/
 
-def interval (s : String) : Bool := (o s).holds.startsWith "On every"
+-- an interval claim: with a formula shown, the sentence speaks of it too (ADR 0076 §17)
+def bothDefined : String := "n every open interval where the integrand and the formula shown are both defined."
+def interval (s : String) : Bool := let h := (o s).holds; h.startsWith "On every" || h.endsWith bothDefined
 def germ (s : String) : Bool := ((o s).holds.splitOn "No interval is claimed").length > 1 ||
   ((o s).holds.splitOn "no interval is claimed").length > 1
 
@@ -93,7 +95,8 @@ def six : List String :=
   ["cos(log(3*x + 6))", "1/(x*(sin(log(x)) + 1))", "sin(log(x))^2*cos(log(x))^2/x",
    "-x^10*(5*x^4*log(x) + x^4)*sin(x^5*log(x)) + 10*x^9*cos(x^5*log(x))", "sin(log(x))^2/x",
    "log(x)*sin(x*log(x)) + sin(x*log(x))"]
-#guard six.all fun s => let r := o s; r.route == "runQ" && r.holds.startsWith "On every" &&
+#guard six.all fun s => let r := o s; r.route == "runQ" &&
+  (if r.display.isSome then r.holds.startsWith "For x > " && r.holds.endsWith bothDefined else r.holds.startsWith "On every") &&
   (r.main.map (·.thm)) == some "Risch.Analytic.QI.runQ_real_on"
 
 /-! ## The display -/
@@ -109,8 +112,8 @@ def six : List String :=
 #guard let r := o "exp(3*x)*arctan(exp(x))"; !r.checked && r.notes == [QIRoute.noteNumeric]
 -- one status line: main's `proofLines` lists the route's notes, so no generic line is added
 #guard (((o "exp(x)*sin(x)").toResult "cli").toText.splitOn "Proved").length == 2
--- the logarithms' clause only with logarithms: x·sin x has none; eˣ·sin x has none either
-#guard (o "x*sin(x)").holds == "On every open interval where the integrand is defined."
+-- the sentence names the formula's own condition (§17; before: "… where the integrand is defined.")
+#guard (o "x*sin(x)").holds == "On every open interval where the integrand and the formula shown are both defined."
 -- checkT through the route (not reachable through the tool, where routeTrig3 answers these first): checked
 -- the proved form is under --details
 #guard (o "exp(x)*sin(x)").provedForm.isSome
@@ -126,8 +129,8 @@ def q (s : String) : Option QIRoute.Out := (parseD s).toOption.bind fun (src, _)
 #guard ((q "1/(5+3*cos(x))").map (·.checkedBy)) == some "checkT"
 #guard ((q "1/(5+3*cos(x))").map (·.checked)) == some true
 #guard ((q "1/(5+3*cos(x))").map (·.notes)) == some [QIRoute.noteCheckT]
--- with logarithms: the clause is there
-#guard ((q "1/(5+3*cos(x))").map (·.holds.endsWith "the logarithms' arguments are nonzero.")) == some true
+-- with logarithms: the same sentence (§17; before: "… and the logarithms' arguments are nonzero.")
+#guard ((q "1/(5+3*cos(x))").map (·.holds)) == some (QIRoute.holdsShown none)
 #guard ((q "tan(x)").map (·.checkedBy)) == some "checkT"
 -- which checker accepted, through the route: checkQ where checkT's encoding does not reach (x outside trig)
 #guard ((q "x*sin(x)").map (·.checkedBy)) == some "checkQ"
