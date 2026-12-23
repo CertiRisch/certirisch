@@ -1,0 +1,3836 @@
+[
+{
+"id": "1.1.1.3:1734",
+"input": "(A + B*x)*(a + b*x)^3*(d + k*x)^4",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.1.1.3:1718",
+"input": "(A + B*x)*(a + b*x)^2*(d + k*x)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.1.1.3:1710",
+"input": "(A + B*x)*(a + b*x)/(d + k*x)^5",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.1.1.3:1761",
+"input": "(A + B*x)*(a + b*x)^6*(d + k*x)^3",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.1.1.3:1763",
+"input": "(A + B*x)*(a + b*x)^6*(d + k*x)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.1.1.3:1728",
+"input": "(A + B*x)*(a + b*x)^2/(d + k*x)^6",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.1.1.3:1786",
+"input": "(A + B*x)*(a + b*x)^10*(d + k*x)^12",
+"verdict": "notAnswered",
+"reason": "the printed form failed the numerical check at a sample value"
+},
+{
+"id": "1.1.1.3:1787",
+"input": "(A + B*x)*(a + b*x)^10*(d + k*x)^11",
+"verdict": "notAnswered",
+"reason": "the printed form failed the numerical check at a sample value"
+},
+{
+"id": "1.1.1.3:1790",
+"input": "(A + B*x)*(a + b*x)^10*(d + k*x)^9",
+"verdict": "notAnswered",
+"reason": "the printed form failed the numerical check at a sample value"
+},
+{
+"id": "1.1.1.3:1795",
+"input": "(A + B*x)*(a + b*x)^10*(d + k*x)^4",
+"verdict": "notAnswered",
+"reason": "the printed form failed the numerical check at a sample value"
+},
+{
+"id": "1.1.1.3:1751",
+"input": "(A + B*x)*(a + b*x)^3/(d + k*x)^9",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.1.1.3:1767",
+"input": "(A + B*x)*(a + b*x)^6/(d + k*x)^2",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.1.1.3:1772",
+"input": "(A + B*x)*(a + b*x)^6/(d + k*x)^7",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.1.1.3:1803",
+"input": "(A + B*x)*(a + b*x)^10/(d + k*x)^3",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.1.1.3:1819",
+"input": "(A + B*x)*(a + b*x)^10/(d + k*x)^18",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.1.1.3:1820",
+"input": "(A + B*x)*(a + b*x)^10/(d + k*x)^19",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.1.1.3:1861",
+"input": "(A + B*x)*(d + k*x)/(a + b*x)^3",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.1.1.3:2594",
+"input": "(a + b*x)*(c + d*x)*(k + f*x)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.1.1.3:1838",
+"input": "(A + B*x)/((a + b*x)*(d + k*x)^2)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.1.1.3:2619",
+"input": "(A + B*x)*(a + b*x)/sqrt(d + k*x)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.1.3:2620",
+"input": "(A + B*x)*(a + b*x)/(d + k*x)^(3/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.1.3:2625",
+"input": "(A + B*x)*(a + b*x)^2*(d + k*x)^(7/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.1.3:2629",
+"input": "(A + B*x)*(a + b*x)^2/sqrt(d + k*x)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.1.3:2636",
+"input": "(A + B*x)*(a + b*x)^3*(d + k*x)^(5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.1.3:2655",
+"input": "(A + B*x)/((a + b*x)*(d + k*x)^(5/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.1.3:2676",
+"input": "(A + B*x)/((a + b*x)^3*(d + k*x)^(7/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.1.3:2689",
+"input": "(a + b*x)/((c + d*x)*(k + f*x)^(7/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.1.3:2700",
+"input": "(a + b*x)^2/((c + d*x)*(k + f*x)^(9/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.1.3:1417",
+"input": "1/(sqrt(x)*sqrt(2 - 3*x)*sqrt(d + k*x))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.1.3:1853",
+"input": "(A + B*x)/((a + b*x)^2*(d + k*x)^4)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.1.1.3:1420",
+"input": "sqrt(d + k*x)/(sqrt(x)*sqrt(2 - 3*x))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.1.3:1492",
+"input": "(k*x)^(3/2)/((1 - x)^(1/4)*(x + 1)^(1/4))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.1.3:3282",
+"input": "(A + B*x)*sqrt(a + b*x)*(d + k*x)^(3/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.1.3:3297",
+"input": "(A + B*x)*(a + b*x)^(3/2)/sqrt(d + k*x)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.1.3:3304",
+"input": "(A + B*x)*(a + b*x)^(3/2)/(d + k*x)^(15/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.1.3:3320",
+"input": "(A + B*x)*(a + b*x)^(5/2)/(d + k*x)^(19/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.1.3:3331",
+"input": "(A + B*x)/(sqrt(a + b*x)*(d + k*x)^(3/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.1.3:3356",
+"input": "(A + B*x)/((a + b*x)^(5/2)*(d + k*x)^(9/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.1.3:3712",
+"input": "1/(sqrt(a + b*x)*(k + f*x)*sqrt(-a*f + 2*b*k + b*f*x))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.1.3:3891",
+"input": "sqrt(k + b*x*(k - 1)/a)/(sqrt(a + b*x)*sqrt(c + b*x*(c - 1)/a))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.1.3:4473",
+"input": "1/((a + b*x)^(1/3)*(c + d*x)^(2/3)*(k + f*x)^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.1.4:32",
+"input": "(a + b*x)^3*sqrt(c + d*x)*(k + f*x)/x",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.1.4:36",
+"input": "sqrt(c + d*x)*(k + f*x)/(x*(a + b*x))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.1.4:224",
+"input": "sqrt(a + b*x)*sqrt(c + d*x)/(sqrt(k + f*x)*sqrt(g + h*x))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.1.6:116",
+"input": "sqrt(c + d*x)*(A + B*x + C*x^2)/((a + b*x)*sqrt(k + f*x))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.1.6:119",
+"input": "sqrt(c + d*x)*(A + B*x + C*x^2)/((a + b*x)^4*sqrt(k + f*x))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.1.6:168",
+"input": "sqrt(a + b*x)*(A + B*x + C*x^2)/(sqrt(c + d*x)*sqrt(k + f*x))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.1.6:20",
+"input": "(k + f*x)^2*sqrt(-d*x + 1)*sqrt(d*x + 1)*(A + B*x + C*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.1.6:25",
+"input": "(A + B*x + C*x^2)/((k + f*x)^3*sqrt(-d*x + 1)*sqrt(d*x + 1))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.1.6:36",
+"input": "(A + B*x + C*x^2)/((k + f*x)*sqrt(-d*x + 1)*sqrt(d*x + 1))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.1.6:37",
+"input": "(A + B*x + C*x^2)/((k + f*x)^2*sqrt(-d*x + 1)*sqrt(d*x + 1))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.1.7:119",
+"input": "(A + C*x^2)/((a + b*x)*sqrt(c + d*x)*sqrt(k + f*x)*sqrt(g + h*x))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.1.7:44",
+"input": "(A + B*x)/((a + b*x)^(5/2)*sqrt(c + d*x)*sqrt(k + f*x)*sqrt(g + h*x))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.1.7:47",
+"input": "(a + b*x)^(3/2)*(c*f + d*k + 2*d*f*x)/(sqrt(c + d*x)*sqrt(k + f*x)*sqrt(g + h*x))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.1.7:76",
+"input": "(B*a*b + B*b^2*x - C*a^2 + C*b^2*x^2)/((a + b*x)*sqrt(c + d*x)*sqrt(k + f*x)*sqrt(g + h*x))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.2.4:1169",
+"input": "sqrt(k*x)*(A + B*x^2)*sqrt(a + b*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.2.4:1170",
+"input": "(A + B*x^2)*sqrt(a + b*x^2)/sqrt(k*x)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.2.4:1193",
+"input": "sqrt(k*x)*(A + B*x^2)/sqrt(a + b*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.2.4:1230",
+"input": "(a + b*x^2)^2*sqrt(c + d*x^2)/(k*x)^(3/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.2.4:1254",
+"input": "sqrt(k*x)*(a + b*x^2)^2/sqrt(c + d*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.2.4:1269",
+"input": "(a + b*x^2)^2/((k*x)^(3/2)*(c + d*x^2)^(3/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.2.4:1279",
+"input": "(a + b*x^2)^2/((k*x)^(3/2)*(c + d*x^2)^(5/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.2.4:1280",
+"input": "(a + b*x^2)^2/((k*x)^(5/2)*(c + d*x^2)^(5/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.2.4:1300",
+"input": "sqrt(c - d*x^2)/(sqrt(k*x)*(a - b*x^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.2.4:1307",
+"input": "(k*x)^(3/2)*(c - d*x^2)^(3/2)/(a - b*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.2.4:1320",
+"input": "(k*x)^(5/2)/((a - b*x^2)*sqrt(c - d*x^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.2.4:1332",
+"input": "(k*x)^(3/2)/((a - b*x^2)*(c - d*x^2)^(3/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.2.4:1353",
+"input": "sqrt(c - d*x^2)/((k*x)^(5/2)*(a - b*x^2)^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.2.4:1356",
+"input": "(k*x)^(7/2)*(c - d*x^2)^(3/2)/(a - b*x^2)^2",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.2.4:1395",
+"input": "1/((k*x)^(3/2)*(a - b*x^2)^2*(c - d*x^2)^(5/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.2.4:1751",
+"input": "(c + d*x^2)/((k*x)^(11/2)*(a + b*x^2)^(3/4))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.2.4:1771",
+"input": "(c + d*x^2)/((k*x)^(3/2)*(a + b*x^2)^(5/4))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.2.4:1780",
+"input": "(c + d*x^2)/((k*x)^(11/2)*(a + b*x^2)^(7/4))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.2.4:1793",
+"input": "(c + d*x^2)/((k*x)^(9/2)*(a + b*x^2)^(9/4))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.2.4:1797",
+"input": "(k*x)^(9/2)*(c + d*x^2)/(a + b*x^2)^(9/4)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.2.4:1799",
+"input": "sqrt(k*x)*(c + d*x^2)/(a + b*x^2)^(9/4)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.1.3:2303",
+"input": "(a + b*x)^3/((c + d*x)*(k + f*x))",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.1.1.3:2596",
+"input": "1/((a + b*x)^2*(c + d*x)^2*(k + f*x)^2)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.1.1.4:12",
+"input": "(a + b*x)*(c + d*x)*(k + f*x)/(g + h*x)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.1.2.5:219",
+"input": "(a + b*x^2)/(sqrt(c + d*x^2)*(k + f*x^2)^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.2.5:239",
+"input": "1/((a + b*x^2)^2*sqrt(c + d*x^2)*sqrt(k + f*x^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.2.5:259",
+"input": "(a + b*x^2)^(3/2)*sqrt(c + d*x^2)/sqrt(k + f*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.2.5:267",
+"input": "sqrt(a + b*x^2)*sqrt(c + d*x^2)/(k + f*x^2)^(3/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.2.5:63",
+"input": "(a + b*x^2)*sqrt(k + f*x^2)/(c + d*x^2)^(5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.2.5:68",
+"input": "(a + b*x^2)*(k + f*x^2)^(3/2)/sqrt(c + d*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.2.5:82",
+"input": "(a + b*x^2)/(sqrt(c + d*x^2)*sqrt(k + f*x^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.2.5:83",
+"input": "(a + b*x^2)/((c + d*x^2)^(3/2)*sqrt(k + f*x^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.2.5:99",
+"input": "(k + f*x^2)/(sqrt(a - b*x^2)*(c - d*x^2)^(3/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.2.5:26",
+"input": "(a + b*x^2)*(c + d*x^2)/(k + f*x^2)^4",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.1.2.5:41",
+"input": "(a + b*x^2)*(c + d*x^2)^3/(k + f*x^2)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.1.2.5:43",
+"input": "(a + b*x^2)*(c + d*x^2)^3/(k + f*x^2)^3",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.1.2.8:286",
+"input": "x^6*(c + d*x^2 + k*x^4 + f*x^6)/(a + b*x^2)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.1.2.8:342",
+"input": "x^4*(c + d*x^2 + k*x^4 + f*x^6)/sqrt(a + b*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.2.8:366",
+"input": "(c*x + d*x^3 + k*x^5 + f*x^7)/sqrt(a + b*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.3.2:4947",
+"input": "(c*k + d*k*x)^2/(a + b*(c + d*x)^3)",
+"verdict": "notAnswered",
+"reason": "the printed form failed the numerical check at a sample value"
+},
+{
+"id": "1.1.3.2:4957",
+"input": "(c*k + d*k*x)^2/(a + b*(c + d*x)^3)^2",
+"verdict": "notAnswered",
+"reason": "the printed form failed the numerical check at a sample value"
+},
+{
+"id": "1.1.2.8:298",
+"input": "x^6*(c + d*x^2 + k*x^4 + f*x^6)/(a + b*x^2)^2",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.1.3.2:4959",
+"input": "1/((a + b*(c + d*x)^3)^2*(c*k + d*k*x))",
+"verdict": "notAnswered",
+"reason": "the printed form failed the numerical check at a sample value"
+},
+{
+"id": "1.1.3.4:1001",
+"input": "sqrt(k*x)*sqrt(c + d*x^4)/(a + b*x^4)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.3.4:804",
+"input": "(k*x)^(7/2)*(A + B*x^3)*sqrt(a + b*x^3)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.3.4:819",
+"input": "(k*x)^(3/2)*(A + B*x^3)*(a + b*x^3)^(3/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.3.4:822",
+"input": "(A + B*x^3)*(a + b*x^3)^(3/2)/(k*x)^(3/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.3.4:823",
+"input": "(A + B*x^3)*(a + b*x^3)^(3/2)/(k*x)^(5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.3.4:841",
+"input": "(k*x)^(7/2)*(A + B*x^3)/sqrt(a + b*x^3)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.3.4:852",
+"input": "(k*x)^(5/2)*(A + B*x^3)/(a + b*x^3)^(3/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.3.4:862",
+"input": "(k*x)^(5/2)*(A + B*x^3)/(a + b*x^3)^(5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.2.8:303",
+"input": "(c + d*x^2 + k*x^4 + f*x^6)/(x^4*(a + b*x^2)^2)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.1.2.8:312",
+"input": "x^2*(c + d*x^2 + k*x^4 + f*x^6)/(a + b*x^2)^3",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.1.3.2:4958",
+"input": "(c*k + d*k*x)/(a + b*(c + d*x)^3)^2",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.1.3.8:355",
+"input": "a*(k + f*x^4)^2",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.1.3.8:358",
+"input": "c*x^2*(k + f*x^4)^2",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.1.3.8:360",
+"input": "(k + f*x^4)^2*(b*x + c*x^2)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.1.3.8:369",
+"input": "(k + f*x^4)^2*(b*x + c*x^2 + d*x^3)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.1.3.8:1007",
+"input": "x^3*(c + d*x + k*x^2 + f*x^3)/(a + b*x^4)^3",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.1.3.8:332",
+"input": "(c + d*x + k*x^2)/(a - b*x^4)^2",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.1.3.8:342",
+"input": "(c + d*x + k*x^2)/(a - b*x^4)^4",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.1.3.8:437",
+"input": "(c + d*x + k*x^2 + f*x^3 + g*x^4)/(a + b*x^4)^3",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.1.3.8:464",
+"input": "(c + d*x + k*x^2 + f*x^3 + g*x^4 + h*x^5 + q*x^6)/(a - b*x^4)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.1.3.8:490",
+"input": "(c + d*x + k*x^2 + f*x^3 + g*x^4 + h*x^5)/(a - b*x^4)^4",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.1.3.8:467",
+"input": "(c + d*x + k*x^2 + f*x^3 + g*x^4 + h*x^5)/(a + b*x^4)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.1.3.8:494",
+"input": "(c + d*x + k*x^2 + f*x^3 + g*x^4 + h*x^5)/(a + b*x^4)^4",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.1.3.8:611",
+"input": "(c + d*x^3 + k*x^6 + f*x^9)/(x^9*(a + b*x^3))",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.1.3.8:612",
+"input": "(c + d*x^3 + k*x^6 + f*x^9)/(x^11*(a + b*x^3))",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.1.3.8:613",
+"input": "(c + d*x^3 + k*x^6 + f*x^9)/(x^12*(a + b*x^3))",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.1.3.8:615",
+"input": "(c + d*x^3 + k*x^6 + f*x^9)/(x^15*(a + b*x^3))",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.1.3.8:713",
+"input": "(a + b*x^3)*(c + d*x + k*x^2)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.1.3.8:728",
+"input": "x*(a + b*x^3)^3*(c + d*x + k*x^2)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.1.3.8:736",
+"input": "x*(a + b*x^3)^4*(c + d*x + k*x^2)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.1.3.8:739",
+"input": "(a + b*x^3)^4*(c + d*x + k*x^2)/x^2",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.1.3.8:652",
+"input": "(c + d*x^3 + k*x^6 + f*x^9)/(x*(a + b*x^3)^3)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.1.3.8:629",
+"input": "x^9*(c + d*x^3 + k*x^6 + f*x^9)/(a + b*x^3)^2",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.1.3.8:656",
+"input": "(c + d*x^3 + k*x^6 + f*x^9)/(x^13*(a + b*x^3)^3)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.1.3.8:810",
+"input": "(a + b*x^3)*(c + d*x + k*x^2 + f*x^3 + g*x^4 + h*x^5)/x",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.1.3.8:811",
+"input": "(a + b*x^3)*(c + d*x + k*x^2 + f*x^3 + g*x^4 + h*x^5)/x^2",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.1.3.8:817",
+"input": "x^4*(a + b*x^3)^2*(c + d*x + k*x^2 + f*x^3 + g*x^4 + h*x^5)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.1.3.8:758",
+"input": "(c + d*x + k*x^2)/(a + b*x^3)^2",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.1.3.8:774",
+"input": "x^2*(c + d*x + k*x^2)/(a + b*x^3)^4",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.1.3.8:79",
+"input": "(b*x + c*x^2)/(d + k*x^3)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.1.3.8:1022",
+"input": "x^4*sqrt(a + b*x^4)*(c + d*x + k*x^2 + f*x^3)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.3.8:1024",
+"input": "x^2*sqrt(a + b*x^4)*(c + d*x + k*x^2 + f*x^3)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.3.8:1029",
+"input": "sqrt(a + b*x^4)*(c + d*x + k*x^2 + f*x^3)/x^3",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.3.8:1040",
+"input": "x^3*(a + b*x^4)^(3/2)*(c + d*x + k*x^2 + f*x^3)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.3.8:1053",
+"input": "(a + b*x^4)^(3/2)*(c + d*x + k*x^2 + f*x^3)/x^10",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.3.8:1066",
+"input": "x^2*(c + d*x + k*x^2 + f*x^3)/sqrt(a + b*x^4)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.3.8:1072",
+"input": "(c + d*x + k*x^2 + f*x^3)/(x^4*sqrt(a + b*x^4))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.3.8:154",
+"input": "(c + d*x + k*x^2 + f*x^3 + g*x^4)/(a + b*x^3)^(7/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.3.8:23",
+"input": "(c + d*x + k*x^2)/sqrt(a + b*x)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.3.8:29",
+"input": "(c + d*x + k*x^2 + f*x^3)^2/sqrt(a + b*x)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.3.8:923",
+"input": "sqrt(a + b*x^3)*(c + d*x + k*x^2 + f*x^3 + g*x^4)/x^3",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.3.8:939",
+"input": "(a + b*x^3)^(3/2)*(c + d*x + k*x^2 + f*x^3 + g*x^4)/x^4",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.1.3.8:947",
+"input": "(a + b*x^3)^(3/2)*(c + d*x + k*x^2 + f*x^3 + g*x^4)/x^12",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:1590",
+"input": "(c*d^2 + 2*c*d*k*x + c*k^2*x^2)/(d + k*x)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.2:1591",
+"input": "(c*d^2 + 2*c*d*k*x + c*k^2*x^2)/(d + k*x)^2",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.2:1602",
+"input": "(c*d^2 + 2*c*d*k*x + c*k^2*x^2)^2/(d + k*x)^2",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.1.3.8:847",
+"input": "x^2*(c + d*x + k*x^2 + f*x^3 + g*x^4 + h*x^5)/(a + b*x^3)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.1.2:1618",
+"input": "(d + k*x)^2/(c*d^2 + 2*c*d*k*x + c*k^2*x^2)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.2:1619",
+"input": "(d + k*x)/(c*d^2 + 2*c*d*k*x + c*k^2*x^2)",
+"verdict": "notAnswered",
+"reason": "the printed form failed the numerical check at a sample value"
+},
+{
+"id": "1.2.1.2:1628",
+"input": "(d + k*x)^5/(c*d^2 + 2*c*d*k*x + c*k^2*x^2)^2",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.2:1640",
+"input": "(d + k*x)^7/(c*d^2 + 2*c*d*k*x + c*k^2*x^2)^3",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.2:2274",
+"input": "(d + k*x)^4*(a^2 + 2*a*b*x + b^2*x^2)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.2:2288",
+"input": "(d + k*x)^6*(a^2 + 2*a*b*x + b^2*x^2)^2",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.2:2314",
+"input": "(d + k*x)^6*(a^2 + 2*a*b*x + b^2*x^2)^3",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.2:2309",
+"input": "(a^2 + 2*a*b*x + b^2*x^2)^2/(d + k*x)^11",
+"verdict": "notAnswered",
+"reason": "the printed form failed the numerical check at a sample value"
+},
+{
+"id": "1.2.1.2:2320",
+"input": "(d + k*x)*(a^2 + 2*a*b*x + b^2*x^2)^3",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.2:2333",
+"input": "(a^2 + 2*a*b*x + b^2*x^2)^3/(d + k*x)^10",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.2:2350",
+"input": "(d + k*x)/(a^2 + 2*a*b*x + b^2*x^2)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.2:2371",
+"input": "(d + k*x)^7/(a^2 + 2*a*b*x + b^2*x^2)^3",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.2:2821",
+"input": "(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))/(d + k*x)^2",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.2:2830",
+"input": "(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))^2",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.2:2869",
+"input": "(d + k*x)^2/(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))",
+"verdict": "notAnswered",
+"reason": "the printed form failed the numerical check at a sample value"
+},
+{
+"id": "1.2.1.2:2339",
+"input": "(a^2 + 2*a*b*x + b^2*x^2)^3/(d + k*x)^15",
+"verdict": "notAnswered",
+"reason": "the printed form failed the numerical check at a sample value"
+},
+{
+"id": "1.2.1.2:3246",
+"input": "(d + k*x)^4*(a + b*x + c*x^2)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.2:3261",
+"input": "(d + k*x)^4*(a + b*x + c*x^2)^2",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.1.3.8:875",
+"input": "(c + d*x + k*x^2 + f*x^3 + g*x^4 + h*x^5)/(x^4*(a + b*x^3)^3)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.1.2:3265",
+"input": "(d + k*x)*(a + b*x + c*x^2)^2",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.1.3.8:996",
+"input": "x^3*(c + d*x + k*x^2 + f*x^3)/(a - b*x^4)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.1.2:2891",
+"input": "(d + k*x)^8/(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))^3",
+"verdict": "notAnswered",
+"reason": "the printed form failed the numerical check at a sample value"
+},
+{
+"id": "1.2.1.2:3309",
+"input": "(a + b*x + c*x^2)^4/(d + k*x)^4",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.1.2:3354",
+"input": "(d + k*x)/(a + b*x + c*x^2)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.1.2:391",
+"input": "(b*x + c*x^2)^2/(d + k*x)^5",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.2:404",
+"input": "(b*x + c*x^2)^3/(d + k*x)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.2:3376",
+"input": "(d + k*x)^3/(a + b*x + c*x^2)^3",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.1.2:408",
+"input": "(b*x + c*x^2)^3/(d + k*x)^5",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.2:3392",
+"input": "(d + k*x)/(a + b*x + c*x^2)^4",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.1.2:3402",
+"input": "(d + k*x)/(a + b*x + c*x^2)^5",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.1.2:421",
+"input": "(d + k*x)^4/(b*x + c*x^2)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.1.2:423",
+"input": "(d + k*x)^2/(b*x + c*x^2)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.1.2:738",
+"input": "(a + c*x^2)*(d + k*x)^2",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.2:758",
+"input": "(a + c*x^2)^2/(d + k*x)^8",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.2:761",
+"input": "(a + c*x^2)^3*(d + k*x)^6",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.2:774",
+"input": "(a + c*x^2)^3/(d + k*x)^8",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.2:438",
+"input": "1/((d + k*x)^2*(b*x + c*x^2)^2)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.1.2:781",
+"input": "(a + c*x^2)^4*(d + k*x)^5",
+"verdict": "notAnswered",
+"reason": "the printed form failed the numerical check at a sample value"
+},
+{
+"id": "1.2.1.2:776",
+"input": "(a + c*x^2)^3/(d + k*x)^10",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.2:446",
+"input": "(d + k*x)^2/(b*x + c*x^2)^3",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.1.2:447",
+"input": "(d + k*x)/(b*x + c*x^2)^3",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.1.2:801",
+"input": "1/((a + c*x^2)*(d + k*x))",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.1.2:1000",
+"input": "(d + k*x)^(7/2)/(a - c*x^2)^3",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:1345",
+"input": "(d + k*x)^4/(d^2 - k^2*x^2)^(5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:1347",
+"input": "(d + k*x)^2/(d^2 - k^2*x^2)^(5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:811",
+"input": "1/((a + c*x^2)^2*(d + k*x))",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.1.2:1348",
+"input": "(d + k*x)/(d^2 - k^2*x^2)^(5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:1349",
+"input": "1/((d + k*x)*(d^2 - k^2*x^2)^(5/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:1351",
+"input": "1/((d + k*x)^3*(d^2 - k^2*x^2)^(5/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:1358",
+"input": "(d + k*x)^6/(d^2 - k^2*x^2)^(7/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:1694",
+"input": "(c*d^2 + 2*c*d*k*x + c*k^2*x^2)^(5/2)/(d + k*x)^6",
+"verdict": "notAnswered",
+"reason": "runE refused: notFree"
+},
+{
+"id": "1.2.1.2:1695",
+"input": "(c*d^2 + 2*c*d*k*x + c*k^2*x^2)^(5/2)/(d + k*x)^7",
+"verdict": "notAnswered",
+"reason": "runE refused: notFree"
+},
+{
+"id": "1.2.1.2:1703",
+"input": "(d + k*x)^4/sqrt(c*d^2 + 2*c*d*k*x + c*k^2*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: notFree"
+},
+{
+"id": "1.2.1.2:1705",
+"input": "(d + k*x)^2/sqrt(c*d^2 + 2*c*d*k*x + c*k^2*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: notFree"
+},
+{
+"id": "1.2.1.2:1709",
+"input": "1/((d + k*x)^2*sqrt(c*d^2 + 2*c*d*k*x + c*k^2*x^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: notFree"
+},
+{
+"id": "1.2.1.2:1715",
+"input": "(d + k*x)^3/(c*d^2 + 2*c*d*k*x + c*k^2*x^2)^(3/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: notFree"
+},
+{
+"id": "1.2.1.2:1726",
+"input": "(d + k*x)^4/(c*d^2 + 2*c*d*k*x + c*k^2*x^2)^(5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: notFree"
+},
+{
+"id": "1.2.1.2:1728",
+"input": "(d + k*x)^2/(c*d^2 + 2*c*d*k*x + c*k^2*x^2)^(5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: notFree"
+},
+{
+"id": "1.2.1.2:1729",
+"input": "(d + k*x)/(c*d^2 + 2*c*d*k*x + c*k^2*x^2)^(5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: notFree"
+},
+{
+"id": "1.2.1.2:2442",
+"input": "(a^2 + 2*a*b*x + b^2*x^2)^(5/2)/(d + k*x)^7",
+"verdict": "notAnswered",
+"reason": "runE refused: notFree"
+},
+{
+"id": "1.2.1.2:2445",
+"input": "(a^2 + 2*a*b*x + b^2*x^2)^(5/2)/(d + k*x)^10",
+"verdict": "notAnswered",
+"reason": "runE refused: notFree"
+},
+{
+"id": "1.2.1.2:2519",
+"input": "(a^2 + 2*a*b*x + b^2*x^2)^2/(d + k*x)^(3/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:2515",
+"input": "(d + k*x)^(5/2)*(a^2 + 2*a*b*x + b^2*x^2)^2",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:2524",
+"input": "(d + k*x)^(7/2)*(a^2 + 2*a*b*x + b^2*x^2)^3",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:2525",
+"input": "(d + k*x)^(5/2)*(a^2 + 2*a*b*x + b^2*x^2)^3",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:2531",
+"input": "(a^2 + 2*a*b*x + b^2*x^2)^3/(d + k*x)^(7/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:2552",
+"input": "(d + k*x)^(5/2)/(a^2 + 2*a*b*x + b^2*x^2)^2",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:2569",
+"input": "1/(sqrt(d + k*x)*(a^2 + 2*a*b*x + b^2*x^2)^3)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:2558",
+"input": "1/((d + k*x)^(7/2)*(a^2 + 2*a*b*x + b^2*x^2)^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:2570",
+"input": "1/((d + k*x)^(3/2)*(a^2 + 2*a*b*x + b^2*x^2)^3)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:2926",
+"input": "(d + k*x)^2*sqrt(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:2946",
+"input": "(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))^(3/2)/(d + k*x)^5",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:2944",
+"input": "(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))^(3/2)/(d + k*x)^3",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:2949",
+"input": "(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))^(3/2)/(d + k*x)^8",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:2952",
+"input": "(d + k*x)^4*(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))^(5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:2989",
+"input": "1/((d + k*x)*(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))^(3/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:2984",
+"input": "(d + k*x)^4/(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))^(3/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:2992",
+"input": "1/((d + k*x)^4*(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))^(3/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3001",
+"input": "(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))^(-5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3062",
+"input": "(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))^3/(d + k*x)^(9/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3004",
+"input": "1/((d + k*x)^3*(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))^(5/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3075",
+"input": "sqrt(d + k*x)/(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3089",
+"input": "1/(sqrt(d + k*x)*(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3095",
+"input": "(d + k*x)^(11/2)/(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))^3",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3101",
+"input": "1/(sqrt(d + k*x)*(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))^3)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3473",
+"input": "(d + k*x)^(5/2)*(a + b*x + c*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3478",
+"input": "(a + b*x + c*x^2)/(d + k*x)^(5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3505",
+"input": "(d + k*x)^(3/2)/(a + b*x + c*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3504",
+"input": "(d + k*x)^(5/2)/(a + b*x + c*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3507",
+"input": "1/(sqrt(d + k*x)*(a + b*x + c*x^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3506",
+"input": "sqrt(d + k*x)/(a + b*x + c*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3588",
+"input": "sqrt(a + b*x + c*x^2)/(d + k*x)^6",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3517",
+"input": "1/((d + k*x)^(3/2)*(a + b*x + c*x^2)^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3593",
+"input": "(d + k*x)*(a + b*x + c*x^2)^(3/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3607",
+"input": "(d + k*x)*(a + b*x + c*x^2)^(5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3613",
+"input": "(a + b*x + c*x^2)^(5/2)/(d + k*x)^5",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3640",
+"input": "1/((d + k*x)^2*sqrt(a + b*x + c*x^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3645",
+"input": "(d + k*x)^4/(a + b*x + c*x^2)^(3/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3651",
+"input": "1/((d + k*x)^2*(a + b*x + c*x^2)^(3/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3652",
+"input": "1/((d + k*x)^3*(a + b*x + c*x^2)^(3/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3653",
+"input": "1/((d + k*x)^4*(a + b*x + c*x^2)^(3/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:821",
+"input": "1/((a + c*x^2)^3*(d + k*x)^2)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.1.2:3805",
+"input": "(a + b*x + c*x^2)^(4/3)/(d + k*x)^2",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3819",
+"input": "1/((d + k*x)^3*(a + b*x + c*x^2)^(7/3))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3866",
+"input": "(d + k*x)*(a + b*x + c*x^2)^(3/4)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3876",
+"input": "(a + b*x + c*x^2)^(5/4)/(d + k*x)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:474",
+"input": "(d + k*x)^2*(b*x + c*x^2)^(3/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:506",
+"input": "(d + k*x)^2/sqrt(b*x + c*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:525",
+"input": "(d + k*x)^2/(b*x + c*x^2)^(5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:580",
+"input": "sqrt(d + k*x)/(b*x + c*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:559",
+"input": "(b*x + c*x^2)^2/(d + k*x)^(5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:581",
+"input": "1/(sqrt(d + k*x)*(b*x + c*x^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:589",
+"input": "(d + k*x)^(5/2)/(b*x + c*x^2)^2",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:601",
+"input": "(d + k*x)^(3/2)/(b*x + c*x^2)^3",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:605",
+"input": "1/((d + k*x)^(5/2)*(b*x + c*x^2)^3)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:826",
+"input": "(d + k*x)^2/(a + c*x^2)^4",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.1.2:846",
+"input": "sqrt(a + c*x^2)/(d + k*x)^3",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:847",
+"input": "sqrt(a + c*x^2)/(d + k*x)^4",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:865",
+"input": "(a + c*x^2)^(5/2)*(d + k*x)^3",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:950",
+"input": "(a + c*x^2)^2/(d + k*x)^(3/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:959",
+"input": "(a + c*x^2)^3/(d + k*x)^(3/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:977",
+"input": "sqrt(d + k*x)/(a + c*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:980",
+"input": "1/((a + c*x^2)*(d + k*x)^(5/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:983",
+"input": "(d + k*x)^(7/2)/(a - c*x^2)^2",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:1051",
+"input": "(a + c*x^2)^(3/2)/(d + k*x)^(7/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:1043",
+"input": "sqrt(a + c*x^2)/(d + k*x)^(7/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:1078",
+"input": "(d + k*x)^(7/2)/(a + c*x^2)^(3/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:1056",
+"input": "(a + c*x^2)^(5/2)/sqrt(d + k*x)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:1082",
+"input": "1/((a + c*x^2)^(3/2)*sqrt(d + k*x))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:1084",
+"input": "1/((a + c*x^2)^(3/2)*(d + k*x)^(5/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:1397",
+"input": "(c*d^2 - c*k^2*x^2)^(3/2)/(d + k*x)^(5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:1092",
+"input": "1/((a + c*x^2)^(5/2)*sqrt(d + k*x))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:1413",
+"input": "1/((d + k*x)^(3/2)*sqrt(c*d^2 - c*k^2*x^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:1398",
+"input": "(c*d^2 - c*k^2*x^2)^(3/2)/(d + k*x)^(7/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:1438",
+"input": "(k*x + 2)^(3/2)*sqrt(-3*k^2*x^2 + 12)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:1441",
+"input": "sqrt(-3*k^2*x^2 + 12)/(k*x + 2)^(3/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:1452",
+"input": "(-3*k^2*x^2 + 12)^(3/2)/(k*x + 2)^(7/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:1463",
+"input": "(k*x + 2)^(5/2)/sqrt(-3*k^2*x^2 + 12)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:1497",
+"input": "sqrt(k*x + 2)*(-3*k^2*x^2 + 12)^(1/4)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:1465",
+"input": "sqrt(k*x + 2)/sqrt(-3*k^2*x^2 + 12)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:1517",
+"input": "1/((k*x + 2)^(9/2)*(-3*k^2*x^2 + 12)^(1/4))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:2588",
+"input": "sqrt(a^2 + 2*a*b*x + b^2*x^2)/(d + k*x)^(5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:2608",
+"input": "(a^2 + 2*a*b*x + b^2*x^2)^(5/2)/(d + k*x)^(5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:2605",
+"input": "sqrt(d + k*x)*(a^2 + 2*a*b*x + b^2*x^2)^(5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:2624",
+"input": "1/(sqrt(d + k*x)*sqrt(a^2 + 2*a*b*x + b^2*x^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:2626",
+"input": "1/((d + k*x)^(5/2)*sqrt(a^2 + 2*a*b*x + b^2*x^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3116",
+"input": "sqrt(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))/sqrt(d + k*x)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3115",
+"input": "sqrt(d + k*x)*sqrt(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3124",
+"input": "(d + k*x)^(3/2)*(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))^(3/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3129",
+"input": "(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))^(3/2)/(d + k*x)^(7/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3136",
+"input": "sqrt(d + k*x)*(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))^(5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3130",
+"input": "(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))^(3/2)/(d + k*x)^(9/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3139",
+"input": "(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))^(5/2)/(d + k*x)^(5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3176",
+"input": "1/(sqrt(d + k*x)*(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))^(5/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3179",
+"input": "1/((d + k*x)^(7/2)*(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))^(5/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3183",
+"input": "1/(sqrt(-d + k*x)*sqrt(d^2 - k^2*x^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3737",
+"input": "sqrt(a + b*x + c*x^2)/(d + k*x)^(5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3755",
+"input": "(a + b*x + c*x^2)^(5/2)/(d + k*x)^(9/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3752",
+"input": "(a + b*x + c*x^2)^(5/2)/(d + k*x)^(3/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3774",
+"input": "(d + k*x)^(5/2)/(a + b*x + c*x^2)^(3/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:3785",
+"input": "sqrt(d + k*x)/(a + b*x + c*x^2)^(5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:630",
+"input": "(b*x + c*x^2)^(3/2)/(d + k*x)^(9/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:616",
+"input": "(d + k*x)^(3/2)*sqrt(b*x + c*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.2:651",
+"input": "1/((d + k*x)^(3/2)*sqrt(b*x + c*x^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:1621",
+"input": "(A + B*x)*(d + k*x)^2*(b*x + c*x^2)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.3:1626",
+"input": "(A + B*x)*(b*x + c*x^2)/(d + k*x)^3",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.3:1287",
+"input": "(d + k*x)/(a + b*x + c*x^2)^2",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.3:1641",
+"input": "(A + B*x)*(b*x + c*x^2)^2/(d + k*x)^4",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.3:1903",
+"input": "(A + B*x)*(a + c*x^2)*(d + k*x)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.3:1271",
+"input": "x^4*(d + k*x)/(a + b*x + c*x^2)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.1.3:1274",
+"input": "x*(d + k*x)/(a + b*x + c*x^2)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.1.3:1668",
+"input": "(A + B*x)*(d + k*x)/(b*x + c*x^2)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.1.3:1946",
+"input": "(A + B*x)*(a + c*x^2)^3/(d + k*x)^2",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.1.3:2242",
+"input": "(b + 2*c*x)*(d + k*x)*(a + b*x + c*x^2)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.3:2248",
+"input": "(b + 2*c*x)*(a + b*x + c*x^2)/(d + k*x)^5",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.3:2252",
+"input": "(b + 2*c*x)*(d + k*x)^3*(a + b*x + c*x^2)^2",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.3:2257",
+"input": "(b + 2*c*x)*(a + b*x + c*x^2)^2/(d + k*x)^2",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.3:1969",
+"input": "(A + B*x)/((a + c*x^2)*(d + k*x)^2)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.1.3:1983",
+"input": "(A + B*x)*(d + k*x)^5/(a + c*x^2)^3",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.1.3:2259",
+"input": "(b + 2*c*x)*(a + b*x + c*x^2)^2/(d + k*x)^4",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.3:2523",
+"input": "(A + B*x)*(a^2 + 2*a*b*x + b^2*x^2)/(d + k*x)^5",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.3:2529",
+"input": "(A + B*x)*(d + k*x)^7*(a^2 + 2*a*b*x + b^2*x^2)^2",
+"verdict": "notAnswered",
+"reason": "the printed form failed the numerical check at a sample value"
+},
+{
+"id": "1.2.1.3:2536",
+"input": "(A + B*x)*(d + k*x)*(a^2 + 2*a*b*x + b^2*x^2)^2",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.3:1985",
+"input": "(A + B*x)*(d + k*x)^3/(a + c*x^2)^3",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.1.3:2562",
+"input": "(A + B*x)*(d + k*x)/(a^2 + 2*a*b*x + b^2*x^2)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.3:2879",
+"input": "(a + b*x)*(a^2 + 2*a*b*x + b^2*x^2)/(d + k*x)^3",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.3:2886",
+"input": "(a + b*x)*(d + k*x)^3*(a^2 + 2*a*b*x + b^2*x^2)^2",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.3:2916",
+"input": "(a + b*x)*(d + k*x)/(a^2 + 2*a*b*x + b^2*x^2)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.3:2925",
+"input": "(a + b*x)*(d + k*x)^3/(a^2 + 2*a*b*x + b^2*x^2)^2",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.3:2260",
+"input": "(b + 2*c*x)*(a + b*x + c*x^2)^2/(d + k*x)^5",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.3:2544",
+"input": "(A + B*x)*(a^2 + 2*a*b*x + b^2*x^2)^2/(d + k*x)^6",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.3:3549",
+"input": "(A + B*x)*(d + k*x)^2*(a + b*x + c*x^2)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.3:3565",
+"input": "(A + B*x)*(d + k*x)^4*(a + b*x + c*x^2)^2",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.3:3569",
+"input": "(A + B*x)*(d + k*x)*(a + b*x + c*x^2)^2",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.3:2279",
+"input": "(b + 2*c*x)*(d + k*x)^4/(a + b*x + c*x^2)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.1.3:2943",
+"input": "(a + b*x)/((d + k*x)^4*(a^2 + 2*a*b*x + b^2*x^2)^3)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.1.3:3504",
+"input": "(d + k*x)^2*(f + g*x)/(-b*f*g - b*g^2*x + c*f^2 - c*g^2*x^2)^2",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.1.3:3572",
+"input": "(A + B*x)*(a + b*x + c*x^2)^2/(d + k*x)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.1.3:3579",
+"input": "(A + B*x)*(a + b*x + c*x^2)^2/(d + k*x)^7",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.1.3:3592",
+"input": "(A + B*x)*(a + b*x + c*x^2)^3/(d + k*x)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.1.3:3593",
+"input": "(A + B*x)*(a + b*x + c*x^2)^3/(d + k*x)^2",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.1.3:3595",
+"input": "(A + B*x)*(a + b*x + c*x^2)^3/(d + k*x)^4",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.1.3:3640",
+"input": "(d + k*x)^3*(f + g*x)/(a + b*x + c*x^2)^3",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.1.3:434",
+"input": "x^3*(d + k*x)/(a + c*x^2)^2",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.3:79",
+"input": "(d + k*x)/(x*(b*x + c*x^2))",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.3:825",
+"input": "x^4*(d + k*x)*(x^2 + 2*x + 1)^5",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.3:848",
+"input": "(d + k*x)*(x^2 + 2*x + 1)^5/x^19",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.3:3641",
+"input": "(d + k*x)^2*(f + g*x)/(a + b*x + c*x^2)^3",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.1.3:87",
+"input": "x^2*(d + k*x)/(b*x + c*x^2)^2",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.3:99",
+"input": "x*(d + k*x)/(b*x + c*x^2)^3",
+"verdict": "notAnswered",
+"reason": "the printed form failed the numerical check at a sample value"
+},
+{
+"id": "1.2.1.3:1704",
+"input": "(A + B*x)*(d + k*x)^3*sqrt(b*x + c*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:1706",
+"input": "(A + B*x)*(d + k*x)*sqrt(b*x + c*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:1730",
+"input": "(A + B*x)*(d + k*x)*(b*x + c*x^2)^(5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:1732",
+"input": "(A + B*x)*(b*x + c*x^2)^(5/2)/(d + k*x)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:1735",
+"input": "(A + B*x)*(b*x + c*x^2)^(5/2)/(d + k*x)^4",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:1736",
+"input": "(A + B*x)*(b*x + c*x^2)^(5/2)/(d + k*x)^5",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:1767",
+"input": "(A + B*x)/((d + k*x)*(b*x + c*x^2)^(5/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:1794",
+"input": "(A + B*x)*(b*x + c*x^2)^2/(d + k*x)^(3/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:1809",
+"input": "(A + B*x)/((d + k*x)^(5/2)*(b*x + c*x^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:1810",
+"input": "(A + B*x)/((d + k*x)^(7/2)*(b*x + c*x^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:425",
+"input": "(d + k*x)/(x*(a + c*x^2))",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.1.3:2104",
+"input": "(A + B*x)*(a + c*x^2)*(d + k*x)^(3/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:2133",
+"input": "(A + B*x)*(d + k*x)^(3/2)/(a - c*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:2124",
+"input": "(A + B*x)*(a + c*x^2)^3/(d + k*x)^(9/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:2134",
+"input": "(A + B*x)*sqrt(d + k*x)/(a - c*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:2141",
+"input": "(A + B*x)*(d + k*x)^(3/2)/(a - c*x^2)^2",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:2142",
+"input": "(A + B*x)*sqrt(d + k*x)/(a - c*x^2)^2",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:2155",
+"input": "(A + B*x)/((x^2 + 1)*sqrt(k*x + (A^2*k - B^2*k)/(2*A*B)))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:2377",
+"input": "(b + 2*c*x)/((d + k*x)^2*(a + b*x + c*x^2)^(5/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:2342",
+"input": "(b + 2*c*x)*(a + b*x + c*x^2)^(5/2)/(d + k*x)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:2401",
+"input": "(b + 2*c*x)*(a + b*x + c*x^2)^2/(d + k*x)^(5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:2406",
+"input": "(b + 2*c*x)*sqrt(d + k*x)*(a + b*x + c*x^2)^3",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:2420",
+"input": "(b + 2*c*x)/((d + k*x)^(5/2)*(a + b*x + c*x^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:2407",
+"input": "(b + 2*c*x)*(a + b*x + c*x^2)^3/sqrt(d + k*x)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:2424",
+"input": "(b + 2*c*x)*(d + k*x)^(3/2)/(a + b*x + c*x^2)^2",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:850",
+"input": "(d + k*x)*(x^2 + 2*x + 1)^5/x^21",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.3:2655",
+"input": "(A + B*x)*(d + k*x)/sqrt(a^2 + 2*a*b*x + b^2*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: notFree"
+},
+{
+"id": "1.2.1.3:2657",
+"input": "(A + B*x)/((d + k*x)*sqrt(a^2 + 2*a*b*x + b^2*x^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: notFree"
+},
+{
+"id": "1.2.1.3:2615",
+"input": "(A + B*x)*(a^2 + 2*a*b*x + b^2*x^2)^(3/2)/(d + k*x)^6",
+"verdict": "notAnswered",
+"reason": "runE refused: notFree"
+},
+{
+"id": "1.2.1.3:2663",
+"input": "(A + B*x)*(d + k*x)^4/(a^2 + 2*a*b*x + b^2*x^2)^(3/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: notFree"
+},
+{
+"id": "1.2.1.3:2713",
+"input": "(A + B*x)*(d + k*x)^(5/2)*(a^2 + 2*a*b*x + b^2*x^2)^3",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:2675",
+"input": "(A + B*x)*(d + k*x)^3/(a^2 + 2*a*b*x + b^2*x^2)^(5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: notFree"
+},
+{
+"id": "1.2.1.3:2714",
+"input": "(A + B*x)*(d + k*x)^(3/2)*(a^2 + 2*a*b*x + b^2*x^2)^3",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:2730",
+"input": "(A + B*x)/(sqrt(d + k*x)*(a^2 + 2*a*b*x + b^2*x^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:2754",
+"input": "(A + B*x)/((d + k*x)^(3/2)*(a^2 + 2*a*b*x + b^2*x^2)^3)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:2955",
+"input": "(a + b*x)*(d + k*x)^4*sqrt(a^2 + 2*a*b*x + b^2*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: notFree"
+},
+{
+"id": "1.2.1.3:2958",
+"input": "(a + b*x)*(d + k*x)^2*sqrt(a^2 + 2*a*b*x + b^2*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: notFree"
+},
+{
+"id": "1.2.1.3:2966",
+"input": "(a + b*x)*sqrt(a^2 + 2*a*b*x + b^2*x^2)/(d + k*x)^4",
+"verdict": "notAnswered",
+"reason": "runE refused: notFree"
+},
+{
+"id": "1.2.1.3:2996",
+"input": "(a + b*x)*(a^2 + 2*a*b*x + b^2*x^2)^(3/2)/(d + k*x)^12",
+"verdict": "notAnswered",
+"reason": "runE refused: notFree"
+},
+{
+"id": "1.2.1.3:3003",
+"input": "(a + b*x)*(d + k*x)^6*(a^2 + 2*a*b*x + b^2*x^2)^(5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: notFree"
+},
+{
+"id": "1.2.1.3:3015",
+"input": "(a + b*x)*(a^2 + 2*a*b*x + b^2*x^2)^(5/2)/(d + k*x)^5",
+"verdict": "notAnswered",
+"reason": "runE refused: notFree"
+},
+{
+"id": "1.2.1.3:3049",
+"input": "(a + b*x)*(d + k*x)^3/(a^2 + 2*a*b*x + b^2*x^2)^(3/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: notFree"
+},
+{
+"id": "1.2.1.3:3053",
+"input": "(a + b*x)/((d + k*x)*(a^2 + 2*a*b*x + b^2*x^2)^(3/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: notFree"
+},
+{
+"id": "1.2.1.3:3058",
+"input": "(a + b*x)*(d + k*x)^5/(a^2 + 2*a*b*x + b^2*x^2)^(5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: notFree"
+},
+{
+"id": "1.2.1.3:3060",
+"input": "(a + b*x)*(d + k*x)^3/(a^2 + 2*a*b*x + b^2*x^2)^(5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: notFree"
+},
+{
+"id": "1.2.1.3:3080",
+"input": "(a + b*x)*sqrt(d + k*x)*(a^2 + 2*a*b*x + b^2*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:3084",
+"input": "(a + b*x)*(a^2 + 2*a*b*x + b^2*x^2)/(d + k*x)^(7/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:3134",
+"input": "(a + b*x)*(d + k*x)^(7/2)/(a^2 + 2*a*b*x + b^2*x^2)^3",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:3326",
+"input": "(d + k*x)^2*(f + g*x)*sqrt(-b*d*k - b*k^2*x + c*d^2 - c*k^2*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:3340",
+"input": "(d + k*x)*(f + g*x)*(-b*d*k - b*k^2*x + c*d^2 - c*k^2*x^2)^(3/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:3374",
+"input": "(d + k*x)*(f + g*x)/sqrt(-b*d*k - b*k^2*x + c*d^2 - c*k^2*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:3377",
+"input": "(f + g*x)/((d + k*x)^3*sqrt(-b*d*k - b*k^2*x + c*d^2 - c*k^2*x^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:3704",
+"input": "(f + g*x)*(a + b*x + c*x^2)^(7/2)/(d + k*x)^8",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:3708",
+"input": "(f + g*x)*(a + b*x + c*x^2)^(7/2)/(d + k*x)^11",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:3797",
+"input": "(A + B*x)/((d + k*x)^2*sqrt(a + b*x + c*x^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:3814",
+"input": "(A + B*x)*(d + k*x)/(a + b*x + c*x^2)^(5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:3816",
+"input": "(A + B*x)/((d + k*x)*(a + b*x + c*x^2)^(5/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:1864",
+"input": "(A + B*x)/((d + k*x)^(3/2)*sqrt(b*x + c*x^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:2182",
+"input": "(A + B*x)*sqrt(a + c*x^2)/(d + k*x)^(5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:2202",
+"input": "(A + B*x)*sqrt(d + k*x)/(a + c*x^2)^(3/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:2459",
+"input": "(b + 2*c*x)*(a + b*x + c*x^2)^(5/2)/(d + k*x)^(7/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:2467",
+"input": "(b + 2*c*x)*(d + k*x)^(5/2)/sqrt(a + b*x + c*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:2479",
+"input": "(b + 2*c*x)/(sqrt(d + k*x)*(a + b*x + c*x^2)^(3/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:2784",
+"input": "(A + B*x)*(a^2 + 2*a*b*x + b^2*x^2)^(3/2)/(d + k*x)^(7/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:2790",
+"input": "(A + B*x)*sqrt(d + k*x)*(a^2 + 2*a*b*x + b^2*x^2)^(5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:2817",
+"input": "(A + B*x)/((d + k*x)^(7/2)*(a^2 + 2*a*b*x + b^2*x^2)^(3/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:3181",
+"input": "(a + b*x)*(a^2 + 2*a*b*x + b^2*x^2)^(5/2)/(d + k*x)^(11/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:3204",
+"input": "(a + b*x)*sqrt(d + k*x)/(a^2 + 2*a*b*x + b^2*x^2)^(3/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:3215",
+"input": "(a + b*x)/(sqrt(d + k*x)*(a^2 + 2*a*b*x + b^2*x^2)^(5/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:3217",
+"input": "(a + b*x)/((d + k*x)^(5/2)*(a^2 + 2*a*b*x + b^2*x^2)^(5/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:334",
+"input": "(A + B*x)/(sqrt(k*x)*sqrt(b*x + c*x^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:3413",
+"input": "(f + g*x)*sqrt(-b*d*k - b*k^2*x + c*d^2 - c*k^2*x^2)/(d + k*x)^(5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:3415",
+"input": "(f + g*x)*sqrt(-b*d*k - b*k^2*x + c*d^2 - c*k^2*x^2)/(d + k*x)^(9/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:3424",
+"input": "(f + g*x)*(-b*d*k - b*k^2*x + c*d^2 - c*k^2*x^2)^(3/2)/(d + k*x)^(5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:3427",
+"input": "(f + g*x)*(-b*d*k - b*k^2*x + c*d^2 - c*k^2*x^2)^(3/2)/(d + k*x)^(11/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:3441",
+"input": "(f + g*x)*(-b*d*k - b*k^2*x + c*d^2 - c*k^2*x^2)^(5/2)/(d + k*x)^(15/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:3472",
+"input": "(d + k*x)^(3/2)*(f + g*x)/(-b*d*k - b*k^2*x + c*d^2 - c*k^2*x^2)^(5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:3450",
+"input": "(d + k*x)^(3/2)*(f + g*x)/sqrt(-b*d*k - b*k^2*x + c*d^2 - c*k^2*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:651",
+"input": "(A + B*x)*sqrt(a + c*x^2)/(k*x)^(9/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:645",
+"input": "(k*x)^(3/2)*(A + B*x)*sqrt(a + c*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:654",
+"input": "(k*x)^(5/2)*(A + B*x)*(a + c*x^2)^(3/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:656",
+"input": "sqrt(k*x)*(A + B*x)*(a + c*x^2)^(3/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:660",
+"input": "(A + B*x)*(a + c*x^2)^(3/2)/(k*x)^(7/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:681",
+"input": "sqrt(k*x)*(A + B*x)/sqrt(a + c*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:688",
+"input": "(k*x)^(7/2)*(A + B*x)/(a + c*x^2)^(3/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.3:694",
+"input": "(A + B*x)/((k*x)^(5/2)*(a + c*x^2)^(3/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:1023",
+"input": "(d + k*x)*(f + g*x)^2/(d^2 - k^2*x^2)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.3:438",
+"input": "(d + k*x)/(x*(a + c*x^2)^2)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.1.3:2620",
+"input": "(A + B*x)*(a^2 + 2*a*b*x + b^2*x^2)^(3/2)/(d + k*x)^11",
+"verdict": "notAnswered",
+"reason": "runE refused: notFree"
+},
+{
+"id": "1.2.1.4:103",
+"input": "(d + k*x)^2/(x*(d^2 - k^2*x^2)^(7/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:1061",
+"input": "(d + k*x)^3*(f + g*x)^5/(d^2 - k^2*x^2)^(7/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:145",
+"input": "(d + k*x)^3*(d^2 - k^2*x^2)^(5/2)/x^8",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:1567",
+"input": "(d + k*x)^3*(a + b*x + c*x^2)/sqrt(f + g*x)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:157",
+"input": "x^4*(d + k*x)^3/(d^2 - k^2*x^2)^(7/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:1577",
+"input": "(d + k*x)^2*(a + b*x + c*x^2)/(f + g*x)^(3/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:1581",
+"input": "(a + b*x + c*x^2)/((d + k*x)^2*(f + g*x)^(3/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:1655",
+"input": "(a + b*x + c*x^2)^(3/2)/(d + k*x)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:1672",
+"input": "1/((d + k*x)*sqrt(a + b*x + c*x^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:1685",
+"input": "1/((d + k*x)*(f + g*x)^3*(a + b*x + c*x^2)^(3/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:175",
+"input": "x^4*sqrt(d^2 - k^2*x^2)/(d + k*x)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:179",
+"input": "sqrt(d^2 - k^2*x^2)/(d + k*x)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:19",
+"input": "x^2*(d + k*x)*sqrt(d^2 - k^2*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:194",
+"input": "(d^2 - k^2*x^2)^(5/2)/(d + k*x)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:201",
+"input": "(d^2 - k^2*x^2)^(5/2)/(x^7*(d + k*x))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:218",
+"input": "x^2/((d + k*x)*sqrt(d^2 - k^2*x^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:227",
+"input": "x^4/((d + k*x)*(d^2 - k^2*x^2)^(3/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:231",
+"input": "1/((d + k*x)*(d^2 - k^2*x^2)^(3/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:28",
+"input": "(d + k*x)*(d^2 - k^2*x^2)^(3/2)/x^2",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:284",
+"input": "(d^2 - k^2*x^2)^(5/2)/(x^7*(d + k*x)^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:316",
+"input": "x^3/((d + k*x)^3*sqrt(d^2 - k^2*x^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:321",
+"input": "1/(x^2*(d + k*x)^3*sqrt(d^2 - k^2*x^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:335",
+"input": "x^3*sqrt(d^2 - k^2*x^2)/(d + k*x)^4",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:347",
+"input": "x^3*(d^2 - k^2*x^2)^(5/2)/(d + k*x)^4",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:351",
+"input": "(d^2 - k^2*x^2)^(5/2)/(x*(d + k*x)^4)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:353",
+"input": "(d^2 - k^2*x^2)^(5/2)/(x^3*(d + k*x)^4)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:53",
+"input": "x^5*(d + k*x)/(d^2 - k^2*x^2)^(7/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:572",
+"input": "x^4*sqrt(a + c*x^2)/(d + k*x)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:602",
+"input": "1/((a + c*x^2)^(3/2)*(d + k*x))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:805",
+"input": "(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))^(3/2)/(d + k*x)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:819",
+"input": "(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))^(5/2)/(x*(d + k*x))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:821",
+"input": "(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))^(5/2)/(x^3*(d + k*x))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:825",
+"input": "(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))^(5/2)/(x^7*(d + k*x))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:826",
+"input": "(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))^(5/2)/(x^8*(d + k*x))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:847",
+"input": "x/((d + k*x)*(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))^(3/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:855",
+"input": "x^2/((d + k*x)*(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))^(5/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:86",
+"input": "x^2*(d + k*x)^2/sqrt(d^2 - k^2*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:961",
+"input": "sqrt(d + k*x)/(a + b*x + c*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:969",
+"input": "x^2*(d + k*x)^(3/2)/(a + b*x + c*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:97",
+"input": "x^5*(d + k*x)^2/(d^2 - k^2*x^2)^(7/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:1187",
+"input": "sqrt(a + c*x^2)*sqrt(f + g*x)/(d + k*x)^2",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:1196",
+"input": "sqrt(a + c*x^2)*(d + k*x)^2/sqrt(f + g*x)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:1210",
+"input": "(d + k*x)*sqrt(f + g*x)/sqrt(a + c*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:1267",
+"input": "sqrt(d + k*x)*(f + g*x)^3/sqrt(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:1271",
+"input": "sqrt(d + k*x)/((f + g*x)*sqrt(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2)))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:1279",
+"input": "(d + k*x)^(3/2)*(f + g*x)/(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))^(3/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:1286",
+"input": "(d + k*x)^(5/2)*(f + g*x)^3/(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))^(5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:1287",
+"input": "(d + k*x)^(5/2)*(f + g*x)^2/(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))^(5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:1288",
+"input": "(d + k*x)^(5/2)*(f + g*x)/(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))^(5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:1319",
+"input": "(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))^(3/2)/((d + k*x)^(3/2)*(f + g*x)^4)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:1320",
+"input": "(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))^(3/2)/((d + k*x)^(3/2)*(f + g*x)^5)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:1331",
+"input": "(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))^(5/2)/((d + k*x)^(5/2)*(f + g*x)^3)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:1348",
+"input": "sqrt(d + k*x)*sqrt(f + g*x)/sqrt(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:1025",
+"input": "(f + g*x)^2/((d + k*x)*(d^2 - k^2*x^2))",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.1.4:1365",
+"input": "(d + k*x)^(5/2)*(f + g*x)^(5/2)/(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))^(5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:1052",
+"input": "(f + g*x)^2/(d^2 - k^2*x^2)^3",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.1.4:1389",
+"input": "sqrt(f + g*x)*(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))^(3/2)/(d + k*x)^(3/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:1457",
+"input": "(d + k*x)^(3/2)*(f + g*x)^4/sqrt(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:1401",
+"input": "(a*d*k + c*d*k*x^2 + x*(a*k^2 + c*d^2))^(5/2)/((d + k*x)^(5/2)*sqrt(f + g*x))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:1606",
+"input": "(a + b*x + c*x^2)/((d + k*x)^(3/2)*sqrt(f + g*x))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:1630",
+"input": "1/(sqrt(d + k*x)*sqrt(f + g*x)*(a + b*x + c*x^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:1609",
+"input": "(a + b*x + c*x^2)/((d + k*x)^(9/2)*sqrt(f + g*x))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:1727",
+"input": "sqrt(f + g*x)/((d + k*x)^2*sqrt(a + b*x + c*x^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.4:1779",
+"input": "1/(sqrt(d + k*x)*sqrt(f + g*x)*sqrt(a + b*x + c*x^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.5:238",
+"input": "(d + k*x + f*x^2)/sqrt(a + b*x + c*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.5:240",
+"input": "1/(sqrt(a + b*x + c*x^2)*(d + k*x + f*x^2)^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.6:224",
+"input": "1/(x^2*sqrt(a + c*x^2)*(d + k*x + f*x^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.6:103",
+"input": "(A + B*x)*(a + b*x + c*x^2)^(3/2)/(d + k*x + f*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.6:210",
+"input": "(a + c*x^2)^(3/2)/(x*(d + k*x + f*x^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.6:306",
+"input": "sqrt(a + b*x + c*x^2)/(x^2*(d + k*x + f*x^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.6:305",
+"input": "sqrt(a + b*x + c*x^2)/(x*(d + k*x + f*x^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.6:304",
+"input": "sqrt(a + b*x + c*x^2)/(d + k*x + f*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.9:56",
+"input": "(a + c*x^2)*(d + k*x)^3*(A + B*x + C*x^2)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.9:58",
+"input": "(a + c*x^2)*(d + k*x)*(A + B*x + C*x^2)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.9:630",
+"input": "(d + k*x)^3*(4*x^4 - 5*x^3 + 3*x^2 + x + 2)/(5*x^2 + 2*x + 3)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.9:631",
+"input": "(d + k*x)^2*(4*x^4 - 5*x^3 + 3*x^2 + x + 2)/(5*x^2 + 2*x + 3)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.4:1549",
+"input": "1/((d + k*x)*(f + g*x)*(a + b*x + c*x^2))",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.1.9:640",
+"input": "(d + k*x)^2*(4*x^4 - 5*x^3 + 3*x^2 + x + 2)/(5*x^2 + 2*x + 3)^2",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.9:66",
+"input": "(a + c*x^2)^2*(d + k*x)^2*(A + B*x + C*x^2)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.9:150",
+"input": "sqrt(a + c*x^2)*(g + h*x)^3*(d + k*x + f*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.9:154",
+"input": "sqrt(a + c*x^2)*(d + k*x + f*x^2)/(g + h*x)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.9:155",
+"input": "sqrt(a + c*x^2)*(d + k*x + f*x^2)/(g + h*x)^2",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.9:188",
+"input": "(d + k*x + f*x^2)/(sqrt(a + c*x^2)*(g + h*x)^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.9:193",
+"input": "(g + h*x)^2*(d + k*x + f*x^2)/(a + c*x^2)^(3/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.9:380",
+"input": "(g + h*x)^3*sqrt(a + b*x + c*x^2)*(d + k*x + f*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.9:383",
+"input": "sqrt(a + b*x + c*x^2)*(d + k*x + f*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.9:387",
+"input": "sqrt(a + b*x + c*x^2)*(d + k*x + f*x^2)/(g + h*x)^4",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.9:394",
+"input": "(g + h*x)*(a + b*x + c*x^2)^(3/2)*(d + k*x + f*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.9:439",
+"input": "(d + k*x + f*x^2)/((g + h*x)^2*sqrt(a + b*x + c*x^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.1.9:487",
+"input": "sqrt(d + k*x)*(A + B*x + C*x^2)*sqrt(a + b*x + c*x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.2.3:210",
+"input": "(d + k*x^2)/(3*x^4 - 8*x^2 + 5)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.9:319",
+"input": "(f + g*x + h*x^2)/((d + k*x)*(a + b*x + c*x^2)^2)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.1.9:110",
+"input": "(A + B*x + C*x^2)/((a + c*x^2)^2*(d + k*x)^3)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.2.3:289",
+"input": "(a + c*x^4)^2*(d + k*x^2)^3",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.1.9:635",
+"input": "(4*x^4 - 5*x^3 + 3*x^2 + x + 2)/((d + k*x)^2*(5*x^2 + 2*x + 3))",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.2.3:417",
+"input": "(d + k*x^2)^4/(d^2 - k^2*x^4)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.2.3:283",
+"input": "(a + c*x^4)/(d + k*x^2)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.2.3:305",
+"input": "(d + k*x^2)^3/(a + c*x^4)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.2.3:317",
+"input": "1/((a + c*x^4)^2*(d + k*x^2))",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.2.3:560",
+"input": "(d + k*x^2)^2*(a + b*x^2 + c*x^4)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.2.3:99",
+"input": "(d + k*x^2)/(d^2 + k^2*x^4 + f*x^2)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.2.3:342",
+"input": "(d + k*x^2)^3/sqrt(a - c*x^4)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.2.3:346",
+"input": "1/(sqrt(a - c*x^4)*(d + k*x^2)^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.2.3:502",
+"input": "1/((d + k*x^2)^(3/2)*(b*d*k + b*k^2*x^2 - c*d^2 + c*k^2*x^4))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.2.3:619",
+"input": "(a + b*x^2 + c*x^4)/(d + k*x^2)^(7/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.2.3:620",
+"input": "(a + b*x^2 + c*x^4)/(d + k*x^2)^(9/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.2.3:421",
+"input": "1/((d + k*x^2)*(d^2 - k^2*x^4))",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.2.3:849",
+"input": "(f + g*x)/(sqrt(a + c*x^4)*(d + k*x))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.2.3:883",
+"input": "(f + g*x)/((d + k*x)*sqrt(a + b*x^2 + c*x^4))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.2.4:20",
+"input": "x^2*(a + c*x^4)^5*(d + k*x^2)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.2.4:24",
+"input": "(a + c*x^4)^5*(d + k*x^2)/x^2",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.2.3:422",
+"input": "1/((d + k*x^2)^2*(d^2 - k^2*x^4))",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.2.3:562",
+"input": "(a + b*x^2 + c*x^4)/(d + k*x^2)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.2.4:438",
+"input": "x^9/((a + c*x^4)*(d + k*x^2))",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.2.4:453",
+"input": "1/(x^4*(a + c*x^4)*(d + k*x^2))",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.2.4:522",
+"input": "(d + k*x^2)^2*(a + b*x^2 + c*x^4)/x^2",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.2.4:465",
+"input": "x^8/((a + c*x^4)^2*(d + k*x^2))",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.2.4:471",
+"input": "1/(x^4*(a + c*x^4)^2*(d + k*x^2))",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.2.4:540",
+"input": "x^6*(a + b*x^2 + c*x^4)/(d + k*x^2)^3",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.2.4:543",
+"input": "(a + b*x^2 + c*x^4)/(d + k*x^2)^3",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.2.4:562",
+"input": "x^7/((d + k*x^2)*(a + b*x^2 + c*x^4))",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.2.4:636",
+"input": "1/(x*(d + k*x^2)*sqrt(a + b*x^2 + c*x^4))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.2.4:647",
+"input": "x^5/((d + k*x^2)*(a + b*x^2 + c*x^4)^(3/2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.2.4:677",
+"input": "x^4*sqrt(d + k*x^2)/(a + b*x^2 + c*x^4)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.2.4:678",
+"input": "x^2*sqrt(d + k*x^2)/(a + b*x^2 + c*x^4)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.2.4:679",
+"input": "sqrt(d + k*x^2)/(a + b*x^2 + c*x^4)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.2.4:687",
+"input": "(d + k*x^2)^(3/2)/(x*(a + b*x^2 + c*x^4))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.2.4:721",
+"input": "1/(x^2*sqrt(d + k*x^2)*(a + b*x^2 + c*x^4))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.2.4:379",
+"input": "(f*x)^(3/2)*(d + k*x^2)*(a + b*x^2 + c*x^4)^(3/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.2.4:382",
+"input": "(d + k*x^2)*(a + b*x^2 + c*x^4)^(3/2)/(f*x)^(3/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.2.5:111",
+"input": "(a*d + a*k*x + b*k*x^3 + c*k*x^5 + c*f*x^6 + x^4*(b*f + c*d) + x^2*(a*f + b*d))/(a + b*x^2 + c*x^4)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.2.4:566",
+"input": "1/(x*(d + k*x^2)*(a + b*x^2 + c*x^4))",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.2.5:120",
+"input": "(d + k*x + f*x^2 + g*x^3)*(x^3 - 2*x^2 - x + 2)/(x^4 - 5*x^2 + 4)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.2.5:127",
+"input": "(x^2 - 3*x + 2)*(d + k*x + f*x^2 + g*x^3)/(x^4 - 5*x^2 + 4)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.2.5:129",
+"input": "(x^2 - 3*x + 2)*(d + k*x + f*x^2 + g*x^3 + h*x^4 + q*x^5)/(x^4 - 5*x^2 + 4)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.2.4:567",
+"input": "1/(x^3*(d + k*x^2)*(a + b*x^2 + c*x^4))",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.2.4:576",
+"input": "1/(x^4*(d + k*x^2)*(a + b*x^2 + c*x^4))",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.2.5:18",
+"input": "(a + b*x^2 + c*x^4)*(d + k*x + f*x^2 + g*x^3 + h*x^4)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.2.5:24",
+"input": "(a + b*x^2 + c*x^4)^2*(d + k*x + f*x^2 + g*x^3)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.2.5:112",
+"input": "(a*d + a*k*x + b*k*x^3 + c*k*x^5 + c*f*x^6 + x^4*(b*f + c*d) + x^2*(a*f + b*d))/(a + b*x^2 + c*x^4)^2",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.2.5:136",
+"input": "(x + 2)*(d + k*x + f*x^2 + g*x^3 + h*x^4 + q*x^5)/(x^4 - 5*x^2 + 4)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.2.5:156",
+"input": "(x + 2)*(d + k*x + f*x^2 + g*x^3)/(x^4 - 5*x^2 + 4)^2",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.2.5:34",
+"input": "(d + k*x + f*x^2 + g*x^3)/(x^4 - 5*x^2 + 4)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.2.5:62",
+"input": "(d + k*x + f*x^2 + g*x^3 + h*x^4 + q*x^5)/(x^4 + x^2 + 1)^2",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.2.6:119",
+"input": "x^4*(d + k*x^2 + f*x^4)/(a + b*x^2 + c*x^4)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.2.6:261",
+"input": "(a + b*x^2 + c*x^4)/(x^8*sqrt(d - k*x)*sqrt(d + k*x))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.2.7:106",
+"input": "(A + B*x^2)*(d + k*x^2)/(a + b*x^2 + c*x^4)^(3/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.2.7:33",
+"input": "(A + B*x^2)/(sqrt(a + c*x^4)*(d + k*x^2)^3)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.2.7:96",
+"input": "(A + B*x^2)*(d + k*x^2)^2/sqrt(a + b*x^2 + c*x^4)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.2.6:127",
+"input": "x^7*(d + k*x^2 + f*x^4)/(a + b*x^2 + c*x^4)^2",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.2.7:115",
+"input": "(x^2*sqrt(c/a) + 1)/((d + k*x^2)*sqrt(a + b*x^2 + c*x^4))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.2.8:40",
+"input": "1/((d + k*x)^2*sqrt(a + b*x^2 + c*x^4))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.2.6:133",
+"input": "(d + k*x^2 + f*x^4)/(x^5*(a + b*x^2 + c*x^4)^2)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.2.6:137",
+"input": "x^2*(d + k*x^2 + f*x^4)/(a + b*x^2 + c*x^4)^2",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.3.2:1235",
+"input": "1/((d + k*x)*(a + b*(d + k*x)^2 + c*(d + k*x)^4))",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.3.2:1237",
+"input": "1/((d + k*x)^3*(a + b*(d + k*x)^2 + c*(d + k*x)^4))",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.3.2:1299",
+"input": "x/sqrt(a + b*(d + k*x)^3 + c*(d + k*x)^6)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.3.2:1263",
+"input": "(d*f + k*f*x)^3/(a + b*(d + k*x)^2 + c*(d + k*x)^4)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.3.2:1266",
+"input": "1/((d*f + k*f*x)*(a + b*(d + k*x)^2 + c*(d + k*x)^4))",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.3.2:1272",
+"input": "(d*f + k*f*x)^4/(a + b*(d + k*x)^2 + c*(d + k*x)^4)^2",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.3.3:119",
+"input": "(d + k/x^3)/(a/x^6 + c)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.3.4:135",
+"input": "(d + k*x^4)/(x^4*(a + b*x^4 + c*x^8))",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.3.4:33",
+"input": "(d + k*x^3)^3*(a + b*x^3 + c*x^6)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.2.3.4:159",
+"input": "x/((d + k*x)*(a + b/x + c/x^2))",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.3.4:88",
+"input": "(a + b*x^3 + c*x^6)/sqrt(d + k*x^3)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.3.4:186",
+"input": "x*sqrt(d + k*x)*sqrt(a + b/x + c/x^2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.2.3.4:169",
+"input": "x^2/((d + k*x)^2*(a + b/x + c/x^2))",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.3.4:176",
+"input": "1/(x^5*(d + k*x)^2*(a + b/x + c/x^2))",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.3.4:37",
+"input": "(a + b*x^3 + c*x^6)/(d + k*x^3)^2",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.2.3.5:23",
+"input": "(d + q*x + f*x^2 + g*x^3 + h*x^4 + j*x^5 + k*x^6 + l*x^7 + m*x^8)/(a + b*x^3 + c*x^6)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.3.1 R:35",
+"input": "1/(a*c*k + b*d*f*x^3 + x^2*(a*d*f + b*c*f + b*d*k) + x*(a*c*f + a*d*k + b*c*k))",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.3.1 R:839",
+"input": "1/((a + c*x^4)*(d + k*x)^3)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.3.1 R:980",
+"input": "1/(a + b*x + c*(d + k*x)^2)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.3.2 A:873",
+"input": "x/(-4*d*f*x^4 + k^2 + 4*k*f*x^2 + 4*f^2*x^4)",
+"verdict": "integral",
+"reason": null
+},
+{
+"id": "1.3.1 R:846",
+"input": "1/((a + c*x^4)^2*(d + k*x))",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.3.2 A:1684",
+"input": "sqrt(a + b/x + c/x^2)/(d + k*x)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.3.2 A:1683",
+"input": "sqrt(a + c/x^2)/(d + k*x)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.3.2 A:733",
+"input": "1/(d + k*x + f*sqrt(a + k^2*x^2/f^2))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.3.2 A:766",
+"input": "(d + k*x + f*sqrt(a + b*x + k^2*x^2/f^2))^(-3)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.3.2 A:109",
+"input": "(k + f*x)/(sqrt(-a + b*x^3)*(2^(2/3)*a^(1/3) - b^(1/3)*x))",
+"verdict": "notAnswered",
+"reason": "2^(2/3): a constant root (inexact), not read"
+},
+{
+"id": "1.3.2 A:171",
+"input": "(k + f*x)/((2*a^(1/3) - b^(1/3)*x)*sqrt(-a - b*x^3))",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.3.2 A:251",
+"input": "(k + f*x)/(sqrt(-x^3 - 1)*(x + 1 + sqrt(3)))",
+"verdict": "notAnswered",
+"reason": "sqrt(3): a constant root (inexact), not read"
+},
+{
+"id": "1.3.2 A:768",
+"input": "(d + k*x + f*sqrt(a + b*x + k^2*x^2/f^2))^(5/2)",
+"verdict": "notAnswered",
+"reason": "runE refused: rootOverLog"
+},
+{
+"id": "1.3.1 R:847",
+"input": "1/((a + c*x^4)^2*(d + k*x)^2)",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+},
+{
+"id": "1.3.1 R:855",
+"input": "1/((a + c*x^4)^3*(d + k*x))",
+"verdict": "notAnswered",
+"reason": "time limit (30 s)"
+}
+]

@@ -1,6 +1,5 @@
 import Risch.GK.Defs
 import Risch.NonVac.Algebraic
-import Risch.G0K.Exists
 import Risch.G0.Param
 import Risch.GC.K.Defs
 

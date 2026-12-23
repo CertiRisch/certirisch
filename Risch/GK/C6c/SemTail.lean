@@ -1,6 +1,4 @@
 import Risch.GK.C6c.SemLiouDesc
-import Risch.GC.C6c.SemSound4
-import Risch.AlgC.M2.RB.LogBlocks
 import Risch.GK.M2.RB.RemTailNE
 
 /-!

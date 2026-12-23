@@ -1,4 +1,3 @@
-import Risch.AlgC.M2.RB.ResDivK
 import Risch.GC.CheckMap
 import Risch.GK.BC.Data
 import Risch.GK.Defs

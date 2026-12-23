@@ -1,4 +1,3 @@
-import Risch.GC.C3.DerivC
 import Risch.GK.C3.Defs
 import Risch.GK.C3.Trager
 import Risch.GK.M4.P3.HermProof

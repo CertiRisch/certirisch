@@ -1,6 +1,5 @@
 import Risch.GK.M2.RB.PsiLinK
 import Risch.GK.M4.P6.ResNFP
-import Risch.AlgC.M2.RB.PsiFactor
 
 /-!
 # ADR 0065 GK group 4 (over a constant field `K`): the embeddings `τ_ρ : Kᵢ → Ck` and `psiBlockNF`'s trace

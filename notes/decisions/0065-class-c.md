@@ -13197,3 +13197,122 @@ still uses, 66 are the O5b split; 59 of them were matched by name here.
 - **Corrected share of rational parametric entries the tool answers today:** 64.5% ± 3.3 (was 49.6% ± 3.1 with the
   names as given). Of the 646 sampled rational entries, 230 are still unanswered: 185 time limits, 45 check failures.
 - **Entries with radicals:** no change (406 renamed, all still not answered).
+
+**S0–S3 estimate, new lines separated from generalized code (the lead, 2026-12-23).** The 22,000 report point
+applies to new lines. S2 is reported by files and declarations changed; it is worth doing for the foundation itself.
+- **New lines: 11,600–24,000.**
+  - S1: 8,300–15,500.
+  - S3: 2,500–6,500.
+  - S2's new code: 800–2,000 (the narrow classes, their instances from `ClassCBase`, the torsion interface, glue).
+- **S2, existing code generalized:** about 140 files.
+  - **GK side:** 649 declarations in 75 modules take `[ClassCBase K₀]` or `[PresComplete K₀]`; 37 of them are
+    signed (pinned in `Test/Adr65GKStatements.lean`).
+  - **ℚ-located side:** OPT's 66 modules (59 matched: 137 declarations GK uses, 12,568 lines), generalized in place;
+    probably 300–500 declarations.
+- **The scan, rerun on current main** (`~/scratch/adr65/params/s2scan/`): uses nothing from `ClassCBase` 80;
+  `fs` only 20; coordinates only 198; coordinates and `fs` 2; reaches the presentation or `PresComplete` 349.
+  An earlier version of this paragraph said O5b's scan (on gk6 `67658edad`) had missed theorem proofs. That was
+  wrong, and is withdrawn: its `getUsedConstantsAsSet` does include theorem proofs (checked: for `completeOn_MC`
+  it contains `integrateMC_sound`'s callee `integrateMCc_sound`), although `value?` without `allowOpaque` returns
+  nothing for theorems. The changed counts come from code added since `67658edad` (the D-K2 package, amendment B's
+  `PresComplete` binders).
+
+**S2 in pieces, each mergeable on its own with the library working after it (on paper; nothing starts before the
+switch).**
+- **S2.0, the smallest first piece: binder hygiene.** Drop the unused `[ClassCBase K₀]` and `[PresComplete K₀]`
+  binders from the 77 unsigned declarations that use nothing from them (11 modules: `M2.RB.PsiOfK` 26,
+  `C6c.SemRem` 18, `GK.Defs`, `M4.P6.ResNFP` 7, `M2.RB.PsiSysK` 4, `M2.RB.EmbK` 3, `PsiRowQK` and `PsiRowK` 2
+  each, `SemResKK5`, `PsiSoundK`, `SemTorsCKK`).
+  - Touches no signed binder: the 3 signed declarations in that group (`ClassCBase.mk`, `PresComplete`,
+    `exists_algRealK`) are left alone.
+  - Callers pass these instances implicitly, so they do not change.
+- **S2.1, three narrow classes, added beside `ClassCBase`.** `FactorBase K₀` (`fs`), `CoordBase K₀` (`d`, `coordQ`,
+  `basis` and their laws) and `PresBase K₀` (`pres`; `PresComplete` restated over it), each with an instance from
+  `ClassCBase`, so D-K1 is unchanged.
+  - Narrow the unsigned declarations that need only `fs` (19, 7 modules: S2.1a) and only coordinates (187 + 2,
+    33 modules: S2.1b) to them.
+  - No signed binder.
+- **S2.2, the torsion interface (I3).** A structure for what GK's torsion part calls (residue-field presentation,
+  base search, order at a good prime, with their specifications), implemented for ℚ and `NF P` by wrapping OPT's
+  group 2 (23 modules) unchanged. Narrow the unsigned declarations whose presentation use is torsion only.
+  No signed binder.
+- **S2.3, geometry (I1), in five sub-pieces.** Each generalizes ℚ-located modules from `NF P` or ℚ coordinates to an
+  abstract simple extension of K₀, keeping `NF P` as an instance so the ℚ run is untouched, then narrows the GK
+  users:
+  - (a) C6c principal divisors, 8 modules;
+  - (b) C4 `Lift` and `HBs`, 2;
+  - (c) M2 base change and ψ, 13;
+  - (d) the C2 theta and fibre machinery, 11;
+  - (e) M4.P6 places, G5.K, C6a `BCDefs` and GCInt `Family`, about 9.
+
+  Any signed ℚ-era declaration a sub-piece would change is listed before it starts.
+- **S2.4, the only signed piece.** Replace `[ClassCBase K₀] [PresComplete K₀]` with the narrow classes in the 37
+  signed GK declarations: D-K1 (`ClassCBase` becomes a bundle of the three); D-K2 (`integrateMCcK`, `genusMCK`,
+  `integrateMC0K`, `integrateMC1K` and the pinned helpers); S-K1; the pinned services (`checkPres`, `presOf`,
+  `backOf`, `presField`, `coeffK`, …).
+  - S-K2/D-K3 and the `NF P` headline keep their text (instances).
+  - Pins and the statement script are updated.
+  - One ADR section for sign-off.
+- **Order:** S2.0, then S2.1a and S2.1b, then S2.2, then S2.3 (a)–(e) in any order, then S2.4.
+
+**The lead on the S2 plan (2026-12-23): approved, in that order.**
+1. S2.0 may be built now. It is not gated ahead of rb-embed-fast or `timing-run`: it goes through the same gate as
+   the switch's first commit, or in a gap when the lock is idle, and is dropped for later if it gets in the
+   switch's way.
+2. S2.1: the derived instances (`FactorBase`, `CoordBase`, `PresBase` from `ClassCBase`) must agree definitionally
+   with any direct ones for ℚ and `NF P`, or later proofs meet two versions of the same structure. There is only one
+   route to each instance, with a test that checks it by `rfl`.
+3. Everything from S2.1 on waits for the switch and the old run's retirement.
+4. All counts use the scan rerun on current main. OPT was told by note which of its scans' columns read no theorem
+   proofs (`~/scratch/notes-between/TO-OPT-2026-12-23-scan-theorem-values.md`: only the "ℚ in body" column of
+   `generic_move_list.tsv`; its use and closure lists are unaffected).
+
+### 28.57 One integrator for curves: milestones 3 and 4 inside `integrateMC` (the lead, 2026-12-23)
+
+**Questions (the lead, for after the switch).** `integrateMC` still tries milestone 3 and milestone 4 before the
+general run. (1) Does the general run's proved scope contain theirs? (2) On the inputs they answer today, how do
+verdicts, times and written-form lengths compare? (3) What would retiring them take, and which declarations does the
+general run itself still use from them? The lead wants one integrator for curves unless they are clearly faster or
+give better answers.
+
+**Decisions (the lead, 2026-12-23, approving the plan).**
+1. The switch's comparison also records, per input, which stage answered `integrateMC` and the length of each written
+   form (no second run later).
+2. Q1 is proved in scratch now, while the switch waits; the switch keeps priority.
+3. Leaning, to be settled by the data: the smallest step first (`integrateMC` becomes the general run), removing
+   unused code afterwards as a separate step. Milestone 3 or 4 stays in front only for a clear speed gain that tuning
+   cannot close.
+4. No published theorem is lost: if Q1 holds, completeness on `S₃` and `S₄` follows for the new `integrateMC` as a
+   corollary, and the release statement and analytic's citations can point to that. Check this before proposing any
+   other change to them.
+5. Count the valid inputs outside `SC` that milestone 3 or 4 answers today; if there are any, the general run handles
+   them before anything is retired.
+6. Nothing else on this before the old run is retired.
+
+**Q1: holds (proved in scratch, 2026-12-23; `~/scratch/adr65/q1/Q1.lean`, compiled against main 786b2c60c, axioms
+`propext`, `Classical.choice`, `Quot.sound`; untrusted until it moves into `Risch/` with a review).**
+- `SC_of_S3 : S3 inp → SC inp` and `SC_of_S4 : S4 inp → SC inp`. This is stronger than the asked
+  `S4 inp → inp.Valid → SC inp`, because `S₄` implies `Valid`:
+  - class P's shape gives `n ≥ 3` and `n` coefficients;
+  - milestone 3's normal form gives `Curve.Valid`;
+  - irreducibility over `ℚ(x)` follows from absolute irreducibility: monic, then Gauss.
+- Kummer case:
+  - Eisenstein over `ℚ̄(x)` on the normalized curve `wⁿ = S` (`irreducible_of_checkEis` at `Ck := ℚ̄`);
+  - the scaling `y = Q·w` (`irreducible_pow_sub_mul_pow`);
+  - Gauss over `ℚ̄[x]`.
+- Class P case: milestone 4's `P4.irreducible_Ck` at `Ck := ℚ̄` is `AbsIrr` itself. No edge case failed. Constant
+  radicands are already excluded by `kumSqf`'s genus bound.
+- Point 4 checked: `CompleteOn2.mono` holds when the new scope lies inside the old one outright. That is needed for
+  the `outOfScope` meaning `¬ S`, and it is why the stronger form matters. It gives four corollaries:
+  - `completeOn_S3_MCcQ`, `completeOn_S4_MCcQ` for the run after the switch;
+  - `completeOn_S3_MC`, `completeOn_S4_MC` for today's `integrateMC`.
+  The release statement and analytic's citations can be re-pointed to these at full retirement. Under the smallest
+  step `integrateM3` and `integrateM4` stay, so their own headlines still hold unchanged.
+
+**The count: zero, by proof.**
+- `refused_M3_of_not_S3`: milestone 3 refuses every input outside `S₃`. `integrateM2` answers only on
+  `S₂ = superM1 ∧ den ≠ 0 ⊆ S₃` (`S3_of_S2`), and the K1 branch needs `kumIn ∧ den ≠ 0`.
+- `refused_M4_of_not_S4`: milestone 4's class P branches need `classPB ∧ den ≠ 0`; everything else goes to milestone 3.
+- Hence `SC_of_M3_answers` and `SC_of_M4_answers`: every input milestone 3 or 4 answers lies in `SC`. No valid input
+  outside `SC` is answered by them today, so nothing has to move to the general run before a retirement.
+- The switch's comparison will show the same in its data, through the answering stage it now records.

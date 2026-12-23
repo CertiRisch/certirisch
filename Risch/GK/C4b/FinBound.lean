@@ -1,4 +1,3 @@
-import Risch.GC.C4b.FinBound
 import Risch.GK.C3.Trager
 
 /-!
