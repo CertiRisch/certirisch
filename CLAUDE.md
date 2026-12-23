@@ -765,6 +765,12 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
     `lake exe` target. Never from `#eval` or from a test file run through `lake env lean`: both run
     Lean's interpreter, whose times differ from the compiled code's. Every report of a time says
     which executable it was measured on.
+26. **Who does a shared piece of work** (lead, 2026-12-23). When two sessions have to agree who does
+    something (both touch the same definitions, inductions or files), the session whose branch lands
+    first owns it. If their messages cross, both stop and put the question to the lead in one line,
+    instead of sending another round. Why: on 2026-12-23 main and the analytic session crossed four
+    times over who adds `DExpr.y` and `DExpr.arccos`, each answering before reading the other's reply,
+    until the lead decided.
 
 ## Definitions need human sign-off
 
