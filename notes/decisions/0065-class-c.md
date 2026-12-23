@@ -13026,9 +13026,12 @@ local copies in `~/sources-local/`, listed in `sources/SOURCES.md`, not in the r
     discrete valuation and residue characteristic, via the Néron model: the kernel of reduction is uniquely divisible
     by m prime to char k, so with good reduction all torsion of order prime to char k (all torsion in residue
     characteristic 0) injects. This is the "J[N] étale" proof.
-  - Missing link for that route: good reduction of the curve (our certificates) implies good reduction of its
-    Jacobian. Wanted: Bosch–Lütkebohmert–Raynaud, *Néron Models* (1990), §9.5; or Milne, "Jacobian varieties" (in
-    Cornell–Silverman, *Arithmetic Geometry*, 1986).
+  - The link for that route, good reduction of the curve (our certificates) implies good reduction of its Jacobian:
+    Milne, "Jacobian Varieties" (revised 2021 version of Ch. VII of *Arithmetic Geometry*, Springer 1986), §8,
+    Theorem 8.1 (p. 27) and the paragraph after it (p. 28; read on the page image). The Jacobian scheme of a
+    projective flat family of integral curves commutes with base change, and it is an abelian scheme when the family
+    is smooth. The proof there is a sketch, citing Grothendieck's Bourbaki talk 232; enough for a background
+    cross-check, so Bosch–Lütkebohmert–Raynaud §9.5 is not needed (the lead, 2026-12-23).
 - **The most elementary proof for Lean is CK′'s own argument, with t = a − a₀ in place of p.**
   - CK′'s one-disc argument (ADR 0062 PK′ steps 1–7 with TA and LL; §10 here) is the formal-logarithm proof written
     for divisors: abelian integrals of the differentials `ω_{i,a}` in A's residue disc.
