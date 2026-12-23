@@ -669,6 +669,8 @@ example (a b : DExpr) : linD (.mul a b) = (match linD a, linD b with
 example (a : DExpr) : linD (.inv a) = (match linD a with
     | some l => if l.1 = 0 then some (0, l.2⁻¹) else none | none => none) := rfl
 example (a : DExpr) : linD (.log a) = none := rfl
+example : linD .y = none := rfl
+example (a : DExpr) : linD (.arccos a) = none := rfl
 -- the interval, and the sign tests
 example (lo hi : Option ℚ) (t : ℝ) : InIv lo hi t = ((∀ a ∈ lo, (a : ℝ) < t) ∧ ∀ b ∈ hi, t < (b : ℝ)) := rfl
 example (lo hi : Option ℚ) (l : ℚ × ℚ) : posOn lo hi l = (if l.1 = 0 then decide (0 < l.2)
@@ -686,9 +688,12 @@ example (lo hi : Option ℚ) (a : DExpr) (k : ℤ) : defOn lo hi (.zpow a k) =
 example (lo hi : Option ℚ) (a : DExpr) : defOn lo hi (.log a) =
     (defOn lo hi a && (match linD a with | some l => posOn lo hi l | none => false)) := rfl
 example (lo hi : Option ℚ) (a : DExpr) : defOn lo hi (.tan a) = false := rfl
+example (lo hi : Option ℚ) : defOn lo hi .y = false := rfl
+example (lo hi : Option ℚ) (a : DExpr) : defOn lo hi (.arccos a) = false := rfl
 -- segCheck
 example (c : ℚ) (lo hi : Option ℚ) (e : DExpr) : segCheck c lo hi e =
-    ((match lo with | some a => decide (a < c) | none => true) &&
+    (InQI e &&
+     (match lo with | some a => decide (a < c) | none => true) &&
      (match hi with | some b => decide (c < b) | none => true) && (segArgs e).all (defOn lo hi)) := rfl
 
 -- segCheck_sound

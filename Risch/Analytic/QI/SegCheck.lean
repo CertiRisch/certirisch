@@ -29,6 +29,8 @@ def linD : DExpr → Option (ℚ × ℚ)
         else if m.1 = 0 then some (l.1 * m.2, l.2 * m.2) else none
     | _, _ => none
   | .inv a => match linD a with | some l => if l.1 = 0 then some (0, l.2⁻¹) else none | none => none
+  | .y => none          -- the curve variable: not a function of `x` alone
+  | .arccos _ => none
   | _ => none
 
 /-- The open interval; `none` is ±∞. -/
@@ -50,10 +52,14 @@ def defOn (lo hi : Option ℚ) : DExpr → Bool
   | .inv a => defOn lo hi a && (match linD a with | some l => nzOn lo hi l | none => false)
   | .zpow a k => defOn lo hi a && (decide (0 ≤ k) || (match linD a with | some l => nzOn lo hi l | none => false))
   | .log a => defOn lo hi a && (match linD a with | some l => posOn lo hi l | none => false)
+  | .y => false         -- the curve variable: `DefinedAt` is `False` on it
+  | .arccos _ => false  -- needs `|a| < 1` on the interval, which this check does not test
   | _ => false
 
-/-- The check: the anchor is inside, and every listed argument is defined on the interval. -/
+/-- The check: `e` is in the ℚ(i) fragment (`segArgs` lists nothing for a function outside it, so without this a bare
+`arccos x` or `y` would pass unread), the anchor is inside, and every listed argument is defined on the interval. -/
 def segCheck (c : ℚ) (lo hi : Option ℚ) (e : DExpr) : Bool :=
+  InQI e &&
   (match lo with | some a => decide (a < c) | none => true) &&
   (match hi with | some b => decide (c < b) | none => true) && (segArgs e).all (defOn lo hi)
 
@@ -151,7 +157,7 @@ theorem defOn_sound {lo hi : Option ℚ} {t : ℝ} (ht : InIv lo hi t) :
 theorem segCheck_sound {c : ℚ} {lo hi : Option ℚ} {e : DExpr} (h : segCheck c lo hi e = true) {s : ℝ}
     (hs : InIv lo hi s) : SegOK c s e := by
   simp only [segCheck, Bool.and_eq_true, List.all_eq_true] at h
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
+  obtain ⟨⟨⟨-, h1⟩, h2⟩, h3⟩ := h
   intro a ha t ht
   refine defOn_sound ?_ a (h3 a ha)
   rw [Set.mem_uIcc] at ht

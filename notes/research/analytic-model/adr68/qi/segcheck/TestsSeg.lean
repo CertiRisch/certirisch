@@ -30,5 +30,10 @@ def neg : DExpr := .cos (.log (L (-1) 1))
 #guard !segCheck 0 none (some 2) neg                         -- past the end, a negative slope
 #guard !segCheck 1 (some 0) none (.sin (.log (.mul X X)))    -- not linear: refused, not guessed
 #guard !segCheck 1 (some 0) none (.arctan (.inv (.rat 0)))   -- 1/0
+-- the curve variable and arccos, inside a listed argument and bare
+#guard !segCheck 0 none none (.sin .y)
+#guard !segCheck 0 none none (.sin (.arccos .x))
+#guard !segCheck 0 none none .y
+#guard !segCheck 0 none none (.arccos .x)
 
 end TestsSeg
