@@ -3,12 +3,15 @@ import Risch.C7a.Run
 /-!
 # ADR 0065 §29.15: C7a's switch from `integrateMC0` to `integrateMCc` (checklist item 11)
 
-Since the switch, `runC7a`'s last step is class C's run `integrateMCc`, so `runC7a` is C6c-7's `integrateMC`
-(`runC7a_eq_integrateMC`), and C6c-7's S6 is proved by unfolding. This file keeps the switch's proof: `runC7aOld` is a
-verbatim copy of C7a-D3's body as signed at §29.7 (v2.1, last step `integrateMC0`), and `new_eq_old` is S6's original
-proof against it: wherever the old run answered, the new run gives the same answer. The guards show the switch is not
-vacuous: on genus-1 inputs outside milestones 3 and 4 the old run refused (`outOfScope`) and the new one answers; where
-milestone 3 or 4 answers, both give the same answer (rule 9; item 11: the existing route answers through a producer).
+Since the switch, `runC7a`'s last step is class C's run (`integrateMCc`; since route R's switch, ADR 0065 §28.48 step 3,
+the field-generic `integrateMCcQ`), so `runC7a` is C6c-7's `integrateMC` (`runC7a_eq_integrateMC`), and C6c-7's S6 is
+proved by unfolding. This file keeps the §29.15 switch's proof: `runC7aOld` is a verbatim copy of C7a-D3's body as
+signed at §29.7 (v2.1, last step `integrateMC0`), `runC7aMid` one of the body as signed at §29.15 (last step
+`integrateMCc`), and `mid_eq_old` is S6's original proof between them: wherever the old run answered, the §29.15 run
+gives the same answer. (Until route R's switch this was `new_eq_old`, with `runC7a` for `runC7aMid`.) The guards show
+the switch is not vacuous: on genus-1 inputs outside milestones 3 and 4 the old run refused (`outOfScope`) and today's
+run answers; where milestone 3 or 4 answers, both give the same answer (rule 9; item 11: the existing route answers
+through a producer).
 -/
 
 set_option autoImplicit false
@@ -26,10 +29,19 @@ def runC7aOld (inp : AlgInput) : AlgResult2 inp :=
     | r => r
   | r => r
 
-/-- The switch changes no answer the old run gave (C6c-7's S6, original proof, against the old body). -/
-theorem new_eq_old (inp : AlgInput) (h : ∀ why, runC7aOld inp ≠ .refused why) : runC7a inp = runC7aOld inp := by
-  rw [runC7a_eq_integrateMC]
-  unfold Risch.GC.C6c7.integrateMC
+/-- C7a-D3 as signed at §29.15, verbatim: the last step is `integrateMCc` (until route R's switch, ADR 0065 §28.48
+step 3). -/
+def runC7aMid (inp : AlgInput) : AlgResult2 inp :=
+  match Risch.AlgC.M3.integrateM3 inp with
+  | .refused _ =>
+    match Risch.AlgC.M4.P8.integrateM4 inp with
+    | .refused _ => Risch.GC.C6c7.integrateMCc inp
+    | r => r
+  | r => r
+
+/-- The §29.15 switch changes no answer the old run gave (C6c-7's S6, original proof, between the two bodies). -/
+theorem mid_eq_old (inp : AlgInput) (h : ∀ why, runC7aOld inp ≠ .refused why) : runC7aMid inp = runC7aOld inp := by
+  unfold runC7aMid
   unfold runC7aOld at h ⊢
   rcases e3 : Risch.AlgC.M3.integrateM3 inp with a | _ | w <;> simp only [e3] at h ⊢
   rcases e4 : Risch.AlgC.M4.P8.integrateM4 inp with a | _ | w' <;> simp only [e4] at h ⊢
