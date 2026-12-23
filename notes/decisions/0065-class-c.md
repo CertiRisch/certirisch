@@ -12996,7 +12996,7 @@ Zariski-closed set". That is false in general.
 **S0 starts now as light work** (measurement only). Rubi's parametric entries are used as they are: no input
 chosen or rewritten to make the tool look good.
 
-**§28.56's correction checked against the sources** (background only: nothing the tool prints rests on either;
+**§28.56's correction checked against the sources: Masser–Zannier (2020) is the main reference, Silverman (1983) stands beside it** (background only: nothing the tool prints rests on either;
 local copies in `~/sources-local/`, listed in `sources/SOURCES.md`, not in the repository; cited by reference).
 - **Masser & Zannier**, "Torsion points, Pell's equation, and integration in elementary terms", *Acta Math.* 225
   (2020), 227–312, read on the page image of p. 233:
@@ -13054,3 +13054,13 @@ local copies in `~/sources-local/`, listed in `sources/SOURCES.md`, not in the r
     duplication; proofs change, signed statements need not.
   - A calibration spike would firm up either figure: port tiny Abel (`JacK/Cp`, 1,116 lines) to t-adic, about 2–3
     days, and measure the ratio. A decision for the lead when S4 is done.
+
+**S5's target example (the lead, 2026-12-23).** Masser–Zannier's (1.5), `x/((x² − t²)·√(x³ − x))`, with t as the
+parameter: not elementary integrable over ℚ(t), but elementary integrable at infinitely many complex values of t
+(Theorem 1.3(b), p. 233). It is the target example for S5: the run must answer `notElementary` "for generic t", with
+the good specialization and the equal-characteristic CK′ doing the work, and must print nothing about particular
+values. It also exercises the honest-statement rule of the lead's answer 1.
+**S5's choice** waits until S4 is done. The lead's preference is (b), one chain over an abstract complete discrete
+valuation ring (96% of it is algebra; no second copy of 27,000 lines). The calibration spike is therefore a
+generalization: tiny Abel over an abstract complete DVR, with ℤ_p and k⟦t⟧ as instances, measured. Scratch only,
+in time S0 and the re-timing leave free.
