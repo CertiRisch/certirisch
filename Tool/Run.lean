@@ -18,6 +18,7 @@ import Tool.TrigSinCos
 import Tool.BuildInfo
 import Tool.Result
 import Tool.Param
+import Tool.QIRoute
 import Tool.RoundTrip
 import Tool.Routed
 import Tool.C7a
@@ -492,6 +493,13 @@ def definedAtPoles (q : ℚ) (e : Risch.M2I.ExprK Risch.Trig.QI) : Bool :=
 def routedProducers : Route.Producers × Route.Producers2 :=
   (⟨Prod.g0, Prod.sub, Prod.hyp⟩, ⟨Prod.g0k, Prod.hypB, Prod.hypK, Prod.sq⟩)
 
+/-- ADR 0076 Q4: the ℚ(i) transcendental route's answer as an outcome (route `runQ`; `Tool/QIRoute.lean`). -/
+def qiOutcome (base : Outcome) (o : QIRoute.Out) : Outcome :=
+  { base with verdict := o.verdict, route := "runQ", display := o.display, provedForm := o.provedForm,
+              notes := o.notes, plainReason := o.plainReason, reason := o.reason, main := o.main, also := o.also,
+              holds := if o.holds = "" then base.holds else o.holds, detailNotes := o.detailNotes,
+              displayFrom := o.displayFrom, checked := o.checked }
+
 /-- **U4: a trigonometric input** through the library's trig route (`routeTrig3`; since U6 with the Lean producers). The answer on a
 rational `e_t` whose real form is certified on the whole line is printed as `H(tan(qx/2)) + P·⌊(qx + π)/(2π)⌋`
 (`trig_floor`). -/
@@ -512,6 +520,10 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
       reason := some "trig with parameters" } else
   match Trig.lowerK v src with
   | .error u =>
+    -- ADR 0076 Q4: where the trig route has no answer, the ℚ(i) route (`QIRoute.route?`; `none` keeps this outcome)
+    match QIRoute.route? src v with
+    | some q => qiOutcome base q
+    | none =>
     { base with
       verdict := "unsupported"
       plainReason := some (unsupportedPlain s u)
@@ -521,6 +533,10 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
   -- (`routeTrig3_notElementary`, `routeTrig3_integral`) hold for any producers
   match Risch.Trig.routeTrig3 routedProducers.1 routedProducers.2 e with
   | .noRoute =>
+    -- ADR 0076 Q4: as at `lowerK`'s error above
+    match QIRoute.route? src v with
+    | some q => qiOutcome base q
+    | none =>
     { base with
       verdict := "unsupported"
       plainReason := some scope
@@ -1647,7 +1663,7 @@ def Outcome.toResult (o : Outcome) (front : String := "cli") : Result :=
   -- every answer states where it holds and its proof status (the lead, 2026-12-16); the builders always do (the holds
   -- audit, §27.4: 0 of 231 answers needed it), and these keep it so
   let proofLines := [Explain.provedShort, Explain.provedCompact, Explain.proved, Explain.existsChecked,
-    C7a.dispChecked, C7a.sumsChecked, C7a.branchChecked, Explain.separateChecked]
+    C7a.dispChecked, C7a.sumsChecked, C7a.branchChecked, Explain.separateChecked, QIRoute.noteCheckT, QIRoute.noteNumeric]
   let o := if o.verdict == "integral" && o.holds == "" then { o with holds := s!"Holds for every real {o.var}." } else o
   -- (U5's parametric answers state their status in their own line, decision 5)
   -- (C7a's notElementary sentences carry "(--details for the theorem)" themselves; the lead, 2026-12-20: one line)

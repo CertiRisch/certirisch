@@ -36,8 +36,10 @@ def wellFormed (m : Manifest) : Bool :=
 #guard (parse raw).isOk
 #guard wellFormed manifest
 #guard manifest.classes.length == 7
--- the summary is about the tool: today it decides three classes (class C at every genus since ADR 0065 §29.15)
-#guard (summary manifest).contains "    rational functions · exp/log expressions · plane curves (class C, singular ones included)"
+-- the summary is about the tool: today it decides four classes (class C at every genus since ADR 0065 §29.15; the
+-- typed forms and one radical since C7a, the row's tool status since ADR 0070 §28.27)
+#guard (summary manifest).contains ("    rational functions · exp/log expressions · roots on curves yⁿ = T(x) and smooth " ++
+  "plane curves · plane curves (class C, singular ones included)")
 
 -- controls for the well-formedness check
 #guard !wellFormed { manifest with classes := [] }
@@ -52,13 +54,14 @@ def wellFormed (m : Manifest) : Bool :=
   classes := manifest.classes.map fun c => if c.id == "singular" then
     { c with tool := { c.tool with status := "decides-conditional" }, bannerCondition := "genus 0" } else c }
 -- class C is decided at every genus (ADR 0065 §29.15): in the banner's Decides line, and no conditional line
-#guard bannerText.contains "Decides: rational functions · exp/log expressions · class C curves"
+-- (the banner names: "roots" for the algebraic row, "curves" for class C; the lead, 2026-12-22, ADR 0070 §28.27)
+#guard bannerText.contains "Decides: rational functions · exp/log expressions · roots · curves"
 #guard !(bannerText.any (·.startsWith "Decides for"))
 #guard !((summary manifest).any (·.startsWith "  Decides for"))
 -- the banner and the summary say each conditional class's own condition (the conditional form, as before §29.15)
 #guard (bannerText { manifest with classes := manifest.classes.map fun c => if c.id == "singular" then
     { c with tool := { c.tool with status := "decides-conditional" }, bannerCondition := "genus 0" } else c }).contains
-  "Decides for genus 0: class C curves"
+  "Decides for genus 0: curves"
 -- grouping control: two conditional classes with different conditions give two lines, with the same condition one
 #guard (condLines { manifest with classes := [
     { (default : Class) with banner := "A", tool := { status := "decides-conditional" }, bannerCondition := "genus 0" },

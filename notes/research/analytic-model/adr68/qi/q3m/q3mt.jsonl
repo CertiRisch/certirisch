@@ -1,0 +1,968 @@
+{"input": "((sin((3)*x) * cos((3)*x)) * (tan((3)*x) * cos((2)*x)))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "(tan((2)*x) * (1/(cos((3)*x))))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "(1/((-(cos((3)*x)))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 63, "file": "t0.txt"}
+{"input": "cos((3)*x)", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 24, "file": "t0.txt"}
+{"input": "(-((1/(cot((2)*x)))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 54, "file": "t0.txt"}
+{"input": "((cos((2)*x) + sec((3)*x)) * (sin((2)*x) * sec((3)*x)))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "cot((3)*x)", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 55, "file": "t0.txt"}
+{"input": "((sec((3)*x) * csc((2)*x)) * (csc((2)*x) * cos((3)*x)))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "((tan((2)*x) + sec((3)*x)) * tan((2)*x))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "(((-2) + sin((2)*x)) + (-1))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 26, "file": "t0.txt"}
+{"input": "(-((cos((3)*x) * sin((3)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 37, "file": "t0.txt"}
+{"input": "((tan((3)*x) * csc((2)*x)) * csc((2)*x))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "((sec((2)*x) * sec((2)*x)) + cos((2)*x))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 76, "file": "t0.txt"}
+{"input": "((tan((3)*x) + cos((3)*x)) + ((-1) * (-2)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 64, "file": "t0.txt"}
+{"input": "(1/((csc((2)*x) * sec((3)*x))))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "(1/(tan((2)*x)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 64, "file": "t0.txt"}
+{"input": "((1/(sin((3)*x))) + (tan((2)*x) * sec((2)*x)))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(-((cos((3)*x) + cot((2)*x))))", "class": "refused", "ms": 2, "file": "t0.txt"}
+{"input": "((-(sec((3)*x))) + (cot((3)*x) * sin((2)*x)))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "((cot((2)*x) * sin((3)*x)) + ((2) + sin((2)*x)))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "cot((2)*x)", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 58, "file": "t0.txt"}
+{"input": "(tan((3)*x) * (cot((3)*x) + csc((2)*x)))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "((sec((2)*x) * cos((3)*x)) * sec((3)*x))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "(1/(((cos((2)*x))^(0))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 13, "file": "t0.txt"}
+{"input": "((((2))^(-1)) * ((sin((3)*x))^(-1)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 79, "file": "t0.txt"}
+{"input": "(-(((csc((2)*x))^(0))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 23, "file": "t0.txt"}
+{"input": "(1/((1/(csc((2)*x)))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 66, "file": "t0.txt"}
+{"input": "(((csc((3)*x) * tan((3)*x)))^(2))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 49, "file": "t0.txt"}
+{"input": "(-((1/(cos((2)*x)))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 66, "file": "t0.txt"}
+{"input": "(sec((2)*x) + (sec((2)*x) + csc((2)*x)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 278, "file": "t0.txt"}
+{"input": "((sin((2)*x) * tan((2)*x)) + ((tan((3)*x))^(-1)))", "class": "refused", "ms": 11, "file": "t0.txt"}
+{"input": "(tan((3)*x) * (cos((2)*x) * cos((2)*x)))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "(((tan((2)*x))^(-1)) + (cot((2)*x) + sin((2)*x)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 91, "file": "t0.txt"}
+{"input": "(1/((tan((3)*x) + sin((2)*x))))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "((((1))^(1)) * (sin((3)*x) + (2)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 27, "file": "t0.txt"}
+{"input": "(1/(((cot((2)*x))^(2))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 61, "file": "t0.txt"}
+{"input": "((cot((2)*x) * csc((2)*x)) * ((csc((3)*x))^(-1)))", "class": "refused", "ms": 12, "file": "t0.txt"}
+{"input": "(1/((cot((2)*x) + sin((2)*x))))", "class": "integral:refused:Risch.Tool.RealForm.Refuse.rootSum", "ms": 136, "file": "t0.txt"}
+{"input": "(((sec((3)*x))^(1)) * (sec((2)*x) * (0)))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "((1/(cot((3)*x))) * (sin((3)*x) * tan((3)*x)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 85, "file": "t0.txt"}
+{"input": "((((0))^(2)) * (cot((2)*x) + cot((3)*x)))", "class": "refused", "ms": 8, "file": "t0.txt"}
+{"input": "(((-2) * cos((3)*x)) + (csc((2)*x) + tan((2)*x)))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(((-(cos((3)*x))))^(0))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 19, "file": "t0.txt"}
+{"input": "((((cot((2)*x))^(0)))^(-1))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 23, "file": "t0.txt"}
+{"input": "(1/((-(sec((3)*x)))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 27, "file": "t0.txt"}
+{"input": "(-((tan((2)*x) * (2))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 54, "file": "t0.txt"}
+{"input": "(1/((sec((2)*x) * sec((2)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 43, "file": "t0.txt"}
+{"input": "((1/((2))) + (sin((2)*x) + sec((2)*x)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 79, "file": "t0.txt"}
+{"input": "(1/((sec((2)*x) * (2))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 31, "file": "t0.txt"}
+{"input": "((1/(sin((3)*x))) * ((sec((3)*x))^(1)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 111, "file": "t0.txt"}
+{"input": "(1/(csc((3)*x)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 30, "file": "t0.txt"}
+{"input": "((cos((3)*x) * csc((3)*x)) * (-(sin((3)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 33, "file": "t0.txt"}
+{"input": "((-1) + (cos((3)*x) + (2)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 24, "file": "t0.txt"}
+{"input": "(((-(tan((2)*x))))^(-1))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 57, "file": "t0.txt"}
+{"input": "((1/(tan((3)*x))) * ((cos((2)*x))^(1)))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "((cot((3)*x))^(2))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 78, "file": "t0.txt"}
+{"input": "(sec((3)*x) + (cot((3)*x) * (-2)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 197, "file": "t0.txt"}
+{"input": "((sin((2)*x) * sec((2)*x)) * sin((3)*x))", "class": "refused", "ms": 11, "file": "t0.txt"}
+{"input": "(1/((-(cot((2)*x)))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 55, "file": "t0.txt"}
+{"input": "(-(cot((3)*x)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 54, "file": "t0.txt"}
+{"input": "((((-2) + cot((2)*x)))^(-1))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 67, "file": "t0.txt"}
+{"input": "((cot((3)*x) * (1)) * (-(cos((2)*x))))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "(-(((sin((2)*x))^(-1))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 88, "file": "t0.txt"}
+{"input": "((((-1))^(-1)) * (-(cot((2)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 60, "file": "t0.txt"}
+{"input": "csc((2)*x)", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 67, "file": "t0.txt"}
+{"input": "((sec((2)*x))^(0))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 16, "file": "t0.txt"}
+{"input": "((-(cot((3)*x))) + (csc((3)*x) + csc((3)*x)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 97, "file": "t0.txt"}
+{"input": "(1/((csc((3)*x) * cos((2)*x))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(1/(csc((2)*x)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 34, "file": "t0.txt"}
+{"input": "(1/(((sec((2)*x))^(0))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 27, "file": "t0.txt"}
+{"input": "(1/((1/(sec((2)*x)))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 65, "file": "t0.txt"}
+{"input": "(csc((3)*x) * sec((3)*x))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 133, "file": "t0.txt"}
+{"input": "(((-(cot((3)*x))))^(-1))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 56, "file": "t0.txt"}
+{"input": "(sin((2)*x) * cot((2)*x))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 33, "file": "t0.txt"}
+{"input": "((csc((3)*x) + cot((2)*x)) + (csc((2)*x) * (-1)))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(((cot((3)*x) * sin((3)*x)))^(0))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 26, "file": "t0.txt"}
+{"input": "(((sin((2)*x) * cos((3)*x)))^(0))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "((sec((2)*x) * cot((3)*x)) * (cos((2)*x) + cos((2)*x)))", "class": "refused", "ms": 9, "file": "t0.txt"}
+{"input": "tan((3)*x)", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 55, "file": "t0.txt"}
+{"input": "(1/((sin((3)*x) * csc((3)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 19, "file": "t0.txt"}
+{"input": "((csc((2)*x) + cos((2)*x)) * ((sin((2)*x))^(-1)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 88, "file": "t0.txt"}
+{"input": "(((sec((3)*x))^(-1)) * (csc((2)*x) * (1)))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "(((cos((2)*x) + csc((3)*x)))^(2))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "((tan((3)*x) + tan((3)*x)) + ((-1) + (0)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 53, "file": "t0.txt"}
+{"input": "(((tan((3)*x))^(2)) + ((0) + sec((3)*x)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 101, "file": "t0.txt"}
+{"input": "(((-1) * sec((2)*x)) * csc((3)*x))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "tan((2)*x)", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 58, "file": "t0.txt"}
+{"input": "(-(csc((3)*x)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 67, "file": "t0.txt"}
+{"input": "(-((tan((2)*x) * cos((2)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 50, "file": "t0.txt"}
+{"input": "((-(csc((2)*x))) + (1))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 106, "file": "t0.txt"}
+{"input": "((-(cot((2)*x))) + (1/(cos((2)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 264, "file": "t0.txt"}
+{"input": "(tan((3)*x) * (tan((3)*x) * tan((3)*x)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 115, "file": "t0.txt"}
+{"input": "((cot((3)*x) + cot((2)*x)) * (1/((1))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(((1/(sec((2)*x))))^(-1))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 88, "file": "t0.txt"}
+{"input": "(((cot((3)*x))^(1)) * (1/(tan((2)*x))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(((cot((2)*x) * cos((3)*x)))^(2))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "((-(cot((3)*x))) * (-(sin((2)*x))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "((sin((2)*x) * (0)) + (cot((3)*x) * tan((3)*x)))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "(1/((tan((2)*x) * sec((2)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 86, "file": "t0.txt"}
+{"input": "((cot((3)*x) * cot((2)*x)) + ((sin((2)*x))^(1)))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(1/((sec((3)*x) + csc((3)*x))))", "class": "integral:refused:Risch.Tool.RealForm.Refuse.rootSum", "ms": 71, "file": "t0.txt"}
+{"input": "(-(((tan((3)*x))^(2))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 62, "file": "t0.txt"}
+{"input": "(-((-(cot((3)*x)))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 53, "file": "t0.txt"}
+{"input": "((-(cos((2)*x))) * (-(csc((2)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 54, "file": "t0.txt"}
+{"input": "(((cos((2)*x) * (-2)))^(0))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 14, "file": "t0.txt"}
+{"input": "(((1) + tan((3)*x)) + (sin((2)*x) + tan((2)*x)))", "class": "refused", "ms": 2, "file": "t0.txt"}
+{"input": "(1/(sec((3)*x)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 35, "file": "t0.txt"}
+{"input": "(((cot((3)*x) + sec((3)*x)))^(2))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 132, "file": "t0.txt"}
+{"input": "(-(((cot((3)*x))^(2))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 64, "file": "t0.txt"}
+{"input": "(1/(((csc((3)*x))^(2))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 41, "file": "t0.txt"}
+{"input": "(1/((cot((3)*x) * csc((3)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 82, "file": "t0.txt"}
+{"input": "((cos((2)*x) * sec((3)*x)) * sec((2)*x))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "((sec((2)*x) * sec((2)*x)) * (cot((2)*x) * (1)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 110, "file": "t0.txt"}
+{"input": "(1/((csc((2)*x) + cot((3)*x))))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "(-((sec((2)*x) * cos((3)*x))))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "((1) * (cos((2)*x) + (-2)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 25, "file": "t0.txt"}
+{"input": "((sin((3)*x) * sec((3)*x)) + ((-1) + cot((2)*x)))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "((sec((3)*x) * cot((2)*x)) * ((0) * csc((2)*x)))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "sin((3)*x)", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 25, "file": "t0.txt"}
+{"input": "((((cos((3)*x))^(1)))^(2))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 44, "file": "t0.txt"}
+{"input": "((-((2))) * (tan((3)*x) * cot((3)*x)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 27, "file": "t0.txt"}
+{"input": "cos((2)*x)", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 29, "file": "t0.txt"}
+{"input": "(((cot((2)*x))^(1)) * (sin((3)*x) * cot((3)*x)))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "((sec((2)*x))^(-1))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 28, "file": "t0.txt"}
+{"input": "((tan((2)*x) * cos((2)*x)) + ((-2) * csc((3)*x)))", "class": "refused", "ms": 12, "file": "t0.txt"}
+{"input": "((sec((2)*x))^(1))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 67, "file": "t0.txt"}
+{"input": "(csc((3)*x) * (sec((3)*x) * csc((2)*x)))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "((csc((3)*x) * sec((3)*x)) * (sin((2)*x) * cos((3)*x)))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "((1/(sec((3)*x))) * (tan((3)*x) * cos((2)*x)))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(sec((3)*x) * ((sin((2)*x))^(2)))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "((-(cos((3)*x))) * (cos((2)*x) * cos((3)*x)))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(-((-(sec((3)*x)))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 63, "file": "t0.txt"}
+{"input": "((1/(cot((3)*x))) * tan((2)*x))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(1/((cot((2)*x) * sec((2)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 37, "file": "t0.txt"}
+{"input": "(((tan((2)*x))^(-1)) * (-((-2))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 59, "file": "t0.txt"}
+{"input": "((-((2))) * (1/(csc((2)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 31, "file": "t0.txt"}
+{"input": "((sec((2)*x) * cos((3)*x)) * ((-2) * csc((3)*x)))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "((-(tan((3)*x))) * (-(sin((2)*x))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(1/((sec((3)*x) * cos((3)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 17, "file": "t0.txt"}
+{"input": "(-(((sin((2)*x))^(1))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 26, "file": "t0.txt"}
+{"input": "(-(sin((3)*x)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 26, "file": "t0.txt"}
+{"input": "(-((cos((2)*x) + tan((2)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 74, "file": "t0.txt"}
+{"input": "(((1) * sin((2)*x)) * (-(cot((3)*x))))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "((cos((2)*x) * tan((3)*x)) * (sec((2)*x) * csc((3)*x)))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "((csc((3)*x) + sec((3)*x)) + (-((0))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 164, "file": "t0.txt"}
+{"input": "(cos((2)*x) + (-(sec((3)*x))))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "(((sec((3)*x) * cot((3)*x)))^(0))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 24, "file": "t0.txt"}
+{"input": "(((sec((3)*x))^(-1)) * ((csc((3)*x))^(0)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 32, "file": "t0.txt"}
+{"input": "((((cos((3)*x))^(2)))^(0))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 16, "file": "t0.txt"}
+{"input": "(((-(tan((3)*x))))^(0))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 21, "file": "t0.txt"}
+{"input": "(-(((2) + csc((2)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 61, "file": "t0.txt"}
+{"input": "((sin((2)*x) * cos((3)*x)) * (csc((3)*x) + cos((2)*x)))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "((sin((3)*x) * (2)) * (-(sec((2)*x))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(-((csc((3)*x) + (2))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 65, "file": "t0.txt"}
+{"input": "(1/(((cot((3)*x))^(0))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 27, "file": "t0.txt"}
+{"input": "(((sin((3)*x) * tan((3)*x)))^(0))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 28, "file": "t0.txt"}
+{"input": "(sec((2)*x) + (cot((2)*x) * cot((2)*x)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 109, "file": "t0.txt"}
+{"input": "(-(tan((3)*x)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 51, "file": "t0.txt"}
+{"input": "(((tan((2)*x))^(2)) + (-(tan((2)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 95, "file": "t0.txt"}
+{"input": "((1/(cos((2)*x))) + ((0) * tan((3)*x)))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "(((sec((3)*x) + (-2)))^(1))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 66, "file": "t0.txt"}
+{"input": "(cot((2)*x) * cot((3)*x))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "((csc((2)*x) + tan((2)*x)) * (sec((3)*x) * tan((2)*x)))", "class": "refused", "ms": 8, "file": "t0.txt"}
+{"input": "(sec((2)*x) * ((sec((2)*x))^(-1)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 23, "file": "t0.txt"}
+{"input": "(((csc((2)*x))^(0)) * (sec((2)*x) + csc((3)*x)))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "(((sec((2)*x) * cos((2)*x)))^(0))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 17, "file": "t0.txt"}
+{"input": "(1/((sec((3)*x) * sin((3)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 60, "file": "t0.txt"}
+{"input": "(1/((1/(tan((3)*x)))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 57, "file": "t0.txt"}
+{"input": "((tan((2)*x) + tan((3)*x)) * (cot((3)*x) * cot((3)*x)))", "class": "refused", "ms": 12, "file": "t0.txt"}
+{"input": "(((-(csc((3)*x))))^(2))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 52, "file": "t0.txt"}
+{"input": "((sin((3)*x) + sec((2)*x)) * (-(sin((3)*x))))", "class": "refused", "ms": 2, "file": "t0.txt"}
+{"input": "((-(tan((2)*x))) + (sin((2)*x) * tan((2)*x)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 67, "file": "t0.txt"}
+{"input": "(((sec((3)*x))^(0)) * (-(cos((2)*x))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(sin((3)*x) + (cot((3)*x) + cos((3)*x)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 77, "file": "t0.txt"}
+{"input": "((1/(tan((2)*x))) * (sec((3)*x) + sec((2)*x)))", "class": "refused", "ms": 12, "file": "t0.txt"}
+{"input": "(-((cot((3)*x) + csc((3)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 42, "file": "t0.txt"}
+{"input": "(1/(((sin((2)*x))^(1))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 68, "file": "t0.txt"}
+{"input": "((-(tan((2)*x))) * (1/(cos((2)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 41, "file": "t0.txt"}
+{"input": "((cot((2)*x) * cot((2)*x)) * (-(tan((2)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 66, "file": "t0.txt"}
+{"input": "(-((1/(csc((2)*x)))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 33, "file": "t0.txt"}
+{"input": "(1/((cot((2)*x) * cot((2)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 63, "file": "t0.txt"}
+{"input": "(-(((sin((3)*x))^(0))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 16, "file": "t0.txt"}
+{"input": "((csc((2)*x) * (1)) + cot((2)*x))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 52, "file": "t0.txt"}
+{"input": "(((2) * csc((3)*x)) * (1/(cos((3)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 110, "file": "t0.txt"}
+{"input": "((csc((2)*x) + sec((3)*x)) * (1/(cos((3)*x))))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "(-((cot((3)*x) + tan((3)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 110, "file": "t0.txt"}
+{"input": "(1/(((sin((2)*x))^(2))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 40, "file": "t0.txt"}
+{"input": "sec((3)*x)", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 62, "file": "t0.txt"}
+{"input": "((cot((3)*x) * (-2)) * (sec((3)*x) * cos((3)*x)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 63, "file": "t0.txt"}
+{"input": "(-(((sin((3)*x))^(2))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 38, "file": "t0.txt"}
+{"input": "((tan((2)*x) * (-2)) * (1/(sec((3)*x))))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "((((sin((3)*x))^(2)))^(0))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 18, "file": "t0.txt"}
+{"input": "(((cot((2)*x) * csc((2)*x)))^(-1))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 84, "file": "t0.txt"}
+{"input": "((1/(cot((3)*x))) * (sec((3)*x) * csc((2)*x)))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(-((cos((2)*x) + csc((2)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 78, "file": "t0.txt"}
+{"input": "((-(sin((2)*x))) * (sec((3)*x) * tan((2)*x)))", "class": "refused", "ms": 9, "file": "t0.txt"}
+{"input": "(((csc((2)*x) + cos((2)*x)))^(-1))", "class": "integral:refused:Risch.Tool.RealForm.Refuse.rootSum", "ms": 220, "file": "t0.txt"}
+{"input": "(((1/(csc((3)*x))))^(0))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 19, "file": "t0.txt"}
+{"input": "(((-(tan((2)*x))))^(0))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 21, "file": "t0.txt"}
+{"input": "((sin((3)*x) * cot((3)*x)) * (1/(csc((3)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 46, "file": "t0.txt"}
+{"input": "(-((cot((2)*x) * sin((2)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 33, "file": "t0.txt"}
+{"input": "((sec((2)*x) + (-1)) * (-(cot((2)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 43, "file": "t0.txt"}
+{"input": "((((-2))^(0)) + ((cot((2)*x))^(0)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 21, "file": "t0.txt"}
+{"input": "((-(sec((2)*x))) * (-(sec((2)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 42, "file": "t0.txt"}
+{"input": "(tan((3)*x) * (sec((2)*x) + sin((2)*x)))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "((-(cot((3)*x))) * cos((3)*x))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 79, "file": "t0.txt"}
+{"input": "((cot((2)*x) * (-2)) * (csc((2)*x) + csc((2)*x)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 46, "file": "t0.txt"}
+{"input": "sec((2)*x)", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 62, "file": "t0.txt"}
+{"input": "(-((-(csc((2)*x)))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 61, "file": "t0.txt"}
+{"input": "((-(csc((2)*x))) * ((cos((3)*x))^(2)))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "(1/((cos((2)*x) + sin((2)*x))))", "class": "integral:refused:Risch.Tool.RealForm.Refuse.rootSum", "ms": 43, "file": "t0.txt"}
+{"input": "(((sec((2)*x) * cos((3)*x)))^(1))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "(-((1/(tan((3)*x)))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 56, "file": "t0.txt"}
+{"input": "((tan((2)*x) * cot((3)*x)) + (cot((3)*x) * sec((2)*x)))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "((-(cos((2)*x))) * (1/(tan((3)*x))))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "(-((tan((2)*x) + csc((3)*x))))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "(1/(tan((3)*x)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 58, "file": "t0.txt"}
+{"input": "(-((cos((3)*x) * csc((3)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 54, "file": "t0.txt"}
+{"input": "(((tan((3)*x))^(2)) * (1/(tan((2)*x))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "((sec((2)*x) * csc((2)*x)) * (sec((2)*x) * sec((3)*x)))", "class": "refused", "ms": 13, "file": "t0.txt"}
+{"input": "(((-(sin((2)*x))))^(0))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 15, "file": "t0.txt"}
+{"input": "((((sin((2)*x))^(1)))^(1))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 29, "file": "t0.txt"}
+{"input": "(1/((cos((3)*x) * tan((2)*x))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(-((csc((2)*x) * (2))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 76, "file": "t0.txt"}
+{"input": "(1/((-(sin((3)*x)))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 68, "file": "t0.txt"}
+{"input": "(-((1/(csc((3)*x)))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 30, "file": "t0.txt"}
+{"input": "(1/((1/(tan((2)*x)))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 55, "file": "t0.txt"}
+{"input": "((1/(cos((3)*x))) * (((1))^(2)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 60, "file": "t0.txt"}
+{"input": "(1/((cos((2)*x) * csc((2)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 53, "file": "t0.txt"}
+{"input": "((((csc((2)*x))^(0)))^(0))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 17, "file": "t0.txt"}
+{"input": "(sec((3)*x) * (csc((2)*x) + cot((2)*x)))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "((cos((2)*x) + cos((3)*x)) + (-(sec((3)*x))))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "(((cot((2)*x))^(1)) * (1/((-2))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 57, "file": "t0.txt"}
+{"input": "(1/((cot((3)*x) + sec((3)*x))))", "class": "integral:refused:Risch.Tool.RealForm.Refuse.rootSum", "ms": 135, "file": "t0.txt"}
+{"input": "sin((2)*x)", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 25, "file": "t0.txt"}
+{"input": "(((cot((3)*x))^(2)) * (sec((2)*x) * (-1)))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(-((sec((3)*x) * sin((3)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 51, "file": "t0.txt"}
+{"input": "(-((1/(sec((3)*x)))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 27, "file": "t0.txt"}
+{"input": "((((-2))^(1)) + sec((2)*x))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 62, "file": "t0.txt"}
+{"input": "(((csc((3)*x) + sin((2)*x)))^(1))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(((1/(csc((3)*x))))^(-1))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 70, "file": "t0.txt"}
+{"input": "(csc((3)*x) * cot((2)*x))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "((sec((3)*x) + sin((2)*x)) + (sec((3)*x) * sec((3)*x)))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "((sin((3)*x) + (-2)) * (cos((3)*x) * csc((3)*x)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 72, "file": "t0.txt"}
+{"input": "((csc((3)*x) * sec((2)*x)) * (sin((3)*x) + tan((2)*x)))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(-((tan((2)*x) * sec((2)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 45, "file": "t0.txt"}
+{"input": "((tan((2)*x) * tan((3)*x)) * (1/(cot((2)*x))))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "((sin((3)*x) * cot((2)*x)) * ((tan((2)*x))^(2)))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(1/((-(csc((3)*x)))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 31, "file": "t0.txt"}
+{"input": "(((sin((2)*x) + (1)))^(0))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 26, "file": "t0.txt"}
+{"input": "(-(((tan((2)*x))^(-1))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 58, "file": "t0.txt"}
+{"input": "(((1/(cos((3)*x))))^(1))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 98, "file": "t0.txt"}
+{"input": "((-(cot((2)*x))) + tan((3)*x))", "class": "refused", "ms": 11, "file": "t0.txt"}
+{"input": "csc((3)*x)", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 110, "file": "t0.txt"}
+{"input": "(((tan((2)*x))^(1)) + (cot((3)*x) + (1)))", "class": "refused", "ms": 13, "file": "t0.txt"}
+{"input": "(((sec((3)*x) + sec((2)*x)))^(1))", "class": "refused", "ms": 2, "file": "t0.txt"}
+{"input": "((((2) + cot((3)*x)))^(2))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 131, "file": "t0.txt"}
+{"input": "(-(((-2) * sec((2)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 92, "file": "t0.txt"}
+{"input": "((-(csc((3)*x))) * (-(cot((2)*x))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "((1/(tan((2)*x))) * (cot((2)*x) + cos((3)*x)))", "class": "refused", "ms": 8, "file": "t0.txt"}
+{"input": "((-(csc((2)*x))) * (cos((2)*x) + tan((3)*x)))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "((tan((3)*x) * cot((2)*x)) * (cot((2)*x) + cot((2)*x)))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "((csc((3)*x) + (2)) + ((2) + (1)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 65, "file": "t0.txt"}
+{"input": "(1/((1/(cos((3)*x)))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 27, "file": "t0.txt"}
+{"input": "((cot((2)*x) * (-1)) * ((csc((3)*x))^(2)))", "class": "refused", "ms": 8, "file": "t0.txt"}
+{"input": "(1/((sin((3)*x) * tan((2)*x))))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "(((sin((2)*x) * cos((2)*x)))^(0))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 19, "file": "t0.txt"}
+{"input": "(((sec((2)*x))^(0)) * ((cot((2)*x))^(1)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 56, "file": "t0.txt"}
+{"input": "(1/((sin((3)*x) + cot((3)*x))))", "class": "integral:refused:Risch.Tool.RealForm.Refuse.rootSum", "ms": 124, "file": "t0.txt"}
+{"input": "((((csc((2)*x))^(1)))^(2))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 46, "file": "t0.txt"}
+{"input": "((csc((3)*x) * sin((2)*x)) * (1/(csc((2)*x))))", "class": "refused", "ms": 2, "file": "t0.txt"}
+{"input": "((1/((2))) * (sin((3)*x) + (2)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 29, "file": "t0.txt"}
+{"input": "((-(sin((3)*x))) * ((cot((3)*x))^(0)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 46, "file": "t0.txt"}
+{"input": "(((cos((3)*x) * tan((3)*x)))^(2))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 44, "file": "t0.txt"}
+{"input": "(((0) + sec((2)*x)) * (sin((2)*x) * csc((2)*x)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 101, "file": "t0.txt"}
+{"input": "((1/(sec((2)*x))) * (-(csc((2)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 58, "file": "t0.txt"}
+{"input": "(1/((csc((3)*x) * cot((3)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 83, "file": "t0.txt"}
+{"input": "((1/(cot((3)*x))) * (tan((3)*x) * cot((3)*x)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 74, "file": "t0.txt"}
+{"input": "(1/((tan((3)*x) + sec((3)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 43, "file": "t0.txt"}
+{"input": "(1/((sec((2)*x) + sin((3)*x))))", "class": "refused", "ms": 8, "file": "t0.txt"}
+{"input": "(-((sec((3)*x) * tan((3)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 47, "file": "t0.txt"}
+{"input": "(((cos((2)*x) * (-2)))^(-1))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 88, "file": "t0.txt"}
+{"input": "((csc((3)*x) * csc((2)*x)) * (sec((2)*x) * csc((2)*x)))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "((-(cot((3)*x))) + (cot((2)*x) * tan((2)*x)))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(((-(sin((2)*x))))^(2))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 37, "file": "t0.txt"}
+{"input": "(((1/(sin((3)*x))))^(-1))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 34, "file": "t0.txt"}
+{"input": "((csc((2)*x) * csc((2)*x)) * (cot((2)*x) * sin((3)*x)))", "class": "refused", "ms": 12, "file": "t0.txt"}
+{"input": "((cot((2)*x) * cot((2)*x)) + sec((2)*x))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 114, "file": "t0.txt"}
+{"input": "(((cot((2)*x))^(-1)) * sec((2)*x))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 49, "file": "t0.txt"}
+{"input": "((((0) * cos((2)*x)))^(0))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 14, "file": "t0.txt"}
+{"input": "(1/((cot((2)*x) * cot((3)*x))))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "(1/((csc((2)*x) * csc((2)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 42, "file": "t0.txt"}
+{"input": "(-(cos((2)*x)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 23, "file": "t0.txt"}
+{"input": "((sec((3)*x) + sec((3)*x)) * (csc((3)*x) * (1)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 113, "file": "t0.txt"}
+{"input": "(((tan((3)*x))^(1)) + (-(sec((2)*x))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(-(((csc((3)*x))^(2))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 50, "file": "t0.txt"}
+{"input": "(-((1/(sec((2)*x)))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 27, "file": "t0.txt"}
+{"input": "(-((-(csc((3)*x)))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 63, "file": "t0.txt"}
+{"input": "(((cos((2)*x) * tan((3)*x)))^(0))", "class": "refused", "ms": 8, "file": "t0.txt"}
+{"input": "((-((-1))) + (sin((3)*x) + sin((3)*x)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 49, "file": "t0.txt"}
+{"input": "(1/((cot((3)*x) * sin((3)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 69, "file": "t0.txt"}
+{"input": "(cot((2)*x) * (-((2))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 55, "file": "t0.txt"}
+{"input": "(tan((3)*x) * (cos((3)*x) + sec((3)*x)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 70, "file": "t0.txt"}
+{"input": "(((1) + (0)) * sin((2)*x))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 25, "file": "t0.txt"}
+{"input": "((1/(cot((3)*x))) * (1/((2))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 56, "file": "t0.txt"}
+{"input": "(1/((sec((2)*x) + (1))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 54, "file": "t0.txt"}
+{"input": "(-(((-1) * cos((3)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 24, "file": "t0.txt"}
+{"input": "((((cot((2)*x))^(-1)))^(2))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 62, "file": "t0.txt"}
+{"input": "((-(cos((2)*x))) + (sin((3)*x) * (0)))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "(1/((sin((2)*x) + tan((3)*x))))", "class": "refused", "ms": 10, "file": "t0.txt"}
+{"input": "(1/((csc((2)*x) * sin((3)*x))))", "class": "refused", "ms": 8, "file": "t0.txt"}
+{"input": "((cot((2)*x) * sin((2)*x)) * (csc((2)*x) + sin((3)*x)))", "class": "refused", "ms": 12, "file": "t0.txt"}
+{"input": "(((sec((2)*x))^(2)) * (csc((2)*x) * csc((2)*x)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 73, "file": "t0.txt"}
+{"input": "((((-2) * cos((3)*x)))^(2))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 38, "file": "t0.txt"}
+{"input": "((sin((2)*x) + tan((2)*x)) * (1/(csc((2)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 107, "file": "t0.txt"}
+{"input": "(tan((3)*x) + csc((3)*x))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 171, "file": "t0.txt"}
+{"input": "(1/((1/(cot((3)*x)))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 59, "file": "t0.txt"}
+{"input": "((((cot((2)*x))^(0)))^(1))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 20, "file": "t0.txt"}
+{"input": "(((cos((3)*x) * csc((3)*x)))^(0))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 21, "file": "t0.txt"}
+{"input": "(-(((sec((2)*x))^(0))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 16, "file": "t0.txt"}
+{"input": "((tan((2)*x) * tan((3)*x)) + (-((-2))))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "((-(tan((3)*x))) + (csc((3)*x) * csc((3)*x)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 87, "file": "t0.txt"}
+{"input": "((1) * ((cos((2)*x))^(-1)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 61, "file": "t0.txt"}
+{"input": "(-(((-1) + csc((2)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 63, "file": "t0.txt"}
+{"input": "((((-2) * sec((2)*x)))^(-1))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 29, "file": "t0.txt"}
+{"input": "((((sin((2)*x))^(2)))^(2))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 68, "file": "t0.txt"}
+{"input": "(1/((sin((3)*x) * sin((3)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 44, "file": "t0.txt"}
+{"input": "(((2) + sec((2)*x)) + (cos((2)*x) + sin((3)*x)))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "(((sec((2)*x))^(-1)) + (cot((2)*x) * sin((2)*x)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 39, "file": "t0.txt"}
+{"input": "(csc((3)*x) * (sec((2)*x) * (1)))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(sin((2)*x) + (-(csc((3)*x))))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "(sin((1/2)*x) * (sin((1/3)*x) * csc((1/3)*x)))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "(((cot((1/2)*x))^(0)) * ((csc((1/3)*x))^(0)))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "(sec((1/3)*x) * (-(tan((1/3)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 53, "file": "t0.txt"}
+{"input": "((sec((1/2)*x) * csc((1/3)*x)) + (tan((1/2)*x) + cos((1/3)*x)))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "(-((sin((1/2)*x) + cot((1/3)*x))))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "(1/((1/(cos((1/2)*x)))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 33, "file": "t0.txt"}
+{"input": "(((sec((1/3)*x))^(-1)) + (((-2))^(1)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 36, "file": "t0.txt"}
+{"input": "(1/((-(sin((1/3)*x)))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 70, "file": "t0.txt"}
+{"input": "csc((1/3)*x)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 69, "file": "t0.txt"}
+{"input": "(((1/(tan((1/3)*x))))^(2))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 67, "file": "t0.txt"}
+{"input": "((1/(tan((1/3)*x))) * (-(cot((1/2)*x))))", "class": "refused", "ms": 8, "file": "t0.txt"}
+{"input": "(-(((2) * tan((1/2)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 53, "file": "t0.txt"}
+{"input": "((cos((1/3)*x) * cot((1/3)*x)) + (-(sin((1/3)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 84, "file": "t0.txt"}
+{"input": "(1/(csc((1/2)*x)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 35, "file": "t0.txt"}
+{"input": "(1/((1/(csc((1/3)*x)))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 77, "file": "t0.txt"}
+{"input": "(((cot((1/2)*x) + (-2)))^(1))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 64, "file": "t0.txt"}
+{"input": "(1/((1/(sec((1/2)*x)))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 78, "file": "t0.txt"}
+{"input": "((-(tan((1/2)*x))) * (-1))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 57, "file": "t0.txt"}
+{"input": "(((-1) * tan((1/3)*x)) * (1/(cot((1/2)*x))))", "class": "refused", "ms": 8, "file": "t0.txt"}
+{"input": "((cot((1/2)*x) * tan((1/3)*x)) * cos((1/2)*x))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "(cot((1/3)*x) * tan((1/3)*x))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 26, "file": "t0.txt"}
+{"input": "(((csc((1/2)*x))^(1)) * (((-2))^(0)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 65, "file": "t0.txt"}
+{"input": "cot((1/3)*x)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 54, "file": "t0.txt"}
+{"input": "(-((cos((1/2)*x) * sin((1/2)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 38, "file": "t0.txt"}
+{"input": "(1/((cot((1/2)*x) + sec((1/3)*x))))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "sin((1/2)*x)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 31, "file": "t0.txt"}
+{"input": "((-(sec((1/3)*x))) * csc((1/2)*x))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "(-((cos((1/2)*x) * tan((1/2)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 37, "file": "t0.txt"}
+{"input": "((cot((1/2)*x) * csc((1/2)*x)) * (-(cot((1/3)*x))))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "(-(((cot((1/3)*x))^(1))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 55, "file": "t0.txt"}
+{"input": "sec((1/2)*x)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 67, "file": "t0.txt"}
+{"input": "(((sin((1/3)*x) * cot((1/3)*x)))^(-1))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 74, "file": "t0.txt"}
+{"input": "((1/(cot((1/3)*x))) * (1/(sin((1/3)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 76, "file": "t0.txt"}
+{"input": "cot((1/2)*x)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 53, "file": "t0.txt"}
+{"input": "(((cot((1/3)*x))^(1)) * (-1))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 56, "file": "t0.txt"}
+{"input": "(1/(((tan((1/3)*x))^(2))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 70, "file": "t0.txt"}
+{"input": "tan((1/3)*x)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 55, "file": "t0.txt"}
+{"input": "((-(csc((1/2)*x))) * (sec((1/2)*x) + sec((1/3)*x)))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "(((0) * (0)) + tan((1/2)*x))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 51, "file": "t0.txt"}
+{"input": "((((sin((1/3)*x))^(2)))^(-1))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 49, "file": "t0.txt"}
+{"input": "(-(cot((1/2)*x)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 53, "file": "t0.txt"}
+{"input": "cos((1/2)*x)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 29, "file": "t0.txt"}
+{"input": "(-((csc((1/3)*x) * csc((1/2)*x))))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "(-(csc((1/2)*x)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 67, "file": "t0.txt"}
+{"input": "(-(((csc((1/3)*x))^(-1))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 39, "file": "t0.txt"}
+{"input": "(1/(cos((1/2)*x)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 64, "file": "t0.txt"}
+{"input": "((cot((1/2)*x) * tan((1/3)*x)) * (cot((1/2)*x) * tan((1/3)*x)))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "((cot((1/3)*x) * sec((1/3)*x)) + (cot((1/2)*x) * sec((1/3)*x)))", "class": "refused", "ms": 8, "file": "t0.txt"}
+{"input": "((cos((1/2)*x) * sin((1/2)*x)) * (-(csc((1/2)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 39, "file": "t0.txt"}
+{"input": "(1/(((cos((1/2)*x))^(-1))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 34, "file": "t0.txt"}
+{"input": "sec((1/3)*x)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 65, "file": "t0.txt"}
+{"input": "((-(cos((1/2)*x))) + (-(sin((1/2)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 40, "file": "t0.txt"}
+{"input": "(1/((tan((1/2)*x) + cos((1/2)*x))))", "class": "integral:refused:Risch.Tool.RealForm.Refuse.rootSum", "ms": 127, "file": "t0.txt"}
+{"input": "(((-(tan((1/3)*x))))^(1))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 55, "file": "t0.txt"}
+{"input": "(((cos((1/3)*x))^(0)) * (cos((1/2)*x) * sec((1/2)*x)))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "(-(cos((1/2)*x)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 29, "file": "t0.txt"}
+{"input": "((1/(cot((1/2)*x))) * (sec((1/2)*x) * sin((1/3)*x)))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "((1/(sin((1/3)*x))) * (sin((1/3)*x) + tan((1/2)*x)))", "class": "refused", "ms": 11, "file": "t0.txt"}
+{"input": "(tan((1/2)*x) * ((sec((1/2)*x))^(1)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 52, "file": "t0.txt"}
+{"input": "(1/((1/(csc((1/2)*x)))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 75, "file": "t0.txt"}
+{"input": "(((csc((1/3)*x))^(0)) + (1/(sin((1/2)*x))))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "(((1/(tan((1/2)*x))))^(2))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 71, "file": "t0.txt"}
+{"input": "(-(((0) * sec((1/2)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 15, "file": "t0.txt"}
+{"input": "((tan((1/2)*x) * cot((1/2)*x)) * ((2) + (2)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 27, "file": "t0.txt"}
+{"input": "(-((sec((1/3)*x) * cot((1/3)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 86, "file": "t0.txt"}
+{"input": "(1/((-(tan((1/2)*x)))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 56, "file": "t0.txt"}
+{"input": "(((cot((1/2)*x) * csc((1/2)*x)))^(2))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 121, "file": "t0.txt"}
+{"input": "((-(tan((1/3)*x))) * (-(sec((1/2)*x))))", "class": "refused", "ms": 8, "file": "t0.txt"}
+{"input": "csc((1/2)*x)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 65, "file": "t0.txt"}
+{"input": "(((cot((1/2)*x))^(-1)) * (tan((1/3)*x) + cot((1/2)*x)))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "((csc((1/3)*x) * sin((1/2)*x)) * (sin((1/3)*x) * sin((1/2)*x)))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "(1/((1/(tan((1/3)*x)))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 57, "file": "t0.txt"}
+{"input": "(((csc((1/3)*x) * sin((1/2)*x)))^(1))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "((sec((1/2)*x) * sec((1/2)*x)) * (1/(cos((1/2)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 118, "file": "t0.txt"}
+{"input": "((tan((1/2)*x) * cot((1/3)*x)) * (1/(cos((1/2)*x))))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "(sec((1/2)*x) * (sin((1/3)*x) + tan((1/2)*x)))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "(((sec((1/2)*x))^(0)) * (cot((1/3)*x) * sin((1/3)*x)))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "sin((1/3)*x)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 30, "file": "t0.txt"}
+{"input": "((sec((1/2)*x) + (-2)) * (-((2))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 67, "file": "t0.txt"}
+{"input": "(1/(((-2) * cos((1/3)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 66, "file": "t0.txt"}
+{"input": "(((tan((1/2)*x))^(2)) + (sec((1/3)*x) * sec((1/2)*x)))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "(1/((cos((1/3)*x) * (-2))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 69, "file": "t0.txt"}
+{"input": "(tan((1/2)*x) * (csc((1/3)*x) * cos((1/2)*x)))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "((csc((1/2)*x) * cot((1/3)*x)) * ((-2) * sin((1/2)*x)))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(1/((csc((1/2)*x) * cos((1/3)*x))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "((((-2))^(2)) * (sec((1/2)*x) * csc((1/3)*x)))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "((-(tan((1/2)*x))) * (csc((1/3)*x) + sin((1/3)*x)))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(((sin((1/3)*x))^(0)) * (sin((1/3)*x) * cos((1/3)*x)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 37, "file": "t0.txt"}
+{"input": "(-((1/(tan((1/3)*x)))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 62, "file": "t0.txt"}
+{"input": "(-((-(csc((1/2)*x)))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 69, "file": "t0.txt"}
+{"input": "(1/(((csc((1/3)*x))^(2))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 50, "file": "t0.txt"}
+{"input": "((cot((1/2)*x) + cot((1/2)*x)) * sec((1/3)*x))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "(1/((sec((1/2)*x) * csc((1/2)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 44, "file": "t0.txt"}
+{"input": "(((tan((1/3)*x))^(1)) * (cos((1/3)*x) + csc((1/2)*x)))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "(((cos((1/2)*x))^(-1)) * (1/((-2))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 67, "file": "t0.txt"}
+{"input": "(-(csc((1/3)*x)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 66, "file": "t0.txt"}
+{"input": "(-(sec((1/2)*x)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 65, "file": "t0.txt"}
+{"input": "(-(((2) * sec((1/3)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 66, "file": "t0.txt"}
+{"input": "((-(cot((1/3)*x))) * ((sin((1/3)*x))^(1)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 39, "file": "t0.txt"}
+{"input": "((csc((1/2)*x) * sec((1/2)*x)) * (1/(csc((1/3)*x))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(((cot((1/3)*x))^(1)) * (-(cot((1/2)*x))))", "class": "refused", "ms": 8, "file": "t0.txt"}
+{"input": "(((1/(sin((1/2)*x))))^(-1))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 39, "file": "t0.txt"}
+{"input": "((-(sec((1/3)*x))) * (-(csc((1/2)*x))))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "(-(cos((1/3)*x)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 33, "file": "t0.txt"}
+{"input": "(((sec((1/3)*x) * cot((1/2)*x)))^(1))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "(1/(((sin((1/2)*x))^(1))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 67, "file": "t0.txt"}
+{"input": "(((cot((1/2)*x) + csc((1/3)*x)))^(1))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "(1/((-(sec((1/2)*x)))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 35, "file": "t0.txt"}
+{"input": "(((cos((1/2)*x) * sec((1/3)*x)))^(0))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(((tan((1/2)*x) * sin((1/2)*x)))^(-1))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 53, "file": "t0.txt"}
+{"input": "((((sec((1/2)*x))^(1)))^(2))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 47, "file": "t0.txt"}
+{"input": "(((sin((1/2)*x) + sin((1/2)*x)))^(0))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 17, "file": "t0.txt"}
+{"input": "(-(sec((1/3)*x)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 66, "file": "t0.txt"}
+{"input": "((tan((1/3)*x) + (0)) * (((1))^(1)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 52, "file": "t0.txt"}
+{"input": "(1/(((sec((1/2)*x))^(0))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 16, "file": "t0.txt"}
+{"input": "(-((1/(cos((1/2)*x)))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 64, "file": "t0.txt"}
+{"input": "(((1/(csc((1/3)*x))))^(1))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 35, "file": "t0.txt"}
+{"input": "((cot((1/3)*x) * sin((1/3)*x)) * cot((1/2)*x))", "class": "refused", "ms": 8, "file": "t0.txt"}
+{"input": "(-(((csc((1/2)*x))^(2))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 49, "file": "t0.txt"}
+{"input": "((-(sec((1/2)*x))) * (1/((-1))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 71, "file": "t0.txt"}
+{"input": "((-(cos((1/2)*x))) + ((cos((1/2)*x))^(2)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 51, "file": "t0.txt"}
+{"input": "(((cot((1/3)*x))^(0)) * ((sin((1/2)*x))^(2)))", "class": "refused", "ms": 9, "file": "t0.txt"}
+{"input": "((-(sec((1/2)*x))) + (tan((1/2)*x) * sec((1/2)*x)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 99, "file": "t0.txt"}
+{"input": "(((tan((1/2)*x) * tan((1/3)*x)))^(2))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "((tan((1/3)*x) + cot((1/3)*x)) * tan((1/2)*x))", "class": "refused", "ms": 9, "file": "t0.txt"}
+{"input": "(1/((cot((1/3)*x) * sin((1/2)*x))))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "(-((cos((1/3)*x) * cot((1/3)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 96, "file": "t0.txt"}
+{"input": "(cot((1/2)*x) + csc((1/2)*x))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 48, "file": "t0.txt"}
+{"input": "((1/((1))) + ((0) + tan((1/2)*x)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 52, "file": "t0.txt"}
+{"input": "((1/(sin((1/2)*x))) * (sin((1/3)*x) * csc((1/2)*x)))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "(-((-(cot((1/3)*x)))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 57, "file": "t0.txt"}
+{"input": "((-2) * (csc((1/2)*x) + (-1)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 67, "file": "t0.txt"}
+{"input": "((csc((1/2)*x) + cos((1/3)*x)) * (cot((1/3)*x) * (0)))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "((cos((1/3)*x) + sin((1/2)*x)) * (sec((1/3)*x) * cot((1/3)*x)))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "((((2))^(2)) * (cot((1/2)*x) * sin((1/3)*x)))", "class": "refused", "ms": 8, "file": "t0.txt"}
+{"input": "(((-(csc((1/2)*x))))^(0))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 24, "file": "t0.txt"}
+{"input": "(-((csc((1/3)*x) * (2))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 68, "file": "t0.txt"}
+{"input": "((((2) * cot((1/3)*x)))^(0))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 22, "file": "t0.txt"}
+{"input": "((-(csc((1/3)*x))) * (cos((1/2)*x) + tan((1/3)*x)))", "class": "refused", "ms": 8, "file": "t0.txt"}
+{"input": "(1/((sin((1/3)*x) * sec((1/3)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 56, "file": "t0.txt"}
+{"input": "(-((-(sin((1/3)*x)))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 30, "file": "t0.txt"}
+{"input": "(((1/(sec((1/2)*x))))^(1))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 37, "file": "t0.txt"}
+{"input": "((-((0))) * (1/(sin((1/2)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 17, "file": "t0.txt"}
+{"input": "((csc((1/3)*x) + cos((1/2)*x)) * (csc((1/2)*x) * cos((1/3)*x)))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "((-(sec((1/2)*x))) * (csc((1/3)*x) + sec((1/3)*x)))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "((cot((1/3)*x) * csc((1/3)*x)) * (sin((1/3)*x) * csc((1/3)*x)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 50, "file": "t0.txt"}
+{"input": "((-(csc((1/3)*x))) * (-(sin((1/3)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 20, "file": "t0.txt"}
+{"input": "(1/(((cos((1/2)*x))^(0))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 21, "file": "t0.txt"}
+{"input": "(1/(((-2) * sin((1/3)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 75, "file": "t0.txt"}
+{"input": "((-(tan((1/3)*x))) * (-(sin((1/2)*x))))", "class": "refused", "ms": 11, "file": "t0.txt"}
+{"input": "(1/((1/(cos((1/3)*x)))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 32, "file": "t0.txt"}
+{"input": "(cos((1/3)*x) * (sec((1/2)*x) * sec((1/3)*x)))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "((tan((1/3)*x) + cos((1/3)*x)) + ((cos((1/2)*x))^(2)))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "(1/((sec((1/2)*x) + sec((1/2)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 33, "file": "t0.txt"}
+{"input": "(-((sin((1/3)*x) + csc((1/3)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 79, "file": "t0.txt"}
+{"input": "((cos((1/3)*x) + tan((1/2)*x)) * ((-1) * cos((1/3)*x)))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "((1/(cot((1/3)*x))) * (sec((1/2)*x) + (-2)))", "class": "refused", "ms": 8, "file": "t0.txt"}
+{"input": "(-((-(sin((1/2)*x)))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 30, "file": "t0.txt"}
+{"input": "((cot((1/2)*x) * cot((1/3)*x)) * (1/(cot((1/2)*x))))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "(1/(((cot((1/3)*x))^(1))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 55, "file": "t0.txt"}
+{"input": "(-(((sec((1/2)*x))^(0))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 16, "file": "t0.txt"}
+{"input": "((cot((1/3)*x) + sec((1/3)*x)) * (1/(sec((1/3)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 88, "file": "t0.txt"}
+{"input": "((-((-2))) * (-(csc((1/3)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 68, "file": "t0.txt"}
+{"input": "(((sin((1/2)*x))^(-1)) * (cos((1/2)*x) * cos((1/3)*x)))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "(1/((cos((1/2)*x) + sin((1/3)*x))))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "((sin((1/3)*x) * sin((1/2)*x)) * ((tan((1/3)*x))^(1)))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "(csc((1/2)*x) + ((0) + cot((1/2)*x)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 48, "file": "t0.txt"}
+{"input": "(((0) * sec((1/3)*x)) * csc((1/2)*x))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "cos((1/3)*x)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 29, "file": "t0.txt"}
+{"input": "(1/((tan((1/2)*x) * cos((1/3)*x))))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "(((-(cos((1/3)*x))))^(0))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 14, "file": "t0.txt"}
+{"input": "(sin((1/2)*x) * (1/(csc((1/2)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 41, "file": "t0.txt"}
+{"input": "((sin((1/3)*x) + tan((1/3)*x)) * cot((1/2)*x))", "class": "refused", "ms": 8, "file": "t0.txt"}
+{"input": "((-((0))) * cot((1/2)*x))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 26, "file": "t0.txt"}
+{"input": "(-((csc((1/3)*x) + csc((1/2)*x))))", "class": "refused", "ms": 12, "file": "t0.txt"}
+{"input": "(((sec((1/3)*x))^(1)) * (cot((1/3)*x) * tan((1/2)*x)))", "class": "refused", "ms": 9, "file": "t0.txt"}
+{"input": "(((tan((1/3)*x))^(-1)) * (1/(tan((1/3)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 70, "file": "t0.txt"}
+{"input": "(((cot((1/2)*x) * cot((1/3)*x)))^(1))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "(-(sin((1/2)*x)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 30, "file": "t0.txt"}
+{"input": "((cos((1/3)*x) + sin((1/3)*x)) + (cos((1/2)*x) * tan((1/2)*x)))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "((-(cot((1/2)*x))) + (sec((1/3)*x) * csc((1/2)*x)))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "((1/(cos((1/2)*x))) * ((1) * cos((1/2)*x)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 17, "file": "t0.txt"}
+{"input": "(-((sin((1/3)*x) * sec((1/3)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 54, "file": "t0.txt"}
+{"input": "(-((1/(sin((1/2)*x)))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 70, "file": "t0.txt"}
+{"input": "((cos((1/2)*x) + sin((1/3)*x)) * (tan((1/3)*x) + cos((1/2)*x)))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(1/((sin((1/2)*x) + sec((1/3)*x))))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "((-(sin((1/2)*x))) * sec((1/3)*x))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "((((sin((1/2)*x))^(0)))^(2))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 23, "file": "t0.txt"}
+{"input": "((cot((1/2)*x) * sin((1/2)*x)) + (1/(cot((1/2)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 91, "file": "t0.txt"}
+{"input": "(-(((csc((1/2)*x))^(-1))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 41, "file": "t0.txt"}
+{"input": "(((0) + (-1)) * (cot((1/3)*x) * cot((1/3)*x)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 73, "file": "t0.txt"}
+{"input": "(-((1/(sec((1/2)*x)))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 35, "file": "t0.txt"}
+{"input": "((tan((1/2)*x) * cot((1/3)*x)) + (sec((1/3)*x) * csc((1/2)*x)))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "(1/((cot((1/2)*x) + tan((1/2)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 47, "file": "t0.txt"}
+{"input": "(-((cos((1/3)*x) + cot((1/2)*x))))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "((-(cos((1/3)*x))) * tan((1/3)*x))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 45, "file": "t0.txt"}
+{"input": "((sec((1/3)*x) + sec((1/3)*x)) * (cos((1/3)*x) + cot((1/2)*x)))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "(((-1) * (0)) + (cos((1/3)*x) + csc((1/2)*x)))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "(1/((cos((1/2)*x) + sec((1/2)*x))))", "class": "integral:refused:Risch.Tool.RealForm.Refuse.rootSum", "ms": 123, "file": "t0.txt"}
+{"input": "(1/((csc((1/3)*x) * (-2))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 48, "file": "t0.txt"}
+{"input": "(1/(((2) * csc((1/3)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 42, "file": "t0.txt"}
+{"input": "((cos((1/2)*x) * (1)) + (-1))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 35, "file": "t0.txt"}
+{"input": "((csc((1/2)*x) + tan((1/2)*x)) * (sin((1/2)*x) * sec((1/3)*x)))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "((-(tan((1/3)*x))) * (tan((1/2)*x) + sin((1/3)*x)))", "class": "refused", "ms": 14, "file": "t0.txt"}
+{"input": "((((-2) * tan((1/2)*x)))^(1))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 62, "file": "t0.txt"}
+{"input": "(1/((-(cos((1/3)*x)))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 79, "file": "t0.txt"}
+{"input": "(csc((1/2)*x) * ((csc((1/3)*x))^(2)))", "class": "refused", "ms": 12, "file": "t0.txt"}
+{"input": "((1/(cot((1/2)*x))) + (cot((1/2)*x) + sec((1/2)*x)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 125, "file": "t0.txt"}
+{"input": "((((-2) * tan((1/2)*x)))^(-1))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 64, "file": "t0.txt"}
+{"input": "((csc((1/3)*x) + (-2)) * (-(cot((1/3)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 102, "file": "t0.txt"}
+{"input": "(((cos((1/3)*x))^(0)) + (1/(csc((1/2)*x))))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "((-(tan((1/3)*x))) * ((csc((1/2)*x))^(1)))", "class": "refused", "ms": 8, "file": "t0.txt"}
+{"input": "(1/((1/(sec((1/3)*x)))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 71, "file": "t0.txt"}
+{"input": "((csc((1/3)*x) + cos((1/2)*x)) + (sec((1/3)*x) + tan((1/3)*x)))", "class": "refused", "ms": 8, "file": "t0.txt"}
+{"input": "(-(((2) * csc((1/2)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 87, "file": "t0.txt"}
+{"input": "((csc((1/2)*x) * (0)) * ((sin((1/2)*x))^(1)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 18, "file": "t0.txt"}
+{"input": "((-(sin((1/3)*x))) + (cot((1/2)*x) * (1)))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "(((sec((1/2)*x))^(-1)) * (sin((1/2)*x) + (0)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 55, "file": "t0.txt"}
+{"input": "(-(tan((1/2)*x)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 61, "file": "t0.txt"}
+{"input": "(((cos((1/3)*x) * cot((1/3)*x)))^(1))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 105, "file": "t0.txt"}
+{"input": "((sec((1/2)*x) + cos((1/2)*x)) + (-(csc((1/3)*x))))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "(csc((1/2)*x) * (1/((-1))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 81, "file": "t0.txt"}
+{"input": "((cos((1/2)*x) + cot((1/3)*x)) * (sin((1/2)*x) * cos((1/3)*x)))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "((tan((1/2)*x) + csc((1/3)*x)) * (-(sin((1/3)*x))))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "(sin((1/2)*x) * (sec((1/3)*x) * cot((1/3)*x)))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "((sec((1/3)*x) * sin((1/2)*x)) + ((cot((1/3)*x))^(-1)))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "(-((tan((1/3)*x) * (0))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 23, "file": "t0.txt"}
+{"input": "((((0) + sec((1/2)*x)))^(1))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 83, "file": "t0.txt"}
+{"input": "((tan((1/2)*x) * cot((1/3)*x)) + ((0) * cot((1/2)*x)))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "(1/((csc((1/2)*x) + cot((1/3)*x))))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "(((csc((1/2)*x) + cot((1/3)*x)))^(-1))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "((((sec((1/2)*x))^(2)))^(-1))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 47, "file": "t0.txt"}
+{"input": "(((1/(sec((1/2)*x))))^(0))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 26, "file": "t0.txt"}
+{"input": "(-(((0) + cot((1/2)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 67, "file": "t0.txt"}
+{"input": "(-((-(tan((1/2)*x)))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 64, "file": "t0.txt"}
+{"input": "((csc((1/3)*x) * cot((1/2)*x)) * (sec((1/2)*x) * sin((1/2)*x)))", "class": "refused", "ms": 9, "file": "t0.txt"}
+{"input": "(-(((cot((1/2)*x))^(0))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 21, "file": "t0.txt"}
+{"input": "(((csc((1/3)*x))^(1)) * sec((1/3)*x))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 128, "file": "t0.txt"}
+{"input": "((cot((1/2)*x) * cos((1/3)*x)) * ((cos((1/2)*x))^(-1)))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(1/((sin((1/3)*x) * (1))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 80, "file": "t0.txt"}
+{"input": "(cot((1/2)*x) * (1/((-2))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 71, "file": "t0.txt"}
+{"input": "(-((sin((1/2)*x) + tan((1/3)*x))))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "(1/(((2) + csc((1/2)*x))))", "class": "integral:refused:Risch.Tool.RealForm.Refuse.rootSum", "ms": 63, "file": "t0.txt"}
+{"input": "(-((tan((1/3)*x) + cot((1/3)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 134, "file": "t0.txt"}
+{"input": "(((cot((1/3)*x))^(-1)) * ((cot((1/2)*x))^(2)))", "class": "refused", "ms": 9, "file": "t0.txt"}
+{"input": "(cos((1/2)*x) * (1/(cot((1/3)*x))))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "(((-(csc((1/3)*x))))^(1))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 85, "file": "t0.txt"}
+{"input": "(-(((-1) * csc((1/3)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 68, "file": "t0.txt"}
+{"input": "((-((2))) + ((1) * csc((1/2)*x)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 80, "file": "t0.txt"}
+{"input": "(((sin((1/2)*x))^(2)) * (cot((1/2)*x) * sin((1/3)*x)))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "(-((csc((1/3)*x) * tan((1/3)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 81, "file": "t0.txt"}
+{"input": "((1/(csc((1/2)*x))) * cot((1/2)*x))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 43, "file": "t0.txt"}
+{"input": "((-1) + ((0) + sec((1/2)*x)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 84, "file": "t0.txt"}
+{"input": "((tan((1/3)*x) * sin((1/2)*x)) * (sec((1/3)*x) * cot((1/3)*x)))", "class": "refused", "ms": 8, "file": "t0.txt"}
+{"input": "((((0) * tan((1/2)*x)))^(0))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 22, "file": "t0.txt"}
+{"input": "((cot((1/3)*x) + csc((1/3)*x)) * (cot((1/2)*x) + tan((1/2)*x)))", "class": "refused", "ms": 8, "file": "t0.txt"}
+{"input": "((csc((1/2)*x) * sec((1/3)*x)) * (1/(sin((1/3)*x))))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "((-(csc((1/2)*x))) * (tan((1/3)*x) * tan((1/2)*x)))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "((cot((1/3)*x) * sec((1/3)*x)) * ((cos((1/2)*x))^(0)))", "class": "refused", "ms": 9, "file": "t0.txt"}
+{"input": "((cos((1/3)*x) * cot((1/2)*x)) + (-((-1))))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "((-(csc((1/2)*x))) * (cot((1/2)*x) + csc((1/2)*x)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 75, "file": "t0.txt"}
+{"input": "(-((cot((1/3)*x) * csc((1/2)*x))))", "class": "refused", "ms": 13, "file": "t0.txt"}
+{"input": "((csc((1/3)*x))^(1))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 77, "file": "t0.txt"}
+{"input": "(1/((-(cot((1/2)*x)))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 62, "file": "t0.txt"}
+{"input": "((csc((1/2)*x) * (-1)) + (1/(tan((1/2)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 59, "file": "t0.txt"}
+{"input": "(cos((1/3)*x) * (1/(csc((1/3)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 48, "file": "t0.txt"}
+{"input": "(((2) * sec((1/3)*x)) * (1/(sec((1/2)*x))))", "class": "refused", "ms": 9, "file": "t0.txt"}
+{"input": "(((cos((1/2)*x) * (2)))^(-1))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 81, "file": "t0.txt"}
+{"input": "(1/((sec((1/2)*x) * sec((1/2)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 44, "file": "t0.txt"}
+{"input": "((-((1))) * (1/(cot((1/2)*x))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 61, "file": "t0.txt"}
+{"input": "(1/((1/(cot((1/2)*x)))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 73, "file": "t0.txt"}
+{"input": "((csc((1/2)*x) * (-2)) * (1/(csc((1/3)*x))))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "(-(((sec((1/2)*x))^(2))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 61, "file": "t0.txt"}
+{"input": "((1/(csc((1/2)*x))) + (sin((1/2)*x) * sec((1/2)*x)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 86, "file": "t0.txt"}
+{"input": "((-(tan((1/2)*x))) * ((1) + csc((1/3)*x)))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "((1/(tan((1/3)*x))) * tan((1/2)*x))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "(((-(csc((1/2)*x))))^(1))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 82, "file": "t0.txt"}
+{"input": "((cot((1/2)*x) + csc((1/2)*x)) * ((csc((1/2)*x))^(0)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 56, "file": "t0.txt"}
+{"input": "((sin((1/3)*x) * (2)) * ((csc((1/3)*x))^(2)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 80, "file": "t0.txt"}
+{"input": "((sec((1/2)*x) + tan((1/2)*x)) * (csc((1/2)*x) * (-1)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 144, "file": "t0.txt"}
+{"input": "((-(cot((1/2)*x))) + (1/(cos((1/3)*x))))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "(((csc((1/3)*x) * cot((1/3)*x)))^(-1))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 113, "file": "t0.txt"}
+{"input": "tan((1/2)*x)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 51, "file": "t0.txt"}
+{"input": "((cos((1/3)*x) + cot((1/2)*x)) + ((cot((1/3)*x))^(1)))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "((sin((1/3)*x) + cos((1/2)*x)) + (1/(cos((1/2)*x))))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "((1/(tan((1/2)*x))) + (csc((1/2)*x) * tan((1/3)*x)))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "((csc((1/2)*x) + sin((1/3)*x)) + (csc((1/2)*x) * sec((1/3)*x)))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "((1/(cot((1/2)*x))) + (cot((1/2)*x) * cos((1/3)*x)))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "(((cos((1/2)*x))^(0)) * (((-1))^(-1)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 15, "file": "t0.txt"}
+{"input": "(((csc((1/3)*x) + csc((1/2)*x)))^(-1))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "((sec((1/2)*x) * sec((1/3)*x)) * (tan((1/3)*x) * sin((1/3)*x)))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "((tan((1/3)*x) + csc((1/2)*x)) * (1/(sec((1/2)*x))))", "class": "refused", "ms": 8, "file": "t0.txt"}
+{"input": "(cot((1/2)*x) * (cos((1/2)*x) * cos((1/2)*x)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 90, "file": "t0.txt"}
+{"input": "((sec((1/2)*x) * (-1)) * (-((1))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 85, "file": "t0.txt"}
+{"input": "(cot((1/3)*x) + (cot((1/3)*x) + csc((1/3)*x)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 94, "file": "t0.txt"}
+{"input": "(-((1/(sin((1/3)*x)))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 74, "file": "t0.txt"}
+{"input": "(((cot((1/3)*x) * tan((1/3)*x)))^(1))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 34, "file": "t0.txt"}
+{"input": "((sin((1/3)*x) + cos((1/3)*x)) * (cos((1/2)*x) * csc((1/3)*x)))", "class": "refused", "ms": 12, "file": "t0.txt"}
+{"input": "(1/((sin((1/3)*x) + cos((1/3)*x))))", "class": "integral:refused:Risch.Tool.RealForm.Refuse.rootSum", "ms": 49, "file": "t0.txt"}
+{"input": "(1/(tan((1/2)*x)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 57, "file": "t0.txt"}
+{"input": "((1/(cos((1/3)*x))) * ((0) * sin((1/2)*x)))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "(-(((sec((1/2)*x))^(-1))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 34, "file": "t0.txt"}
+{"input": "((sec((1/3)*x))^(1))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 83, "file": "t0.txt"}
+{"input": "(-((cos((1/2)*x) * cos((1/3)*x))))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "((tan((1/3)*x) * tan((1/2)*x)) + (csc((1/2)*x) + cot((1/3)*x)))", "class": "refused", "ms": 8, "file": "t0.txt"}
+{"input": "(-((1/(csc((1/3)*x)))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 45, "file": "t0.txt"}
+{"input": "(((-(tan((1/2)*x))))^(2))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 85, "file": "t0.txt"}
+{"input": "((((tan((1/3)*x))^(2)))^(2))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 185, "file": "t0.txt"}
+{"input": "((1/(cos((1/3)*x))) * (sin((1/3)*x) * tan((1/3)*x)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 91, "file": "t0.txt"}
+{"input": "(((2) + tan((1/2)*x)) + (sin((1/2)*x) * sec((1/3)*x)))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(-(tan((1/3)*x)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 74, "file": "t0.txt"}
+{"input": "(-((1/(sec((1/3)*x)))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 44, "file": "t0.txt"}
+{"input": "((-((1/(csc((2)*x))))) + (cos((2)*x) * (-(cot((3)*x)))))", "class": "refused", "ms": 11, "file": "t0.txt"}
+{"input": "(-((cot((2)*x) + ((csc((3)*x))^(-1)))))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "(((csc((2)*x) * csc((2)*x)) * (csc((2)*x) + (-2))) * ((csc((2)*x) + sec((3)*x)) + tan((2)*x)))", "class": "refused", "ms": 14, "file": "t0.txt"}
+{"input": "(-(((sec((3)*x) * sec((2)*x)) * (cot((2)*x) * sec((2)*x)))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "((-(((sin((2)*x))^(2)))) + sec((2)*x))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 109, "file": "t0.txt"}
+{"input": "(((tan((3)*x) * cot((3)*x)) * (csc((3)*x) * sin((3)*x))) + (1/(csc((2)*x))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "((((csc((2)*x))^(0)))^(-1))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 19, "file": "t0.txt"}
+{"input": "((((sin((3)*x))^(-1)) * (-(cot((3)*x)))) + (((sec((3)*x))^(0)) * (csc((2)*x) * sec((3)*x))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(-(((cos((2)*x) * cot((3)*x)) * (csc((3)*x) * cos((2)*x)))))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "(((cot((2)*x) * csc((2)*x)) + cos((2)*x)) * (-((1/(csc((3)*x))))))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "((cos((3)*x) * (csc((2)*x) + csc((2)*x))) * (((1/(sec((2)*x))))^(1)))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(-((-((1/(tan((2)*x)))))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 77, "file": "t0.txt"}
+{"input": "(csc((3)*x) * (1/(tan((2)*x))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "((((sin((3)*x))^(1)) * ((0) * (1))) + ((sin((3)*x) * cot((2)*x)) * (cos((2)*x) + csc((3)*x))))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "(1/((-((-(cot((3)*x)))))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 56, "file": "t0.txt"}
+{"input": "(1/((1/(((-1) * cos((2)*x))))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 36, "file": "t0.txt"}
+{"input": "(tan((2)*x) + ((tan((2)*x) + sin((3)*x)) + (cos((2)*x) * cos((3)*x))))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "(1/((1/((tan((3)*x) * cot((2)*x))))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "((-(((sec((2)*x))^(2)))) * (csc((3)*x) * (cos((3)*x) * sec((2)*x))))", "class": "refused", "ms": 10, "file": "t0.txt"}
+{"input": "(((sec((2)*x) + cot((2)*x)) + sec((2)*x)) * ((sec((3)*x) * tan((3)*x)) * (tan((3)*x) * tan((2)*x))))", "class": "refused", "ms": 13, "file": "t0.txt"}
+{"input": "(((((-1))^(0)) * (-(tan((3)*x)))) * (1/((csc((2)*x) + tan((2)*x)))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(-((1/((cot((3)*x) + tan((3)*x))))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 48, "file": "t0.txt"}
+{"input": "(-((sin((2)*x) + (csc((2)*x) * sin((3)*x)))))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "(-((((0) * (-1)) * (csc((3)*x) + sin((3)*x)))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 19, "file": "t0.txt"}
+{"input": "(1/(((-(cot((2)*x))) * (cot((3)*x) * sec((2)*x)))))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "(-(cos((3)*x)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 33, "file": "t0.txt"}
+{"input": "((((cos((2)*x) * csc((3)*x)) * sin((3)*x)))^(2))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "(1/((csc((3)*x) * (-(tan((3)*x))))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 37, "file": "t0.txt"}
+{"input": "(1/(((tan((3)*x))^(0))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 28, "file": "t0.txt"}
+{"input": "(tan((2)*x) * (1/((sec((2)*x) * cot((2)*x)))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 101, "file": "t0.txt"}
+{"input": "((((sin((3)*x) + sec((2)*x)))^(1)) + (((csc((2)*x))^(0)) * (1/(cot((2)*x)))))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "(1/(sec((2)*x)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 31, "file": "t0.txt"}
+{"input": "(-((1/((sin((3)*x) * (-2))))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 79, "file": "t0.txt"}
+{"input": "(((-((cot((2)*x) + sin((3)*x)))))^(1))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "(((sec((2)*x) * (1)) * (csc((2)*x) * (1))) + (1/((1/((-2))))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 119, "file": "t0.txt"}
+{"input": "(-(cot((2)*x)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 52, "file": "t0.txt"}
+{"input": "(-((cot((2)*x) * (1/(tan((3)*x))))))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "((((sin((2)*x) + cot((2)*x)) * (cot((2)*x) * csc((2)*x))))^(2))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 1878, "file": "t0.txt"}
+{"input": "(((((-1))^(1)) + (2)) + cot((2)*x))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 76, "file": "t0.txt"}
+{"input": "(-(((cos((2)*x) * csc((3)*x)) * ((cos((3)*x))^(0)))))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "((-((-(csc((3)*x))))) * (((1/(cot((3)*x))))^(-1)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 48, "file": "t0.txt"}
+{"input": "((2) * ((sin((3)*x) * cot((2)*x)) + ((csc((2)*x))^(0))))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "(tan((2)*x) * ((cos((3)*x) + tan((3)*x)) * (cos((3)*x) * tan((2)*x))))", "class": "refused", "ms": 12, "file": "t0.txt"}
+{"input": "((cot((2)*x) * cos((3)*x)) * (1/(sec((2)*x))))", "class": "refused", "ms": 12, "file": "t0.txt"}
+{"input": "(1/(((1/(csc((3)*x))) + (tan((2)*x) * cot((2)*x)))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(((cos((2)*x) * sin((2)*x)) + (1/(sin((3)*x)))) + ((sec((3)*x) * sin((2)*x)) + csc((2)*x)))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "(((-(sec((3)*x))) + (((-2))^(-1))) * (((sec((2)*x) + cos((2)*x)))^(2)))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "(-((1/(((tan((3)*x))^(-1))))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 77, "file": "t0.txt"}
+{"input": "((((sin((2)*x) * cot((2)*x)))^(2)) + (1/(((sec((2)*x))^(-1)))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 118, "file": "t0.txt"}
+{"input": "(((1/(((cos((3)*x))^(2)))))^(1))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 38, "file": "t0.txt"}
+{"input": "((((-1) + cot((3)*x)) * (1/(csc((2)*x)))) * ((((0) * sin((2)*x)))^(1)))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "(((((2) * tan((3)*x)) * (1/(cot((3)*x)))))^(2))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 168, "file": "t0.txt"}
+{"input": "((1/(((sin((2)*x))^(0)))) + csc((2)*x))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 81, "file": "t0.txt"}
+{"input": "((((sec((3)*x) * sec((2)*x)))^(1)) * (1/(((cot((2)*x))^(1)))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "((((tan((3)*x) + (2)))^(0)) * (((tan((2)*x) * csc((3)*x)))^(0)))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "(-((1/((1/(tan((2)*x)))))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 58, "file": "t0.txt"}
+{"input": "(((((sin((2)*x))^(-1)) + (1/(sin((2)*x)))))^(0))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 29, "file": "t0.txt"}
+{"input": "(cos((3)*x) + (1/(sin((2)*x))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(1/((((-2) * (1)) * sin((2)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 80, "file": "t0.txt"}
+{"input": "(cos((3)*x) * ((-((-2))) + (cos((3)*x) * cot((2)*x))))", "class": "refused", "ms": 2, "file": "t0.txt"}
+{"input": "((-((cos((2)*x) * tan((2)*x)))) * ((((sec((2)*x))^(1)))^(-1)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 68, "file": "t0.txt"}
+{"input": "(-(((tan((3)*x) * (-1)) + (sec((2)*x) * (-2)))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "((((cot((3)*x))^(2)) * cos((3)*x)) * ((1/(sec((2)*x))) * ((2) * csc((2)*x))))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "(1/((((-(csc((3)*x))))^(2))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 54, "file": "t0.txt"}
+{"input": "(((1/(cos((3)*x))) + (-(cot((2)*x)))) * (cot((3)*x) * (sec((2)*x) * csc((3)*x))))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "((csc((2)*x))^(0))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 18, "file": "t0.txt"}
+{"input": "((-((-(sin((3)*x))))) * csc((3)*x))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 20, "file": "t0.txt"}
+{"input": "(((tan((2)*x) * cot((3)*x)) * (cos((2)*x) * sin((2)*x))) * ((((cos((2)*x))^(1)))^(0)))", "class": "refused", "ms": 9, "file": "t0.txt"}
+{"input": "(tan((2)*x) * cot((2)*x))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 27, "file": "t0.txt"}
+{"input": "((tan((3)*x) * (-(tan((3)*x)))) * (-((csc((3)*x) * sin((3)*x)))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 64, "file": "t0.txt"}
+{"input": "((((csc((3)*x) * cot((3)*x)))^(0)) + ((-(cos((2)*x))) * (sec((3)*x) * sec((2)*x))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(-(((-(tan((2)*x))) + (tan((3)*x) * cot((2)*x)))))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "(((tan((3)*x) * sec((2)*x)) * (cos((2)*x) + cos((3)*x))) * ((cot((3)*x) + (0)) * cos((3)*x)))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "((-((cos((2)*x) * tan((3)*x)))) * sec((3)*x))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "((((tan((3)*x))^(1)) * (cot((2)*x) * csc((3)*x))) + (1/((-(cot((3)*x))))))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "(csc((2)*x) * (cos((3)*x) * (1/((2)))))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "(((-(cos((3)*x))))^(2))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 35, "file": "t0.txt"}
+{"input": "((((csc((3)*x))^(0)) * (1/(cot((3)*x)))) * (((2) + cot((2)*x)) * (1/(cot((2)*x)))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(1/(((-(csc((3)*x))) + (sec((2)*x) * (1)))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(1/(((-(cos((2)*x))) * (tan((3)*x) * tan((3)*x)))))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "((((1) * sin((2)*x)) * (1/(tan((3)*x)))) * (1/((1/(tan((3)*x))))))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "(-((-((sec((3)*x) * tan((3)*x))))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 49, "file": "t0.txt"}
+{"input": "((1/((-(tan((3)*x))))) * ((tan((2)*x) * (-2)) * (((1))^(1))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(((((sin((2)*x) * cos((2)*x)))^(0)))^(2))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 31, "file": "t0.txt"}
+{"input": "(((1/(sec((2)*x))) + ((sin((2)*x))^(1))) * (-(csc((3)*x))))", "class": "refused", "ms": 8, "file": "t0.txt"}
+{"input": "(((cot((3)*x) + sec((3)*x)) + (1/(tan((3)*x)))) + ((csc((3)*x) * (2)) * (tan((2)*x) * csc((2)*x))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "((1/((tan((2)*x) * sec((3)*x)))) * (-((sec((3)*x) * cot((2)*x)))))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "(((((-2) * csc((3)*x)))^(-1)) * (((1/(sin((3)*x))))^(2)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 87, "file": "t0.txt"}
+{"input": "(-(((tan((3)*x) * (-1)) * ((sec((3)*x))^(1)))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 54, "file": "t0.txt"}
+{"input": "((-(((-2) * cot((2)*x)))) * (1/((cot((2)*x) * cos((3)*x)))))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "(-(((1) + ((csc((2)*x))^(0)))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 18, "file": "t0.txt"}
+{"input": "(1/(cot((2)*x)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 71, "file": "t0.txt"}
+{"input": "(1/(((sin((3)*x) * cot((3)*x)) * (1/(tan((2)*x))))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(((1/((-(cot((2)*x))))))^(1))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 69, "file": "t0.txt"}
+{"input": "((((-(sin((2)*x))) + ((cot((2)*x))^(1))))^(1))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 91, "file": "t0.txt"}
+{"input": "(((cos((2)*x) + sec((2)*x)) + (cos((2)*x) + cos((2)*x))) * ((1/(sec((3)*x))) + (sec((3)*x) + tan((3)*x))))", "class": "refused", "ms": 9, "file": "t0.txt"}
+{"input": "((tan((3)*x) + (cot((3)*x) * cos((2)*x))) * ((cos((3)*x) * cot((2)*x)) * ((sin((3)*x))^(2))))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "(-(((1/(cos((2)*x))) + cot((2)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 183, "file": "t0.txt"}
+{"input": "(((-(cot((3)*x))) + cos((2)*x)) * (-((csc((2)*x) + csc((2)*x)))))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "(((cot((3)*x) + csc((2)*x)) * ((sin((3)*x))^(-1))) + (1/((csc((2)*x) * cot((3)*x)))))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "(((-(cos((2)*x))) + (-(sec((3)*x)))) * (((cot((3)*x) * tan((3)*x)))^(-1)))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "(1/((1/(((sec((3)*x))^(1))))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 71, "file": "t0.txt"}
+{"input": "((((1) + sin((3)*x)) * (csc((2)*x) * sec((3)*x))) * (((cos((3)*x))^(-1)) * (csc((2)*x) * (1))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "((1/((csc((3)*x) * cos((3)*x)))) * (1/(((1) + sin((2)*x)))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(1/(cot((3)*x)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 69, "file": "t0.txt"}
+{"input": "((-((tan((2)*x) * tan((2)*x)))) * ((((tan((3)*x))^(0)))^(1)))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "(((tan((3)*x) * csc((3)*x)) * tan((2)*x)) * ((csc((3)*x) + csc((3)*x)) + sec((3)*x)))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "((((sec((2)*x) + csc((2)*x)) * (-(sin((2)*x)))))^(0))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 38, "file": "t0.txt"}
+{"input": "(cos((2)*x) + (((tan((3)*x))^(0)) * (-(cot((3)*x)))))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "(((cos((3)*x) + sin((3)*x)) * (((0))^(1))) * (((sin((2)*x))^(1)) * (cos((2)*x) * csc((3)*x))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(sin((2)*x) * ((2) * (-(csc((2)*x)))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 26, "file": "t0.txt"}
+{"input": "(((cot((3)*x) * sin((3)*x)) * ((0) * sin((2)*x))) + ((-(cot((3)*x))) * (cot((3)*x) * (2))))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "(-((1/((sec((2)*x) + tan((2)*x))))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 64, "file": "t0.txt"}
+{"input": "(1/(cos((2)*x)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 61, "file": "t0.txt"}
+{"input": "(((sin((2)*x) * sin((2)*x)) + (tan((2)*x) * cos((2)*x))) + sec((3)*x))", "class": "refused", "ms": 15, "file": "t0.txt"}
+{"input": "(((((csc((3)*x))^(2)))^(1)) * cot((2)*x))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "((-((1/(csc((3)*x))))) + (((cot((3)*x))^(2)) * (1/((-2)))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 115, "file": "t0.txt"}
+{"input": "((((-(cot((3)*x))) + (1/(sin((3)*x)))))^(2))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 65, "file": "t0.txt"}
+{"input": "(((-((-2))) + (-((1)))) * ((-(csc((2)*x))) + (sec((3)*x) * (-1))))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "((((cos((3)*x))^(0)) * (-(tan((2)*x)))) * (-((csc((3)*x) * cos((3)*x)))))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "(1/((1/((cos((3)*x) + (1))))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 27, "file": "t0.txt"}
+{"input": "(cot((3)*x) * (-1))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 73, "file": "t0.txt"}
+{"input": "(((((cot((2)*x))^(2)) * (cos((2)*x) + csc((2)*x))))^(-1))", "class": "integral:refused:Risch.Tool.RealForm.Refuse.rootSum", "ms": 608, "file": "t0.txt"}
+{"input": "(((sec((3)*x) * tan((2)*x)) * (-(sec((3)*x)))) + (-((tan((3)*x) + (-1)))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "((-(((tan((3)*x))^(-1)))) + ((cot((2)*x) * cot((3)*x)) * (cot((2)*x) * (-1))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "((((csc((3)*x))^(1)) + ((-1) * cot((3)*x))) * (1/(((cot((3)*x))^(0)))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 51, "file": "t0.txt"}
+{"input": "(((sec((2)*x))^(0)) + (1/((cot((2)*x) * cos((3)*x)))))", "class": "refused", "ms": 12, "file": "t0.txt"}
+{"input": "(-((csc((2)*x) * (sec((3)*x) * cos((3)*x)))))", "class": "refused", "ms": 9, "file": "t0.txt"}
+{"input": "((((cos((3)*x) * sin((2)*x)) + (1/(cos((2)*x)))))^(-1))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(((-((sin((3)*x) * cot((3)*x)))))^(2))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 54, "file": "t0.txt"}
+{"input": "((((tan((2)*x) * csc((3)*x)) * tan((2)*x)))^(1))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "((-(((csc((3)*x))^(1)))) * cos((2)*x))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(sec((3)*x) * (1/((-(tan((2)*x))))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(-((-(((2) + csc((2)*x))))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 82, "file": "t0.txt"}
+{"input": "(1/(cos((3)*x)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 60, "file": "t0.txt"}
+{"input": "(-((((sin((2)*x))^(1)) + (1/(csc((2)*x))))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 45, "file": "t0.txt"}
+{"input": "((tan((3)*x))^(0))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 32, "file": "t0.txt"}
+{"input": "(-((1/((tan((2)*x) * (-2))))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 61, "file": "t0.txt"}
+{"input": "((-(sec((3)*x))) * (((-(sin((2)*x))))^(2)))", "class": "refused", "ms": 2, "file": "t0.txt"}
+{"input": "(((cos((3)*x) * tan((3)*x)) * (-((-2)))) * (cot((3)*x) * (tan((3)*x) * cot((3)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 58, "file": "t0.txt"}
+{"input": "(1/(((sin((3)*x) * tan((3)*x)) + ((-1) + sin((3)*x)))))", "class": "integral:refused:Risch.Tool.RealForm.Refuse.rootSum", "ms": 362, "file": "t0.txt"}
+{"input": "(((((csc((2)*x) * csc((2)*x)))^(1)))^(0))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 27, "file": "t0.txt"}
+{"input": "(1/(((1/(sec((2)*x))) * (cos((3)*x) + csc((3)*x)))))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "((-(((cos((2)*x))^(2)))) * ((sin((3)*x) * cot((2)*x)) * (1/(tan((3)*x)))))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "((((sin((3)*x) * tan((3)*x)) * (tan((2)*x) * sec((3)*x))))^(0))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(-((((2) * csc((2)*x)) * sec((3)*x))))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "((((-2) + (1)) * ((csc((3)*x))^(-1))) * (((1/(sin((3)*x))))^(2)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 86, "file": "t0.txt"}
+{"input": "(1/(((1/(sin((3)*x))) + (1/(sec((2)*x))))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(1/((-((sec((3)*x) + tan((3)*x))))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 47, "file": "t0.txt"}
+{"input": "(-((((sec((3)*x) + cot((3)*x)))^(-1))))", "class": "integral:refused:Risch.Tool.RealForm.Refuse.rootSum", "ms": 170, "file": "t0.txt"}
+{"input": "((-((csc((3)*x) + cos((2)*x)))) + (((0) * cos((3)*x)) + (1/((-2)))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "((-((csc((3)*x) * (0)))) * (((-(csc((2)*x))))^(0)))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "((((tan((2)*x) * tan((3)*x)) + sin((2)*x)))^(2))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "(1/((((cot((3)*x))^(0)) * (-(sec((3)*x))))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 34, "file": "t0.txt"}
+{"input": "(((1/((cos((2)*x) * (1)))))^(0))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 24, "file": "t0.txt"}
+{"input": "(((sec((3)*x) + cos((2)*x)) * ((1) + cot((3)*x))) * ((sin((2)*x) * csc((3)*x)) + sec((3)*x)))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(-((1/(((-2) + cos((2)*x))))))", "class": "integral:refused:Risch.Tool.RealForm.Refuse.rootSum", "ms": 42, "file": "t0.txt"}
+{"input": "(((sin((2)*x))^(-1)) * (1))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 76, "file": "t0.txt"}
+{"input": "(((1/((-2))) + (cos((3)*x) + tan((2)*x))) * (1/(((1) * (1)))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "((cot((3)*x) * (tan((3)*x) * cos((2)*x))) + (1/(sin((3)*x))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(((csc((3)*x) + cot((2)*x)) * (cot((2)*x) * csc((3)*x))) * (csc((3)*x) + (sin((2)*x) * sin((3)*x))))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "((1/((cot((3)*x) * cot((3)*x)))) * (((tan((3)*x) * cos((3)*x)))^(0)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 67, "file": "t0.txt"}
+{"input": "(((1/(csc((2)*x))) + (csc((2)*x) * (0))) * ((csc((2)*x) * cot((3)*x)) * cot((3)*x)))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "((cot((2)*x) * (sin((2)*x) + (-1))) * (((-(csc((3)*x))))^(1)))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "((1/((1/(cot((3)*x))))) * (csc((2)*x) * csc((2)*x)))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(1/(((sec((2)*x) * sin((3)*x)) + (sec((2)*x) + (1)))))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "((((-(tan((3)*x))))^(1)) * (((-2) + cos((2)*x)) * (-(sin((3)*x)))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "((csc((2)*x) * (cot((2)*x) * sin((2)*x))) * (-((cot((3)*x) * cos((2)*x)))))", "class": "refused", "ms": 8, "file": "t0.txt"}
+{"input": "(((((csc((3)*x) * cos((3)*x)))^(1)))^(2))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 63, "file": "t0.txt"}
+{"input": "((((cot((3)*x))^(1)) * ((-2) * cot((2)*x))) + ((-(sin((2)*x))) * sec((3)*x)))", "class": "refused", "ms": 2, "file": "t0.txt"}
+{"input": "(-((((1/(sec((3)*x))))^(2))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 43, "file": "t0.txt"}
+{"input": "((1/((cos((3)*x) * cot((3)*x)))) + (-((cos((3)*x) * sec((2)*x)))))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "(-((1/((sin((2)*x) * cot((3)*x))))))", "class": "refused", "ms": 8, "file": "t0.txt"}
+{"input": "(1/(((cot((2)*x) * tan((2)*x)) * (sin((2)*x) * cos((2)*x)))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 124, "file": "t0.txt"}
+{"input": "((1/(csc((3)*x))) * (-((1/(sin((2)*x))))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(-((sin((3)*x) * (1/(sin((2)*x))))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(1/(((-(tan((3)*x))) * cot((3)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 33, "file": "t0.txt"}
+{"input": "((((sin((3)*x))^(0)) + (cos((2)*x) * csc((3)*x))) * (((tan((2)*x))^(1)) + cos((3)*x)))", "class": "refused", "ms": 2, "file": "t0.txt"}
+{"input": "(-((cot((2)*x) * (sec((3)*x) * sec((2)*x)))))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "(((1/(cot((2)*x))) * (sec((3)*x) + cos((2)*x))) * (-((-((1))))))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "(((tan((2)*x))^(0)) + (1/((-(sec((3)*x))))))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "(1/(((sin((2)*x) * sin((3)*x)) * ((cos((2)*x))^(0)))))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "((1/((cos((3)*x) + csc((3)*x)))) * tan((2)*x))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "((((cos((2)*x) * (-1)) + (-(sin((3)*x)))))^(-1))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "(-(csc((2)*x)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 61, "file": "t0.txt"}
+{"input": "(((((sec((3)*x) + cos((2)*x)))^(2)))^(-1))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(((1/(tan((2)*x))) * (cos((2)*x) + tan((2)*x))) + (1/(((csc((3)*x))^(1)))))", "class": "refused", "ms": 14, "file": "t0.txt"}
+{"input": "(-((-(((cot((2)*x))^(1))))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 58, "file": "t0.txt"}
+{"input": "(((cos((3)*x))^(1)) + ((-(sec((3)*x))) * (cot((3)*x) + sin((3)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 180, "file": "t0.txt"}
+{"input": "((tan((2)*x) + ((sec((2)*x))^(-1))) * cot((3)*x))", "class": "refused", "ms": 8, "file": "t0.txt"}
+{"input": "((((-((-2))) * ((tan((3)*x))^(-1))))^(2))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 68, "file": "t0.txt"}
+{"input": "((1/((csc((2)*x) + (0)))) * (-(tan((3)*x))))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "(((1/(cos((2)*x))) + sec((2)*x)) + ((sec((3)*x))^(-1)))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "(1/(((sin((3)*x))^(-1))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 32, "file": "t0.txt"}
+{"input": "(((tan((2)*x) + (0)) * (sec((3)*x) + sec((3)*x))) + ((csc((2)*x) * sec((2)*x)) + (-(cos((3)*x)))))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "((sin((2)*x) * csc((3)*x)) * (1/(((tan((2)*x))^(1)))))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "(-(((cos((3)*x) * tan((2)*x)) * (1/(csc((3)*x))))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(1/((((1/(tan((3)*x))))^(2))))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 61, "file": "t0.txt"}
+{"input": "((2) * tan((2)*x))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 54, "file": "t0.txt"}
+{"input": "(((((-2) * csc((3)*x)))^(0)) * ((cot((3)*x))^(2)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 61, "file": "t0.txt"}
+{"input": "(-(((csc((2)*x))^(-1))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 31, "file": "t0.txt"}
+{"input": "(((cos((3)*x) * csc((3)*x)) * (tan((2)*x) * (0))) + (-((cos((3)*x) + sin((3)*x)))))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "((-((1/(cot((2)*x))))) * (sin((2)*x) * (1/(sin((2)*x)))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 64, "file": "t0.txt"}
+{"input": "((((sin((3)*x))^(0)) * ((cos((3)*x))^(1))) * (1/(((csc((3)*x))^(2)))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 76, "file": "t0.txt"}
+{"input": "((2) * (((-2) + sin((2)*x)) + (sec((2)*x) * sin((2)*x))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 83, "file": "t0.txt"}
+{"input": "((((-(tan((2)*x))) * (cos((3)*x) * cot((3)*x))))^(-1))", "class": "refused", "ms": 11, "file": "t0.txt"}
+{"input": "(((-((tan((3)*x) * cos((3)*x)))))^(0))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 23, "file": "t0.txt"}
+{"input": "(1/((((-(sin((3)*x))))^(2))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 43, "file": "t0.txt"}
+{"input": "((((-(tan((3)*x))))^(2)) * (((-(sin((3)*x))))^(1)))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 72, "file": "t0.txt"}
+{"input": "((1/(cot((2)*x))) * ((-((0))) * (tan((2)*x) * sec((3)*x))))", "class": "refused", "ms": 9, "file": "t0.txt"}
+{"input": "((1) * sin((2)*x))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 26, "file": "t0.txt"}
+{"input": "(((1/(csc((2)*x))))^(2))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 42, "file": "t0.txt"}
+{"input": "(((sin((2)*x) * csc((2)*x)) * (cot((2)*x) + cos((2)*x))) * ((-(csc((2)*x))) * (-(cos((3)*x)))))", "class": "refused", "ms": 7, "file": "t0.txt"}
+{"input": "(1/((1/((-(csc((3)*x)))))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 68, "file": "t0.txt"}
+{"input": "(((tan((3)*x) * tan((2)*x)) * ((0) * cot((2)*x))) + (1/((-(tan((2)*x))))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(((csc((3)*x) * csc((3)*x)))^(1))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 44, "file": "t0.txt"}
+{"input": "(((-(csc((3)*x))) * (-(sec((3)*x)))) * (csc((2)*x) * ((csc((2)*x))^(-1))))", "class": "refused", "ms": 3, "file": "t0.txt"}
+{"input": "(-((((tan((3)*x) * tan((2)*x)))^(1))))", "class": "refused", "ms": 5, "file": "t0.txt"}
+{"input": "((1/(cos((3)*x))) * (-1))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 67, "file": "t0.txt"}
+{"input": "(1/(((1/(tan((3)*x))) + (((-2))^(2)))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 67, "file": "t0.txt"}
+{"input": "(((sin((2)*x) * sin((3)*x)) + (csc((2)*x) * csc((3)*x))) + (((sec((3)*x) * csc((2)*x)))^(2)))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "(((1/((sec((3)*x) + tan((3)*x)))))^(1))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 45, "file": "t0.txt"}
+{"input": "(csc((2)*x) * (1/(((cos((3)*x))^(2)))))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "(((-(cos((3)*x))) * (-((0)))) + (-((1/((2))))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 19, "file": "t0.txt"}
+{"input": "((-((sec((2)*x) + tan((3)*x)))) + (1/(((cot((3)*x))^(0)))))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "(tan((3)*x) * (sec((3)*x) * (sec((3)*x) * (-2))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 64, "file": "t0.txt"}
+{"input": "(1/((1/((sin((3)*x) * csc((2)*x))))))", "class": "refused", "ms": 4, "file": "t0.txt"}
+{"input": "(((sin((2)*x))^(-1)) * csc((3)*x))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "(((-(((tan((3)*x))^(1)))))^(0))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 22, "file": "t0.txt"}
+{"input": "(((csc((2)*x) * (0)) * ((0) * csc((3)*x))) + (1/((sec((3)*x) * tan((2)*x)))))", "class": "refused", "ms": 6, "file": "t0.txt"}
+{"input": "(cos((2)*x) * (1/((-(cos((2)*x))))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 29, "file": "t0.txt"}
+{"input": "(1/(((cot((2)*x) + cot((2)*x)) * cos((3)*x))))", "class": "refused", "ms": 8, "file": "t0.txt"}
+{"input": "(-(((((1))^(2)) * ((sec((2)*x))^(0)))))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 22, "file": "t0.txt"}
+{"input": "cos(log(3*x + 6))", "class": "integral:display:numeric:tNA:noCheckQ", "ms": 418, "file": "s1.txt"}
+{"input": "exp(x)*sin(x)^4", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 763, "file": "s1.txt"}
+{"input": "exp(x)*cos(x)^4", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 752, "file": "s1.txt"}
+{"input": "x*exp(x)*sin(x)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 212, "file": "s1.txt"}
+{"input": "x^2*exp(x)*sin(x)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 288, "file": "s1.txt"}
+{"input": "x*exp(x)*cos(x)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 213, "file": "s1.txt"}
+{"input": "x^2*exp(x)*cos(x)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 291, "file": "s1.txt"}
+{"input": "(2*sin(4*x) - 5*cos(4*x))*exp(3*x)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 155, "file": "s1.txt"}
+{"input": "exp(x)*sin(x) + exp(-x)*sin(x)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 375, "file": "s1.txt"}
+{"input": "x*exp(2*x^2)*cos(2*x^2)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 191, "file": "s1.txt"}
+{"input": "exp(x)*sin(exp(x))", "class": "integral:display:checkFailed:-cos(exp(x)):tNA:checkQ:intFirst", "ms": 130, "file": "s1.txt"}
+{"input": "exp(x)*csc(exp(x))*sec(exp(x))", "class": "integral:display:checkFailed:(-1/2)*log(1 + cos(2*exp(x))) + (1/2)*log(1 - cos(2*exp(x))):tNA:checkQ:intFirst", "ms": 341, "file": "s1.txt"}
+{"input": "exp(x)*cos(exp(x))", "class": "integral:display:checkFailed:sin(exp(x)):tNA:checkQ:intFirst", "ms": 114, "file": "s1.txt"}
+{"input": "exp(2*x)*cos(exp(2*x))", "class": "integral:display:checkFailed:(1/2)*sin(exp(2*x)):tNA:checkQ:intFirst", "ms": 113, "file": "s1.txt"}
+{"input": "exp(-2*x)*cos(exp(-2*x))", "class": "integral:display:checkFailed:(-1/2)*sin(exp((-2)*x)):tNA:checkQ:intFirst", "ms": 173, "file": "s1.txt"}
+{"input": "exp(2*x)*cos(exp(x))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 181, "file": "s1.txt"}
+{"input": "exp(3*x - 1)*sin(exp(3*x - 1) + 1)*cos(exp(3*x - 1))", "class": "refused", "ms": 24, "file": "s1.txt"}
+{"input": "exp(x)*tan(exp(x))", "class": "integral:display:checkFailed:(-1/2)*log(1 + cos(2*exp(x))):tNA:checkQ:intFirst", "ms": 196, "file": "s1.txt"}
+{"input": "exp(x)*sec(exp(x))", "class": "integral:display:checkFailed:(-1/2)*log(1 - sin(exp(x))) + (1/2)*log(1 + sin(exp(x))):tNA:checkQ:intFirst", "ms": 189, "file": "s1.txt"}
+{"input": "exp(x)*tan(exp(x))*sec(exp(x))", "class": "integral:display:checkFailed:1/cos(exp(x)):tNA:checkQ:intFirst", "ms": 149, "file": "s1.txt"}
+{"input": "exp(x)*csc(exp(x))^2", "class": "integral:display:checkFailed:-cos(exp(x))/sin(exp(x)):tNA:checkQ:intFirst", "ms": 147, "file": "s1.txt"}
+{"input": "1/(x*(sin(log(x)) + 1))", "class": "integral:display:numeric:tNA:noCheckQ", "ms": 212, "file": "s1.txt"}
+{"input": "exp(cos(3*x + 1))*sin(3*x + 1)*cos(3*x + 1)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 264, "file": "s1.txt"}
+{"input": "exp(sin(x))*sin(x)*cos(x)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 110, "file": "s1.txt"}
+{"input": "exp(sqrt(sin(x)))*cos(x)/sqrt(sin(x))", "class": "notInQI", "ms": 0, "file": "s1.txt"}
+{"input": "exp(sin(x) + 4)*cos(x)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 114, "file": "s1.txt"}
+{"input": "exp(sin(x)*cos(x))*cos(2*x)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 480, "file": "s1.txt"}
+{"input": "exp(sin(x/2)*cos(x/2))*cos(x)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 548, "file": "s1.txt"}
+{"input": "exp(tan(x))*sec(x)^2", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 184, "file": "s1.txt"}
+{"input": "exp(-cot(x))*csc(x)^2", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 195, "file": "s1.txt"}
+{"input": "exp(sec(x))*tan(x)*sec(x)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 125, "file": "s1.txt"}
+{"input": "log(tan(x))*csc(x)*sec(x)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 301, "file": "s1.txt"}
+{"input": "log(tan(x))*csc(2*x)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 686, "file": "s1.txt"}
+{"input": "exp(sin(x)^2 + cos(x)^2)", "class": "refused", "ms": 14, "file": "s1.txt"}
+{"input": "exp(-2*x)*tan(exp(-2*x))", "class": "integral:display:checkFailed:(1/4)*log(1 + cos(2*exp((-2)*x))):tNA:checkQ:intFirst", "ms": 231, "file": "s1.txt"}
+{"input": "exp(-2*pi*x)*cos(2*pi*x)", "class": "notInQI", "ms": 0, "file": "s1.txt"}
+{"input": "x^2*exp(-3*x^3)*sin(2*x^3)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 282, "file": "s1.txt"}
+{"input": "exp(-3*x)*cos(x)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 182, "file": "s1.txt"}
+{"input": "(x*cos(x)^3 - sin(x))*exp(sin(x))*sec(x)^2", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 165, "file": "s1.txt"}
+{"input": "exp(-3*x)*cos(4*x)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 185, "file": "s1.txt"}
+{"input": "sin(log(x))^2*cos(log(x))^2/x", "class": "integral:display:numeric:tNA:noCheckQ", "ms": 353, "file": "s1.txt"}
+{"input": "-x^10*(5*x^4*log(x) + x^4)*sin(x^5*log(x)) + 10*x^9*cos(x^5*log(x))", "class": "integral:display:numeric:tNA:noCheckQ", "ms": 535, "file": "s1.txt"}
+{"input": "(sin(x) + cos(x))/(sin(x) + exp(-x))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 154, "file": "s1.txt"}
+{"input": "x^2*exp(4*x^3)*cos(7*x^3)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 241, "file": "s1.txt"}
+{"input": "exp(-x)*cos(3*x)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 190, "file": "s1.txt"}
+{"input": "exp(3*x)*cos(5*x)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 163, "file": "s1.txt"}
+{"input": "exp(x)*cos(3*x + 4)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 175, "file": "s1.txt"}
+{"input": "exp(x)*sec(exp(x) - 1)^3", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 389, "file": "s1.txt"}
+{"input": "exp(6*x)*sin(3*x)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 152, "file": "s1.txt"}
+{"input": "sin(log(x))^2/x", "class": "integral:display:numeric:tNA:noCheckQ", "ms": 322, "file": "s1.txt"}
+{"input": "log(x)*cos(x) + sin(x)/x", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 255, "file": "s1.txt"}
+{"input": "log(1/2 - cos(2*x)/2)*cos(x)", "class": "integral:display:numeric:tNA:checkQ:dispFirst", "ms": 508, "file": "s1.txt"}
+{"input": "cot(x)/log(exp(sin(x)))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 166, "file": "s1.txt"}
+{"input": "log(cos(x))*sec(x)^2", "class": "integral:refused:Risch.Tool.RealForm.Refuse.circDeg2", "ms": 158, "file": "s1.txt"}
+{"input": "log(sin(x))*cot(x)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 135, "file": "s1.txt"}
+{"input": "log(sin(x))*sin(x)^2*cos(x)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 745, "file": "s1.txt"}
+{"input": "tan(x)/log(cos(x))", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 107, "file": "s1.txt"}
+{"input": "log(cos(x))*tan(x)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 132, "file": "s1.txt"}
+{"input": "log(cos(x))*sin(x)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 221, "file": "s1.txt"}
+{"input": "log(cos(x))*cos(x)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 284, "file": "s1.txt"}
+{"input": "log(sin(x))*cos(x)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 223, "file": "s1.txt"}
+{"input": "log(sin(x))*sin(x)^2", "class": "notElementary", "ms": 370, "file": "s1.txt"}
+{"input": "log(sin(x))*sin(x)^3", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 821, "file": "s1.txt"}
+{"input": "log(sin(sqrt(x)))", "class": "notInQI", "ms": 0, "file": "s1.txt"}
+{"input": "log(sin(x))*csc(x)^2", "class": "integral:refused:Risch.Tool.RealForm.Refuse.circDeg2", "ms": 165, "file": "s1.txt"}
+{"input": "log(x)*sin(x*log(x)) + sin(x*log(x))", "class": "integral:display:numeric:tNA:noCheckQ", "ms": 288, "file": "s1.txt"}
+{"input": "x^2*log(log(x)*sin(x))", "class": "notElementary", "ms": 3641, "file": "s1.txt"}
+{"input": "x*log(log(x)*sin(x))", "class": "notElementary", "ms": 3310, "file": "s1.txt"}
+{"input": "log(log(x)*sin(x))", "class": "notElementary", "ms": 3123, "file": "s1.txt"}
+{"input": "log(log(x)*sin(x))/x", "class": "notElementary", "ms": 3365, "file": "s1.txt"}
+{"input": "log(log(x)*sin(x))/x^2", "class": "notElementary", "ms": 3679, "file": "s1.txt"}
+{"input": "x^2*log(exp(x)*log(x)*sin(x))", "class": "notElementary", "ms": 52025, "file": "s1.txt"}
+{"input": "x*log(exp(x)*log(x)*sin(x))", "class": "notElementary", "ms": 50399, "file": "s1.txt"}
+{"input": "log(exp(x)*log(x)*sin(x))", "class": "notElementary", "ms": 47820, "file": "s1.txt"}
+{"input": "log(exp(x)*log(x)*sin(x))/x", "class": "notElementary", "ms": 48507, "file": "s1.txt"}
+{"input": "log(exp(x)*log(x)*sin(x))/x^2", "class": "notElementary", "ms": 48921, "file": "s1.txt"}
+{"input": "exp(x)*sin(x)*sin(x/2)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 581, "file": "s1.txt"}
+{"input": "sin(x/2)*sin(x/3)", "class": "refused", "ms": 4, "file": "s1.txt"}
+{"input": "exp(x/2)*exp(x/3)*cos(x)", "class": "refused", "ms": 23, "file": "s1.txt"}
+{"input": "1/(5+3*cos(x))", "class": "integral:display:checkT:tApplies:checkQ:intFirst", "ms": 84, "file": "s1.txt"}
+{"input": "exp(sin(x))*cos(x)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 98, "file": "s1.txt"}
+{"input": "exp(sin(x))", "class": "notElementary", "ms": 46, "file": "s1.txt"}
+{"input": "sin(exp(x))", "class": "notElementary", "ms": 87, "file": "s1.txt"}
+{"input": "sin(log(x))", "class": "integral:display:numeric:tNA:noCheckQ", "ms": 262, "file": "s1.txt"}
+{"input": "log(sin(x))", "class": "notElementary", "ms": 111, "file": "s1.txt"}
+{"input": "x*sin(log(x))", "class": "integral:display:numeric:tNA:noCheckQ", "ms": 373, "file": "s1.txt"}
+{"input": "exp(exp(sin(x)))*exp(sin(x))*cos(x)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 499, "file": "s1.txt"}
+{"input": "sin(sin(x))*cos(x)", "class": "integral:display:numeric:tNA:checkQ:intFirst", "ms": 308, "file": "s1.txt"}
+{"input": "sin(sin(x))", "class": "notElementary", "ms": 190, "file": "s1.txt"}
+{"input": "exp(x)*sin(x**2)", "class": "notElementary", "ms": 179, "file": "s1.txt"}
+{"input": "log(sin(x))*exp(sin(x))*cos(x)", "class": "notElementary", "ms": 3692, "file": "s1.txt"}
+{"input": "exp(sin(exp(x)))*cos(exp(x))*exp(x)", "class": "integral:display:checkFailed:exp(sin(exp(x))):tNA:checkQ:intFirst", "ms": 517, "file": "s1.txt"}

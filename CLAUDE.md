@@ -527,11 +527,21 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       Mathlib clone on its first `lake env lean` (lead). Self-test:
       `scripts/test_new_worktree.sh`;
     - a new worktree should start from a copy of an up-to-date
-      `.lake/build` from another worktree at the same (or a nearby)
-      base, then rebuild; only changed files and their dependents
-      recompile (minutes, versus a long from-scratch build). Copy, never
-      symlink, `.lake/build`; `.lake/packages` stays a symlink to the
-      shared checkout's. Why: ADR 0039 M2 rebuilt in 1m52s this way,
+      `.lake/build` at the same (or a nearby) base, then rebuild; only
+      changed files and their dependents recompile (minutes, versus a
+      long from-scratch build). Copy with a script, never by hand
+      (`cp -a`): `scripts/ci_local/seed_copy.sh TARGET` from a gate
+      seed (default `~/scratch/ci-local/seed/current`), or
+      `scripts/ci_local/sync_build.sh [--from SRC] TARGET` from another
+      checkout. Both copy into `TARGET/.lake/build` and restore write
+      permission on the copy only (lead, 2026-12-21). Why: a hand
+      `cp -a` of a seed keeps the seed's read-only modes, so
+      `git worktree remove` failed halfway (wt-adr75, 2026-12-21), and
+      `cp -a` onto an existing `.lake/build` nested the copy as
+      `.lake/build/build`, leaving no usable build (oom-guard,
+      2026-12-22). Copy, never symlink, `.lake/build`; `.lake/packages`
+      stays a symlink to the shared checkout's (`scripts/new_worktree.sh`
+      makes it). Why: ADR 0039 M2 rebuilt in 1m52s this way,
       where a from-scratch build was two-thirds done after much longer
       (lead, 2026-11-18);
     - the shared checkout `/home/claude/risch` stays on `main`: never
@@ -728,8 +738,20 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       It logs every removal (name, age, and whether the run that created it failed: the self-tests'
       EXIT traps leave a `.selftest-failed` marker when they keep a dir for failures) to
       `~/scratch/cleanup-logs/sweep.log`. The standing approvals are (a) worktree removal after a
-      merge (rule 23), (b) self-tests deleting their own work dirs on a passing exit, and (c) the
-      sweep, as scoped here. Every other deletion still needs the lead's approval.
+      merge (rule 23), (b) self-tests deleting their own work dirs on a passing exit, (c) the
+      sweep, as scoped here, and (d) deleting a branch, locally and on `origin` (lead, 2026-12-22), once
+      it is fully merged into `main`, its worktree is removed, and nothing else refers to it (no open
+      plan, script, or other session's work; the reference search above). A historical mention that
+      cites a commit (which stays reachable) is not a live reference (lead, 2026-12-22). Each deletion is logged in
+      `~/scratch/cleanup-logs/deleted-branches.log` with its tip sha, so it can be recreated. A branch
+      not fully merged still needs the lead's approval. Every other deletion still needs the lead's
+      approval.
+24. **The architecture document follows the code** (lead, 2026-12-22). A merge that changes a layer,
+    an interface or a top-level theorem, or retires a run, updates
+    `notes/research/integrator-architecture/ARCHITECTURE-current.md` (its layer table, interfaces,
+    top-level theorem or retirement table) in the same branch, or in a documentation-only merge right
+    after it. Why: the architecture review of 2026-12-22 found the previous document's status table and
+    stage order out of date (`ARCHITECTURE.md` §G.2–§G.3).
 
 ## Definitions need human sign-off
 

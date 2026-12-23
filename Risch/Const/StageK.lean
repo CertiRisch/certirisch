@@ -170,7 +170,8 @@ def logPartBK (ι : K₀ →+* K) (fp : FactorProducer K₀ K) (η₀ : K) (a B 
     Option (List (K₀ × Frac K) × List (RootSumC K₀ (Frac K))) :=
   (fp.read R).bind (logPartBodyBK ι fp η₀ a B d)
 
-/-- `rootSumF` over `K₀` (the fast path's root sum for one factor; unverified). -/
+/-- `rootSumF` over `K₀` (the fast path's root sum for one factor; unverified; its evidence is `fastEvid`'s,
+ADR 0039 amendment F). -/
 def rootSumFK (ι : K₀ →+* K) (η₀ : K) (a B d R : Poly K) (Ri : Poly K₀) :
     Option (RootSumC K₀ (Frac K)) :=
   let RK := CPolynomial.mapRingHom ι Ri
@@ -184,7 +185,13 @@ def rootSumFK (ι : K₀ →+* K) (η₀ : K) (a B d R : Poly K) (Ri : Poly K₀
     let Gr := G.map (eRed RK)
     match eInv RK (tLc Gr) with
     | none => none
-    | some li => rootSumOfSK ι η₀ Ri (Gr.map fun e => eRed RK (e * li))
+    | some li =>
+      let y := xgcdUFuel (Ri.val.size + Ri.val.size + 1) Ri (CPolynomial.derivative Ri) 1 0 0 1
+      if y.1 = 0 ∨ y.1.natDegree ≠ 0 then none else
+      (fastEvid (CPolynomial.C η₀) RK (CPolynomial.mapRingHom ((Frac.C : K →+* Frac K).comp ι) Ri) Ri.natDegree d
+          (Gr.map fun e => eRed RK (e * li))).map fun w =>
+        ⟨Ri, w.S, CPolynomial.C (y.1.coeff 0)⁻¹ * y.2.1, CPolynomial.C (y.1.coeff 0)⁻¹ * y.2.2,
+          w.A, w.B, w.Q, 1, w.g, w.H⟩
 
 /-- `logPartFK` after the read (the fast log part; unverified). -/
 def logPartBodyFK (ι : K₀ →+* K) (fp : FactorProducer K₀ K) (η₀ : K) (a B d R : Poly K)
@@ -430,8 +437,11 @@ theorem rootSumFK_ofQ (η₀ : K) (a B d R : Poly K) (Ri : Poly ℚ) :
     · rename_i heq2
       simp only [heq2, Option.map_none]
     · rename_i li heq2
-      simp only [heq2]
-      exact rootSumOfSK_ofQ η₀ Ri _
+      simp only [heq2, fracC_comp_castHom]
+      split_ifs
+      · rfl
+      · simp only [Option.map_map]
+        rfl
 
 /-- Today's `logPartF` after the read (a proof helper: `logPartF`'s body). -/
 def logPartBodyFQ (η₀ : K) (a B d R : Poly K) (Rm : Poly ℚ) :
