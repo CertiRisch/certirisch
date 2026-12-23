@@ -107,3 +107,18 @@ sentence is printed from them. **The generator** replaces `toResult`'s string te
 **Expected output changes** (each recorded under rule 14 when B is built): texts that say the same claim in two
 wordings today become one wording; the germ form reads as weaker everywhere ("near each point"), as the lead ruled.
 No verdict changes.
+
+## 5. Step B1 (2026-12-23; branch `adr77-stepB`, work in progress, nothing gated)
+
+- `Tool/Claims.lean`: the claim type (`Verdict`, `Label`, `Form`, `Basis`, `Claim`) and `Claim.statusLine`, which
+  picks today's texts from a claim.
+- `Outcome.claimOf` (`Tool/Run.lean`): a claim read from the outcome's typed fields only (verdict, kind, route,
+  `checked`, `displayFrom`, the main reading's form), never from its prose.
+- `Test/Adr77Claims.lean`: on 25 inputs from every route, the generated status line against the printed one.
+- **Finding:** 12 of 25 differ, because the typed fields do not carry what the text says.
+  - runQ's "proved as printed" (`checkQ`) and its germ form are not in `checked`/`displayFrom`.
+  - routeExpr6's existence "near each point" and the trig route's existence "on each interval" are worded per route.
+  - The typed curves' "checked along each real branch" and the parametric answers' status are in their own lines.
+  So a claim cannot be recovered after the fact: **each route must set its claim where it decides its text**. That is
+  B2's design, now measured, not assumed. B2 sets `claim` at each route (QIRoute, C7a/C7b, the trig route, routeExpr6,
+  runE, integrateExpr's three forms), prints the status line from it, and records each changed wording under rule 14.

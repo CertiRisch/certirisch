@@ -30,6 +30,7 @@ import Tool.Prod.HypK
 import Tool.CbrtDisplay
 import Risch.GCRoute.Defs
 import Lean.Data.Json
+import Tool.Claims
 
 /-!
 # ADR 0070 U1: one run, in two levels of output (untrusted)
@@ -1754,6 +1755,27 @@ def constName (input : String) : String := Id.run do
     let sub := String.map (fun d => Char.ofNat (d.toNat - '0'.toNat + '₀'.toNat)) (toString k)
     if !toks.contains ("C" ++ sub) && !toks.contains ("C" ++ toString k) then return "C" ++ sub
   return "C"
+
+/-- **ADR 0077 B1: the claim an outcome makes**, read from its typed fields (verdict, kind, route, `checked`,
+`displayFrom`, the main reading's form), never from its prose. B2 sets it at each route instead. -/
+def Outcome.claimOf (o : Outcome) : Claims.Claim :=
+  let form : Claims.Form := match o.main.map (·.reading) with
+    | some "germ" => .germ
+    | some "interval" | some "whole line" | some "real" | some "definite" => .interval
+    | some "realization" => .realization
+    | _ => if o.route == "runC7a" || o.route == "runC7b" then .branches else .realization
+  match o.verdict with
+  | "integral" =>
+    let label : Claims.Label :=
+      if o.displayFrom == "separate" then .separateChecked
+      else if o.displayFrom == "rewrite" then .rewrittenChecked
+      else if o.checked then .provedAsPrinted else .rewrittenChecked
+    { verdict := .integral, label := label, form := form, route := o.route }
+  | "notElementary" => { verdict := .notElementary, form := form, route := o.route }
+  | _ =>
+    if (o.reason.getD "").contains "integral, not printed" then
+      { verdict := .integral, label := .provedNotPrinted, form := form, route := o.route }
+    else { verdict := .refusal, route := o.route }
 
 /-- **UR: every content decision, in one place.** The wording the old renderers composed (the headline, "Not
 answered.", the refusal's examples, the re-checked sentence, the theorem lines, the `--details` / `:details` names)
