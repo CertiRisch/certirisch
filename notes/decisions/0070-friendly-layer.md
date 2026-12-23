@@ -4365,3 +4365,147 @@ and ideally a run-time check on every input).
      the statement due is that, in every realization of the typed input (`y` a root of `F`, the exp/log generators
      of `r`), the `G0Input`'s curve is `yⁿ = a` and its source evaluates to `r`. Tested numerically by
      `Test/Adr70TypedG0.lean` on every typed input of the parity set, with controls.
+
+### 28.30 "Proved in Lean" next to a rewritten trig formula; the display claims in both directions (the lead, 2026-12-23)
+
+**The finding.** On the whole-line trig branch (`trigOutcome`, `whole`), the route rewrote its printed real form
+`H(tan(qx/2))` before printing it: the rational part back in sin and cos (`TrigBack`, checked numerically at six
+points), and `c·arctan(tan(qx/2))` collapsed to a linear term (an exact identity, not checked by the tool or proved in
+Lean). The rewritten text was then used as the proved form itself, so the answer said "Proved in Lean (--details for
+the theorem)." next to a formula the theorem (`trig_floor`, or R2Q-T with a certificate) is not about. Main and
+Preview.3 print the same lines, for example:
+
+```
+∫ cos(x)³ dx = (3/4)·sin(x) + (1/12)·sin(3x) + C
+
+  Holds for every real x.
+  Proved in Lean (--details for the theorem).
+```
+
+**Reach.** Of the comparison set's 1,665 inputs (`~/scratch/step0/inputs-all.txt`, outputs of 2026-12-23 05:31),
+127 whole-line trig answers carry that line; 6 show the theorem's own formula (four `0`, two with tan(x/2) and ⌊…⌋),
+121 show a rewrite: 61 in sin/cos only, 43 a linear term only (the collapse, e.g. `x`, `−x/2`), 17 both
+(`~/scratch/trigclaim/classify.py`). Every one of the 121 formulas is correct: SymPy (the derivative minus the
+integrand, rewritten in exp, simplifies to 0) and mpmath (40 digits, 40 random points in [−20, 20]) both pass, and the
+tool's own `DispCheck` accepts all 121. The 7 whole-line answers already worded as a rewrite ("this display rewrites
+it algebraically") had the same defect one level down: their `--details` "proved form" was the rewritten H.
+
+**The fix (wording only).** Where the display is not the theorem's formula, the answer uses the sentence the ℚ(i)
+route already has (`QIRoute.noteNumeric`): "Proved in Lean in the form shown by --details; the formula shown is that
+form rewritten, checked numerically at sample points." The theorem's formula (`H0(tan(qx/2))` with the route's own
+period term) is shown under `--details` as the proved form. Nothing else changes: the display, the "Holds" line and
+the theorem lines are as before.
+
+**The display claims, both directions, every route.** `Outcome.theoremForm` records the formula the main theorem (or
+the checker whose theorem backs the status line) is about, printed from the proved object, set where each route has
+it. `Outcome.claimsOk`, read on the lines as shown (`Outcome.shownOutcome`, the normalization `toResult` already did,
+moved into its own function unchanged): (a) a line calling the shown formula proved stands only next to the theorem's
+own formula; (b) a line pointing to the proved form under `--details` has the theorem's formula there; (c) a formula
+that is not the theorem's carries a line saying how it was obtained. Guards: `Test/ClaimsBoth.lean` (every route, and
+a negative control per direction, each near an honest outcome); over a corpus, `scripts/claims_corpus.py` with the
+binary's internal `--internal-claims`.
+
+**Why the permanent claims check missed it.** The check added after the ∛x case (§28.23, `Outcome.claimsOk` and
+`compare.py check`) read one direction only: a line saying the proved form is under `--details` must have a proved
+form there. It never compared the shown formula with the theorem's, and the trig route gave it nothing to compare:
+the rewritten text was the route's proved form (`checked = true`, no `provedForm`, `displayFrom` unset), so every
+typed field agreed with the printed "Proved in Lean".
+
+**Why the 12-output audit missed it** (ADR 0077 B1, 2026-12-23). The audit listed the outputs whose printed status
+differs from the status the typed fields give (12 of B1's 25 inputs). `sin(x)^2`, one of the 25, has this defect
+(`x/2 − (1/4)·sin(2x)`, "Proved in Lean"), but its typed fields were wrong in the same way as its text, so it was not
+among the 12. The audit did not sample the outputs where text and fields agree (13 of 25), and for no output did it
+compare the displayed formula with the formula the cited theorem is about; whole-line trig answers rewritten to
+sin/cos or to a linear term were represented only by `sin(x)^2`.
+
+**Changed test expectations (rule 14).** No verdict and no displayed formula changes. What changes: the proof line of the
+affected answers, and their `--details` "proved form" (JSON's `antiderivative.checked_form`), which is now the theorem's
+formula (new for the 121; for the 7 already worded as a rewrite, the theorem's formula where the old one had been
+rewritten).
+- `Test/Adr70U4b.lean`, `sin(x)/(2+cos(x))` (whole line, display `−log(2 + cos(x))`): the proof line was
+  `Explain.provedCompact` ("… this display rewrites it algebraically."), now `QIRoute.noteNumeric` ("… the formula
+  shown is that form rewritten, checked numerically at sample points."). Why: the display is not the theorem's formula,
+  and the lead's sentence for that case is the second.
+- `Test/Adr70CbrtDisplay.lean`, the fixture `printedWithForm` (a hand-built outcome): it gains `theoremForm`, which the
+  two-way rule (b) needs next to a line pointing to the proved form. Its control `twinBefore` still fails the rule.
+
+**`scripts/cli_corpus_check.py`'s reading (found 2026-12-23).** Its `lam` re-read the printed text of SymPy's
+unevaluated parse, and `str` writes `(cos(x/2)^(−1))^(−1)` as `1/1/cos(x/2)`, which reads back as `1/cos(x/2)`: a
+correct answer could fail, and an answer for the misread integrand could pass. Fixed by evaluating the tree (`doit`),
+with a control for both cases. It hid or invented nothing in earlier runs: no string in any earlier run (811 distinct
+inputs, "Read as" texts and displays in the 371 results files under `~/scratch`) and none of the 199 textbook-benchmark
+strings is read differently by the old and the fixed reading (`~/scratch/trigclaim/audit_lam.py`).
+
+### 28.31 The trig stopgap: "Proved as printed" by reading the display back (the lead, 2026-12-23; for Preview.4)
+
+**What it does** (`Tool/TrigProved.lean`; ADR 0074 §17 step A1 removes it, when the trig route builds its display as a
+tree). The trig route's shown formula is read back with the tool's parser (`parse`, `ToDExpr.ofSrc`), rational
+constants folded (and `(−a)/c` written `−(a/c)`, as the printer writes it). A candidate tree counts only if printing it
+gives exactly the text shown, in both styles (`Print.toUni` equal to `Display.uniMath` of the display, and its
+`Display.asciiText` equal to the ASCII text shown), so the parser and the folding need not be trusted. Then
+`checkT` (ADR 0074, `checkT_antiderivOn`), else `checkQ` with `QIRoute.wQ`'s witness (ADR 0076 Q3b,
+`checkQ_antiderivOn`, which holds for every witness). Trees over 400 nodes are not tried. On the whole-line branch it
+claims "every real x" only for a formula defined at every real point (each condition of `defCond` a nonzero or positive
+rational constant), since both theorems assume the display's conditions as well as the integrand's (the analytic
+session's finding on the ℚ(i) route); on the interval branch, for any display without ⌊…⌋. A display it proves says
+"Proved as printed: …" (`QIRoute.noteCheckT`), cites the checker's theorem first under `--details` (`rDispT`,
+`rDispQ`), and its `theoremForm` is the shown text.
+
+**Reach** (the comparison set plus the parity inputs, 1,666 inputs, `--internal-claims` on the branch's build; 28 inputs
+did not finish within 60 s in-process and are not counted). "Proved as printed": 659 of 1,250 integral answers (on main
+19, all on the ℚ(i) route; 662 of 1,249 after the corrections below). On the trig route 640 of 852; of the 121 whole-line rewrites of §28.30, 117. The 212 trig
+answers not proved as printed: 6 show the theorem's own formula (proved in that form: `0`, and tan(x/2) with ⌊…⌋); 141
+have a square-root constant (`1/sqrt(3)`, left numeric: the lead); 4 a ⌊…⌋ term; 11 an arctan; 50 others that neither
+checker accepts (arguments like tan(x/4) or tan(x/12), which `checkT`'s linear-argument reader does not take, and
+integrands such as `(cos(x/2)·sec(x/3))⁰` for which `checkQ`'s producer finds no witness), the 4 remaining rewrites
+among them.
+
+**Time** (the compiled `certirisch` CLI, `--time-limit 0 --json`, the 852 trig integral answers, main's build against the
+branch's, one run each, under the gate lock; `~/scratch/trigproved/timing.py`): 294 of the 852 trig integral answers, chosen as the first 279 in corpus order plus every one of the 20 slowest (found by timing main's build alone on all 852) not already among them. Median added time 4.2 %, mean +0.034 s; total 671.1 s → 681.0 s. The 20 slowest: median +0.7 %, largest +21 % on one run (24.1 s → 29.1 s); the slowest (53 s in the selection pass) 44.2 s → 45.0 s. No answer became a timeout and no exit code changed (the CLI's own limit is 60 s). The stopgap also skips trees over 400 nodes.
+
+**Every condition of the theorems** (the analytic session's finding and the lead's decisions, 2026-12-23).
+- `checkQ_antiderivOn` needs three conditions at each point: the display's, the integrand's, and `SegOK w.c t (diffQ …)`.
+  The first build tested only `checkQ`; `x·arctan(sin x / cos x) − x²/2` for `x` passed it and is wrong (its derivative
+  is arctan(tan x)). `provedTree` now accepts by `checkQ` only when `segCheck w.c none none (diffQ …)` holds on the
+  whole line (`segCheck_sound`: `SegOK` at every point), as the ℚ(i) route does; both forgeries are permanent guards.
+  Recount: no answer lost the label (0 of 661), so no shown formula depended on the missing condition.
+- "Every real x" for a formula proved as printed needs the display's and the integrand's conditions at every real
+  point. `definedEverywhere` (each condition a nonzero or positive rational constant) is proved sound
+  (`TrigProved.definedEverywhere_sound`, axioms `propext`, `Classical.choice`, `Quot.sound`) and is required of both;
+  `--details` names it. Otherwise the answer says "Holds on each interval where the integrand and the formula are
+  defined (C may differ on each)." Recount (1,666 inputs, 29 timeouts in-process): 662 of 1,249 integral answers proved
+  as printed; 61 move from "every real x" to that sentence. In 57 the integrand as typed is undefined at isolated
+  points (sec, csc, cot, tan, or an inverse of a cosine, e.g. `1/(1/cos(x))`), so the new sentence is the true one. In 4
+  the old sentence was true and is now stated more weakly: `cos(x)/(2+sin(x))` (and `sin(x)/(2+cos(x))` in the tests),
+  which the constant-plus-sines-and-cosines rule will cover, and `1/(cos(x/2))⁰`, `1/(cos(2x))⁰`,
+  `(cos(x/2))⁰·(−1)^(−1)`, which a `u⁰` case and a negated constant will cover; all three in step B (the lead:
+  not mostly the 2 + cos(x) kind, so not now).
+- Step B (the lead): every checker bundled with all its theorem's conditions in one check per claim, and a test that
+  fails if `Tool/` calls a bare checker.
+
+**Never at the cost of an answer** (the lead, 2026-12-23). The check is a pass after the run (`stopgapPass`; the run
+marks the candidates, `Outcome.sgKind`). Where a time limit applies (the CLI's child, `Main.budgetedRun`; the web
+preview and the web REPL, which now runs the integrand itself as the CLI's REPL does) it starts only if the run took
+at most 3/4 of the limit, 45 s of 60 (`stopgapWithin`); otherwise the answer keeps today's wording. Without a limit
+(`--time-limit 0`, the tests) it always runs. No input of the 294 timed goes from under 60 s on main to over it (the
+slowest: 44.2 s → 45.0 s). **Open, for step B before the web build:** the start time does not bound the pass's own run
+time; the finished answer will be kept and used if the pass is cut off or the limit is reached (CLI: the child prints
+it first; browser: the same, or the pass's own budget), tested with a pass made to hang.
+
+**Changed test expectations (rule 14).** No verdict or displayed formula changes; the status line and the theorem lines.
+- `Test/Adr70U4b.lean`: `tan(x)`, `sec(x)²`, `1/(1+sin(x))`, `cot(x)`, `csc(x)²`, `sin(x)/(1+cos(x))`, `1/(1+cos(x))`
+  (interval answers): `Explain.existsChecked` ("An antiderivative is proved to exist on each interval; this formula is
+  checked numerically.") → `QIRoute.noteCheckT` ("Proved as printed: …"), `checked` false → true.
+- `Test/Adr70U4.lean` (`tan(x)`: `checked`, main theorem `checkT_antiderivOn` with `trig_cross_of_hyps` under "also
+  proved", `QIRoute.noteCheckT`, JSON `rechecked` true; was unchecked, `trig_cross_of_hyps`, `Explain.existsChecked`,
+  `rechecked` false; `1/(1+sin(x))`, `1/sin(x)`, `sec(x)²` checked, were unchecked), `Test/Adr70U4c.lean`
+  (`tan(x)²`, `sec(x)`: the same), and the tutorial's `tan(x)` example (`docs/tutorial.md`, its output and its
+  sentence; `Test/Adr70Tutorial.lean` compares it with the live output). Gates `1932e3ec` and `a1de013c` failed on
+  these (the first also on `Adr70UR`, below); the Tool-text set (`scripts/tool_text_tests.py`) was not run before them.
+- `Test/Adr70UR.lean` (gate `1932e3ec`, which failed on it): `1/(1+cos(x))`, `sin(x)/(1+cos(x))` may be `checked` now
+  (proved as printed on each interval; the pin `!(r s).checked` dropped, the over-claim pins kept: no "every real x",
+  no floor theorem, no "Proved in Lean"); `floorCited` counts the floor theorem under "also proved" too (a whole-line
+  formula proved as printed cites the checker's theorem first).
+- `Test/ClaimsBoth.lean` (new in §28.30): `cos(x)³` proved as printed; a rewrite the stopgap cannot prove keeps the
+  rewrite's sentence; the definedness control `sin(x)/(2+cos(x))`; the stopgap's own controls (a wrong sign refused by
+  the check, a text that does not reprint exactly refused, the honest text accepted).

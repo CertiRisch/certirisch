@@ -1,10 +1,15 @@
 memory cap (rule 13): 16384 MB per compile
-BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (6.3 s, peak 6194 MB)
-R5 InArcG0 accepts two different arguments: 1 #guard failures, 0 other errors -> caught
-R6 InArcG0 accepts a non-rational argument: 1 #guard failures, 0 other errors -> caught
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (22.1 s, peak 6664 MB)
 R1 check 1 always true: 1 #guard failures, 0 other errors -> caught
 R2 check 2 always true: 1 #guard failures, 0 other errors -> caught
 R3 check 3 without Y(S(x, y)) = y: 1 #guard failures, 0 other errors -> caught
-R4 the curve's y² reduction dropped (q := 1): 3 #guard failures, 0 other errors -> caught
-summary: 6 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+R4 the curve's reduction dropped (q := 1): 3 #guard failures, 0 other errors -> caught
+F1 every argument counts as u: 2 #guard failures, 0 other errors -> caught
+F2 any power of 1 - u^2 becomes a power of Y: 1 #guard failures, 0 other errors -> caught
+F3 the exponent ignored: 2 #guard failures, 0 other errors -> caught
+F4 X' dropped: 6 #guard failures, 0 other errors -> caught
+F5 arcsin read as arctan T: 4 #guard failures, 0 other errors -> caught
+F6 arccos read with arcsin's T: 1 #guard failures, 0 other errors -> caught
+F7 a parametrized y accepted as plain: 1 #guard failures, 0 other errors -> caught
+summary: 11 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
 exit 0
