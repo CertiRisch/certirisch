@@ -1,4 +1,3 @@
-import Risch.GC.C4b.Iff
 import Risch.GK.C4b.Bound
 
 /-!

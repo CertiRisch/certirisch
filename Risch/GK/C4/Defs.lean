@@ -1,4 +1,3 @@
-import Risch.GC.C4.Defs
 import Risch.GK.C3.HermC
 import Risch.GK.GCInt5.Defs
 import Risch.GC.C4.LiftFast  -- integrateMCc speed-up D1: @[csimp] liftWN_eq_F (compiled code only)

@@ -1,4 +1,3 @@
-import Risch.GC.C4.Eigen
 import Risch.GK.C4.ReadRes
 
 /-!

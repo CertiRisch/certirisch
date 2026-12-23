@@ -1,4 +1,3 @@
-import Risch.GC.C4b.InfVal
 import Risch.GK.C4b.Chain
 import Risch.GK.C4.ResZero
 

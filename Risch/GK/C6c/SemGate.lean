@@ -1,6 +1,5 @@
 import Risch.GK.C6c.SemTors2
 import Risch.GC.C6c.SemSound3
-import Risch.GC.C6c.SemTail1
 
 /-!
 # ADR 0065 GK group 5 (over a constant field `K`): the generalized rational branch's gates under an elementary

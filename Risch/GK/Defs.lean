@@ -1,9 +1,7 @@
 import Risch.AlgC.M2.RB.Answer
 import Risch.GC.C6c5.Defs
 import Risch.Fac.Instances
-import Risch.AlgC.F2.Deliver
 import Risch.GC.C6a.Flatten
-import Risch.GC.C6a.FlattenComplete
 import Risch.Linear.Arr
 
 /-!

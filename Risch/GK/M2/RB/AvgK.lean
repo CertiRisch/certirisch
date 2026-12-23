@@ -1,5 +1,4 @@
 import Risch.GK.M2.RB.PsiK
-import Risch.AlgC.M2.RB.Galois
 
 /-!
 # ADR 0065 GK group 4 (over a constant field `K`): the averaging maps relative to a base field

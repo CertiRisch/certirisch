@@ -1,8 +1,6 @@
 import Risch.GK.BC.CheckBC
 import Risch.GK.BC.ExpBC
 import Risch.GK.BC.Bases
-import Risch.AlgC.M2.Points
-import Risch.AlgC.M2.PointsW
 import Risch.GC.K.Ideal
 /-!
 # ADR 0065 GK group 4: a witnessed place's base change along `φ` names a place lying over it (generic
