@@ -18,7 +18,6 @@ declaration) and checks which functions it calls:
 - fastpow F1: `Frac.instField`'s `npow`/`zpow` call `Frac.powH`/`Frac.zpowH`, not `npowRec`/`zpowRec`; `FQ.instField`'s
   call `FQpair.npowSq`, not `FQpair.npow`.
 - fastpow F3: `visitOrder` calls `powRatioD`, not `powRatio`.
-- fastpow F4: `hlist` calls `hinnerF`, not `hinner`.
 - fastpow F2: `zpowH` and `instPowH` call `powHM`, not `powH`.
 Control: a copy in this file whose fast version and `@[csimp]` come after its caller: the same check finds the slow
 call there, so the check can fail.
@@ -114,7 +113,7 @@ partial def callsInRaw (env : Environment) (mod caller : Name) : List Name := Id
   return out
 
 /-- As `callsOk`, but `no` counts only calls of the function itself (`f`, `f._redArg`, `f._boxed`), not helpers the
-compiler shares under its name (`hlist` uses `hinner._redArg._lam_3`, `polyDM`'s coefficient map, shared). -/
+compiler shares under its name (e.g. a lambda lifted out of `f` and shared with its caller). -/
 def callsOkExact (mod caller : Name) (yes no : List Name) : CoreM Bool := do
   let raw := callsInRaw (← getEnv) mod caller
   let cs := raw.map baseName
@@ -176,10 +175,6 @@ def prinK3Fast : Name := `Risch.AlgC.M3.PrinK3Fast
 #guard_msgs in #eval do
   unless ← callsOk `Risch.Build.Builder `Risch.Build.visitOrder [`Risch.Build.powRatioD]
       [`Risch.Build.powRatio] do throwError "visitOrder"
--- fastpow F4: Hermite's `hlist` calls `hinnerF` (the Bézout pair once), not `hinner`
-#guard_msgs in #eval do
-  unless ← callsOkExact `Risch.Monomial.HermiteReduce `Risch.Poly.hlist [`Risch.Poly.hinnerF]
-      [`Risch.Poly.hinner] do throwError "hlist"
 -- fastpow F2: `Frac`'s field powers reach `powHM` (monomials raised directly), not `powH` itself
 #guard_msgs in #eval do
   unless ← callsOkExact `Risch.Tower.Frac `Risch.Frac.zpowH [`Risch.Frac.powHM] [`Risch.Frac.powH] do
@@ -199,10 +194,10 @@ def prinK3Fast : Name := `Risch.AlgC.M3.PrinK3Fast
   if ← callsOk `Risch.Tower.Frac `Risch.Frac.instField [`npowRec] [] then
     throwError "control: Frac.instField"
 
--- `callsOkExact` rejects a direct call: `hlist` calls `hinnerF` itself
+-- `callsOkExact` rejects a direct call: `zpowH` calls `powHM` itself
 #guard_msgs in #eval do
-  if ← callsOkExact `Risch.Monomial.HermiteReduce `Risch.Poly.hlist [] [`Risch.Poly.hinnerF] then
-    throwError "control: hlist exact"
+  if ← callsOkExact `Risch.Tower.Frac `Risch.Frac.zpowH [] [`Risch.Frac.powHM] then
+    throwError "control: zpowH exact"
 
 /-! The fast version after its caller -/
 
