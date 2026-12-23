@@ -637,7 +637,7 @@ The plan, when it comes, will cover:
   - The commit map and the publish record name the wheel's version and hashes beside the site's and the repository's
     commits.
 
-### 17.3 Two new `DExpr` constructors in one change: `arccos` and the curve variable `y` (the lead, 2026-12-23; for sign-off)
+### 17.4 Two new `DExpr` constructors in one change: `arccos` and the curve variable `y` (the lead, 2026-12-23; for sign-off)
 
 The lead's decision (2026-12-23): main adds `DExpr.arccos` (ADR 0076 §16, signed; the analytic session's cases,
 copied verbatim from its file `notes/research/analytic-model/adr68/qi/arcsin/arccos-cases-for-main.md` on
