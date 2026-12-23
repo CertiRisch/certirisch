@@ -16,10 +16,11 @@ the answer type and the `Prop` structure `CompleteOn2K` by their constructors' t
 analysis). From amendment A: `PresW`, `ClassCBase` and the `Prop` class `PresComplete` by their constructors' types;
 `presField`, `ιOf`, `backOf`, `checkPres`, `presOf`, `invQ` and the `NF P` producer `presNF` (part of the run's
 provenance) by `rfl` against verbatim copies; and `ClassCBase`'s two instances, at `ℚ` and at `NF P`, by their data
-fields `fs`, `d`, `coordQ`, `basis`, `pres` (the proof fields are propositions). The runs `integrateMCcK`,
-`integrateMCcQ` and the headlines S-K1, S-K2 are not in the library yet (stage 2) and are not pinned here. If a
-repository text drifts, this file stops compiling. Negative control: `scripts/test_adr65gk_statements.py` (parts a-d:
-`test_adr65gk_`, `test_adr65gkb_`, `test_adr65gkc_`, `test_adr65gkd_statements.py`). Docstrings are not compared.
+fields `fs`, `d`, `coordQ`, `basis`, `pres` (the proof fields are propositions). The D-K2 package (§28.54, signed
+off 2026-12-22) is pinned in `Risch.AlgCK.PinDK2` at the end: S-K1, S-K2 and the `NF P` headline, the runs' binders
+(amendment B), D-K2's and D-K3's bodies and the stage bodies D-K2 unfolds to. If a repository text drifts, this file
+stops compiling. Negative control: `scripts/test_adr65gk_statements.py` (parts a-e: `test_adr65gk_`, `test_adr65gkb_`,
+`test_adr65gkc_`, `test_adr65gkd_`, `test_adr65gke_statements.py`). Docstrings are not compared.
 -/
 
 set_option linter.unusedVariables false
@@ -408,3 +409,588 @@ end NFInst
 end AmendADefs
 
 end Risch.AlgCK.Pin
+
+/-! # The D-K2 package (ADR 0065 §28.54, signed off 2026-12-22). Statements S-K1, S-K2 (amendment B), the `NF P` headline `completeOn_MCcNF`, restated verbatim and proved by
+the library lemma of the same name with `type_of%` `rfl` and `#same_binders`; the binders amendment B fixed, pinned by
+the runs' types (`integrateMCcK` with `[PresComplete K₀]`; `integrateMCcQ` with no class binder); D-K2's bodies
+(`genusMCK`, `integrateMC0K`, `integrateMC1K`, `integrateMCcK`) and D-K3's by `rfl` against verbatim copies; and the
+stage bodies D-K2 unfolds to (the ports of C6c-1+2's and C6c-5's signed bodies, in `Risch/GK/C6c/{Tail,RatK,RBK,MixedK}`
+and `Risch/GK/C6c5/{RatK1,BaseSearchK,RBK1}`, including item 17's `useFallbackK`), by `rfl` against verbatim copies. -/
+
+namespace Risch.AlgCK.PinDK2
+
+open CompPoly Risch Risch.GC Risch.AlgC Risch.AlgC.M2 Risch.GCInt
+open scoped Differential
+
+/-! ### S-K1, S-K2, the `NF P` headline -/
+
+section SK1
+variable {K₀ : Type} [Field K₀]
+variable [DecidableEq K₀] [CharZero K₀] [ClassCBase K₀] [PresComplete K₀]
+
+-- S-K1 (signed draft v1; amendment A: `[PresComplete K₀]`)
+theorem completeOn_MCcK : CompleteOn2K K₀ SCK (integrateMCcK (K₀ := K₀)) := by
+  apply _root_.Risch.AlgCK.completeOn_MCcK <;> assumption
+example : type_of% @completeOn_MCcK = type_of% @_root_.Risch.AlgCK.completeOn_MCcK := rfl
+#same_binders completeOn_MCcK _root_.Risch.AlgCK.completeOn_MCcK
+
+end SK1
+
+-- S-K2 (amendment B: no class binder)
+theorem completeOn_MCcQ : CompleteOn2 Risch.GC.C6c.SC integrateMCcQ := by
+  apply _root_.Risch.AlgCK.completeOn_MCcQ <;> assumption
+example : type_of% @completeOn_MCcQ = type_of% @_root_.Risch.AlgCK.completeOn_MCcQ := rfl
+#same_binders completeOn_MCcQ _root_.Risch.AlgCK.completeOn_MCcQ
+
+-- the `NF P` headline (amendment B: the `Fact` its only binder)
+theorem completeOn_MCcNF {P : CompPoly.Extension.ExtensionParams ℚ} [Fact (Irreducible P.poly)] :
+    CompleteOn2K (Risch.NumField.NF P) SCK integrateMCcK := by
+  apply _root_.Risch.AlgCK.completeOn_MCcNF <;> assumption
+example : type_of% @completeOn_MCcNF = type_of% @_root_.Risch.AlgCK.completeOn_MCcNF := rfl
+#same_binders completeOn_MCcNF _root_.Risch.AlgCK.completeOn_MCcNF
+
+/-! ### The runs' binders (amendment B) -/
+
+-- D-K2: `[PresComplete K₀]` on the run
+example : type_of% @_root_.Risch.AlgCK.integrateMCcK =
+  ({K₀ : Type} → [inst : Field K₀] → [DecidableEq K₀] → [CharZero K₀] → [ClassCBase K₀] → [PresComplete K₀] →
+    (inp : AlgInputK K₀) → AlgResult2K K₀ inp) := rfl
+
+-- D-K3: no class binder
+example : type_of% @_root_.Risch.AlgCK.integrateMCcQ = ((inp : AlgInput) → AlgResult2 inp) := rfl
+
+/-! ### D-K2's and D-K3's bodies -/
+
+section DK2Body
+variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ClassCBase K₀] [PresComplete K₀]
+
+-- D-K2
+example (inp : AlgInputK K₀) : _root_.Risch.AlgCK.integrateMCcK inp =
+  (if Risch.GK.C6c.genusMCK inp = 0 then Risch.GK.C6c.integrateMC0K inp else Risch.GK.C6c.integrateMC1K inp :
+    AlgResult2K K₀ inp) := rfl
+
+end DK2Body
+
+-- D-K3
+example (inp : AlgInput) : _root_.Risch.AlgCK.integrateMCcQ inp = (ofK (integrateMCcK (toK inp)) : AlgResult2 inp) := rfl
+
+end Risch.AlgCK.PinDK2
+
+namespace Risch.GK.C6c.PinDK2
+
+section DK2Stages
+open CompPoly Risch Risch.GC Risch.AlgC Risch.AlgCK Risch.GK.GCInt
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ClassCBase K]
+
+-- D-K2a genusMCK
+example (inp : AlgInputK K) : _root_.Risch.GK.C6c.genusMCK inp =
+  (match R2.absIrrDecide inp.C with
+  | .accept _ _ _ _ δ => C5c.genusC δ
+  | _ => 0 : ℕ) := rfl
+
+-- D-K2b integrateMC0K
+example (inp : AlgInputK K) : _root_.Risch.GK.C6c.integrateMC0K inp =
+  (if inp.C.Valid = false then .refused .invalidCurve else
+  if inp.den = 0 then .refused .zeroDenominator else
+  match R2.absIrrDecide inp.C with
+  | .accept B mc Bi mci δ =>
+    if AC.checkAccept inp.C B mc Bi mci δ && C5c.genusC δ == 0 then
+      if Risch.GK.C4.resZeroC inp.C B mc (remC inp B mc) then residueFreeC inp B mc δ
+      else if Risch.GK.C4.resRatC inp.C B mc (remC inp B mc) then ratBranchC0K inp B mc Bi δ
+      else rbBranchC0K inp B mc Bi δ
+    else .refused .outOfScope
+  | _ => .refused .outOfScope : AlgResult2K K inp) := rfl
+
+variable [PresComplete K]
+
+-- D-K2c integrateMC1K
+example (inp : AlgInputK K) : _root_.Risch.GK.C6c.integrateMC1K inp =
+  (if hv : inp.C.Valid = false then .refused .invalidCurve else
+  if hd : inp.den = 0 then .refused .zeroDenominator else
+  match R2.absIrrDecide inp.C with
+  | .accept B mc Bi mci δ =>
+    if hA : AC.checkAccept inp.C B mc Bi mci δ = true then
+      if hn : 2 ≤ inp.C.n then
+        if hl : inp.C.low.length = inp.C.n then
+          if C5c.genusC δ != 0 then
+            if Risch.GK.C4.resZeroC inp.C B mc (remC inp B mc) then residueFreeC inp B mc δ
+            else if Risch.GK.C4.resRatC inp.C B mc (remC inp B mc) then ratBranchC1Ks inp B mc Bi mci δ hA hn hl
+            else rbBranchC1K inp B mc Bi mci δ hA hn hl hd
+          else .refused .outOfScope
+        else .refused .outOfScope
+      else .refused .outOfScope
+    else .refused .outOfScope
+  | _ => .refused .outOfScope : AlgResult2K K inp) := rfl
+
+end DK2Stages
+
+/-! ### The stage bodies (generated verbatim from the library by `stmt/gen_pins.py`) -/
+
+/-! #### Risch/GK/C6c/Tail.lean -/
+section
+open CompPoly Risch Risch.GC Risch.AlgCK Risch.GK.GCInt
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
+
+-- yCoordsC (Risch/GK/C6c/Tail.lean)
+example (n : ℕ) (B : OrderBasis K) :
+    _root_.Risch.GK.C6c.yCoordsC n B =
+  (
+    let e1 : List (Poly K) := (List.range n).map fun l => if l = 1 then 1 else 0
+    (List.range n).map fun k =>
+      lget B.den k * mdet (Risch.GK.M4.P3.colReplV (Risch.GK.C3.nmT B n) n k e1) n / mdet (Risch.GK.C3.nmT B n) n
+    : List (Poly K)) := rfl
+
+-- gC (Risch/GK/C6c/Tail.lean)
+example (inp : AlgInputK K) (B : OrderBasis K) (mc : MaxCert K) :
+    _root_.Risch.GK.C6c.gC inp B mc =
+  (
+    ⟨Risch.GC.C2.toB inp.C.n mc (yCoordsC inp.C.n B) (yreduce inp.C.n inp.C.low inp.num), inp.den⟩
+    : BElt K) := rfl
+
+-- remC (Risch/GK/C6c/Tail.lean)
+example (inp : AlgInputK K) (B : OrderBasis K) (mc : MaxCert K) :
+    _root_.Risch.GK.C6c.remC inp B mc =
+  (
+    (Risch.GK.C3.hermC inp.C B (gC inp B mc)).r
+    : BElt K) := rfl
+
+-- antiCoordsC (Risch/GK/C6c/Tail.lean)
+example (n : ℕ) (h : BElt K) (us : List (ℕ × ℕ)) (cs : List K) :
+    _root_.Risch.GK.C6c.antiCoordsC n h us cs =
+  (
+    ⟨(List.range n).map fun k => lget h.c k + h.d * ((List.range us.length).map fun t =>
+        if (us.getD t (0, 0)).2 = k then pCK (cs.getD t 0) * pXK ^ (us.getD t (0, 0)).1 else 0).sum, h.d⟩
+    : BElt K) := rfl
+
+-- aeltOfB (Risch/GK/C6c/Tail.lean)
+example (n : ℕ) (B : OrderBasis K) (e : BElt K) :
+    _root_.Risch.GK.C6c.aeltOfB n B e =
+  (
+    Risch.GK.M1.bAElt n ⟨numPolyL B n e.c, e.d * denExcept B n n⟩
+    : AEltK K) := rfl
+
+-- residueFreeC (Risch/GK/C6c/Tail.lean)
+example (inp : AlgInputK K) (B : OrderBasis K) (mc : MaxCert K) (δ : List ℤ) :
+    _root_.Risch.GK.C6c.residueFreeC inp B mc δ =
+  (
+    let hw := Risch.GK.C3.hermC inp.C B (gC inp B mc)
+    match Risch.GK.C4b.sysC inp.C.n (Risch.GK.C3.derivC inp.C B) hw.r δ with
+    | (.sol cs, us) => .integral ⟨aeltOfB inp.C.n B (antiCoordsC inp.C.n hw.h us cs), []⟩
+    | (.incons _, _) => .notElementary
+    : AlgResult2K K inp) := rfl
+
+end
+
+/-! #### Risch/GK/C6c/RatK.lean -/
+section
+open CompPoly Risch Risch.GC Risch.AlgCK Risch.GK.GCInt
+open Risch.GC.C6c (liftSuppC precNC prinOfC)
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ClassCBase K]
+
+-- multsZero (Risch/GK/C6c/RatK.lean)
+example (m : Mults) :
+    _root_.Risch.GK.C6c.multsZero m =
+  (m.fin.all (·.all (· == 0)) && m.inf.all (· == 0) : Bool) := rfl
+
+-- coordDivs (Risch/GK/C6c/RatK.lean)
+example (Δs : List Mults) :
+    _root_.Risch.GK.C6c.coordDivs Δs =
+  (
+    ((List.finRange (ClassCBase.d K)).zip Δs).filterMap fun jΔ =>
+      if multsZero jΔ.2 then none
+      else some (jΔ.1, Risch.AlgC.M2.scaleOf jΔ.2, Risch.AlgC.M2.divMults (Risch.AlgC.M2.scaleOf jΔ.2) jΔ.2)
+    : List (Fin (ClassCBase.d K) × ℕ × Mults)) := rfl
+
+-- coeffK (Risch/GK/C6c/RatK.lean)
+example (j : Fin (ClassCBase.d K)) (c : ℚ) :
+    _root_.Risch.GK.C6c.coeffK j c =
+  (pCK (ClassCBase.basis j * (c : K)) : Poly K) := rfl
+
+-- finishC (Risch/GK/C6c/RatK.lean)
+example (inp : AlgInputK K) (B : OrderBasis K) (mc : MaxCert K) (δ : List ℤ)
+    (bs : List (Poly K × List (Poly K × AEltK K))) :
+    _root_.Risch.GK.C6c.finishC inp B mc δ bs =
+  (
+    match residueFreeC (Risch.GK.M1.remIn inp (Risch.GK.M2.bReduce (Risch.GK.M4.P8.remBlocksP inp bs))) B mc δ with
+    | .integral a => .integral ⟨a.v, a.blocks ++ bs⟩
+    | .notElementary => .notElementary
+    | .refused why => .refused why
+    : AlgResult2K K inp) := rfl
+
+-- ratBranchC0K (Risch/GK/C6c/RatK.lean)
+example (inp : AlgInputK K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (δ : List ℤ) :
+    _root_.Risch.GK.C6c.ratBranchC0K inp B mc Bi δ =
+  (
+    match Risch.GK.C4.resDivK inp.C B mc (remC inp B mc) with
+    | none => .refused .outOfScope
+    | some (m, s, Δs) =>
+      let ds := coordDivs (K := K) Δs
+      if ds.any (fun gd => Risch.AlgC.M2.degWK s gd.2.2 != 0) then .notElementary
+      else
+        let s' := liftSuppC inp.C s ((ds.map fun gd => precNC inp.C B Bi δ s gd.2.2).foldl max 0)
+        let us := ds.map fun gd => prinOfC inp.C B mc Bi δ s' gd.2.2
+        if us.all Option.isSome then
+          let bs : List (Poly K × List (Poly K × AEltK K)) :=
+            [(pXK, (ds.zip us).map fun gu =>
+              (coeffK gu.1.1 ((gu.1.2.1 : ℚ) / (m : ℚ)),
+                aeltOfB inp.C.n B ⟨(gu.2.getD default).u,
+                  piPow (s'.fins.map (·.π)) (gu.2.getD default).aexp⟩))]
+          finishC inp B mc δ bs
+        else .notElementary
+    : AlgResult2K K inp) := rfl
+
+end
+
+/-! #### Risch/GK/C6c/RBK.lean -/
+section
+open CompPoly Risch Risch.GC Risch.NumField Risch.AlgCK Risch.GK.GCInt
+open Risch.GC.C6c (liftSuppC precNC prinOfC)
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ClassCBase K]
+local instance instInhabitedAEltK : Inhabited (AEltK K) := ⟨⟨[], []⟩⟩
+
+-- aeltOfBKK (Risch/GK/C6c/RBK.lean)
+example (m : ℕ) (w : PresW) [Fact (Irreducible (presField w).poly)] (n : ℕ) (B : OrderBasis (NF (presField w)))
+    (u : List (Poly (NF (presField w)))) (δ : Poly (NF (presField w))) :
+    _root_.Risch.GK.C6c.aeltOfBKK m w n B u δ =
+  (
+    Risch.GK.M2.aeltOfK m w (numPolyL B n u) (δ * denExcept B n n)
+    : AEltK K) := rfl
+
+-- rbFactorC0K (Risch/GK/C6c/RBK.lean)
+example (inp : AlgInputK K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (δ : List ℤ)
+    (R : BElt K) (i : ℕ) (w : PresW)
+    (h : checkPres ((Risch.GK.C6a.resFactorsC inp.C B mc R).getD i 0) w = true) :
+    _root_.Risch.GK.C6c.rbFactorC0K inp B mc Bi δ R i w h =
+  (
+    haveI := Risch.GK.M2.fact_presField _ w h
+    let ι := Risch.GK.M2.presHom _ w h
+    let dR := ((Risch.GK.C6a.resFactorsC inp.C B mc R).getD i 0).natDegree
+    let CK := CM.mapC ι inp.C
+    let BK : OrderBasis (NF (presField w)) := CM.mapB ι B
+    let mcK : MaxCert (NF (presField w)) := CM.mapMC ι mc
+    let BiK : OrderBasis (NF (presField w)) := CM.mapB ι Bi
+    match Risch.GK.C6a.resDivCK inp.C B mc R i w h with
+    | none => .noOrder
+    | some (m, s, mDs) =>
+      let ds : List (ℕ × Mults) := mDs.map fun Δ => (Risch.AlgC.M2.scaleOf Δ, Risch.AlgC.M2.divMults (Risch.AlgC.M2.scaleOf Δ) Δ)
+      if ds.any (fun gd => Risch.AlgC.M2.degWK s gd.2 != 0) then .notPrin
+      else
+        let s' := liftSuppC CK s ((ds.map fun gd => precNC CK BK BiK δ s gd.2).foldl max 0)
+        let us := ds.map fun gd => (prinOfC CK BK mcK BiK δ s' gd.2).map fun pc =>
+          aeltOfBKK dR w inp.C.n BK pc.u (piPow (s'.fins.map (·.π)) pc.aexp)
+        if us.all Option.isSome then .ok m 1 (ds.map (·.1)) (us.map (·.getD default)) else .notPrin
+    : Risch.GK.M2.RBOut K) := rfl
+
+-- rbAtC0K (Risch/GK/C6c/RBK.lean)
+example (inp : AlgInputK K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (δ : List ℤ) (R : BElt K)
+    (i : ℕ) :
+    _root_.Risch.GK.C6c.rbAtC0K inp B mc Bi δ R i =
+  (
+    let Rs := Risch.GK.C6a.resFactorsC inp.C B mc R
+    if hc : Risch.GK.C6a.resOkC inp.C B mc R i then rbFactorC0K inp B mc Bi δ R i _ hc.2
+    else if (Rs.getD i 0).natDegree ≤ 1 then .ok 1 1 [] [] else .noOrder
+    : Risch.GK.M2.RBOut K) := rfl
+
+-- logEntriesK (Risch/GK/C6c/RBK.lean)
+example (d : ℕ) (c : List (Poly K)) (m N : ℕ) (g : List ℕ) (u : List (AEltK K)) :
+    _root_.Risch.GK.C6c.logEntriesK d c m N g u =
+  (
+    (List.range d).flatMap fun k => (List.finRange (ClassCBase.d K)).map fun j =>
+      (pCK (ClassCBase.basis j * (((g.getD (Risch.GK.C6a.crdIdx k j) 1 : ℚ) / ((m : ℚ) * (N : ℚ)) : ℚ) : K)) *
+          c.getD k 0, u.getD (Risch.GK.C6a.crdIdx k j) default)
+    : List (Poly K × AEltK K)) := rfl
+
+-- logBlocksC0K (Risch/GK/C6c/RBK.lean)
+example (Rs : List (Poly K)) (cs : List (List (Poly K))) (ms Ns : List ℕ) (gs : List (List ℕ))
+    (us : List (List (AEltK K))) :
+    _root_.Risch.GK.C6c.logBlocksC0K Rs cs ms Ns gs us =
+  (
+    (List.range Rs.length).filterMap fun i =>
+      if 2 ≤ (Rs.getD i 0).natDegree then
+        some (Rs.getD i 0, logEntriesK (Rs.getD i 0).natDegree (cs.getD i []) (ms.getD i 1) (Ns.getD i 1)
+          (gs.getD i []) (us.getD i []))
+      else none
+    : List (Poly K × List (Poly K × AEltK K))) := rfl
+
+-- rbCoreC0K (Risch/GK/C6c/RBK.lean)
+example (inp : AlgInputK K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (δ : List ℤ)
+    (R : BElt K) :
+    _root_.Risch.GK.C6c.rbCoreC0K inp B mc Bi δ R =
+  (
+    let Rs := Risch.GK.C6a.resFactorsC inp.C B mc R
+    match Risch.GK.M2.psiOf Rs with
+    | none => .refused
+    | some cs =>
+      let outs := (List.range Rs.length).map (rbAtC0K inp B mc Bi δ R)
+      if outs.any Risch.GK.M2.RBOut.isNoOrder then .refused
+      else if outs.any Risch.GK.M2.RBOut.isNotPrin then .notElem
+      else .blocks (logBlocksC0K Rs cs (outs.map Risch.GK.M2.RBOut.mOf) (outs.map Risch.GK.M2.RBOut.NOf)
+        (outs.map Risch.GK.M2.RBOut.gsOf) (outs.map Risch.GK.M2.RBOut.usOf))
+    : RBCoreOut K) := rfl
+
+end
+
+/-! #### Risch/GK/C6c/MixedK.lean -/
+section
+open CompPoly Risch Risch.GC Risch.AlgCK Risch.GK.GCInt
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ClassCBase K]
+
+-- rbBranchC0K (Risch/GK/C6c/MixedK.lean)
+example (inp : AlgInputK K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (δ : List ℤ) :
+    _root_.Risch.GK.C6c.rbBranchC0K inp B mc Bi δ =
+  (
+    match rbCoreC0K inp B mc Bi δ (remC inp B mc) with
+    | .refused => .refused .outOfScope
+    | .notElem => .notElementary
+    | .blocks lb => finishC inp B mc δ lb
+    : AlgResult2K K inp) := rfl
+
+-- logBranchC0K (Risch/GK/C6c/MixedK.lean)
+example (inp : AlgInputK K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (δ : List ℤ) :
+    _root_.Risch.GK.C6c.logBranchC0K inp B mc Bi δ =
+  (
+    if Risch.GK.C4.resZeroC inp.C B mc (remC inp B mc) then residueFreeC inp B mc δ
+    else if Risch.GK.C4.resRatC inp.C B mc (remC inp B mc) then ratBranchC0K inp B mc Bi δ
+    else rbBranchC0K inp B mc Bi δ
+    : AlgResult2K K inp) := rfl
+
+end
+
+/-! #### Risch/GK/C6c5/RatK1.lean -/
+section
+open CompPoly Risch Risch.GC Risch.AlgCK Risch.GK.GCInt
+open Risch.GC.C6c (liftSuppC precNC prinOfC)
+open Risch.GC.K (DegOnePrimeSystem)
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ClassCBase K]
+
+-- ratBranchC1K (Risch/GK/C6c5/RatK1.lean)
+example (inp : AlgInputK K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K)
+    (δ : List ℤ) (hA : AC.checkAccept inp.C B mc Bi mci δ = true) {K' : Type} [Field K'] [DecidableEq K']
+    [CharZero K'] (D' : DegOnePrimeSystem K') (ι : K →+* K') (xA yA : K') :
+    _root_.Risch.GK.C6c.ratBranchC1K inp B mc Bi mci δ hA D' ι xA yA =
+  (
+    haveI : Fact (Irreducible inp.C.toPolyK) := ⟨irr_of_accept hA⟩
+    haveI : Fact (Irreducible (CM.mapC ι inp.C).toPolyK) := ⟨irr_mapC_of_acceptK ι hA⟩
+    match Risch.GK.C4.resSharedK inp.C B mc (remC inp B mc) with
+    | none => .refused .outOfScope
+    | some sh =>
+      let m := Risch.GK.C4.resDenK sh
+      let s := sh.s
+      let ds := coordDivs (K := K) ((List.finRange (ClassCBase.d K)).map (Risch.GK.C4.resCoordK sh m))
+      if ds.any (fun gd => Risch.AlgC.M2.degWK s gd.2.2 != 0) then .notElementary
+      else
+        if hcs : Risch.GC.K.checkSuppK (Risch.GK.C4.Sk K) inp.C B mc sh.Bs sh.mcs s = true then
+          let a := Risch.GC.C6c.Srch.aOfY (CM.mapC ι inp.C) (CM.mapB ι B) xA yA
+          if hbase : Risch.GC.C6c.Srch.baseCheckC (CM.mapC ι inp.C) (CM.mapB ι B) (CM.mapMC ι mc) δ xA yA a = true then
+            let Nks := ds.map fun gd =>
+              Risch.GC.C6c.D5.ordAtC D' ι (Risch.GK.C4.Sk K) inp.C hA s (Risch.GC.K.checkSupp_facts inp.C hcs)
+                xA yA a hbase gd.2.2
+            if Nks.all Option.isSome then
+              let N := (Nks.map (·.getD 1)).foldl Nat.lcm 1
+              let s' := liftSuppC inp.C s
+                ((ds.map fun gd => precNC inp.C B Bi δ s (Risch.AlgC.M1.Mults.smul (N : ℤ) gd.2.2)).foldl max 0)
+              let us := ds.map fun gd => prinOfC inp.C B mc Bi δ s' (Risch.AlgC.M1.Mults.smul (N : ℤ) gd.2.2)
+              if us.all Option.isSome then
+                let bs : List (Poly K × List (Poly K × AEltK K)) :=
+                  [(pXK, (ds.zip us).map fun gu =>
+                    (coeffK gu.1.1 ((gu.1.2.1 : ℚ) / ((m : ℚ) * N)),
+                      aeltOfB inp.C.n B ⟨(gu.2.getD default).u,
+                        piPow (s'.fins.map (·.π)) (gu.2.getD default).aexp⟩))]
+                finishC inp B mc δ bs
+              else .notElementary
+            else .refused .outOfScope
+          else .refused .outOfScope
+        else .refused .outOfScope
+    : AlgResult2K K inp) := rfl
+
+end
+
+/-! #### Risch/GK/C6c5/BaseSearchK.lean -/
+section
+open CompPoly Risch Risch.GC Risch.AlgC Risch.AlgC.M2 Risch.AlgCK Polynomial Risch.NumField
+open Risch.GC.C6c.Srch (baseCheckC aOfY)
+open Risch.GC.K (DegOnePrimeSystem)
+local notation "tp" => CPolynomial.toPoly
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ClassCBase K]
+
+-- qiK (Risch/GK/C6c5/BaseSearchK.lean)
+example  :
+    _root_.Risch.GK.C6c.qiK =
+  (CPolynomial.X ^ 2 + 1 : Poly K) := rfl
+
+-- useFallbackK (Risch/GK/C6c5/BaseSearchK.lean)
+example (π : Poly K) :
+    _root_.Risch.GK.C6c.useFallbackK π =
+  (decide (π.natDegree * ClassCBase.d K < 2) : Bool) := rfl
+
+-- presPolyK (Risch/GK/C6c5/BaseSearchK.lean)
+example (π : Poly K) :
+    _root_.Risch.GK.C6c.presPolyK π =
+  (if useFallbackK π then qiK else π : Poly K) := rfl
+
+-- yAOfK (Risch/GK/C6c5/BaseSearchK.lean)
+example (π : Poly K) (w : PresW) :
+    _root_.Risch.GK.C6c.yAOfK π w =
+  (
+    if useFallbackK π then ιOf w (-(π.coeff 0)) else NF.ofCPoly w.θ
+    : NF (presField w)) := rfl
+
+-- baseOKK (Risch/GK/C6c5/BaseSearchK.lean)
+example (C : Curve K) (B : OrderBasis K) (mc : MaxCert K) (δ : List ℤ) (x : ℕ) :
+    _root_.Risch.GK.C6c.baseOKK C B mc δ x =
+  (
+    let π := fibFacK C (x : K)
+    let ρ := presPolyK π
+    if h : checkPres ρ (ClassCBase.pres ρ) = true then
+      haveI := (checkPres_sound ρ _ h).1
+      let ι := Risch.GK.M2.presHom ρ _ h
+      let yA := yAOfK π (ClassCBase.pres ρ)
+      baseCheckC (CM.mapC ι C) (CM.mapB ι B) (CM.mapMC ι mc) δ (x : NF _) yA
+        (aOfY (CM.mapC ι C) (CM.mapB ι B) (x : NF _) yA)
+    else
+      -- `presOf ρ = none`: this `x` is refused (as the ℚ code's `checkFlat` guard), never the fallback.
+      -- Unreachable under `PresComplete` (`checkPres_presPolyK`).
+      false
+    : Bool) := rfl
+
+variable [PresComplete K]
+
+-- xASearchK (Risch/GK/C6c5/BaseSearchK.lean)
+example (C : Curve K) (hn : 2 ≤ C.n) (hl : C.low.length = C.n) {B Bi : OrderBasis K} {mc mci : MaxCert K}
+    {δ : List ℤ} (hA : AC.checkAccept C B mc Bi mci δ = true) :
+    _root_.Risch.GK.C6c.xASearchK C hn hl hA =
+  (
+    Nat.find (exists_baseOKK C hn hl hA)
+    : ℕ) := rfl
+
+-- baseSearchK (Risch/GK/C6c5/BaseSearchK.lean)
+example (C : Curve K) (hn : 2 ≤ C.n) (hl : C.low.length = C.n) {B Bi : OrderBasis K} {mc mci : MaxCert K}
+    {δ : List ℤ} (hA : AC.checkAccept C B mc Bi mci δ = true) :
+    _root_.Risch.GK.C6c.baseSearchK C hn hl hA =
+  (
+    basePtOfK C (xASearchK C hn hl hA) (xASearchK_spec C hn hl hA).2.1
+    : BasePtK K) := rfl
+
+-- ratBranchC1Ks (Risch/GK/C6c5/BaseSearchK.lean)
+example (inp : AlgInputK K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K)
+    (δ : List ℤ) (hA : AC.checkAccept inp.C B mc Bi mci δ = true) (hn : 2 ≤ inp.C.n)
+    (hl : inp.C.low.length = inp.C.n) :
+    _root_.Risch.GK.C6c.ratBranchC1Ks inp B mc Bi mci δ hA hn hl =
+  (
+    haveI := (baseSearchK inp.C hn hl hA).hw
+    ratBranchC1K inp B mc Bi mci δ hA (Risch.GC.K.degOnePrimeNF (presField (baseSearchK inp.C hn hl hA).w))
+      (baseSearchK inp.C hn hl hA).ι (baseSearchK inp.C hn hl hA).xA (baseSearchK inp.C hn hl hA).yA
+    : AlgResult2K K inp) := rfl
+
+end
+
+/-! #### Risch/GK/C6c5/RBK1.lean -/
+section
+open CompPoly Risch Risch.GC Risch.NumField Risch.AlgCK Risch.GK.GCInt
+open Risch.GC.C6c (liftSuppC precNC prinOfC)
+open Risch.GC.K (DegOnePrimeSystem)
+open Risch.GC.C6c.Srch (aOfY baseCheckC)
+open scoped Differential
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ClassCBase K] [PresComplete K]
+local instance instInhabitedAEltK1 : Inhabited (AEltK K) := ⟨⟨[], []⟩⟩
+
+-- rbFactorC1K (Risch/GK/C6c5/RBK1.lean)
+example (inp : AlgInputK K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K)
+    (δ : List ℤ) (hA : AC.checkAccept inp.C B mc Bi mci δ = true) (hn : 2 ≤ inp.C.n)
+    (hl : inp.C.low.length = inp.C.n) (hd : inp.den ≠ 0) (i : ℕ) (w : PresW)
+    (h : checkPres ((Risch.GK.C6a.resFactorsC inp.C B mc (remC inp B mc)).getD i 0) w = true) :
+    _root_.Risch.GK.C6c.rbFactorC1K inp B mc Bi mci δ hA hn hl hd i w h =
+  (
+    haveI := Risch.GK.M2.fact_presField _ w h
+    haveI : Fact (Irreducible inp.C.toPolyK) := ⟨irr_of_accept hA⟩
+    let ι := Risch.GK.M2.presHom _ w h
+    haveI : Fact (Irreducible (CM.mapC ι inp.C).toPolyK) := ⟨irr_mapC_of_acceptK ι hA⟩
+    let dR := ((Risch.GK.C6a.resFactorsC inp.C B mc (remC inp B mc)).getD i 0).natDegree
+    let CK := CM.mapC ι inp.C
+    let BK : OrderBasis (NF (presField w)) := CM.mapB ι B
+    let mcK : MaxCert (NF (presField w)) := CM.mapMC ι mc
+    let BiK : OrderBasis (NF (presField w)) := CM.mapB ι Bi
+    match hr : Risch.GK.C6a.resDivCK inp.C B mc (remC inp B mc) i w h with
+    | none => .noOrder
+    | some (m, s, mDs) =>
+      let ds : List (ℕ × Mults) :=
+        mDs.map fun Δ => (Risch.AlgC.M2.scaleOf Δ, Risch.AlgC.M2.divMults (Risch.AlgC.M2.scaleOf Δ) Δ)
+      if ds.any (fun gd => Risch.AlgC.M2.degWK s gd.2 != 0) then .notPrin
+      else
+        match hf : R2.finite inp.C.atInf with
+        | none => .noOrder
+        | some (Bs, mcs) =>
+          let hAK := checkAccept_runK ι hA
+          let bp := baseSearchK CK (mapC_shape ι hn hl).1 (mapC_shape ι hn hl).2 hAK
+          haveI := bp.hw
+          haveI : Fact (Irreducible (CM.mapC bp.ι CK).toPolyK) := ⟨irr_mapC_of_acceptK bp.ι hAK⟩
+          let Nks := ds.map fun gd =>
+            Risch.GC.C6c.D5.ordAtC (Risch.GC.K.degOnePrimeNF (presField bp.w)) bp.ι
+              (Risch.GK.C4.FDk (presField w)).toIrrCert CK hAK s (suppFacts_runK hA hn hl hd i w h hr hf)
+              bp.xA bp.yA (aOfY (CM.mapC bp.ι CK) (CM.mapB bp.ι BK) bp.xA bp.yA)
+              (baseSearchK_spec CK (mapC_shape ι hn hl).1 (mapC_shape ι hn hl).2 hAK).1 gd.2
+          if Nks.all Option.isSome then
+            let N := (Nks.map (·.getD 1)).foldl Nat.lcm 1
+            let s' := liftSuppC CK s
+              ((ds.map fun gd => precNC CK BK BiK δ s (Risch.AlgC.M1.Mults.smul (N : ℤ) gd.2)).foldl max 0)
+            let us := ds.map fun gd => (prinOfC CK BK mcK BiK δ s' (Risch.AlgC.M1.Mults.smul (N : ℤ) gd.2)).map
+              fun pc => aeltOfBKK dR w inp.C.n BK pc.u (piPow (s'.fins.map (·.π)) pc.aexp)
+            if us.all Option.isSome then .ok m N (ds.map (·.1)) (us.map (·.getD default)) else .notPrin
+          else .noOrder
+    : Risch.GK.M2.RBOut K) := rfl
+
+-- rbAtC1K (Risch/GK/C6c5/RBK1.lean)
+example (inp : AlgInputK K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K)
+    (δ : List ℤ) (hA : AC.checkAccept inp.C B mc Bi mci δ = true) (hn : 2 ≤ inp.C.n)
+    (hl : inp.C.low.length = inp.C.n) (hd : inp.den ≠ 0) (i : ℕ) :
+    _root_.Risch.GK.C6c.rbAtC1K inp B mc Bi mci δ hA hn hl hd i =
+  (
+    let Rs := Risch.GK.C6a.resFactorsC inp.C B mc (remC inp B mc)
+    if hc : Risch.GK.C6a.resOkC inp.C B mc (remC inp B mc) i then
+      rbFactorC1K inp B mc Bi mci δ hA hn hl hd i _ hc.2
+    else if (Rs.getD i 0).natDegree ≤ 1 then .ok 1 1 [] [] else .noOrder
+    : Risch.GK.M2.RBOut K) := rfl
+
+-- rbCoreC1K (Risch/GK/C6c5/RBK1.lean)
+example (inp : AlgInputK K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K)
+    (δ : List ℤ) (hA : AC.checkAccept inp.C B mc Bi mci δ = true) (hn : 2 ≤ inp.C.n)
+    (hl : inp.C.low.length = inp.C.n) (hd : inp.den ≠ 0) :
+    _root_.Risch.GK.C6c.rbCoreC1K inp B mc Bi mci δ hA hn hl hd =
+  (
+    let Rs := Risch.GK.C6a.resFactorsC inp.C B mc (remC inp B mc)
+    match Risch.GK.M2.psiOf Rs with
+    | none => .refused
+    | some cs =>
+      let outs := (List.range Rs.length).map (rbAtC1K inp B mc Bi mci δ hA hn hl hd)
+      if outs.any Risch.GK.M2.RBOut.isNoOrder then .refused
+      else if outs.any Risch.GK.M2.RBOut.isNotPrin then .notElem
+      else .blocks (logBlocksC0K Rs cs (outs.map Risch.GK.M2.RBOut.mOf) (outs.map Risch.GK.M2.RBOut.NOf)
+        (outs.map Risch.GK.M2.RBOut.gsOf) (outs.map Risch.GK.M2.RBOut.usOf))
+    : RBCoreOut K) := rfl
+
+-- rbBranchC1K (Risch/GK/C6c5/RBK1.lean)
+example (inp : AlgInputK K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K)
+    (δ : List ℤ) (hA : AC.checkAccept inp.C B mc Bi mci δ = true) (hn : 2 ≤ inp.C.n)
+    (hl : inp.C.low.length = inp.C.n) (hd : inp.den ≠ 0) :
+    _root_.Risch.GK.C6c.rbBranchC1K inp B mc Bi mci δ hA hn hl hd =
+  (
+    match rbCoreC1K inp B mc Bi mci δ hA hn hl hd with
+    | .refused => .refused .outOfScope
+    | .notElem => .notElementary
+    | .blocks lb => finishC inp B mc δ lb
+    : AlgResult2K K inp) := rfl
+
+-- logBranchC1K (Risch/GK/C6c5/RBK1.lean)
+example (inp : AlgInputK K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K)
+    (δ : List ℤ) (hA : AC.checkAccept inp.C B mc Bi mci δ = true) (hn : 2 ≤ inp.C.n)
+    (hl : inp.C.low.length = inp.C.n) (hd : inp.den ≠ 0) :
+    _root_.Risch.GK.C6c.logBranchC1K inp B mc Bi mci δ hA hn hl hd =
+  (
+    if Risch.GK.C4.resZeroC inp.C B mc (remC inp B mc) then residueFreeC inp B mc δ
+    else if Risch.GK.C4.resRatC inp.C B mc (remC inp B mc) then ratBranchC1Ks inp B mc Bi mci δ hA hn hl
+    else rbBranchC1K inp B mc Bi mci δ hA hn hl hd
+    : AlgResult2K K inp) := rfl
+
+end
+
+end Risch.GK.C6c.PinDK2
