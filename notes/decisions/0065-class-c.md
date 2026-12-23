@@ -10930,7 +10930,8 @@ primitive-element fallback) after that. Items 4–6 not now."
 ### 28.45 Beyond class C over ℚ: scope and order (lead, 2026-12-21)
 
 Scoping plan (plan only) for algebraic constants (Part 1), symbolic parameters (Part 2), mixed towers (Part 3) and
-inverse-trig input (Part 4) given to the lead (`plan-for-review.md`, printed in the session). Correction found while
+inverse-trig input (Part 4) given to the lead (printed in the session; the text is kept verbatim in §28.45a below, since the scratch file it was
+written to now holds a different plan). Correction found while
 answering the lead: the tool answers `eˣ·√x` (`notElementary`), `exp(√x)`, `log(x)/√(1−x²)`, `eˣ/√(1+eˣ)`, `√x·log x`
 through `routeExpr6` (the single radical's genus-0 curve parametrized, then v1's run on the tower over `ℚ(t)`); it
 refuses `eˣ·√(x³+1)` (genus 1). So Part 3's genus-0 slice exists; what remains is genus `≥ 1` and several radicals.
@@ -10977,6 +10978,83 @@ file with one expectation flipped (`e^{ix²}` expected `integral`) fails at that
 readings (back-substitution; Rioboo for complex-residue logs) and a tool route.** Totality is not a separate stage.
 Per the lead, this path becomes item 4.1, replacing "arctan first"; arcsin/arccos at genus 0 stay early; ownership
 is the lead's; C7b's gate, wiring and the dispatch design keep priority. Not built; nothing on a branch.
+
+### 28.45a The scope text of §28.45 (verbatim, as printed 2026-12-21 14:51Z)
+
+Recovered from the session transcript (the version given to the lead; §28.45's corrections and the lead's revised
+order supersede it where they differ: arctan is not first, the trig layer does not integrate over ℚ(i), and S2b's
+generic run exists). Headings demoted two levels; text otherwise unchanged.
+
+### Scope: class C over algebraic constants, symbolic parameters, mixed towers and inverse trig (plan only)
+
+#### Part 1: algebraic constants (√3, i, 2^(1/4))
+- **Constant field.** The run works over a number field K = ℚ[z]/(m) instead of ℚ. ADR 0033's N1–N3 give the field type `NF P`, its checked irreducibility certificate (`checkIrrZ`), and general-curve places over K. N4 and N5 were never built.
+- **Front end.** `toXY`/`toXYm` also collect constant radicals. The producer computes a primitive element of ℚ(√3, i, …) and its minimal polynomial, and witnesses each constant's expression in it. A trusted check confirms those identities in ℚ[z]/(m), the same idea as C7b's merge check.
+- **The run.** The class C stages become generic in the field: absolute irreducibility over K̄, genus, residues, the log part's constants (ADR 0033's places), and the Hermite and Trager steps over `Poly (NF P)`.
+- **The torsion test.** Reduction modulo primes of K: residue fields F_{p^f}, so point counts over extension fields; certificates of non-torsion at two good primes, as over ℚ. This is ADR 0033's N5, which was waiting for a consumer.
+- **"Hidden constant" curves** (√(4x²+2)·√(6x²+3), refused today) become absolutely irreducible once √2 or √3 is adjoined. The run should find that field itself: the constant field of the curve's function field, computed from a factorisation over ℚ̄.
+- **Honest statement.** `CompleteOn2 (SC over K) integrateMC_K`, and `Reads` with C ⊇ K. An answer says: "for the embedding of K that sends z to this root of m", with the root printed explicitly. Is it for every embedding? Yes for the identity of answers in K, but a real reading has to pick the real embedding. Stated per embedding.
+- **Size.** About 6,000–12,000 lines. Generalising the class C stages from ℚ to `NF P` dominates; many are written for `PQ`. The torsion test over F_{p^f} alone is about 1,500–3,000.
+- **Corpus.** 78 algebraic entries of `hyp_results.json` (5,309 entries) contain algebraic constants, for example `(x + 1)/(√(x³+1)·(x + 1 + √3))`, `(4x² + 3i·x)^(3/2)` and `√(x⁴ − 4√3x² − 4)`. Add the C7b spike's 2 constant-radical and 6 hidden-constant entries.
+- **Typical user inputs.** `1/√(x² + √2)`, `√(x² + i)`, `x/((x + √3)·√(x³ + 1))`, and integrands from rotations or complex substitutions.
+
+#### Part 2: symbolic parameters (constant field ℚ(a, b, …))
+- **Constant field.** K₀ = ℚ(a, b, …), already used by ADR 0044's `integrateP` (log-only) and ADR 0073's localisation route.
+- **The run.** Class C over ℚ(a, b) needs genus, residues and Hermite/Trager over a rational-function field: generic computations with exceptional values recorded. Each division by a nonzero element of ℚ(a, b) adds its numerator to the exclusion list D, as in ADR 0073.
+- **Generic torsion.** A divisor is torsion over ℚ(a, b) only if it stays torsion at every good specialisation. So one good specialisation a₀ ∈ ℚⁿ where it is non-torsion, under certified good-reduction conditions at a₀, proves generic non-torsion. A `notElementary` answer is then generic: "for all a outside a proper Zariski-closed set". Its exceptional set is not computed, only proved proper. Generic torsion (an `integral` answer) needs the torsion relation over ℚ(a, b) itself, checked symbolically.
+- **Honest statement.** `integral`: ADR 0073's form, "for every a with d(a) ≠ 0 for each d ∈ D"; zeros of D are not covered (not failures). `notElementary`: "for all a except a proper algebraic subset", plus "and at the certified specialisation a₀". The exceptional set itself is not listed (deciding it is the hard problem). Specialisation lemma: answers over K₀ read at a₀ through the local ring (ADR 0073's LOC-T1–T4).
+- **Size.** About 5,000–10,000 lines on top of Part 1's field-generic stages. Without Part 1 it is larger, since the same generalisation from `PQ` is needed, to `QT k`.
+- **Corpus.** The corpora we hold are instantiated (`hyp_results.json`: 0 entries with parameters), and `param_entries.json` (490) is log-only, with no radicals. Rubi's algebraic sections (1.1.x, 1.2.x) are parametric at the source (`(a + b x²)^(3/2)`, `x^m/√(a + b xⁿ)`). Their count is unmeasured; the first step would be a parametric algebraic corpus extracted through the Lean entry points.
+- **Typical user inputs.** `1/√(a + b x²)`, `x/√(x³ + a)`, `√(x² + a)/x`, `1/(x √(x³ + a x + b))` (genus 1: notElementary generically).
+
+#### Part 3: mixed towers
+**(a) Transcendental over algebraic** (eˣ·√x, log(x)/√(1−x²)).
+- **Today:** nothing general. v1's `risch` works over ℚ(x) towers only. ADR 0036 (S1) is the transcendental core over an *abstract level*, designed for this, but its later stages (S3/S5: extension over an abstract level) were never built. Class C supplies the algebraic level: curve, genus, residues, Hermite over ℚ(x, y).
+- **What it would take:** the level ℚ(x, y) as an ADR 0036 level (canonical form, derivation, equality). The RDE over the function field (Risch's degree bounds at the curve's places; Bronstein 1990, Davenport) and the parametric RDE. The log-derivative problem (is f = u′/u + c·v′ over ℚ(x, y)?), which over a curve is a divisor question: principality and torsion. That is class C's torsion test again, so (a) reuses it.
+- **Honest statement:** `CompleteOn` for towers `ℚ(x, y)(θ₁ … θₙ)` with regular steps, `Reads` as in C7a/C7b, `notElementary` through Liouville over the curve.
+- **Size:** about 12,000–25,000 lines (the RDE over a function field is the largest single piece in the project's plan).
+- **Corpus:** in the corpora we hold, 3 entries (`x·log(√(x+2))`, `x·log(∛(3x+1))`, `log(√((x+1)/x))`), all of which simplify to towers over ℚ(x). The exp/log corpora were filtered to towers over ℚ(x), and `hyp_results.json` has 7 transcendental entries. Rubi's sections 2–3 have mixed entries at the source, but the count is unmeasured.
+- **Typical inputs:** `eˣ√x`, `eˣ/√(1 + eˣ)`, `log(x)/√(1 − x²)`, `x·e^(√x)`, `atan`-free physics integrands.
+
+**(b) Algebraic over transcendental** (√(log x), √(1 + eˣ)).
+- **Today:** a slice exists. C7a's `toXY` already routes a single radical whose radicand is in ℚ(e^(q₀x)) or ℚ(log x) (`RouteKind.sub`) through the genus-0 substitution and G0 routes. Nothing at genus ≥ 1.
+- **Shared with (2):** the curve lives over a rational function field ℚ(θ), and the torsion test needs specialisation θ ↦ θ₀ with good-reduction certificates: the same core as (2)'s generic torsion. **Not shared:** θ is not a constant (θ′ ≠ 0), so residues and the log part live over the differential field ℚ(x, θ), not over constants. That is Bronstein's algebraic case over a tower, which needs (a)'s RDE machinery for the non-constant base.
+- **Size:** about 8,000–15,000 lines beyond (2) and (a).
+- **Corpus:** 0 in the corpora we hold beyond the `sub` routes' existing entries; unmeasured at Rubi's source.
+- **Typical inputs:** `√(log x)/x` (elementary), `1/√(1 + eˣ)`, `√(eˣ − 1)`, `eˣ·√(1 + e^(2x))`.
+
+#### Part 4: inverse-trig input (arctan, arcsin, arccos)
+**arctan: close.**
+- **Today:** the tool refuses `atan`/`asin`/`acos` (`Tool/Syntax.lean`'s `notYetInputNames`). The trig layer already integrates over the constant field ℚ(i) (ADR 0018's M2I, v1's log towers over ℚ(i)), and `Tool/Rioboo.lean` turns complex log pairs into real arctans.
+- **Encoding:** `arctan(u) = (1/(2i))·log((1 + iu)/(1 − iu))`, `u ∈ ℚ(x)`: a log monomial over ℚ(i)(x). The run is unchanged. New are the front-end lowering and a transfer theorem: the answer about the lowered expression is an answer about `arctan(u)`.
+- **Real values:** for real `u`, `(1 + iu)/(1 − iu)` has modulus 1 and argument `2·arctan u ∈ (−π, π)`. So the principal `Log` gives exactly `2i·arctan u` at every real `x` where `u` is defined. The integrand needs no branch correction.
+  - The answer's θ reads back as `arctan u` exactly.
+  - Its other complex logs go through Rioboo for continuous real arctans; the real reading (ADR 0069's jumps, AC-4-style intervals) is extended to the new step kind.
+- **Size:** about 1,500–3,000 lines (lowering and its semantics, the transfer, printing, the real reading).
+- **Alternative:** arctan as a general primitive monomial over ℚ (`θ′ = u′/(1 + u²)`) needs ADR 0036's `MonoKind.general` (S3/S5, unbuilt): larger. The ℚ(i) route is the close one.
+
+**arcsin, arccos: depend on (3a), but only its primitive half.**
+- `θ = arcsin u` has `θ′ = u′/√(1 − u²)` ∈ K = ℚ(x, y), `y² = 1 − u²`: a primitive monomial over a curve's function field. No ℚ(i) is needed if it is taken directly as a primitive.
+  - (Through `−i·log(iu + y)` it would be a log over ℚ(i)(x, y) and need (1) as well.)
+- Risch's primitive case over K needs no RDE:
+  - integration in K (class C's run, exists);
+  - limited integration in K (`∫ f = c·θ′ + g′`: class C's run with one prescribed log, a small extension);
+  - the monomial check (θ′ has no antiderivative in K: class C answers `notElementary` on θ′);
+  - a tower over the curve (ADR 0036's abstract level instantiated at ℚ(x, y)).
+- So: confirmed to depend on (3a), on its primitive (log) half only; the exponential half's RDE is not needed. **Size:** about 5,000–10,000 lines.
+
+**Corpus.** 0 integrands with inverse trig in the corpora we hold: the 16 hits in `sympy_crosscheck.json` and the textbook file are in answers, not integrands. Rubi's section 5 (inverse trigonometric functions) is large at the source and unmeasured: extract it through the Lean entry points first.
+
+**Calculus-class examples.**
+- arctan: `∫ arctan x dx = x·arctan x − ½·log(1 + x²)`, `∫ arctan(x)/(1 + x²) dx = arctan(x)²/2`, `∫ x·arctan x dx = ((x² + 1)·arctan x − x)/2`, `∫ arctan(1/x) dx`.
+- arcsin/arccos: `∫ arcsin x dx = x·arcsin x + √(1 − x²)`, `∫ arcsin(x)/√(1 − x²) dx = arcsin(x)²/2`, `∫ x·arcsin x dx`, `∫ arccos x dx = x·arccos x − √(1 − x²)`.
+
+#### Recommendation
+- **arctan (4) first:** small (1,500–3,000), reuses the ℚ(i) run, Rioboo and the real reading, and it is the most common calculus-class gap.
+- **Then (1):** measured reach (78 + 8 entries), N5's consumer, and the field-generic refactor of class C's stages that (2), (3) and arcsin/arccos reuse.
+- **Then (2), after a measurement spike** (Rubi's parametric algebraic entries through the Lean entry points); (3b) shares its specialisation core.
+- **Then the primitive half of (3a), which brings arcsin/arccos (4);** the exponential half (the RDE over a function field) last, after measuring Rubi's mixed sections.
+- **Shared risk:** class C's stages are pinned at ℚ; field-generic versions need generalised copies of signed statements (checklist item 15).
 
 ### 28.46 C7b: build and trust-base package (2026-12-21, for the lead's sign-off)
 
