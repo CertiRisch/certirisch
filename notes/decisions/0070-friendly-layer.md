@@ -4311,6 +4311,22 @@ none, as do `asciiOf`'s own `|…|` and `⌊…⌋` inputs; a checked-form ASCII
 Cosmetic points from the review (`x·arctan(x)`, keeping `x + 1`'s order) go to the display trees' normalizations
 (ADR 0074 §17).
 
+### 28.29 tan⁻¹ read as arctan; reciprocal trig powers read back as 1/… (the lead, 2026-12-22)
+
+- **tan⁻¹ and atan are arctan.** The parser reads `tan⁻¹(u)`, `tan^-1 u`, `tan^(-1)(u)` and `atan(u)` as `arctan(u)`
+  (`Syntax.invName`; `atan` at the call), so "Read as" prints `arctan(…)` for every spelling and the reading is
+  unambiguous. They are answered through the ℚ(i) route (ADR 0076 §13). `sin⁻¹`, `cos⁻¹` and the other inverses keep
+  their written name and their refusal until arcsin and arccos are input; then they are accepted the same way, with
+  "Read as" showing `arcsin(…)`/`arccos(…)`.
+- **Reciprocal powers of trig functions** read back as `1/tan(x)`, `1/sin(x)^2`, never `(tan(x))⁻¹`, which looks like
+  the inverse (`Syntax.readForm`, display only: "Read as" and the `∫ … dx` line). The tree that runs is unchanged, so
+  the answer is the same. Positive powers, non-trig bases (`x^(-1)`, `(log(x))^(-1)`) and the hyperbolic functions
+  keep their form.
+- **Changed test expectations (rule 14),** `Test/Adr70ReadAsInput.lean`: `tan⁻¹(x)`, `tan^-1(x)`, `tan^(-1) x`: old
+  refused (`notYetInput "tan⁻¹"`), new integral; "Read as" of the four tan⁻¹ spellings: old `tan⁻¹(x)`, new
+  `arctan(x)`, and of `atan(x)`: old `atan(x)`, new `arctan(x)`. Why: the lead's rule above. The refusal and the
+  written-name guards move to `sin⁻¹(x)` (unchanged behaviour). No integral↔notElementary flip.
+
 ## 29. Standing goal for the scope theorems: the guarantee starts at "Read as" (the lead, 2026-12-20)
 
 **The lead (2026-12-20), verbatim:**
