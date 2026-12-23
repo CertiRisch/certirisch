@@ -147,9 +147,14 @@ def expect (c : Char) : P Unit := do
   | none => throw s!"expected '{c}' at the end of the input"
 
 /-- The name an inverse written `f⁻¹` (`tan⁻¹`, `tan^-1`) is read under: `tan⁻¹` is `arctan`, input since ADR 0076
-§13 (the lead, 2026-12-22); the others keep their written name (`sin⁻¹`), refused by name until arcsin and arccos are
-input. -/
-def invName (f : String) : String := if f == "tan" then "arctan" else f ++ "⁻¹"
+§13 (the lead, 2026-12-22), `sin⁻¹` and `cos⁻¹` are `arcsin` and `arccos`, input since §16; the others keep their
+written name (`sinh⁻¹`), refused by name. -/
+def invName (f : String) : String :=
+  if f == "tan" then "arctan" else if f == "sin" then "arcsin" else if f == "cos" then "arccos" else f ++ "⁻¹"
+
+/-- `atan`, `asin` and `acos` are read as `arctan`, `arcsin` and `arccos`, so "Read as" shows the one name. -/
+def arcName (f : String) : String :=
+  if f == "atan" then "arctan" else if f == "asin" then "arcsin" else if f == "acos" then "arccos" else f
 
 mutual
   partial def pExpr : P Src := do
@@ -196,7 +201,7 @@ mutual
           let a ← pExpr
           expect ')'
           -- `atan` is read as `arctan`, so "Read as" shows the one name (the lead, 2026-12-22)
-          pure (.app (if f == "atan" then "arctan" else f) a)
+          pure (.app (arcName f) a)
         -- `tan⁻¹(x)`, `tan^-1 x`: the inverse function. `tan⁻¹` is read as `arctan` (the lead, 2026-12-22: "Read as"
         -- prints `arctan(…)`, so the reading is unambiguous); the others are kept under the name as written (`sin⁻¹`)
         -- and refused by name when lowered, with a plain reason (the lead, 2026-12-21), until arcsin/arccos are input;
@@ -369,10 +374,12 @@ structure Lowered where
 def trigNames : List String := ["sin", "cos", "tan", "cot", "sec", "csc"]
 /-- Names recognized but not read as input yet (ADR 0070 stage U11): the inverse trigonometric functions and
 `abs`. Answers may still contain `arctan` (from root sums, U3). -/
-def notYetInputNames : List String := ["asin", "acos", "arcsin", "arccos", "abs", "floor"]
+def notYetInputNames : List String := ["abs", "floor"]
 
 /-- A function refused by name as input: `notYetInputNames`, or an inverse written `f⁻¹` (`tan⁻¹`). -/
 def notYetInput? (f : String) : Bool := f ∈ notYetInputNames || f.endsWith "⁻¹"
+/-- The inverse trigonometric functions read as input, under every spelling. -/
+def arcNames : List String := ["arctan", "atan", "arcsin", "asin", "arccos", "acos"]
 def hypNames : List String := ["sinh", "cosh", "tanh", "coth", "sech", "csch"]
 
 /-- An integer literal written directly (not in parentheses), possibly folded from `-n`. -/
@@ -570,8 +577,8 @@ partial def lowerIn (v : String) (s : Src) : Except Unsupported Lowered := do
         let b ← lowerIn v b
         pure ⟨.exp (.mul b.expr (.log a.expr)), a.obligations ++ b.obligations ++ [a.expr]⟩
   | .app f a =>
-    -- arctan goes the trig way, to the ℚ(i) route (ADR 0076 §13)
-    if f ∈ trigNames || f = "arctan" || f = "atan" then throw (.trig f) else
+    -- arctan goes the trig way, to the ℚ(i) route (ADR 0076 §13); arcsin and arccos to `ArcRoute` (§16)
+    if f ∈ trigNames || f ∈ arcNames then throw (.trig f) else
     if notYetInput? f then throw (.notYetInput f) else
     let a ← lowerIn v a
     match f with

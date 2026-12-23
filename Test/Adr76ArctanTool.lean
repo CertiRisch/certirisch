@@ -35,7 +35,6 @@ def germ (r : Outcome) : Bool := (r.holds.splitOn "No interval is claimed").leng
 #guard ((o "arctan(1)*x").plainReason.getD "").startsWith "arctan of a number (arctan(1) = π/4)"
 -- (nested exponentials: the rebasing producer cannot help, ADR 0076 §14)
 #guard ((o "sin(exp(x/2))*exp(x/3)").plainReason.getD "").startsWith "The exponentials in the input"
--- not the route's: arcsin (tan⁻¹ is main's parser)
-#guard (o "arcsin(x)").route != "runQ"
+-- arcsin is `ArcRoute`'s (§16; it was refused by name before): Test/Adr76ArcsinTool.lean
 
 end Risch.Tool.TestAdr76ArctanTool
