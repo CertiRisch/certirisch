@@ -1520,6 +1520,9 @@ statements. v1's text and draft are in git history (`003d3e275`).
 **Size.** Definitions 202, proofs 1,091, tests and point facts 133: 1,426 lines against the 1,500 stop, before the
 producer and the front end (estimate 300) and the statement check (100). **Stop: 2,000** (signed).
 
+**Arcsin and arccos together** are refused for now (the lead, 2026-12-23). Once π is allowed as a constant,
+`arccos u = π/2 − arcsin u` turns such an input into one with arcsin only, which this route then handles.
+
 ## 17. What backs a printed interval: the sentence and `segCheck` (2026-12-23)
 
 **The question (the lead):** the theorems need their conditions on the whole printed interval; is that proved, or does
