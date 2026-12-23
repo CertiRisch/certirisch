@@ -554,13 +554,14 @@ open Risch.Display
 example (d : DForm) (fD : DExpr) : diffQ d fD true = .add (.neg fD) (derivD d.main) := rfl
 example (d : DForm) (fD : DExpr) : diffQ d fD false = .add (derivD d.main) (.neg fD) := rfl
 
--- CheckQW (the structure: its constructor's fields, in order)
-example : (CheckQW.mk : Bool → RepCertK → CheckQW) = CheckQW.mk := rfl
-example (w : CheckQW) : w = ⟨w.intFirst, w.rc⟩ := rfl
+-- CheckQW (amended §15: the anchor; the structure's constructor fields, in order)
+example : (CheckQW.mk : Bool → RepCertK → ℚ → CheckQW) = CheckQW.mk := rfl
+example (w : CheckQW) : w = ⟨w.intFirst, w.rc, w.c⟩ := rfl
+example (b : Bool) (rc : RepCertK) : ({ intFirst := b, rc := rc } : CheckQW).c = 0 := rfl
 
 -- checkQ
 example (d : DForm) (fD : DExpr) (w : CheckQW) : checkQ d fD w =
-    (d.sums.isEmpty && AdmQ (diffQ d fD w.intFirst) &&
+    (d.sums.isEmpty && AdmQAt w.c (diffQ d fD w.intFirst) &&
       match lowerQ ιI (diffQ d fD w.intFirst) with
       | none => false
       | some k =>
@@ -570,12 +571,77 @@ example (d : DForm) (fD : DExpr) (w : CheckQW) : checkQ d fD w =
 
 -- checkQ_antiderivOn
 theorem checkQ_antiderivOn :
-    ∀ (env : ℕ → ℝ) {d : DForm} {fD : DExpr} {w : CheckQW} (h : checkQ d fD w = true) {I : Set ℝ} (hI : ∀ t ∈ I, CondsAt env t (defCond d.main) ∧ CondsAt env t (defCond fD)),
+    ∀ (env : ℕ → ℝ) {d : DForm} {fD : DExpr} {w : CheckQW} (h : checkQ d fD w = true) {I : Set ℝ} (hI : ∀ t ∈ I, CondsAt env t (defCond d.main) ∧ CondsAt env t (defCond fD) ∧ SegOK w.c t (diffQ d fD w.intFirst)),
       d.AntiderivOn env (fun t => fD.val env t) I :=
   @_root_.Risch.Display.checkQ_antiderivOn
 example : type_of% @checkQ_antiderivOn = type_of% @_root_.Risch.Display.checkQ_antiderivOn := rfl
 #same_binders checkQ_antiderivOn _root_.Risch.Display.checkQ_antiderivOn
 
 end Q3b
+
+/-! ### §15 (b′): QI-D9 and the statements at an anchor (signed 2026-12-23) -/
+
+section B15
+-- valAt (every constructor it reads; the rest `none`)
+example (c : ℚ) : valAt c .x = some c := rfl
+example (c q : ℚ) : valAt c (.rat q) = some q := rfl
+example (c : ℚ) (a : DExpr) : valAt c (.log a) = if valAt c a = some 1 then some 0 else none := rfl
+example (c : ℚ) (a : DExpr) : valAt c (.exp a) = if valAt c a = some 0 then some 1 else none := rfl
+example (c : ℚ) (a : DExpr) : valAt c (.sin a) = if valAt c a = some 0 then some 0 else none := rfl
+example (c : ℚ) (a : DExpr) : valAt c (.cos a) = if valAt c a = some 0 then some 1 else none := rfl
+example (c : ℚ) (a : DExpr) : valAt c (.arctan a) = if valAt c a = some 0 then some 0 else none := rfl
+example (c : ℚ) (a : DExpr) : valAt c (.inv a) = (do let v ← valAt c a; if v ≠ 0 then some v⁻¹ else none) := rfl
+example (c : ℚ) (a : DExpr) : valAt c (.tan a) = none := rfl
+-- AdmQAt
+example (c : ℚ) (a : DExpr) : AdmQAt c (.sin a) = ((valAt c a).isSome && AdmQAt c a) := rfl
+example (c : ℚ) (a : DExpr) : AdmQAt c (.arctan a) = (AdmQAt c a && valAt c a == some 0) := rfl
+example (c : ℚ) (a : DExpr) : AdmQAt c (.log a) = AdmQAt c a := rfl
+example (c : ℚ) : AdmQAt c .pi = false := rfl
+-- segArgs, SegOK
+example (a : DExpr) : segArgs (.sin a) = a :: segArgs a := rfl
+example (a : DExpr) : segArgs (.arctan a) = a :: segArgs a := rfl
+example (a : DExpr) : segArgs (.log a) = segArgs a := rfl
+example (c : ℚ) (s : ℝ) (e : DExpr) : SegOK c s e = ∀ a ∈ segArgs e, ∀ t ∈ Set.uIcc (c : ℝ) s, a.DefinedAt (fun _ => 0) t := rfl
+-- ImAdmAt, CsetAt
+example (c : ℚ) (r : ℝ) (u : ℝ → ℝ) : ImAdmAt c r u = (AnalyticOnNhd ℝ u (Set.uIcc (c : ℝ) r) ∧ ∃ β : ℚ, u c = β) := rfl
+
+-- admQ_imp_at0
+theorem admQ_imp_at0 : ∀ e : DExpr, AdmQ e = true → AdmQAt 0 e = true := @_root_.Risch.Analytic.QI.admQ_imp_at0
+example : type_of% @admQ_imp_at0 = type_of% @_root_.Risch.Analytic.QI.admQ_imp_at0 := rfl
+
+-- segOK_of_admQ
+theorem segOK_of_admQ : ∀ (e : DExpr), AdmQ e = true → ∀ s : ℝ, SegOK 0 s e := @_root_.Risch.Analytic.QI.segOK_of_admQ
+example : type_of% @segOK_of_admQ = type_of% @_root_.Risch.Analytic.QI.segOK_of_admQ := rfl
+
+-- csetAt_zero
+theorem csetAt_zero : ∀ (r : ℝ), CsetAt 0 r = Cset r := @_root_.Risch.Analytic.QI.csetAt_zero
+example : type_of% @csetAt_zero = type_of% @_root_.Risch.Analytic.QI.csetAt_zero := rfl
+
+-- runQ_khyps_exist_at
+theorem runQ_khyps_exist_at :
+    ∀ (pr : ExprK KI → RebaseW KI) (e : DExpr) (k : ExprK KI) (hk : lowerQ ιI e = some k) (c : ℚ) (hc : AdmQAt c e = true) (k' : ExprK KI) (rc : RepCertK) (o : RepOutK KI) (h : repOfK k' rc = .ok o) (r : RischResultK o.T o.top) (hr : runQ PE ιI pr e = .ran k' rc o h r) (κ : KI →+* ℂ) (hκ : κ ιI * κ ιI = -1) (s : ℝ) (hseg : SegOK c s e) (hs : e.DefinedAt (fun _ => 0) s),
+      ∃ D : ExpDomain (s : ℂ), KHypsκ κ k s (LprinK κ) D :=
+  @_root_.Risch.Analytic.QI.runQ_khyps_exist_at
+example : type_of% @runQ_khyps_exist_at = type_of% @_root_.Risch.Analytic.QI.runQ_khyps_exist_at := rfl
+#same_binders runQ_khyps_exist_at _root_.Risch.Analytic.QI.runQ_khyps_exist_at
+
+-- runQ_notElementary_on_at
+theorem runQ_notElementary_on_at :
+    ∀ (pr : ExprK KI → RebaseW KI) (e : DExpr) (c : ℚ) (hc : AdmQAt c e = true) (k' : ExprK KI) (rc : RepCertK) (o : RepOutK KI) (h : repOfK k' rc = .ok o) (hr : runQ PE ιI pr e = .ran k' rc o h .notElementary) {J : Set ℝ} {s : ℝ} (hs : s ∈ J) (hseg : SegOK c s e) (hdef : e.DefinedAt (fun _ => 0) s) (f : ℂ → ℂ) (hf : AnalyticAt ℂ f s) (hfe : ∀ᶠ t : ℝ in 𝓝 s, f t = (e.val (fun _ => 0) t : ℂ)),
+      ¬ ∃ F : ℂ → ℂ, ElementaryOn J F ∧ ∀ t ∈ J, ∀ᶠ z in 𝓝 (t : ℂ), deriv F z = f z :=
+  @_root_.Risch.Analytic.QI.runQ_notElementary_on_at
+example : type_of% @runQ_notElementary_on_at = type_of% @_root_.Risch.Analytic.QI.runQ_notElementary_on_at := rfl
+#same_binders runQ_notElementary_on_at _root_.Risch.Analytic.QI.runQ_notElementary_on_at
+
+-- runQ_real_nonvacuous_at
+theorem runQ_real_nonvacuous_at :
+    ∀ (pr : ExprK KI → RebaseW KI) (e : DExpr) (c : ℚ) (hc : AdmQAt c e = true) (k' : ExprK KI) (rc : RepCertK) (o : RepOutK KI) (h : repOfK k' rc = .ok o) (cc : TowerIntegralCertK o.T o.top) (hcc : checkTowerIntegralK o.T o.top cc = true) (hr : runQ PE ιI pr e = .ran k' rc o h (.integral cc hcc)) (κ : KI →+* ℂ) (hκ : κ ιI * κ ιI = -1) (r : ℝ) (hseg : SegOK c r e) (hdef : e.DefinedAt (fun _ => 0) r) (ε : ℝ) (hε : 0 < ε),
+      ∃ a b : ℝ, r < a ∧ a < b ∧ b < r + ε ∧ ∃ φ V U θU S θS,
+        RealReadOn κ o.top cc (Set.Ioo a b) (fun t => e.val (fun _ => 0) t) φ V U θU S θS :=
+  @_root_.Risch.Analytic.QI.runQ_real_nonvacuous_at
+example : type_of% @runQ_real_nonvacuous_at = type_of% @_root_.Risch.Analytic.QI.runQ_real_nonvacuous_at := rfl
+#same_binders runQ_real_nonvacuous_at _root_.Risch.Analytic.QI.runQ_real_nonvacuous_at
+
+end B15
 
 end Adr76Check
