@@ -1,0 +1,41 @@
+{
+ "draft": "DraftArcsin.lean",
+ "tests": [
+  "TestsArcsin.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "mutants": [
+  {
+   "name": "R5 InArcG0 accepts two different arguments",
+   "old": "rest.all (fun a => match a with | .asin v => sameR v u | _ => false)",
+   "new": "true"
+  },
+  {
+   "name": "R6 InArcG0 accepts a non-rational argument",
+   "old": "  | .asin u :: rest => if IsRat u && ",
+   "new": "  | .asin u :: rest => if "
+  },
+  {
+   "name": "R1 check 1 always true",
+   "old": "    | some uX => eqR (Ys * Ys) (1 - uX * uX)",
+   "new": "    | some uX => true"
+  },
+  {
+   "name": "R2 check 2 always true",
+   "old": "    | some SXY => eqR SXY sVar",
+   "new": "    | some SXY => true"
+  },
+  {
+   "name": "R3 check 3 without Y(S(x, y)) = y",
+   "old": "      | some xs, some ys => eqR xs.a sVar && eqR xs.b 0 && eqR ys.a 0 && eqR ys.b 1",
+   "new": "      | some xs, some ys => eqR xs.a sVar && eqR xs.b 0"
+  },
+  {
+   "name": "R4 the curve's y² reduction dropped (q := 1)",
+   "old": "    let q := 1 - ux * ux",
+   "new": "    let q := (1 : RatFn ℚ)"
+  }
+ ],
+ "prop_mutants": []
+}

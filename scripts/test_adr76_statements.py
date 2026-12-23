@@ -6,7 +6,8 @@ cosQ, lowerQ), QI-D6 (cvalκ, cvalP, LprinK, KHypsκ) and QI-D7 (realFormK, Real
 realFormK_conj; Q2: rebase_germ, runQ_ne_unknown, runQ_ne_invalid, runQ_ne_buildFailed, runQ_integral_germ,
 runQ_notElementary_germ, runQ_real_on, runQ_refused; option (a): runQ_khyps_exist, runQ_notElementary_on,
 runQ_real_nonvacuous, each with hadm; Q3b, §11: pins diffQ, CheckQW, checkQ and copies
-checkQ_antiderivOn; §13: pins arctan's cases in InQI, lowerQ, atanQ, val0, AdmQ). Each
+checkQ_antiderivOn; §13: pins arctan's cases in InQI, lowerQ, atanQ, val0, AdmQ; §15: pins QI-D9 and copies the anchored
+statements, with Q3b-W/D2/S amended). Each
 perturbed copy below must **fail** to compile, and the unmodified copy (and a whitespace-only change) must pass
 (CLAUDE.md rules 9, 9b). Copies are compiled from the repo root in a fresh per-run directory
 ~/scratch/test_adr76_statements-XXXXXXXX/ (rule 8), removed when the run passes and kept when it fails. The code is
@@ -102,10 +103,10 @@ PERTURB = [
      'diffQ d fD true = .add (.neg fD) (derivD d.main)', 'diffQ d fD true = .add fD (derivD d.main)',
      'a different definition'),
     ('Q3b-D2 checkQ without the root-sum guard (sums would be dropped unchecked)', None,
-     '    (d.sums.isEmpty && AdmQ (diffQ d fD w.intFirst) &&', '    (AdmQ (diffQ d fD w.intFirst) &&',
+     '    (d.sums.isEmpty && AdmQAt w.c (diffQ d fD w.intFirst) &&', '    (AdmQAt w.c (diffQ d fD w.intFirst) &&',
      'a different definition'),
     ('Q3b-D2 checkQ without AdmQ (option (a): cos(log x) has no reading at 0)', None,
-     '    (d.sums.isEmpty && AdmQ (diffQ d fD w.intFirst) &&', '    (d.sums.isEmpty &&', 'a different definition'),
+     '    (d.sums.isEmpty && AdmQAt w.c (diffQ d fD w.intFirst) &&', '    (d.sums.isEmpty &&', 'a different definition'),
     ('Q3b-D2 checkQ accepting any represented value', None, '        | .ok o => decide (o.top = 0)',
      '        | .ok _ => true', 'a different definition'),
     ('§13 atanQ with −ι/2 for ι/2 (the sign flipped: −arctan)', None, '.mul (.cst (ι / 2)) (.add (.log',
@@ -120,6 +121,18 @@ PERTURB = [
      'then some 1 else none := rfl  -- §13', 'a different definition'),
     ('§13 InQI refusing arctan', None, 'InQI (.arctan a) = InQI a := rfl', 'InQI (.arctan a) = false := rfl',
      'a different definition'),
+    ('§15 Q3b-D2 checkQ ignoring the anchor (AdmQAt 0)', None,
+     '    (d.sums.isEmpty && AdmQAt w.c (diffQ d fD w.intFirst) &&', '    (d.sums.isEmpty && AdmQAt 0 (diffQ d fD w.intFirst) &&',
+     'a different definition'),
+    ('§15 Q3b-S without the segment hypothesis (false: arctan(x + 1)-type displays at points not reachable from c)',
+     'checkQ_antiderivOn', ' ∧ SegOK w.c t (diffQ d fD w.intFirst)', '', 'a different statement'),
+    ('§15 QI-NE′ without the segment hypothesis', 'runQ_notElementary_on_at', ' (hseg : SegOK c s e)', '',
+     'a different statement'),
+    ('§15 AdmQAt accepting arctan at any rational value (false: arctan(x + 1) at c = 1, π/4)', None,
+     'AdmQAt c (.arctan a) = (AdmQAt c a && valAt c a == some 0) := rfl',
+     'AdmQAt c (.arctan a) = (AdmQAt c a && (valAt c a).isSome) := rfl', 'a different definition'),
+    ('§15 valAt giving log the value 1', None, 'valAt c (.log a) = if valAt c a = some 1 then some 0 else none := rfl',
+     'valAt c (.log a) = if valAt c a = some 1 then some 1 else none := rfl', 'a different definition'),
 ]
 HONEST = [('unchanged', None, None),
           ('whitespace only', 'theorem lowerQ_real :', 'theorem  lowerQ_real :')]
