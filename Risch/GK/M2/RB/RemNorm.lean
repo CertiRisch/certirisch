@@ -1,4 +1,3 @@
-import Risch.AlgC.M2.RB.RemNorm
 import Risch.GK.M2.RB.RemEval
 
 /-!

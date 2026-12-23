@@ -1,4 +1,3 @@
-import Risch.GCInt.NilCheck
 import Risch.GK.GCInt.Witnessed
 
 /-!

@@ -1,4 +1,3 @@
-import Risch.GC.C4.Root
 import Risch.GK.C4.Exist
 
 /-!

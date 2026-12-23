@@ -1,4 +1,3 @@
-import Risch.GC.C3.Lcm
 import Risch.GK.C3.Defs
 
 /-!

@@ -1,4 +1,3 @@
-import Risch.GC.C4.Mono
 import Risch.GK.C4.HermLink
 import Risch.GK.C4.Root2
 import Risch.GK.M1.ResZero

@@ -1,5 +1,5 @@
-import Risch.GC.C6a.BCDefs
 import Risch.GK.BC.B2Gen
+import Risch.GC.C6a.BCDefs
 
 /-!
 # ADR 0065 GK group 4: ℚ's C6a-3 local facts are the generic ones at `Rat.castHom K`

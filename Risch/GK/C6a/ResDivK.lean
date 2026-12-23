@@ -2,7 +2,6 @@ import Risch.GK.M2.BCData
 import Risch.GK.C4.ResZero
 import Risch.GK.C4.ResDivK
 import Risch.GK.M4.P8.RemBlocksP
-import Risch.GC.C6a.ResDivDefs
 
 /-!
 # ADR 0065 GK group 4 (over a constant field `K`): the root-block residue divisor over `Kᵢ`, split by `coordQ`

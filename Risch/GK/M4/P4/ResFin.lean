@@ -1,4 +1,3 @@
-import Risch.AlgC.M4.P4.ResFin
 import Risch.GK.GCInt.Defs
 
 /-!

@@ -3,7 +3,6 @@ import Risch.GK.GCInt.EmbedFib
 import Risch.GK.GCInt.Complete
 import Risch.GK.GCInt.GIS4
 import Risch.GK.GCInt.ResInf
-import Risch.GC.C6c.SemLiou
 
 /-!
 # ADR 0065 GK group 5 (over a constant field `K`): embeddings over every point (S5 `const_of_order_zero` over `K`)
