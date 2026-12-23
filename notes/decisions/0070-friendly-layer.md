@@ -4463,6 +4463,15 @@ among them.
 **Time** (the compiled `certirisch` CLI, `--time-limit 0 --json`, the 852 trig integral answers, main's build against the
 branch's, one run each, under the gate lock; `~/scratch/trigproved/timing.py`): 294 of the 852 trig integral answers, chosen as the first 279 in corpus order plus every one of the 20 slowest (found by timing main's build alone on all 852) not already among them. Median added time 4.2 %, mean +0.034 s; total 671.1 s → 681.0 s. The 20 slowest: median +0.7 %, largest +21 % on one run (24.1 s → 29.1 s); the slowest (53 s in the selection pass) 44.2 s → 45.0 s. No answer became a timeout and no exit code changed (the CLI's own limit is 60 s). The stopgap also skips trees over 400 nodes.
 
+**Never at the cost of an answer** (the lead, 2026-12-23). The check is a pass after the run (`stopgapPass`; the run
+marks the candidates, `Outcome.sgKind`). Where a time limit applies (the CLI's child, `Main.budgetedRun`; the web
+preview and the web REPL, which now runs the integrand itself as the CLI's REPL does) it starts only if the run took
+at most 3/4 of the limit, 45 s of 60 (`stopgapWithin`); otherwise the answer keeps today's wording. Without a limit
+(`--time-limit 0`, the tests) it always runs. No input of the 294 timed goes from under 60 s on main to over it (the
+slowest: 44.2 s → 45.0 s). **Open, for step B before the web build:** the start time does not bound the pass's own run
+time; the finished answer will be kept and used if the pass is cut off or the limit is reached (CLI: the child prints
+it first; browser: the same, or the pass's own budget), tested with a pass made to hang.
+
 **Changed test expectations (rule 14).** No verdict or displayed formula changes; the status line and the theorem lines.
 - `Test/Adr70U4b.lean`: `tan(x)`, `sec(x)²`, `1/(1+sin(x))`, `cot(x)`, `csc(x)²`, `sin(x)/(1+cos(x))`, `1/(1+cos(x))`
   (interval answers): `Explain.existsChecked` ("An antiderivative is proved to exist on each interval; this formula is

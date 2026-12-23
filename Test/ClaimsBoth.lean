@@ -91,3 +91,12 @@ def cosAfter : Outcome :=
 def cAfter : Outcome :=
   { cosBefore with route := "runE", display := cosBefore.theoremForm, notes := ["The |…| keeps each logarithm real."] }
 #guard cAfter.claimsOk
+
+-- the stopgap as a pass after the run (the lead, 2026-12-23: never at the cost of an answer): without it the answer
+-- keeps the rewrite's sentence and passes the claims rule; the pass alone upgrades it, and also passes
+def cosNoPass : Outcome := run "cos(x)^3" (proofPass := false)
+#guard cosNoPass.notes.contains QIRoute.noteNumeric && cosNoPass.claimsOk && cosNoPass.sgKind == some true
+#guard (stopgapPass cosNoPass).notes.contains QIRoute.noteCheckT && (stopgapPass cosNoPass).claimsOk &&
+  (stopgapPass cosNoPass).display == cosNoPass.display
+-- the pass leaves an unmarked answer alone
+#guard (stopgapPass (run "x*exp(x)" (proofPass := false))).notes == (run "x*exp(x)" (proofPass := false)).notes
