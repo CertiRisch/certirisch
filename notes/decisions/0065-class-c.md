@@ -13254,3 +13254,15 @@ switch).**
   - Pins and the statement script are updated.
   - One ADR section for sign-off.
 - **Order:** S2.0, then S2.1a and S2.1b, then S2.2, then S2.3 (a)–(e) in any order, then S2.4.
+
+**The lead on the S2 plan (2026-12-23): approved, in that order.**
+1. S2.0 may be built now. It is not gated ahead of rb-embed-fast or `timing-run`: it goes through the same gate as
+   the switch's first commit, or in a gap when the lock is idle, and is dropped for later if it gets in the
+   switch's way.
+2. S2.1: the derived instances (`FactorBase`, `CoordBase`, `PresBase` from `ClassCBase`) must agree definitionally
+   with any direct ones for ℚ and `NF P`, or later proofs meet two versions of the same structure. There is only one
+   route to each instance, with a test that checks it by `rfl`.
+3. Everything from S2.1 on waits for the switch and the old run's retirement.
+4. All counts use the scan rerun on current main. OPT was told by note which of its scans' columns read no theorem
+   proofs (`~/scratch/notes-between/TO-OPT-2026-12-23-scan-theorem-values.md`: only the "ℚ in body" column of
+   `generic_move_list.tsv`; its use and closure lists are unaffected).
