@@ -328,8 +328,18 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       `run_route_corpus.py --time-tests` refuses `--no-lock`). Timing
       measurements take the lock, run on candidates only, and are brief:
       the corpus runners without `--no-lock`, and any other timing or
-      profiling measurement under `flock ~/scratch/ci-local/lock timeout
-      <secs> <command>`. `run_tests.py`, `fullsuite.sh` and
+      profiling measurement under `scripts/timing_run.sh SECS -- <command>`
+      (2026-12-23; it replaces `flock ~/scratch/ci-local/lock timeout SECS
+      <command>`): it waits for the lock, runs the command in a systemd scope
+      of its own without the lock's descriptor, stops every process of the
+      scope at the end or at the limit (the scope also has a RuntimeMaxSec
+      backstop), refuses to run where user scopes are unavailable, and prints
+      (`--record FILE`: appends) an outcome; only `outcome=ok` is a timing,
+      never `timeout`, `failed`, `killed`, `leftover` or `stopped`. Why: on
+      2026-12-23 a `--internal-child` of a timed `certirisch` run outlived its
+      `flock … timeout 360` parent for over 40 minutes, holding the lock
+      through an inherited descriptor, and every gate waited behind it.
+      `run_tests.py`, `fullsuite.sh` and
       `array_timing.py` still take the lock themselves (`proclimit.gate_lock`;
       lead, 2026-11-08). Why: in the 41 h measured to 2026-11-11 17:16, the
       lock was held 21.0 h, 8.9 h of it by measurements and corpus runs
