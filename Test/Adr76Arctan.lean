@@ -18,11 +18,15 @@ open Risch Risch.M2I Risch.Printed Risch.Analytic Risch.Analytic.QI Risch.Analyt
 
 /-! ## The definitions' arctan cases -/
 
-example : InQI (.arctan .x) = true := rfl
-example : InQI (.arctan .pi) = false := rfl
+#guard InQI (.arctan .x)
+#guard !InQI (.arctan .pi)
+-- the lowering written out (a change to atanQ's body, its sign, or a dropped log is caught)
+#guard lowerQ ιI (.arctan .x) == some (.mul (.cst (ιI / 2)) (.add (.log (.add (.cst 1) (.neg (.mul (.cst ιI) .x))))
+  (.neg (.log (.add (.cst 1) (.mul (.cst ιI) .x))))))
+#guard val0 (.arctan .x) == some 0
+#guard val0 (.arctan (.mul (.rat 3) .x)) == some 0
 example (ι : KI) (a : DExpr) : lowerQ ι (.arctan a) = (lowerQ ι a).map (atanQ ι) := by
   simp [lowerQ]; cases lowerQ ι a <;> rfl
-example : val0 (.arctan .x) = some 0 := rfl
 #guard (val0 (.arctan (.add .x (.rat 1)))).isNone
 #guard AdmQ (.arctan .x)
 #guard AdmQ (.mul .x (.arctan .x))
@@ -61,7 +65,7 @@ theorem im_log_one_sub_I : (Complex.log (1 - Complex.I)).im = -(Real.pi / 4) := 
 /-- **The counterexample.** For either embedding, the log `log(1 − ι(x + 1))` that `arctan(x + 1)` lowers to fails
 `GoodSub` (`KHypsκ`'s log condition for `acDom 0`): its principal log's germ is not in `Cset 0`. -/
 theorem arctan_x_add_one_not_good (κ : KI →+* ℂ) (hκ : κ ιI * κ ιI = -1) :
-    ¬ GoodSub κ 0 (.log (.add (.cst 1) (.neg (.mul (.cst ιI) (.add .x (.cst 1)))))) := by
+    ¬ GoodSub κ 0 (.log (.add (.cst 1) (.neg (.mul (.cst ιI) (.add .x (.cst ((1 : ℚ) : KI))))))) := by
   rintro ⟨han, hsl, hC⟩
   have h := (analyticAt_clog hsl).comp han
   obtain ⟨f, hf, u, ⟨-, β, hβ⟩, hfu, hmk⟩ := hC h
@@ -75,6 +79,18 @@ theorem arctan_x_add_one_not_good (κ : KI →+* ℂ) (hκ : κ ιI * κ ιI = -
     exact irrational_pi ⟨-4 * β, by push_cast; linarith⟩
   · rw [sub_neg_eq_add, im_log_one_add_I] at h0
     exact irrational_pi ⟨4 * β, by push_cast; linarith⟩
+
+/-- **Why `AdmQ` rejects `arctan(x + 1)`.** Were it admissible, `lower_good` would put `log(1 − ι(x + 1))` in
+`GoodSub` at `0`, which `arctan_x_add_one_not_good` refutes. So `AdmQ (.arctan a) := AdmQ a` (without the `val0`
+condition) would make `lower_good` false. -/
+theorem admQ_needs_val0 (κ : KI →+* ℂ) (hκ : κ ιI * κ ιI = -1) :
+    AdmQ (.arctan (.add .x (.rat 1))) = true → False := by
+  intro h
+  have hk : lowerQ ιI (.arctan (.add .x (.rat 1))) = some (atanQ ιI (.add .x (.cst ((1 : ℚ) : KI)))) := rfl
+  have hdef : (DExpr.arctan (.add .x (.rat 1))).DefinedAt (fun _ => 0) 0 := by simp [DExpr.DefinedAt]
+  have hg := lower_good κ ιI hκ 0 _ _ hk h hdef
+    (.log (.add (.cst 1) (.neg (.mul (.cst ιI) (.add .x (.cst ((1 : ℚ) : KI))))))) (by simp [atanQ, ExprK.allSub])
+  exact arctan_x_add_one_not_good κ hκ hg
 
 /-- … while `arctan x`'s logs meet it (`val0 x = some 0`; `good_log_one_add`). -/
 example (κ : KI →+* ℂ) (hκ : κ ιI * κ ιI = -1) (s : ℝ) :

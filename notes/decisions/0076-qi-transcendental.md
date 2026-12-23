@@ -1063,3 +1063,74 @@ converter):
   inadmissible answers among the six germ-only inputs that have a display keep `noteNumeric` and `checked` false.
 - **Tests run before the gate:** all 57 Test files that import Tool plus `Test/Adr76Display.lean`, each with
   `lake env lean`: 58 of 58 pass after the change above (`Adr76Tool` failed only on its two eˣ·sin x guards before it).
+
+## 13. arctan as input (signed 2026-12-23; built)
+
+**Signed (the lead, 2026-12-23):** `InQI`, `lowerQ` with `atanQ ι b = (ι/2)·(log(1 − ιb) − log(1 + ιb))`, `val0`
+(`val0 (.arctan a) = if val0 a = some 0 then some 0 else none`), the display rule, the scope (`arctan`, `atan`; `tan⁻¹`
+is main's parser, requested through the lead), the 650-line stop, and, after the check below,
+**`AdmQ (.arctan a) := AdmQ a && val0 a == some 0`**. The proposal's `AdmQ (.arctan a) := AdmQ a` was not signed.
+
+**Why `AdmQ` needs `val0 a = some 0` (the paper argument; machine-checked for `arctan(x + 1)`).**
+- `KHypsκ.hlogA` puts every log's germ in `D.A`, and A3b's `acDom s` has `D.A = Ac s = Cset s`: the germ's imaginary
+  part near `s` must agree with some `u` with `ImAdm s u`, i.e. analytic on `[0, s]` with **`u 0` rational**.
+- `arctan(x + 1)` lowers to `log(1 ∓ ι(x + 1))`, whose imaginary part on the reals is `∓arctan(t + 1)`, analytic on
+  all of ℝ. By the identity theorem (`ImAdm.eq_at_zero`) any such `u` equals it on `[0, s]`, so `u 0 = ∓π/4`; any
+  other branch adds `2πk`. Irrational in every case, so the germ is not in `Cset s`, and `lower_good` fails.
+  `arctan(eˣ)` likewise (`π/4` at `0`).
+- With `val0 a = some 0`, `a` reads as a real-analytic `A` on ℝ with `A 0 = 0`, and `u t = Im log(1 + c·A t)`
+  (`c = ±i`) is analytic on ℝ with `u 0 = Im log 1 = 0` (`good_log_one_add`).
+- **Machine-checked:** `Test/Adr76Arctan.lean`, `arctan_x_add_one_not_good`: for either embedding,
+  `log(1 − ι(x + 1))` fails `GoodSub` at `0` (its germ is not in `Cset 0`; `Im log(1 ∓ i) = ∓π/4`, `irrational_pi`).
+
+**The helper change, approved first (the lead, 2026-12-23).** `GoodSub`'s log case asked for a positive real argument
+near `s` (only real logs meet it); it now asks what `khyps_of_good` needs: the argument analytic and in the slit plane
+at `s`, and the principal log's germ in `Cset s`. `GoodSub`, `khyps_of_good`, `lower_good` are unsigned helpers; no
+signed text changed. Committed alone (8bc2c975c) and checked alone before any arctan code: `Test/Adr76*.lean` 7 of 7,
+`test_adr76_statements.py` passed (38 negative controls, 153 s).
+
+**Built** (`Risch/Analytic/QI/Lower.lean`, `Adm.lean`; standard axioms):
+- `cvalP_atanQ`; `atan_log_eq` (`(c/2)·(log(1 − cy) − log(1 + cy)) = arctan y` for `c = ±i`, from Mathlib's
+  `Complex.arctan`, `Complex.ofReal_arctan`, the quotient split by `log_mul`/`log_inv`); `lowerQ_real`'s arctan case;
+  `lowerQ_isSome`/`lowerQ_none`.
+- `analyticAt_arctan` is Mathlib's `Real.contDiff_arctan` at `n = ω` with `ContDiffAt.analyticAt` (not missing from
+  Mathlib, only unnamed: `notes/mathlib-feedback.md` §3 item 11); `val0_spec`'s case.
+- `good_log_one_add`, `lower_good`'s arctan case. The statements of QI-NV, QI-NE, Q3b-S are unchanged and now cover
+  arctan inputs.
+
+**Mathlib names #checked before the draft:** `Complex.arctan`, `Complex.ofReal_arctan`, `Complex.log_mul`,
+`Complex.log_inv`, `Complex.arg_inv`, `Complex.abs_arg_lt_pi_div_two_iff`, `Complex.mem_slitPlane_iff`,
+`analyticAt_clog`, `AnalyticAt.clog`, `Complex.log_conj`, `Real.hasDerivAt_arctan`. Not in Mathlib:
+`Complex.log_div`, `Complex.mem_slitPlane_of_pos_re`.
+
+**The tool.**
+- `Tool/Syntax.lean`: `arctan` and `atan` go the trig way (to `trigOutcome` and its ℚ(i) fallback); they leave
+  `notYetInputNames`. One line in main's file, reported to main through the lead.
+- `Tool/QIRoute.lean`: `hasTrig` includes `arctan`. Refusal texts (the lead's): `expRoot` with arctan inside sin or
+  cos: "arctan inside sin or cos gives a square root here (cos(arctan x) = 1/√(1 + x²)), which this route does not
+  take yet."; `logConst` with arctan of a number: "arctan of a number (arctan(1) = π/4) is a constant this route does
+  not take yet, as for π." Other reports keep their texts. exp(arctan x) is **not** refused: the run answers
+  notElementary (pinned).
+- **The display rule, per generator** (`Tool/RealForm.lean`, untrusted; the lead's general form after the check on
+  log(1 + x²)·arctan x): a log generator `log(1 + σιw)` with `w` real (`Re = 1`) becomes `½·log(1 + w²) + σι·arctan w`.
+  `log(1 + w²)` is reused when it is an earlier generator (`Sub.one`); otherwise it is taken with the next generator,
+  either `log(1 − σιw)` (`Sub.pair`) or `log(1 + w²)` itself (`Sub.pairB`). The sign `σ` makes `w`'s display lead
+  without a minus. Other complex logs keep `complexLog`.
+
+**Probes (the CLI on the branch):**
+- log(1 + x²)·arctan x (generators {log(1 + x²), log(1 − ix)}: `Sub.one`) and arctan x·log(1 + x²) (the conjugate
+  pair): both print `(−1/4)·log(1 + x²)² − (2x − log(1 + x²)·x)·arctan(x) + arctan(x)² + log|1 + x²|`, proved as
+  printed. Before the per-generator rule the first was "cannot print it in real form".
+- arctan x·arctan(2x): generators two conjugate pairs (height 4); the run does not finish in 300 s (3.4 GB), so the
+  display is not reached. A 1,500 s run's result is recorded below.
+- Proved as printed: arctan x, x·arctan x, arctan(2x)·x, arctan(x)/(1 + x²) (`(1/2)·arctan(x)²`), arctan(x)²/(1 + x²),
+  sin(4·arctan x), (arctan x − x·arctan x)/(1 − x + x² − x³), eˣ·(log(1 + x²) − 2(1 + x)·arctan x).
+- **Lose the interval form under the `val0` condition (option (b) would lift this):** arctan(x + 1) and
+  e^{3x}·arctan(eˣ): integral, the germ wording, "checked numerically" (`checkQ` needs `AdmQ`). Of the probe set, these
+  two; of the Bee's 8 arctan entries, one (e^{3x}·arctan(eˣ)).
+- Refused, worded as above: cos(arctan x), sin(arctan x), arctan(1)·x. arctan(0)·x answers 0.
+
+**Statement check:** `Test/Adr76Statements.lean` pins arctan's cases of `InQI`, `lowerQ`, `val0`, `AdmQ` (the old pins
+said `false`/`none`) and `atanQ`'s body. `scripts/test_adr76_statements.py` gains 5 rows (logic unchanged): `atanQ`
+with `−ι/2`, `atanQ` without its second log, `AdmQ` without the `val0` condition, `val0` giving arctan `1`, `InQI`
+refusing arctan. Run: **passed, 2 positive, 43 negative controls, 156 s.**
