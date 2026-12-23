@@ -16,7 +16,9 @@
 # 1000, so the OOM killer picks it before this shell. Host only (systemd --user); inside the CI
 # container the container's own cap applies (scripts/ci_local.sh). If CAPPED_SLICE is set (by
 # `scripts/heavy_run.sh --light`), the scope is made in that slice instead of systemd's default
-# app.slice, so a capped compile stays inside the light jobs' CPU quota. Self-test:
+# app.slice, so a capped compile stays inside the light jobs' CPU quota. The scope is started with --collect
+# (CollectMode=inactive-or-failed; lead, 2026-12-22), so systemd removes its unit when it ends, failed or not: a
+# failed unit left behind fails test_capped's check in every gate. Self-test:
 # scripts/test_capped.sh.
 set -u
 if [ "${1:-}" = --inner ]; then
@@ -44,5 +46,5 @@ slice=()
 # job has none, so it fails at its cap instead of crawling in swap.
 swap=${CAPPED_SWAP_MB:-0}
 case $swap in ''|*[!0-9]*) echo "capped.sh: CAPPED_SWAP_MB must be a number of MB" >&2; exit 2;; esac
-exec systemd-run --user --scope -q "${slice[@]}" -p "MemoryMax=${mb}M" -p "MemorySwapMax=${swap}M" -p OOMPolicy=continue \
+exec systemd-run --user --scope -q --collect "${slice[@]}" -p "MemoryMax=${mb}M" -p "MemorySwapMax=${swap}M" -p OOMPolicy=continue \
   "$(readlink -f "$0")" --inner "$mb" "$@"

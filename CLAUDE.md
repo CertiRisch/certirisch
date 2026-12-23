@@ -303,7 +303,8 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       freeze cannot trip them, and a hang is still caught. It runs as one
       job, `scripts/build_run.sh MB -- CMD` with MB ≤ 16384 and its compiles
       inside that scope (no `capped.sh` per compile), with a generous
-      wall-clock backstop on the whole job (e.g. 4 h); split work into jobs
+      wall-clock backstop on the whole job (`build_run.sh`'s `--backstop`,
+      default 4 h; rule 13); split work into jobs
       run one after another, never concurrently. Examples: a statement
       script's negative controls, the wrong-reason scan. Still heavy, waiting
       for the lock: anything with wall-clock per-item limits (corpus runners,
@@ -544,6 +545,13 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       makes it). Why: ADR 0039 M2 rebuilt in 1m52s this way,
       where a from-scratch build was two-thirds done after much longer
       (lead, 2026-11-18);
+    - a build's time limit is `scripts/build_run.sh`'s own: `--limit SECS`
+      counts running time only (not while a gate freezes the build slice),
+      and `--backstop SECS` (wall clock, default 4 h) ends a build frozen
+      for ever. Never wrap `build_run.sh` in `timeout`: a wall-clock limit
+      keeps counting while the build is frozen and kills it at the thaw.
+      Why: that killed a session's F4 build on 2026-12-22 and the
+      Preview.3 site build on 2026-12-21 (lead, 2026-12-22);
     - the shared checkout `/home/claude/risch` stays on `main`: never
       `git switch` there. Move refs with `git branch -f`;
     - gates and builds run from a worktree, never from the shared

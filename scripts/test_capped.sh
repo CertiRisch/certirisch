@@ -43,7 +43,41 @@ sw=$(CAPPED_SWAP_MB=64 scripts/capped.sh 200 -- sh -c "$SWAPQ" 2>&1)
 [ "$sw" = 67108864 ] && echo "ok   capped: CAPPED_SWAP_MB=64 gives 64 MB of swap (control)" || { echo "FAIL capped: memory.swap.max '$sw' with CAPPED_SWAP_MB=64, want 67108864"; fail=1; }
 CAPPED_SWAP_MB=lots scripts/capped.sh 200 -- true 2>/dev/null; rc=$?
 [ "$rc" = 2 ] && echo "ok   capped: malformed CAPPED_SWAP_MB refused" || { echo "FAIL capped: malformed CAPPED_SWAP_MB gave exit $rc, want 2"; fail=1; }
-# no scope left behind in the failed state
+# --collect (lead, 2026-12-22): every capped scope, and build_run's (through capped.sh), is collected when it
+# ends, failed or not. (1) the running scope's CollectMode; control: the same scope without --collect.
+T=$(mktemp -d -p "$HOME/scratch" test_capped-XXXXXXXX)
+UNIT='basename "$(sed -n "s/^0:://p" /proc/self/cgroup)" >"$0"; sleep 2'
+cmode() { local u; for _ in $(seq 25); do [ -s "$1" ] && break; sleep 0.2; done; u=$(cat "$1" 2>/dev/null)
+  systemctl --user show "$u" -p CollectMode --value 2>/dev/null; }
+scripts/capped.sh 200 -- sh -c "$UNIT" "$T/u1" & p1=$!
+# build_run with its own timing dir and slice: this test runs as a gate's host self-test, where the gate's
+# timing-window marker is live and build_run would wait for it to end (never: the gate waits for this test)
+TSL=rischbuildcaptest$$.slice
+RISCH_TIMING_DIR="$T/td" RISCH_BUILD_SLICE=$TSL timeout -s KILL 60 \
+  scripts/build_run.sh 200 -- sh -c "$UNIT" "$T/u2" 2>/dev/null & p2=$!
+systemd-run --user --scope -q sh -c "$UNIT" "$T/u3" & p3=$!
+m1=$(cmode "$T/u1"); m2=$(cmode "$T/u2"); m3=$(cmode "$T/u3"); wait "$p1" "$p2" "$p3"
+systemctl --user stop "$TSL" 2>/dev/null
+[ "$m1" = inactive-or-failed ] && echo "ok   capped.sh's scope: CollectMode=inactive-or-failed" || { echo "FAIL capped.sh's scope: CollectMode '$m1'"; fail=1; }
+[ "$m2" = inactive-or-failed ] && echo "ok   build_run.sh's scope: CollectMode=inactive-or-failed" || { echo "FAIL build_run.sh's scope: CollectMode '$m2'"; fail=1; }
+[ "$m3" = inactive ] && echo "ok   a scope without --collect: CollectMode=inactive (control)" || { echo "FAIL control scope: CollectMode '$m3'"; fail=1; }
+# (2) a scope that fails (its stop times out: TimeoutStopSec=2, a process ignoring SIGTERM) leaves no unit with
+# --collect; negative control: without --collect it leaves a failed unit (then reset here)
+for c in collect nocollect; do
+  u=zzcappedtest-$c-$$.scope; extra=(); [ "$c" = collect ] && extra=(--collect)
+  ( systemd-run --user --scope -q --unit="$u" "${extra[@]}" -p TimeoutStopSec=2 -p OOMPolicy=continue sh -c 'trap "" TERM; sleep 30' 2>/dev/null ) & p=$!
+  sleep 1; systemctl --user stop "$u" 2>/dev/null; wait "$p" 2>/dev/null
+  st=$(systemctl --user show "$u" -p ActiveState --value 2>/dev/null); ld=$(systemctl --user show "$u" -p LoadState --value 2>/dev/null)
+  if [ "$c" = collect ]; then
+    [ "$ld" = not-found ] && echo "ok   a failed scope with --collect leaves no unit" || { echo "FAIL a failed scope with --collect: unit $ld/$st"; fail=1; }
+  else
+    [ "$st" = failed ] && echo "ok   the same failed scope without --collect leaves a failed unit (negative control)" \
+      || { echo "FAIL control: without --collect the unit is $ld/$st, not failed"; fail=1; }
+    systemctl --user reset-failed "$u" 2>/dev/null
+  fi
+done
+rm -rf "$T"
+# no scope left behind in the failed state (a backstop: with --collect nothing should reach it)
 left=$(systemctl --user list-units --state=failed --no-legend 2>/dev/null | grep -c 'run-.*capped\|capped' || true)
 [ "$left" = 0 ] && echo "ok   no failed capped scopes left" || { echo "FAIL $left failed scopes left"; fail=1; }
 [ "$fail" = 0 ] && echo "test_capped: all passed" || echo "test_capped: FAILED"

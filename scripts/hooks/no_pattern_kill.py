@@ -142,8 +142,9 @@ R7_LAKE = re.compile(r"(?:^|(?<=[\s;&|(`/]))lake(?:\s+-{1,2}[\w-]+(?:=\S+|\s+(?!
                      r"\s+(?:build\b|lean\b|env(?:\s+\w+=\S*)*\s+(?:[\w./-]*/)?lean\b)")
 R7_SEG = re.compile(r"(?:[;&|(`\n]|\$\()")
 # build_run.sh MB -- CMD (rule 12's capped builds, 2026-12-17) runs CMD under capped.sh MB itself; its MB and
-# `--` are required, as build_run.sh requires them (2026-12-18: the documented form was refused)
-CAP = re.compile(r"(?:^|[\s/])capped\.sh\b|(?:^|[\s/])build_run\.sh\s+\d+\s+--\s|"
+# `--` are required, as build_run.sh requires them (2026-12-18: the documented form was refused); its time-limit
+# options `--limit SECS`, `--backstop SECS` may come before MB (2026-12-22)
+CAP = re.compile(r"(?:^|[\s/])capped\.sh\b|(?:^|[\s/])build_run\.sh(?:\s+--(?:limit|backstop)\s+\d+)*\s+\d+\s+--\s|"
                  r"\bsystemd-run\b.*\bMemoryMax=|\bproclimit\.py\b.*--rss-mb\b|"
                  r"(?:^|[\s/])podman\s+(?:\S+\s+)*?(?:run|exec)\b")
 MENTION = re.compile(r"\s*(?:(?:do|then|else|elif|!|\{)\s+)*(?:[\w./-]*/)?"
