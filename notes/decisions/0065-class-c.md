@@ -11936,3 +11936,82 @@ headline** (§28.49's failure-site row "the generic run at `NF P`", excluded by 
 signed text; it is S-K1 at `K₀ := NF P` with the library instances. To keep it free of the flaw, D-K2's package states it
 as `completeOn_MCcNF {P} [Fact (Irreducible P.poly)] : CompleteOn2K (NF P) SCK integrateMCcK` (the `Fact` its only
 binder) and pins it.
+
+### 28.54 Field-generic class C, stage 1: the D-K2 package — signed off (lead, 2026-12-22)
+
+**Signed off** (lead, 2026-12-22), as presented: the body with `[PresComplete K₀]`, decision 3's fixed services
+(confirmed), S-K1, S-K2 and the `NF P` headline, the S-K3 guards, the pins, and the new negative-control part e with
+its `scripts/` change; at landing, the S-K3 files share one helper module. **Definitions.** D-K2 `integrateMCcK` (with amendment B's `[PresComplete K₀]`) and its stage functions
+`genusMCK`, `integrateMC0K`, `integrateMC1K` (`~/scratch/adr65/s1/dk2/DK2.lean`): `integrateMCc`'s, `genusMC`'s,
+`integrateMC0`'s and `integrateMC1`'s bodies with each stage replaced by its port (side-by-side diff: `DK2-vs-Q.md`;
+the bodies differ only by port names). D-K3 `integrateMCcQ` without a class binder (amendment B). **Statements:** S-K1
+`completeOn_MCcK` (signed text, amendment A's `[PresComplete K₀]`), S-K2 `completeOn_MCcQ` (amendment B), the `NF P`
+headline `completeOn_MCcNF` (amendment B): all proved in scratch (`SK1.lean`), axioms `propext`, `Classical.choice`,
+`Quot.sound`.
+
+**Decision 3 confirmed** (lead, at this sign-off): D-K2's text names no service; its stages read
+`Risch.GK.C4.Fk K = ClassCBase.fs`, `Sk K = (Fk K).toIrrCert`, `FDk = factorSystemNF`. **Decision 6 / the genus ≥ 1
+dispatch:** zero residues ↦ `residueFreeC`; every residue in `K` (`resRatC` over `K`) ↦ `ratBranchC1Ks`; otherwise
+`rbBranchC1K`, as ℚ's `integrateMC1`. **`coordQ`:** nothing to decide here (I2 of O5b); D-K2 adds no use.
+**The derivation is fixed to `d/dx` by choice** (lead, 2026-12-22): `checkDeriv` and `AlgRealK` (`x′ = 1`, constants
+`Ck`) fix it, so curves over a transcendental level will need a supplied derivation; nothing to rework now.
+
+**Failure-site table.**
+
+| failure site | what goes wrong | excluded by |
+|---|---|---|
+| a genus-0 answer is wrong | an `integral` that does not differentiate back, or a false `notElementary` | `integrateMC0K_sound` (through `logBranchC0K_holds`) |
+| a genus ≥ 1 answer is wrong | the same at genus ≥ 1 (base point, order step) | `integrateMC1K_sound` (through `logBranchC1K_holds`) |
+| residues in `K∖ℚ` reach code that assumes rational linear factors | a wrong root-block answer | `integrateMC0K_sound`, `integrateMC1K_sound` (decision 6: `hnl_of_resRatK` in the dispatch) |
+| the genus-0 run refuses an in-scope input | incompleteness | `integrateMC0K_refused` |
+| the genus ≥ 1 run refuses an in-scope input (no base point, no order) | incompleteness | `integrateMC1K_refused` (`logBranchC1K_ne_refused`, `baseSearchK_spec`) |
+| the genus dispatch sends an input to the stage that refuses it | incompleteness | `integrateMCcK_refused` |
+| a refusal reason is false | a refusal claims something untrue of the input | `integrateMCcK_refused` |
+| an invalid input gets an answer | an answer outside the specification's domain | `integrateMCcK_refused_of_invalid` |
+| the run is used with a producer that never passes `checkPres` | the base-point search has no passing `x` | `completeOn_MCcK` (amendment B: `[PresComplete K₀]` on the run, so no such instance can be passed) |
+| the ℚ run through the generic one is incomplete or unsound | wrong ℚ answers at the switch | `completeOn_MCcQ` |
+| the generic run at `NF P` is incomplete or unsound | the headline over number fields fails | `completeOn_MCcNF` |
+
+**Before the gate (lead, at the sign-off).**
+1. **M12, the run's `checkAccept` test.** The lead asked for a test where a forged producer's certificate fails
+   `checkAccept`, so that the run must refuse, or the reason none can reach that point. **None can:** the
+   certificate comes from `R2.absIrrDecide inp.C`, a fixed function whose only instance arguments are `[Field K]
+   [DecidableEq K]` (`Risch/GC/R2Decide.lean`). It reads neither `ClassCBase` nor `PresComplete`, and `DecidableEq`
+   is a subsingleton, so no instance a caller passes can change the certificate. A test that fails when the check is
+   dropped would need an input on which `absIrrDecide` accepts with a certificate failing `checkAccept`, that is, a
+   bug in `absIrrDecide`. Under `SCK` there is none (`absIrrDecide_complete`; S-K1's `checkAccept_of_SCK`). Outside
+   `SCK` no such input is known, but `absIrrDecide`'s acceptance is not proved sound by itself: soundness goes
+   through `checkAccept` (`accept_sound`). So the test stays, listed in the mutation table as required by S-K1
+   (`integrateMC0K_sound` applies `logBranchC0K_holds`, which needs `hA`). Added at landing: `Test/Adr65GKDK2g.lean`
+   checks over `ℚ(√2)` that `checkAccept` passes `absIrrDecide`'s own certificates on `y² = x` and `y² = x³ − 2` and
+   rejects two forgeries of each (`δ₁ := 0`; the finite basis given as the basis at infinity). This is the check
+   over `K`, not the run's use of it.
+2. **A genus ≥ 1 root-block `integral`: found.** (T1) `dx/(x·y)` on `y² = x³ − 2` over `ℚ(√2)`. Its residues
+   `±√−2/2 ∉ ℚ(√2)` lie at the flexes `(0, ±√−2)`, so the divisor is `3`-torsion: `3·((0, √−2) − (0, −√−2))` is the
+   divisor of `(y − √−2)/(y + √−2)`. The route is guarded as `(accepted, genus 1, not resZero, not resRat)`, so the
+   input takes `rbBranchC1K`. The answer is `integral`, with residue polynomial `z² + 1/2` and log coefficient `1/6`,
+   compared with one specific value in `Test/Adr65GKDK2h.lean`: 67.6 s, peak 5.5 GB, under the 300 s default. Not
+   tried to the end: `6·dx/(x² − 3)` on the same curve (principal, `N = 1`; still running after 5 min, stopped)
+   and `√2·dx/(x·y)`. The mixed genus ≥ 1 input M1 (347 s) stays in scratch until tuning.
+3. **D-K3's agreement with the ℚ run rests on five inputs** (`Test/Adr65GKDK2f.lean`: J1, Q2, J4, H1 with the
+   `d = 1` fallback, and R1): verdicts and written forms are identical there. This is a spot check, not evidence of
+   agreement in general. **The real check is the switch's comparison** (parity, the class C set and the Bee), which
+   runs when route R's switch is its own gate.
+
+**Landing** (`adr65-gk6`): D-K2 and D-K3 in `Risch/GK/C6c7/Run.lean`; S-K1, S-K2 and `completeOn_MCcNF` in
+`Risch/GK/C6c7/Complete.lean`. The S-K3 helpers are in `Risch/GK/C6c7/TestData.lean`: untrusted test support that no
+proof uses. It is in `Risch/` because `Test/` files cannot import each other and `lakefile.toml` stays unchanged. The
+guards are `Test/Adr65GKDK2a.lean`–`h.lean` (h is item 2's T1). The pins are appended to
+`Test/Adr65GKStatements.lean` (`Risch.AlgCK.PinDK2`), and part e of `scripts/test_adr65gk_statements.py` (wrapper
+`scripts/test_adr65gke_statements.py`) holds the 14 perturbations; it is wired in `fullsuite.sh` and `ci.yml`.
+`Complete.lean` does not import `Risch.GC.C6c7.Core` (condition 5: `check_gk_imports.py`, 0 forbidden chains).
+
+**Checklist results (from the package, `~/scratch/adr65/s1/dk2/PACKAGE.md`).** Items 1–6 as in the package. Item 7,
+the failure-site table above: `check_failure_sites.py`, 11 rows ok, exit 0. Item 8, the shared harness on
+`~/scratch/adr65/s1/dk2/mutants.json` (`mutate_common.py --strict-listings --timeout 900`, BASE 247.5 s, peak 6,948
+MB), exit 0:
+```
+summary: 11 caught, 0 equivalent, 1 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+```
+M1–M11 are caught. M12 (the `checkAccept` test dropped) is required by `completeOn_MCcK` (item 1 above). The
+statement package's negative control (part e): 2 positive and 14 negative controls, each rejected at its comparison.
