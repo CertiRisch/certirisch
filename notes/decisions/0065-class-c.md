@@ -11556,6 +11556,23 @@ plus re-signing what is built on it by then (D-K2's body if it names `resDivK`'s
 D-K2's body comes for sign-off, `coordQ`'s uses stay as concentrated as now (2026-12-22: 15 GK files; `ResDivK` 18,
 `SemTors2` 8, the rest 1–5), and no new code spreads its shape. **Before D-K2's body is brought for sign-off, remind the
 lead of this addendum**, to decide then whether to make the change first.
+**O5b (lead, 2026-12-22): the interface split, recorded, not built.** A scan of `Risch/GK` on `adr65-gk6` (`67658edad`;
+`~/scratch/adr65/s1/cbscan/`): of 631 declarations taking `ClassCBase` (72 modules), 79 use nothing from it, 20 only
+`fs`, 200 `fs` and the ℚ-coordinates, 332 reach `pres`/`PresComplete`; by module only 9 of 72 never reach presentations
+(`GK.Real`, `M2.RB.PsiRowQK`; `C6c.SemRem`, `M4.P8.RemBlocksP`; `M2.BCData`, `M2.RB.EmbK`, `M2.RB.PsiBlockK`,
+`M2.RB.PsiRowK`, `M2.RB.Run2`). The rest reach `pres` mostly through the geometry, not the torsion test: group 3's
+support producer (decision 2: `M4/P6/SupportNFP`, `ResNFP`, `FibNF*`, `C2/FibreProdNF`) presents each residue field
+`K[z]/(π)` as a number field to factor fibres there, and every place computation inherits it; the torsion test
+(`BaseSearchK`, `BaseK`, the genus ≥ 1 order step) is the second user. **The split:** I1 (geometry: factoring over `K`
+and over each simple extension `K[z]/(π)` as an abstract field), I2 (coordinates: `coordQ`/`basis`, or the span-basis
+of the O5 addendum above), I3 (torsion: presentation to a number field + `PresComplete`, p-adic degree-one primes);
+`ClassCBase` for ℚ and `NF P` = I1 + I2 + I3; for `FQ k`, I1 plausible, I2 needs the span-basis, I3 the second torsion
+test (O5). **Cost (2026-12-22):** I1 is not a binder change: the producer and the residue-reading chain (`ιOf`, `backOf`,
+`crdKQ`, readings, `factorSystemNF` on `NF M`) handle `NF M` concretely; re-typing them ≈ 3,000–6,000 lines (estimate,
+not measured), plus a D-K1 change (signed). After D-K2 is signed: the same, plus re-signing the class binders of D-K2,
+S-K1, S-K2/D-K3 and their pins (a few hundred lines and a review round; D-K2's body names no service). The cheap part
+(smaller classes on the 9 modules) is skipped. **Decided when symbolic parameters are scheduled.** `coordQ` stays as
+I2 of this item: nothing about it is left to decide at D-K2's sign-off; new uses are kept out where possible.
 
 **Draft v0.1 (2026-12-21; `Draft.lean` sha256 prefix in the commit message; compiles, `sorry` only in D-K2, S-K1,
 S-K5).**
@@ -11888,3 +11905,33 @@ recorded in the group notes and the retirement map, to clear at stage 3 or durin
 `hεK` (`res_fin_bc`/`res_inf_bc`), `hτ` and `hK` (the root-block semantic layer) are accepted, provided each is
 discharged at the run by a named lemma (`embP_presHom`, `isAlgebraic_NF`, …) and none appears in a signed statement;
 each is listed with its discharging lemma in the group notes (`notes/adr65-gk-group5.md`).
+
+**Amendment B to signed text (lead, 2026-12-22): `PresComplete` on the run; D-K3 and S-K2 without a class binder.**
+Found while drafting D-K2's package (`~/scratch/adr65/s1/dk2/`): the signed slot `integrateMCcK` (draft v1) takes only
+`[DecidableEq K₀] [CharZero K₀] [ClassCBase K₀]`, and amendment A added `[PresComplete K₀]` to S-K1 alone; the genus ≥ 1
+stages need it (`xASearchK = Nat.find (exists_baseOKK …)`, whose existence uses `checkPres_presPolyK` from
+`PresComplete`): `DK2.lean` with the slot's binders fails to synthesize `PresComplete K` at the `ratBranchC1Ks` and
+`rbBranchC1K` calls; with `[PresComplete K₀]` every D-K2 definition compiles (`DK2a.lean`; reproduced 2026-12-22).
+D-K3 (`integrateMCcQ [ClassCBase ℚ] …`) and S-K2 (`completeOn_MCcQ [ClassCBase ℚ] : CompleteOn2 SC integrateMCcQ`) take
+a `ClassCBase ℚ` binder that shadows the library instance. **The adversarial instance:** the library `ClassCBase ℚ` with
+`pres := fun _ => default` (a witness failing `checkPres`, `M = 0`): no `PresComplete ℚ` holds for it, the genus ≥ 1
+base-point search has no passing `x`, and S-K2 is unprovable for it (and false: no total run exists through it under
+D-K2's body); `probe3.lean`: the shape with the binder fails, without it compiles. **Amended:** (a) `integrateMCcK` takes
+`[PresComplete K₀]` (no built code changes; S-K1 unchanged); D-K3 and S-K2 drop `[ClassCBase ℚ]` and use the library
+instances (`ClassCBase ℚ`, `presComplete_Q`); `probe2.lean`: D-K3 compiles without the binder. The new binders are
+pinned in D-K2's statement package.
+**Audit of §28.49–§28.53's signed texts for the same flaw** (a class binder admitting an instance the text is false for,
+or shadowing the library instance): D-K0 (`AlgInputK`, `SCK`, `AlgRealK`, `Holds`, `meaningK`, `CompleteOn2K`,
+`toK`/`ofK`): `[Field K₀]` only, no class binder. D-K1/D-K1a (`ClassCBase`, `PresW`, `presField`, `ιOf`, `backOf`,
+`checkPres`, `presOf`, `PresComplete`): generic in `[ClassCBase K₀]` by design; correct for every instance (the
+coordinate laws are fields of the class; `checkPres` checks the producer). S-K6 `checkPres_sound`: true for every
+instance (it assumes only the class's own laws). S-K7a/b `presComplete_Q`, `presComplete_NF`: no class binder (the
+library instances). The two instances: `ClassCBase ℚ`; `ClassCBase (NF P)` with `[Fact (Irreducible P.poly)]` only (a
+`Prop`, not a choice). S-K0 `completeOn2_of_K`, S-K0b `sound_hom`: no class binder. S-K5 `exists_algRealK`: binder
+`[ClassCBase K₀]` unused (true for every instance; harmless, kept as signed). D-K2 `integrateMCcK`, S-K1
+`completeOn_MCcK`: generic in `[ClassCBase K₀] [PresComplete K₀]`, true for every lawful pair (the factor system, the
+coordinate laws and `PresComplete` are what the proofs use). **Flawed:** D-K3 and S-K2 only (amended above). **The `NF P`
+headline** (§28.49's failure-site row "the generic run at `NF P`", excluded by `completeOn_MCcK`): not stated as its own
+signed text; it is S-K1 at `K₀ := NF P` with the library instances. To keep it free of the flaw, D-K2's package states it
+as `completeOn_MCcNF {P} [Fact (Irreducible P.poly)] : CompleteOn2K (NF P) SCK integrateMCcK` (the `Fact` its only
+binder) and pins it.
