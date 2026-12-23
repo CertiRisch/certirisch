@@ -45,6 +45,7 @@ noncomputable abbrev algSubK (K Ck : Type) [Field K] [Field Ck] [CharZero K] [Ch
     Submodule ℚ Ck :=
   (Subalgebra.toSubmodule (integralClosure K Ck)).restrictScalars ℚ
 
+omit [ClassCBase K] in
 lemma isAlgebraic_of_mem_algSubK {v : Ck} (hv : v ∈ algSubK K Ck) : IsAlgebraic K v :=
   (show IsIntegral K v from hv).isAlgebraic
 
