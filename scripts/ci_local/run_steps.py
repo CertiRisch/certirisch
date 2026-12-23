@@ -94,6 +94,9 @@ from pathlib import Path
 
 import yaml
 
+# the step keys shared with check_workflows.py (pre-flight tier 0), so the two agree (lead, 2026-12-21)
+from workflow_keys import RUN_STEP_KEYS
+
 LEAN_ACTION_OK = {"auto-config": False, "build": True, "test": False, "lint": False,
                   "use-github-cache": False}
 KERNEL_FILE = "Test/Kernel/ExitExamples.lean"
@@ -185,7 +188,7 @@ def plan(workflow):
             else:
                 raise SystemExit(f"run_steps: unsupported action {u}")
         elif "run" in s:
-            if set(s) - {"name", "run"}:
+            if set(s) - RUN_STEP_KEYS:
                 raise SystemExit(f"run_steps: unsupported keys in step {name!r}: {set(s)}")
             steps.append((name, s["run"]))
         else:

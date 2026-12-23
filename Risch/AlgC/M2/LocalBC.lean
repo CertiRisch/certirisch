@@ -4,6 +4,7 @@ import Risch.AlgC.M2.Bases
 import Risch.AlgC.M2.Points
 import Risch.AlgC.M2.PointsW
 import Risch.GC.K.Ideal
+import Risch.GK.BC.LocalBC
 
 /-!
 # ADR 0058 part A, S3: the base change at one witnessed place (for bridges B2, B3)
@@ -22,6 +23,7 @@ For a ℚ place `P` named by a checked witness `w`, and the monic `K`-irreducibl
 namespace Risch.AlgC.M2
 
 open Polynomial CompPoly Risch.GC IsDedekindDomain
+open scoped Risch.GK.BC.RatInst
 
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 variable {W₀ W : Type} [Inhabited W₀] [Inhabited W]
@@ -39,31 +41,11 @@ theorem lb_exists_place_bc (S₀ : IrrCertSystem ℚ W₀) (S : IrrCertSystem K 
     (hroot : nred μk (sevalQ μk 1 πj [mapP w.α]).head! = 0) :
     ∃ Q : HeightOneSpectrum (Risch.GC.K.OC (C.baseChange K)),
       Risch.GC.K.PlaceIs (C.baseChange K) (PlaceWK.bcAt S w μk πj) Q.asIdeal ∧
-      LiesOver C K (.inl Q) (.inl P) 1 := by
-  have pc0 := Risch.GC.K.placeCheck_of hw
-  have : Fact (Irreducible (CPolynomial.toPoly w.μ)) := ⟨S₀.sound _ _ pc0.μIrr⟩
-  have : Fact (Irreducible (CPolynomial.toPoly μk)) := ⟨hμkirr⟩
-  obtain ⟨ε, hε, hPv⟩ := hP
-  have hc : AdjoinRoot.mk (CPolynomial.toPoly μk) (CPolynomial.toPoly (mapP w.c)) ≠ 0 :=
-    ebc_hc_of hdvd (Risch.GC.K.ev_c_ne (Risch.GC.K.monic_of_lc pc0.μlc) pc0.c_unit)
-  obtain ⟨εK, hmap, hεK⟩ := ebc_exists_expansion C S πj hdvd hc pc0.e_pos hε
-  have hwk := checkPlaceK_bcAt S₀ S C B π w hw μk πj hμk hμkirr hdvd hπj hπjirr hroot
-  have pck := Risch.GC.K.placeCheck_of hwk
-  have := Risch.GC.K.placeW_isMaximal hεK pck
-  obtain ⟨hu1, hu2⟩ := Risch.GC.K.unif_facts hεK hmaxK pck
-  have hval := Risch.GC.K.isPlaceValuation_of_uniformizer _ _ _
-    (Risch.GC.K.zOC hmaxK (PlaceWK.bcAt S w μk πj).unif) hu1 hu2
-  have hlo := Risch.GC.K.placeW_liesOver hεK pck
-  have hne : Risch.GC.K.placeW hεK ≠ ⊥ := by
-    intro h0
-    have hmem : CPolynomial.toPoly πj ∈ (Risch.GC.K.placeW hεK).under (Polynomial K) := by
-      rw [← hlo.over]; exact Ideal.mem_span_singleton_self _
-    rw [Ideal.under, Ideal.mem_comap, h0, Ideal.mem_bot] at hmem
-    exact hπjirr.ne_zero (Risch.GC.K.algebraMap_OC_injective _ (hmem.trans (map_zero _).symm))
-  let Q : HeightOneSpectrum (Risch.GC.K.OC (C.baseChange K)) :=
-    ⟨Risch.GC.K.placeW hεK, Ideal.IsMaximal.isPrime inferInstance, hne⟩
-  exact ⟨Q, ⟨εK, hεK, hval⟩, ebc_liesOver C S πj hdvd hε hmap hεK P hPv Q hval⟩
-
+      LiesOver C K (.inl Q) (.inl P) 1 :=
+  by
+  obtain ⟨Q, hQ, h⟩ := Risch.GK.BC.lb_exists_place_bc (Rat.castHom K) S₀ S C B mc hmaxK π w hw P hP μk πj hμk
+    hμkirr hdvd hπj hπjirr hroot
+  exact ⟨Q, hQ, h.1, fun z => by rw [← Risch.K0.Wrap.placeVal_eq]; exact h.2 z⟩
 
 /-! ### Points -/
 

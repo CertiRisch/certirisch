@@ -88,6 +88,11 @@ fi
 
 # 4. the copy: every source file overwrites its target copy (--ignore-times: rsync's size+mtime quick
 #    check could skip an .olean that differs; found by the self-test), target-only files are kept
-mkdir -p "$tgt/.lake"
+#    Write permission is restored on the target copy only (lead, 2026-12-21): a source copied from a seed
+#    keeps the seed's read-only modes, and rsync -a would carry them over, so that `git worktree remove`
+#    later fails halfway (wt-adr75); a read-only target (an earlier hand copy) also blocks rsync itself.
+mkdir -p "$tgt/.lake/build"
+chmod -R u+w "$tgt/.lake/build" || { echo "sync_build: chmod failed" >&2; exit 1; }
 rsync -a --ignore-times "$src/.lake/build/" "$tgt/.lake/build/" || { echo "sync_build: rsync failed" >&2; exit 1; }
+chmod -R u+w "$tgt/.lake/build" || { echo "sync_build: chmod failed" >&2; exit 1; }
 echo "sync_build: copied $src/.lake/build into $tgt/.lake/build; rebuild $tgt as usual (capped, rule 18)"

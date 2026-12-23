@@ -17,9 +17,10 @@ const EXAMPLES = ['x*exp(x)', '1/(x^2 - 1)', 'x/(x^2+2*x+5)', '1/(x^4+1)', '1/(2
   'exp(x^2)', 't^2 dt', 'sqrt(1 - x^2)'];
 // named examples: the button shows the name and runs the input (Chebyshev's and the lemniscate's stories are in the
 // tutorial; Abelian shows the typed-curve syntax `… where F(x, y) = 0` on a curve no single radical gives, the
-// holomorphic differential dx/F_y of a smooth cubic; the lead, 2026-12-20)
+// holomorphic differential dx/F_y of a smooth cubic; the lead, 2026-12-20; Bring radical: the real root y of the
+// Bring–Jerrard quintic y⁵ + y = x, which no radicals express, integrated along each real branch; the lead, 2026-12-22)
 const NAMED = [['Chebyshev', 'x/sqrt(x^4 + 10*x^2 - 96*x - 71)'], ['Lemniscate', '1/sqrt(1 - x^4)'],
-  ['Abelian', '1/(3*y^2 + 1) where y^3 + y = x^3 + 1']];
+  ['Abelian', '1/(3*y^2 + 1) where y^3 + y = x^3 + 1'], ['Bring radical', 'y where y^5 + y = x']];
 
 const $ = id => document.getElementById(id);
 const form = $('form'), input = $('input'), go = $('go'), stop = $('stop');
