@@ -756,8 +756,7 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
     used to decide anything is measured on a compiled executable: the `certirisch` CLI, or a
     `lake exe` target. Never from `#eval` or from a test file run through `lake env lean`: both run
     Lean's interpreter, whose times differ from the compiled code's. Every report of a time says
-    which executable it was measured on (and, as before, whether it was taken under the gate lock,
-    rule 12).
+    which executable it was measured on.
 
 ## Definitions need human sign-off
 
