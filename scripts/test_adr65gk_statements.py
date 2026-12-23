@@ -77,6 +77,19 @@ def stmt(text, old, new):
 
 EX_VAR = ('variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ClassCBase K₀]\n\n'
           '-- S-K5 (non-vacuity, checklist item 10)\n' + EX_STMT)
+# The D-K2 package (ADR 0065 §28.54, signed off 2026-12-22): part e.
+DK2_SK2 = "theorem completeOn_MCcQ : CompleteOn2 Risch.GC.C6c.SC integrateMCcQ := by\n  apply _root_.Risch.AlgCK.completeOn_MCcQ"
+DK2_NFH = ("theorem completeOn_MCcNF {P : CompPoly.Extension.ExtensionParams ℚ} [Fact (Irreducible P.poly)] :\n"
+       "    CompleteOn2K (Risch.NumField.NF P) SCK integrateMCcK := by\n  apply _root_.Risch.AlgCK.completeOn_MCcNF")
+DK2_SK1 = "theorem completeOn_MCcK : CompleteOn2K K₀ SCK (integrateMCcK (K₀ := K₀)) := by\n  apply _root_.Risch.AlgCK.completeOn_MCcK"
+
+
+def sorried(old, new):
+    """A statement perturbation: `new`'s proof becomes `sorry`, so only the comparisons can reject it."""
+    i = new.index(" := by\n  apply ")
+    return (old + " <;> assumption", new[:i] + " := by\n  sorry")
+
+
 # (name, old, new, why it must fail, kind): kind "stmt" (comparison errors only) or "body" (a timeout is accepted)
 PERTURB = [
     # --- S-K0 holds_ofK
@@ -331,6 +344,42 @@ PERTURB = [
      'fun i => NF.ofCoord (Pi.single i 2) := rfl', 'a different instance', 'body'),
     ('ClassCBase NF P with a default producer', 'ClassCBase.pres (K₀ := NF P) = presNF := rfl',
      'ClassCBase.pres (K₀ := NF P) = fun _ => default := rfl', 'a different instance', 'body'),
+    # --- the D-K2 package (ADR 0065 §28.54; part e from here)
+    ("S-K1 scope weakened to Valid", *sorried(DK2_SK1, DK2_SK1.replace("K₀ SCK (", "K₀ (fun inp => inp.Valid) (")),
+     "a different statement", "stmt"),
+    ("S-K2 re-adds the class binder", *sorried(DK2_SK2, DK2_SK2.replace("completeOn_MCcQ :", "completeOn_MCcQ [ClassCBase ℚ] [PresComplete ℚ] :")),
+     "amendment B dropped it", "stmt"),
+    ("S-K2 scope SC replaced by True", *sorried(DK2_SK2, DK2_SK2.replace("CompleteOn2 Risch.GC.C6c.SC", "CompleteOn2 (fun _ => True)")),
+     "a different statement", "stmt"),
+    ("NF headline re-adds class binders", *sorried(DK2_NFH, DK2_NFH.replace("[Fact (Irreducible P.poly)] :",
+        "[Fact (Irreducible P.poly)]\n    [ClassCBase (Risch.NumField.NF P)] [PresComplete (Risch.NumField.NF P)] :")),
+     "amendment B: the Fact its only binder", "stmt"),
+    ("NF headline scope weakened", *sorried(DK2_NFH, DK2_NFH.replace("(Risch.NumField.NF P) SCK", "(Risch.NumField.NF P) (fun inp => inp.Valid)")),
+     "a different statement", "stmt"),
+    ("D-K2 type drops PresComplete", "[ClassCBase K₀] → [PresComplete K₀] →\n    (inp : AlgInputK K₀)",
+     "[ClassCBase K₀] →\n    (inp : AlgInputK K₀)", "amendment B put it on the run", "body"),
+    ("D-K3 type re-adds the class binder", "integrateMCcQ = ((inp : AlgInput) → AlgResult2 inp)",
+     "integrateMCcQ = ([ClassCBase ℚ] → [PresComplete ℚ] → (inp : AlgInput) → AlgResult2 inp)", "amendment B", "body"),
+    ("D-K2 body: genus dispatch swapped",
+     "(if Risch.GK.C6c.genusMCK inp = 0 then Risch.GK.C6c.integrateMC0K inp else Risch.GK.C6c.integrateMC1K inp :",
+     "(if Risch.GK.C6c.genusMCK inp = 0 then Risch.GK.C6c.integrateMC1K inp else Risch.GK.C6c.integrateMC0K inp :",
+     "a different run", "body"),
+    ("D-K3 body: toK drops the numerator", "(ofK (integrateMCcK (toK inp)) : AlgResult2 inp)",
+     "(ofK (integrateMCcK ⟨inp.C, [], inp.den⟩) : AlgResult2 inp)", "a different run", "body"),
+    ("genusMCK: genus 0 always", "  | .accept _ _ _ _ δ => C5c.genusC δ\n  | _ => 0 : ℕ) := rfl",
+     "  | .accept _ _ _ _ δ => 0\n  | _ => 0 : ℕ) := rfl", "a different body", "body"),
+    ("integrateMC0K: resZero branch dropped",
+     "      if Risch.GK.C4.resZeroC inp.C B mc (remC inp B mc) then residueFreeC inp B mc δ\n      else if Risch.GK.C4.resRatC inp.C B mc (remC inp B mc) then ratBranchC0K inp B mc Bi δ\n      else rbBranchC0K inp B mc Bi δ\n    else .refused .outOfScope\n  | _ => .refused .outOfScope : AlgResult2K K inp) := rfl",
+     "      if Risch.GK.C4.resRatC inp.C B mc (remC inp B mc) then ratBranchC0K inp B mc Bi δ\n      else rbBranchC0K inp B mc Bi δ\n    else .refused .outOfScope\n  | _ => .refused .outOfScope : AlgResult2K K inp) := rfl",
+     "a different body", "body"),
+    ("integrateMC1K: rational branch replaced by the root-block branch",
+     "then ratBranchC1Ks inp B mc Bi mci δ hA hn hl\n            else rbBranchC1K inp B mc Bi mci δ hA hn hl hd\n          else .refused .outOfScope\n        else .refused .outOfScope\n      else .refused .outOfScope\n    else .refused .outOfScope\n  | _ => .refused .outOfScope : AlgResult2K K inp) := rfl",
+     "then rbBranchC1K inp B mc Bi mci δ hA hn hl hd\n            else rbBranchC1K inp B mc Bi mci δ hA hn hl hd\n          else .refused .outOfScope\n        else .refused .outOfScope\n      else .refused .outOfScope\n    else .refused .outOfScope\n  | _ => .refused .outOfScope : AlgResult2K K inp) := rfl",
+     "a different body", "body"),
+    ("useFallbackK: < 2 becomes ≤ 2", "(decide (π.natDegree * ClassCBase.d K < 2) : Bool) := rfl",
+     "(decide (π.natDegree * ClassCBase.d K ≤ 2) : Bool) := rfl", "item 17's trigger", "body"),
+    ("baseOKK: a failed presentation passes", "      false\n    : Bool) := rfl", "      true\n    : Bool) := rfl",
+     "item 17: refused, never the fallback", "body"),
 ]
 
 HONEST = [('unchanged', None, None),
@@ -384,22 +433,27 @@ def misplaced(out, rng, kind):
     return bad
 
 
-PARTS = {"a": ("stmt",), "b": ("body",), "c": ("body",), "d": ("body",)}
+PARTS = {"a": ("stmt",), "b": ("body",), "c": ("body",), "d": ("body",), "e": ("stmt", "body")}
 LABEL = {"a": "statements", "b": "bodies: the spec types and meanings",
          "c": "bodies: refusals, CompleteOn2K, conversions, D-K1a structures and classes",
-         "d": "bodies: D-K1a check, presOf, producers, instances"}
+         "d": "bodies: D-K1a check, presOf, producers, instances",
+         "e": "the D-K2 package: S-K1, S-K2, the NF P headline, the runs' binders and bodies, the stage bodies"}
 # part b ends and part c begins at this body perturbation (split again, 2026-12-22: part b took 253 s under the lock)
 C_FIRST = "meaningK invalidCurve true"
 # part c ends and part d begins at this body perturbation (D-K1 amendment A, 2026-12-22: part c would have had 47
 # perturbations; with amendment A's structures and classes it has 22, part d its check, producers and instances, 25)
 D_FIRST = "presField over ℚ(√-2)"
+# part e (the D-K2 package, ADR 0065 §28.54, signed off 2026-12-22) is every perturbation from this one on, statements
+# and bodies; parts a-d take only those before it
+E_FIRST = "S-K1 scope weakened to Valid"
 
 
 def main(part="a"):
     """Part a (this script): the statement perturbations; part b (scripts/test_adr65gkb_statements.py): the bodies of
     the spec types and meanings; part c (scripts/test_adr65gkc_statements.py): the refusal meanings, CompleteOn2K, the
     conversions, and D-K1 amendment A's structures and classes; part d (scripts/test_adr65gkd_statements.py):
-    amendment A's check (presField, ιOf, backOf, checkPres), presOf, invQ, the producer presNF and the two instances. Split before the first gate (the lead, 2026-12-22: ADR 0068's script went from 262 s alone
+    amendment A's check (presField, ιOf, backOf, checkPres), presOf, invQ, the producer presNF and the two instances;
+    part e (scripts/test_adr65gke_statements.py): the D-K2 package (§28.54). Split before the first gate (the lead, 2026-12-22: ADR 0068's script went from 262 s alone
     to 861 s in a gate); each part runs the honest copies."""
     SCRATCH.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix=f"test_adr65gk{part if part != 'a' else ''}_statements-", dir=SCRATCH))
@@ -413,7 +467,8 @@ def main(part="a"):
         rc, out = compile_copy(work, name, text)
         if rc != 0 or "error" in out:
             fails.append(f"{name}: expected to compile, got rc={rc}: {out[:300]}")
-    sel = [x for x in PERTURB if x[4] in PARTS[part]]
+    ie = next(i for i, x in enumerate(PERTURB) if x[0] == E_FIRST)
+    sel = [x for x in (PERTURB[ie:] if part == "e" else PERTURB[:ie]) if x[4] in PARTS[part]]
     if part in ("b", "c", "d"):
         k = next(i for i, x in enumerate(sel) if x[0] == C_FIRST)
         m = next(i for i, x in enumerate(sel) if x[0] == D_FIRST)

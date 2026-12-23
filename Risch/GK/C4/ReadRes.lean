@@ -1,6 +1,8 @@
 import Risch.GC.C4.ReadRes
 import Risch.GK.C4.Defs
 import Risch.GK.GCInt5.ResRead
+import Risch.GC.C4.LiftFast  -- integrateMCc speed-up D1: @[csimp] liftWN_eq_F (compiled code only)
+import Risch.GC.C6c.PrinFast  -- integrateMCc speed-up: @[csimp] prinOfC_eq_F (compiled code only)
 
 /-!
 # ADR 0065 GK group 3 (over a field `K`): ADR 0065 C4-S3: the reading is the residue (algebraic form of ADR 0035's `res_fin_read`)

@@ -47,8 +47,14 @@ inductive DExpr where
   | sinh (a : DExpr) | cosh (a : DExpr) | tanh (a : DExpr) | coth (a : DExpr) | sech (a : DExpr) | csch (a : DExpr)
   | arctan (a : DExpr)
   | arcsin (a : DExpr)
+  /-- `Real.arccos a`, defined on `(−1, 1)` as `arcsin` (ADR 0076 §16, signed 2026-12-23) -/
+  | arccos (a : DExpr)
   | floor (a : DExpr)
   | algRoot (P : ℚ[X]) (k : ℕ)
+  /-- **The curve variable `y`** (ADR 0074 §17 decision 2; DRAFT v1, for sign-off): a root of `F(x, y) = 0` along a
+  real branch. Inert in every definition here: `val` reads it as `0` and `DefinedAt` is `False`, so no claim made in
+  these definitions can mention it; its meaning is the new definitions' (`valY`, `IsBranch`, `AntiderivOnY`). -/
+  | y
   deriving Inhabited
 
 /-- **D-F1-R.** The real roots of a rational polynomial, distinct, in increasing order. -/
@@ -87,12 +93,15 @@ noncomputable def val (env : ℕ → ℝ) (t : ℝ) : DExpr → ℝ
   | .csch a => (Real.sinh (val env t a))⁻¹
   | .arctan a => Real.arctan (val env t a)
   | .arcsin a => Real.arcsin (val env t a)
+  | .arccos a => Real.arccos (val env t a)
   | .floor a => (Int.floor (val env t a) : ℝ)
   | .algRoot P k => (realRoots P).getD k 0
+  | .y => 0
 
 /-- **D-F1-D.** Where the value is meant: every division's divisor nonzero, every `log`'s and every rational power's
 base positive, `tan`, `sec` off the zeros of `cos`, `cot`, `csc` off the zeros of `sin`, `coth`, `csch` off `0`,
-`arcsin` on `(−1, 1)`, and an `algRoot P k` with `P ≠ 0` and at least `k + 1` real roots. (`floor` is defined
+`arcsin` and `arccos` on `(−1, 1)`, an `algRoot P k` with `P ≠ 0` and at least `k + 1` real roots, and never at the
+curve variable `y` (its meaning is along a branch: `DefinedAtY`). (`floor` is defined
 everywhere; its discontinuities are a matter for `AntiderivOn`, not for the domain.) -/
 def DefinedAt (env : ℕ → ℝ) (t : ℝ) : DExpr → Prop
   | .x | .param _ | .rat _ | .pi => True
@@ -106,7 +115,9 @@ def DefinedAt (env : ℕ → ℝ) (t : ℝ) : DExpr → Prop
   | .cot a | .csc a => DefinedAt env t a ∧ Real.sin (val env t a) ≠ 0
   | .coth a | .csch a => DefinedAt env t a ∧ val env t a ≠ 0
   | .arcsin a => DefinedAt env t a ∧ |val env t a| < 1
+  | .arccos a => DefinedAt env t a ∧ |val env t a| < 1
   | .algRoot P k => P ≠ 0 ∧ k < (realRoots P).length
+  | .y => False
 
 /-- **D-F1-X.** Does the formula mention `x`? (A root sum's `R` must not: its coefficients are constants.) -/
 def hasX : DExpr → Bool
@@ -115,7 +126,8 @@ def hasX : DExpr → Bool
   | .add a b | .mul a b => hasX a || hasX b
   | .neg a | .inv a | .zpow a _ | .rpow a _ | .exp a | .log a | .abs a | .sin a | .cos a | .tan a | .cot a
   | .sec a | .csc a | .sinh a | .cosh a | .tanh a | .coth a | .sech a | .csch a | .arctan a | .arcsin a
-  | .floor a => hasX a
+  | .arccos a | .floor a => hasX a
+  | .y => true
 
 /-- **D-F1-O.** The input language inside the printed one, literally (`exp(q·log a)` stays as written: the printers'
 rewrite to `a^q` is ADR 0070's rule A1, a U12 lemma). -/

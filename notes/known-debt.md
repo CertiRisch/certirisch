@@ -1934,3 +1934,17 @@ entry.
   wrong-version control, and a check in `Test/Adr65C7aCsimpCalls.lean` that compiled callers reach `npowBinRec`.
 - **Found by:** the C7a session, 2026-12-22, checking whether the generic levels (`LvlK` over `NF P`, used by `runQ`)
   power linearly as `Frac` did (they do not: `LvlK` is `Frac` and has F1's fix; only `NF P`'s ℤ power is linear).
+
+## 2026-12-23-preflight-case21-count. `test_preflight.sh` case 21 checks a module count, not named modules
+
+- **What:** case 21 replays the T8 binder-scan incident (scan file of `43bcdf6c`) and checks that the old scope
+  misses an expected *number* of modules: 41, corrected for RB/ modules added since (`nrbnew`), the M3/M4 files
+  (`nm34`) and, since `5ee34ee0b`, RB/ modules the old file reaches only through `Risch.GK` (`nrbgk`).
+- **Where:** `scripts/test_preflight.sh`, case 21 (`t8-scope-43bcdf6c`, `-nonew`, `-gk` controls).
+- **Why it is debt:** the count breaks on correct changes elsewhere in the import graph. It has broken twice:
+  `8581bd331` (2026-12-20, new RB/ modules) and `5ee34ee0b` (2026-12-23, adr65-gk6's `M2.Descent` → `GK.BC.Descent`
+  → `M2.RB.DivBCK`/`BCK`). Each fix adds a correction term, so the expected number grows more derived each time.
+- **Suggested fix (the lead, 2026-12-23):** check named modules: the case lists the modules the incident's scope
+  missed (by name) and checks that the old scope misses each of them and the live scope covers each, with a control
+  that removes one name. Trust base: needs the lead's sign-off.
+- **Found by:** the lead, 2026-12-23, signing off `5ee34ee0b` (option (a)).
