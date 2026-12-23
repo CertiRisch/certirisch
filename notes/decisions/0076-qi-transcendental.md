@@ -1407,7 +1407,11 @@ c = 0 corollaries (the old signed statements, text unchanged) follow with nothin
   arctan(x + 1) was germ / numeric, now interval / proved. `Test/Adr76Display.lean`, `Test/Adr76Arctan.lean`: the new
   signatures (`CheckQW`'s third field; `GoodSub`'s anchor; the non-vacuity example's `SegOK` by `segOK_of_admQ`).
 
-## 16. arcsin/arccos at genus 0 (draft v2; AS-S1′ approved 2026-12-23, the rest for sign-off)
+## 16. arcsin/arccos at genus 0 (draft v2; signed by the lead, 2026-12-23)
+
+**Signed 2026-12-23:** AS-S1′, AS-S2, AS-S3, `fwd`, `Plain`, `ParamAt`; `InArcG0` dropped; stop 2,000 lines, wiring and tests
+included. Before the gate: a fresh reviewer tries to forge an accepted wrong answer or to meet the hypotheses with the
+conclusion false.
 
 **The lead's decisions (2026-12-23):** direction approved; any rational `u` whose curve `y² = 1 − u²` has genus 0,
 else a plain refusal; arcsin and arccos together refused (π), each alone allowed; the rest of the integrand may
@@ -1457,6 +1461,12 @@ statements. v1's text and draft are in git history (`003d3e275`).
     over `ℂ(z)` of algebraic, logarithm and exponential steps, any complex constants. A formula containing arcsin is
     covered: `elementary_arcsin` proves that `arcsin(u)`, `u` rational and not constant, has such a germ
     (`√(1 − z²)` is algebraic, `arcsin z = −i·log(iz + √(1 − z²))`), and that it is the real arcsin on `(−1, 1)`.
+  - **What "on `J`" requires (the lead's condition, 2026-12-23).** At each point `t` of `J`, a neighbourhood, not the point
+    alone: `F` analytic at `t` with an elementary germ, and `F′ = f` on a complex neighbourhood of `t`. For `J = {x}` it
+    says "no elementary antiderivative near `x`", which is the strongest case, and every larger `J` follows from it.
+    `arc_notElementary_near` proves `{x}` with `F′ = e` asked only at the real points near `x` (no `f` in the statement).
+    `F′(x) = f(x)` at the one point would exclude nothing (`derivative_at_one_point`, proved). So the statement is not
+    weaker than it sounds. QI-NE′ (§15) uses the same definition, so the same reading holds for it.
   - **`X` not constant** is a hypothesis of the core lemma `elementaryAt_comp` (an elementary function composed with a
     rational `X` is elementary). In the headline it follows from check 3 (`X′(σ x) ≠ 0`).
   - v1's question (1) is settled: only composition with the rational `X` is used, never with `σ`.
@@ -1508,7 +1518,7 @@ statements. v1's text and draft are in git history (`003d3e275`).
 11. **Conservativity:** the 1,006 inputs contain no arcsin; checked at the build.
 
 **Size.** Definitions 202, proofs 1,091, tests and point facts 133: 1,426 lines against the 1,500 stop, before the
-producer and the front end (estimate 300) and the statement check (100). **Proposed stop: 2,000.**
+producer and the front end (estimate 300) and the statement check (100). **Stop: 2,000** (signed).
 
 ## 17. What backs a printed interval: the sentence and `segCheck` (2026-12-23)
 

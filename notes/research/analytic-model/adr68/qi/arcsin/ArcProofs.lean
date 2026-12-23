@@ -1038,7 +1038,13 @@ theorem elementaryAt_comp {Xc F : ℂ → ℂ} {s₀ x₀ : ℂ} (h0 : Xc s₀ =
 /-- **AS-S2 (notElementary).** If the run answers `notElementary` on the integrand transformed to `s`, then on any real
 set `J` containing a point `x` where the parametrization is usable, `e` is defined and `σ x` is reachable from the
 anchor, no function elementary on `J` has the integrand (`f`: any analytic function agreeing with `e` near `x`) as its
-derivative on `J`. -/
+derivative on `J`.
+
+**What "on `J`" means.** At *each* point `t` of `J`, a neighbourhood is meant, not the point alone: `F` is analytic at `t`
+with an elementary germ there, and `F′ = f` on a complex neighbourhood of `t`. So `J = {x}` says "no elementary
+antiderivative near `x`", the strongest case: every larger `J` follows from it. (Asking for `F′ = f` at the single point
+`x` would exclude nothing: `F(z) = f(x)·z` has it.) `arc_notElementary_near` is the case `{x}`, with `F′ = e` asked only
+at the real points near `x`. -/
 theorem arc_notElementary_on {u : DExpr} {w : ParamW} (hw : checkParam u w = true) {e : DExpr} (he : Plain e = true)
     (pr : ExprK KI → RebaseW KI) (c : ℚ) (hc : AdmQAt c (gOf u w e) = true)
     (k' : ExprK KI) (rc : RepCertK) (o : RepOutK KI) (h : repOfK k' rc = .ok o)
@@ -1083,9 +1089,31 @@ theorem arc_notElementary_on {u : DExpr} {w : ParamW} (hw : checkParam u w = tru
   · intro t ht; obtain rfl : t = s := ht
     filter_upwards [hcX.eventually (hd x hxJ), hcX.eventually hF.eventually_analyticAt, hXa.eventually_analyticAt] with z h1 h2 h3
     rw [deriv_comp z h2.differentiableAt h3.differentiableAt, h1]
+/-- **AS-S2 at a point.** No `F` with an elementary germ at `x` has `F′ = e` at the real points near `x`. -/
+theorem arc_notElementary_near {u : DExpr} {w : ParamW} (hw : checkParam u w = true) {e : DExpr} (he : Plain e = true)
+    (pr : ExprK KI → RebaseW KI) (c : ℚ) (hc : AdmQAt c (gOf u w e) = true)
+    (k' : ExprK KI) (rc : RepCertK) (o : RepOutK KI) (h : repOfK k' rc = .ok o)
+    (hr : runQ PE ιI pr (gOf u w e) = .ran k' rc o h .notElementary) {x : ℝ}
+    (hx : ParamAt u w x) (hed : e.DefinedAt e0 x) (hseg : SegOK c (sig u w x) (gOf u w e)) :
+    ¬ ∃ F : ℂ → ℂ, ElementaryOn {x} F ∧ ∀ᶠ t : ℝ in 𝓝 x, deriv F t = (e.val e0 t : ℂ) := by
+  rintro ⟨F, hE, hd⟩
+  obtain ⟨hF, -⟩ := hE x rfl
+  exact arc_notElementary_on hw he pr c hc k' rc o h hr (J := {x}) rfl hx hed hseg (deriv F) hF.deriv hd
+    ⟨F, hE, fun _ _ => Eventually.of_forall fun _ => rfl⟩
+
+/-- The point alone is not what is meant: a derivative with the right value at the single point `x` always exists. -/
+theorem derivative_at_one_point (f : ℂ → ℂ) (x : ℝ) : ∃ F : ℂ → ℂ, ElementaryOn {x} F ∧ deriv F x = f x := by
+  refine ⟨fun z => f x * z, fun s hs => ?_, by simp⟩
+  have ha : AnalyticAt ℂ (fun z : ℂ => f x * z) s := by fun_prop
+  refine ⟨ha, 0, Fin.elim0, fun i => i.elim0, IntermediateField.algebraMap_mem _
+    (⟨mk (s : ℂ) (fun z => f x * z) ha.meromorphicAt, ?_⟩ : ratZ (s : ℂ))⟩
+  exact mul_mem (IntermediateField.algebraMap_mem (ratZ (s : ℂ)) (f x)) (X_mem_ratZ _)
+
 end Risch.Analytic.ArcG0
 #print axioms Risch.Analytic.ArcG0.arcsin_eq_two_arctan
 #print axioms Risch.Analytic.ArcG0.arccos_eq_two_arctan
 #print axioms Risch.Analytic.ArcG0.compose_sound
 #print axioms Risch.Analytic.ArcG0.arc_notElementary_on
 #print axioms Risch.Analytic.ArcG0.arc_printed_on
+#print axioms Risch.Analytic.ArcG0.arc_notElementary_near
+#print axioms Risch.Analytic.ArcG0.derivative_at_one_point
