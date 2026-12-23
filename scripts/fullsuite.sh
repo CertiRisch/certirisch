@@ -193,6 +193,7 @@ case "${FULLSUITE_STEPS:-real}" in
     step "adr65gkb statements negative control" 1 python3 scripts/test_adr65gkb_statements.py
     step "adr65gkc statements negative control" 1 python3 scripts/test_adr65gkc_statements.py
     step "adr65gkd statements negative control" 1 python3 scripts/test_adr65gkd_statements.py
+    step "adr65gke statements negative control" 1 python3 scripts/test_adr65gke_statements.py
     step "gk imports selftest" 1 python3 scripts/test_check_gk_imports.py
     step "gk imports" 1 python3 scripts/check_gk_imports.py
     step "schanuel statement negative control" 1 python3 scripts/test_schanuel_statement.py

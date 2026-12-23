@@ -1,6 +1,8 @@
 import Risch.GC.C4.Defs
 import Risch.GK.C3.HermC
 import Risch.GK.GCInt5.Defs
+import Risch.GC.C4.LiftFast  -- integrateMCc speed-up D1: @[csimp] liftWN_eq_F (compiled code only)
+import Risch.GC.C6c.PrinFast  -- integrateMCc speed-up: @[csimp] prinOfC_eq_F (compiled code only)
 
 /-!
 # ADR 0065 GK group 3 (over a field `K`): ADR 0065 C4a: the residue definitions (D-C4-1, D-C4-2, signed off 2026-12-14)
