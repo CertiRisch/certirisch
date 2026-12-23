@@ -1,4 +1,5 @@
 import Risch.AlgC.M2.RB.PsiFactor
+import Risch.Algebraic.Generic.AlgC.M2.RB.PsiRow
 
 /-!
 # ADR 0058 part B, stage B2: one block's contribution to a row of the trace equations
@@ -20,27 +21,6 @@ variable {Ck : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck]
 variable (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)]
 variable (ρ : Ck) (hρ : aeval ρ P.poly = 0)
 
-/-- `mk ↦ (mk % d, mk / d)` reindexes `range (d·d)` as `range d × range d`. -/
-lemma sum_range_sq {M : Type*} [AddCommMonoid M] (d : ℕ) (F : ℕ → ℕ → M) :
-    ∑ mk ∈ Finset.range (d * d), F (mk % d) (mk / d) = ∑ k ∈ Finset.range d, ∑ m ∈ Finset.range d, F k m := by
-  rw [← Finset.sum_product']
-  refine Finset.sum_nbij' (fun mk => (mk % d, mk / d)) (fun km => km.2 * d + km.1) ?_ ?_ ?_ ?_ ?_
-  · intro mk hmk
-    simp only [Finset.mem_range] at hmk
-    have hd : 0 < d := by rcases Nat.eq_zero_or_pos d with h | h <;> simp_all
-    simp only [Finset.mem_product, Finset.mem_range]
-    exact ⟨Nat.mod_lt _ hd, Nat.div_lt_of_lt_mul hmk⟩
-  · intro km hkm
-    simp only [Finset.mem_product, Finset.mem_range] at hkm
-    simp only [Finset.mem_range]; nlinarith
-  · intro mk _; simp only; exact Nat.div_add_mod' mk d
-  · intro km hkm
-    simp only [Finset.mem_product, Finset.mem_range] at hkm
-    ext
-    · simp [Nat.add_mod, Nat.mod_eq_of_lt hkm.1]
-    · simp only
-      rw [Nat.add_comm, Nat.add_mul_div_right _ _ (by omega), Nat.div_eq_of_lt hkm.1, zero_add]
-  · intro mk _; rfl
 
 lemma embAt_ofCPoly_sum (c : PQ) (hc : c.natDegree < P.d) :
     embAt P ρ hρ (NF.ofCPoly c) = ∑ m ∈ Finset.range P.d, (c.coeff m : Ck) * ρ ^ m := by
@@ -108,11 +88,6 @@ lemma blkV_eq (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.
       (psGen NF.ofRat ((List.range (fe.1.natDegree + 1)).map fun k => fe.1.coeff k * fe.1.leadingCoeff⁻¹).toArray
         fe.1.natDegree Rj.natDegree)[l]!) := rfl
 
-lemma list_sum_finset_comm {α β M : Type*} [AddCommMonoid M] (L : List α) (s : Finset β) (f : α → β → M) :
-    (L.map fun x => ∑ y ∈ s, f x y).sum = ∑ y ∈ s, (L.map fun x => f x y).sum := by
-  induction L with
-  | nil => simp
-  | cons a L ih => simp [List.map_cons, List.sum_cons, ih, Finset.sum_add_distrib]
 
 section BlockNF
 

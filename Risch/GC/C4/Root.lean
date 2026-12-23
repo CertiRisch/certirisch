@@ -1,4 +1,5 @@
 import Risch.GC.C4.Exist
+import Risch.Algebraic.Generic.GC.C4.Root
 
 /-!
 # ADR 0065 C4-S1 assembled: the reading exists and `reading/e` is a root of `R_fin`
@@ -41,15 +42,6 @@ lemma prec_fibreC2 (C : Curve) (B : OrderBasis) (mc : MaxCert) (π : PQ)
       Nat.mul_le_mul he hk
     omega
 
-/-- Horner's rule as a fold. -/
-lemma horner_fold {R : Type} [CommRing R] (z : R) (c : ℕ → R) (m : ℕ) (a : R) :
-    (List.range m).reverse.foldl (fun a k => a * z + c k) a = a * z ^ m + ∑ k ∈ Finset.range m, c k * z ^ k := by
-  induction m generalizing a with
-  | zero => simp
-  | succ m ih =>
-    rw [List.range_succ, List.reverse_append, List.reverse_singleton, List.singleton_append, List.foldl_cons, ih,
-      Finset.sum_range_succ]
-    ring
 
 /-- `evalMod` is evaluation in `ℚ(θ)`. -/
 lemma ev_evalMod {μ : PQ} (hμ : (tp μ).Monic) (p z : PQ) :

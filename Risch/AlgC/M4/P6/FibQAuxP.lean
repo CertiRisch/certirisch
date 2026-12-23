@@ -1,5 +1,6 @@
 import Risch.AlgC.M4.P6.SuppAuxP
 import Risch.AlgC.M4.P6.Fibre
+import Risch.Algebraic.Generic.AlgC.M4.P6.FibQAuxP
 
 /-!
 # ADR 0062 P6-S1 for `supportP`: bridges for the fibres over `ℚ`
@@ -103,23 +104,6 @@ lemma fibAtQ_map (D : Curve ℚ) (μ : PQ) [Fact (Irreducible (tp μ))] (a : ℚ
   rw [Polynomial.eval_map, ← Polynomial.aeval_def, Polynomial.aeval_algebraMap_apply]
   rfl
 
-/-- Keys of a duplicate-free list: the filter by a key sums to its value. -/
-lemma sum_filter_key {α : Type*} [DecidableEq α] (L : List (α × ℕ)) (hnd : (L.map (·.1)).Nodup) (x : α × ℕ)
-    (hx : x ∈ L) : ((L.filter fun y => decide (y.1 = x.1)).map (·.2)).sum = x.2 := by
-  induction L with
-  | nil => simp at hx
-  | cons z L ih =>
-    rw [List.map_cons, List.nodup_cons] at hnd
-    rcases List.mem_cons.1 hx with rfl | hx
-    · rw [List.filter_cons_of_pos (by simp), List.map_cons, List.sum_cons]
-      have : L.filter (fun y' => decide (y'.1 = x.1)) = [] := by
-        rw [List.filter_eq_nil_iff]
-        intro t ht h
-        exact hnd.1 (by rw [← of_decide_eq_true h]; exact List.mem_map.2 ⟨t, ht, rfl⟩)
-      rw [this]; simp
-    · have hne : z.1 ≠ x.1 := fun h => hnd.1 (h ▸ List.mem_map.2 ⟨x, hx, rfl⟩)
-      rw [List.filter_cons_of_neg (by simpa using hne)]
-      exact ih hnd.2 hx
 
 /-- **The exact multiplicity from a factorization over `ℚ`.** If `f = c · Π gⱼ^{eⱼ}` over `ℚ` (distinct monic
 irreducibles) and `η ∈ E` is a root of `gᵢ`, then over `E`, `η` is a root of `f` of multiplicity exactly `eᵢ`. -/

@@ -1,4 +1,5 @@
 import Risch.GCInt.EmbedFib
+import Risch.Algebraic.Generic.GCInt.GIS4
 
 /-!
 # ADR 0032 stage GI3: completeness and GI-S4
@@ -38,9 +39,6 @@ lemma GReal.Kx_hom_ext {T : Type*} [Field T] {g h : R.Kx →+* T}
   have := RingHom.congr_fun this (R.eψ.symm a)
   simpa using this
 
-lemma lsub_algebraMap (l : Ck) (hl : l ≠ 0) (k : ℕ) (hk : 0 < k) (c : Ck) :
-    lsub l hl k hk (algebraMap Ck (LaurentSeries Ck) c) = algebraMap Ck (LaurentSeries Ck) c := by
-  rw [← C_eq_algebraMap, HahnSeries.C_apply, lsub_single, mul_zero, zpow_zero, one_mul]
 
 /-- `τ_fin α₀ E` on `Ck` and on `x`. -/
 lemma GReal.τfin_C (α₀ : Ck) (E : ℕ) (hE : 0 < E) (c : Ck) :
@@ -70,24 +68,6 @@ lemma GReal.τinf_x (E : ℕ) (hE : 0 < E) :
     RingEquiv.coe_toRingHom, RingEquiv.symm_apply_apply, Hyp.expand_X, map_inv₀, T, lsub_single,
     mul_one, one_zpow, mul_one]
 
-lemma lmap_single {K K' : Type*} [Field K] [Field K'] (ρ : K →+* K') (e : ℤ) (c : K) :
-    lmap ρ (HahnSeries.single e c) = HahnSeries.single e (ρ c) := by
-  ext n
-  rw [lmap_coeff]
-  by_cases h : n = e
-  · subst h; simp
-  · rw [HahnSeries.coeff_single_of_ne h, HahnSeries.coeff_single_of_ne h, map_zero]
-
-lemma C_eq_algebraMap' {K : Type*} [Field K] (c : K) :
-    HahnSeries.C c = algebraMap K (LaurentSeries K) c := by
-  rw [HahnSeries.algebraMap_apply']
-  first
-  | exact (HahnSeries.ofPowerSeries_C _).symm
-  | simp [HahnSeries.ofPowerSeries_C]
-
-lemma lmap_algebraMap {K K' : Type*} [Field K] [Field K'] (ρ : K →+* K') (c : K) :
-    lmap ρ (algebraMap K (LaurentSeries K) c) = algebraMap K' (LaurentSeries K') (ρ c) := by
-  rw [← C_eq_algebraMap', ← C_eq_algebraMap', HahnSeries.C_apply, HahnSeries.C_apply, lmap_single]
 
 /-- A witnessed expansion's `x(t) = α + c tᵉ`, as a Laurent series. -/
 lemma eps_xF_eq {D : Curve} [Fact (Irreducible D.toPolyK)] {w : PlaceW}
@@ -101,13 +81,6 @@ lemma eps_xF_eq {D : Curve} [Fact (Irreducible D.toPolyK)] {w : PlaceW}
     HahnSeries.ofPowerSeries_C, ← C_eq_algebraMap' (ev w.μ w.α)]
   simp only [HahnSeries.C_apply, HahnSeries.single_mul_single, zero_add, mul_one]
 
-/-- `lsub(λζ, k)` of `α₀ + c tᵉ`, when `k e = E` and `(λζ)ᵉ c = 1`. -/
-lemma lsub_shift_mono (α₀ c l : Ck) (hl : l ≠ 0) (e k E : ℕ) (hk : 0 < k) (hkE : k * e = E)
-    (hlc : l ^ e * c = 1) :
-    lsub l hl k hk (algebraMap Ck (LaurentSeries Ck) α₀ + HahnSeries.single (e : ℤ) c) =
-      algebraMap Ck (LaurentSeries Ck) α₀ + HahnSeries.single (E : ℤ) 1 := by
-  rw [map_add, lsub_algebraMap, lsub_single, zpow_natCast, hlc, ← hkE]
-  push_cast; rfl
 
 /-! ### The listed finite fibres -/
 
@@ -168,11 +141,6 @@ theorem GReal.embOver_badfin (c : GCert) (hc : checkCurveG inp c = true)
       rw [mul_pow, lam_pow, (mem_nthRootsFinset (placeCheck_get hfib a.1).e_pos (1 : Ck)).1 a.2.2.2, mul_one,
         inv_mul_cancel₀ (cval_ne hfib _ _)]
 
-lemma lsub_inv_mono (c l : Ck) (hl : l ≠ 0) (e k E : ℕ) (hk : 0 < k) (hkE : k * e = E)
-    (hlc : l ^ e * c = 1) :
-    lsub l hl k hk (HahnSeries.single (e : ℤ) c)⁻¹ = (HahnSeries.single (E : ℤ) (1 : Ck))⁻¹ := by
-  rw [map_inv₀, lsub_single, zpow_natCast, hlc, ← hkE]
-  push_cast; rfl
 
 /-! ### The fibre at infinity -/
 

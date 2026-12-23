@@ -1,6 +1,7 @@
 import Risch.AlgC.M2.RB.ChainDefs
 import Risch.AlgC.M1.PrinOf
 import Risch.GC.K.G4a
+import Risch.Algebraic.Generic.AlgC.M2.RB.PrinKDefs
 
 /-!
 # ADR 0058 part B, B3: M2-D16 `prinOfK`, the principality decision over `K` (body)
@@ -25,9 +26,6 @@ section Defs
 
 variable {K : Type} [Field K] [DecidableEq K]
 
-/-- `U / tᵉ` for `tᵉ ∣ U` (milestone 1's `pshift`). -/
-def pshiftK (U : Poly K) (e : ℕ) : Poly K :=
-  ((List.range (U.natDegree + 1 - e)).map fun i => pCK (U.coeff (i + e)) * pXK ^ i).sum
 
 /-- The coordinate vector `c·e_k` of length `n`. -/
 def uvecK (n k : ℕ) (c : Poly K) : List (Poly K) := (List.range n).map fun i => if i = k then c else 0
@@ -46,8 +44,6 @@ def mcPowK (C : Curve K) : MaxCert K :=
   | some T => mcDiagK C.n T (List.replicate C.n 0)
   | none => default
 
-/-- `xʲ` at coordinate `i` (length `n`). -/
-def monoUK (n i j : ℕ) : List (Poly K) := (List.range n).map fun k => if k = i then pXK ^ j else 0
 
 variable {W : Type} [Inhabited W]
 
@@ -88,9 +84,6 @@ def invOfK (C : Curve K) (u : List (Poly K)) (δ δ' : Poly K) (dinf : ℤ) : Op
   | .inr _ => none
   | .inl x => some (combUK n us' fun c => if h : c < us'.length then x ⟨c, h⟩ else 0)
 
-/-- The zero multiplicities on a support over `K`. -/
-def zeroOnK (s : Risch.GC.K.WSuppK K W) : Mults :=
-  ⟨s.fins.map (fun fw => fw.places.map fun _ => 0), s.inf.places.map fun _ => 0⟩
 
 variable [CharZero K]
 

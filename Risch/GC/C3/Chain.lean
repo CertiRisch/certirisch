@@ -1,6 +1,7 @@
 import Risch.GC.C2.Expand
 import Risch.GCInt.Herm
 import Risch.AlgC.M4.Normality
+import Risch.Algebraic.Generic.GC.C3.Chain
 
 /-!
 # ADR 0065 C3: the chain rule along an expansion (Trager, p. 47)
@@ -26,36 +27,6 @@ variable {L : Type} [Field L]
 
 local notation "dS" => PowerSeries.derivative (R := L)
 
-lemma evalSerL_C (Xs Ys : PowerSeries L) (q : L[X]) :
-    evalSerL (Polynomial.C q) Xs Ys = Polynomial.aeval Xs q := by
-  simp [evalSerL, Polynomial.aeval_def, PowerSeries.algebraMap_eq]
-
-lemma evalSerL_X (Xs Ys : PowerSeries L) : evalSerL (Polynomial.X : L[X][X]) Xs Ys = Ys := by
-  simp [evalSerL]
-
-/-- **The chain rule** for power series. -/
-theorem deriv_evalSerL (Xs Ys : PowerSeries L) (a : L[X][X]) :
-    dS (evalSerL a Xs Ys) = evalSerL (dXL a) Xs Ys * dS Xs + evalSerL (derivative a) Xs Ys * dS Ys := by
-  have hmul : ∀ a b : L[X][X], evalSerL (a * b) Xs Ys = evalSerL a Xs Ys * evalSerL b Xs Ys := by
-    intro a b; simp [evalSerL]
-  have hadd : ∀ a b : L[X][X], evalSerL (a + b) Xs Ys = evalSerL a Xs Ys + evalSerL b Xs Ys := by
-    intro a b; simp [evalSerL]
-  induction a using Polynomial.induction_on with
-  | C q =>
-    rw [evalSerL_C, Derivation.map_aeval, dXL_C, evalSerL_C, derivative_C]
-    simp [evalSerL, smul_eq_mul]
-  | add a b ha hb =>
-    rw [hadd, Derivation.map_add, ha, hb, dXL_add', hadd, derivative_add, hadd]; ring
-  | monomial k q ih =>
-    have hX : dXL (X : L[X][X]) = 0 := by simp [dXL, support_X]
-    have e1 : dXL (Polynomial.C q * X ^ k * X) = dXL (Polynomial.C q * X ^ k) * X := by
-      rw [dXL_mul, hX, mul_zero, add_zero]
-    have e2 : derivative (Polynomial.C q * X ^ k * X) = derivative (Polynomial.C q * X ^ k) * X +
-        Polynomial.C q * X ^ k := by
-      rw [derivative_mul (f := Polynomial.C q * X ^ k) (g := X), derivative_X, mul_one]
-    rw [pow_succ, ← mul_assoc, hmul, Derivation.leibniz, ih, e1, e2]
-    simp only [hmul, hadd, evalSerL_X, smul_eq_mul]
-    ring
 
 end Series
 

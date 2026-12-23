@@ -1,4 +1,5 @@
 import Risch.Hyp.Units
+import Risch.Algebraic.Generic.Hyp.Liouville
 
 /-!
 # ADR 0011 S3: H5, residue-free Liouville on `y² = P`
@@ -44,26 +45,6 @@ lemma HypRealization.constantsAlgClosed (R : HypRealization inp C L) : Constants
 
 /-! ## Orders and logarithmic derivatives of products of powers -/
 
-lemma order_pow' {f : LaurentSeries C} (hf : f ≠ 0) (k : ℕ) : (f ^ k).order = k * f.order := by
-  induction k with
-  | zero => simp
-  | succ k ih => rw [pow_succ, HahnSeries.order_mul (pow_ne_zero _ hf) hf, ih]; push_cast; ring
-
-lemma order_zpow' {f : LaurentSeries C} (hf : f ≠ 0) (n : ℤ) : (f ^ n).order = n * f.order := by
-  rcases n with k | k
-  · rw [Int.ofNat_eq_natCast, zpow_natCast, order_pow' hf]
-  · rw [zpow_negSucc, order_inv (pow_ne_zero _ hf), order_pow' hf, Int.negSucc_eq]; push_cast; ring
-
-lemma order_prod' {ι : Type*} (s : Finset ι) (f : ι → LaurentSeries C) (hf : ∀ i ∈ s, f i ≠ 0) :
-    (∏ i ∈ s, f i).order = ∑ i ∈ s, (f i).order := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.prod_insert ha, Finset.sum_insert ha,
-      HahnSeries.order_mul (hf a (Finset.mem_insert_self a s))
-        (Finset.prod_ne_zero_iff.mpr fun i hi => hf i (Finset.mem_insert_of_mem hi)),
-      ih fun i hi => hf i (Finset.mem_insert_of_mem hi)]
 
 lemma logDeriv_zpow' [CharZero L] {a : L} (ha : a ≠ 0) (n : ℤ) :
     Differential.logDeriv (a ^ n) = n * Differential.logDeriv a := by

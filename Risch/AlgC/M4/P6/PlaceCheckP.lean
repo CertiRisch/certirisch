@@ -1,4 +1,5 @@
 import Risch.AlgC.M4.P6.PlaceProdP
+import Risch.Algebraic.Generic.AlgC.M4.P6.PlaceCheckP
 
 /-!
 # ADR 0062 P6 (§2.27.26, A): `supportP`'s place witnesses pass `checkPlaceK`
@@ -129,9 +130,6 @@ lemma ev_a0eP (e : ℕ) :
 
 end Vals
 
-/-- The bivariate polynomial with coordinates `u` (`Σ_{i<n} uᵢ(x)·yⁱ`). -/
-noncomputable def bivCoordP (n : ℕ) (u : List (Poly K)) : K[X][X] :=
-  ∑ i ∈ Finset.range n, Polynomial.monomial i (tp (lget u i))
 
 lemma evalSerL_bivCoordP {L : Type} [Field L] [Algebra K L] (n : ℕ) (u : List (Poly K)) (x Y : PowerSeries L) :
     evalSerL ((bivCoordP n u).map (mapRingHom (algebraMap K L))) x Y =

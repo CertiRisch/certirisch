@@ -1,5 +1,6 @@
 import Risch.AlgC.M2.RB.PsiSys
 import Risch.Fac.ZCertComplete
+import Risch.Algebraic.Generic.AlgC.M2.RB.PsiSound
 
 /-!
 # ADR 0058 part B, stage B2: M2-S12a's assembly
@@ -50,37 +51,6 @@ theorem sysRhs_cast (Rs : List PQ) (j l : ℕ) (hmj : (Rs.getD j 0).leadingCoeff
   show ((psGen id ((List.range (Rj.natDegree + 1)).map fun k => Rj.coeff k / Rj.leadingCoeff).toArray
     Rj.natDegree (Rj.natDegree + 1))[l + 1]! : Ck) = _
   rw [harr, psGen_Q_cast Rj hmj (Rj.natDegree + 1) (l + 1) (by omega), sum_rootsZ_pow Rj hirrj]
-
-
-/-- **Vandermonde, by Lagrange polynomials.** If `Σ_{β∈s} βˡ·y(β) = 0` for `l < d` and `|s| ≤ d`, then
-`y = 0` on `s`. -/
-theorem vandermonde_zero (s : Finset Ck) (d : ℕ) (hs : s.card ≤ d) (y : Ck → Ck)
-    (h : ∀ l < d, ∑ β ∈ s, β ^ l * y β = 0) : ∀ β₀ ∈ s, y β₀ = 0 := by
-  classical
-  intro β₀ hβ₀
-  set q : Ck[X] := ∏ β ∈ s.erase β₀, (X - C β)
-  have hqdeg : q.natDegree < d := by
-    rw [natDegree_prod_of_monic _ _ (fun β _ => monic_X_sub_C β)]
-    simp only [natDegree_X_sub_C, Finset.sum_const, smul_eq_mul, mul_one]
-    have := Finset.card_erase_lt_of_mem hβ₀; omega
-  have hsum : ∑ β ∈ s, q.eval β * y β = 0 := by
-    have : ∀ β, q.eval β = ∑ l ∈ Finset.range d, q.coeff l * β ^ l := fun β => eval_eq_sum_range' hqdeg β
-    simp only [this, Finset.sum_mul]
-    rw [Finset.sum_comm]
-    refine Finset.sum_eq_zero fun l hl => ?_
-    rw [← mul_zero (q.coeff l), ← h l (Finset.mem_range.1 hl), Finset.mul_sum]
-    refine Finset.sum_congr rfl fun β _ => ?_
-    ring
-  rw [← Finset.add_sum_erase s _ hβ₀] at hsum
-  have hzero : ∑ β ∈ s.erase β₀, q.eval β * y β = 0 := Finset.sum_eq_zero fun β hβ => by
-    rw [eval_prod, Finset.prod_eq_zero hβ (by simp), zero_mul]
-  rw [hzero, add_zero] at hsum
-  have hq0 : q.eval β₀ ≠ 0 := by
-    rw [eval_prod, Finset.prod_ne_zero_iff]
-    intro β hβ
-    simp only [eval_sub, eval_X, eval_C, sub_ne_zero]
-    exact fun h => (Finset.mem_erase.1 hβ).1 h.symm
-  exact (mul_eq_zero.1 hsum).resolve_left hq0
 
 
 /-- `checkPsi`'s shape facts. -/

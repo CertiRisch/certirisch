@@ -2,6 +2,7 @@ import Risch.AlgC.M2.RB.LogDefs
 import Risch.AlgC.M2.RB.PsiSound
 import Risch.AlgC.M2.RB.ResRoot
 import Risch.AlgC.M2.RB.RatPart
+import Risch.Algebraic.Generic.AlgC.M2.RB.LogBlocks
 
 /-!
 # ADR 0058 part B, B4: M2-S17 `logBlocks_res` (the blocks carry the residues)
@@ -70,32 +71,6 @@ end
 variable {inp : AlgInput} {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L]
   [Differential L] [Algebra Ck L] [CharZero L]
 
-/-- A `filterMap` over a range, summed. -/
-lemma filterMap_map_sum {α M : Type*} [AddCommMonoid M] (n : ℕ) (c : ℕ → Prop) [DecidablePred c]
-    (b : ℕ → α) (g : α → M) :
-    (((List.range n).filterMap fun i => if c i then some (b i) else none).map g).sum =
-      ∑ i ∈ Finset.range n, if c i then g (b i) else 0 := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [List.range_succ, List.filterMap_append, List.map_append, List.sum_append, ih,
-      Finset.sum_range_succ]
-    by_cases hc : c n <;> simp [hc]
-
-/-- The residue as an additive map. -/
-noncomputable def resHom (p : DPlace Ck L) : L →+ Ck where
-  toFun := p.res
-  map_zero' := by
-    have := p.res_add 0 0
-    simp only [add_zero] at this
-    exact left_eq_add.1 this
-  map_add' := p.res_add
-
-lemma res_sub (p : DPlace Ck L) (a b : L) : p.res (a - b) = p.res a - p.res b :=
-  map_sub (resHom p) a b
-
-lemma res_list_sum (p : DPlace Ck L) (l : List L) : p.res l.sum = (l.map p.res).sum :=
-  map_list_sum (resHom p) l
 
 /-- One entry's residue: `cval(g·c/(m·N))·ord u = cval(c)·coord` under `hu`'s equation. -/
 lemma res_entry (p : DPlace Ck L) (R : AlgReal inp Ck L) (ρ : Ck) (c : PQ) (g m N : ℕ) (hm : m ≠ 0)

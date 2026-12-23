@@ -1,4 +1,5 @@
 import Risch.AlgC.M1.ResInf
+import Risch.Algebraic.Generic.AlgC.M1.ResFin
 
 /-!
 # ADR 0054 stage P5 (M1⁰): residues at finite places (for M1-S13⁰)
@@ -20,43 +21,11 @@ local notation "Cc" => HahnSeries.C (Γ := ℤ) (R := C)
 lemma res_eq_zero_of_nonneg {f : LaurentSeries C} (hf : (0 : WithTop ℤ) ≤ f.orderTop) : Laurent.res f = 0 :=
   HahnSeries.coeff_eq_zero_of_lt_orderTop (lt_of_lt_of_le (by exact_mod_cast (show (-1 : ℤ) < 0 by norm_num)) hf)
 
-lemma orderTop_C (c : C) : (0 : WithTop ℤ) ≤ (Cc c).orderTop := by
-  rw [HahnSeries.C_apply]; exact HahnSeries.orderTop_single_le
-
-lemma one_le_orderTop_sub_C {x : LaurentSeries C} (hx : (0 : WithTop ℤ) ≤ x.orderTop) :
-    ((1 : ℤ) : WithTop ℤ) ≤ (x - Cc (x.coeff 0)).orderTop := by
-  rw [Risch.GC.le_orderTop_iff_coeff]
-  intro i hi
-  rw [HahnSeries.coeff_sub, HahnSeries.C_apply, coeff_single]
-  by_cases h0 : i = 0
-  · subst h0; simp
-  · rw [if_neg h0, sub_zero]
-    exact HahnSeries.coeff_eq_zero_of_lt_orderTop (lt_of_lt_of_le (by exact_mod_cast (show i < 0 by omega)) hx)
 
 lemma add_orderTop_le {a b : WithTop ℤ} {x y : ℤ} (ha : (x : WithTop ℤ) ≤ a) (hb : (y : WithTop ℤ) ≤ b) :
     ((x + y : ℤ) : WithTop ℤ) ≤ a + b := by
   rw [WithTop.coe_add]; exact add_le_add ha hb
 
-lemma nonneg_mul {x y : LaurentSeries C} (hx : (0 : WithTop ℤ) ≤ x.orderTop) (hy : (0 : WithTop ℤ) ≤ y.orderTop) :
-    (0 : WithTop ℤ) ≤ (x * y).orderTop := by
-  rw [HahnSeries.orderTop_mul]; simpa using add_le_add hx hy
-
-lemma coeff_zero_mul {x y : LaurentSeries C} (hx : (0 : WithTop ℤ) ≤ x.orderTop)
-    (hy : (0 : WithTop ℤ) ≤ y.orderTop) : (x * y).coeff 0 = x.coeff 0 * y.coeff 0 := by
-  set x' := x - Cc (x.coeff 0)
-  set y' := y - Cc (y.coeff 0)
-  have hx' := one_le_orderTop_sub_C hx
-  have hy' := one_le_orderTop_sub_C hy
-  have hxy : x * y = Cc (x.coeff 0 * y.coeff 0) + (Cc (x.coeff 0) * y' + (x' * y)) := by
-    simp only [x', y', map_mul]; ring
-  rw [hxy, HahnSeries.coeff_add, HahnSeries.C_apply, coeff_single, if_pos rfl, add_eq_left]
-  refine HahnSeries.coeff_eq_zero_of_lt_orderTop (lt_of_lt_of_le
-    (show ((0 : ℤ) : WithTop ℤ) < ((1 : ℤ) : WithTop ℤ) from WithTop.coe_lt_coe.2 (by norm_num)) ?_)
-  refine le_trans (le_min ?_ ?_) HahnSeries.min_orderTop_le_orderTop_add
-  · rw [HahnSeries.orderTop_mul, show ((1 : ℤ) : WithTop ℤ) = 0 + ((1 : ℤ) : WithTop ℤ) by simp]
-    exact add_le_add (orderTop_C _) hy'
-  · rw [HahnSeries.orderTop_mul, show ((1 : ℤ) : WithTop ℤ) = ((1 : ℤ) : WithTop ℤ) + 0 by simp]
-    exact add_le_add hx' hy
 
 lemma aeval_near_aux {f : LaurentSeries C} (hf : ((1 : ℤ) : WithTop ℤ) ≤ f.orderTop) (p : C[X]) :
     (0 : WithTop ℤ) ≤ (aeval f p).orderTop ∧ (aeval f p).coeff 0 = p.coeff 0 := by

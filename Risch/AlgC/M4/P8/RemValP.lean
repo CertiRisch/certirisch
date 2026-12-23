@@ -1,6 +1,7 @@
 import Risch.AlgC.M4.P8.RemBlocksP
 import Risch.AlgC.M2.RB.RemTerm
 import Risch.AlgC.M4.P7.RatTailP
+import Risch.Algebraic.Generic.AlgC.M4.P8.RemValP
 
 /-!
 # ADR 0062 P8-S4 (part): `remBlocksP`'s value — the curve-specific lemmas
@@ -33,11 +34,6 @@ lemma lget_monoUK_one (n i a : ℕ) (hi : i < n) :
     have hn : (List.range n)[a]? = none := List.getElem?_eq_none (by rw [List.length_range]; omega)
     simp [M2.monoUK, lget, List.getD_eq_getElem?_getD, hn, this]
 
-lemma sum_flatMap' {α M : Type*} [AddCommMonoid M] (l : List α) (f : α → List M) :
-    (l.flatMap f).sum = (l.map fun a => (f a).sum).sum := by
-  induction l with
-  | nil => simp
-  | cons a l ih => simp [List.flatMap_cons, List.sum_append, ih]
 
 lemma lget_cmul_mono (n : ℕ) (c : MaxCert ℚ) (i j : Fin n) (s : Fin n) :
     lget (cmul c n (M2.monoUK n i 0) (M2.monoUK n j 0)) s = m3 c i j s := by

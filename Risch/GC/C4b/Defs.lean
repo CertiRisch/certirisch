@@ -1,6 +1,7 @@
 import Risch.GC.C4b.FinBound
 import Risch.AlgC.M4.P5.Lin
 import Risch.AlgC.M1.PrinInvOf
+import Risch.Algebraic.Generic.GC.C4b.Defs
 
 /-!
 # ADR 0065 C4b: the residue-free system (D1–D4, signed off 2026-12-14, ADR §16.9)
@@ -22,9 +23,6 @@ def kC (n : ℕ) (r : BElt) (δ : List ℤ) : ℕ :=
   ((((List.range n).map fun j => ((lget r.c j).natDegree : ℤ) + δ.getD j 0).foldl max 0)
     - r.d.natDegree + 1).toNat
 
-/-- C4b-D2: the unknowns `(i, j)`, `j < n`, `i ≤ K − δ_j`. -/
-def unkC (n K : ℕ) (δ : List ℤ) : List (ℕ × ℕ) :=
-  (List.range n).flatMap fun j => (List.range (((K : ℤ) - δ.getD j 0 + 1).toNat)).map fun i => (i, j)
 
 /-- C4b-D3: P5's columns over `unkC`, solved by `solveF`. -/
 def sysC (n : ℕ) (D : DerivW) (r : BElt) (δ : List ℤ) : LinW × List (ℕ × ℕ) :=

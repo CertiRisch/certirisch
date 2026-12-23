@@ -1,5 +1,6 @@
 import Risch.AlgC.M2.RB.RBIntegral
 import Risch.AlgC.M2.RB.PrinKSpec
+import Risch.Algebraic.Generic.AlgC.M2.RB.RBNotElemAux
 
 /-!
 # ADR 0058 part B, B5 (for M2-S1): helpers for the R-B path's `notElementary` answers
@@ -21,17 +22,6 @@ section Mults
 
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type}
 
-lemma checkMults_divMults (s : Risch.GC.K.WSuppK K W) (m : Mults) (g : ℕ)
-    (h : Risch.GC.K.checkMults s m = true) : Risch.GC.K.checkMults s (divMults g m) = true := by
-  simp only [Risch.GC.K.checkMults, divMults, Bool.and_eq_true, beq_iff_eq, List.all_eq_true,
-    List.length_map] at h ⊢
-  obtain ⟨⟨h1, h2⟩, h3⟩ := h
-  refine ⟨⟨h1, fun fm hfm => ?_⟩, h3⟩
-  obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hfm
-  simp only [List.length_zip, List.length_map] at hj
-  have := h2 (s.fins[j]'(by omega), m.fin[j]'(by omega))
-    (List.mem_iff_getElem.2 ⟨j, by simp; omega, by simp⟩)
-  simpa [List.getElem_zip] using this
 
 lemma sum_zip_mulK {α : Type*} (k : ℤ) (w : α → ℤ) :
     ∀ (xs : List α) (ys : List ℤ), ((xs.zip (ys.map (k * ·))).map fun p => p.2 * w p.1).sum =

@@ -1,5 +1,6 @@
 import Risch.AlgC.M4.P8.ResDivPKStruct
 import Risch.AlgC.M4.P7.ResDivFinThm
+import Risch.Algebraic.Generic.AlgC.M4.P8.ResDivPKEntry
 
 /-!
 # ADR 0062 P8-D3: `resDivPK`'s entries
@@ -17,11 +18,6 @@ open Polynomial CompPoly Risch.GC Risch.AlgC Risch.AlgC.M2 Risch.AlgC.M4 Risch.A
 variable (F : FactorDeliverable) {W₀ : Type} [Inhabited W₀] (S₀ : IrrCertSystem ℚ W₀) (inp : AlgInput) (i N : ℕ)
   [Fact (Irreducible (resFieldP inp i).poly)]
 
-lemma zip_map_same {α β γ : Type*} (l : List α) (f : α → β) (g : α → γ) :
-    (l.map f).zip (l.map g) = l.map fun x => (f x, g x) := by
-  induction l with
-  | nil => rfl
-  | cons a t ih => simp [ih]
 
 lemma resDivPK_checkMults (k : ℕ) (hk : k < ((resFactorsP inp).getD i 0).natDegree) :
     Risch.GC.K.checkMults (resDivPK F S₀ inp i N).2.1 ((resDivPK F S₀ inp i N).2.2.getD k default) = true := by

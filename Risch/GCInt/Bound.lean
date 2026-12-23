@@ -1,5 +1,6 @@
 import Risch.GCInt.Lin
 import Risch.GC.Div.G4a
+import Risch.Algebraic.Generic.GCInt.Bound
 
 /-!
 # ADR 0032 stage GI4: GI-S5, the bound — orders of an antiderivative
@@ -45,18 +46,6 @@ theorem GReal.NN_v_finite (c : GCert) (hc : checkCurveG inp c = true)
 
 /-! ## At infinity: `ord_P v ≥ -D∞(P)` -/
 
-lemma order_lmap {K K' : Type*} [Field K] [Field K'] (ρ : K →+* K') {f : LaurentSeries K} (hf : f ≠ 0) :
-    lmap ρ f ≠ 0 ∧ (lmap ρ f).order = f.order := by
-  have hc : (lmap ρ f).coeff f.order ≠ 0 := by
-    rw [lmap_coeff, Ne, map_eq_zero_iff ρ ρ.injective]
-    exact HahnSeries.coeff_order_eq_zero.not.mpr hf
-  have hne : lmap ρ f ≠ 0 := fun h => hc (by rw [h]; rfl)
-  refine ⟨hne, le_antisymm (HahnSeries.order_le_of_coeff_ne_zero hc) ?_⟩
-  by_contra hlt
-  push Not at hlt
-  have h1 := HahnSeries.coeff_order_eq_zero.not.mpr hne
-  rw [lmap_coeff, HahnSeries.coeff_eq_zero_of_lt_order hlt, map_zero] at h1
-  exact h1 rfl
 
 lemma order_of_orderTop {K : Type*} [Field K] {f : LaurentSeries K} {o : ℤ}
     (h : f.orderTop = (o : WithTop ℤ)) : f ≠ 0 ∧ f.order = o := by

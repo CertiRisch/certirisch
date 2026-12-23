@@ -1,4 +1,5 @@
 import Risch.AlgC.M2.RB.RemTerm
+import Risch.Algebraic.Generic.AlgC.M2.RB.RemBlocks
 
 /-!
 # ADR 0058 part B, B4: M2-S18 `gVal_remBlocks` (the remainder's value)
@@ -18,12 +19,6 @@ set_option linter.unusedSectionVars false
 
 local notation "tp" => CPolynomial.toPoly
 
-/-- A list sum of finset sums. -/
-lemma list_finset_sum_comm {α ι M : Type*} [AddCommMonoid M] (l : List α) (s : Finset ι) (f : α → ι → M) :
-    (l.map fun a => ∑ i ∈ s, f a i).sum = ∑ i ∈ s, (l.map fun a => f a i).sum := by
-  induction l with
-  | nil => simp
-  | cons a l ih => simp [ih, Finset.sum_add_distrib]
 
 variable {J : AlgInput} {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L]
   [Differential L] [Algebra Ck L] [CharZero L]

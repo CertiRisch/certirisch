@@ -2,6 +2,7 @@ import Risch.GC.C6c4.Defs
 import Risch.GC.C6a.FlattenComplete
 import Risch.GC.C6.C5c5.NonWeierExt
 import Risch.GC.C6a.TaylorEq
+import Risch.Algebraic.Generic.GC.C6c4.BaseNF
 
 /-!
 # ADR 0065 C6c-4 S9 `exists_baseOKNF`, D7e `xASearch`, S10 `xASearch_spec` (signed draft v1, `e75550d4…`)
@@ -164,15 +165,6 @@ theorem checkYA_aOfY (C : Curve L) (B : OrderBasis L) {x y : L} (hF : Risch.AlgC
 
 end Point
 
-/-- A nonzero polynomial over a field of characteristic zero is nonzero at some natural number. -/
-lemma exists_nat_eval_ne_zero {K : Type} [Field K] [CharZero K] (R : K[X]) (hR : R ≠ 0) :
-    ∃ x : ℕ, R.eval (x : K) ≠ 0 := by
-  by_contra h
-  push Not at h
-  refine hR (Polynomial.eq_zero_of_infinite_isRoot R ?_)
-  refine Set.Infinite.mono (fun z hz => ?_) (Set.infinite_range_of_injective (Nat.cast_injective (R := K)))
-  obtain ⟨x, rfl⟩ := hz
-  exact h x
 
 section Fibre
 

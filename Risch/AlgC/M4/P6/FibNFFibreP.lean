@@ -1,4 +1,5 @@
 import Risch.AlgC.M4.P6.FibNFPlaceP
+import Risch.Algebraic.Generic.AlgC.M4.P6.FibNFFibreP
 
 /-!
 # ADR 0062 P6-S1 for `supportP`: the fibres over `π` of degree `≥ 2` pass `checkFibreK`
@@ -17,19 +18,6 @@ open Risch.AlgC (IrrCertSystem FactorDeliverable)
 
 local notation "tp" => CPolynomial.toPoly
 
-lemma natDegree_prod_powG {F₀ : Type} [Field F₀] (gs : List (F₀[X] × ℕ)) (hgs : ∀ ge ∈ gs, ge.1 ≠ 0) :
-    ((gs.map fun ge : F₀[X] × ℕ => ge.1 ^ ge.2).prod).natDegree =
-      (gs.map fun ge : F₀[X] × ℕ => ge.2 * ge.1.natDegree).sum := by
-  induction gs with
-  | nil => simp
-  | cons ge gs ih =>
-    have h0 := hgs ge (List.mem_cons_self ..)
-    have hrest : (gs.map fun ge => ge.1 ^ ge.2).prod ≠ 0 := by
-      refine List.prod_ne_zero fun h => ?_
-      obtain ⟨g', hg', he⟩ := List.mem_map.1 h
-      exact pow_ne_zero _ (hgs g' (List.mem_cons_of_mem _ hg')) he
-    rw [List.map_cons, List.prod_cons, natDegree_mul (pow_ne_zero _ h0) hrest, natDegree_pow,
-      ih fun g' hg' => hgs g' (List.mem_cons_of_mem _ hg'), List.map_cons, List.sum_cons]
 
 section Core
 

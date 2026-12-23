@@ -2,6 +2,7 @@ import Risch.GCInt.Places
 import Risch.Tower.Uniqueness
 import Risch.GC.Places.Hensel
 import Risch.Hyp.Explicit
+import Risch.Algebraic.Generic.GCInt.PlaceOf
 
 /-!
 # ADR 0032 stage GI2: a place of `L` from series data
@@ -38,40 +39,13 @@ lemma map_eval₂₂ {A B : Type*} [CommRing A] [CommRing B] [Algebra ℚ A] [Al
     exact congrArg (· q) (Subsingleton.elim (g.comp (algebraMap ℚ A)) (algebraMap ℚ B))
   · simp
 
-lemma ld_eq_C_of_ld_eq_zero {C : Type u} [Field C] [CharZero C] {f : LaurentSeries C} (h : ld f = 0) :
-    f = HahnSeries.C (f.coeff 0) := by
-  ext n
-  by_cases hn : n = 0
-  · subst hn; simp
-  · have := congrArg (fun g => g.coeff (n - 1)) h
-    simp only [ld, Laurent.coeff_derivative, HahnSeries.coeff_zero, sub_add_cancel] at this
-    rw [HahnSeries.C_apply, HahnSeries.coeff_single_of_ne hn]
-    rcases mul_eq_zero.mp this with h0 | h0
-    · exact absurd (Int.cast_eq_zero.mp h0) hn
-    · exact h0
 
 variable {inp : GInput} {Ck L : Type u} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L]
   [Differential L] [Algebra Ck L] [CharZero L] (R : GReal inp Ck L)
 
-lemma IsTransc.ld_ne_zero {s : LaurentSeries Ck} (hs : IsTransc s) : ld s ≠ 0 := by
-  intro h
-  have e := ld_eq_C_of_ld_eq_zero h
-  apply hs (X - Polynomial.C (s.coeff 0)) (X_sub_C_ne_zero _)
-  rw [map_sub, aeval_X, aeval_C, sub_eq_zero]
-  refine e.trans ?_
-  rw [HahnSeries.algebraMap_apply']
-  first
-  | exact (HahnSeries.ofPowerSeries_C _).symm
-  | simp [HahnSeries.ofPowerSeries_C]
-  | rfl
 
 /-! ## The substitution `x ↦ s`, `y ↦ yp` -/
 
-lemma C_eq_algebraMap (c : Ck) : HahnSeries.C c = algebraMap Ck (LaurentSeries Ck) c := by
-  rw [HahnSeries.algebraMap_apply']
-  first
-  | exact (HahnSeries.ofPowerSeries_C _).symm
-  | simp [HahnSeries.ofPowerSeries_C]
 
 lemma ld_algebraMap_rat (q : ℚ) : ld (algebraMap ℚ (LaurentSeries Ck) q) = 0 := by
   rw [eq_ratCast, ← map_ratCast (algebraMap Ck (LaurentSeries Ck)) q, ld_C]
@@ -225,9 +199,6 @@ end Subst
 
 section Hensel
 
-lemma ofPowerSeries_shift (α : Ck) :
-    HahnSeries.ofPowerSeries ℤ Ck (PowerSeries.C α + PowerSeries.X) = algebraMap Ck (LaurentSeries Ck) α + T := by
-  rw [map_add, HahnSeries.ofPowerSeries_C, HahnSeries.ofPowerSeries_X, C_eq_algebraMap]; rfl
 
 /-- **Hensel lifting at `x = α + t`.** A simple root `β` of `P(α, Y)` lifts to `Y(t) ∈ Ck⟦t⟧` with
 `P(α + t, Y(t)) = 0` and `Y(0) = β` (`PowerSeries.exists_root_hensel`, G2). Generic in `P`. -/

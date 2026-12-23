@@ -1,5 +1,6 @@
 import Risch.GC.C3.Order
 import Risch.GC.C2.SupportC2
+import Risch.Algebraic.Generic.GC.C3.Val
 
 /-!
 # ADR 0065 C3: valuations at the primes of `O` through C2's expansions (D-C3-2)
@@ -111,21 +112,6 @@ lemma place_facts {W : Type} [Inhabited W] (S : Risch.AlgC.IrrCertSystem ℚ W) 
 /-- GI-D6's local instance (ADR 0032). -/
 local instance instFactMonicC3v (C : Curve) : Fact C.toPolyK.Monic := ⟨Risch.GCInt.monic_toPolyK C⟩
 
-/-- `d/dt (α + c·tᵉ) = c·e·t^{e−1}` has order `e − 1`. -/
-lemma order_dXs {L : Type} [Field L] [CharZero L] (α c : L) (hc : c ≠ 0) (e : ℕ) (he : 1 ≤ e) :
-    (PowerSeries.derivative (R := L) (PowerSeries.C α + PowerSeries.C c * PowerSeries.X ^ e)).order =
-      ((e - 1 : ℕ) : ℕ∞) := by
-  have hd : PowerSeries.derivative (R := L) (PowerSeries.C α + PowerSeries.C c * PowerSeries.X ^ e) =
-      PowerSeries.C (c * e) * PowerSeries.X ^ (e - 1) := by
-    rw [Derivation.map_add, PowerSeries.derivative_C, zero_add, Derivation.leibniz, PowerSeries.derivative_C,
-      smul_zero, add_zero, Derivation.leibniz_pow, PowerSeries.derivative_X]
-    simp only [smul_eq_mul, nsmul_eq_mul, mul_one, map_mul, map_natCast]
-    ring
-  rw [hd, PowerSeries.order_eq_nat]
-  refine ⟨?_, fun i hi => ?_⟩
-  · rw [PowerSeries.coeff_C_mul_X_pow, if_pos rfl]
-    exact mul_ne_zero hc (by exact_mod_cast (show e ≠ 0 by omega))
-  · rw [PowerSeries.coeff_C_mul_X_pow, if_neg (by omega)]
 
 /-- **Lemma [2] and its inequality at every prime of `O`** (valuation form; D-C3-2). -/
 theorem val_deriv_core (hn : 2 ≤ C.n) (hl : C.low.length = C.n) (P : HeightOneSpectrum (Risch.GC.K.OC C))

@@ -2,6 +2,7 @@ import Risch.GC.K.RepExt
 import Risch.GC.K.PrinCompleteG5
 import Risch.G5.K.DiscRoots
 import Risch.G5.K.OCEquiv
+import Risch.Algebraic.Generic.G5.K.PlaceWit
 
 /-!
 # ADR 0058 part A S2: a checked witness for every unramified place, over `K` (G5 `PlaceWit`)
@@ -193,24 +194,6 @@ section SordRead
 
 variable {μ : (Poly K)} (hμ : (CPolynomial.toPoly μ).Monic)
 
-include hμ in
-/-- `sord` reads the order of an approximated series, when it is visible. -/
-lemma sord_eq_of_coeff {L T o : ℕ} {s : List (Poly K)} {S : PowerSeries (Risch.GC.K.Kμ μ)} (hS : Risch.GC.K.Approx μ L s S)
-    (h0 : ∀ j < o, PowerSeries.coeff j S = 0) (ho : PowerSeries.coeff o S ≠ 0) (hL : o < L)
-    (hT : o < T) : sord μ T s = o := by
-  obtain ⟨hs0, hso⟩ := Risch.GC.K.sord_approx hμ (T := T) hS
-  rcases lt_trichotomy (sord μ T s) o with hlt | heq | hgt
-  · exact absurd (h0 _ hlt) (hso (by omega) (by omega))
-  · exact heq
-  · exact absurd (hs0 o hgt hL) ho
-
-include hμ in
-/-- A lower bound for `sord` from vanishing coefficients. -/
-lemma le_sord_of_coeff {L T o : ℕ} {s : List (Poly K)} {S : PowerSeries (Risch.GC.K.Kμ μ)} (hS : Risch.GC.K.Approx μ L s S)
-    (h0 : ∀ j < o, PowerSeries.coeff j S = 0) (hL : o ≤ L) (hT : o ≤ T) : o ≤ sord μ T s := by
-  obtain ⟨-, hso⟩ := Risch.GC.K.sord_approx hμ (T := T) hS
-  by_contra hlt
-  exact hso (by omega) (by omega) (h0 _ (by omega))
 
 end SordRead
 

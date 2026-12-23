@@ -1,4 +1,5 @@
 import Risch.GC.C4b.Sound
+import Risch.Algebraic.Generic.GC.C4b.Bound
 
 /-!
 # ADR 0065 C4b-S2 (the bound), in its signed-off form
@@ -18,14 +19,6 @@ local notation "tp" => CPolynomial.toPoly
 
 local instance instFactMonicC4bb (C : Curve) : Fact C.toPolyK.Monic := ⟨Risch.GCInt.monic_toPolyK C⟩
 
-lemma le_foldl_max : ∀ (l : List ℤ) (a : ℤ), a ≤ l.foldl max a ∧ ∀ x ∈ l, x ≤ l.foldl max a
-  | [], a => ⟨le_rfl, fun x h => absurd h List.not_mem_nil⟩
-  | b :: l, a => by
-    obtain ⟨h1, h2⟩ := le_foldl_max l (max a b)
-    refine ⟨(le_max_left a b).trans h1, fun x hx => ?_⟩
-    rcases List.mem_cons.1 hx with rfl | hx
-    · exact (le_max_right a x).trans h1
-    · exact h2 x hx
 
 /-- `kC` bounds every coordinate. -/
 lemma le_kC (n : ℕ) (r : BElt) (δ : List ℤ) {j : ℕ} (hj : j < n) :
@@ -55,16 +48,6 @@ lemma val_eq {mc : MaxCert} (hmax : Risch.GC.K.BasisFacts C B mc) (r : BElt) : B
   rw [Algebra.smul_def, ← bE_eq_elemR hmax j.2]
   rfl
 
-lemma zip_map_self {α β : Type*} (l : List α) (f : α → β) : l.zip (l.map f) = l.map fun x => (x, f x) := by
-  induction l with
-  | nil => rfl
-  | cons a l ih => simp [ih]
-
-lemma sum_flatMap' {α β M : Type*} [AddCommMonoid M] (f : α → List β) (g : β → M) :
-    ∀ l : List α, ((l.flatMap f).map g).sum = (l.map fun a => ((f a).map g).sum).sum
-  | [] => rfl
-  | a :: l => by rw [List.flatMap_cons, List.map_append, List.sum_append, sum_flatMap' f g l, List.map_cons,
-      List.sum_cons]
 
 /-- `algPartC` of coefficients read off polynomials `a_j` of degree `≤ K − δ_j` is `Σ a_j(x) b_j`. -/
 lemma algPartC_of_coeffs {mc : MaxCert} (hmax : Risch.GC.K.BasisFacts C B mc) (K : ℕ) (δ : List ℤ)

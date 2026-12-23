@@ -3,6 +3,7 @@ import Risch.GC.C4.ReadRes
 import Risch.GC.C2.Expand
 import Risch.GCInt.ResInf
 import Risch.GC.Div.InfBand
+import Risch.Algebraic.Generic.GC.C6a.ReadBC
 
 /-!
 # ADR 0065 C6a-4 (b): the reading at a base-changed place (signed, §27.11; draft `a29b966b…`)
@@ -57,23 +58,6 @@ section PS
 
 variable {A L : Type} [Field A] [Field L]
 
-/-- Agreement below `N` as equality modulo `tᴺ`. -/
-lemma trunc_eq_iff (N : ℕ) (P Q : PowerSeries L) :
-    Ideal.Quotient.mk (Ideal.span {(PowerSeries.X : PowerSeries L) ^ N}) P = Ideal.Quotient.mk _ Q ↔
-      ∀ k < N, PowerSeries.coeff k P = PowerSeries.coeff k Q := by
-  rw [Ideal.Quotient.eq, Ideal.mem_span_singleton, PowerSeries.X_pow_dvd_iff]
-  simp only [map_sub, sub_eq_zero]
-
-lemma constantCoeff_map_ne (ι : A →+* L) {D : PowerSeries A} (hD : PowerSeries.constantCoeff D ≠ 0) :
-    PowerSeries.constantCoeff (PowerSeries.map ι D) ≠ 0 := by
-  rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_map,
-    PowerSeries.coeff_zero_eq_constantCoeff_apply]
-  exact (_root_.map_ne_zero ι).2 hD
-
-lemma map_inv_ps (ι : A →+* L) {D : PowerSeries A} (hD : PowerSeries.constantCoeff D ≠ 0) :
-    PowerSeries.map ι D⁻¹ = (PowerSeries.map ι D)⁻¹ :=
-  (PowerSeries.eq_inv_iff_mul_eq_one (constantCoeff_map_ne ι hD)).2 (by
-    rw [← map_mul, PowerSeries.inv_mul_cancel _ hD, map_one])
 
 lemma map_aeval_ps [Algebra ℚ A] [Algebra ℚ L] (ι : A →+* L) (xs : PowerSeries A) (p : ℚ[X]) :
     PowerSeries.map ι (Polynomial.aeval xs p) = Polynomial.aeval (PowerSeries.map ι xs) p := by

@@ -12,6 +12,7 @@ import Risch.K0.DivToK
 import Risch.GC.Div.G3a
 import Risch.GC.K.G3b
 import Risch.GK.BC.B2
+import Risch.Algebraic.Generic.AlgC.M2.B2
 
 /-!
 # ADR 0058 part A, S3: bridge B2 (A.6, amendment A2)
@@ -31,7 +32,6 @@ namespace Risch.AlgC.M2
 
 open CompPoly Risch.GC Risch.G5 Risch.GCInt Risch.AlgC Risch.AlgC.M1
 open scoped Risch.GK.BC.RatInst
-
 
 
 /-! ## 1. List sums -/
@@ -89,8 +89,6 @@ section Facs
 
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 
-/-- The monic irreducible factors of `g` from a factorization system. -/
-def b2_facs (Fs : FactorSystem K) (g : Poly K) : List (Poly K) := (Fs.factor g).map (·.1)
 
 variable (Fs : FactorSystem K)
 

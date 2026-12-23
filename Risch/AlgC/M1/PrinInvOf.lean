@@ -1,4 +1,5 @@
 import Risch.AlgC.M1.PrinInv
+import Risch.Algebraic.Generic.AlgC.M1.PrinInvOf
 
 /-!
 # ADR 0054 stage M1e: `invOf` succeeds (M1-S11 completeness, part 3, the statement)
@@ -10,16 +11,6 @@ open CompPoly Risch Risch.GC Risch.G5 Risch.Linear Polynomial Matrix
 
 local notation "tp" => CPolynomial.toPoly
 
-/-- `solve_spec` through `solveF`, case by case. -/
-lemma solveF_cases {K : Type*} [Field K] [DecidableEq K] (m n : ℕ) (A : Matrix (Fin m) (Fin n) K)
-    (u : Fin m → K) :
-    (∀ x, solveF m n A u = .inl x → A *ᵥ x = u) ∧
-      (∀ y, solveF m n A u = .inr y → y ᵥ* A = 0 ∧ y ⬝ᵥ u ≠ 0) := by
-  rw [solveF_eq]
-  have := solve_spec m n A u
-  constructor
-  · intro x hx; rw [hx] at this; exact this
-  · intro y hy; rw [hy] at this; exact this
 
 section
 variable {C : Curve} [Fact (Irreducible C.toPolyK)]

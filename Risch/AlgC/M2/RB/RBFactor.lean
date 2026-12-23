@@ -3,6 +3,7 @@ import Risch.AlgC.M2.RB.TorsionK
 import Risch.AlgC.M2.RB.SupportNKSpec
 import Risch.AlgC.M2.RB.PrinKSpec
 import Risch.AlgC.M2.RB.PsiSem
+import Risch.Algebraic.Generic.AlgC.M2.RB.RBFactor
 
 /-!
 # ADR 0058 part B, B5 (for M2-S1): one coordinate's log argument carries its residues
@@ -22,41 +23,6 @@ set_option linter.unusedSectionVars false
 
 /-! ## §11i's scale divides exactly -/
 
-lemma foldl_gcd_dvd (l : List ℤ) : ∀ g0 : ℕ, ((l.foldl (fun g a => Nat.gcd g a.natAbs) g0 : ℕ) : ℤ) ∣ g0 ∧
-    ∀ a ∈ l, ((l.foldl (fun g a => Nat.gcd g a.natAbs) g0 : ℕ) : ℤ) ∣ a := by
-  induction l with
-  | nil => intro g0; simp
-  | cons b l ih =>
-    intro g0
-    obtain ⟨h1, h2⟩ := ih (Nat.gcd g0 b.natAbs)
-    refine ⟨h1.trans (Int.natCast_dvd_natCast.2 (Nat.gcd_dvd_left _ _)), fun a ha => ?_⟩
-    rcases List.mem_cons.1 ha with rfl | ha
-    · exact h1.trans (Int.natCast_dvd.2 (Nat.gcd_dvd_right _ _))
-    · exact h2 a ha
-
-lemma scaleOf_dvd (m : Mults) (a : ℤ) (ha : a ∈ m.fin.flatten ++ m.inf) : (scaleOf m : ℤ) ∣ a := by
-  unfold scaleOf
-  split_ifs with h0
-  · exact one_dvd _
-  · exact (foldl_gcd_dvd _ 0).2 a ha
-
-lemma scaleM_divMults (m : Mults) : Risch.G5.scaleM (scaleOf m) (divMults (scaleOf m) m) = m := by
-  have hd := scaleOf_dvd m
-  rcases m with ⟨fin, inf⟩
-  simp only [Risch.G5.scaleM, divMults, List.map_map, Mults.mk.injEq]
-  refine ⟨?_, ?_⟩
-  · conv_rhs => rw [← List.map_id fin]
-    refine List.map_congr_left fun row hrow => ?_
-    simp only [Function.comp_apply, List.map_map, id]
-    conv_rhs => rw [← List.map_id row]
-    refine List.map_congr_left fun a ha => ?_
-    exact Int.mul_ediv_cancel' (hd a (List.mem_append_left _ (List.mem_flatten.2 ⟨row, hrow, ha⟩)))
-  · conv_rhs => rw [← List.map_id inf]
-    refine List.map_congr_left fun a ha => ?_
-    exact Int.mul_ediv_cancel' (hd a (List.mem_append_right _ ha))
-
-lemma scaleOf_pos (m : Mults) : 0 < scaleOf m := by
-  unfold scaleOf; split_ifs with h <;> omega
 
 /-! ## The core -/
 

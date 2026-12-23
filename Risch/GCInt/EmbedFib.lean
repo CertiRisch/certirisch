@@ -1,4 +1,5 @@
 import Risch.GCInt.Embed
+import Risch.Algebraic.Generic.GCInt.EmbedFib
 
 /-!
 # ADR 0032 stage GI3: the family's embeddings at a witnessed fibre (bad fibres and `∞`)
@@ -23,15 +24,6 @@ open Risch.GC Risch.Hyp
 
 local notation "tp" => CPolynomial.toPoly
 
-/-- In characteristic `0`, an algebraically closed field has `e` distinct `e`-th roots of unity. -/
-lemma card_nthRootsFinset_one {K : Type*} [Field K] [IsAlgClosed K] [CharZero K] {e : ℕ} (he : 0 < e) :
-    (nthRootsFinset e (1 : K)).card = e := by
-  classical
-  have hsep : (X ^ e - C (1 : K)).Separable :=
-    separable_X_pow_sub_C (1 : K) (by exact_mod_cast he.ne') one_ne_zero
-  rw [nthRootsFinset, Multiset.toFinset_card_of_nodup (by
-      rw [nthRoots]; exact nodup_roots hsep), nthRoots, IsAlgClosed.card_roots_eq_natDegree,
-    natDegree_X_pow_sub_C]
 
 section Values
 
@@ -212,9 +204,6 @@ include hfib hE hE0 in
 lemma kpos (i : Fin fw.places.length) : 0 < E / (fw.places.get i).e :=
   Nat.div_pos (Nat.le_of_dvd hE0 (hE i)) (placeCheck_get hfib i).e_pos
 
-lemma zeta_ne {e : ℕ} {ζ : Ck} (hζ : ζ ∈ nthRootsFinset e (1 : Ck)) (he : 0 < e) : ζ ≠ 0 := by
-  rw [mem_nthRootsFinset he] at hζ
-  rintro rfl; rw [zero_pow he.ne'] at hζ; exact zero_ne_one hζ
 
 open Classical in
 /-- The root `θ` of an index, as an element of `rootsμ`. -/
@@ -420,14 +409,6 @@ lemma sum_card_FIdx :
     (f := fun θ => (tp (fw.places.get i).α).eval₂ (algebraMap ℚ Ck) θ) (t := rootsπ Ck fw)
     (fun θ hθ => α_mem_rootsπ hfib i ⟨θ, hθ⟩), card_rootsμ hfib i, mul_comm]
 
-lemma all_eq_of_sum {β : Type*} (S : Finset β) (f : β → ℕ) (n : ℕ) (hle : ∀ b ∈ S, f b ≤ n)
-    (hsum : ∑ b ∈ S, f b = S.card * n) : ∀ b ∈ S, f b = n := by
-  intro b hb
-  by_contra hne
-  have hlt : ∑ b ∈ S, f b < ∑ _b ∈ S, n :=
-    Finset.sum_lt_sum hle ⟨b, hb, lt_of_le_of_ne (hle b hb) hne⟩
-  rw [Finset.sum_const, smul_eq_mul] at hlt
-  omega
 
 end Count
 

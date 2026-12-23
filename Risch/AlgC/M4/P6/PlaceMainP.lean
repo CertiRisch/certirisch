@@ -1,4 +1,5 @@
 import Risch.AlgC.M4.P6.PlaceCheckP
+import Risch.Algebraic.Generic.AlgC.M4.P6.PlaceMainP
 
 /-!
 # ADR 0062 P6 (§2.27.26, A): `placeP` passes `checkPlaceK` (unramified and ramified places alike)
@@ -52,13 +53,6 @@ lemma cw_facts (hμ : (tp μ).Monic) (C : Curve K) (α η : Poly K) (e : ℕ) (h
     · exact mul_ne_zero (neg_ne_zero.2 hae) (left_ne_zero_of_mul_eq_one hinv)
     · exact mul_ne_zero (Nat.cast_ne_zero.2 (by omega)) hae
 
-lemma cc_aeval (x : PowerSeries (Kμ μ)) (p : K[X]) :
-    PowerSeries.constantCoeff (Polynomial.aeval x p) = Polynomial.aeval (PowerSeries.constantCoeff x) p := by
-  have : CharZero (Kμ μ) := charZero_of_injective_algebraMap (algebraMap K (Kμ μ)).injective
-  rw [aeval_eq_eval₂_map, cc_eval₂C, Polynomial.eval_map, Polynomial.aeval_def]
-
-lemma lget_take' {l : List (Poly K)} {L i : ℕ} (hi : i < L) : lget (l.take L) i = lget l i := by
-  simp [lget, List.getD_eq_getElem?_getD, List.getElem?_take, hi]
 
 /-- The uniformizer's series has order exactly `1`. -/
 lemma unif_series (C : Curve K) (π : Poly K) (hπsep : (tp π).Separable) (u : List (Poly K)) (e : ℕ) (he : 1 ≤ e)

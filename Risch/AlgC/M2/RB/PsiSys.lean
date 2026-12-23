@@ -1,4 +1,5 @@
 import Risch.AlgC.M2.RB.PsiRowQ
+import Risch.Algebraic.Generic.AlgC.M2.RB.PsiSys
 
 /-!
 # ADR 0058 part B, stage B2: `psiSystem`'s rows against `psiVec`
@@ -42,15 +43,6 @@ theorem psiSystem_eq (F : FactorDeliverable) (Rs : List PQ) :
     List.forIn_pure_yield_eq_foldl, bind_pure_comp, map_pure]
   rfl
 
-lemma foldl_push2 {α β γ : Type*} (L : List α) (f : α → β) (g : α → γ) :
-    ∀ acc : Array β × Array γ, L.foldl (fun acc x => (acc.1.push (f x), acc.2.push (g x))) acc =
-      (acc.1 ++ (L.map f).toArray, acc.2 ++ (L.map g).toArray) := by
-  induction L with
-  | nil => intro acc; simp
-  | cons x L ih =>
-    intro acc
-    rw [List.foldl_cons, ih]
-    refine Prod.ext ?_ ?_ <;> apply Array.ext' <;> simp
 
 /-- The pairs `(row, right side)` in order. -/
 def sysPairs (F : FactorDeliverable) (Rs : List PQ) : List (Array ℚ × ℚ) :=
@@ -126,16 +118,6 @@ def rowBlock (F : FactorDeliverable) (Rs : List PQ) (j l i : ℕ) : List ℚ :=
   (List.range (ds.getD i 0 * ds.getD i 0)).map fun mk =>
     ((((List.range Rs.length).map fun i => psiBlock F (Rs.getD i 0) (Rs.getD j 0)).getD i #[])[mk]?.getD #[])[l]?.getD 0
 
-lemma sum_take_sq (ds : List ℕ) : ∀ t ≤ ds.length,
-    ((ds.take t).map fun d => d * d).sum = ∑ i ∈ Finset.range t, ds.getD i 0 * ds.getD i 0 := by
-  intro t
-  induction t with
-  | zero => intro _; simp
-  | succ t ih =>
-    intro ht
-    rw [List.take_add_one, List.map_append, List.sum_append, ih (by omega), Finset.sum_range_succ,
-      List.getElem?_eq_getElem (by omega)]
-    simp [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (show t < ds.length by omega)]
 
 /-- **Row `(j, l)` is its blocks, concatenated.** -/
 theorem sysRow_eq (F : FactorDeliverable) (Rs : List PQ) (j l : ℕ) :

@@ -1,5 +1,6 @@
 import Risch.GC.C6c.SemRes4
 import Risch.GC.C6a.ResDivSpec
+import Risch.Algebraic.Generic.GC.C6c.SemRes5
 
 /-!
 # ADR 0065 C6c-6 (C6-4) over `Kᵢ`: the reading at a listed `K`-place is `res_p/e`, up to a conjugate
@@ -25,43 +26,6 @@ local notation "tp" => CPolynomial.toPoly
 
 local instance instFactMonicSR5 (C : Curve) : Fact C.toPolyK.Monic := ⟨Risch.GCInt.monic_toPolyK C⟩
 
-lemma ld_xser_ne {K : Type} [Field K] [CharZero K] (a c : K) (e : ℕ) (he : 1 ≤ e) (hc : c ≠ 0) :
-    ld (algebraMap K (LaurentSeries K) a + HahnSeries.single (e : ℤ) c) ≠ 0 := by
-  rw [Risch.GC.C4.ld_xseries a c e he]
-  intro h
-  have h1 := congrArg (fun f : LaurentSeries K => f.coeff ((e - 1 : ℕ) : ℤ)) h
-  simp only [HahnSeries.ofPowerSeries_apply_coeff, PowerSeries.coeff_C_mul_X_pow, ite_true,
-    HahnSeries.coeff_zero] at h1
-  exact mul_ne_zero (Nat.cast_ne_zero.2 (by omega)) hc h1
-
-/-- An expansion seeing `V` exactly, with `ord = 1`, gives `V = exp(−1)`. -/
-lemma val_eq_of_ot {F Kθ : Type} [Field F] [Field Kθ] {V : Valuation F (WithZero (Multiplicative ℤ))}
-    {Ψ : F →+* LaurentSeries Kθ} (hΨ : ∀ a, a ≠ 0 → (Ψ a).orderTop = ((-(V a).log : ℤ) : WithTop ℤ)) {a : F}
-    (ha : a ≠ 0) (h1 : (Ψ a).orderTop = ((1 : ℤ) : WithTop ℤ)) : V a = WithZero.exp (-1) := by
-  rw [hΨ a ha] at h1
-  have : -(V a).log = 1 := by exact_mod_cast h1
-  rw [← WithZero.exp_log ((Valuation.ne_zero_iff V).2 ha)]; congr 1; omega
-
-/-- `X ∣ f`, `X² ∤ f`: the Laurent series of `f` has order `1`. -/
-lemma ot_ofPS_one {K : Type} [Field K] {f : PowerSeries K} (h : PowerSeries.X ∣ f ∧ ¬ PowerSeries.X ^ 2 ∣ f) :
-    (HahnSeries.ofPowerSeries ℤ K f).orderTop = ((1 : ℤ) : WithTop ℤ) := by
-  obtain ⟨h1, h2⟩ := h
-  rw [PowerSeries.X_dvd_iff] at h1
-  have hc1 : PowerSeries.coeff 1 f ≠ 0 := by
-    intro h0; apply h2
-    rw [PowerSeries.X_pow_dvd_iff]
-    intro m hm
-    interval_cases m
-    · rw [PowerSeries.coeff_zero_eq_constantCoeff_apply]; exact h1
-    · exact h0
-  refine le_antisymm (HahnSeries.orderTop_le_of_coeff_ne_zero (g := 1) ?_) (ot_of_coeff fun n hn => ?_)
-  · rw [show ((1 : ℤ)) = ((1 : ℕ) : ℤ) from rfl, HahnSeries.ofPowerSeries_apply_coeff]; exact hc1
-  · have hc := PowerSeries.coeff_coe (f := f) n
-    change (HahnSeries.ofPowerSeries ℤ K f).coeff n = _ at hc
-    rw [hc]
-    split_ifs with hneg
-    · rfl
-    · rw [show n.natAbs = 0 by omega, PowerSeries.coeff_zero_eq_constantCoeff_apply]; exact h1
 
 section Real
 

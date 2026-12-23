@@ -1,4 +1,5 @@
 import Risch.AlgC.M1.RunNERem
+import Risch.Algebraic.Generic.AlgC.M1.DescentFin
 
 /-!
 # ADR 0054 stage M1g-b: M1-S25's descent at a finite place
@@ -26,9 +27,6 @@ lemma algebraMapQ_laurent (a : ℚ) :
   rw [eq_ratCast (algebraMap ℚ _), eq_ratCast (algebraMap ℚ Ck)]
   exact (map_ratCast (HahnSeries.C : Ck →+* LaurentSeries Ck) a).symm
 
-lemma nn_C (c : Ck) : (0 : WithTop ℤ) ≤ (HahnSeries.C c : LaurentSeries Ck).orderTop ∧
-    (HahnSeries.C c : LaurentSeries Ck).coeff 0 = c :=
-  ⟨orderTop_C _, by rw [HahnSeries.C_apply, HahnSeries.coeff_single]; simp⟩
 
 lemma nn_sum {ι : Type*} (t : Finset ι) (g : ι → LaurentSeries Ck)
     (hg : ∀ i ∈ t, (0 : WithTop ℤ) ≤ (g i).orderTop) :
@@ -76,13 +74,6 @@ lemma coeff0_sum_aeval {s Y : LaurentSeries Ck} (hs : (0 : WithTop ℤ) ≤ s.or
   exact ⟨this.1, by rw [this.2]; exact Finset.sum_congr rfl fun k _ => (hterm k).2⟩
 end Coeff0
 
-lemma order_pos_of {Ck : Type} [Field Ck] {f : LaurentSeries Ck} (hf : f ≠ 0)
-    (h0 : (0 : WithTop ℤ) ≤ f.orderTop) (hc : f.coeff 0 = 0) : 1 ≤ f.order := by
-  have h1 : 0 ≤ f.order := by
-    rw [← HahnSeries.order_eq_orderTop_of_ne_zero hf] at h0; exact_mod_cast h0
-  by_contra h
-  have h2 : f.order = 0 := by omega
-  exact hf (HahnSeries.coeff_order_eq_zero.1 (by rw [h2]; exact hc))
 
 section Emb
 variable {inp : AlgInput} [Fact (Irreducible inp.C.toPolyK)] {Ck L : Type} [Field Ck] [IsAlgClosed Ck]

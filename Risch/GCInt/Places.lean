@@ -1,5 +1,6 @@
 import Risch.GCInt.Family
 import Risch.GCInt.GI1
+import Risch.Algebraic.Generic.GCInt.Places
 
 /-!
 # ADR 0032 stage GI2: places of a realization from Laurent-series data
@@ -19,15 +20,6 @@ namespace Risch.GCInt
 open Risch Risch.GC Polynomial CompPoly
 open scoped Differential
 
-/-- Over an algebraically closed field, an integral element lies in the base. -/
-lemma mem_range_of_isIntegral_algClosed {k K : Type*} [Field k] [IsAlgClosed k] [Field K] [Algebra k K]
-    {z : K} (hz : IsIntegral k z) : z ∈ (algebraMap k K).range := by
-  have hq : (minpoly k z).leadingCoeff = 1 := minpoly.monic hz
-  have h : (minpoly k z).degree = 1 := IsAlgClosed.degree_eq_one_of_irreducible k (minpoly.irreducible hz)
-  have h0 : aeval z (minpoly k z) = 0 := minpoly.aeval k z
-  rw [eq_X_add_C_of_degree_eq_one h, hq, C_1, one_mul, aeval_add, aeval_X, aeval_C,
-    add_eq_zero_iff_eq_neg] at h0
-  exact ⟨-(minpoly k z).coeff 0, by rw [map_neg]; exact h0.symm⟩
 
 variable {inp : GInput} {Ck L : Type u} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L]
   [Differential L] [Algebra Ck L] [CharZero L] (R : GReal inp Ck L)

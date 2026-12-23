@@ -1,6 +1,7 @@
 import Risch.GC.C6c.SemRes1
 import Risch.GC.C6c.SemDefs
 import Risch.GC.C6a.ReadBC
+import Risch.Algebraic.Generic.GC.C6c.SemRes2
 
 /-!
 # ADR 0065 C6c-6 (C6-4) over ℚ: a listed place's reading is `res_p/e` at every `DPlace` over it
@@ -31,23 +32,6 @@ local instance instFactMonicSR2 (C : Curve) : Fact C.toPolyK.Monic := ⟨Risch.G
 
 /-! ## Generic helpers -/
 
-lemma lmap_ne_zero {K R : Type*} [Field K] [Field R] (ρ : K →+* R) {f : LaurentSeries K} (hf : f ≠ 0) :
-    lmap ρ f ≠ 0 := by
-  intro h
-  apply coeff_order_ne hf
-  have := congrArg (fun g : LaurentSeries R => g.coeff f.order) h
-  simp only [lmap_coeff, HahnSeries.coeff_zero] at this
-  exact (map_eq_zero_iff ρ ρ.injective).1 this
-
-lemma order_lmap {K R : Type*} [Field K] [Field R] (ρ : K →+* R) {f : LaurentSeries K} (hf : f ≠ 0) :
-    (lmap ρ f).order = f.order := by
-  have hne := lmap_ne_zero ρ hf
-  refine le_antisymm (HahnSeries.order_le_of_coeff_ne_zero ?_) ?_
-  · rw [lmap_coeff]; exact (map_ne_zero_iff ρ ρ.injective).2 (coeff_order_ne hf)
-  · have h1 : ((f.order : ℤ) : WithTop ℤ) ≤ (lmap ρ f).orderTop := ot_of_coeff fun n hn => by
-      rw [lmap_coeff, HahnSeries.coeff_eq_zero_of_lt_order hn, map_zero]
-    rw [← HahnSeries.order_eq_orderTop_of_ne_zero hne] at h1
-    exact_mod_cast h1
 
 section Real
 
@@ -70,17 +54,6 @@ lemma relV_of_DOverC (hC : CHyp inp.C) {p : DPlace Ck L} {Q : Risch.GC.K.Place i
   refine ⟨h.1, fun a j ha hv => ?_⟩
   rw [← embR_eq_phiC R hC]; exact h.2 a j ha (by rw [← hV]; exact hv)
 
-/-- `p₂` through `lmap ρ ∘ Ψ`, where `Ψ` sees `V` exactly, is related to `V` with index `1`. -/
-lemma relV_through {F K : Type} [Field F] [Field K] {E : F →+* L} {V : Valuation F (WithZero (Multiplicative ℤ))}
-    {Ψ : F →+* LaurentSeries K} (hΨ : ∀ a, a ≠ 0 → (Ψ a).orderTop = ((-(V a).log : ℤ) : WithTop ℤ))
-    (ρ : K →+* Ck) {p₂ : DPlace Ck L} (hp₂ : p₂.φ.comp E = (lmap ρ).comp Ψ) : RelV E V p₂ 1 := by
-  refine ⟨le_rfl, fun a j ha hv => ?_⟩
-  have h1 : p₂.φ (E a) = lmap ρ (Ψ a) := RingHom.congr_fun hp₂ a
-  have hΨ0 : Ψ a ≠ 0 := (_root_.map_ne_zero _).2 ha
-  rw [h1, order_lmap ρ hΨ0]
-  have h2 := hΨ a ha
-  rw [hv, WithZero.log_exp, neg_neg, ← HahnSeries.order_eq_orderTop_of_ne_zero hΨ0] at h2
-  rw [Nat.cast_one, one_mul]; exact_mod_cast h2
 
 /-- **The rational matching.** If `res_p = e·b_p(0)`, `res_{p₂} = b_{p₂}(0)` and `res_{p₂} = q ∈ ℚ`, then
 `res_p = e·q`. -/
