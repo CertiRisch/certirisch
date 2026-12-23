@@ -71,12 +71,24 @@ def answerIO (req : Json) : IO Json := do
   if (req.getObjValAs? String "mode").toOption != some "line" then return answer req
   let st := stateOfJson ((req.getObjVal? "state").toOption.getD Json.null)
   let line := (req.getObjValAs? String "line").toOption.getD ""
-  let (st1, r1) := Repl.step st line (fun s => (run s (probe := true)).toResult "repl")
-  if st1.last.map (·.verdict) != some "pending" then return lineJson st1 r1
-  IO.eprintln stageC7a
-  (← IO.getStderr).flush
-  let (st', r) := Repl.step st line
-  return lineJson st' r
+  match Repl.pending st line with
+  | none =>
+    -- a command: no run
+    let (st1, r1) := Repl.step st line
+    return lineJson st1 r1
+  | some s =>
+    -- the integrand runs here, as the CLI's child does: the probing run, then the full run if it stopped before the
+    -- class runs; the trig stopgap only when the run left enough time of the page's 60 s (`stopgapWithin`)
+    let t0 ← IO.monoMsNow
+    let o := run s (probe := true) (proofPass := false)
+    let o ← if o.verdict == "pending" then do
+        IO.eprintln stageC7a
+        (← IO.getStderr).flush
+        pure (run s (proofPass := false))
+      else pure o
+    let o ← stopgapWithin 60 t0 o
+    let (st', r) := Repl.step st line (fun _ => o.toResult "repl")
+    return lineJson st' r
 
 end Risch.Tool.WebRepl
 
