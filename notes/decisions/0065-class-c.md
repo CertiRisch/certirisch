@@ -13209,13 +13209,13 @@ applies to new lines. S2 is reported by files and declarations changed; it is wo
     signed (pinned in `Test/Adr65GKStatements.lean`).
   - **ℚ-located side:** OPT's 66 modules (59 matched: 137 declarations GK uses, 12,568 lines), generalized in place;
     probably 300–500 declarations.
-- **Correction to O5b's scan.** The scan behind O5b's counts read declaration values without theorem proofs
-  (`getUsedConstantsAsSet`). Rerun with proofs on main (`~/scratch/adr65/params/s2scan/`):
-  - uses nothing from `ClassCBase`: 80 (O5b said 79);
-  - `fs` only: 20;
-  - coordinates only: 198;
-  - coordinates and `fs`: 2;
-  - reaches the presentation or `PresComplete`: 349.
+- **The scan, rerun on current main** (`~/scratch/adr65/params/s2scan/`): uses nothing from `ClassCBase` 80;
+  `fs` only 20; coordinates only 198; coordinates and `fs` 2; reaches the presentation or `PresComplete` 349.
+  An earlier version of this paragraph said O5b's scan (on gk6 `67658edad`) had missed theorem proofs. That was
+  wrong, and is withdrawn: its `getUsedConstantsAsSet` does include theorem proofs (checked: for `completeOn_MC`
+  it contains `integrateMC_sound`'s callee `integrateMCc_sound`), although `value?` without `allowOpaque` returns
+  nothing for theorems. The changed counts come from code added since `67658edad` (the D-K2 package, amendment B's
+  `PresComplete` binders).
 
 **S2 in pieces, each mergeable on its own with the library working after it (on paper; nothing starts before the
 switch).**
