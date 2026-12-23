@@ -656,10 +656,33 @@ end
 
 /-! ## The entry point -/
 
-/-- `log|u|`: `log|u|` when `σu = u`, else `½·log(u·σu)`. -/
+mutual
+/-- **Provably positive on ℝ, by syntax** (the lead, 2026-12-23: one form, `log(1 + x²)`, not also `log|1 + x²|`):
+a positive rational, an exponential, and sums and products of these with nonnegative terms (even powers). Sound,
+not complete; used only to drop `|·|` in `log|u|` (the display is checked, and `log u`'s condition `u > 0` then holds
+everywhere `log|u|`'s did). -/
+partial def posD : DExpr → Bool
+  | .rat q => 0 < q
+  | .exp _ => true
+  | .add a b => (posD a && nonnegD b) || (nonnegD a && posD b)
+  | .mul a b => posD a && posD b
+  | .zpow a _ => posD a
+  | .inv a => posD a
+  | _ => false
+/-- Nonnegative on ℝ, by syntax: positive, or an even power, or sums and products of nonnegative terms. -/
+partial def nonnegD : DExpr → Bool
+  | .zpow _ k => k % 2 == 0 && 0 ≤ k
+  | .add a b => nonnegD a && nonnegD b
+  | .mul a b => (nonnegD a && nonnegD b) || (posD a && posD b)
+  | d => posD d
+end
+
+/-- `log|u|`: `log|u|` when `σu = u` (`log u` when `u` is provably positive), else `½·log(u·σu)`. -/
 def logAbsD (c : ConjK K) (gs : Array Gen) (n : ℕ) (u : LvlK K n) : Except Refuse DExpr := do
   let su := sig c gs n u
-  if su = u then pure (.log (.abs (← realD c gs n u)))
+  if su = u then
+    let d ← realD c gs n u
+    pure (if posD d then .log d else .log (.abs d))
   else pure (D.mul (.rat (1 / 2)) (.log (← realD c gs n (u * su))))
 
 /-- A root sum `Σ_{R(α)=0} α·log S(α)` whose roots are all simple and in `K`, as log terms `(α, S(α))`. -/
