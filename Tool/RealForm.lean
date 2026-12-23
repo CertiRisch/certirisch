@@ -399,30 +399,51 @@ mutual
 /-- The display of a `σ`-fixed element of level `n` (its real form). Refuses what it cannot write. -/
 partial def realD (c : ConjK K) (gs : Array Gen) : (n : ℕ) → LvlK K n → Except Refuse DExpr
   | 0, f => do
-    let num ← (num0 f).mapM (constD c)
+    -- the polynomial part kept separate from the fraction (the lead, 2026-12-22: −x + tan(3x)/3, not one quotient)
+    let (quo, rem) := pdivmod (num0 f) (den0 f)
+    let q ← quo.mapM (constD c)
+    let r ← rem.mapM (constD c)
     let den ← (den0 f).mapM (constD c)
-    pure (D.div (polyD .x num) (polyD .x den))
+    pure (D.add (polyD .x q) (if rem.isEmpty then .rat 0 else D.div (polyD .x r) (polyD .x den)))
   | n + 1, f => do
     match gs.getD n default with
     | .real T => do
-      let num ← (numS f).mapM (realD c gs n)
+      let (quo, rem) := pdivmod (numS f) (denS f)
+      let q ← quo.mapM (realD c gs n)
+      let r ← rem.mapM (realD c gs n)
       let den ← (denS f).mapM (realD c gs n)
-      pure (D.div (polyD T num) (polyD T den))
+      pure (D.add (polyD T q) (if rem.isEmpty then .rat 0 else D.div (polyD T r) (polyD T den)))
     | .circ w => do
-      -- A real denominator: `Q = μ·t^{−d/2}·D₀` when `D₀` is self-reciprocal of even degree, else `D₀·σD₀`.
       let t : LvlK K (n + 1) := LvlK.t n
-      let (_, d0) := splitT (denS f)
-      let d := pdeg d0
-      let Q : LvlK K (n + 1) :=
-        if d == 0 then 1 else
-        let D0 := evalMap LvlK.up t d0
-        let sD0 := sig c gs (n + 1) D0
-        let lam := sD0 * t ^ d / D0
-        if d % 2 == 0 && (constOf (n + 1) lam).isSome then
-          let μ := if lam = -1 then iotaL c (n + 1) * (1 - lam) else 1 + lam
-          μ * D0 * (t ^ (d / 2))⁻¹
-        else D0 * sD0
-      pure (D.div (← laurentD c gs n w (f * Q)) (← laurentD c gs n w Q))
+      let (j, d0) := splitT (denS f)
+      if pdeg d0 == 0 then laurentD c gs n w f else
+      -- f = A/tʲ + R/(tʲ·D₀): the Laurent part and the proper fraction, each by its real part (f is real, so
+      -- Re f = Re(A/tʲ) + Re(R/(tʲ·D₀)))
+      let (quo, rem) := pdivmod (numS f) d0
+      if quo.isEmpty then circFrac c gs n w f else
+      let A : LvlK K (n + 1) := evalMap LvlK.up t quo / t ^ j
+      let B := f - A
+      let pa ← laurentD c gs n w (reL c gs (n + 1) A)
+      let pb ← if rem.isEmpty then pure (.rat 0) else circFrac c gs n w (reL c gs (n + 1) B)
+      pure (D.add pa pb)
+
+/-- A real fraction over a circular generator, with a real denominator: `Q = μ·t^{−d/2}·D₀` when `D₀` is
+self-reciprocal of even degree, else `D₀·σD₀`. -/
+partial def circFrac (c : ConjK K) (gs : Array Gen) (n : ℕ) (w : DExpr) (f : LvlK K (n + 1)) :
+    Except Refuse DExpr := do
+  let t : LvlK K (n + 1) := LvlK.t n
+  let (_, d0) := splitT (denS f)
+  let d := pdeg d0
+  let Q : LvlK K (n + 1) :=
+    if d == 0 then 1 else
+    let D0 := evalMap LvlK.up t d0
+    let sD0 := sig c gs (n + 1) D0
+    let lam := sD0 * t ^ d / D0
+    if d % 2 == 0 && (constOf (n + 1) lam).isSome then
+      let μ := if lam = -1 then iotaL c (n + 1) * (1 - lam) else 1 + lam
+      μ * D0 * (t ^ (d / 2))⁻¹
+    else D0 * sD0
+  pure (D.div (← laurentD c gs n w (f * Q)) (← laurentD c gs n w Q))
 
 /-- A `σ`-fixed Laurent polynomial in a circular generator `t = e^{iw}`:
 `c₀ + Σ_{k>0} 2·(Re cₖ·cos(k·w) − Im cₖ·sin(k·w))`. -/

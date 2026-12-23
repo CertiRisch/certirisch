@@ -298,6 +298,7 @@ git init -q "$RUN/src" && git -C "$RUN/src" fetch -q --depth 1 --no-tags \
   || die "cannot fetch $SHA into $RUN/src"
 [ "$(git -C "$RUN/src" rev-parse HEAD)" = "$SHA" ] || die "clone is not at $SHA"
 cp "$HERE/ci_local/run_steps.py" "$RUN/run_steps.py"   # the runner of this checkout, not the commit's
+cp "$HERE/ci_local/workflow_keys.py" "$RUN/workflow_keys.py"   # its step keys (shared with check_workflows.py), beside it
 
 # host phase (lead, 2026-11-11): the self-tests that need git history, which the depth-1 clone in
 # the container lacks, run here in a --shared clone of the commit (full history, the commit's own
@@ -419,7 +420,8 @@ if [ -s "$SEED_DIR/current/selftests.tsv" ] && cp "$SEED_DIR/current/selftests.t
 else
   order_line="as ci.yml gives (no times from an earlier gate)"
 fi
-mounts=(-v "$RUN/src:/work:Z" -v "$OUT:/out:Z" -v "$RUN/run_steps.py:/run_steps.py:ro,Z")
+mounts=(-v "$RUN/src:/work:Z" -v "$OUT:/out:Z" -v "$RUN/run_steps.py:/run_steps.py:ro,Z"
+  -v "$RUN/workflow_keys.py:/workflow_keys.py:ro,Z")
 if [ "$FRESH" != 1 ]; then
   mounts+=(-v "$BASE/cache/elan-toolchains:/root/.elan/toolchains:Z"
            -v "$BASE/cache/mathlib:/root/.cache/mathlib:Z")
