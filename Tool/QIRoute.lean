@@ -39,7 +39,7 @@ def conjKI : ConjK KI where
 
 /-- A trigonometric function occurs. -/
 def hasTrig : DExpr → Bool
-  | .sin _ | .cos _ | .tan _ | .cot _ | .sec _ | .csc _ => true
+  | .sin _ | .cos _ | .tan _ | .cot _ | .sec _ | .csc _ | .arctan _ => true
   | .add a b | .mul a b => hasTrig a || hasTrig b
   | .neg a | .inv a | .zpow a _ | .rpow a _ | .exp a | .log a | .abs a => hasTrig a
   | _ => false
@@ -162,6 +162,47 @@ def reportText : ReportK KI → String
       "which this version does not rewrite yet."
   | .logRoot .. => "The logarithms in the input would need a common root, which this version does not rewrite yet."
 
+/-- `arctan` inside `sin`, `cos`, …: `sin(arctan x) = x/√(1 + x²)`, a square root. -/
+def arctanInTrig : DExpr → Bool
+  | .sin a | .cos a | .tan a | .cot a | .sec a | .csc a => hasArctan a || arctanInTrig a
+  | .add a b | .mul a b => arctanInTrig a || arctanInTrig b
+  | .neg a | .inv a | .zpow a _ | .exp a | .log a | .arctan a => arctanInTrig a
+  | _ => false
+where
+  hasArctan : DExpr → Bool
+    | .arctan _ => true
+    | .add a b | .mul a b => hasArctan a || hasArctan b
+    | .neg a | .inv a | .zpow a _ | .exp a | .log a | .sin a | .cos a | .tan a | .cot a | .sec a | .csc a => hasArctan a
+    | _ => false
+
+/-- No `x` in the expression (a number). -/
+def noX : DExpr → Bool
+  | .x => false
+  | .add a b | .mul a b => noX a && noX b
+  | .neg a | .inv a | .zpow a _ | .exp a | .log a | .sin a | .cos a | .tan a | .cot a | .sec a | .csc a
+  | .arctan a => noX a
+  | _ => true
+
+/-- `arctan` of a number other than `0` (`arctan 1 = π/4`): a new constant. -/
+def arctanConst : DExpr → Bool
+  | .arctan a => (noX a && val0 a != some 0) || arctanConst a
+  | .add a b | .mul a b => arctanConst a || arctanConst b
+  | .neg a | .inv a | .zpow a _ | .exp a | .log a | .sin a | .cos a | .tan a | .cot a | .sec a | .csc a => arctanConst a
+  | _ => false
+
+/-- The builder's report, worded; for `arctan` inputs the reason is named (ADR 0076 §13, the lead's texts). -/
+def reportTextFor (e : DExpr) (r : ReportK KI) : String :=
+  match r with
+  | .expRoot .. =>
+    if arctanInTrig e then
+      "arctan inside sin or cos gives a square root here (cos(arctan x) = 1/√(1 + x²)), which this route does not take yet."
+    else reportText r
+  | .logConst .. =>
+    if arctanConst e then
+      "arctan of a number (arctan(1) = π/4) is a constant this route does not take yet, as for π."
+    else reportText r
+  | _ => reportText r
+
 /-- The empty rebasing producer: inputs that need rebasing get the builder's typed `expRoot` report (every signed
 statement holds for any producer). -/
 def noRebase : ExprK KI → RebaseW KI := fun _ => ⟨[], []⟩
@@ -178,7 +219,7 @@ def route? (src : Src) (v : String) : Option Out := do
     pure { verdict := "refused", plainReason := some "Internal error: the builder failed (it should not; ADR 0076 QI-T).",
            reason := some "runQ: buildFailed" }
   | .refused (.report r) =>
-    pure { verdict := "refused", plainReason := some (reportText r), reason := some "runQ: the builder's report" }
+    pure { verdict := "refused", plainReason := some (reportTextFor e r), reason := some "runQ: the builder's report" }
   | .ran _ _ _ _ .notElementary =>
     if adm then
       pure { verdict := "notElementary", main := some rQINE, also := [rQINEg],
