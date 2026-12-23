@@ -12,7 +12,11 @@ layer, and D-K2 (signed by the lead 2026-12-22, ADR 0065 §28.54†): the run `i
 ℚ instance `integrateMCcQ = ofK ∘ integrateMCcK ∘ toK` (`Risch/GK/C6c7/Run.lean`), with S-K1 `completeOn_MCcK`,
 S-K2 `completeOn_MCcQ` and the `NF P` headline `completeOn_MCcNF` (`Risch/GK/C6c7/Complete.lean`). The tool and
 `integrateMC`/`runC7a` still call the ℚ run `integrateMCc`; the switch to `integrateMCcQ` (route R, §28.48 step 3) is
-its own gate, after OPT's generic move.
+its own gate, after OPT's generic move. **Update (route R's switch, rule 24):** `integrateMC` and `runC7a` now end in
+`integrateMCcQ` (C6c-7-D2 and C7a-D3 re-signed; `completeOn_MC` through S-K2), so the tool's class C routes run the
+field-generic run; the old ℚ run `integrateMCc` is retired on its own branch right after. `Risch/GC/C6c7/Scope34.lean`
+(ADR 0065 §28.57): milestones 3's and 4's scopes lie inside class C's (`SC_of_S3`, `SC_of_S4`), so `integrateMC` and
+`integrateMCcQ` are complete on `S₃` and `S₄` too (pinned), and milestones 3 and 4 answer only inside `SC`.
 [`ARCHITECTURE.md`](ARCHITECTURE.md)'s §2 (the recursion and its obligations) still holds.
 
 ## 1. In short
@@ -31,8 +35,8 @@ its own gate, after OPT's generic move.
 | 1. Constants | ℚ, number fields `NF P`, parameters `FQ k` | `ConstSpan`, `RootFinder`, `FactorSystem`, `ClassCBase` | built |
 | 2a. Transcendental run | exp/log towers over K₀(x), by level | `risch` (ℚ), `rischK₀E` (any K₀) | sound and total |
 | 2g. Curve geometry | integral bases, places, divisors, L(D), genus | `Risch/GC/K/`, `round2`, `absIrrDecide` | general definitions; producers tied to number fields (§5) |
-| 2b. Algebraic run | curves F(x, y) = 0 over ℚ, singular ones included | `integrateMC` (M3, then M4, then `integrateMCc`) | complete on class C |
-| 2c. Algebraic run over K₀ | the same, over number fields | `integrateMCcK` | on `main` (`Risch/GK`; stages `f058de2`, the rest `b9df077`): body D-K2 signed (takes `[PresComplete K₀]`, ADR 0065 amendment B†), complete on class C over K₀ (S-K1), over ℚ (S-K2) and over `NF P`; not yet called by the tool (the switch is its own gate) |
+| 2b. Algebraic run | curves F(x, y) = 0 over ℚ, singular ones included | `integrateMC` (M3, then M4, then `integrateMCcQ`, the 2c run at ℚ, since route R's switch) | complete on class C, and on M3's and M4's scopes (§28.57) |
+| 2c. Algebraic run over K₀ | the same, over number fields | `integrateMCcK` | on `main` (`Risch/GK`; stages `f058de2`, the rest `b9df077`): body D-K2 signed (takes `[PresComplete K₀]`, ADR 0065 amendment B†), complete on class C over K₀ (S-K1), over ℚ (S-K2) and over `NF P`; called by the tool at ℚ since route R's switch (through `integrateMC`/`runC7a`) |
 | 3. Fronts | expression to tower or curve, and back | `integrateExpr`, `integrateE`, `runQ`, `routeTrig3`, `routeExpr6`, `runC7a`, C7b | complete only on some classes |
 | 4. Real meaning | answers as statements on real intervals | `Risch/Analytic/` | most runs |
 | 5. Display checks | the printed formula differentiates to the integrand | `checkT`, `checkR`, `checkQ` | built |
