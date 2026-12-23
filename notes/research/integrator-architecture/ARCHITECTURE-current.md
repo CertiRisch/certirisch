@@ -33,7 +33,7 @@ semantic layer is on `adr65-gk6`, and D-K2's body, S-K1 and S-K3 are in a packag
 | 5. Display checks | the printed formula differentiates to the integrand | `checkT`, `checkR`, `checkQ` | built |
 | 6. Tool | parse, choose a run, print | `Tool/Run.lean`, `Tool/Print.lean` | one printer (`Tool/Print.lean`: Unicode, ASCII, LaTeX, JSON `dform/1`; step 0, `1d59ca2`); the routes still print strings until ADR 0074 §17's steps A–D |
 
-**The tool's choice:** typed curves → `runC7a`, except a typed curve `r where yⁿ = a(x)` of genus 0 with exp or log in
+**The tool's choice** (since ADR 0077 step A, `3ff4937`: one parse, then explicit ordered route lists in `Tool/Run.lean`, `topRoutes`, `coreRoutes` and `fallbackRoutes`, each a `Route` with `accepts` and `run`; parse failures and refusals are decided before them, by `notRead?`): typed curves → `runC7a`, except a typed curve `r where yⁿ = a(x)` of genus 0 with exp or log in
 `r`, which goes to `rischG0With` (G0-Q's parametrization from `(r, F)`, read by `rischG0_sound`; typed-g0, `19d5cbf`); trig → `routeTrig3`, else `runQ`; parameters → `runE`; the rest →
 `integrateExpr`, and on a radical `routeExpr6`, C7a, C7b. `Risch/Spec/` (ADRs 0034, 0036) covers ℚ towers only.
 
