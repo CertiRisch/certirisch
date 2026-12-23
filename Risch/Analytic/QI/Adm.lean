@@ -153,10 +153,14 @@ theorem cvalκ_LprinK (κ : K →+* ℂ) : ∀ e : ExprK K, cvalκ κ (LprinK κ
   | zpow a k ih => simp only [cvalκ, cvalP, ih]
   | log a _ => rfl
 
-/-- What `KHypsκ` needs of one subterm, at a real `s`, for the principal branches and `acDom s`. -/
+/-- What `KHypsκ` needs of one subterm, at a real `s`, for the principal branches and `acDom s`. A log's argument
+is analytic and in the slit plane at `s`, and its principal log's germ is in `Cset s` (ADR 0076 §13: this replaces
+"a positive real argument near `s`", which only real logs meet). -/
 def GoodSub (κ : K →+* ℂ) (s : ℝ) : ExprK K → Prop
   | .exp a => ∀ h : AnalyticAt ℂ (cvalP κ a) s, mk (s : ℂ) (cvalP κ a) h.meromorphicAt ∈ Cset s
-  | .log a => AnalyticAt ℂ (cvalP κ a) s ∧ ∀ᶠ t : ℝ in 𝓝 s, ∃ v : ℝ, 0 < v ∧ cvalP κ a t = v
+  | .log a => AnalyticAt ℂ (cvalP κ a) s ∧ cvalP κ a s ∈ Complex.slitPlane ∧
+      ∀ h : AnalyticAt ℂ (fun z => Complex.log (cvalP κ a z)) s,
+        mk (s : ℂ) (fun z => Complex.log (cvalP κ a z)) h.meromorphicAt ∈ Cset s
   | .inv a => cvalP κ a s ≠ 0
   | .zpow a k => k < 0 → cvalP κ a s ≠ 0
   | _ => True
@@ -267,12 +271,17 @@ theorem lower_good (κ : K →+* ℂ) (ι : K) (hκ : κ ι * κ ι = -1) (s : �
     simp only [lowerQ, Bind.bind, Option.bind_eq_some_iff, pure, Option.some.injEq] at hk
     obtain ⟨ka, hka, rfl⟩ := hk
     obtain ⟨ha, ea⟩ := lowerQ_real κ ι hκ a ka hka s hs.1
-    refine good_unary (f := ExprK.log) rfl (ih ka hka hadm hs.1) ⟨ha, ?_⟩
     have h0 : cvalP κ ka s = (a.val (fun _ => 0) s : ℂ) := ea.self_of_nhds
     have hU := ev_real_of_analytic ha (U := {w : ℂ | 0 < w.re}) (isOpen_lt continuous_const Complex.continuous_re)
       (by simp [h0, hs.2])
-    filter_upwards [hU, ea] with t h1 h2
-    exact ⟨_, by simpa [h2] using h1, h2⟩
+    have hpos : ∀ᶠ t : ℝ in 𝓝 s, ∃ v : ℝ, 0 < v ∧ cvalP κ ka t = v := by
+      filter_upwards [hU, ea] with t h1 h2
+      exact ⟨_, by simpa [h2] using h1, h2⟩
+    refine good_unary (f := ExprK.log) rfl (ih ka hka hadm hs.1) ⟨ha, ?_, fun h => ?_⟩
+    · rw [h0]; exact Complex.ofReal_mem_slitPlane.2 hs.2
+    · refine real_mem h ?_
+      filter_upwards [hpos] with t ⟨v, hv, hv'⟩
+      simp only [hv', ← Complex.ofReal_log hv.le, Complex.ofReal_im]
   | sin a ih | cos a ih =>
     intro k hk hadm hs
     simp only [lowerQ, Bind.bind, Option.bind_eq_some_iff, pure, Option.some.injEq] at hk
@@ -310,9 +319,7 @@ theorem khyps_of_good (κ : K →+* ℂ) (s : ℝ) (k : ExprK K) (hg : ∀ t ∈
     KHypsκ κ k s (LprinK κ) (acDom s) := by
   have hg' : ∀ t ∈ k.subterms, GoodSub κ s t := fun t ht => hg t (mem_subtermsG.1 ht)
   refine ⟨fun a ha => ?_, fun a ha => ?_, fun a ha h => ?_, fun a ha h => ?_⟩
-  · obtain ⟨han, hpos⟩ := hg' _ ha
-    obtain ⟨v, hv, hv'⟩ := hpos.self_of_nhds
-    have hsl : cvalP κ a s ∈ Complex.slitPlane := by rw [hv']; exact Complex.ofReal_mem_slitPlane.2 hv
+  · obtain ⟨han, hsl, -⟩ := hg' _ ha
     refine ⟨(analyticAt_clog hsl).comp han, ?_⟩
     have hne : ∀ᶠ z in 𝓝 (s : ℂ), cvalP κ a z ≠ 0 := han.continuousAt.eventually_ne (Complex.slitPlane_ne_zero hsl)
     filter_upwards [hne] with z hz
@@ -324,10 +331,7 @@ theorem khyps_of_good (κ : K →+* ℂ) (s : ℝ) (k : ExprK K) (hg : ∀ t ∈
     · exact hg' _ ht hn
   · have e1 : cvalκ κ (LprinK κ) a = cvalP κ a := cvalκ_LprinK κ a
     revert h; rw [e1]; exact hg' _ ha
-  · obtain ⟨-, hpos⟩ := hg' _ ha
-    refine real_mem h ?_
-    filter_upwards [hpos] with t ⟨v, hv, hv'⟩
-    simp only [LprinK, hv', ← Complex.ofReal_log hv.le, Complex.ofReal_im]
+  · exact (hg' _ ha).2.2 h
 
 end Readings
 
