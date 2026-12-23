@@ -35,8 +35,8 @@ open Risch.Analytic.A6 (CohF CohF.const CohF.add CohF.mul CohF.neg CohF.inv)
 theorem ev_real {P : ℂ → Prop} {r : ℝ} (h : ∀ᶠ z in 𝓝 (r : ℂ), P z) : ∀ᶠ s : ℝ in 𝓝 r, P s :=
   (Complex.continuous_ofReal.tendsto r).eventually h
 
-theorem uIcc_eventually {u : ℝ → ℝ} {r : ℝ} (hu : AnalyticOnNhd ℝ u (Set.uIcc 0 r)) :
-    ∀ᶠ s in 𝓝 r, AnalyticOnNhd ℝ u (Set.uIcc 0 s) := by
+theorem uIcc_eventually {u : ℝ → ℝ} {c r : ℝ} (hu : AnalyticOnNhd ℝ u (Set.uIcc c r)) :
+    ∀ᶠ s in 𝓝 r, AnalyticOnNhd ℝ u (Set.uIcc c s) := by
   have hr : {x | AnalyticAt ℝ u x} ∈ 𝓝 r := (isOpen_analyticAt ℝ u).mem_nhds (hu r Set.right_mem_uIcc)
   obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhds_iff.1 hr
   filter_upwards [Metric.ball_mem_nhds r hδ] with s hs
@@ -48,10 +48,10 @@ theorem uIcc_eventually {u : ℝ → ℝ} {r : ℝ} (hu : AnalyticOnNhd ℝ u (S
     rw [Metric.mem_ball, Real.dist_eq] at hs
     exact lt_of_le_of_lt (Set.abs_sub_left_of_mem_uIcc h) hs
 
-/-- A3b's admissibility at `r` holds at every nearby real point. -/
-theorem cset_eventually {r : ℝ} {F : ℂ → ℂ} (hF : AnalyticAt ℂ F r)
-    (hm : mk (r : ℂ) F hF.meromorphicAt ∈ Cset r) :
-    ∀ᶠ s : ℝ in 𝓝 r, ∀ h : AnalyticAt ℂ F s, mk (s : ℂ) F h.meromorphicAt ∈ Cset s := by
+/-- A3b's admissibility at the anchor `c`, at `r`, holds at every nearby real point. -/
+theorem cset_eventually {c : ℚ} {r : ℝ} {F : ℂ → ℂ} (hF : AnalyticAt ℂ F r)
+    (hm : mk (r : ℂ) F hF.meromorphicAt ∈ CsetAt c r) :
+    ∀ᶠ s : ℝ in 𝓝 r, ∀ h : AnalyticAt ℂ F s, mk (s : ℂ) F h.meromorphicAt ∈ CsetAt c s := by
   obtain ⟨f, hf, u, ⟨hu, β, hβ⟩, hfu, he⟩ := hm
   have hFf : ∀ᶠ t : ℝ in 𝓝 r, F t = f t := ev_real (eq_nhds_of_mk hF hf he)
   have hIm : ∀ᶠ t : ℝ in 𝓝 r, (F t).im = u t := by
@@ -64,16 +64,16 @@ section Move
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 
 /-- What `KHypsκ` asks of one subterm at a real point, for branches `L` and `acDom s`. -/
-def HypAt (κ : K →+* ℂ) (L : ExprK K → ℂ → ℂ) (s : ℝ) : ExprK K → Prop
+def HypAt (κ : K →+* ℂ) (c : ℚ) (L : ExprK K → ℂ → ℂ) (s : ℝ) : ExprK K → Prop
   | .log a => (AnalyticAt ℂ (L a) s ∧ ∀ᶠ z in 𝓝 (s : ℂ), Complex.exp (L a z) = cvalκ κ L a z) ∧
-      ∀ h : AnalyticAt ℂ (L a) s, mk (s : ℂ) (L a) h.meromorphicAt ∈ Cset s
-  | .exp a => ∀ h : AnalyticAt ℂ (cvalκ κ L a) s, mk (s : ℂ) (cvalκ κ L a) h.meromorphicAt ∈ Cset s
+      ∀ h : AnalyticAt ℂ (L a) s, mk (s : ℂ) (L a) h.meromorphicAt ∈ CsetAt c s
+  | .exp a => ∀ h : AnalyticAt ℂ (cvalκ κ L a) s, mk (s : ℂ) (cvalκ κ L a) h.meromorphicAt ∈ CsetAt c s
   | .inv a => cvalκ κ L a s ≠ 0
   | .zpow a n => n < 0 → cvalκ κ L a s ≠ 0
   | _ => True
 
-theorem khyps_of_hypAt (κ : K →+* ℂ) (L : ExprK K → ℂ → ℂ) (k : ExprK K) (s : ℝ)
-    (h : ∀ t ∈ k.subterms, HypAt κ L s t) : KHypsκ κ k s L (acDom s) := by
+theorem khyps_of_hypAt (κ : K →+* ℂ) (c : ℚ) (L : ExprK K → ℂ → ℂ) (k : ExprK K) (s : ℝ)
+    (h : ∀ t ∈ k.subterms, HypAt κ c L s t) : KHypsκ κ k s L (acDomAt c s) := by
   refine ⟨fun a ha => (h _ ha).1, fun a ha => ?_, fun a ha hA => h _ ha hA, fun a ha hA => (h _ ha).2 hA⟩
   obtain ⟨t, ht, ht'⟩ := cond_nonzero_mem ha
   rcases ht' with rfl | ⟨n, hn, rfl⟩
@@ -82,10 +82,10 @@ theorem khyps_of_hypAt (κ : K →+* ℂ) (L : ExprK K → ℂ → ℂ) (k : Exp
 
 /-- **One branch choice on a neighbourhood.** If `L` meets `KHypsκ` with `acDom r` at a real `r`, it meets it with
 `acDom s` at every real `s` near `r`. -/
-theorem khyps_eventually (κ : K →+* ℂ) (k : ExprK K) (r : ℝ) (L : ExprK K → ℂ → ℂ)
-    (hk : KHypsκ κ k r L (acDom r)) : ∀ᶠ s : ℝ in 𝓝 r, KHypsκ κ k s L (acDom s) := by
-  have G := kbridgeκ_sub κ r L (acDom r) k hk
-  have hall : ∀ t ∈ k.subterms, ∀ᶠ s : ℝ in 𝓝 r, HypAt κ L s t := by
+theorem khyps_eventually (κ : K →+* ℂ) (c : ℚ) (k : ExprK K) (r : ℝ) (L : ExprK K → ℂ → ℂ)
+    (hk : KHypsκ κ k r L (acDomAt c r)) : ∀ᶠ s : ℝ in 𝓝 r, KHypsκ κ k s L (acDomAt c s) := by
+  have G := kbridgeκ_sub κ r L (acDomAt c r) k hk
+  have hall : ∀ t ∈ k.subterms, ∀ᶠ s : ℝ in 𝓝 r, HypAt κ c L s t := by
     intro t ht
     cases t with
     | log a =>
@@ -109,7 +109,7 @@ theorem khyps_eventually (κ : K →+* ℂ) (k : ExprK K) (r : ℝ) (L : ExprK K
     | _ => exact .of_forall fun _ => trivial
   have hfin := (Filter.eventually_all_finite (List.finite_toSet k.subterms)).2 hall
   filter_upwards [hfin] with s hs
-  exact khyps_of_hypAt κ L k s hs
+  exact khyps_of_hypAt κ c L k s hs
 
 end Move
 
@@ -169,51 +169,51 @@ theorem run_gensK {K : Type} [Field K] [DecidableEq K] [CharZero K] [ConstCoords
 
 /-! ## QI-NV, the real reading -/
 
-/-- **QI-NV (the real reading; option (a)).** For an `integral` answer on an admissible input with a real point `r`
-where the input is defined, every right neighbourhood of `r` contains an open interval on which `RealReadOn` is met
-(A6b-NV's shape). -/
-theorem runQ_real_nonvacuous (pr : ExprK KI → RebaseW KI) (e : DExpr) (hadm : AdmQ e = true)
-    (k' : ExprK KI) (rc : RepCertK) (o : RepOutK KI) (h : repOfK k' rc = .ok o)
-    (c : TowerIntegralCertK o.T o.top) (hc : checkTowerIntegralK o.T o.top c = true)
-    (hr : runQ PE ιI pr e = .ran k' rc o h (.integral c hc))
-    (κ : KI →+* ℂ) (hκ : κ ιI * κ ιI = -1) (r : ℝ) (hdef : e.DefinedAt (fun _ => 0) r) (ε : ℝ) (hε : 0 < ε) :
+/-- **QI-NV′ (the real reading at an anchor; ADR 0076 §15).** For an `integral` answer, a checked anchor `c` and a real
+point `r` reachable from `c` where the input is defined, every right neighbourhood of `r` contains an open interval on
+which `RealReadOn` is met. -/
+theorem runQ_real_nonvacuous_at (pr : ExprK KI → RebaseW KI) (e : DExpr) (c : ℚ) (hc : AdmQAt c e = true)
+    (k' : ExprK KI) (rc : RepCertK) (o : RepOutK KI) (h : repOfK k' rc = .ok o) (cc : TowerIntegralCertK o.T o.top)
+    (hcc : checkTowerIntegralK o.T o.top cc = true) (hr : runQ PE ιI pr e = .ran k' rc o h (.integral cc hcc))
+    (κ : KI →+* ℂ) (hκ : κ ιI * κ ιI = -1) (r : ℝ) (hseg : SegOK c r e) (hdef : e.DefinedAt (fun _ => 0) r)
+    (ε : ℝ) (hε : 0 < ε) :
     ∃ a b : ℝ, r < a ∧ a < b ∧ b < r + ε ∧ ∃ φ V U θU S θS,
-      RealReadOn κ o.top c (Set.Ioo a b) (fun t => e.val (fun _ => 0) t) φ V U θU S θS := by
+      RealReadOn κ o.top cc (Set.Ioo a b) (fun t => e.val (fun _ => 0) t) φ V U θU S θS := by
   classical
   obtain ⟨k, hk, -⟩ := runQ_ran hr
   -- at `r`: the principal branches for `k`, then the run's branches `L'` for `k'`
-  have hkh : KHypsκ κ k r (LprinK κ) (acDom r) := khyps_of_good κ r k (lower_good κ ιI hκ r e k hk hadm hdef)
-  obtain ⟨L', hk2, heq⟩ := runQ_khyps hr hk κ r (LprinK κ) (acDom r) hkh
-  obtain ⟨-, hFr, -⟩ := kbridgeκ κ r L' (acDom r) k' hk2
+  have hkh : KHypsκ κ k r (LprinK κ) (acDomAt c r) := khyps_of_good κ c r k (lower_good κ ιI hκ c r e k hk hc hseg hdef)
+  obtain ⟨L', hk2, heq⟩ := runQ_khyps hr hk κ r (LprinK κ) (acDomAt c r) hkh
+  obtain ⟨-, hFr, -⟩ := kbridgeκ κ r L' (acDomAt c r) k' hk2
   obtain ⟨-, eP⟩ := lowerQ_real κ ιI hκ e k hk r hdef
   set Fc : ℂ → ℂ := cvalκ κ L' k' with hFcdef
   have hFe : ∀ᶠ t : ℝ in 𝓝 r, Fc t = (e.val (fun _ => 0) t : ℂ) := by
     filter_upwards [ev_real heq, eP] with t h1 h2
     rw [h1, cvalκ_LprinK, h2]
   -- a ball around `r` where `L'` meets `KHypsκ`, `Fc` is analytic and reads the integrand
-  have hall : ∀ᶠ s : ℝ in 𝓝 r, KHypsκ κ k' s L' (acDom s) ∧ AnalyticAt ℂ Fc s ∧
+  have hall : ∀ᶠ s : ℝ in 𝓝 r, KHypsκ κ k' s L' (acDomAt c s) ∧ AnalyticAt ℂ Fc s ∧
       ∀ᶠ t : ℝ in 𝓝 s, Fc t = (e.val (fun _ => 0) t : ℂ) :=
-    (khyps_eventually κ k' r L' hk2).and ((ev_real hFr.eventually_analyticAt).and hFe.eventually_nhds)
+    (khyps_eventually κ c k' r L' hk2).and ((ev_real hFr.eventually_analyticAt).and hFe.eventually_nhds)
   obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff.1 hall
   set I : Set ℝ := Metric.ball r δ with hIdef
-  have hI : ∀ s ∈ I, KHypsκ κ k' s L' (acDom s) ∧ AnalyticAt ℂ Fc s ∧
+  have hI : ∀ s ∈ I, KHypsκ κ k' s L' (acDomAt c s) ∧ AnalyticAt ℂ Fc s ∧
       ∀ᶠ t : ℝ in 𝓝 s, Fc t = (e.val (fun _ => 0) t : ℂ) := fun s hs => hball hs
   -- the run's maps on `I`
   have hex : ∀ s (hs : s ∈ I), ∃ φ : LvlK KI o.n →+* M (s : ℂ),
-      IsRepK ((algebraMap ℂ (M (s : ℂ))).comp κ) k'.subterms o.T o.vals (acDom s).toExpLog (X (s : ℂ)) φ ∧
-        φ o.top = k'.eval ((algebraMap ℂ (M (s : ℂ))).comp κ) (acDom s).toExpLog (X (s : ℂ)) := by
+      IsRepK ((algebraMap ℂ (M (s : ℂ))).comp κ) k'.subterms o.T o.vals (acDomAt c s).toExpLog (X (s : ℂ)) φ ∧
+        φ o.top = k'.eval ((algebraMap ℂ (M (s : ℂ))).comp κ) (acDomAt c s).toExpLog (X (s : ℂ)) := by
     intro s hs
-    obtain ⟨hdef', -, -⟩ := kbridgeκ κ s L' (acDom s) k' (hI s hs).1
+    obtain ⟨hdef', -, -⟩ := kbridgeκ κ s L' (acDomAt c s) k' (hI s hs).1
     exact (repOfK_sound (L := M (s : ℂ)) k' rc o h).2.2 _ _ _ (X_deriv (s : ℂ)) hdef'
   let φ : ∀ s : ℝ, s ∈ I → (LvlK KI o.n →+* M (s : ℂ)) := fun s hs => (hex s hs).choose
   have hφ : ∀ s (hs : s ∈ I), IsRepK ((algebraMap ℂ (M (s : ℂ))).comp κ) k'.subterms o.T o.vals
-      (acDom s).toExpLog (X (s : ℂ)) (φ s hs) := fun s hs => (hex s hs).choose_spec.1
+      (acDomAt c s).toExpLog (X (s : ℂ)) (φ s hs) := fun s hs => (hex s hs).choose_spec.1
   have hφD : ∀ s hs a, φ s hs (o.T.D a) = (φ s hs a)′ := fun s hs => (hφ s hs).1
   have hφc : ∀ s hs c₀, φ s hs (LvlK.cst o.n c₀) = algebraMap ℂ (M (s : ℂ)) (κ c₀) := fun s hs c₀ =>
     (hφ s hs).2.2.1 c₀
   have htop : ∀ s (hs : s ∈ I), φ s hs o.top = mk (s : ℂ) Fc (hI s hs).2.1.meromorphicAt := by
     intro s hs
-    obtain ⟨-, hF', hev'⟩ := kbridgeκ κ s L' (acDom s) k' (hI s hs).1
+    obtain ⟨-, hF', hev'⟩ := kbridgeκ κ s L' (acDomAt c s) k' (hI s hs).1
     exact (hex s hs).choose_spec.2.trans hev'
   -- coherence: each generator is read as the germ of one fixed function
   have hgen := run_gensK h
@@ -231,7 +231,7 @@ theorem runQ_real_nonvacuous (pr : ExprK KI → RebaseW KI) (e : DExpr) (hadm : 
       have hmem : k'.subterms.getD (pos i) .x ∈ k'.subterms := by
         simp only [pos, hi, dite_false]
         rw [List.getD_eq_getElem _ _ hlt]; exact List.getElem_mem hlt
-      obtain ⟨-, hA, ev⟩ := kbridgeκ_sub κ s L' (acDom s) k' (hI s hs).1 _ hmem
+      obtain ⟨-, hA, ev⟩ := kbridgeκ_sub κ s L' (acDomAt c s) k' (hI s hs).1 _ hmem
       refine ⟨by simpa [g, hi] using hA, ?_⟩
       have := (hφ s hs).2.2.2 _ hp
       simp only [g, hi, ite_false]
@@ -242,12 +242,12 @@ theorem runQ_real_nonvacuous (pr : ExprK KI → RebaseW KI) (e : DExpr) (hadm : 
     coherent_of_gensK I φ κ hφc g hg
   -- the certificate's identity at every point (S14′ over `KI`)
   have hF : ∀ s ∈ I, AnalyticAt ℂ Fc s := fun s hs => (hI s hs).2.1
-  have hid : ∀ s (hs : s ∈ I), mk (s : ℂ) Fc (hF s hs).meromorphicAt = (φ s hs c.v)′ +
-      (c.logs.map fun cu => algebraMap ℂ (M (s : ℂ)) (κ cu.1) * Differential.logDeriv (φ s hs cu.2)).sum +
-      (c.roots.map fun rs => ∑ α ∈ rootsCK κ rs,
+  have hid : ∀ s (hs : s ∈ I), mk (s : ℂ) Fc (hF s hs).meromorphicAt = (φ s hs cc.v)′ +
+      (cc.logs.map fun cu => algebraMap ℂ (M (s : ℂ)) (κ cu.1) * Differential.logDeriv (φ s hs cu.2)).sum +
+      (cc.roots.map fun rs => ∑ α ∈ rootsCK κ rs,
         algebraMap ℂ (M (s : ℂ)) α * Differential.logDeriv (rootArgK (s : ℂ) (φ s hs) rs α)).sum := by
     intro s hs
-    rw [← htop s hs, checkTowerIntegralK_sound_gen (C := ℂ) c hc κ (φ s hs) (hφD s hs) (hφc s hs)
+    rw [← htop s hs, checkTowerIntegralK_sound_gen (C := ℂ) cc hcc κ (φ s hs) (hφD s hs) (hφc s hs)
       (const_deriv (s : ℂ))]
     congr 2
     congr 1
@@ -256,8 +256,8 @@ theorem runQ_real_nonvacuous (pr : ExprK KI → RebaseW KI) (e : DExpr) (hadm : 
   -- representatives off the excluded set, which avoids a punctured neighbourhood of `r`
   have hIo : IsOpen I := Metric.isOpen_ball
   have hrI : r ∈ I := Metric.mem_ball_self hδ
-  have hZ := exclSet_discrete_genK κ c hc I hIo φ hφc hcoh r hrI
-  obtain ⟨V, U, S, θ, hV, hU, hS, hU0, hS0, hθ⟩ := cross_reps_exist_genK κ c hc I hIo φ hφc hcoh Fc hF hid
+  have hZ := exclSet_discrete_genK κ cc hcc I hIo φ hφc hcoh r hrI
+  obtain ⟨V, U, S, θ, hV, hU, hS, hU0, hS0, hθ⟩ := cross_reps_exist_genK κ cc hcc I hIo φ hφc hcoh Fc hF hid
   obtain ⟨δ', hδ', hball'⟩ := Metric.eventually_nhds_iff.1 (eventually_nhdsWithin_iff.1 hZ)
   let η : ℝ := min δ' (min δ ε) / 2
   have hη : 0 < η := by positivity
@@ -267,7 +267,7 @@ theorem runQ_real_nonvacuous (pr : ExprK KI → RebaseW KI) (e : DExpr) (hadm : 
   have hηε : η < ε := by
     have := min_le_right δ' (min δ ε); have := min_le_right δ ε; simp only [η]; linarith
   set J : Set ℝ := Set.Ioo (r + η / 2) (r + η) with hJdef
-  have hJZ : ∀ s ∈ J, s ∈ I \ exclSetK κ I φ c := by
+  have hJZ : ∀ s ∈ J, s ∈ I \ exclSetK κ I φ cc := by
     intro s ⟨h1, h2⟩
     have hd : dist s r < η := by rw [Real.dist_eq, abs_of_pos (by linarith)]; linarith
     refine ⟨?_, hball' (by linarith) ?_⟩
@@ -276,11 +276,11 @@ theorem runQ_real_nonvacuous (pr : ExprK KI → RebaseW KI) (e : DExpr) (hadm : 
   have hJI : ∀ s ∈ J, s ∈ I := fun s hs => (hJZ s hs).1
   let φJ : ∀ s : ℝ, s ∈ J → (LvlK KI o.n →+* M (s : ℂ)) := fun s hs => φ s (hJI s hs)
   -- continuous arguments of the log terms on `J`
-  have hUJ : ∀ cu ∈ c.logs, RealRep J (fun s hs => φJ s hs cu.2) (U cu.2) := fun cu hcu t ht =>
+  have hUJ : ∀ cu ∈ cc.logs, RealRep J (fun s hs => φJ s hs cu.2) (U cu.2) := fun cu hcu t ht =>
     hU cu hcu t (hJZ t ht)
   let θU : LvlK KI o.n → ℝ → ℝ := fun a =>
     if hθ' : ∃ θ', ContArg J (U a) θ' then hθ'.choose else fun _ => 0
-  have hθU : ∀ cu ∈ c.logs, ContArg J (U cu.2) (θU cu.2) := by
+  have hθU : ∀ cu ∈ cc.logs, ContArg J (U cu.2) (θU cu.2) := by
     intro cu hcu
     have hθ' : ∃ θ', ContArg J (U cu.2) θ' :=
       contArg_exists J isOpen_Ioo (convex_Ioo _ _) _ (hUJ cu hcu).continuousOn
@@ -295,7 +295,20 @@ theorem runQ_real_nonvacuous (pr : ExprK KI → RebaseW KI) (e : DExpr) (hadm : 
   · exact fun cu hcu => ⟨hUJ cu hcu, fun t ht => hU0 cu hcu t (hJZ t ht), hθU cu hcu⟩
   · intro rs hrs α hα
     refine ⟨fun t ht => hS rs hrs α hα t (hJZ t ht), fun t ht => hS0 rs hrs α hα t (hJZ t ht), fun _ => ?_⟩
-    obtain ⟨hc', he'⟩ := hθ rs hrs α hα
-    exact ⟨hc'.mono fun t ht => hJZ t ht, fun t ht => he' t (hJZ t ht)⟩
+    obtain ⟨hcc', he'⟩ := hθ rs hrs α hα
+    exact ⟨hcc'.mono fun t ht => hJZ t ht, fun t ht => he' t (hJZ t ht)⟩
+
+
+/-- **QI-NV (the real reading; option (a)).** For an `integral` answer on an admissible input with a real point `r`
+where the input is defined, every right neighbourhood of `r` contains an open interval on which `RealReadOn` is met
+(A6b-NV's shape): `runQ_real_nonvacuous_at` at `c = 0`. -/
+theorem runQ_real_nonvacuous (pr : ExprK KI → RebaseW KI) (e : DExpr) (hadm : AdmQ e = true)
+    (k' : ExprK KI) (rc : RepCertK) (o : RepOutK KI) (h : repOfK k' rc = .ok o)
+    (c : TowerIntegralCertK o.T o.top) (hc : checkTowerIntegralK o.T o.top c = true)
+    (hr : runQ PE ιI pr e = .ran k' rc o h (.integral c hc))
+    (κ : KI →+* ℂ) (hκ : κ ιI * κ ιI = -1) (r : ℝ) (hdef : e.DefinedAt (fun _ => 0) r) (ε : ℝ) (hε : 0 < ε) :
+    ∃ a b : ℝ, r < a ∧ a < b ∧ b < r + ε ∧ ∃ φ V U θU S θS,
+      RealReadOn κ o.top c (Set.Ioo a b) (fun t => e.val (fun _ => 0) t) φ V U θU S θS :=
+  runQ_real_nonvacuous_at pr e 0 (admQ_imp_at0 e hadm) k' rc o h c hc hr κ hκ r (segOK_of_admQ e hadm r) hdef ε hε
 
 end Risch.Analytic.QI

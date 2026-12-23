@@ -63,12 +63,14 @@ theorem im_log_one_sub_I : (Complex.log (1 - Complex.I)).im = -(Real.pi / 4) := 
   rw [this, Complex.log_conj _ harg, Complex.conj_im, im_log_one_add_I]
 
 /-- **The counterexample.** For either embedding, the log `log(1 − ι(x + 1))` that `arctan(x + 1)` lowers to fails
-`GoodSub` (`KHypsκ`'s log condition for `acDom 0`): its principal log's germ is not in `Cset 0`. -/
+`GoodSub` at the anchor `0` (`KHypsκ`'s log condition for `acDomAt 0 0`): its principal log's germ is not in
+`CsetAt 0 0`. -/
 theorem arctan_x_add_one_not_good (κ : KI →+* ℂ) (hκ : κ ιI * κ ιI = -1) :
-    ¬ GoodSub κ 0 (.log (.add (.cst 1) (.neg (.mul (.cst ιI) (.add .x (.cst ((1 : ℚ) : KI))))))) := by
+    ¬ GoodSub κ 0 0 (.log (.add (.cst 1) (.neg (.mul (.cst ιI) (.add .x (.cst ((1 : ℚ) : KI))))))) := by
   rintro ⟨han, hsl, hC⟩
   have h := (analyticAt_clog hsl).comp han
   obtain ⟨f, hf, u, ⟨-, β, hβ⟩, hfu, hmk⟩ := hC h
+  simp only [Rat.cast_zero] at hβ
   have e := eq_nhds_of_mk hf h hmk.symm
   have h0 : (f ((0 : ℝ) : ℂ)).im = u 0 := by simpa using hfu.self_of_nhds
   have h1 : f ((0 : ℝ) : ℂ) = Complex.log (1 - κ ιI) := by
@@ -88,16 +90,16 @@ theorem admQ_needs_val0 (κ : KI →+* ℂ) (hκ : κ ιI * κ ιI = -1) :
   intro h
   have hk : lowerQ ιI (.arctan (.add .x (.rat 1))) = some (atanQ ιI (.add .x (.cst ((1 : ℚ) : KI)))) := rfl
   have hdef : (DExpr.arctan (.add .x (.rat 1))).DefinedAt (fun _ => 0) 0 := by simp [DExpr.DefinedAt]
-  have hg := lower_good κ ιI hκ 0 _ _ hk h hdef
+  have hg := lower_good κ ιI hκ 0 0 _ _ hk (admQ_imp_at0 _ h) (segOK_of_admQ _ h 0) hdef
     (.log (.add (.cst 1) (.neg (.mul (.cst ιI) (.add .x (.cst ((1 : ℚ) : KI))))))) (by simp [atanQ, ExprK.allSub])
   exact arctan_x_add_one_not_good κ hκ hg
 
 /-- … while `arctan x`'s logs meet it (`val0 x = some 0`; `good_log_one_add`). -/
 example (κ : KI →+* ℂ) (hκ : κ ιI * κ ιI = -1) (s : ℝ) :
-    GoodSub κ s (.log (.add (.cst 1) (.neg (.mul (.cst ιI) .x)))) := by
+    GoodSub κ 0 s (.log (.add (.cst 1) (.neg (.mul (.cst ιI) .x)))) := by
   have hc := kappa_iota κ ιI hκ
   have hneg : (-κ ιI = Complex.I ∨ -κ ιI = -Complex.I) := by rcases hc with h | h <;> simp [h]
-  exact good_log_one_add κ s (-κ ιI) hneg .x id (fun _ => analyticAt_id) rfl analyticAt_id
+  exact good_log_one_add κ 0 s (-κ ιI) hneg .x id (fun _ _ => analyticAt_id) (by simp) analyticAt_id
     (.of_forall fun t => by simp [cvalP]) _ (fun z => by simp only [cvalP, map_one]; ring)
 
 end Adr76Arctan
