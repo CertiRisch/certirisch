@@ -1,0 +1,16 @@
+{
+ "draft": "DraftBPrime.lean",
+ "tests": ["TestsBPrime.lean"],
+ "helpers": [],
+ "equivalent": {},
+ "mutants": [
+  {"name": "N1 valAt of log at value 1 gives 1", "old": "  | .log a => if valAt c a = some 1 then some 0 else none", "new": "  | .log a => if valAt c a = some 1 then some 1 else none"},
+  {"name": "N2 arctan accepted at any rational value", "old": "  | .arctan a => AdmQAt c a && valAt c a == some 0", "new": "  | .arctan a => AdmQAt c a && (valAt c a).isSome"},
+  {"name": "N3 segArgs without log arguments", "old": "  | .log a | .sin a | .cos a | .tan a | .cot a | .sec a | .csc a | .arctan a => a :: segArgs a", "new": "  | .log a => segArgs a\n  | .sin a | .cos a | .tan a | .cot a | .sec a | .csc a | .arctan a => a :: segArgs a"},
+  {"name": "N4 segArgs without trigonometric arguments", "old": "  | .log a | .sin a | .cos a | .tan a | .cot a | .sec a | .csc a | .arctan a => a :: segArgs a", "new": "  | .sin a | .cos a | .tan a | .cot a | .sec a | .csc a => segArgs a\n  | .log a | .arctan a => a :: segArgs a"},
+  {"name": "N5 checkQ' ignores the anchor (uses 0)", "old": "  d.sums.isEmpty && AdmQAt w.c (diffQ d fD w.intFirst) &&", "new": "  d.sums.isEmpty && AdmQAt 0 (diffQ d fD w.intFirst) &&"},
+  {"name": "N6 trig argument not checked", "old": "  | .sin a | .cos a | .tan a | .cot a | .sec a | .csc a => (valAt c a).isSome && AdmQAt c a", "new": "  | .sin a | .cos a | .tan a | .cot a | .sec a | .csc a => AdmQAt c a"},
+  {"name": "N7 inverse of zero accepted", "old": "  | .inv a => do let v ← valAt c a; if v ≠ 0 then some v⁻¹ else none", "new": "  | .inv a => do let v ← valAt c a; some v⁻¹"}
+ ],
+ "prop_mutants": []
+}

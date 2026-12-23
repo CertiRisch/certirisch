@@ -14,8 +14,8 @@ open Risch Risch.Printed Risch.M2I Risch.Analytic.QI Risch.Display
 /-- The tool's producer (untrusted): the builder's certificate for each order, the first that checks. -/
 def wOf (d : DForm) (fD : DExpr) : CheckQW :=
   let one (b : Bool) : CheckQW := match lowerQ ιI (diffQ d fD b) with
-    | some k => match buildK k with | .rep rc => ⟨b, rc⟩ | _ => ⟨b, ⟨[]⟩⟩
-    | none => ⟨b, ⟨[]⟩⟩
+    | some k => match buildK k with | .rep rc => ⟨b, rc, 0⟩ | _ => ⟨b, ⟨[]⟩, 0⟩
+    | none => ⟨b, ⟨[]⟩, 0⟩
   if checkQ d fD (one true) then one true else one false
 def chk (m fD : DExpr) : Bool := checkQ ⟨m, []⟩ fD (wOf ⟨m, []⟩ fD)
 
@@ -41,8 +41,8 @@ def dExs : DExpr := .mul (.mul (.rat (-1/2)) (.add (.cos X) (.neg (.sin X)))) ex
 #guard !chk (.mul (.rat (-1/2)) (.arctan (.mul (.sin X) (.inv (.add (.rat 3) (.cos X))))))
   (.inv (.add (.rat 5) (.mul (.rat 3) (.cos X))))
 -- an honest display with a forged witness (the empty certificate): refused, not accepted
-#guard !checkQ ⟨dExs, []⟩ (.mul ex (.sin X)) ⟨true, ⟨[]⟩⟩
-#guard !checkQ ⟨dExs, []⟩ (.mul ex (.sin X)) ⟨false, ⟨[]⟩⟩
+#guard !checkQ ⟨dExs, []⟩ (.mul ex (.sin X)) ⟨true, ⟨[]⟩, 0⟩
+#guard !checkQ ⟨dExs, []⟩ (.mul ex (.sin X)) ⟨false, ⟨[]⟩, 0⟩
 -- an honest display that is not admissible (cos(log x): log x has no value at 0): refused (option (a))
 #guard !chk (.mul (.mul (.rat (1/2)) X) (.add (.cos (.log X)) (.sin (.log X)))) (.cos (.log X))
 -- outside the fragment (π): refused
@@ -62,8 +62,8 @@ def fLog : DExpr := .mul (.log (.add (.mul (.rat 1) (.inv (.rat 2))) (.neg (.mul
 #guard chk dLog fLog
 -- … and its difference builds with the display first only (S1's one such display; q3m)
 def wB (d : DForm) (fD : DExpr) (b : Bool) : CheckQW := match lowerQ ιI (diffQ d fD b) with
-  | some k => match buildK k with | .rep rc => ⟨b, rc⟩ | _ => ⟨b, ⟨[]⟩⟩
-  | none => ⟨b, ⟨[]⟩⟩
+  | some k => match buildK k with | .rep rc => ⟨b, rc, 0⟩ | _ => ⟨b, ⟨[]⟩, 0⟩
+  | none => ⟨b, ⟨[]⟩, 0⟩
 #guard !checkQ ⟨dLog, []⟩ fLog (wB ⟨dLog, []⟩ fLog true) && checkQ ⟨dLog, []⟩ fLog (wB ⟨dLog, []⟩ fLog false)
 
 /-! ## Agreement with `checkT` where both apply (condition 2; the harness count is in ADR 0076 §11) -/
@@ -88,10 +88,14 @@ def cx : DExpr := .cos X
 
 /-! ## Non-vacuity: Q3b-S's hypotheses all hold for eˣ·sin x on ℝ -/
 #guard chk dExs (.mul ex (.sin X))
+theorem wOf_c : (wOf ⟨dExs, []⟩ (.mul ex (.sin X))).c = 0 := by native_decide
+theorem wOf_adm : AdmQ (diffQ ⟨dExs, []⟩ (.mul ex (.sin X)) (wOf ⟨dExs, []⟩ (.mul ex (.sin X))).intFirst) = true := by
+  native_decide
 example (env : ℕ → ℝ) :
     (⟨dExs, []⟩ : DForm).AntiderivOn env (fun t => (DExpr.mul ex (.sin X)).val env t) Set.univ :=
   checkQ_antiderivOn env (w := wOf ⟨dExs, []⟩ (.mul ex (.sin X))) (by native_decide)
-    (fun t _ => ⟨by simp [dExs, ex, X, defCond, CondsAt], by simp [ex, X, defCond, CondsAt]⟩)
+    (fun t _ => ⟨by simp [dExs, ex, X, defCond, CondsAt], by simp [ex, X, defCond, CondsAt],
+      by rw [wOf_c]; exact segOK_of_admQ _ wOf_adm t⟩)
 
 end Q3bTests
 

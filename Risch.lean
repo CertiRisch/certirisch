@@ -1594,6 +1594,7 @@ import Risch.Analytic.QI.RealOn
 import Risch.Analytic.QI.Route
 import Risch.Analytic.QI.Adm
 import Risch.Analytic.QI.RealNV
+import Risch.Analytic.QI.SegCheck
 import Risch.BuildK.Totality
 import Risch.Analytic.Endpoint
 import Risch.Analytic.EndpointProducer
