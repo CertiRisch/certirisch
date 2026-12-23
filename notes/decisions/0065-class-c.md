@@ -13158,3 +13158,24 @@ in time S0 and the re-timing leave free.
      (a polynomial; `^6` passes), and `(a + b*x)^5/(c*(a + b*x))^6`, which is `1/(c^6 (a + b x))`. Not degree
      alone (`(c + d*x)^9` passes). Most likely a fault in the printed form or in its check; nothing wrong is
      printed, since the check refuses it. The display layer's question.
+
+**The lead's decisions on the re-estimate (2026-12-23):**
+- S1 takes option (a): 22,000 stays the report-and-decide point.
+- S1 does not start until arithmetic in ℚ(a, …) is fast enough; FRONT profiles it first.
+- The switch comes before all of this.
+- The 963 `sqrt(c*x^2)`-type entries are not scheduled now. They are an add-on after S3. When done, it is done in
+  general: take the square part out of any radicand, not a special case for c·x².
+
+**S2 (the O5b split) sized from OPT's list** (`~/scratch/notes-between/TO-GC-2026-12-23-o5b-scope.md`;
+`~/scratch/layers/options/remaining78.txt`; after the generic move's medium option). Of the 78 ℚ-located modules GK
+still uses, 66 are the O5b split; 59 of them were matched by name here.
+- **I3 (residue fields as number fields, base points, p-adic torsion):** 23 modules, 64 declarations used by GK,
+  5,563 lines in those modules, used by 26 GK modules.
+- **I1 (curve geometry stated over `NF P` or ℚ coordinates):** 36 modules, 73 declarations used by GK, 7,005 lines,
+  used by 46 GK modules.
+- **Re-estimate (replacing 3,600–7,200):** about 7,000–14,000 lines of churn.
+  - I1: re-typing most of the 36 modules over an abstract simple extension of K₀, 4,000–8,000.
+  - I3: extracting the interface while keeping the ℚ and `NF P` implementation, 2,000–4,000.
+  - Re-pointing the GK users and re-signing D-K1/D-K2's binders, S-K1, S-K2 and the pins, 1,000–2,000.
+- With S1 (8,300–15,500) and S3 (2,500–6,500), S0–S3 now comes to about 17,800–36,000 lines against the 22,000
+  report point.
