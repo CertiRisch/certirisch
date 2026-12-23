@@ -1,5 +1,6 @@
 import Risch.AlgC.M2.RB.PlaceOverK
 import Risch.AlgC.M2.Descent
+import Risch.GK.BC.Descent
 
 /-!
 # ADR 0058 part B, B5: M2-S7K `principal_of_baseChangeK` (descent of principality, `K ← K'`)
@@ -34,121 +35,36 @@ variable {J : Type} [Fintype J] [DecidableEq J] (e : Module.Basis J K K')
 /-- `K'[X]` is integral over `K[X]` (`K'` integral over `K`). -/
 lemma dk_polyIntegral (hK : Algebra.IsIntegral K K') :
     letI : Algebra K[X] K'[X] := (mapRingHom (algebraMap K K')).toAlgebra
-    Algebra.IsIntegral K[X] K'[X] := by
-  letI : Algebra K[X] K'[X] := (mapRingHom (algebraMap K K')).toAlgebra
-  have hC : ∀ k : K', IsIntegral K[X] (Polynomial.C k) := by
-    intro k
-    have hk : IsIntegral K k := Algebra.IsIntegral.isIntegral k
-    exact IsIntegral.map_of_comp_eq (Polynomial.C : K →+* K[X]) (Polynomial.C : K' →+* K'[X])
-      (RingHom.ext fun a => by
-        simp only [RingHom.comp_apply, RingHom.algebraMap_toAlgebra, coe_mapRingHom, Polynomial.map_C])
-      hk
-  have hX : IsIntegral K[X] (X : K'[X]) := by
-    have h := isIntegral_algebraMap (R := K[X]) (A := K'[X]) (x := X)
-    rwa [RingHom.algebraMap_toAlgebra, coe_mapRingHom, Polynomial.map_X] at h
-  exact ⟨fun p => by
-    induction p using Polynomial.induction_on with
-    | C a => exact hC a
-    | add p q hp hq => exact hp.add hq
-    | monomial n a h => rw [pow_succ, ← mul_assoc]; exact h.mul hX⟩
+    Algebra.IsIntegral K[X] K'[X] :=
+  Risch.GK.BC.dk_polyIntegral hK
 
 /-- A nonzero `q ∈ K'[X]` divides some nonzero `c ∈ K[X]`. -/
 lemma dk_dvd_base (hK : Algebra.IsIntegral K K') (q : K'[X]) (hq : q ≠ 0) :
-    ∃ c : K[X], c ≠ 0 ∧ q ∣ c.map (algebraMap K K') := by
-  letI : Algebra K[X] K'[X] := (mapRingHom (algebraMap K K')).toAlgebra
-  haveI := dk_polyIntegral hK
-  have hne := Ideal.under_ne_bot_of_integral_mem hq (Ideal.mem_span_singleton_self q)
-    (Algebra.IsIntegral.isIntegral (R := K[X]) q)
-  obtain ⟨c, hc, hc0⟩ := (Ideal.under K[X] (Ideal.span {q})).ne_bot_iff.mp hne
-  refine ⟨c, hc0, ?_⟩
-  rw [Ideal.mem_under, Ideal.mem_span_singleton] at hc
-  exact hc
+    ∃ c : K[X], c ≠ 0 ∧ q ∣ c.map (algebraMap K K') :=
+  Risch.GK.BC.dk_dvd_base hK q hq
 
 /-- Coordinates of a polynomial over `K'` in a `K`-basis. -/
 noncomputable def dk_polyCoord (p : K'[X]) (j : J) : K[X] :=
   ∑ m ∈ p.support, Polynomial.C (e.repr (p.coeff m) j) * X ^ m
 
 lemma dk_polyCoord_coeff (p : K'[X]) (j : J) (m : ℕ) :
-    (dk_polyCoord e p j).coeff m = e.repr (p.coeff m) j := by
-  simp only [dk_polyCoord, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul_X_pow]
-  rw [Finset.sum_ite_eq p.support m]
-  split_ifs with hm
-  · rfl
-  · rw [Polynomial.notMem_support_iff.1 hm, map_zero]; rfl
+    (dk_polyCoord e p j).coeff m = e.repr (p.coeff m) j :=
+  Risch.GK.BC.dk_polyCoord_coeff e p j m
 
 lemma dk_polyCoord_sum (p : K'[X]) :
-    p = ∑ j, Polynomial.C (e j) * (dk_polyCoord e p j).map (algebraMap K K') := by
-  ext m
-  rw [Polynomial.finsetSum_coeff]
-  simp only [Polynomial.coeff_C_mul, Polynomial.coeff_map, dk_polyCoord_coeff]
-  conv_lhs => rw [← e.sum_repr (p.coeff m)]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [Algebra.smul_def, mul_comm]
+    p = ∑ j, Polynomial.C (e j) * (dk_polyCoord e p j).map (algebraMap K K') :=
+  Risch.GK.BC.dk_polyCoord_sum e p
 
 /-- **`K'(x)` is spanned by `K'` over `K(x)`.** -/
 lemma dk_rat_span (hK : Algebra.IsIntegral K K') (r : RatFunc K') :
-    ∃ s : J → RatFunc K, r = ∑ j, algebraMap K' (RatFunc K') (e j) * ratBCK (algebraMap K K') (s j) := by
-  obtain ⟨c, hc0, q', hq'⟩ := dk_dvd_base hK r.denom (RatFunc.denom_ne_zero r)
-  have hcK : c.map (algebraMap K K') ≠ 0 :=
-    (Polynomial.map_ne_zero_iff (algebraMap K K').injective).2 hc0
-  refine ⟨fun j => algebraMap K[X] (RatFunc K) (dk_polyCoord e (r.num * q') j) /
-    algebraMap K[X] (RatFunc K) c, ?_⟩
-  simp only [map_div₀, ratBCK_algebraMap]
-  have : ∀ j, algebraMap K' (RatFunc K') (e j) *
-      (algebraMap K'[X] (RatFunc K') ((dk_polyCoord e (r.num * q') j).map (algebraMap K K')) /
-        algebraMap K'[X] (RatFunc K') (c.map (algebraMap K K'))) =
-      algebraMap K'[X] (RatFunc K') (Polynomial.C (e j) *
-        (dk_polyCoord e (r.num * q') j).map (algebraMap K K')) /
-        algebraMap K'[X] (RatFunc K') (c.map (algebraMap K K')) := fun j => by
-    rw [map_mul, mul_div_assoc, RatFunc.algebraMap_C, RatFunc.algebraMap_eq_C]
-  simp_rw [this, ← Finset.sum_div, ← map_sum, ← dk_polyCoord_sum]
-  have hq0 : q' ≠ 0 := by rintro rfl; rw [mul_zero] at hq'; exact hcK hq'
-  rw [hq', map_mul, map_mul, mul_div_mul_right _ _ (RatFunc.algebraMap_ne_zero hq0),
-    RatFunc.num_div_denom]
+    ∃ s : J → RatFunc K, r = ∑ j, algebraMap K' (RatFunc K') (e j) * ratBCK (algebraMap K K') (s j) :=
+  Risch.GK.BC.dk_rat_span e hK r
 
 /-- **`K'` is linearly independent over `K(x)`** in `K'(x)`. -/
 lemma dk_rat_indep (s : J → RatFunc K)
     (h : ∑ j, algebraMap K' (RatFunc K') (e j) * ratBCK (algebraMap K K') (s j) = 0) :
-    ∀ j, s j = 0 := by
-  classical
-  set c : K[X] := ∏ j, (s j).denom with hc
-  have hc0 : c ≠ 0 := Finset.prod_ne_zero_iff.2 fun j _ => RatFunc.denom_ne_zero _
-  have hP : ∀ j, ∃ P : K[X], s j * algebraMap K[X] (RatFunc K) c = algebraMap K[X] (RatFunc K) P := by
-    intro j
-    refine ⟨(s j).num * ∏ i ∈ Finset.univ.erase j, (s i).denom, ?_⟩
-    rw [hc, ← Finset.mul_prod_erase Finset.univ (fun i => (s i).denom) (Finset.mem_univ j),
-      map_mul, map_mul, ← mul_assoc]
-    congr 1
-    have hd := RatFunc.algebraMap_ne_zero (RatFunc.denom_ne_zero (s j))
-    nth_rewrite 1 [← RatFunc.num_div_denom (s j)]
-    rw [div_mul_cancel₀ _ hd]
-  choose P hP using hP
-  have hsum : algebraMap K'[X] (RatFunc K')
-      (∑ j, Polynomial.C (e j) * (P j).map (algebraMap K K')) = 0 := by
-    have := congrArg (· * ratBCK (algebraMap K K') (algebraMap K[X] (RatFunc K) c)) h
-    simp only [zero_mul, Finset.sum_mul] at this
-    rw [← this, map_sum]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [mul_assoc, ← map_mul, hP, ratBCK_algebraMap, map_mul, RatFunc.algebraMap_C,
-      RatFunc.algebraMap_eq_C]
-  rw [map_eq_zero_iff _ (IsFractionRing.injective K'[X] (RatFunc K'))] at hsum
-  have hPz : ∀ j, P j = 0 := by
-    intro j
-    ext m
-    have hm := congrArg (fun p => p.coeff m) hsum
-    simp only [Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul, Polynomial.coeff_map,
-      Polynomial.coeff_zero] at hm
-    have hli := Fintype.linearIndependent_iff.1 e.linearIndependent (fun i => (P i).coeff m)
-      (by
-        rw [← hm]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        rw [Algebra.smul_def, mul_comm])
-    rw [hli j, Polynomial.coeff_zero]
-  intro j
-  have := hP j
-  rw [hPz j, map_zero] at this
-  have hcne : algebraMap K[X] (RatFunc K) c ≠ 0 := RatFunc.algebraMap_ne_zero hc0
-  exact (mul_eq_zero.1 this).resolve_right hcne
+    ∀ j, s j = 0 :=
+  fun j => Risch.GK.BC.dk_rat_indep e s h j
 
 end RatK
 
@@ -162,45 +78,21 @@ variable {F E : Type} [Field F] [Field E] [Algebra K F] [Algebra F E] (κ : K' �
   (hsp : ⊤ ≤ Submodule.span F (Set.range fun j => κ (e j)))
 
 include hκ in
-lemma dk_kappa_smul (q : K) (x : K') : κ (q • x) = algebraMap F E (algebraMap K F q) * κ x := by
-  rw [Algebra.smul_def, map_mul, hκ]
+lemma dk_kappa_smul (q : K) (x : K') : κ (q • x) = algebraMap F E (algebraMap K F q) * κ x :=
+  Risch.GK.BC.dk_kappa_smul κ hκ q x
 
 include hκ hli hsp in
 /-- The trace of a constant: `Tr_{E/F}(κ x) = Tr_{K'/K}(x)`. -/
 lemma dk_trace_const (x : K') :
-    Algebra.trace F E (κ x) = algebraMap K F (Algebra.trace K K' x) := by
-  rw [Algebra.trace_eq_matrix_trace (Module.Basis.mk hli hsp), Algebra.trace_eq_matrix_trace e,
-    Matrix.trace, Matrix.trace, map_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [Matrix.diag, Matrix.diag, Algebra.leftMulMatrix_eq_repr_mul, Algebra.leftMulMatrix_eq_repr_mul,
-    Module.Basis.mk_apply]
-  have h : κ x * κ (e i) =
-      ∑ k, (algebraMap K F (e.repr (x * e i) k)) • (Module.Basis.mk hli hsp) k := by
-    rw [← map_mul]
-    conv_lhs => rw [← e.sum_repr (x * e i)]
-    rw [map_sum]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [Module.Basis.mk_apply, dk_kappa_smul κ hκ, Algebra.smul_def]
-  rw [h, Module.Basis.repr_sum_self]
+    Algebra.trace F E (κ x) = algebraMap K F (Algebra.trace K K' x) :=
+  Risch.GK.BC.dk_trace_const e κ hκ hli hsp x
 
 include hκ hli hsp in
 /-- **Coordinates by traces**: against the trace-dual basis. -/
 lemma dk_trace_coord [FiniteDimensional K K'] [Algebra.IsSeparable K K'] (c : J → F) (i : J) :
     Algebra.trace F E (κ ((Algebra.traceForm K K').dualBasis (traceForm_nondegenerate K K') e i) *
-      ∑ j, κ (e j) * algebraMap F E (c j)) = c i := by
-  rw [Finset.mul_sum, map_sum]
-  have h : ∀ j, Algebra.trace F E (κ ((Algebra.traceForm K K').dualBasis
-      (traceForm_nondegenerate K K') e i) * (κ (e j) * algebraMap F E (c j))) =
-      if j = i then c i else 0 := by
-    intro j
-    rw [← mul_assoc, ← map_mul, mul_comm, ← Algebra.smul_def, LinearMap.map_smul,
-      dk_trace_const e κ hκ hli hsp, ← Algebra.traceForm_apply,
-      LinearMap.BilinForm.apply_dualBasis_left, smul_eq_mul]
-    split_ifs with hj
-    · subst hj; simp
-    · simp
-  simp_rw [h]
-  rw [Finset.sum_ite_eq' Finset.univ i, ite_eq_left_of_eq_true _ _ (eq_true (Finset.mem_univ i))]
+      ∑ j, κ (e j) * algebraMap F E (c j)) = c i :=
+  Risch.GK.BC.dk_trace_coord e κ hκ hli hsp c i
 
 end TraceGenK
 
@@ -216,84 +108,24 @@ lemma dk_psi_mk
     (hψ : ∀ r : RatFunc K, ψ (algebraMap (RatFunc K) (FF C) r) =
       algebraMap (RatFunc K') (FF D') (ratBCK (algebraMap K K') r))
     (hy : ψ (yF C) = yF D') (g : (RatFunc K)[X]) :
-    ψ (AdjoinRoot.mk C.toPolyK g) = AdjoinRoot.mk D'.toPolyK (g.map (ratBCK (algebraMap K K'))) := by
-  rw [← AdjoinRoot.aeval_eq, ← AdjoinRoot.aeval_eq, aeval_def, aeval_def, Polynomial.hom_eval₂,
-    eval₂_map]
-  rw [show yF C = AdjoinRoot.root C.toPolyK from rfl,
-    show yF D' = AdjoinRoot.root D'.toPolyK from rfl] at hy
-  rw [hy]
-  congr 1
-  exact RingHom.ext fun r => by rw [RingHom.comp_apply, RingHom.comp_apply]; exact hψ r
+    ψ (AdjoinRoot.mk C.toPolyK g) = AdjoinRoot.mk D'.toPolyK (g.map (ratBCK (algebraMap K K'))) :=
+  Risch.GK.BC.dk_psi_mk ψ hψ hy g
 
 /-- Every element of `FF D'` is `Σⱼ eⱼ · ψ(cⱼ)`. -/
 lemma dk_ff_span (hK : Algebra.IsIntegral K K')
     (hψ : ∀ r : RatFunc K, ψ (algebraMap (RatFunc K) (FF C) r) =
       algebraMap (RatFunc K') (FF D') (ratBCK (algebraMap K K') r))
     (hy : ψ (yF C) = yF D') (z : FF D') :
-    ∃ c : J → FF C, z = ∑ j, algebraMap K' (FF D') (e j) * ψ (c j) := by
-  obtain ⟨g, rfl⟩ := AdjoinRoot.mk_surjective z
-  choose s hs using fun k => dk_rat_span e hK (g.coeff k)
-  refine ⟨fun j => AdjoinRoot.mk C.toPolyK
-    (∑ k ∈ Finset.range (g.natDegree + 1), Polynomial.C (s k j) * X ^ k), ?_⟩
-  simp_rw [dk_psi_mk ψ hψ hy, IsScalarTower.algebraMap_apply K' (RatFunc K') (FF D'),
-    AdjoinRoot.algebraMap_eq, ← AdjoinRoot.mk_C, ← map_mul, ← map_sum]
-  congr 1
-  ext m
-  simp only [Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul, Polynomial.map_sum,
-    Polynomial.map_mul, Polynomial.map_C, Polynomial.map_pow, Polynomial.map_X,
-    Polynomial.coeff_X_pow, mul_ite, mul_one, mul_zero, Finset.sum_ite_eq, Finset.mem_range]
-  by_cases hm : m ≤ g.natDegree
-  · have hm' : m < g.natDegree + 1 := Nat.lt_succ_of_le hm
-    rw [hs m]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [ite_eq_left_of_eq_true _ _ (eq_true hm')]
-  · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (not_le.1 hm)]
-    symm
-    refine Finset.sum_eq_zero fun j _ => ?_
-    rw [ite_eq_right_of_eq_false _ _ (eq_false (fun h => hm (Nat.lt_succ_iff.1 h)))]
+    ∃ c : J → FF C, z = ∑ j, algebraMap K' (FF D') (e j) * ψ (c j) :=
+  Risch.GK.BC.dk_ff_span e ψ hK hψ hy z
 
 /-- The `eⱼ` are linearly independent over `FF C` (through `ψ`). -/
 lemma dk_ff_indep
     (hψ : ∀ r : RatFunc K, ψ (algebraMap (RatFunc K) (FF C) r) =
       algebraMap (RatFunc K') (FF D') (ratBCK (algebraMap K K') r))
     (hy : ψ (yF C) = yF D') (hpoly : D'.toPolyK = C.toPolyK.map (ratBCK (algebraMap K K')))
-    (c : J → FF C) (h : ∑ j, algebraMap K' (FF D') (e j) * ψ (c j) = 0) : ∀ j, c j = 0 := by
-  have hf0 : C.toPolyK ≠ 0 := (Fact.out : Irreducible C.toPolyK).ne_zero
-  choose g hg using fun j => AdjoinRoot.mk_surjective (c j)
-  have hh : ∀ j, AdjoinRoot.mk C.toPolyK (g j % C.toPolyK) = c j := fun j => by
-    rw [EuclideanDomain.mod_eq_sub_mul_div, map_sub, map_mul, AdjoinRoot.mk_self, zero_mul,
-      sub_zero, hg]
-  set G : (RatFunc K')[X] := ∑ j, Polynomial.C (algebraMap K' (RatFunc K') (e j)) *
-    (g j % C.toPolyK).map (ratBCK (algebraMap K K')) with hGdef
-  have hG : AdjoinRoot.mk D'.toPolyK G = 0 := by
-    rw [← h, hGdef, map_sum]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [map_mul, ← dk_psi_mk ψ hψ hy, hh, AdjoinRoot.mk_C, ← AdjoinRoot.algebraMap_eq,
-      ← IsScalarTower.algebraMap_apply]
-  have hdegf : D'.toPolyK.degree = C.toPolyK.degree := by
-    rw [hpoly]; exact Polynomial.degree_map_eq_of_injective (ratBCK (algebraMap K K')).injective _
-  have hbot : (⊥ : WithBot ℕ) < C.toPolyK.degree := by
-    rw [bot_lt_iff_ne_bot, Ne, Polynomial.degree_eq_bot]; exact hf0
-  have hGdeg : G.degree < D'.toPolyK.degree := by
-    rw [hdegf]
-    refine (Polynomial.degree_sum_le _ _).trans_lt ((Finset.sup_lt_iff hbot).2 fun j _ => ?_)
-    have he0 : algebraMap K' (RatFunc K') (e j) ≠ 0 :=
-      (map_ne_zero_iff _ (algebraMap K' (RatFunc K')).injective).2 (e.ne_zero j)
-    rw [Polynomial.degree_C_mul he0,
-      Polynomial.degree_map_eq_of_injective (ratBCK (algebraMap K K')).injective]
-    exact Polynomial.degree_mod_lt _ hf0
-  have hG0 : G = 0 := Polynomial.eq_zero_of_dvd_of_degree_lt (AdjoinRoot.mk_eq_zero.1 hG) hGdeg
-  have hcoef : ∀ m j, (g j % C.toPolyK).coeff m = 0 := by
-    intro m
-    refine dk_rat_indep e (fun j => (g j % C.toPolyK).coeff m) ?_
-    have := congrArg (fun p => p.coeff m) hG0
-    simp only [hGdef, Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul, Polynomial.coeff_map,
-      Polynomial.coeff_zero] at this
-    exact this
-  intro j
-  rw [← hh j]
-  have : g j % C.toPolyK = 0 := Polynomial.ext fun m => by rw [hcoef m j, Polynomial.coeff_zero]
-  rw [this, map_zero]
+    (c : J → FF C) (h : ∑ j, algebraMap K' (FF D') (e j) * ψ (c j) = 0) : ∀ j, c j = 0 :=
+  fun j => Risch.GK.BC.dk_ff_indep e ψ hψ hy hpoly c h j
 
 end FFK
 
@@ -310,27 +142,16 @@ lemma dk_hli
       algebraMap (RatFunc K') (FF D') (ratBCK (algebraMap K K') r))
     (hy : ψ (yF C) = yF D') (hpoly : D'.toPolyK = C.toPolyK.map (ratBCK (algebraMap K K'))) :
     letI : Algebra (FF C) (FF D') := ψ.toAlgebra
-    LinearIndependent (FF C) (fun j => algebraMap K' (FF D') (e j)) := by
-  letI : Algebra (FF C) (FF D') := ψ.toAlgebra
-  rw [Fintype.linearIndependent_iff]
-  intro g hg
-  refine dk_ff_indep e ψ hψ hy hpoly g ?_
-  rw [← hg]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [Algebra.smul_def, mul_comm]; rfl
+    LinearIndependent (FF C) (fun j => algebraMap K' (FF D') (e j)) :=
+  Risch.GK.BC.dk_hli e ψ hψ hy hpoly
 
 lemma dk_hsp
     (hψ : ∀ r : RatFunc K, ψ (algebraMap (RatFunc K) (FF C) r) =
       algebraMap (RatFunc K') (FF D') (ratBCK (algebraMap K K') r))
     (hy : ψ (yF C) = yF D') :
     letI : Algebra (FF C) (FF D') := ψ.toAlgebra
-    ⊤ ≤ Submodule.span (FF C) (Set.range fun j => algebraMap K' (FF D') (e j)) := by
-  letI : Algebra (FF C) (FF D') := ψ.toAlgebra
-  rintro z -
-  obtain ⟨c, rfl⟩ := dk_ff_span e ψ (Algebra.IsIntegral.of_finite K K') hψ hy z
-  refine Submodule.sum_mem _ fun j _ => ?_
-  rw [mul_comm, show ψ (c j) = algebraMap (FF C) (FF D') (c j) from rfl, ← Algebra.smul_def]
-  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨j, rfl⟩)
+    ⊤ ≤ Submodule.span (FF C) (Set.range fun j => algebraMap K' (FF D') (e j)) :=
+  Risch.GK.BC.dk_hsp e ψ hψ hy
 
 /-- The trace of an element integral over `K'[x]` has no pole at a finite place. -/
 lemma dk_trace_int
@@ -339,32 +160,8 @@ lemma dk_trace_int
     (hy : ψ (yF C) = yF D') (hpoly : D'.toPolyK = C.toPolyK.map (ratBCK (algebraMap K K')))
     (v : HeightOneSpectrum (Risch.GC.K.OC C)) (u : FF D') (huK : IsIntegral K'[X] u) :
     letI : Algebra (FF C) (FF D') := ψ.toAlgebra
-    v.valuation (FF C) (Algebra.trace (FF C) (FF D') u) ≤ 1 := by
-  letI : Algebra (FF C) (FF D') := ψ.toAlgebra
-  haveI : FiniteDimensional (FF C) (FF D') :=
-    Module.Finite.of_basis (Module.Basis.mk (dk_hli (Module.finBasis K K') ψ hψ hy hpoly)
-      (dk_hsp (Module.finBasis K K') ψ hψ hy))
-  have hcomp := un_comp_eqK (algebraMap K K') C D' ψ hψ
-  let algQD : Algebra K[X] (FF D') :=
-    ((algebraMap (FF C) (FF D')).comp (algebraMap K[X] (FF C))).toAlgebra
-  let algQK : Algebra K[X] K'[X] := (mapRingHom (algebraMap K K')).toAlgebra
-  have htow2 : @IsScalarTower K[X] (FF C) (FF D') _ _ algQD.toSMul :=
-    @IsScalarTower.of_algebraMap_eq K[X] (FF C) (FF D') _ _ _ _ _ algQD (fun _ => rfl)
-  have htow : @IsScalarTower K[X] K'[X] (FF D') algQK.toSMul _ algQD.toSMul :=
-    @IsScalarTower.of_algebraMap_eq K[X] K'[X] (FF D') _ _ _ algQK _ algQD (fun p => by
-      have := RingHom.congr_fun hcomp p
-      simp only [RingHom.comp_apply, coe_mapRingHom] at this
-      exact this.symm)
-  have hint : @Algebra.IsIntegral K[X] K'[X] _ _ algQK :=
-    dk_polyIntegral (Algebra.IsIntegral.of_finite K K')
-  have huQ : @IsIntegral K[X] (FF D') _ _ algQD u :=
-    @isIntegral_trans K[X] K'[X] (FF D') _ _ _ _ algQD algQK htow hint u huK
-  have htr : IsIntegral K[X] (Algebra.trace (FF C) (FF D') u) :=
-    @Algebra.isIntegral_trace K[X] _ (FF C) _ (FF D') _ _ _ algQD htow2 _ u huQ
-  have hmem : Algebra.trace (FF C) (FF D') u ∈ Risch.GC.K.OC C := by
-    rw [mem_integralClosure_iff]
-    exact htr
-  exact v.valuation_le_one (K := FF C) (⟨_, hmem⟩ : Risch.GC.K.OC C)
+    v.valuation (FF C) (Algebra.trace (FF C) (FF D') u) ≤ 1 :=
+  Risch.GK.BC.dk_trace_int ψ hψ hy hpoly v u huK
 
 set_option maxHeartbeats 1000000 in
 /-- **The trace bound at a place** (the local step; part A's proof, heavier instance search over
@@ -378,83 +175,8 @@ lemma dk_trace_le (hK' : Algebra.IsAlgebraic ℚ K')
       (∀ a : FF C, Q.valuation (FF D') (ψ a) = v.valuation (FF C) a ^ n) →
       Q.valuation (FF D') z ≤ 1) :
     letI : Algebra (FF C) (FF D') := ψ.toAlgebra
-    v.valuation (FF C) (Algebra.trace (FF C) (FF D') z) ≤ 1 := by
-  classical
-  letI : Algebra (FF C) (FF D') := ψ.toAlgebra
-  by_cases hz0 : z = 0
-  · rw [hz0, map_zero, map_zero]; exact zero_le
-  have hfin : {Q : HeightOneSpectrum (Risch.GC.K.OC D') | Q.valuation (FF D') z ≠ 1}.Finite :=
-    ((finite_val_ne_one D' hz0).preimage Sum.inl_injective.injOn).subset (fun Q hQ => hQ)
-  have hs : ∀ Q : HeightOneSpectrum (Risch.GC.K.OC D'), ∃ s : Risch.GC.K.OC C, s ∉ v.asIdeal ∧
-      (1 < Q.valuation (FF D') z →
-        Q.valuation (FF D') (ψ (algebraMap (Risch.GC.K.OC C) (FF C) s)) ≤ WithZero.exp (-1)) := by
-    intro Q
-    by_cases hQ : 1 < Q.valuation (FF D') z
-    · obtain ⟨P, n, hn, hmem, hval⟩ := exists_underK (algebraMap K K') hK' C D' ψ hψ Q
-      have hPv : P ≠ v := by
-        rintro rfl
-        exact absurd (hz Q n hn hval) (not_le.2 hQ)
-      have hle : ¬ P.asIdeal ≤ v.asIdeal := fun hle =>
-        hPv (HeightOneSpectrum.ext (P.isMaximal.eq_of_le v.isPrime.ne_top hle))
-      obtain ⟨s, hsP, hsv⟩ := Set.not_subset.1 hle
-      exact ⟨s, hsv, fun _ => Risch.GC.K.le_exp_neg_one_of_lt_one ((hmem s).1 hsP)⟩
-    · exact ⟨1, fun h => v.isPrime.ne_top ((Ideal.eq_top_iff_one _).2 h), fun h => absurd h hQ⟩
-  choose s hsv hsQ using hs
-  set S := hfin.toFinset with hS
-  set t : Risch.GC.K.OC C := ∏ Q ∈ S, s Q with ht
-  set N : ℕ := ∑ Q ∈ S, (WithZero.log (Q.valuation (FF D') z)).toNat with hN
-  clear_value N t S
-  have hcomp := un_comp_eqK (algebraMap K K') C D' ψ hψ
-  have hle1 : ∀ (Q : HeightOneSpectrum (Risch.GC.K.OC D')) (a : Risch.GC.K.OC C),
-      Q.valuation (FF D') (ψ (algebraMap (Risch.GC.K.OC C) (FF C) a)) ≤ 1 := fun Q a =>
-    Q.valuation_le_one (K := FF D')
-      (⟨_, un_memK (algebraMap K K') C D' ψ hcomp a⟩ : Risch.GC.K.OC D')
-  set u := ψ (algebraMap (Risch.GC.K.OC C) (FF C) t) ^ N * z with hu
-  clear_value u
-  have hu1 : ∀ Q : HeightOneSpectrum (Risch.GC.K.OC D'), Q.valuation (FF D') u ≤ 1 := by
-    intro Q
-    rw [hu, map_mul, map_pow]
-    by_cases hQ : 1 < Q.valuation (FF D') z
-    · have hQS : Q ∈ S := by
-        rw [hS, Set.Finite.mem_toFinset]; exact ne_of_gt hQ
-      have hpt : Q.valuation (FF D') (ψ (algebraMap (Risch.GC.K.OC C) (FF C) t)) ≤
-          WithZero.exp (-1) := by
-        rw [ht, map_prod, map_prod, map_prod, ← Finset.mul_prod_erase S _ hQS]
-        calc _ ≤ WithZero.exp (-1) * 1 :=
-              mul_le_mul' (hsQ Q hQ) (Finset.prod_le_one fun Q' _ => hle1 Q (s Q'))
-          _ = _ := mul_one _
-      have hz0' : Q.valuation (FF D') z ≠ 0 := (Valuation.ne_zero_iff _).2 hz0
-      have hlog : WithZero.log (Q.valuation (FF D') z) ≤ (N : ℤ) := by
-        have h1 : (WithZero.log (Q.valuation (FF D') z)).toNat ≤ N := hN ▸
-          Finset.single_le_sum (f := fun Q => (WithZero.log (Q.valuation (FF D') z)).toNat)
-            (fun _ _ => Nat.zero_le _) hQS
-        omega
-      calc Q.valuation (FF D') (ψ (algebraMap (Risch.GC.K.OC C) (FF C) t)) ^ N *
-            Q.valuation (FF D') z
-          ≤ WithZero.exp (-1) ^ N * WithZero.exp (WithZero.log (Q.valuation (FF D') z)) := by
-            rw [WithZero.exp_log hz0']
-            exact mul_le_mul' (pow_le_pow_left₀ zero_le hpt N) le_rfl
-        _ = WithZero.exp (-(N : ℤ) + WithZero.log (Q.valuation (FF D') z)) := by
-            rw [← WithZero.exp_nsmul, ← WithZero.exp_add]; congr 1; simp
-        _ ≤ 1 := by rw [← WithZero.exp_zero, WithZero.exp_le_exp]; omega
-    · calc Q.valuation (FF D') (ψ (algebraMap (Risch.GC.K.OC C) (FF C) t)) ^ N *
-            Q.valuation (FF D') z
-          ≤ 1 * 1 := mul_le_mul' (pow_le_one' (hle1 Q t) N) (not_lt.1 hQ)
-        _ = 1 := mul_one 1
-  obtain ⟨u', hu'⟩ := HeightOneSpectrum.mem_integers_of_valuation_le_one (FF D') u hu1
-  have huK : IsIntegral K'[X] u := by
-    rw [← hu']; exact (mem_integralClosure_iff _ _).1 u'.2
-  have h1 := dk_trace_int ψ hψ hy hpoly v u huK
-  have hut : u = algebraMap (FF C) (FF D') (algebraMap (Risch.GC.K.OC C) (FF C) t ^ N) * z := by
-    rw [hu, map_pow]; rfl
-  rw [hut, ← Algebra.smul_def, LinearMap.map_smul, smul_eq_mul, map_mul, map_pow] at h1
-  have htv : v.valuation (FF C) (algebraMap (Risch.GC.K.OC C) (FF C) t) = 1 := by
-    refine le_antisymm (v.valuation_le_one t) (not_lt.1 fun hlt => ?_)
-    have := (v.valuation_lt_one_iff_mem t).1 hlt
-    rw [ht] at this
-    obtain ⟨Q, -, hQ⟩ := (Ideal.IsPrime.prod_mem_iff (hp := v.isPrime)).1 this
-    exact hsv Q hQ
-  rwa [htv, one_pow, one_mul] at h1
+    v.valuation (FF C) (Algebra.trace (FF C) (FF D') z) ≤ 1 :=
+  Risch.GK.BC.dk_trace_le ψ hK' hψ hy hpoly v z hz
 
 /-- **The component bound** (by traces): if `Σⱼ eⱼ ψ(cⱼ)` has order `≥ n·m` at every place over `v`
 (index `n`), every `cⱼ` has order `≥ m` at `v`. -/
@@ -468,50 +190,8 @@ lemma dk_comp_bound (hK' : Algebra.IsAlgebraic ℚ K')
       (∀ a : FF C, Q.valuation (FF D') (ψ a) = v.valuation (FF C) a ^ n) →
       Q.valuation (FF D') (∑ j, algebraMap K' (FF D') (e j) * ψ (c j)) ≤
         WithZero.exp (-((n : ℤ) * m)))
-    (i : J) : v.valuation (FF C) (c i) ≤ WithZero.exp (-m) := by
-  letI : Algebra (FF C) (FF D') := ψ.toAlgebra
-  haveI : Algebra.IsSeparable K K' := Algebra.IsSeparable.of_integral K K'
-  have hli := dk_hli e ψ hψ hy hpoly
-  have hsp := dk_hsp e ψ hψ hy
-  have hκ : ∀ q : K, algebraMap K' (FF D') (algebraMap K K' q) =
-      algebraMap (FF C) (FF D') (algebraMap K (FF C) q) := fun q => (hc q).symm
-  obtain ⟨π, hπ⟩ := v.valuation_exists_uniformizer (FF C)
-  set d := (Algebra.traceForm K K').dualBasis (traceForm_nondegenerate K K') e i with hd
-  set z := ∑ j, algebraMap K' (FF D') (e j) * ψ (c j) with hzdef
-  set w := ψ (π ^ (-m)) * (algebraMap K' (FF D') d * z) with hw
-  have hhyp : ∀ (Q : HeightOneSpectrum (Risch.GC.K.OC D')) (n : ℕ), 1 ≤ n →
-      (∀ a : FF C, Q.valuation (FF D') (ψ a) = v.valuation (FF C) a ^ n) →
-      Q.valuation (FF D') w ≤ 1 := by
-    intro Q n hn hrel
-    rw [hw, map_mul, map_mul, hrel, map_zpow₀, hπ]
-    have h1 : Q.valuation (FF D') (algebraMap K' (FF D') d) ≤ 1 :=
-      Risch.GC.K.val_le_one_of_isIntegral_rat Q isIntegral_algebraMap
-    have h2 := hz Q n hn hrel
-    calc (WithZero.exp (-1 : ℤ) ^ (-m)) ^ n *
-          (Q.valuation (FF D') (algebraMap K' (FF D') d) * Q.valuation (FF D') z)
-        ≤ (WithZero.exp (-1 : ℤ) ^ (-m)) ^ n * (1 * WithZero.exp (-((n : ℤ) * m))) :=
-          mul_le_mul' le_rfl (mul_le_mul' h1 h2)
-      _ = 1 := by
-          rw [one_mul, ← WithZero.exp_zsmul, ← WithZero.exp_nsmul, ← WithZero.exp_add,
-            ← WithZero.exp_zero]
-          congr 1
-          simp only [smul_eq_mul, nsmul_eq_mul]
-          ring
-  have hwle := dk_trace_le ψ hK' hψ hy hpoly v w hhyp
-  have htr : Algebra.trace (FF C) (FF D') w = π ^ (-m) * c i := by
-    have hw' : w = algebraMap (FF C) (FF D') (π ^ (-m)) * (algebraMap K' (FF D') d *
-        ∑ j, algebraMap K' (FF D') (e j) * algebraMap (FF C) (FF D') (c j)) := rfl
-    rw [hw', ← Algebra.smul_def, LinearMap.map_smul, smul_eq_mul,
-      dk_trace_coord e (algebraMap K' (FF D')) hκ hli hsp c i]
-  change v.valuation (FF C) (Algebra.trace (FF C) (FF D') w) ≤ 1 at hwle
-  rw [htr, map_mul, map_zpow₀, hπ, ← WithZero.exp_zsmul] at hwle
-  have hm : WithZero.exp ((-m) • (-1 : ℤ)) = WithZero.exp m := by congr 1; simp
-  rw [hm] at hwle
-  calc v.valuation (FF C) (c i)
-      = WithZero.exp (-m) * (WithZero.exp m * v.valuation (FF C) (c i)) := by
-        rw [← mul_assoc, ← WithZero.exp_add, neg_add_cancel, WithZero.exp_zero, one_mul]
-    _ ≤ WithZero.exp (-m) * 1 := mul_le_mul' le_rfl hwle
-    _ = WithZero.exp (-m) := mul_one _
+    (i : J) : v.valuation (FF C) (c i) ≤ WithZero.exp (-m) :=
+  Risch.GK.BC.dk_comp_bound e ψ hK' hψ hy hpoly hc v m c hz i
 
 /-- **Every place of `C` has a place of `D'` over it** (`OC D'` integral over `OC C`). -/
 lemma dk_exists_over (hK' : Algebra.IsAlgebraic ℚ K')
@@ -519,53 +199,8 @@ lemma dk_exists_over (hK' : Algebra.IsAlgebraic ℚ K')
       algebraMap (RatFunc K') (FF D') (ratBCK (algebraMap K K') r))
     (v : HeightOneSpectrum (Risch.GC.K.OC C)) :
     ∃ (Q : HeightOneSpectrum (Risch.GC.K.OC D')) (n : ℕ), 1 ≤ n ∧
-      ∀ a : FF C, Q.valuation (FF D') (ψ a) = v.valuation (FF C) a ^ n := by
-  have hcomp := un_comp_eqK (algebraMap K K') C D' ψ hψ
-  set ψO := un_psiOK (algebraMap K K') C D' ψ hcomp with hψO
-  letI : Algebra (Risch.GC.K.OC C) (Risch.GC.K.OC D') := ψO.toAlgebra
-  let algQO : Algebra K[X] (Risch.GC.K.OC D') :=
-    (ψO.comp (algebraMap K[X] (Risch.GC.K.OC C))).toAlgebra
-  let algQK : Algebra K[X] K'[X] := (mapRingHom (algebraMap K K')).toAlgebra
-  have htow : @IsScalarTower K[X] K'[X] (Risch.GC.K.OC D') algQK.toSMul _ algQO.toSMul :=
-    @IsScalarTower.of_algebraMap_eq K[X] K'[X] (Risch.GC.K.OC D') _ _ _ algQK _ algQO (fun p => by
-      apply Subtype.ext
-      have := RingHom.congr_fun hcomp p
-      simp only [RingHom.comp_apply, coe_mapRingHom] at this
-      exact this.symm)
-  have htow2 : @IsScalarTower K[X] (Risch.GC.K.OC C) (Risch.GC.K.OC D') _ _ algQO.toSMul :=
-    @IsScalarTower.of_algebraMap_eq K[X] (Risch.GC.K.OC C) (Risch.GC.K.OC D') _ _ _ _ _ algQO
-      (fun _ => rfl)
-  have hint : @Algebra.IsIntegral K[X] K'[X] _ _ algQK :=
-    dk_polyIntegral (Algebra.IsIntegral.of_finite K K')
-  haveI : Algebra.IsIntegral (Risch.GC.K.OC C) (Risch.GC.K.OC D') := ⟨fun u => by
-    have huK : IsIntegral K'[X] u := Algebra.IsIntegral.isIntegral (R := K'[X]) u
-    have huQ : @IsIntegral K[X] (Risch.GC.K.OC D') _ _ algQO u :=
-      @isIntegral_trans K[X] K'[X] (Risch.GC.K.OC D') _ _ _ _ algQO algQK htow hint u huK
-    exact @IsIntegral.tower_top K[X] (Risch.GC.K.OC C) (Risch.GC.K.OC D') _ _ _ _ algQO _ htow2 u
-      huQ⟩
-  have hinj : Function.Injective ψO := by
-    intro a b hab
-    have h1 := congrArg (fun x : Risch.GC.K.OC D' => (x : FF D')) hab
-    exact Subtype.ext (ψ.injective h1)
-  obtain ⟨Q, -, hQp, hQu⟩ := Ideal.exists_ideal_over_prime_of_isIntegral v.asIdeal
-    (⊥ : Ideal (Risch.GC.K.OC D')) (by
-      intro a ha
-      rw [Ideal.mem_under, Ideal.mem_bot] at ha
-      rw [show a = 0 from hinj (ha.trans (map_zero ψO).symm)]
-      exact zero_mem _)
-  have hne : Q ≠ ⊥ := by
-    rintro rfl
-    obtain ⟨a, ha, ha0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot v.ne_bot
-    rw [← hQu, Ideal.mem_under, Ideal.mem_bot] at ha
-    exact ha0 (hinj (ha.trans (map_zero ψO).symm))
-  let Q' : HeightOneSpectrum (Risch.GC.K.OC D') := ⟨Q, hQp, hne⟩
-  obtain ⟨P, n, hn, hmem, hval⟩ := exists_underK (algebraMap K K') hK' C D' ψ hψ Q'
-  have hPv : P = v := by
-    refine HeightOneSpectrum.ext (Ideal.ext fun a => ?_)
-    rw [hmem a, ← hQu, Ideal.mem_under]
-    exact Q'.valuation_lt_one_iff_mem (K := FF D') (ψO a)
-  subst hPv
-  exact ⟨Q', n, hn, hval⟩
+      ∀ a : FF C, Q.valuation (FF D') (ψ a) = v.valuation (FF C) a ^ n :=
+  Risch.GK.BC.dk_exists_over ψ hK' hψ v
 
 end LocalK
 
@@ -578,108 +213,10 @@ theorem dk_principal {K K' : Type} [Field K] [DecidableEq K] [CharZero K] [Field
     [Fact (Irreducible (curveMap (algebraMap K K') C).toPolyK)] (D : Risch.GC.K.Divisor C)
     (h : ∃ a, Risch.GC.K.PrincipalRel (curveMap (algebraMap K K') C)
       (divBCK (algebraMap K K') C (curveMap (algebraMap K K') C) D) 0 a) :
-    ∃ a, Risch.GC.K.PrincipalRel C D 0 a := by
-  classical
-  obtain ⟨b, hb0, hb⟩ := h
-  have e := Module.finBasis K K'
-  have hrel : RelMapK (algebraMap K K') C (curveMap (algebraMap K K') C) (bcMapK (algebraMap K K') C) := ⟨bcMapK_x (algebraMap K K') C, bcMapK_y (algebraMap K K') C, bcMapK_const (algebraMap K K') C⟩
-  have hbQ : ∀ Q P (n : ℕ), LiesOverK (algebraMap K K') C (curveMap (algebraMap K K') C) Q P n →
-      Risch.GC.K.Place.val (curveMap (algebraMap K K') C) Q b = WithZero.exp (-((n : ℤ) * D P)) := by
-    intro Q P n hl
-    rw [hb Q, Finsupp.coe_zero, Pi.zero_apply, zero_sub, divBCK, Finsupp.onFinset_apply,
-      divBCFunK_eq (algebraMap K K') C (curveMap (algebraMap K K') C) D hl]
-  have hψ := bcMapK_algebraMap (algebraMap K K') C
-  have hy := bcMapK_y (algebraMap K K') C
-  have hpoly := (toPolyK_curveMap (algebraMap K K') C).symm
-  have hcK := bcMapK_const (algebraMap K K') C
-  obtain ⟨c, hc⟩ := dk_ff_span e (bcMapK (algebraMap K K') C) (Algebra.IsIntegral.of_finite K K') hψ hy b
-  have hψI := bcMapInfK_algebraMap (algebraMap K K') C
-  have hyI := bcMapInfK_y (algebraMap K K') C
-  have hpolyI : (curveMap (algebraMap K K') C).atInf.toPolyK = C.atInf.toPolyK.map (ratBCK (algebraMap K K')) := by
-    rw [atInf_curveMap]; exact (toPolyK_curveMap (algebraMap K K') C.atInf).symm
-  have hcI := bcMapInfK_const (algebraMap K K') C
-  have hphi : ∀ z, Risch.GC.K.phiInf (curveMap (algebraMap K K') C) (bcMapK (algebraMap K K') C z) = bcMapInfK (algebraMap K K') C (Risch.GC.K.phiInf C z) :=
-    fun z => by
-      have hc' := RingHom.congr_fun (phiInf_bcMapK (algebraMap K K') C) z
-      simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom] at hc'
-      exact hc'
-  have hcInf : Risch.GC.K.phiInf (curveMap (algebraMap K K') C) b =
-      ∑ j, algebraMap K' (FF (curveMap (algebraMap K K') C).atInf) (e j) * bcMapInfK (algebraMap K K') C (Risch.GC.K.phiInf C (c j)) := by
-    rw [hc, map_sum]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [map_mul, Risch.GC.K.phiInf_const, hphi]
-  have hXQ : ∀ (w : Risch.GC.K.InfPlace C) (Q' : HeightOneSpectrum (Risch.GC.K.OC (curveMap (algebraMap K K') C).atInf))
-      (n : ℕ), 1 ≤ n → (∀ a, Q'.valuation (FF (curveMap (algebraMap K K') C).atInf) (bcMapInfK (algebraMap K K') C a) =
-        w.1.valuation (FF C.atInf) a ^ n) →
-      algebraMap K'[X] (Risch.GC.K.OC (curveMap (algebraMap K K') C).atInf) X ∈ Q'.asIdeal := by
-    intro w Q' n hn hrel'
-    have hw : w.1.valuation (FF C.atInf) (xF C.atInf) < 1 := by
-      rw [xF_eq_algebraMapK C.atInf]; exact (w.1.valuation_lt_one_iff_mem _).2 w.2
-    have hlt : Q'.valuation (FF (curveMap (algebraMap K K') C).atInf) (xF (curveMap (algebraMap K K') C).atInf) < 1 := by
-      rw [← bcMapInfK_x, hrel']; exact pow_lt_one₀ zero_le hw (by omega)
-    rw [xF_eq_algebraMapK] at hlt
-    exact (Q'.valuation_lt_one_iff_mem _).1 hlt
-  have hlieI : ∀ (w : Risch.GC.K.InfPlace C) (Q' : HeightOneSpectrum (Risch.GC.K.OC (curveMap (algebraMap K K') C).atInf))
-      (n : ℕ) (hn : 1 ≤ n) (hrel' : ∀ a, Q'.valuation (FF (curveMap (algebraMap K K') C).atInf) (bcMapInfK (algebraMap K K') C a) =
-        w.1.valuation (FF C.atInf) a ^ n),
-      LiesOverK (algebraMap K K') C (curveMap (algebraMap K K') C) (.inr ⟨Q', hXQ w Q' n hn hrel'⟩) (.inr w) n := fun w Q' n hn hrel' =>
-    ⟨hn, bcMapK (algebraMap K K') C, hrel, fun z => by
-      simp only [Risch.GC.K.Place.val]
-      rw [hphi, hrel']⟩
-  -- the component bounds
-  have hbound : ∀ P i, Risch.GC.K.Place.val C P (c i) ≤ WithZero.exp (-D P) := by
-    intro P i
-    rcases P with v | w
-    · refine dk_comp_bound e (bcMapK (algebraMap K K') C) hK' hψ hy hpoly hcK v (D (.inl v)) c
-        (fun Q n hn hrel' => ?_) i
-      rw [← hc]
-      exact le_of_eq (hbQ (.inl Q) (.inl v) n ⟨hn, bcMapK (algebraMap K K') C, hrel, hrel'⟩)
-    · refine dk_comp_bound e (bcMapInfK (algebraMap K K') C) hK' hψI hyI hpolyI hcI w.1 (D (.inr w))
-        (fun j => Risch.GC.K.phiInf C (c j)) (fun Q' n hn hrel' => ?_) i
-      rw [← hcInf]
-      exact le_of_eq (hbQ _ _ n (hlieI w Q' n hn hrel'))
-  obtain ⟨i0, hi0⟩ : ∃ i, c i ≠ 0 := by
-    by_contra hno
-    push Not at hno
-    exact hb0 (by rw [hc]; exact Finset.sum_eq_zero fun j _ => by rw [hno j, map_zero, mul_zero])
-  have hbc0 : bcMapK (algebraMap K K') C (c i0) ≠ 0 := (map_ne_zero_iff _ (bcMapK (algebraMap K K') C).injective).2 hi0
-  have ht0 : bcMapK (algebraMap K K') C (c i0) / b ≠ 0 := div_ne_zero hbc0 hb0
-  have hpow : ∀ (P : Risch.GC.K.Place C) (n : ℕ),
-      WithZero.exp (-D P) ^ n = WithZero.exp (-((n : ℤ) * D P)) := fun P n => by
-    rw [← WithZero.exp_nsmul]; congr 1; simp
-  have ht1 : ∀ Q, Risch.GC.K.Place.val (curveMap (algebraMap K K') C) Q (bcMapK (algebraMap K K') C (c i0) / b) ≤ 1 := by
-    intro Q
-    obtain ⟨P, n, hn, hrel'⟩ := exists_place_overK hK' (algebraMap K K') C (curveMap (algebraMap K K') C) ⟨rfl, rfl⟩ (bcMapK (algebraMap K K') C)
-      (bcMapK_x (algebraMap K K') C) (bcMapK_y (algebraMap K K') C) (bcMapK_const (algebraMap K K') C) Q
-    rw [ds_val_divK, hrel', hbQ Q P n ⟨hn, bcMapK (algebraMap K K') C, hrel, hrel'⟩,
-      div_le_one₀ (zero_lt_iff.2 (by simp)), ← hpow]
-    exact pow_le_pow_left₀ zero_le (hbound P i0) n
-  have ht := ds_val_eq_one _ _ ht0 ht1
-  have heqQ : ∀ Q P (n : ℕ), LiesOverK (algebraMap K K') C (curveMap (algebraMap K K') C) Q P n →
-      Risch.GC.K.Place.val C P (c i0) ^ n = WithZero.exp (-((n : ℤ) * D P)) := by
-    intro Q P n hl
-    have h1 := ht Q
-    obtain ⟨hn, ιF, hF, hv⟩ := hl
-    obtain rfl := relMapK_unique hF hrel
-    rw [ds_val_divK, div_eq_one_iff_eq (ds_val_ne_zeroK _ Q hb0), hv,
-      hbQ Q P n ⟨hn, bcMapK (algebraMap K K') C, hrel, hv⟩] at h1
-    exact h1
-  have hover : ∀ P : Risch.GC.K.Place C, ∃ Q n, LiesOverK (algebraMap K K') C (curveMap (algebraMap K K') C) Q P n := by
-    intro P
-    rcases P with v | w
-    · obtain ⟨Q, n, hn, hrel'⟩ := dk_exists_over (bcMapK (algebraMap K K') C) hK' hψ v
-      exact ⟨.inl Q, n, hn, bcMapK (algebraMap K K') C, hrel, hrel'⟩
-    · obtain ⟨Q', n, hn, hrel'⟩ := dk_exists_over (bcMapInfK (algebraMap K K') C) hK' hψI w.1
-      exact ⟨_, n, hlieI w Q' n hn hrel'⟩
-  refine ⟨c i0, hi0, fun P => ?_⟩
-  rw [Finsupp.coe_zero, Pi.zero_apply, zero_sub]
-  obtain ⟨Q, n, hl⟩ := hover P
-  have h1 := heqQ Q P n hl
-  refine le_antisymm (hbound P i0) (not_lt.1 fun hlt => ?_)
-  have h2 : Risch.GC.K.Place.val C P (c i0) ^ n < WithZero.exp (-D P) ^ n :=
-    pow_lt_pow_left₀ hlt zero_le (by have := hl.1; omega)
-  rw [h1, hpow] at h2
-  exact lt_irrefl _ h2
+    ∃ a, Risch.GC.K.PrincipalRel C D 0 a :=
+  haveI : Fact (Irreducible (CM.mapC (algebraMap K K') C).toPolyK) :=
+    ‹Fact (Irreducible (curveMap (algebraMap K K') C).toPolyK)›
+  Risch.GK.BC.dk_principal hK' C D h
 
 /-- **M2-S7K (new; D1, descent `K' → K`; M2-S7 over `K`; amended §11k: `K'` finite over ℚ).** For
 number fields `K ⊆ K'` (`ι`) and `C'` the curve with coefficients mapped by `ι`, a `K`-divisor whose
@@ -689,12 +226,7 @@ theorem principal_of_baseChangeK {K K' : Type} [Field K] [DecidableEq K] [CharZe
     (ι : K →+* K') (C : Curve K) [Fact (Irreducible C.toPolyK)] (C' : Curve K')
     [Fact (Irreducible C'.toPolyK)] (hC : C'.n = C.n ∧ C'.low = C.low.map (CPolynomial.mapRingHom ι))
     (D : Risch.GC.K.Divisor C) (h : ∃ a, Risch.GC.K.PrincipalRel C' (divBCK ι C C' D) 0 a) :
-    ∃ a, Risch.GC.K.PrincipalRel C D 0 a := by
-  obtain rfl := curve_eq_curveMap ι C C' hC
-  letI : Algebra K K' := ι.toAlgebra
-  haveI : IsScalarTower ℚ K K' := IsScalarTower.of_algebraMap_eq fun q => by
-    rw [RingHom.algebraMap_toAlgebra, eq_ratCast, eq_ratCast, map_ratCast]
-  haveI : FiniteDimensional K K' := Module.Finite.of_restrictScalars_finite ℚ K K'
-  exact dk_principal (Algebra.IsAlgebraic.of_finite ℚ K') C D h
+    ∃ a, Risch.GC.K.PrincipalRel C D 0 a :=
+  Risch.GK.BC.principal_of_baseChange hK ι C C' hC D h
 
 end Risch.AlgC.M2

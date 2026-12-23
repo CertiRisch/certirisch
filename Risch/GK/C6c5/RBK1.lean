@@ -4,6 +4,8 @@ import Risch.GK.C6c.MixedK
 import Risch.GK.C6c.SemResSpec
 import Risch.GK.C6c.SemRunA
 import Risch.GK.BC.BCSupp
+import Risch.GC.C4.LiftFast  -- integrateMCc speed-up D1: @[csimp] liftWN_eq_F (compiled code only)
+import Risch.GC.C6c.PrinFast  -- integrateMCc speed-up: @[csimp] prinOfC_eq_F (compiled code only)
 
 /-!
 # ADR 0065 GK group 4 (over a constant field `K`): the root-block run at genus ≥ 1 over `K`

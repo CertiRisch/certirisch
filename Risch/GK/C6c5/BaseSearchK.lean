@@ -268,22 +268,24 @@ def ratBranchC1Ks (inp : AlgInputK K) (B : OrderBasis K) (mc : MaxCert K) (Bi : 
 
 /-- **`ratBranchC1Ks` never refuses** on the run's path (`ratBranchC1K_ne_refused` with `baseSearchK_spec`). -/
 theorem ratBranchC1Ks_ne_refused (inp : AlgInputK K) {B : OrderBasis K} {mc : MaxCert K} {Bi : OrderBasis K}
-    {mci : MaxCert K} {δ : List ℤ} (hA : AC.checkAccept inp.C B mc Bi mci δ = true) (hn : 2 ≤ inp.C.n)
-    (hl : inp.C.low.length = inp.C.n) (hone : mc.one.length ≤ inp.C.n) (hd : inp.den ≠ 0)
+    {mci : MaxCert K} {δ : List ℤ} (hacc : R2.absIrrDecide inp.C = .accept B mc Bi mci δ)
+    (hA : AC.checkAccept inp.C B mc Bi mci δ = true) (hn : 2 ≤ inp.C.n)
+    (hl : inp.C.low.length = inp.C.n) (hd : inp.den ≠ 0)
     (hrat : Risch.GK.C4.resRatC inp.C B mc (remC inp B mc) = true) (why : Risch.AlgC.AlgRefuse) :
     ratBranchC1Ks inp B mc Bi mci δ hA hn hl ≠ .refused why := by
   have := (baseSearchK inp.C hn hl hA).hw
-  exact ratBranchC1K_ne_refused inp hA hn hl hone hd hrat _ _ _ _ (baseSearchK_spec inp.C hn hl hA).1 why
+  exact ratBranchC1K_ne_refused inp hacc hA hn hl hd hrat _ _ _ _ (baseSearchK_spec inp.C hn hl hA).1 why
 
 /-- **`ratBranchC1Ks` is sound** (`ratBranchC1K_holds`; `K′ = NF M` is finite-dimensional over ℚ). -/
 theorem ratBranchC1Ks_holds (inp : AlgInputK K) {B : OrderBasis K} {mc : MaxCert K} {Bi : OrderBasis K}
-    {mci : MaxCert K} {δ : List ℤ} (hA : AC.checkAccept inp.C B mc Bi mci δ = true) (hn : 2 ≤ inp.C.n)
-    (hl : inp.C.low.length = inp.C.n) (hone : mc.one.length ≤ inp.C.n) (hd : inp.den ≠ 0)
+    {mci : MaxCert K} {δ : List ℤ} (hacc : R2.absIrrDecide inp.C = .accept B mc Bi mci δ)
+    (hA : AC.checkAccept inp.C B mc Bi mci δ = true) (hn : 2 ≤ inp.C.n)
+    (hl : inp.C.low.length = inp.C.n) (hd : inp.den ≠ 0)
     (hrat : Risch.GK.C4.resRatC inp.C B mc (remC inp B mc) = true)
     (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Algebra K Ck] [Field L] [Differential L] [Algebra K L]
     [Algebra Ck L] [IsScalarTower K Ck L] [CharZero L] (R : AlgRealK inp Ck L) :
     (ratBranchC1Ks inp B mc Bi mci δ hA hn hl).Holds R := by
   have := (baseSearchK inp.C hn hl hA).hw
-  exact ratBranchC1K_holds inp hA hn hl hone hd hrat _ _ _ _ Ck L R
+  exact ratBranchC1K_holds inp hacc hA hn hl hd hrat _ _ _ _ Ck L R
 
 end Risch.GK.C6c
