@@ -699,3 +699,24 @@ analytic session's review of its files; analytic reviewed `061e3a3db` and approv
   The mutation table (`~/scratch/dexpr-y/mutants3.json`, `--strict-listings`, exit 0): 10 caught, 3 equivalent, 2
   required by a statement, M15 (the review's forgery) caught, which closes analytic's review of the draft. The
   meaning moves into `Risch/` after this merge.
+
+### 17.5 The curve variable's meaning and `checkC` in the library (branch `curve-var`, 2026-12-23)
+
+The lead accepted the scratch proofs (2026-12-23) and asked for the build on `dexpr-y` once merged: the meaning, the
+checker, both theorems and the permanent tests, then the wiring of `checkC` into the tool, so that "along each real
+branch" is backed by D-YS.
+- **`Risch/Display/Curve.lean`** (moved verbatim from `~/scratch/dexpr-y/DraftAll3.lean`, namespace
+  `Risch.Display.Curve`): D-Y1 `CurveQ` with `ev`, `evx`, `evy`; D-Y2 `IsBranch` with amendment (A);
+  `IsBranch.hasDerivAt`; D-Y3/D-Y4 `DExpr.valY`, `DExpr.DefinedAtY`, `hasY`, with `valY_eq_val` and
+  `definedAtY_iff`; D-Y5 `DForm.AntiderivOnY`, `DForm.AntiderivAlongY`; `isBranch_sqrt` (non-vacuity); the checker
+  `checkC` (`reduce`, `mulC`, `powC`, `eqC`, `invC`, `encC`, `derivC`), `Cond.HoldsY`, `defCondY`, `condsC`; D-YS
+  `checkC_antiderivAlongY`. Axioms: `propext`, `Classical.choice`, `Quot.sound`.
+- **`Test/DisplayCurve.lean`:** the Bring-radical guards, the controls (M15's forgery among them), the counterexample
+  `hasDerivAt_needs_coeffs`, the degenerate-size probes.
+- **Statement check:** pins in `Test/Adr74Statements.lean` (section `Adr74CurveCheck`); 10 negative-control rows added to
+  `scripts/test_adr74_statements.py` in its pattern (42 controls in all, passing).
+- **Lemma map:** RISCH-0074-3, RISCH-0074-4.
+- **Mutation table:** the spec `notes/research/display-trees/curve/mutants-curve.json`, re-targeted at the library
+  (harness rule 10); its run on the merge is recorded below when done.
+- **Still to come:** the wiring (a witness producer for `W`, untrusted; typed curves' "along each real branch" lines
+  backed by D-YS), and the architecture document (rule 24) with it.
