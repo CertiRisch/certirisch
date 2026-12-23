@@ -754,6 +754,12 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       `~/scratch/cleanup-logs/deleted-branches.log` with its tip sha, so it can be recreated. A branch
       not fully merged still needs the lead's approval. Every other deletion still needs the lead's
       approval.
+24. **The architecture document follows the code** (lead, 2026-12-22). A merge that changes a layer,
+    an interface or a top-level theorem, or retires a run, updates
+    `notes/research/integrator-architecture/ARCHITECTURE-current.md` (its layer table, interfaces,
+    top-level theorem or retirement table) in the same branch, or in a documentation-only merge right
+    after it. Why: the architecture review of 2026-12-22 found the previous document's status table and
+    stage order out of date (`ARCHITECTURE.md` §G.2–§G.3).
 
 ## Definitions need human sign-off
 

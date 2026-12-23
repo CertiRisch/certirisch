@@ -4,7 +4,10 @@
 replaces `ARCHITECTURE.md` §G.2–§G.3, which are kept as history. Nothing here signs off a definition or a statement.
 
 Read at `main` `6090127f6` by reading and `grep` only (no Lean compiled). Items marked † are only on branches: ADR 0065 §28.40–§28.53 (`adr65-c6a-design`) and
-class C over K₀'s groups 2–5 (`adr65-gk2` to `adr65-gk6`).
+class C over K₀'s group 5 remainder (`adr65-gk6`). **Update (2026-12-23, rule 24):** class C over K₀'s groups 1–4 and group 5's first
+part (`Risch/GK`: the run's stages over K₀ at genus 0 and ≥ 1 with totality, generic base change, the rational branch
+with its semantic layer, the base-point search) are on `main` since merge `f058de2` (record `7f87f4381`); the root-block
+semantic layer is on `adr65-gk6`, and D-K2's body, S-K1 and S-K3 are in a package for sign-off.
 [`ARCHITECTURE.md`](ARCHITECTURE.md)'s §2 (the recursion and its obligations) still holds.
 
 ## 1. In short
@@ -24,13 +27,14 @@ class C over K₀'s groups 2–5 (`adr65-gk2` to `adr65-gk6`).
 | 2a. Transcendental run | exp/log towers over K₀(x), by level | `risch` (ℚ), `rischK₀E` (any K₀) | sound and total |
 | 2g. Curve geometry | integral bases, places, divisors, L(D), genus | `Risch/GC/K/`, `round2`, `absIrrDecide` | general definitions; producers tied to number fields (§5) |
 | 2b. Algebraic run | curves F(x, y) = 0 over ℚ, singular ones included | `integrateMC` (M3, then M4, then `integrateMCc`) | complete on class C |
-| 2c. Algebraic run over K₀ | the same, over number fields | `integrateMCcK`† | partly built; body (D-K2) unsigned |
+| 2c. Algebraic run over K₀ | the same, over number fields | `integrateMCcK`† | stages on `main` (`Risch/GK`, `f058de2`); the root-block semantic layer on `adr65-gk6`; body (D-K2, which now takes `[PresComplete K₀]`, ADR 0065 amendment B†) unsigned |
 | 3. Fronts | expression to tower or curve, and back | `integrateExpr`, `integrateE`, `runQ`, `routeTrig3`, `routeExpr6`, `runC7a`, C7b | complete only on some classes |
 | 4. Real meaning | answers as statements on real intervals | `Risch/Analytic/` | most runs |
 | 5. Display checks | the printed formula differentiates to the integrand | `checkT`, `checkR`, `checkQ` | built |
 | 6. Tool | parse, choose a run, print | `Tool/Run.lean` | one printer planned (ADR 0074 §17) |
 
-**The tool's choice:** typed curves → `runC7a`; trig → `routeTrig3`, else `runQ`; parameters → `runE`; the rest →
+**The tool's choice:** typed curves → `runC7a`, except a typed curve `r where yⁿ = a(x)` of genus 0 with exp or log in
+`r`, which goes to `rischG0With` (G0-Q's parametrization from `(r, F)`, read by `rischG0_sound`; typed-g0, `19d5cbf`); trig → `routeTrig3`, else `runQ`; parameters → `runE`; the rest →
 `integrateExpr`, and on a radical `routeExpr6`, C7a, C7b. `Risch/Spec/` (ADRs 0034, 0036) covers ℚ towers only.
 
 ## 3. Interfaces, and where they disagree
@@ -49,7 +53,7 @@ it to the same real statement (`ElementaryOn`).
 
 Today each run has its own theorems (`risch_sound`, `completeOn_MC`, `runQ_notElementary_on`, …). ADR 0077 part C
 (the main session) will state `run_claims_true`: every claim the tool prints holds in ADR 0072's semantics. Its shape,
-about what the user reads, a real integrand `e : DExpr` (a sketch; names new, nothing signed):
+on a real integrand `e : DExpr` (a sketch; names new, nothing signed), and what it must say:
 
 ```lean
 theorem integrate_sound (e : DExpr) :
@@ -63,19 +67,20 @@ theorem integrate_sound (e : DExpr) :
 theorem integrate_total_on (Cls) (e) (h : Cls e) : (integrate e).Decided
 ```
 
-What it must say, given the runs as they are:
 
-- **The answer carries the form proved.** `runQ_notElementary_on` (interval form) needs `AdmQ e`; otherwise `runQ`
-  proves only germ forms, as `runE` does. The alternative is to restrict to `AdmQ` until ADR 0076's option (b).
-- **`integral` says G is elementary and defined near some s**, or it holds of a G defined nowhere; the non-vacuity
-  theorems (e.g. `runQ_real_nonvacuous`) supply this.
-- **Two kinds of refusal.** "Not covered yet" claims nothing; a refusal with a reason (an invalid curve, a reducible
-  curve, a zero denominator, outside a proved class) states that reason and proves it.
+- **Each claim carries the form proved, with its conditions** (the lead, 2026-12-22): interval forms need e.g. `AdmQ`;
+  `runE` and `runQ` without it prove germ forms, worded as the weaker claim. The theorem is not restricted to `AdmQ`;
+  a new interval form (ADR 0076's option (b), `runE`) changes only that route's claims.
+- **A route without a lowering lemma** takes its `DExpr` → engine-input translation as an untrusted parameter, and its
+  claims say they are about the engine's input, not about what the user typed.
+- **`integral` says G is elementary and defined near some s** (else it holds of a G defined nowhere; e.g.
+  `runQ_real_nonvacuous`).
+- **Two kinds of refusal.** "Not covered yet" claims nothing; a refusal with a reason (e.g. a reducible curve, outside
+  a proved class) proves it.
 - **No `unknown`:** `risch` and `rischK₀E` never answer it; class C has none. **Completeness stays per class.**
 
-**Missing:** lowering lemmas from `DExpr` to each run's input (only `runQ` has one, `lowerQ_real`); interval forms for
-`runE` and for `runQ` outside `AdmQ`; a curve variable in `DExpr` (ADR 0074 §17, awaiting sign-off); and display checks
-covering the printed answers, without which `integral` speaks about the proved form, not the printed one.
+**Missing:** lowering lemmas (only `runQ` has one, `lowerQ_real`); a curve variable in `DExpr` (ADR 0074 §17); display
+checks covering the printed answers, without which `integral` speaks about the proved form, not the printed one.
 
 ## 5. Does class C over K₀ fit the recursive layer design?
 
@@ -138,5 +143,7 @@ Line counts from `adr65-gk6`'s retirement map and the group 5 scoping report.
 ## 7. The lead's decisions (2026-12-22)
 
 (1) Top-level theorem on real integrands, in ADR 0077 part C with the main session. (2) No `unknown`. (3) `ClassCBase`'s
-split: decided at D-K2 (O5b†), I1–I3 first (§5). (4) Measure what only the older radical routes answer, once 2c is in
+split: decided at D-K2 (O5b†), I1–I3 first (§5). *Changed 2026-12-22 (lead):* the split is not done now; I1–I3 are recorded
+as one item beside O5 (O5b†) and decided when symbolic parameters are scheduled; `coordQ` is I2, so nothing about it is
+left for D-K2's sign-off. (4) Measure what only the older radical routes answer, once 2c is in
 the tool. (5) A design note on mismatches 1–4 before mixed work; the scope is GC's, going into ADR 0065.
