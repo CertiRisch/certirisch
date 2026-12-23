@@ -49,7 +49,7 @@ it to the same real statement (`ElementaryOn`).
 
 Today each run has its own theorems (`risch_sound`, `completeOn_MC`, `runQ_notElementary_on`, …). ADR 0077 part C
 (the main session) will state `run_claims_true`: every claim the tool prints holds in ADR 0072's semantics. Its shape,
-about what the user reads, a real integrand `e : DExpr` (a sketch; names new, nothing signed):
+on a real integrand `e : DExpr` (a sketch; names new, nothing signed), and what it must say:
 
 ```lean
 theorem integrate_sound (e : DExpr) :
@@ -63,19 +63,20 @@ theorem integrate_sound (e : DExpr) :
 theorem integrate_total_on (Cls) (e) (h : Cls e) : (integrate e).Decided
 ```
 
-What it must say, given the runs as they are:
 
-- **The answer carries the form proved.** `runQ_notElementary_on` (interval form) needs `AdmQ e`; otherwise `runQ`
-  proves only germ forms, as `runE` does. The alternative is to restrict to `AdmQ` until ADR 0076's option (b).
-- **`integral` says G is elementary and defined near some s**, or it holds of a G defined nowhere; the non-vacuity
-  theorems (e.g. `runQ_real_nonvacuous`) supply this.
-- **Two kinds of refusal.** "Not covered yet" claims nothing; a refusal with a reason (an invalid curve, a reducible
-  curve, a zero denominator, outside a proved class) states that reason and proves it.
+- **Each claim carries the form proved, with its conditions** (the lead, 2026-12-22): interval forms need e.g. `AdmQ`;
+  `runE` and `runQ` without it prove germ forms, worded as the weaker claim. The theorem is not restricted to `AdmQ`;
+  a new interval form (ADR 0076's option (b), `runE`) changes only that route's claims.
+- **A route without a lowering lemma** takes its `DExpr` → engine-input translation as an untrusted parameter, and its
+  claims say they are about the engine's input, not about what the user typed.
+- **`integral` says G is elementary and defined near some s** (else it holds of a G defined nowhere; e.g.
+  `runQ_real_nonvacuous`).
+- **Two kinds of refusal.** "Not covered yet" claims nothing; a refusal with a reason (e.g. a reducible curve, outside
+  a proved class) proves it.
 - **No `unknown`:** `risch` and `rischK₀E` never answer it; class C has none. **Completeness stays per class.**
 
-**Missing:** lowering lemmas from `DExpr` to each run's input (only `runQ` has one, `lowerQ_real`); interval forms for
-`runE` and for `runQ` outside `AdmQ`; a curve variable in `DExpr` (ADR 0074 §17, awaiting sign-off); and display checks
-covering the printed answers, without which `integral` speaks about the proved form, not the printed one.
+**Missing:** lowering lemmas (only `runQ` has one, `lowerQ_real`); a curve variable in `DExpr` (ADR 0074 §17); display
+checks covering the printed answers, without which `integral` speaks about the proved form, not the printed one.
 
 ## 5. Does class C over K₀ fit the recursive layer design?
 
