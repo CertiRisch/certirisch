@@ -12067,3 +12067,64 @@ preflight passed; full suite 809 files, 0 failures; the four CI self-tests passe
 - `integrateMC0` stays, used by Analytic.AC4.
 - `rbBranchC1`/`ratBranchC1` stay, used by the GK ports.
 - Tests naming the old run: 10 files.
+
+### 28.56 Symbolic parameters (constants in ℚ(a)): the plan, the lead's answers, and a correction to §28.45a (2026-12-23)
+
+**Correction to §28.45a, Part 2.** §28.45a says a `notElementary` answer holds "for all a outside a proper
+Zariski-closed set". That is false in general.
+- The values a₀ where the divisor D_{a₀} becomes torsion can be infinitely many (countably many) complex numbers,
+  and a proper Zariski-closed subset of the a-line is finite.
+- For rational a₀ they are finitely many (Silverman's specialization theorem, 1983; unverified here, not in
+  `sources/`). Nothing about particular values would be proved by the run.
+- §28.45a stays as the verbatim record of the session text; this section supersedes its "honest statement" for
+  `notElementary`.
+
+**The plan** (plan only, printed in the session 2026-12-23):
+- **Carries over unchanged.** The generic GK run, `R2.absIrrDecide`, `checkAccept`/`checkMax`, Hermite, residues,
+  genus, `prinOfC`, and `FQ k`'s arithmetic.
+- **Another algorithm.**
+  - Factoring over ℚ(a): specialize, Hensel-lift (a − a₀)-adically, recombine.
+  - Generic shift-and-norm factoring over K₀(θ).
+  - Simple extensions over K₀ in place of number-field presentations (I1).
+  - The span-basis (I2).
+- **New mathematics: torsion by good specialization** a ↦ a₀, or a place of ℚ(a)(θ) with a number-field residue
+  field. Two results are needed:
+  - (i) principal divisors stay principal under good specialization;
+  - (ii) CK′ in equal characteristic 0: a divisor that becomes principal under good specialization but isn't
+    principal is non-torsion.
+
+  One good a₀ then decides: run the number-field test on D_{a₀}, then check N·D principal over ℚ(a). Genus 0 needs
+  no torsion test.
+- **Stages.**
+  - S0: measure.
+  - S1: base services.
+  - S2: the O5b split.
+  - S3: genus 0 over ℚ(a), end to end.
+  - S4: torsion by search, sound, with refusals.
+  - S5: (ii), making S4 complete.
+  - S6: several parameters.
+
+**The lead's answers (2026-12-23):**
+1. **Meaning.** Generic a only (realizations embed ℚ(a)), plus ADR 0073's exclusion list for `integral` ("for every
+   a with d(a) ≠ 0 for each d ∈ D"). `notElementary` answers say "for generic a" and nothing about particular
+   values.
+2. **Torsion.** S4 first with honest refusals, then S5. Before S5 is estimated, find the most elementary proof of
+   (ii): in residue characteristic 0 the kernel of good specialization is torsion-free (J[N] étale for every N, or
+   the formal-group logarithm). Check whether CK′'s one-disc argument adapts with the p-adic difficulties gone, and
+   re-estimate after that.
+3. **Factoring over ℚ(a).** A complete certificate (Hensel lifting plus exhaustive recombination; no Hilbert
+   irreducibility), with an irreducible specialization as the fast path.
+4. **The O5b split.** Needed, but after the switch and the old run's retirement, so the re-proofs are not done
+   twice. The re-signed binders come as one ADR section for sign-off.
+5. **Parameters.** `FQ 1` first. Genus 0 may take `FQ k` from the start if that costs nothing extra.
+6. **Genus 0 route.** Decided after S0. Strong preference for the class C run over ℚ(a). A separate route through
+   parametrization only if it covers every genus-0 curve (including conics with no point over ℚ(a)), not only
+   quadratic radicals, and is much smaller.
+7. This correction is recorded now, as docs only.
+8. **Order.** The switch, tuning, retiring the old run, then this. GC owns it. Budget: S0–S3 as one stage, stopping
+   at 22,000 lines with a report; each later stage gets its own budget when reached.
+9. **Sources.** The lead obtains Silverman (1983). GC finds a reference for (ii) and lists what it would want.
+   Copyrighted PDFs stay out of the public repository.
+
+**S0 starts now as light work** (measurement only). Rubi's parametric entries are used as they are: no input
+chosen or rewritten to make the tool look good.
