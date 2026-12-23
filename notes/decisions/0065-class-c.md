@@ -13031,7 +13031,12 @@ local copies in `~/sources-local/`, listed in `sources/SOURCES.md`, not in the r
     Theorem 8.1 (p. 27) and the paragraph after it (p. 28; read on the page image). The Jacobian scheme of a
     projective flat family of integral curves commutes with base change, and it is an abelian scheme when the family
     is smooth. The proof there is a sketch, citing Grothendieck's Bourbaki talk 232; enough for a background
-    cross-check, so Bosch–Lütkebohmert–Raynaud §9.5 is not needed (the lead, 2026-12-23).
+    cross-check. Bosch–Lütkebohmert–Raynaud, *Néron Models* (1990), §9.5, Theorem 1 (p. 264; read on the page
+    image) states it with full proof and these hypotheses: X a flat projective curve over a discrete valuation ring,
+    regular, with geometrically reduced and irreducible fibres; then Pic⁰_{X/S} is a Néron model of the generic fibre's
+    Jacobian. A smooth model whose special fibre is geometrically irreducible (as HC4 asks of the normalization)
+    meets them, and Pic⁰ of a smooth projective geometrically integral curve is an abelian variety, so the Jacobian
+    has good reduction. Background only; not part of the proof to be formalized (the lead, 2026-12-23).
 - **The most elementary proof for Lean is CK′'s own argument, with t = a − a₀ in place of p.**
   - CK′'s one-disc argument (ADR 0062 PK′ steps 1–7 with TA and LL; §10 here) is the formal-logarithm proof written
     for divisors: abelian integrals of the differentials `ω_{i,a}` in A's residue disc.
