@@ -1,4 +1,3 @@
-import Risch.GC.C4b.Chain
 import Risch.GK.C3.ValDeriv
 import Risch.GK.GCInt.Places
 

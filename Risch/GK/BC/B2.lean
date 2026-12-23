@@ -1,6 +1,4 @@
 import Risch.GK.BC.LocalBC
-import Risch.AlgC.M2.FibreW
-import Risch.G5.K.WFibre2
 set_option linter.unusedVariables false
 set_option linter.unusedSectionVars false
 /-!

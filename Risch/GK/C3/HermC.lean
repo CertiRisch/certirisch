@@ -1,4 +1,3 @@
-import Risch.GC.C3.HermC
 import Risch.GK.C3.Lemma1
 
 /-!
