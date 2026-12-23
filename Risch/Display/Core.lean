@@ -36,6 +36,8 @@ throughout, with `(c·a)′ = c·a′` for a rational `c` (no `0·x` term is lef
 def derivD : DExpr → DExpr
   | .x => .rat 1
   | .param _ | .rat _ | .pi | .algRoot _ _ | .floor _ => .rat 0
+  -- the curve variable: never used here (`defCond .y` is unsatisfiable); its derivative is `IsBranch.hasDerivAt`'s
+  | .y => .rat 0
   | .add a b => .add (derivD a) (derivD b)
   | .mul (.rat c) a => .mul (.rat c) (derivD a)
   | .mul a b => .add (.mul (derivD a) b) (.mul a (derivD b))
@@ -61,6 +63,7 @@ def derivD : DExpr → DExpr
   | .csch a => .neg (.mul (.mul (.csch a) (.coth a)) (derivD a))
   | .arctan a => .mul (derivD a) (.inv (.add (.rat 1) (.zpow a 2)))
   | .arcsin a => .mul (derivD a) (.inv (.rpow (.add (.rat 1) (.neg (.zpow a 2))) (1 / 2)))
+  | .arccos a => .neg (.mul (derivD a) (.inv (.rpow (.add (.rat 1) (.neg (.zpow a 2))) (1 / 2))))
 
 /-! ## D-2: where the display is defined and differentiable -/
 
@@ -106,7 +109,11 @@ def defCond : DExpr → List Cond
   | .cot a | .csc a => .sinNe0 a :: defCond a
   | .coth a | .csch a => .ne0 a :: defCond a
   | .arcsin a => .absLt1 a :: defCond a
+  | .arccos a => .absLt1 a :: defCond a
   | .floor a => .nonInt a :: defCond a
+  -- the curve variable: an unsatisfiable condition (`0 ≠ 0`), not an empty list, so `conds_defined` holds with
+  -- `DefinedAt .y = False` (the analytic session's review of the draft)
+  | .y => [.ne0 (.rat 0)]
 
 /-- Every condition holds at `t`. -/
 def CondsAt (env : ℕ → ℝ) (t : ℝ) (cs : List Cond) : Prop := ∀ c ∈ cs, c.Holds env t
@@ -127,7 +134,8 @@ def trigMults : DExpr → List ℚ
   | .sin a | .cos a | .tan a | .cot a | .sec a | .csc a => (linX a).toList ++ trigMults a
   | .add a b | .mul a b => trigMults a ++ trigMults b
   | .neg a | .inv a | .zpow a _ | .rpow a _ | .exp a | .log a | .abs a | .sinh a | .cosh a | .tanh a | .coth a
-  | .sech a | .csch a | .arctan a | .arcsin a | .floor a => trigMults a
+  | .sech a | .csch a | .arctan a | .arcsin a | .arccos a | .floor a => trigMults a
+  | .y => []
   | _ => []
 
 /-- `sin(rx)` in `ℚ(i)(E)`: `(E^k − E^{−k})/(2i)`, `k = r/q` (computable; ADR 0075's `sinV`). -/
@@ -372,6 +380,17 @@ theorem derivD_hasDerivAt' (env : ℕ → ℝ) (t : ℝ) : ∀ (a : DExpr), Cond
     refine this.congr_deriv ?_
     rw [Real.sqrt_eq_rpow]
     push_cast; simp [div_eq_mul_inv, mul_comm, Real.rpow_eq_pow, sub_eq_add_neg]
+  | arccos a ih =>
+    intro h; rw [defCond, condsAt_cons] at h
+    have h1 : |a.val env t| < 1 := h.1
+    have hm : a.val env t ≠ -1 := by intro e; rw [e] at h1; norm_num at h1
+    have hp : a.val env t ≠ 1 := by intro e; rw [e] at h1; norm_num at h1
+    have := (Real.hasDerivAt_arccos hm hp).comp t (ih h.2)
+    simp only [derivD, DExpr.val]
+    refine this.congr_deriv ?_
+    rw [Real.sqrt_eq_rpow]
+    push_cast; simp [div_eq_mul_inv, mul_comm, Real.rpow_eq_pow, sub_eq_add_neg]
+  | y => intro h; rw [defCond, condsAt_cons] at h; exact absurd h.1 (by simp [Cond.Holds, DExpr.val])
   | floor a ih =>
     intro h; rw [defCond, condsAt_cons] at h
     have hc := (ih h.2).continuousAt
@@ -694,8 +713,9 @@ theorem conds_defined (env : ℕ → ℝ) (t : ℝ) : ∀ a : DExpr, CondsAt env
     · left; omega
   | rpow a _ ih | log a ih => intro h; rw [defCond, condsAt_cons] at h; exact ⟨ih h.2, h.1⟩
   | abs a ih => intro h; rw [defCond, condsAt_cons] at h; exact ih h.2
-  | tan a ih | sec a ih | cot a ih | csc a ih | coth a ih | csch a ih | arcsin a ih =>
+  | tan a ih | sec a ih | cot a ih | csc a ih | coth a ih | csch a ih | arcsin a ih | arccos a ih =>
     intro h; rw [defCond, condsAt_cons] at h; exact ⟨ih h.2, h.1⟩
+  | y => intro h; rw [defCond, condsAt_cons] at h; exact absurd h.1 (by simp [Cond.Holds, DExpr.val])
   | floor a ih => intro h; rw [defCond, condsAt_cons] at h; exact ih h.2
 
 theorem derivD_conds (env : ℕ → ℝ) (t : ℝ) : ∀ a : DExpr, CondsAt env t (defCond a) →
@@ -812,6 +832,21 @@ theorem derivD_conds (env : ℕ → ℝ) (t : ℝ) : ∀ a : DExpr, CondsAt env 
       push_cast; exact (Real.rpow_pos_of_pos hp _).ne'
     simp only [derivD, defCond, condsAt_append, condsAt_cons]
     exact ⟨ih h.2, h2, h1, ⟨condsAt_nil, by simp [condsAt_nil], h.2⟩⟩
+  | arccos a ih =>
+    intro h; rw [defCond, condsAt_cons] at h
+    have hlt : |a.val env t| < 1 := h.1
+    have hp : (0 : ℝ) < 1 + -a.val env t ^ (2 : ℤ) := by
+      have : a.val env t ^ 2 < 1 := by
+        have := sq_lt_one_iff_abs_lt_one (a.val env t) |>.mpr hlt; exact this
+      simp only [zpow_ofNat]; linarith
+    have h1 : Cond.Holds env t (.pos (.add (.rat 1) (.neg (.zpow a 2)))) := by
+      show (0 : ℝ) < (1 : ℚ) + -a.val env t ^ (2 : ℤ); push_cast; exact hp
+    have h2 : Cond.Holds env t (.ne0 (.rpow (.add (.rat 1) (.neg (.zpow a 2))) (1 / 2))) := by
+      show Real.rpow ((1 : ℚ) + -a.val env t ^ (2 : ℤ)) ((1 / 2 : ℚ) : ℝ) ≠ 0
+      push_cast; exact (Real.rpow_pos_of_pos hp _).ne'
+    simp only [derivD, defCond, condsAt_append, condsAt_cons]
+    exact ⟨ih h.2, h2, h1, ⟨condsAt_nil, by simp [condsAt_nil], h.2⟩⟩
+  | y => intro _; simp only [derivD, defCond]; exact condsAt_nil
 
 open Risch.Trig in
 theorem checkT_antiderivOn' (env : ℕ → ℝ) {d : DForm} {fD : DExpr} (h : checkT d fD = true) {I : Set ℝ}

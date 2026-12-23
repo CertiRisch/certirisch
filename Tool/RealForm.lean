@@ -146,6 +146,11 @@ partial def key : DExpr → String
   | .cos a => s!"cos({key a})"
   | .tan a => s!"tan({key a})"
   | .arctan a => s!"arctan({key a})"
+  -- their own keys (the shared "?" would make two inverse functions, or y and another unkeyed factor, compare
+  -- equal in the normal form; arcsin's was a catch-all before: the analytic session's §16 file, main's draft)
+  | .arcsin a => s!"arcsin({key a})"
+  | .arccos a => s!"arccos({key a})"
+  | .y => "y"
   | .floor a => s!"floor({key a})"
   | _ => "?"
 
@@ -729,6 +734,7 @@ partial def evalF (t : Float) : DExpr → Option Float
   | .cos a => do pure (Float.cos (← evalF t a))
   | .tan a => do pure (Float.tan (← evalF t a))
   | .arctan a => do pure (Float.atan (← evalF t a))
+  | .arccos a => do pure (Float.acos (← evalF t a))
   | _ => none
 
 end Risch.Tool.RealForm
