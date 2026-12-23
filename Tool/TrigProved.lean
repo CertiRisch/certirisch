@@ -14,7 +14,8 @@ stopgap (the lead, 2026-12-23, for Preview.4) reads the shown text back into a t
 
 **Why the parser need not be trusted.** The display is reported "proved as printed" only if printing the checked tree
 gives exactly the shown text in both styles: `Print.toUni` of the tree equals the Unicode text shown
-(`Display.uniMath` of the display), and its ASCII rendering (`Display.asciiText`) equals the ASCII text shown. So the theorem is about the tree whose printing the user reads, whatever the parser and the folding
+(`Display.uniMath` of the display), and one of the tree's two ASCII printings (its Unicode printing written in ASCII,
+`Display.asciiText`, or the input syntax, `Print.toAscii`) equals the ASCII text shown. So the theorem is about the tree whose printing the user reads, whatever the parser and the folding
 did. The integrand's tree is the one the parser reads from the input, as for every `DExpr` route (its "Read as" line).
 
 **Never a timeout.** `checkT` runs only on trees of at most `maxNodes` nodes (the display's and the integrand's): the
@@ -49,10 +50,12 @@ def fold : DExpr → DExpr
       -- a negative leading constant as a negation (the printer writes `−(1/2)·cos(x)` from `.neg (.mul …)`)
       match fold a, b with
       | .rat q, _ => if q < 0 then .neg (.mul (.rat (-q)) fb) else .mul (.rat q) fb
+      | .neg (.rat q), _ => .neg (.mul (.rat q) fb)
       -- `−x/2`: the parser reads `(−x)/2`, the printer writes `−x/2` from `.neg (.mul .x (.inv (.rat 2)))`
       | .neg a', .inv _ => .neg (.mul a' fb)
       | fa, _ => .mul fa fb
-  | e@(.neg a) => (constVal? e).elim (.neg (fold a)) .rat
+  -- a negated constant stays a negation: the printer writes `a + (−c)` as `a − c`
+  | .neg a => .neg (fold a)
   | e@(.inv a) => (constVal? e).elim (.inv (fold a)) .rat
   | e@(.zpow a k) => (constVal? e).elim (.zpow (fold a) k) .rat
   | .rpow a q => .rpow (fold a) q
@@ -85,6 +88,13 @@ def definedEverywhere (d : DExpr) : Bool := (defCond d).all trivialCond
 /-- The size bound for `checkT` (set from the corpus measurement; see the module docstring). -/
 def maxNodes : Nat := 400
 
+/-- **The exact reprint** (shared by every read-back check): the tree prints as the text shown, in both styles. The
+Unicode text shown (`Display.uniMath` of the display) is `Print.toUni` of the tree, and the ASCII text shown is one of
+the tree's two ASCII printings (its Unicode printing written in ASCII, or the input syntax `Print.toAscii`), exactly. -/
+def printsAsShown (v disp : String) (d : DExpr) : Bool :=
+  let u := Print.toUni v d
+  u == Display.uniMath disp && (Display.asciiText u == Display.asciiText disp || Print.toAscii v d == Display.asciiText disp)
+
 /-- Why a display was not proved (for the corpus report; never shown to the user). -/
 inductive Miss where
   | noTree        -- the shown text does not read back to a tree (e.g. `⌊…⌋` written as text the parser refuses)
@@ -109,9 +119,7 @@ def provedTree (v disp : String) (integrand : Src) : Except Miss (DExpr × By) :
     | .error _ => .error .noTree
   let f ← (ToDExpr.ofSrc v integrand).elim (.error .noIntegrand) .ok
   if nodes raw > maxNodes || nodes f > maxNodes then .error .tooBig
-  let printsAsShown (d : DExpr) : Bool :=
-    let u := Print.toUni v d
-    u == Display.uniMath disp && Display.asciiText u == Display.asciiText disp
+  let printsAsShown := printsAsShown v disp
   let cands := [raw, fold raw].filter printsAsShown
   if cands.isEmpty then .error .reprint
   -- `checkT` first; where it refuses (e.g. `x` outside a trig function), ADR 0076's `checkQ` with `QIRoute.wQ`'s

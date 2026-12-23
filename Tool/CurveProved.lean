@@ -91,9 +91,7 @@ def provedY (disp : String) (integrand : Src) (F : List Risch.GC.PQ) :
     | .ok s => (ToDExpr.ofSrcY "x" (some "y") s).elim (.error .noTree) .ok
     | .error _ => .error .noTree
   let f ← (ToDExpr.ofSrcY "x" (some "y") integrand).elim (.error .noIntegrand) .ok
-  let printsAsShown (d : DExpr) : Bool :=
-    let u := Print.toUni "x" d
-    u == Display.uniMath disp && Display.asciiText u == Display.asciiText disp
+  let printsAsShown := TrigProved.printsAsShown "x" disp
   let cands := [raw, TrigProved.fold raw].filter printsAsShown
   if cands.isEmpty then .error .reprint
   let C := curveOf F
