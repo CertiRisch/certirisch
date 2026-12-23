@@ -4476,6 +4476,10 @@ it first; browser: the same, or the pass's own budget), tested with a pass made 
 - `Test/Adr70U4b.lean`: `tan(x)`, `sec(x)²`, `1/(1+sin(x))`, `cot(x)`, `csc(x)²`, `sin(x)/(1+cos(x))`, `1/(1+cos(x))`
   (interval answers): `Explain.existsChecked` ("An antiderivative is proved to exist on each interval; this formula is
   checked numerically.") → `QIRoute.noteCheckT` ("Proved as printed: …"), `checked` false → true.
+- `Test/Adr70UR.lean` (gate `1932e3ec`, which failed on it): `1/(1+cos(x))`, `sin(x)/(1+cos(x))` may be `checked` now
+  (proved as printed on each interval; the pin `!(r s).checked` dropped, the over-claim pins kept: no "every real x",
+  no floor theorem, no "Proved in Lean"); `floorCited` counts the floor theorem under "also proved" too (a whole-line
+  formula proved as printed cites the checker's theorem first).
 - `Test/ClaimsBoth.lean` (new in §28.30): `cos(x)³` proved as printed; a rewrite the stopgap cannot prove keeps the
   rewrite's sentence; the definedness control `sin(x)/(2+cos(x))`; the stopgap's own controls (a wrong sign refused by
   the check, a text that does not reprint exactly refused, the honest text accepted).
