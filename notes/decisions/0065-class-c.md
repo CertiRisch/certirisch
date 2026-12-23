@@ -12941,8 +12941,8 @@ preflight passed; full suite 809 files, 0 failures; the four CI self-tests passe
 Zariski-closed set". That is false in general.
 - The values a₀ where the divisor D_{a₀} becomes torsion can be infinitely many (countably many) complex numbers,
   and a proper Zariski-closed subset of the a-line is finite.
-- For rational a₀ they are finitely many (Silverman's specialization theorem, 1983; unverified here, not in
-  `sources/`). Nothing about particular values would be proved by the run.
+- For rational a₀ they are finitely many (Masser–Zannier 2020, Proposition 1.4; checked below). Nothing about
+  particular values would be proved by the run.
 - §28.45a stays as the verbatim record of the session text; this section supersedes its "honest statement" for
   `notElementary`.
 
@@ -12995,3 +12995,21 @@ Zariski-closed set". That is false in general.
 
 **S0 starts now as light work** (measurement only). Rubi's parametric entries are used as they are: no input
 chosen or rewritten to make the tool look good.
+
+**§28.56's correction checked against the sources** (background only: nothing the tool prints rests on either;
+local copies in `~/sources-local/`, listed in `sources/SOURCES.md`, not in the repository; cited by reference).
+- **Masser & Zannier**, "Torsion points, Pell's equation, and integration in elementary terms", *Acta Math.* 225
+  (2020), 227–312, read on the page image of p. 233:
+  - **Theorem 1.3.** For f in a one-parameter family over the algebraic numbers that is not elementary integrable,
+    either (a) only finitely many complex specializations c make f(c) elementary integrable, or (b) ("elusive" f)
+    infinitely many do. Both cases occur; their example (1.5), `x/((x² − t²)√(x³ − x))`, is case (b).
+  - **Proposition 1.4.** For any bound D, only finitely many c with [ℚ(c):ℚ] ≤ D make f(c) elementary integrable.
+    So for rational a the exceptional values are finitely many, with no further hypothesis.
+  - The correction stands: for complex a the exceptional set can be infinite (Theorem 1.3(b)), so no proper
+    Zariski-closed set is claimed; for rational a it is finite (Proposition 1.4), but nothing about particular values
+    is printed or proved (the lead's answer 1).
+- **Silverman**, "Heights and the specialization map for families of abelian varieties", *J. reine angew. Math.* 342
+  (1983), 197–211, **Theorem C** (§5, p. 208, read on the page image). For a family of abelian varieties over a curve
+  with no constant part, the points where specialization of sections fails to be injective have bounded height. Over
+  a number field it is therefore injective at all but finitely many points of bounded degree. This is the background
+  for the specialization approach to torsion (S4, S5).
