@@ -14,7 +14,8 @@ Each statement is copied in `∀`-form and proved by the repository theorem of t
 
 Q1: QI-D0–D2, QI-D6, QI-D7; QI-KB, QI-L1, QI-L, QI-CJ and the bridge `cvalκ_σC`. Q2: QI-D3–D5 (v2); QI-RB, QI-T,
 QI-I, QI-NEg, QI-RE, QI-R; option (a) (ADR 0076 §7, signed 2026-12-22): QI-D8 (`val0`, `AdmQ`), QI-NV
-(`runQ_khyps_exist`, `runQ_real_nonvacuous`) and QI-NE (`runQ_notElementary_on`), each with `hadm`. Q3b (§11, signed
+(`runQ_khyps_exist`, `runQ_real_nonvacuous`) and QI-NE (`runQ_notElementary_on`), each with `hadm`. §13 (signed
+2026-12-23): `arctan` in QI-D1/D2/D8 (`atanQ`). Q3b (§11, signed
 2026-12-22): Q3b-D1 `diffQ`, Q3b-W `CheckQW`, Q3b-D2 `checkQ`, Q3b-S `checkQ_antiderivOn`.
 -/
 
@@ -91,7 +92,7 @@ example (a : DExpr) : InQI (.tanh a) = false := rfl
 example (a : DExpr) : InQI (.coth a) = false := rfl
 example (a : DExpr) : InQI (.sech a) = false := rfl
 example (a : DExpr) : InQI (.csch a) = false := rfl
-example (a : DExpr) : InQI (.arctan a) = false := rfl
+example (a : DExpr) : InQI (.arctan a) = InQI a := rfl  -- ADR 0076 §13
 example (a : DExpr) : InQI (.arcsin a) = false := rfl
 example (a : DExpr) : InQI (.floor a) = false := rfl
 example (P : Polynomial ℚ) (k : ℕ) : InQI (.algRoot P k) = false := rfl
@@ -107,6 +108,10 @@ example (ι : K) (a : ExprK K) : sinQ ι a =
 -- cosQ
 example (ι : K) (a : ExprK K) : cosQ ι a =
     .mul (.add (.exp (.mul (.cst ι) a)) (.exp (.neg (.mul (.cst ι) a)))) (.cst ((1 / 2 : ℚ) : K)) := rfl
+-- atanQ (ADR 0076 §13)
+example (ι : K) (b : ExprK K) : atanQ ι b =
+    .mul (.cst (ι / 2)) (.add (.log (.add (.cst 1) (.neg (.mul (.cst ι) b))))
+                              (.neg (.log (.add (.cst 1) (.mul (.cst ι) b))))) := rfl
 
 -- lowerQ
 example (ι : K) : lowerQ ι .x = some .x := rfl
@@ -136,7 +141,7 @@ example (ι : K) (a : DExpr) : lowerQ ι (.tanh a) = none := rfl
 example (ι : K) (a : DExpr) : lowerQ ι (.coth a) = none := rfl
 example (ι : K) (a : DExpr) : lowerQ ι (.sech a) = none := rfl
 example (ι : K) (a : DExpr) : lowerQ ι (.csch a) = none := rfl
-example (ι : K) (a : DExpr) : lowerQ ι (.arctan a) = none := rfl
+example (ι : K) (a : DExpr) : lowerQ ι (.arctan a) = (do pure (atanQ ι (← lowerQ ι a))) := rfl  -- §13
 example (ι : K) (a : DExpr) : lowerQ ι (.arcsin a) = none := rfl
 example (ι : K) (a : DExpr) : lowerQ ι (.floor a) = none := rfl
 example (ι : K) (P : Polynomial ℚ) (k : ℕ) : lowerQ ι (.algRoot P k) = none := rfl
@@ -340,7 +345,7 @@ example (a : DExpr) : val0 (.tanh a) = none := rfl
 example (a : DExpr) : val0 (.coth a) = none := rfl
 example (a : DExpr) : val0 (.sech a) = none := rfl
 example (a : DExpr) : val0 (.csch a) = none := rfl
-example (a : DExpr) : val0 (.arctan a) = none := rfl
+example (a : DExpr) : val0 (.arctan a) = if val0 a = some 0 then some 0 else none := rfl  -- §13
 example (a : DExpr) : val0 (.arcsin a) = none := rfl
 example (a : DExpr) : val0 (.floor a) = none := rfl
 example (P : Polynomial ℚ) (k : ℕ) : val0 (.algRoot P k) = none := rfl
@@ -371,7 +376,7 @@ example (a : DExpr) : AdmQ (.tanh a) = false := rfl
 example (a : DExpr) : AdmQ (.coth a) = false := rfl
 example (a : DExpr) : AdmQ (.sech a) = false := rfl
 example (a : DExpr) : AdmQ (.csch a) = false := rfl
-example (a : DExpr) : AdmQ (.arctan a) = false := rfl
+example (a : DExpr) : AdmQ (.arctan a) = (AdmQ a && val0 a == some 0) := rfl  -- §13
 example (a : DExpr) : AdmQ (.arcsin a) = false := rfl
 example (a : DExpr) : AdmQ (.floor a) = false := rfl
 example (P : Polynomial ℚ) (k : ℕ) : AdmQ (.algRoot P k) = false := rfl

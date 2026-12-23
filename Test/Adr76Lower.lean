@@ -27,7 +27,8 @@ def lin (q : ℚ) : DExpr := .mul (.rat q) .x
 #guard InQI (.exp (.sin (.mul X X))) == true
 #guard InQI (.mul X .pi) == false
 #guard InQI (.rpow X (1 / 2)) == false
-#guard InQI (.arctan X) == false
+#guard InQI (.arctan X) == true   -- ADR 0076 §13
+#guard InQI (.arcsin X) == false
 #guard InQI (.abs X) == false
 #guard InQI (.param 0) == false
 #guard (lowerQ ιI (.sin .pi)).isNone

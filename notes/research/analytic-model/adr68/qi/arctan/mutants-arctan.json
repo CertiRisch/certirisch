@@ -1,0 +1,52 @@
+{
+ "draft": [
+  "../../../../../../Risch/Analytic/QI/Lower.lean",
+  "../../../../../../Risch/Analytic/QI/Rebase.lean",
+  "../../../../../../Risch/Analytic/QI/Run.lean",
+  "../../../../../../Risch/Analytic/QI/Route.lean",
+  "../../../../../../Risch/Analytic/QI/Adm.lean"
+ ],
+ "tests": [
+  "../../../../../../Test/Adr76Arctan.lean"
+ ],
+ "helpers": [],
+ "equivalent": {},
+ "mutants": [
+  {
+   "name": "A1 AdmQ admits arctan without the val0 condition",
+   "old": "  | .arctan a => AdmQ a && val0 a == some 0",
+   "new": "  | .arctan a => AdmQ a"
+  },
+  {
+   "name": "A2 atanQ with -ι/2 (the sign flipped)",
+   "old": "  .mul (.cst (ι / 2)) (.add (.log",
+   "new": "  .mul (.cst (-ι / 2)) (.add (.log"
+  },
+  {
+   "name": "A3 atanQ without its second log",
+   "old": "                            (.neg (.log (.add (.cst 1) (.mul (.cst ι) b)))))",
+   "new": "                            (.cst 0))"
+  },
+  {
+   "name": "A4 val0 gives arctan the value 1",
+   "old": "  | .arctan a => if val0 a = some 0 then some 0 else none",
+   "new": "  | .arctan a => if val0 a = some 0 then some 1 else none"
+  },
+  {
+   "name": "A5 InQI refuses arctan",
+   "old": "  | .arctan a => InQI a",
+   "new": "  | .arctan _ => false"
+  },
+  {
+   "name": "A6 lowerQ does not lower arctan",
+   "old": "  | .arctan a => do pure (atanQ ι (← lowerQ ι a))",
+   "new": "  | .arctan _ => none"
+  },
+  {
+   "name": "A7 val0 accepts arctan of any value",
+   "old": "  | .arctan a => if val0 a = some 0 then some 0 else none",
+   "new": "  | .arctan a => if (val0 a).isSome then some 0 else none"
+  }
+ ],
+ "prop_mutants": []
+}

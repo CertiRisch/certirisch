@@ -6,7 +6,7 @@ cosQ, lowerQ), QI-D6 (cvalκ, cvalP, LprinK, KHypsκ) and QI-D7 (realFormK, Real
 realFormK_conj; Q2: rebase_germ, runQ_ne_unknown, runQ_ne_invalid, runQ_ne_buildFailed, runQ_integral_germ,
 runQ_notElementary_germ, runQ_real_on, runQ_refused; option (a): runQ_khyps_exist, runQ_notElementary_on,
 runQ_real_nonvacuous, each with hadm; Q3b, §11: pins diffQ, CheckQW, checkQ and copies
-checkQ_antiderivOn). Each
+checkQ_antiderivOn; §13: pins arctan's cases in InQI, lowerQ, atanQ, val0, AdmQ). Each
 perturbed copy below must **fail** to compile, and the unmodified copy (and a whitespace-only change) must pass
 (CLAUDE.md rules 9, 9b). Copies are compiled from the repo root in a fresh per-run directory
 ~/scratch/test_adr76_statements-XXXXXXXX/ (rule 8), removed when the run passes and kept when it fails. The code is
@@ -108,6 +108,18 @@ PERTURB = [
      '    (d.sums.isEmpty && AdmQ (diffQ d fD w.intFirst) &&', '    (d.sums.isEmpty &&', 'a different definition'),
     ('Q3b-D2 checkQ accepting any represented value', None, '        | .ok o => decide (o.top = 0)',
      '        | .ok _ => true', 'a different definition'),
+    ('§13 atanQ with −ι/2 for ι/2 (the sign flipped: −arctan)', None, '.mul (.cst (ι / 2)) (.add (.log',
+     '.mul (.cst (-ι / 2)) (.add (.log', 'a different definition'),
+    ('§13 atanQ without the second log (half of arctan)', None,
+     '''                              (.neg (.log (.add (.cst 1) (.mul (.cst ι) b))))) := rfl''',
+     '''                              (.cst 0)) := rfl''', 'a different definition'),
+    ('§13 AdmQ admitting arctan without the val0 condition (false: arctan(x + 1), Test/Adr76Arctan.lean)', None,
+     'AdmQ (.arctan a) = (AdmQ a && val0 a == some 0) := rfl', 'AdmQ (.arctan a) = AdmQ a := rfl',
+     'a different definition'),
+    ('§13 val0 giving arctan the value 1 at 0', None, 'then some 0 else none := rfl  -- §13',
+     'then some 1 else none := rfl  -- §13', 'a different definition'),
+    ('§13 InQI refusing arctan', None, 'InQI (.arctan a) = InQI a := rfl', 'InQI (.arctan a) = false := rfl',
+     'a different definition'),
 ]
 HONEST = [('unchanged', None, None),
           ('whitespace only', 'theorem lowerQ_real :', 'theorem  lowerQ_real :')]
