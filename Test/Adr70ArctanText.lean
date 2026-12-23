@@ -23,24 +23,29 @@ open Risch Risch.Tool
 namespace Risch.Tool.TestArctanText
 
 def r (s : String) : Outcome := run s
-def asc (s : String) : String := ((r s).asciiForm).getD ""
 
-/-! ## The ASCII form, when arctan was the only reason it was withheld -/
+/-! ## The ASCII form, when arctan was the only reason it was withheld
 
-#guard (r "1/(1+x^2)").asciiForm == some "arctan(x)"
-#guard (r "arctan(x)/(1+x^2)").asciiForm == some "(1/2)*arctan(x)^2"
-#guard ["1/(1+x^2)", "arctan(x)", "x*arctan(x)", "arctan(x)/(1+x^2)", "atan(t)"].all fun s => (r s).asciiForm.isSome
--- the round trip: each parses, its Unicode display reads back to the same tree, and it agrees with the display
-#guard ["1/(1+x^2)", "arctan(x)", "x*arctan(x)", "arctan(x)/(1+x^2)"].all fun s =>
-  (Risch.Tool.parse (asc s)).toOption.isSome && RoundTrip.unicodeOk ((r s).display.getD "") &&
-    RoundTrip.displayOk ((r s).display.getD "") (asc s)
-#guard RoundTrip.displayOk ((r "atan(t)").display.getD "") (asc "atan(t)") "t"
--- read back as input, its "Read as" line is the display itself (the input syntax reads arctan)
-#guard ["1/(1+x^2)", "arctan(x)", "x*arctan(x)", "arctan(x)/(1+x^2)"].all fun s =>
-  ((r (asc s)).readAs.map Display.uniMath) == ((r s).display.map Display.uniMath)
--- the form is the display's own text: no log(u) note
-#guard (r "1/(1+x^2)").asciiFromDisplay && ((r "1/(1+x^2)").toResult.ascii_note).isNone
-#guard ((r "arctan(x)").toResult.ascii_note).isNone
+Each input is run once (`run` is the whole tool, in the interpreter here); every guard on it is one `#guard`. The read
+back is the parser's alone (`parseRaw`, as "Read as" reads an input), never a second run: integrating the ASCII form
+would only test the integrator again (`(1/2)·arctan(x)²` is not elementary, and slow to prove so). -/
+
+/-- The checks on one answer: its ASCII form is `asc`, it parses, its Unicode display reads back to the same tree,
+it agrees with the display (`RoundTrip.displayOk`), the parser reads it back to a "Read as" equal to the display, and
+it carries no log(u) note (the display's own text). -/
+def asciiOk (o : Outcome) (v : String := "x") : Bool :=
+  match o.asciiForm, o.display with
+  | some a, some d =>
+    (Risch.Tool.parse a).toOption.isSome && RoundTrip.unicodeOk d && RoundTrip.displayOk d a v &&
+      ((parseRaw a).toOption.map srcText |>.map Display.uniMath) == some (Display.uniMath d) &&
+      o.asciiFromDisplay && o.toResult.ascii_note.isNone
+  | _, _ => false
+
+#guard let o := r "1/(1+x^2)"; o.asciiForm == some "arctan(x)" && asciiOk o
+#guard let o := r "arctan(x)/(1+x^2)"; o.asciiForm == some "(1/2)*arctan(x)^2" && asciiOk o
+#guard asciiOk (r "arctan(x)")
+#guard asciiOk (r "x*arctan(x)")
+#guard asciiOk (r "atan(t)") "t"
 -- the CLI and REPL texts no longer say arctan cannot be expressed
 #guard (Explain.asciiUnreadableCli.splitOn "arctan").length == 1
 #guard (Explain.asciiUnreadableRepl.splitOn "arctan").length == 1
@@ -48,21 +53,23 @@ def asc (s : String) : String := ((r s).asciiForm).getD ""
 /-! ## Controls -/
 
 -- an ASCII text that disagrees with its display (a constant added, a factor changed) fails the round trip
-#guard !RoundTrip.displayOk ((r "arctan(x)/(1+x^2)").display.getD "") (asc "arctan(x)/(1+x^2)" ++ " + 1/1000")
+#guard !RoundTrip.displayOk "(1/2)*arctan(x)^2" "(1/2)*arctan(x)^2 + 1/1000"
 #guard !RoundTrip.displayOk "(1/2)*arctan(x)^2" "(1/3)*arctan(x)^2"
 -- displays with |…| or ⌊…⌋ keep no ASCII form
 #guard (r "tan(x)").asciiForm == none
 #guard (r "1/(2+cos(x))").asciiForm == none
 #guard asciiOf "log|x|·arctan(x)" "x" == none
 #guard asciiOf "arctan(x) + ⌊x⌋" "x" == none
--- a checked-form ASCII answer keeps its log(u) note (unchanged)
-#guard !(r "1/(x^2 - 1)").asciiFromDisplay && ((r "1/(x^2 - 1)").toResult.ascii_note).isSome
+-- a checked-form ASCII answer keeps its log(u) note (unchanged), and is not `asciiOf`'s
+#guard let o := r "1/(x^2 - 1)"; !o.asciiFromDisplay && o.toResult.ascii_note.isSome
+-- asciiOk is not vacuous: an answer without an ASCII form fails it
+#guard !asciiOk (r "tan(x)")
 
 /-! ## The scope sentence and the parameter sentence -/
 
 #guard (Explain.trigScope "x").startsWith "Trigonometric input in this version: sin, cos, tan, cot, sec, csc and arctan"
-#guard ((r "sqrt(x)*arctan(x)").plainReason.getD "").startsWith "This input uses arctan outside what the tool handles."
-#guard (((r "sqrt(x)*arctan(x)").plainReason.getD "").splitOn "and arctan together with").length == 2
+#guard let p := ((r "sqrt(x)*arctan(x)").plainReason.getD "")
+  p.startsWith "This input uses arctan outside what the tool handles." && (p.splitOn "and arctan together with").length == 2
 #guard (r "arctan(a*x)").plainReason ==
   some "Symbolic constants with trigonometric functions or arctan are not in this version."
 -- control: without arctan the sentence is unchanged (Test/Adr70U5.lean's guard)

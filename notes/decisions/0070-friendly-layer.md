@@ -4303,8 +4303,11 @@ gate had started):
   reads the parsed tree's function names (the lead: the string decisions, group C).
 
 Tests: `Test/Adr70ArctanText.lean` (the ASCII forms of `1/(1+x^2)`, `arctan(x)`, `x*arctan(x)`, `arctan(x)/(1+x^2)`,
-`atan(t)`, each parsed back, its Unicode display reread to the same tree, compared with the display, and read back as
-input to a "Read as" line equal to the display; no log(u) note; the texts). Controls: an ASCII text with a constant
+`atan(t)`, each parsed back, its Unicode display reread to the same tree, compared with the display, and read back by
+the parser to a "Read as" form equal to the display; no log(u) note; the texts). Each input runs once and the read back
+is the parser's alone: the first version also integrated the ASCII forms again and ran each input several times, and
+timed out in the gate (record `6f8b86f7`, 300 s of 300 s; `(1/2)·arctan(x)²` alone takes 8.3 s in the compiled CLI);
+the second runs in 35 s. Controls: an ASCII text with a constant
 added and one with a factor changed fail the comparison; displays with `|…|` (`tan(x)`) or `⌊…⌋` (`1/(2+cos(x))`) keep
 none, as do `asciiOf`'s own `|…|` and `⌊…⌋` inputs; a checked-form ASCII answer (`1/(x^2 - 1)`) keeps its note;
 `a·sin(x)`'s sentence is unchanged (`Test/Adr70U5.lean`). Changed test expectations (rule 14): none; all 62 Test files importing Tool pass on the branch.
