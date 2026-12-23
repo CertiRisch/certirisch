@@ -13125,3 +13125,36 @@ in time S0 and the re-timing leave free.
 - **Not extrapolated.** This is 1,116 of about 27,300 p-specific lines. The deeper layers (Hensel over ℤ_p⟦T⟧,
   Weierstrass preparation, reduction to 𝔽_p in M4 and G5/K) have more p-specific structure. The S5 choice still
   waits for S4.
+
+**The lead's decisions after S0 (2026-12-23), and what followed.**
+1. **S3 scope.** S3 covers genus 0 and the residue-free part of genus ≥ 1, over `FQ k` (several parameters) from the
+   start. This replaces answer 5; torsion (S4/S5) still starts with one parameter.
+2. **S1 re-estimated for `FQ k`: 8,300–15,500 lines** (was 4,500–9,000 for `FQ 1`). Anchors: factoring over ℚ is
+   4,093 lines (`Risch/Fac`), shift-and-norm over number fields 1,163 (`AlgC/F2`), and `FQ k` arithmetic exists
+   (`Risch/FF`, 4,443).
+   - Factoring in ℚ[a₁…a_k][z] with a complete certificate: 6,000–11,000. The one-parameter case is
+     specialization, (a − a₀)-adic Hensel lifting and recombination within degree bounds, 3,000–5,000; Kronecker
+     substitution reduces k parameters to one, with exhaustive recombination and the inverse map, 1,500–3,000; the
+     irreducible-specialization fast path and multivariate content and primitive parts take the rest.
+   - Generic shift-and-norm over K₀(θ): 1,500–3,000.
+   - Simple extensions over K₀: 800–1,500.
+   - With S2 (3,600–7,200) and S3 (2,500–6,500, now with residue-free genus ≥ 1), S0–S3 comes to
+     14,400–29,200 lines. The upper end exceeds the 22,000 stop, so the lead decides before S1 starts.
+3. **The 963 entries like `sqrt(c*x^2)` are not covered by S1's simple extension alone.**
+   - Class C cannot take them by design: y² = c·x² splits over the algebraic closure.
+   - They need a front-end rewrite to √c·x, with a statement of the branch, and rational integration over
+     ℚ(a)(√c). `integrateRational` is over ℚ, and the parametric route's constants are ℚ(a, …).
+   - The tool today refuses them (`runE refused: notFree`; a lone `sqrt(a)` goes to D6).
+   - An add-on of about 1,500–4,000 lines, not counted in S3.
+4. **Why the tool does not answer 326 of the 646 sampled rational parametric entries** (diagnosis only):
+   - 183 (179 D6 "an answer shape with new constants", 4 "the imaginary unit i") come from Rubi's coefficient names
+     `e` and `i`, which the tool reads as Euler's number and the imaginary unit. Every one of them uses `e` or `i`
+     as a parameter; renamed (e → k), the examples checked are answered (e.g. `(A + B*x)*(a + b*x)/(d + k*x)^5`).
+     A reading convention, not a gap in the integrator.
+   - 113 hit the 30 s limit, almost all at 3 or more parameters (4 parameters: 48 of 165 time out). Examples:
+     `x^2/((a + b*x)*(c + d*x))` (over 60 s; the same shape with two parameters takes 0.2 s) and
+     `1/((a + b*x)^3*(c + d*x)^8)`. A speed gap of arithmetic in ℚ(a, …); it bears on `FQ k` in S1–S3.
+   - 30: "the printed form failed the numerical check at a sample value". Examples: `(a + b*x)^2*(c + d*x)^7`
+     (a polynomial; `^6` passes), and `(a + b*x)^5/(c*(a + b*x))^6`, which is `1/(c^6 (a + b x))`. Not degree
+     alone (`(c + d*x)^9` passes). Most likely a fault in the printed form or in its check; nothing wrong is
+     printed, since the check refuses it. The display layer's question.
