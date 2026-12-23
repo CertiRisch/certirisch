@@ -303,7 +303,8 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       freeze cannot trip them, and a hang is still caught. It runs as one
       job, `scripts/build_run.sh MB -- CMD` with MB ≤ 16384 and its compiles
       inside that scope (no `capped.sh` per compile), with a generous
-      wall-clock backstop on the whole job (e.g. 4 h); split work into jobs
+      wall-clock backstop on the whole job (`build_run.sh`'s `--backstop`,
+      default 4 h; rule 13); split work into jobs
       run one after another, never concurrently. Examples: a statement
       script's negative controls, the wrong-reason scan. Still heavy, waiting
       for the lock: anything with wall-clock per-item limits (corpus runners,
@@ -527,13 +528,30 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       Mathlib clone on its first `lake env lean` (lead). Self-test:
       `scripts/test_new_worktree.sh`;
     - a new worktree should start from a copy of an up-to-date
-      `.lake/build` from another worktree at the same (or a nearby)
-      base, then rebuild; only changed files and their dependents
-      recompile (minutes, versus a long from-scratch build). Copy, never
-      symlink, `.lake/build`; `.lake/packages` stays a symlink to the
-      shared checkout's. Why: ADR 0039 M2 rebuilt in 1m52s this way,
+      `.lake/build` at the same (or a nearby) base, then rebuild; only
+      changed files and their dependents recompile (minutes, versus a
+      long from-scratch build). Copy with a script, never by hand
+      (`cp -a`): `scripts/ci_local/seed_copy.sh TARGET` from a gate
+      seed (default `~/scratch/ci-local/seed/current`), or
+      `scripts/ci_local/sync_build.sh [--from SRC] TARGET` from another
+      checkout. Both copy into `TARGET/.lake/build` and restore write
+      permission on the copy only (lead, 2026-12-21). Why: a hand
+      `cp -a` of a seed keeps the seed's read-only modes, so
+      `git worktree remove` failed halfway (wt-adr75, 2026-12-21), and
+      `cp -a` onto an existing `.lake/build` nested the copy as
+      `.lake/build/build`, leaving no usable build (oom-guard,
+      2026-12-22). Copy, never symlink, `.lake/build`; `.lake/packages`
+      stays a symlink to the shared checkout's (`scripts/new_worktree.sh`
+      makes it). Why: ADR 0039 M2 rebuilt in 1m52s this way,
       where a from-scratch build was two-thirds done after much longer
       (lead, 2026-11-18);
+    - a build's time limit is `scripts/build_run.sh`'s own: `--limit SECS`
+      counts running time only (not while a gate freezes the build slice),
+      and `--backstop SECS` (wall clock, default 4 h) ends a build frozen
+      for ever. Never wrap `build_run.sh` in `timeout`: a wall-clock limit
+      keeps counting while the build is frozen and kills it at the thaw.
+      Why: that killed a session's F4 build on 2026-12-22 and the
+      Preview.3 site build on 2026-12-21 (lead, 2026-12-22);
     - the shared checkout `/home/claude/risch` stays on `main`: never
       `git switch` there. Move refs with `git branch -f`;
     - gates and builds run from a worktree, never from the shared
@@ -731,10 +749,22 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       merge (rule 23), (b) self-tests deleting their own work dirs on a passing exit, (c) the
       sweep, as scoped here, and (d) deleting a branch, locally and on `origin` (lead, 2026-12-22), once
       it is fully merged into `main`, its worktree is removed, and nothing else refers to it (no open
-      plan, script, or other session's work; the reference search above). Each deletion is logged in
+      plan, script, or other session's work; the reference search above). A historical mention that
+      cites a commit (which stays reachable) is not a live reference (lead, 2026-12-22). Each deletion is logged in
       `~/scratch/cleanup-logs/deleted-branches.log` with its tip sha, so it can be recreated. A branch
       not fully merged still needs the lead's approval. Every other deletion still needs the lead's
       approval.
+24. **The architecture document follows the code** (lead, 2026-12-22). A merge that changes a layer,
+    an interface or a top-level theorem, or retires a run, updates
+    `notes/research/integrator-architecture/ARCHITECTURE-current.md` (its layer table, interfaces,
+    top-level theorem or retirement table) in the same branch, or in a documentation-only merge right
+    after it. Why: the architecture review of 2026-12-22 found the previous document's status table and
+    stage order out of date (`ARCHITECTURE.md` §G.2–§G.3).
+25. **Timings come from compiled executables** (lead, 2026-12-22). A time that is reported, compared or
+    used to decide anything is measured on a compiled executable: the `certirisch` CLI, or a
+    `lake exe` target. Never from `#eval` or from a test file run through `lake env lean`: both run
+    Lean's interpreter, whose times differ from the compiled code's. Every report of a time says
+    which executable it was measured on.
 
 ## Definitions need human sign-off
 

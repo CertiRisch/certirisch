@@ -1,0 +1,12 @@
+proofs sorried (rule 12): 73; kept: []
+memory cap (rule 13): 16384 MB per compile
+BASE (no mutation, helpers sorry'd): 0 #guard failures, 0 other errors (17.1 s, peak 6357 MB)
+A1 AdmQ admits arctan without the val0 condition: 3 #guard failures, 0 other errors -> caught
+A2 atanQ with -ι/2 (the sign flipped): 1 #guard failures, 0 other errors -> caught
+A3 atanQ without its second log: 1 #guard failures, 0 other errors -> caught
+A4 val0 gives arctan the value 1: 2 #guard failures, 0 other errors -> caught
+A5 InQI refuses arctan: 1 #guard failures, 0 other errors -> caught
+A6 lowerQ does not lower arctan: 1 #guard failures, 2 other errors -> caught
+A7 val0 accepts arctan of any value: 1 #guard failures, 0 other errors -> caught
+summary: 7 caught, 0 equivalent, 0 required by a statement, 0 unexplained survivors [], 0 stale listings [], 0 caught by a timeout [], 0 listed inconclusive [], 0 unlisted inconclusive [], 0 listed memory [], 0 unlisted memory [], 0 listed crashed [], 0 unlisted crashed []
+exit 0

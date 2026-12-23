@@ -329,7 +329,7 @@ structure Lowered where
 def trigNames : List String := ["sin", "cos", "tan", "cot", "sec", "csc"]
 /-- Names recognized but not read as input yet (ADR 0070 stage U11): the inverse trigonometric functions and
 `abs`. Answers may still contain `arctan` (from root sums, U3). -/
-def notYetInputNames : List String := ["asin", "acos", "atan", "arcsin", "arccos", "arctan", "abs", "floor"]
+def notYetInputNames : List String := ["asin", "acos", "arcsin", "arccos", "abs", "floor"]
 
 /-- A function refused by name as input: `notYetInputNames`, or an inverse written `f⁻¹` (`tan⁻¹`). -/
 def notYetInput? (f : String) : Bool := f ∈ notYetInputNames || f.endsWith "⁻¹"
@@ -530,7 +530,8 @@ partial def lowerIn (v : String) (s : Src) : Except Unsupported Lowered := do
         let b ← lowerIn v b
         pure ⟨.exp (.mul b.expr (.log a.expr)), a.obligations ++ b.obligations ++ [a.expr]⟩
   | .app f a =>
-    if f ∈ trigNames then throw (.trig f) else
+    -- arctan goes the trig way, to the ℚ(i) route (ADR 0076 §13)
+    if f ∈ trigNames || f = "arctan" || f = "atan" then throw (.trig f) else
     if notYetInput? f then throw (.notYetInput f) else
     let a ← lowerIn v a
     match f with

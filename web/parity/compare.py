@@ -201,7 +201,7 @@ def check(natf, wasmf, nreplf=None):
     # the named buttons (the lead, 2026-12-20): each is on the page, runs its input, and the page shows the native text
     # for that input (content: the page lays it out at its measured width, which the layout check covers)
     NAMED = {'Chebyshev': 'x/sqrt(x^4 + 10*x^2 - 96*x - 71)', 'Lemniscate': '1/sqrt(1 - x^4)',
-             'Abelian': '1/(3*y^2 + 1) where y^3 + y = x^3 + 1'}
+             'Abelian': '1/(3*y^2 + 1) where y^3 + y = x^3 + 1', 'Bring radical': 'y where y^5 + y = x'}
     # all whitespace dropped: the page breaks formulas at its own width (also before ·), which the layout check covers
     flat = lambda t: ''.join((t or '').split())
 
@@ -215,7 +215,7 @@ def check(natf, wasmf, nreplf=None):
     nm_ok = named_ok(ui.get('named'))
     if not nm_ok:
         ui_ok = False
-    print(f"page: the named buttons (Chebyshev, Lemniscate, Abelian): {'ok' if nm_ok else 'FAILED'} "
+    print(f"page: the named buttons (Chebyshev, Lemniscate, Abelian, Bring radical): {'ok' if nm_ok else 'FAILED'} "
           f"({[(b.get('label'), b.get('found'), b.get('status')) for b in ui.get('named') or []]})")
     # its controls: a changed answer under a button, and a missing button
     for label, edit_ in [("a named button's answer changed", lambda c: c[-1].__setitem__('out', c[-1].get('out', '') + ' changed')),

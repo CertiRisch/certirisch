@@ -1892,3 +1892,45 @@ entry.
   drivers uniform.
 - **Found by:** the lead, 2026-12-21, during the `oom-guard` audit (a cgroup OOM kill of a control's compile was
   read as its rejection).
+
+## 2026-12-22-analytic-consolidation. Analytic readings that the display checkers may make unnecessary (plan only)
+
+- **What:** the printed integral's user-facing claim ("holds on each interval where the formula and the integrand are
+  defined") is backed today by the analytic readings: rational, trig, exp/log, AC-4, P3, EP, QI-RE (`Risch/Analytic`,
+  about 31.9k lines; the `Coverage*` files alone about 5.7k). Once every printed formula is proved by a display
+  checker (`checkT`, `checkQ`, `checkR`) against ADR 0072's semantics (D-S3T's reading: an antiderivative on every
+  set where the formula's and the integrand's conditions hold), part of that reading layer backs no user-facing claim.
+- **Where:** the reading families above; ADR 0074 (`checkT`), ADR 0076 §11–§12 (`checkQ`); `Tool/QIRoute.lean`
+  already takes "proved as printed" from the checker's outcome.
+- **Why it is debt:** two proofs of the same user-facing claim. The reading layer is costly to maintain, and
+  parallel to the algebraic side's stage 3 (2026-12-21-gk-duplication).
+- **Expected to stay:** notElementary on intervals (no formula to check); integrals proved but not printed (the
+  reading is their only interval meaning); non-vacuity, unless a checker-side lemma (a point where the conditions
+  hold, plus openness) replaces it; jump and continuity claims where the printed formula is undefined at the point;
+  displays that pass only the numeric check; the proved form under --details.
+- **Expected to become unnecessary for user-facing claims:** the real-form interval layers used only to back the
+  printed integral's interval claim.
+- **Closing steps (plan only; start after the checkers cover most printed answers):** (1) inventory: each reading,
+  the claims it backs, whether a checker covers them, measured over the parity set, the Bee and the corpus, with
+  today's gaps (`checkT`: fractional trig arguments; `checkQ`: root sums, inadmissible inputs; algebraic answers need
+  `checkR`); (2) a retirement estimate from the import graph (modules used only for the interval claim of printed
+  integrals); (3) the tool's interval wording taken from the checker's outcome; (4) retire, with the lead's sign-off
+  for any signed statement, superseded lemma-map rows and reduced statement checks.
+- **Found by:** the lead, 2026-12-22 (plan accepted as drafted by the analytic-model session).
+
+## 2026-12-22-nf-zpow-linear. `NF P`'s compiled ℤ power multiplies linearly
+
+- **What:** `NF.instField` sets no `zpow`, so it takes Mathlib's `DivInvMonoid` default `zpowRec npowRec`: a power
+  `c ^ (z : ℤ)` of a number-field constant costs |z| products (Mathlib's own `@[csimp] npowRec_eq_npowBinRec` covers
+  only `npowRecAuto`, not this `npowRec`). The ℕ power is already fast: `NF P` is CompPoly's `Ext P`, whose `Pow ℕ` is
+  `npowBinRec` (repeated squaring) and whose `CommRing` uses it.
+- **Where:** `Risch/NumField/Field.lean`, `NF.instField`; Mathlib's `DivInvMonoid` default (`zpowRec npowRec`).
+- **Why it is debt:** a linear compiled power where the ℕ side is logarithmic; `Frac`'s and `FQ`'s powers were made
+  logarithmic by the fastpow `@[csimp]`s (branch `fastpow`, F1). Not seen on a hot path yet (not profiled).
+- **Suggested fix (only if a profile shows it on a hot path; the lead, 2026-12-22):** the fastpow pattern, no body
+  change: `NF.instFieldFast`, equal to `NF.instField` except `zpow := zpowRec npowBinRec`, compiled after it, and
+  `@[csimp] @NF.instField = @NF.instFieldFast`, proved field by field (the `zpow` fields agree because
+  `npowRec = npowBinRec` in any monoid); an identity test against a verbatim copy of the old power with a
+  wrong-version control, and a check in `Test/Adr65C7aCsimpCalls.lean` that compiled callers reach `npowBinRec`.
+- **Found by:** the C7a session, 2026-12-22, checking whether the generic levels (`LvlK` over `NF P`, used by `runQ`)
+  power linearly as `Frac` did (they do not: `LvlK` is `Frac` and has F1's fix; only `NF P`'s ℤ power is linear).

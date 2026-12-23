@@ -1,4 +1,5 @@
 import Tool.Routed
+import Tool.Prod.G0
 import Tool.RoundTrip
 import Tool.Theorems
 import Risch.C7a.AC4
@@ -857,9 +858,171 @@ def whereParts? (s : String) : Option (String × String) :=
     some (String.ofList l.reverse, f)
   | _ => none
 
+/-- A `where` input that `whereParts?` cannot split, or whose curve is not one equation (the lead, 2026-12-22): its
+plain reason, so that no `where` input falls through to the usual run's "unexpected character '='". `none` when the
+input has no "where" (any case), or has the shape `r where L = R` with something before "where". -/
+def whereShapeReason? (s : String) : Option String :=
+  let nW := (s.toLower.splitOn "where").length - 1
+  if nW == 0 then none
+  else if nW > 1 then some "Write \"where\" once: r where F(x, y) = 0, with one equation."
+  else if s.trimAscii.toString.toLower.startsWith "where" then
+    some "Nothing before \"where\": write the integrand first, as r where F(x, y) = 0."
+  else match whereParts? s with
+    | none => some ("Write a typed curve as r where F(x, y) = 0, with \"where\" in lower case and a space on each " ++
+        "side of it.")
+    | some (r, f) =>
+      let nEq := (f.splitOn "=").length - 1
+      if r.trimAscii.isEmpty then some "Nothing before \"where\": write the integrand first, as r where F(x, y) = 0."
+      else if nEq == 0 then some "After \"where\", write the curve as an equation in x and y, such as y^2 = x."
+      else if nEq > 1 then some "After \"where\", write one equation in x and y, with one \"=\", such as y^2 = x."
+      else none
+
+/-- The first function applied in a typed integrand's text (`exp(`, `log(`, `sin(`, …), if any: the reason a typed
+integrand with one is refused names it (the lead, 2026-12-22). Longer names come first (`arctan` before `tan`). -/
+def typedFunction? (r : String) : Option String :=
+  ["arcsin", "arccos", "arctan", "asin", "acos", "atan", "sinh", "cosh", "tanh", "exp", "log", "ln", "sin", "cos",
+   "tan", "sec", "csc", "cot"].find? fun n => (r.splitOn (n ++ "(")).length > 1
+
+/-! ## Typed curves with exp and log in `r`, genus 0 (the lead, 2026-12-22; ADR 0070 §28.27): ADR 0009's G0-Q
+
+`r where F = 0` with `exp`/`log` in `r` and `F` of the form `c·yⁿ − b(x)` (`n ≥ 1`; `n = 1`: `y` rational in `x`) is
+ADR 0009's problem: the curve `yⁿ = a`, `a = b/c ∈ ℚ(x)`, the source `r` with one exp or log step per distinct
+`exp(u)`/`log(u)`. `Tool.Prod.g0` (untrusted) offers a parametrization; `rischG0With` checks it (`checkParam`,
+`checkSrc`) and runs v1 over `ℚ(t)`. G3 (`rischG0_sound`) reads the answer in every realization, `y` any root of the
+curve. **The translation `(r, F) ↦ G0Input` is unproved** (ADR 0070 §29's list, with the lowering): tested on every
+typed input of the parity set. -/
+
+/-- The reading of a typed-curve answer through G0-Q (G3, every producer, every realization of the curve). -/
+def rG0Typed : Reading :=
+  ⟨"realization", "Risch.G0.rischG0_sound", "Risch/G0/Answer.lean",
+   "the answer reads about the integrand in x and y: in every differential field with x′ = 1, for every root y of the curve and exp/log generators as in the integrand, an integral answer equals the certificate's form (the printed formula's proved form), and a notElementary answer means no elementary antiderivative exists, new constants allowed", true, ""⟩
+
+/-- The typed integrand as G0-Q's source: `x`, `y`, numbers, `+ − · /`, integer powers, and `exp`/`log` of such
+expressions, each distinct one a step (inner steps first, so a step's argument uses earlier generators only).
+`failure` on anything else (roots, trig, other functions). -/
+partial def tyXY : Src → OptionT (StateM (Array SrcStep)) XYExpr
+  | .num t => match numQ? t with | some q => pure (.rat q) | none => failure
+  | .ident "x" => pure .x
+  | .ident "y" => pure .y
+  | .ident _ => failure
+  | .add a b => return .add (← tyXY a) (← tyXY b)
+  | .sub a b => return .add (← tyXY a) (.neg (← tyXY b))
+  | .mul a b => return .mul (← tyXY a) (← tyXY b)
+  | .div a b => return .mul (← tyXY a) (.inv (← tyXY b))
+  | .neg a => return .neg (← tyXY a)
+  | .paren a => tyXY a
+  | .pow a k => do
+    let base ← tyXY a
+    match toXYE false k with
+    | some (.rat q) =>
+      if q.den = 1 then (if q ≥ 0 then pure (.pow base q.num.toNat) else pure (.inv (.pow base (-q).num.toNat)))
+      else failure
+    | some (.neg (.rat q)) => if q.den = 1 && q ≥ 0 then pure (.inv (.pow base q.num.toNat)) else failure
+    | _ => failure
+  | .app f a => do
+    let kind : StepKind ← match f with
+      | "exp" => pure .exp
+      | "log" | "ln" => pure .log
+      | _ => failure
+    let arg ← tyXY a
+    let key := toString (repr arg)
+    let steps ← get
+    match steps.toList.zipIdx.find? (fun (st, _) => st.kind == kind && toString (repr st.arg) == key) with
+    | some (_, i) => pure (.gen i)
+    | none => do set (steps.push ⟨kind, arg⟩); pure (.gen steps.size)
+  | .call "RootOf" _ => pure .y
+  | _ => failure
+
+/-- `(source, n, a)` for `r` with exp/log over `F = Σ Fᵢ·yⁱ` of the form `c·yⁿ − b` (every middle coefficient zero),
+`a = b/c`; `none` if `r` is not in `tyXY`'s language or `F` is not of this form. -/
+def g0Typed? (rSrc : Src) (F : List PQ) : Option (Source × ℕ × Lvl 0) := do
+  let (fx?, steps) := ((tyXY rSrc).run).run #[]
+  let fx ← fx?
+  let F := (F.reverse.dropWhile (· == 0)).reverse
+  let n := F.length - 1
+  if n == 0 then none
+  if (F.drop 1).dropLast.any (· != 0) then none
+  let a : Lvl 0 := -(Prod.ofP (F.getD 0 0)) / Prod.ofP (F.getD n 0)
+  pure (⟨steps.toList, fx⟩, n, a)
+
+/-- The genus of `yⁿ = a` (`a ∈ ℚ(x)`) by Riemann–Hurwitz over `ℚ̄`: `2g − 2 = −2n + Σ_P (n − gcd(n, v_P(a)))`, the
+places `P` over each irreducible factor of `a` (its degree many) and `∞`. `none` when the formula gives no genus (a
+reducible curve). -/
+def radGenus (n : ℕ) (a : Lvl 0) : Option ℕ := do
+  let num := Prod.numP a
+  let den := Prod.denP a
+  let fin := (factorQ num).map (fun (p, e) => p.natDegree * (n - Nat.gcd n e)) ++
+    (factorQ den).map (fun (p, e) => p.natDegree * (n - Nat.gcd n e))
+  let vInf : ℕ := (Int.natAbs ((den.natDegree : ℤ) - (num.natDegree : ℤ)))
+  let total : ℕ := fin.sum + (n - Nat.gcd n vInf)
+  if total + 2 < 2 * n || (total + 2 - 2 * n) % 2 == 1 then none
+  pure ((total + 2 - 2 * n) / 2)
+
+/-- **A typed curve with exp/log in `r`** (genus 0 through G0-Q). `none` when `r` is not in `tyXY`'s language (the
+caller then gives its function refusal); otherwise an answer or a plain refusal. -/
+def typedG0Outcome? (rSrc : Src) (F : List PQ) (curve : String) : Option Out := do
+  let (src, n, a) ← match g0Typed? rSrc F with
+    | some v => some v
+    | none =>
+      if ((tyXY rSrc).run.run #[]).1.isNone then none else
+      some (Source.mk [] .x, 0, 0)
+  if n == 0 then
+    return { verdict := "refused", reason := some "typed curve with exp/log: curve shape",
+             plainReason := some (s!"With exp or log before \"where\", the curve must be yⁿ = a(x) (y alone in one " ++
+               s!"power, or y given by x) for now; {curve} is not of that form.") }
+  if n ≥ 2 then
+    match radGenus n a with
+    | some g =>
+      if g ≥ 1 then
+        return { verdict := "refused", reason := some s!"typed curve with exp/log: genus {g}",
+                 plainReason := some (s!"{curve} has genus {g}: exp and log together with \"where\" are taken only " ++
+                   "on curves of genus 0 for now.") }
+    | none =>
+      return { verdict := "refused", reason := some "typed curve with exp/log: reducible curve",
+               plainReason := some s!"{curve} is not a single curve (it factors): give one factor's curve instead." }
+  let p : XYProblem := ⟨.g0, n, a, src⟩
+  let some (st, c) := Prod.g0 p
+    | return { verdict := "refused", reason := some "typed curve with exp/log: no parametrization offered",
+               plainReason := some (s!"{curve} has genus 0, but this version found no rational parametrization of " ++
+                 "it (for a conic, a point with rational coordinates).") }
+  let inp := p.toG0 st
+  match rischG0With (fun _ => some c) inp with
+  | .refused why =>
+    return { verdict := "refused", reason := some s!"rischG0 (typed curve): refused ({repr why})",
+             plainReason := some otherRefusal }
+  | .answer c' _ _ r =>
+    match r with
+    | .notElementary =>
+      return { verdict := "notElementary", notes := [neShort []], detailNotes := [neSentenceF curve],
+               main := some rG0Typed }
+    | .integral cert _ =>
+      let printed : Option (String × String × String) := do
+        let it := tidyInT (← Routed.inT inp.T (gOf inp c') cert)
+        let (shown, exact, ascii) := Routed.render it (Routed.coordE st.coord .x yTok) "x"
+        let sub (t : String) : String := t.replace yTokText "y"
+        let (shown, exact, ascii) := (sub shown, sub exact, sub ascii)
+        if (shown.splitOn "7919").length > 1 || (exact.splitOn "7919").length > 1 then none
+        if C7aPrint.branchCheck shown rSrc (fibreAt F) (fibF F) && C7aPrint.displayOkXY shown exact (fibreAt F) (fibF F) &&
+            RoundTrip.unicodeOk shown then some (shown, exact, ascii) else none
+      match printed with
+      | some (shown, exact, ascii) =>
+        return { verdict := "integral", display := some shown, answer := some exact, asciiForm := some ascii,
+                 holds := s!"Holds near each point where the integrand and the formula are defined, for y any root of {curve} (C may differ on each interval).",
+                 notes := [branchChecked], detailNotes := [intSentenceF curve],
+                 displayFrom := "rewrite", main := some rG0Typed }
+      | none =>
+        return { verdict := "unsupported", plainReason := some notPrinted,
+                 reason := some "rischG0 (typed curve): integral, not printed (no printed form passed the branch check and the round trip)",
+                 detailNotes := [intSentenceF curve], main := some rG0Typed }
+    | _ =>
+      return { verdict := "refused", reason := some "rischG0 (typed curve): no verdict", plainReason := some otherRefusal }
+
 /-- **Forms 1–2**: `r where F = 0` (or `r where L = R`, read as `L − R = 0`), or `r` with `RootOf(F)` standing for
 `y`. `none` when the input is neither (the usual run then reads it). -/
 def typedOutcome? (s : String) (probe : Bool := false) : Option Out := do
+  -- a `where` input of another shape gets its reason here (the lead, 2026-12-22)
+  if let some m := whereShapeReason? s then
+    return { verdict := "refused", plainReason := some m, reason := some "typed curve: not read" }
   let (rS, FS) ← match whereParts? s with
     | some (r, f) =>
       match f.splitOn "=" with
@@ -878,8 +1041,17 @@ def typedOutcome? (s : String) (probe : Bool := false) : Option Out := do
   let some rSrc := (parseRaw rS).toOption
     | refuseW s!"I could not read {rS.trimAscii.toString} (the part before \"where\")."
   let some r := toXYE true rSrc
-    | refuseW ("In r where F = 0, r must be built from x, y and numbers with + − · / and integer " ++
-        "powers (no √, ∛, exp or log there): name such a root y instead.")
+    | -- exp/log in `r`: G0-Q on a genus-0 curve `yⁿ = a(x)` (§28.27); anything else keeps its refusal
+      match (do
+          let (_, f) ← whereParts? s
+          let F ← (parseRaw FS).toOption.bind (toXYE false) |>.bind curveOfXY?
+          typedG0Outcome? rSrc F (Display.uniMath f.trimAscii.toString)) with
+      | some o => some o
+      | none => refuseW (match typedFunction? rS with
+        | some f => s!"Functions like {f} aren't supported together with \"where\" yet: before \"where\", use only " ++
+            "x, y, numbers, + − · / and integer powers."
+        | none => "In r where F = 0, r must be built from x, y and numbers with + − · / and integer " ++
+            "powers (no √, ∛, exp or log there): name such a root y instead.")
   let some fSrc := (match whereParts? s with
     | some _ => (parseRaw FS).toOption
     | _ => (parseRaw s).toOption.bind rootOfArg)

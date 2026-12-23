@@ -1,0 +1,56 @@
+{
+ "draft": "DraftQ3b.lean",
+ "tests": [
+  "TestsQ3b.lean"
+ ],
+ "helpers": [
+  "checkQ_antiderivOn"
+ ],
+ "equivalent": {
+  "B1": "no #guard can build a root sum (RootSum.A : ℚ[X] is noncomputable; ADR 0074's M17, argued equivalent for checkT); the test is required by Q3b-S's proof (the reading has no sums)",
+  "B5": "unreachable: AdmQ e = true implies InQI e = true (both accept the same constructors; lemma admQ_inQI, proved at the build), and lowerQ is some on InQI (QI-L1 lowerQ_isSome), so the none branch is never taken after AdmQ"
+ },
+ "mutants": [
+  {
+   "name": "B1 checkQ without the root-sums test",
+   "old": "  d.sums.isEmpty && AdmQ (diffQ d fD w.intFirst) &&",
+   "new": "  AdmQ (diffQ d fD w.intFirst) &&"
+  },
+  {
+   "name": "B2 checkQ without AdmQ",
+   "old": "  d.sums.isEmpty && AdmQ (diffQ d fD w.intFirst) &&",
+   "new": "  d.sums.isEmpty &&"
+  },
+  {
+   "name": "B3 any representation accepted (value not compared)",
+   "old": "      | .ok o => decide (o.top = 0)",
+   "new": "      | .ok _ => true"
+  },
+  {
+   "name": "B4 a failed representation accepted",
+   "old": "      | .error _ => false",
+   "new": "      | .error _ => true"
+  },
+  {
+   "name": "B5 outside the fragment accepted",
+   "old": "    | none => false",
+   "new": "    | none => true"
+  },
+  {
+   "name": "B6 the difference's sign: derivative plus integrand",
+   "old": "  if intFirst then .add (.neg fD) (derivD d.main) else .add (derivD d.main) (.neg fD)",
+   "new": "  if intFirst then .add fD (derivD d.main) else .add (derivD d.main) fD"
+  },
+  {
+   "name": "B7 the display itself, not its derivative",
+   "old": "  if intFirst then .add (.neg fD) (derivD d.main) else .add (derivD d.main) (.neg fD)",
+   "new": "  if intFirst then .add (.neg fD) d.main else .add d.main (.neg fD)"
+  },
+  {
+   "name": "B8 the order witness ignored (integrand first always)",
+   "old": "  if intFirst then .add (.neg fD) (derivD d.main) else .add (derivD d.main) (.neg fD)",
+   "new": "  .add (.neg fD) (derivD d.main)"
+  }
+ ],
+ "prop_mutants": []
+}

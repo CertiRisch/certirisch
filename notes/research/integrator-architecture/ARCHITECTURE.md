@@ -1,5 +1,8 @@
 # One recursive integrator for all elementary towers: an architecture (v2.2)
 
+> **Current architecture (2026-12-22):** [`ARCHITECTURE-current.md`](ARCHITECTURE-current.md). §G.2–§G.3 below are
+> history; §2 (the recursion and its obligations) still holds.
+>
 > **v2.1 (2026-11-15):** records the lead's decisions on v2 (§6) and adds the `stepLogW` pilot
 > (§2.7, `pilot/PILOT.md`), GAP-2's isotrivial reduction and the lemma-I scoping (§3.1,
 > `spec/isotrivial.py`, `spec/LEMMA-I.md`), and the proposed rule-9c amendment
@@ -47,6 +50,9 @@ Rubi (rule 14) and find gaps.
 
 ### G.2 Status per class
 
+> **History (2026-12-22).** This section records the status and order as of 2026-11-21 and is no longer current. The
+> current architecture is [`ARCHITECTURE-current.md`](ARCHITECTURE-current.md), accepted by the lead on 2026-12-22.
+
 | class | status | what is proved (headlines) | what is missing |
 |---|---|---|---|
 | **transcendental** (exp/log towers over ℚ) | **complete** | `risch_sound`; `risch_ne_unknown_of_logTower` (total on log towers); ADR 0036 S1: the specification never answers `unknown` under the library oracle (`specAnswer_ne_unknown`) and `risch`'s verdict equals it; `checkTower` (`invalidTower` only on irregular towers, ADR 0006) | complete **given a tower**; from an expression the tower comes from an untrusted builder (SymPy, or Lean's `buildS`/`integrateExpr` builder, whose refusals are not proofs): the tower-builder stage (§G.3, §G.6a) |
@@ -55,6 +61,9 @@ Rubi (rule 14) and find gaps.
 | **mixed** (algebraic over transcendental levels, monomials over curves) | **not started** | — | S3–S7 (§4.2): S3 the algebraic step over constants, S5 radical curves over `eˣ`, S4 monomials over curves, S6 general algebraic steps over transcendental levels, S7 the structure theorems with algebraic steps and §5's top-level theorem |
 
 ### G.3 The order of the remaining work
+
+> **History (2026-12-22).** This section records the status and order as of 2026-11-21 and is no longer current. The
+> current architecture is [`ARCHITECTURE-current.md`](ARCHITECTURE-current.md), accepted by the lead on 2026-12-22.
 
 1. **The constants and parameters class, in the lead's order (2026-11-21):**
    1. **the tan-pullback stage** over `ℚ(c)(t)` (6,585 parametric trig entries meet its

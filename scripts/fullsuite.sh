@@ -123,6 +123,8 @@ case "${FULLSUITE_STEPS:-real}" in
     step "budget headroom selftest" 1 python3 scripts/test_check_budget_headroom.py
     step "memory headroom selftest" 1 python3 scripts/test_check_memory_headroom.py
     step "sync_build selftest" 1 bash scripts/test_sync_build.sh
+    step "seed_copy selftest" 1 bash scripts/test_seed_copy.sh
+    step "check_workflows selftest" 1 python3 scripts/ci_local/test_check_workflows.py
     step "new_worktree selftest" 1 bash scripts/test_new_worktree.sh
     step "scratch sweep selftest" 1 bash scripts/test_scratch_sweep.sh
     step "scratch report selftest" 1 bash scripts/test_scratch_report.sh
@@ -183,6 +185,7 @@ case "${FULLSUITE_STEPS:-real}" in
     step "adr65c6c5 statements negative control" 1 python3 scripts/test_adr65c6c5_statements.py
     step "adr75 statements negative control" 1 python3 scripts/test_adr75_statements.py
     step "adr74 statements negative control" 1 python3 scripts/test_adr74_statements.py
+    step "adr76 statements negative control" 1 python3 scripts/test_adr76_statements.py
     step "adr65c7a statements negative control" 1 python3 scripts/test_adr65c7a_statements.py
     step "adr65c6c7 statements negative control" 1 python3 scripts/test_adr65c6c7_statements.py
     step "adr65c7b statements negative control" 1 python3 scripts/test_adr65c7b_statements.py

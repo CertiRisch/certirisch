@@ -44,6 +44,10 @@
 #     tree, and untracked files). When that cannot be determined (no git, no origin/main), it runs anyway.
 #     RISCH_PREFLIGHT_CHANGED (a file listing changed paths, one per line) replaces the git query (self-test
 #     only).
+#   - scripts/ci_local/check_workflows.py (the lead, 2026-12-21): every workflow parses, uses only known
+#     top-level, job and step keys, and every step has exactly one of uses/run; ci.yml is held to what
+#     run_steps.py supports (scripts/ci_local/workflow_keys.py, shared with it). Why: a86d25d made a ci.yml
+#     comment line a step key, which only the gate's step emulation refused.
 #   - scripts/check_lint_baseline.py (the lead, 2026-12-19): Risch.Lint.DroppedHyp's baseline
 #     (Risch/Lint/DroppedHypBaseline.lean) gains no entry against the merge-base with origin/main (in a
 #     gate, the merge's first parent): it can only shrink. RISCH_PREFLIGHT_LINT_BASE replaces the base and
@@ -89,6 +93,7 @@ check "check_imports.py" python3 scripts/check_imports.py
 check "check_lemma_map.py --text-only" python3 scripts/check_lemma_map.py --text-only
 check "no implemented_by/extern" python3 scripts/check_no_implemented_by.py
 check "T8 binder scan scope" python3 scripts/check_t8_scope.py
+check "workflow keys" python3 scripts/ci_local/check_workflows.py
 # known-debt entry IDs (lead, 2026-12-17): new entries 'YYYY-MM-DD-slug', legacy numbers <= 55, none twice
 check "known-debt entry IDs" python3 scripts/check_known_debt.py
 check "user-level hook" python3 scripts/hooks/install_user_hook.py --check \
