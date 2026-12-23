@@ -43,12 +43,12 @@ def key? (d : Option DExpr) : String := (d.map RealForm.D.key).getD "none"
 #guard (conv "y*sin(x)").isNone
 #guard (conv "cbrt(x)").isNone
 #guard (conv "x^x").isNone
--- the round trip: `toText` is read back to the same formula, up to Q3a's normal form (`(1/4)*x` is read as
+-- the round trip: the printer's ASCII (`Print.toAscii`, which replaced `ToDExpr.toText`) is read back to the same formula, up to Q3a's normal form (`(1/4)*x` is read as
 -- `1·4⁻¹·x`)
 def nf (d : Option DExpr) : String := key? (d.map RealForm.D.simp)
-def rt (d : DExpr) : Bool := nf (conv (ToDExpr.toText "x" d)) == nf (some d)
+def rt (d : DExpr) : Bool := nf (conv (Print.toAscii "x" d)) == nf (some d)
 -- control: a different formula does not pass
-#guard nf (conv (ToDExpr.toText "x" (.sin .x))) != nf (some (.cos .x))
+#guard nf (conv (Print.toAscii "x" (.sin .x))) != nf (some (.cos .x))
 #guard rt (.add (.mul (.rat (1 / 4)) .x) (.mul (.rat (-1 / 2)) (.arctan (.mul (.sin .x) (.inv (.add (.rat 3) (.cos .x)))))))
 #guard rt (.mul (.rat (-1 / 2)) (.log (.add (.rat 1) (.cos (.mul (.rat 2) .x)))))
 #guard rt (.mul (.exp .x) (.add (.sin .x) (.neg (.cos .x))))
