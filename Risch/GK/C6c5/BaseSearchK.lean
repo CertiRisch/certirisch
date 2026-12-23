@@ -3,6 +3,7 @@ import Risch.GK.C6c5.SemComp1
 import Risch.GK.C6c5.SemSound1
 import Risch.NumField.ServiceNF
 import Risch.GK.M2.BCData
+import Risch.GK.M2.PresFast  -- root-block speed-up: @[csimp] presHom_eq_F (compiled code only)
 
 /-!
 # ADR 0065 GK group 5 (over a constant field `K`): the genus ≥ 1 base-point search and its packaging
