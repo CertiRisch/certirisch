@@ -330,7 +330,10 @@ cp "$HERE/ci_local/workflow_keys.py" "$RUN/workflow_keys.py"   # its step keys (
 # scripts/test_scratch_sweep.sh and scripts/test_scratch_report.sh (standing cleanup rules 2 and 4: the sweep
 # of old self-test dirs and the dry-run report; lead, 2026-12-20) run here: process checks and git worktrees
 # in their own temp roots under ~/scratch.
-HOST_TESTS="scripts/test_preflight.sh scripts/test_docs_only.sh scripts/ci_local/test_run_steps.py scripts/ci_local/test_host_packages.sh scripts/test_lean_caps.py scripts/test_t1_interleave.sh scripts/test_capped.sh scripts/test_build_run.sh scripts/test_check_known_debt.py scripts/ci_local/test_deps.sh scripts/test_g0k_frontend.py scripts/test_hyp_frontend.py scripts/test_g0q_frontend.py scripts/test_g0q_sub_frontend.py scripts/test_sup_frontend.py scripts/test_rubi_no_result.py scripts/test_sync_build.sh scripts/test_new_worktree.sh scripts/test_scratch_sweep.sh scripts/test_scratch_report.sh"
+# scripts/test_timing_run.sh (scripts/timing_run.sh: timing runs under the gate lock in a scope of their own,
+# no descendant holding the lock, time limit and RuntimeMaxSec backstop, outcomes; 2026-12-23) runs here: it
+# needs `systemd-run --user` and uses a lock file of its own, never the real gate lock.
+HOST_TESTS="scripts/test_preflight.sh scripts/test_docs_only.sh scripts/ci_local/test_run_steps.py scripts/ci_local/test_host_packages.sh scripts/test_lean_caps.py scripts/test_t1_interleave.sh scripts/test_capped.sh scripts/test_build_run.sh scripts/test_check_known_debt.py scripts/ci_local/test_deps.sh scripts/test_g0k_frontend.py scripts/test_hyp_frontend.py scripts/test_g0q_frontend.py scripts/test_g0q_sub_frontend.py scripts/test_sup_frontend.py scripts/test_rubi_no_result.py scripts/test_sync_build.sh scripts/test_new_worktree.sh scripts/test_scratch_sweep.sh scripts/test_scratch_report.sh scripts/test_timing_run.sh"
 HOST_SECS=600
 NAME="risch-ci-local-${SHA:0:12}-$STAMP"
 HOSTTSV="$OUT/host_selftests.tsv"
