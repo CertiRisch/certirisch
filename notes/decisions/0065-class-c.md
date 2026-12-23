@@ -12996,7 +12996,7 @@ Zariski-closed set". That is false in general.
 **S0 starts now as light work** (measurement only). Rubi's parametric entries are used as they are: no input
 chosen or rewritten to make the tool look good.
 
-**§28.56's correction checked against the sources** (background only: nothing the tool prints rests on either;
+**§28.56's correction checked against the sources: Masser–Zannier (2020) is the main reference, Silverman (1983) stands beside it** (background only: nothing the tool prints rests on either;
 local copies in `~/sources-local/`, listed in `sources/SOURCES.md`, not in the repository; cited by reference).
 - **Masser & Zannier**, "Torsion points, Pell's equation, and integration in elementary terms", *Acta Math.* 225
   (2020), 227–312, read on the page image of p. 233:
@@ -13013,3 +13013,418 @@ local copies in `~/sources-local/`, listed in `sources/SOURCES.md`, not in the r
   with no constant part, the points where specialization of sections fails to be injective have bounded height. Over
   a number field it is therefore injective at all but finitely many points of bounded degree. This is the background
   for the specialization approach to torsion (S4, S5).
+
+**Result (ii), the most elementary proof, and S5 re-estimated (2026-12-23; the lead's answer 2).**
+- **References for (ii)** (in `~/sources-local/`, listed in `sources/SOURCES.md`; background only):
+  - Silverman, *The Arithmetic of Elliptic Curves*, 2nd ed., Proposition IV.3.2(b), p. 124 (read on the page image). A formal group over a complete
+    local ring whose residue field has characteristic p ("p is allowed to equal 0") has only p-power torsion, so none
+    when p = 0. The first proof is one line: [m] is an automorphism since m is a unit. Its proof works unchanged in
+    any dimension, since [m] has linear term m·I.
+  - Same book, Proposition VII.3.1, p. 192: for elliptic curves, the kernel of reduction has no m-torsion for m
+    prime to char k, and m-torsion injects under good reduction.
+  - Serre & Tate, "Good reduction of abelian varieties", *Ann. of Math.* 88 (1968), §1, Lemma 2, p. 495 (read on the page image). For any
+    discrete valuation and residue characteristic, via the Néron model: the kernel of reduction is uniquely divisible
+    by m prime to char k, so with good reduction all torsion of order prime to char k (all torsion in residue
+    characteristic 0) injects. This is the "J[N] étale" proof.
+  - The link for that route, good reduction of the curve (our certificates) implies good reduction of its Jacobian:
+    Milne, "Jacobian Varieties" (revised 2021 version of Ch. VII of *Arithmetic Geometry*, Springer 1986), §8,
+    Theorem 8.1 (p. 27) and the paragraph after it (p. 28; read on the page image). The Jacobian scheme of a
+    projective flat family of integral curves commutes with base change, and it is an abelian scheme when the family
+    is smooth. The proof there is a sketch, citing Grothendieck's Bourbaki talk 232; enough for a background
+    cross-check. Bosch–Lütkebohmert–Raynaud, *Néron Models* (1990), §9.5, Theorem 1 (p. 264; read on the page
+    image) states it with full proof and these hypotheses: X a flat projective curve over a discrete valuation ring,
+    regular, with geometrically reduced and irreducible fibres; then Pic⁰_{X/S} is a Néron model of the generic fibre's
+    Jacobian. A smooth model whose special fibre is geometrically irreducible (as HC4 asks of the normalization)
+    meets them, and Pic⁰ of a smooth projective geometrically integral curve is an abelian variety, so the Jacobian
+    has good reduction. Background only; not part of the proof to be formalized (the lead, 2026-12-23).
+- **The most elementary proof for Lean is CK′'s own argument, with t = a − a₀ in place of p.**
+  - CK′'s one-disc argument (ADR 0062 PK′ steps 1–7 with TA and LL; §10 here) is the formal-logarithm proof written
+    for divisors: abelian integrals of the differentials `ω_{i,a}` in A's residue disc.
+  - In residue characteristic 0 the series `log(1 + tB/D) = Σ (−1)^{j+1} t^j (B/D)^j / j` converges formally (each
+    `1/j` is a unit), so HC3 (p odd) and the convergence estimates go.
+  - HC1, HC2, HC4–HC10 become the same checks mod t at a₀; the residue field ℚ (or a number field) needs a rational
+    base point, as now.
+  - Everything can be formal power series over finite extensions of ℚ̄((t^{1/e})); no analogue of ℂ_p is needed.
+  - Checked against the code: the point and tube counts (M4 `PointCount`, `TubeCount`) are geometric and do not use
+    that 𝔽_p is finite.
+  - The Néron-model route is not available in Lean: Mathlib has neither Néron models nor Jacobians.
+- **Census of what a port touches** (scan of CK′'s Lean proof `GC/C5b` and its import closure, 731 modules):
+  - About 27,300 lines in 165 files are p-specific: AlgC/M4 6,040, G5/K 4,752, GC/C5b 3,267, Jac/Disc 3,202,
+    G5/Base 1,461, JacK/Cp 1,116, Tor/Kernel 641, and others.
+  - Only about 4% of those lines touch estimates, valuations or limits; the rest is algebra written over ℤ_p and
+    𝔽_p (Hensel over ℤ_p⟦T⟧, Weierstrass preparation, reduction maps).
+  - So removing the p-adic difficulties simplifies the mathematics more than it shortens the code.
+- **S5 re-estimated** (replacing 8,000–20,000):
+  - (a) A parallel t-adic copy of the p-specific chain, estimates dropped: about 11,000–19,000 lines; a duplication
+    debt, as `JacK/Cp` was for `Jac/Disc`.
+  - (b) Generalizing the chain to an abstract complete discrete valuation ring of characteristic 0 (p-adic and
+    t-adic as two instances; the §28.47 "reduction-system interface"): about 15,000–25,000 lines of churn, no
+    duplication; proofs change, signed statements need not.
+  - A calibration spike would firm up either figure: port tiny Abel (`JacK/Cp`, 1,116 lines) to t-adic, about 2–3
+    days, and measure the ratio. A decision for the lead when S4 is done.
+
+**S5's target example (the lead, 2026-12-23).** Masser–Zannier's (1.5), `x/((x² − t²)·√(x³ − x))`, with t as the
+parameter: not elementary integrable over ℚ(t), but elementary integrable at infinitely many complex values of t
+(Theorem 1.3(b), p. 233). It is the target example for S5: the run must answer `notElementary` "for generic t", with
+the good specialization and the equal-characteristic CK′ doing the work, and must print nothing about particular
+values. It also exercises the honest-statement rule of the lead's answer 1.
+**S5's choice** waits until S4 is done. The lead's preference is (b), one chain over an abstract complete discrete
+valuation ring (96% of it is algebra; no second copy of 27,000 lines). The calibration spike is therefore a
+generalization: tiny Abel over an abstract complete DVR, with ℤ_p and k⟦t⟧ as instances, measured. Scratch only,
+in time S0 and the re-timing leave free.
+
+**S0 results (2026-12-23; records in `notes/research/adr65-s0/`; untrusted measurement).**
+- **Population and sample.**
+  - Rubi's algebraic files, as they are, hold 20,164 parametric entries: 17,484 algebraic in x, 2,674 with a
+    symbolic exponent, 6 not algebraic.
+  - Seeded stratified sample: seed 20261223; 2,005 entries; 97 strata (file × 0, 1 or 2+ radicals).
+  - Each sampled entry with a radical is classified through the tool's class C input builder at two seeded
+    specializations, combined by the lead's rule.
+- **Shares of the 17,484** (95% margins):
+  - **Genus 0:** 39.1% ± 1.4 (≈ 6,840 entries).
+  - **Genus ≥ 1:** 20.2% ± 1.2 (≈ 3,530).
+  - **Outside class C:**
+    - no radical (rational in x): 32.3% (5,646);
+    - radicals only of constants (ℚ(a) with a root added, not a curve): 1,013 exactly (5.8%; strict 50, plus 963
+      after removing perfect powers of x, e.g. `sqrt(c*x^2)`), and 439 more that mix such radicals with radicals
+      in x;
+    - no single curve: 2.9% ± 0.4.
+  - **Not classified in time (20 s):** 0.5% ± 0.3.
+- **Entries with two or more radicals:** 47.4% ± 3.5 reduce to one genus-0 curve and 37.5% ± 3.2 to one curve of
+  genus ≥ 1; 13.1% ± 2.0 to no single curve; 2.0% ± 1.4 are not classified in time.
+- **What S3 alone would answer:**
+  - All of genus 0 with `FQ k`, but only 4.7% ± 1.4 of it with `FQ 1` (most entries have two or more parameters).
+  - At genus ≥ 1, the residue-free part needs no torsion: 61.6% ± 4.1 of genus ≥ 1 with `FQ k` (1.0% with `FQ 1`).
+    The rest, 38.4% ± 4.1, has algebraic residues (root blocks) and waits for S4/S5. No sampled genus ≥ 1 entry
+    had all residues in ℚ(a).
+- **The tool today** answers none of the sampled genus 0 or genus ≥ 1 entries (all "Not answered"). Of the rational
+  entries it answers 320 and does not answer 326 (the parametric rational route; not class C).
+- **Disagreement between the two draws:** 32 of 1,359 (2.4%): 29 branch only (rb, rat or residue-free, from
+  specially simple values), 2 a time limit on one side, 1 constant radicals. Only 1 (0.1%) changes the group.
+- **Checks of the method:**
+  - The first specialization (sympy substitution) pulled constants out of radicals, creating irrational constants
+    the front end refuses; replaced by text substitution.
+  - 30 entries with negative or fractional values agree numerically with exact substitution on the parsed form. A
+    control without parentheses (`a^2` at a = −3) is caught.
+
+**S5 calibration spike (2026-12-23; scratch only, `~/scratch/adr65/params/s5spike/`; the lead's preference (b)).**
+- **What was generalized.** Tiny Abel (`JacK/Cp` `Decay`, `Series`, `TinyAbel`; 867 lines over ℂ_p), now over an
+  abstract complete ultrametric normed field 𝕂 of characteristic 0 with an element ϖ, ‖ϖ‖ ≤ 1/2, and ‖n‖·n ≥ 1 for
+  n ≥ 1 (class `TAData`).
+  - Result: 861 lines plus a 23-line setting.
+  - Edits are mostly renames (ℂ_p → 𝕂, p → ϖ). About 40 lines changed in substance: the decay bound from
+    ‖ϖ‖ ≤ 1/2 in place of p ≥ 2, the p-adic lemma ‖1/n‖ ≤ n as a field of the setting, two imports, and a
+    characteristic-0 assumption.
+- **Instances.**
+  - ℂ_p with ϖ = p: 23 lines, reusing `norm_p` and `one_le_norm_natCast_mul`.
+  - K((X)) for any field K of characteristic 0, with ϖ = X: 89 lines. A `RankLeOne` from Mathlib's value-group
+    embedding composed with `WithZeroMulInt.toNNReal` at base 2, `RankOne` at X, completeness from Mathlib's
+    `instLaurentSeriesComplete`, a `CharZero` instance, ‖X‖ = 1/2, and ‖n‖ = 1.
+  - Both instantiated theorems depend only on `propext`, `Classical.choice`, `Quot.sound`.
+- **Cost.** About 50 minutes. For this layer the generalization is line-neutral and the t-adic instance small.
+- **Not extrapolated.** This is 1,116 of about 27,300 p-specific lines. The deeper layers (Hensel over ℤ_p⟦T⟧,
+  Weierstrass preparation, reduction to 𝔽_p in M4 and G5/K) have more p-specific structure. The S5 choice still
+  waits for S4.
+
+**The lead's decisions after S0 (2026-12-23), and what followed.**
+1. **S3 scope.** S3 covers genus 0 and the residue-free part of genus ≥ 1, over `FQ k` (several parameters) from the
+   start. This replaces answer 5; torsion (S4/S5) still starts with one parameter.
+2. **S1 re-estimated for `FQ k`: 8,300–15,500 lines** (was 4,500–9,000 for `FQ 1`). Anchors: factoring over ℚ is
+   4,093 lines (`Risch/Fac`), shift-and-norm over number fields 1,163 (`AlgC/F2`), and `FQ k` arithmetic exists
+   (`Risch/FF`, 4,443).
+   - Factoring in ℚ[a₁…a_k][z] with a complete certificate: 6,000–11,000. The one-parameter case is
+     specialization, (a − a₀)-adic Hensel lifting and recombination within degree bounds, 3,000–5,000; Kronecker
+     substitution reduces k parameters to one, with exhaustive recombination and the inverse map, 1,500–3,000; the
+     irreducible-specialization fast path and multivariate content and primitive parts take the rest.
+   - Generic shift-and-norm over K₀(θ): 1,500–3,000.
+   - Simple extensions over K₀: 800–1,500.
+   - With S2 (3,600–7,200) and S3 (2,500–6,500, now with residue-free genus ≥ 1), S0–S3 comes to
+     14,400–29,200 lines. The upper end exceeds the 22,000 stop, so the lead decides before S1 starts.
+3. **The 963 entries like `sqrt(c*x^2)` are not covered by S1's simple extension alone.**
+   - Class C cannot take them by design: y² = c·x² splits over the algebraic closure.
+   - They need a front-end rewrite to √c·x, with a statement of the branch, and rational integration over
+     ℚ(a)(√c). `integrateRational` is over ℚ, and the parametric route's constants are ℚ(a, …).
+   - The tool today refuses them (`runE refused: notFree`; a lone `sqrt(a)` goes to D6).
+   - An add-on of about 1,500–4,000 lines, not counted in S3.
+4. **Why the tool does not answer 326 of the 646 sampled rational parametric entries** (diagnosis only):
+   - 183 (179 D6 "an answer shape with new constants", 4 "the imaginary unit i") come from Rubi's coefficient names
+     `e` and `i`, which the tool reads as Euler's number and the imaginary unit. Every one of them uses `e` or `i`
+     as a parameter; renamed (e → k), the examples checked are answered (e.g. `(A + B*x)*(a + b*x)/(d + k*x)^5`).
+     A reading convention, not a gap in the integrator.
+   - 113 hit the 30 s limit, almost all at 3 or more parameters (4 parameters: 48 of 165 time out). Examples:
+     `x^2/((a + b*x)*(c + d*x))` (over 60 s; the same shape with two parameters takes 0.2 s) and
+     `1/((a + b*x)^3*(c + d*x)^8)`. A speed gap of arithmetic in ℚ(a, …); it bears on `FQ k` in S1–S3.
+   - 30: "the printed form failed the numerical check at a sample value". Examples: `(a + b*x)^2*(c + d*x)^7`
+     (a polynomial; `^6` passes), and `(a + b*x)^5/(c*(a + b*x))^6`, which is `1/(c^6 (a + b x))`. Not degree
+     alone (`(c + d*x)^9` passes). Most likely a fault in the printed form or in its check; nothing wrong is
+     printed, since the check refuses it. The display layer's question.
+
+**The lead's decisions on the re-estimate (2026-12-23):**
+- S1 takes option (a): 22,000 stays the report-and-decide point.
+- S1 does not start until arithmetic in ℚ(a, …) is fast enough; FRONT profiles it first.
+- The switch comes before all of this.
+- The 963 `sqrt(c*x^2)`-type entries are not scheduled now. They are an add-on after S3. When done, it is done in
+  general: take the square part out of any radicand, not a special case for c·x².
+
+**S2 (the O5b split) sized from OPT's list** (`~/scratch/notes-between/TO-GC-2026-12-23-o5b-scope.md`;
+`~/scratch/layers/options/remaining78.txt`; after the generic move's medium option). Of the 78 ℚ-located modules GK
+still uses, 66 are the O5b split; 59 of them were matched by name here.
+- **I3 (residue fields as number fields, base points, p-adic torsion):** 23 modules, 64 declarations used by GK,
+  5,563 lines in those modules, used by 26 GK modules.
+- **I1 (curve geometry stated over `NF P` or ℚ coordinates):** 36 modules, 73 declarations used by GK, 7,005 lines,
+  used by 46 GK modules.
+- **Re-estimate (replacing 3,600–7,200):** about 7,000–14,000 lines of churn.
+  - I1: re-typing most of the 36 modules over an abstract simple extension of K₀, 4,000–8,000.
+  - I3: extracting the interface while keeping the ℚ and `NF P` implementation, 2,000–4,000.
+  - Re-pointing the GK users and re-signing D-K1/D-K2's binders, S-K1, S-K2 and the pins, 1,000–2,000.
+- With S1 (8,300–15,500) and S3 (2,500–6,500), S0–S3 now comes to about 17,800–36,000 lines against the 22,000
+  report point.
+
+**S0: Rubi's `e` and `i` renamed (the lead, 2026-12-23; recorded as rule 14 asks).**
+- **Why.** The tool reads `e` as Euler's number and `i` as the imaginary unit. Rubi uses both as coefficient names,
+  so as given those entries ask a different question (a transcendental constant e, a complex constant i).
+- **What changed.** In every sampled entry that uses `e` or `i` as a parameter (639 entries), the parameter was
+  renamed to the first letter of k, q, r, s, u, v, w, z not used in that entry (whole-token substitution). Records
+  in `notes/research/adr65-s0/`: `s0_renamed_e_i.json` (old text, new text, map) and `s0_renamed_runs.json` (new
+  verdicts).
+- **Old answer → new answer** (the tool today, 30 s limit), over the 639:
+  - 96 not answered → `integral` (all rational entries);
+  - 541 not answered → not answered;
+  - 2 `integral` → `integral`;
+  - no flip between `integral` and `notElementary`.
+  - Among rational entries, those that stay unanswered now hit the time limit (185 in all) or the printed-form
+    check (45 in all). Both notes were extended.
+- **Corrected share of rational parametric entries the tool answers today:** 64.5% ± 3.3 (was 49.6% ± 3.1 with the
+  names as given). Of the 646 sampled rational entries, 230 are still unanswered: 185 time limits, 45 check failures.
+- **Entries with radicals:** no change (406 renamed, all still not answered).
+
+**S0–S3 estimate, new lines separated from generalized code (the lead, 2026-12-23).** The 22,000 report point
+applies to new lines. S2 is reported by files and declarations changed; it is worth doing for the foundation itself.
+- **New lines: 11,600–24,000.**
+  - S1: 8,300–15,500.
+  - S3: 2,500–6,500.
+  - S2's new code: 800–2,000 (the narrow classes, their instances from `ClassCBase`, the torsion interface, glue).
+- **S2, existing code generalized:** about 140 files.
+  - **GK side:** 649 declarations in 75 modules take `[ClassCBase K₀]` or `[PresComplete K₀]`; 37 of them are
+    signed (pinned in `Test/Adr65GKStatements.lean`).
+  - **ℚ-located side:** OPT's 66 modules (59 matched: 137 declarations GK uses, 12,568 lines), generalized in place;
+    probably 300–500 declarations.
+- **The scan, rerun on current main** (`~/scratch/adr65/params/s2scan/`): uses nothing from `ClassCBase` 80;
+  `fs` only 20; coordinates only 198; coordinates and `fs` 2; reaches the presentation or `PresComplete` 349.
+  An earlier version of this paragraph said O5b's scan (on gk6 `67658edad`) had missed theorem proofs. That was
+  wrong, and is withdrawn: its `getUsedConstantsAsSet` does include theorem proofs (checked: for `completeOn_MC`
+  it contains `integrateMC_sound`'s callee `integrateMCc_sound`), although `value?` without `allowOpaque` returns
+  nothing for theorems. The changed counts come from code added since `67658edad` (the D-K2 package, amendment B's
+  `PresComplete` binders).
+
+**S2 in pieces, each mergeable on its own with the library working after it (on paper; nothing starts before the
+switch).**
+- **S2.0, the smallest first piece: binder hygiene.** Drop the unused `[ClassCBase K₀]` and `[PresComplete K₀]`
+  binders from the 77 unsigned declarations that use nothing from them (11 modules: `M2.RB.PsiOfK` 26,
+  `C6c.SemRem` 18, `GK.Defs`, `M4.P6.ResNFP` 7, `M2.RB.PsiSysK` 4, `M2.RB.EmbK` 3, `PsiRowQK` and `PsiRowK` 2
+  each, `SemResKK5`, `PsiSoundK`, `SemTorsCKK`).
+  - Touches no signed binder: the 3 signed declarations in that group (`ClassCBase.mk`, `PresComplete`,
+    `exists_algRealK`) are left alone.
+  - Callers pass these instances implicitly, so they do not change.
+- **S2.1, three narrow classes, added beside `ClassCBase`.** `FactorBase K₀` (`fs`), `CoordBase K₀` (`d`, `coordQ`,
+  `basis` and their laws) and `PresBase K₀` (`pres`; `PresComplete` restated over it), each with an instance from
+  `ClassCBase`, so D-K1 is unchanged.
+  - Narrow the unsigned declarations that need only `fs` (19, 7 modules: S2.1a) and only coordinates (187 + 2,
+    33 modules: S2.1b) to them.
+  - No signed binder.
+- **S2.2, the torsion interface (I3).** A structure for what GK's torsion part calls (residue-field presentation,
+  base search, order at a good prime, with their specifications), implemented for ℚ and `NF P` by wrapping OPT's
+  group 2 (23 modules) unchanged. Narrow the unsigned declarations whose presentation use is torsion only.
+  No signed binder.
+- **S2.3, geometry (I1), in five sub-pieces.** Each generalizes ℚ-located modules from `NF P` or ℚ coordinates to an
+  abstract simple extension of K₀, keeping `NF P` as an instance so the ℚ run is untouched, then narrows the GK
+  users:
+  - (a) C6c principal divisors, 8 modules;
+  - (b) C4 `Lift` and `HBs`, 2;
+  - (c) M2 base change and ψ, 13;
+  - (d) the C2 theta and fibre machinery, 11;
+  - (e) M4.P6 places, G5.K, C6a `BCDefs` and GCInt `Family`, about 9.
+
+  Any signed ℚ-era declaration a sub-piece would change is listed before it starts.
+- **S2.4, the only signed piece.** Replace `[ClassCBase K₀] [PresComplete K₀]` with the narrow classes in the 37
+  signed GK declarations: D-K1 (`ClassCBase` becomes a bundle of the three); D-K2 (`integrateMCcK`, `genusMCK`,
+  `integrateMC0K`, `integrateMC1K` and the pinned helpers); S-K1; the pinned services (`checkPres`, `presOf`,
+  `backOf`, `presField`, `coeffK`, …).
+  - S-K2/D-K3 and the `NF P` headline keep their text (instances).
+  - Pins and the statement script are updated.
+  - One ADR section for sign-off.
+- **Order:** S2.0, then S2.1a and S2.1b, then S2.2, then S2.3 (a)–(e) in any order, then S2.4.
+
+**The lead on the S2 plan (2026-12-23): approved, in that order.**
+1. S2.0 may be built now. It is not gated ahead of rb-embed-fast or `timing-run`: it goes through the same gate as
+   the switch's first commit, or in a gap when the lock is idle, and is dropped for later if it gets in the
+   switch's way.
+2. S2.1: the derived instances (`FactorBase`, `CoordBase`, `PresBase` from `ClassCBase`) must agree definitionally
+   with any direct ones for ℚ and `NF P`, or later proofs meet two versions of the same structure. There is only one
+   route to each instance, with a test that checks it by `rfl`.
+3. Everything from S2.1 on waits for the switch and the old run's retirement.
+4. All counts use the scan rerun on current main. OPT was told by note which of its scans' columns read no theorem
+   proofs (`~/scratch/notes-between/TO-OPT-2026-12-23-scan-theorem-values.md`: only the "ℚ in body" column of
+   `generic_move_list.tsv`; its use and closure lists are unaffected).
+
+### 28.57 One integrator for curves: milestones 3 and 4 inside `integrateMC` (the lead, 2026-12-23)
+
+**Questions (the lead, for after the switch).** `integrateMC` still tries milestone 3 and milestone 4 before the
+general run. (1) Does the general run's proved scope contain theirs? (2) On the inputs they answer today, how do
+verdicts, times and written-form lengths compare? (3) What would retiring them take, and which declarations does the
+general run itself still use from them? The lead wants one integrator for curves unless they are clearly faster or
+give better answers.
+
+**Decisions (the lead, 2026-12-23, approving the plan).**
+1. The switch's comparison also records, per input, which stage answered `integrateMC` and the length of each written
+   form (no second run later).
+2. Q1 is proved in scratch now, while the switch waits; the switch keeps priority.
+3. Leaning, to be settled by the data: the smallest step first (`integrateMC` becomes the general run), removing
+   unused code afterwards as a separate step. Milestone 3 or 4 stays in front only for a clear speed gain that tuning
+   cannot close.
+4. No published theorem is lost: if Q1 holds, completeness on `S₃` and `S₄` follows for the new `integrateMC` as a
+   corollary, and the release statement and analytic's citations can point to that. Check this before proposing any
+   other change to them.
+5. Count the valid inputs outside `SC` that milestone 3 or 4 answers today; if there are any, the general run handles
+   them before anything is retired.
+6. Nothing else on this before the old run is retired.
+
+**Q1: holds (proved in scratch, 2026-12-23; `~/scratch/adr65/q1/Q1.lean`, compiled against main 786b2c60c, axioms
+`propext`, `Classical.choice`, `Quot.sound`; untrusted until it moves into `Risch/` with a review).**
+- `SC_of_S3 : S3 inp → SC inp` and `SC_of_S4 : S4 inp → SC inp`. This is stronger than the asked
+  `S4 inp → inp.Valid → SC inp`, because `S₄` implies `Valid`:
+  - class P's shape gives `n ≥ 3` and `n` coefficients;
+  - milestone 3's normal form gives `Curve.Valid`;
+  - irreducibility over `ℚ(x)` follows from absolute irreducibility: monic, then Gauss.
+- Kummer case:
+  - Eisenstein over `ℚ̄(x)` on the normalized curve `wⁿ = S` (`irreducible_of_checkEis` at `Ck := ℚ̄`);
+  - the scaling `y = Q·w` (`irreducible_pow_sub_mul_pow`);
+  - Gauss over `ℚ̄[x]`.
+- Class P case: milestone 4's `P4.irreducible_Ck` at `Ck := ℚ̄` is `AbsIrr` itself. No edge case failed. Constant
+  radicands are already excluded by `kumSqf`'s genus bound.
+- Point 4 checked: `CompleteOn2.mono` holds when the new scope lies inside the old one outright. That is needed for
+  the `outOfScope` meaning `¬ S`, and it is why the stronger form matters. It gives four corollaries:
+  - `completeOn_S3_MCcQ`, `completeOn_S4_MCcQ` for the run after the switch;
+  - `completeOn_S3_MC`, `completeOn_S4_MC` for today's `integrateMC`.
+  The release statement and analytic's citations can be re-pointed to these at full retirement. Under the smallest
+  step `integrateM3` and `integrateM4` stay, so their own headlines still hold unchanged.
+
+**The count: zero, by proof.**
+- `refused_M3_of_not_S3`: milestone 3 refuses every input outside `S₃`. `integrateM2` answers only on
+  `S₂ = superM1 ∧ den ≠ 0 ⊆ S₃` (`S3_of_S2`), and the K1 branch needs `kumIn ∧ den ≠ 0`.
+- `refused_M4_of_not_S4`: milestone 4's class P branches need `classPB ∧ den ≠ 0`; everything else goes to milestone 3.
+- Hence `SC_of_M3_answers` and `SC_of_M4_answers`: every input milestone 3 or 4 answers lies in `SC`. No valid input
+  outside `SC` is answered by them today, so nothing has to move to the general run before a retirement.
+- The switch's comparison will show the same in its data, through the answering stage it now records.
+
+### 28.58 Route R's switch: built, measured and compared (2026-12-23)
+
+**What changed (branch `adr65-switch`).**
+- C6c-7-D2 `integrateMC` and C7a-D3 `runC7a` end in `integrateMCcQ` (D-K3, `ofK ∘ integrateMCcK ∘ toK`) in place of
+  `integrateMCc`; statement texts unchanged; both body pins and their negative controls updated (signed by the lead,
+  2026-12-23: data only, drivers unchanged).
+- Re-proofs:
+  - `completeOn_MC` takes S-K2 `completeOn_MCcQ`'s four fields;
+  - S6 `integrateMC_eq_runC7a` is still proved by unfolding;
+  - S8 `integral_of_genus0_resZero` is proved by soundness. The genus-0 run `integrateMC0` answers `integral` there
+    (`integral_of_genus0_MC0_resZero`), so the integrand is elementary in the realization `exists_algReal_C` (S7).
+    Every stage of `integrateMC` is sound, so none answers `notElementary`, and `integrateMCcQ` does not refuse on `SC`.
+  - **S8 relies on `integrateMC0` staying**, which it does (Analytic.AC4 uses it as well). The planned S-K4 (the
+    zero-residue case through the generic run) is dropped (the lead, 2026-12-23).
+  - Nothing else in `Risch/` needed a change.
+- `Test/Adr65C7aMC.lean` keeps §29.15's proof against a verbatim copy of the §29.15 body (`runC7aMid`, `mid_eq_old`);
+  until the switch it was `new_eq_old` against `runC7a`.
+- §28.57's Q1 in `Risch/GC/C6c7/Scope34.lean`:
+  - `SC_of_S3`, `SC_of_S4`, `CompleteOn2.mono`;
+  - completeness on `S₃` and `S₄` for `integrateMCcQ` and `integrateMC`;
+  - milestones 3 and 4 answer only inside `SC`.
+  Q1's two lemmas and the four corollaries are pinned in `Test/Adr65C6c7Statements.lean`.
+- `ARCHITECTURE-current.md` updated (rule 24).
+
+**The speed criterion (median at most 10% slower, no new timeouts; compiled code only).**
+- The 21 inputs that decided it (the 3 new timeouts and the 18 inputs over 1 s that got > 25% slower in the first dry
+  run), re-timed against main with rb-embed-fast (786b2c60c):
+  - method: compiled harness, each run in its own process under OPT's `scripts/timing_run.sh` taken verbatim from its
+    branch (blob 2fc4eceef; the lead: the wrapper is signed); order old, new, old, new; minimum of two;
+  - all 84 runs `ok`; verdicts identical;
+  - the 3 former timeouts now finish (3828 3.14 s against 4.18 s; 3836 2.85 s against 3.75 s; TB1 15.97 s against
+    15.87 s).
+- Busy: another session's capped build ran throughout, and so did the light dry run. The two runs of each pair
+  alternate, so the load falls on both.
+- Over 1 s and more than 25% slower (accepted by the lead; par:cbrt-02 is kept as a profiling example for later
+  tuning):
+
+  | Input | Old run | New run | Ratio |
+  |---|---|---|---|
+  | par:cbrt-02 | 4.10 s | 6.75 s | 1.65 |
+  | par:c7a-02 | 1.93 s | 2.64 s | 1.37 |
+  | cc:1.1.1.4:216 | 1.93 s | 2.58 s | 1.34 |
+  | cc:1.2.1.2:1127 | 1.33 s | 1.77 s | 1.33 |
+  | cc:1.2.1.2:1130 | 1.39 s | 1.77 s | 1.27 |
+
+- The 147-input dry run on main (light jobs, 60 s limit):
+  - the same 147 class C inputs;
+  - 122 answered by both runs, verdicts and answer hashes identical;
+  - median 0.955 over the 84 timed inputs (p90 1.147); class C 0.913, parity 0.965, Bee 0.945;
+  - total time 610 s old against 566 s new;
+  - no new timeouts; the new run answers cc:1.1.2.3:496, which the old one does not;
+  - 24 time out in both.
+- **The criterion holds.**
+
+**The comparisons (the approved plan; the lead's additions of §28.57; untrusted measurements,
+`~/scratch/adr65/s1/switch/dry/`).**
+
+*Main comparison: `integrateMCc` against `integrateMCcQ` on every class C input (compiled harness).*
+- Results:
+  - verdicts and raw answers identical wherever both answer (122 of 147);
+  - printed forms identical (81 printed by both, every length ratio 1.0);
+  - the new run answers cc:1.1.2.3:496, which the old one does not within 60 s. Inside `integrateMC`, milestone 3
+    answers it first, in about 18 s, on both sides, so the tool's answer (`integral` through `runC7a`) is the same.
+- Re-runs: form runs that timed out under another gate's load (60 s) were re-run at 300 s (forms, not times).
+  On all 11 inputs (TB1, quarterfinal-3.1, 1465, 1466, 1468–1471, c7a-02, c7a-05, cbrt-02) the two runs give the same
+  raw answer and the same printed form, or are both not printed (1465, 1466, cbrt-02: a root sum, as before).
+- Reach: every class C branch appears among the compared inputs (route flags `routeK`):
+
+  | | C4b | Rational branch | Root-block branch |
+  |---|---|---|---|
+  | Genus 0 | 21 | 10 | 34 |
+  | Genus ≥ 1 | 26 | 6 | 47 |
+
+  One input is not accepted by `absIrrDecide`, and 2 timed out computing their flags.
+
+*Second check: the tool at main against the tool on the switch branch (all 491 inputs, `--json --time-limit 60`).*
+- Verdicts, main → switch, after the quiet re-run:
+
+  | Main | Switch | Inputs |
+  |---|---|---|
+  | `integral` | `integral` | 373 |
+  | `notAnswered` | `notAnswered` | 91 |
+  | `notElementary` | `notElementary` | 27 |
+
+- No `integral`/`notElementary` flip, no answer lost, no form stops printing.
+- All 373 `integral` answers print the same text.
+- Two inputs changed route from `runC7a` to `runC7b` (1464, 1468). Both are time-budget effects under load: on main
+  `runC7a` hit its 45 s budget; on the switch the tool went on to `runC7b`. 1468 was re-run one input at a time,
+  back to back: both sides answer `integral` through `runC7b`, with the same text. 1464 is not answered on either side.
+- The tool's wall time (under load, indicative): median switch/main 1.003 over 52 answered inputs over 1 s.
+- **The lead's gate conditions hold:** no form longer by more than 25%, none stops printing, no input answered today
+  unanswered after (`gatecheck.py`, exit 0 with the re-runs; its control plants a longer form, a lost print, a lost
+  answer and a flip, and flags all four). The switch is gated without coming back to the lead, as decided.
+
+*Q2 record (§28.57, for after the old run's retirement).*
+- The answering stage of `integrateMC` on the 147 class C inputs: the general run 74, milestone 3 58, milestone 4 1.
+  On 14 inputs milestone 3 itself does not finish in 60 s.
+- On the 59 inputs milestone 3 or 4 answers:
+  - the general run gives the same verdict on 52 and times out on 7 (where milestone 3 takes 5–59 s);
+  - the general run is 2.48 times slower on the median, at most 19.9 times (35 inputs, both over 50 ms).
+- These feed Q2 (milestones in front only for a speed gain tuning cannot close).
+
+*S2.0 and what comes next.*
+- S2.0 (§28.56, branch `adr65-s2-0`, bdbc4350e) is built and checked:
+  - 64 unused `[ClassCBase K]` binders dropped;
+  - build green on main 0e9fc314d;
+  - the rescan on the built tree finds no further candidate.
+  By the lead's decision it is not in this gate, so that a failure can come only from the switch. It goes with the
+  old run's retirement, which is next.
+- After the merge, tool-main gets a note: the web build contains the new run, and its native-against-web comparison
+  should include class C inputs, with their times.

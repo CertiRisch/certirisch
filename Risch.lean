@@ -1594,6 +1594,7 @@ import Risch.Analytic.QI.RealOn
 import Risch.Analytic.QI.Route
 import Risch.Analytic.QI.Adm
 import Risch.Analytic.QI.RealNV
+import Risch.Analytic.QI.SegCheck
 import Risch.BuildK.Totality
 import Risch.Analytic.Endpoint
 import Risch.Analytic.EndpointProducer
@@ -2357,6 +2358,7 @@ import Risch.GC.C6c7.Core
 import Risch.GC.C6c7.Main
 import Risch.GC.C6c7.Genus0
 import Risch.GC.C6c7.InSC
+import Risch.GC.C6c7.Scope34
 import Risch.GK.Defs
 import Risch.GK.Transfer
 import Risch.GK.Real

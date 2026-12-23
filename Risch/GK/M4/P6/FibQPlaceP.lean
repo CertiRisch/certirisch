@@ -1,4 +1,3 @@
-import Risch.AlgC.M4.P6.FibQPlaceP
 import Risch.GK.M4.P6.FibQAuxP
 
 /-!

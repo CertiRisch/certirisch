@@ -1,4 +1,3 @@
-import Risch.GC.C3.Lemma1
 import Risch.GK.C3.DerivC
 
 /-!

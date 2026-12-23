@@ -1,6 +1,4 @@
 import Risch.GK.BC.BCMap
-import Risch.AlgC.M2.FinSupp
-import Risch.AlgC.M2.ValPow
 
 /-!
 # ADR 0065 GK group 4: lying over along `φ : K₀ →+* K` (generic part of `Risch/AlgC/M2/DivBC.lean`)

@@ -1494,3 +1494,59 @@ the numeric fallback; admissibility through (b′)'s anchor in `s`. Build after 
 **Questions:** (1) AS-S2 against `ElementaryOn` as composition with algebraic maps: if AC-1's `ElementaryOn` lacks
 composition, AS-S2 could be stated for rational `X` only first (recommended), extended later. (2) The `DExpr.arccos`
 node: recommended (else arccos is read but printed as `2·arctan(…)`).
+
+## 17. What backs a printed interval: the sentence and `segCheck` (2026-12-23)
+
+**The question (the lead):** the theorems need their conditions on the whole printed interval; is that proved, or does
+only tool code connect the two? **Finding:** only tool code, and one sentence was wrong.
+
+**The wrong sentence.** An integral said "On every open interval where the integrand is defined [and the logarithms'
+arguments are nonzero]", beside "Proved as printed". `checkT_antiderivOn` and `checkQ_antiderivOn` ask `defCond` of the
+**display** as well as of the integrand; the sentence left that out. Two inputs where it was false (main 342132950):
+- `x*sin(x)+(x*exp(x)-exp(x))/(x^2+exp(2*x))`: the formula has `arctan(eˣ/x)`, undefined at `0`, where the integrand is
+  `−1`. The formula jumps by π: over `[−1, 1]` the integral is −0.968, the formula's difference 2.173.
+- `sin(log(x))+((x-1)*exp(x)-exp(x))/((x-1)^2+exp(2*x))`: "for x > 0", and the formula breaks at `x = 1`.
+The theorems are sound. The logarithms' clause was about the proved form (`runQ_real_on`), not the formula shown. The
+sentence is older than §15; Preview.3 (a12cd43e8) does not contain the route.
+
+**Signed (the lead, 2026-12-23):**
+1. With a formula shown: "On every open interval where the integrand and the formula shown are both defined." With a
+   named bound: "For x > 0, on every open interval where … are both defined." (`SegOK` does not cover the formula's own
+   poles, so a named bound needs the condition too.) Without a formula (the proved form only under `--details`) the old
+   sentence stays: it is `runQ_real_on`'s.
+2. **`segCheck c lo hi e`** (`Risch/Analytic/QI/SegCheck.lean`): the anchor inside `(lo, hi)`, and every argument
+   `SegOK` lists defined on `(lo, hi)` by syntax (`defOn`: each `inv`, negative power and `log` has a linear argument of
+   constant sign there). **`segCheck_sound`:** `segCheck c lo hi e = true → InIv lo hi s → SegOK c s e`.
+3. An interval is printed only from the `lo`, `hi` that `segCheck` accepted for the input; if it refuses every
+   candidate, no interval is named. `checkQ`'s "proved as printed" also asks `segCheck` of the difference on the same
+   `lo`, `hi` (before: the two computed intervals had to be equal). On `AdmQ` inputs the whole line is `segOK_of_admQ`.
+   The search (`componentAt`, `linParts`) stays untrusted.
+4. The anchor search is not extended. The count: 2 of the 1,006 comparison inputs and 38 of 275 Bee integrands reach the
+   route; one integral has no anchor (e^{3x}·arctan(eˣ), which has no rational one). Inputs that hit the time limit (26
+   and 13) are not classified.
+
+**Checklist.** Rule 9c: `c`, `lo`, `hi` are witnesses, `e` the input or the difference computed from it. Degenerate and
+forged intervals (no bound, past the singularity, the wrong side of a log, across a pole, the anchor outside or at an
+end, a nonlinear argument, `1/0`): `Test/Adr76Interval.lean`, each beside an accepted near miss. The producer: over a
+family of 1,152 expressions every interval it returns is one the check accepts (a scratch fuzz: 12,991 of 12,991).
+Statement check: section B17 and 5 negative controls (53 in all). Mutation table (`segcheck/mutants-seg.json`,
+`mutate_common.py --strict-listings`): **9 caught, 0 equivalent, exit 0.** Conservativity: the 71 inputs tried that reach
+the route keep verdict, formula and status; only the sentences change. The comparison inputs that take other routes are
+untouched (the change is inside `route?`).
+
+**Changed test expectations (rule 14; no integral/notElementary flip).** `Test/Adr76Tool.lean`: x·sin x's sentence was
+"On every open interval where the integrand is defined."; 1/(5+3cos x)'s ended "the logarithms' arguments are nonzero."
+Both are now the sentence above, because the old one left out the formula's condition. `Test/Adr76Anchor.lean` and the
+six S1 entries: "…, for x > 0." is now "For x > 0, on every open interval …". The `interval` helpers accept both forms.
+
+**Amended with the constructors `.y` and `.arccos` (the lead, 2026-12-23; in `dexpr-y`).** `segCheck` refuses both by
+explicit cases, not through a catch-all: `linD` gives `none`, `defOn` gives `false`. Those cases reach only an argument
+`segArgs` lists; for a bare `arccos x` or `y` it lists nothing and the check passed (harmless: `AdmQAt` refuses both
+first, and `SegOK` is then true). So `segCheck` now starts with `InQI e &&`, and `InQI` names both (values unchanged).
+`segCheck_sound`'s statement is unchanged. Mutation table: S10, S13, S14 added
+and caught; S11 and S12 (one defence dropped) are equivalent alone, since `InQI` refuses the same inputs.
+**For §16:** when `InQI` starts accepting arcsin and arccos, `segArgs` must list their arguments in the same change.
+`inQI_handled` (`Test/Adr76Interval.lean`) fails otherwise; three controls show it does.
+
+**Recorded for later (the lead):** `−arctan(x·e^(−x))` is the same antiderivative as `arctan(eˣ/x)`, with no break at
+`0`. Choosing pole-free forms in general (Rioboo's idea) would improve the display.

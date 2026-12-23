@@ -68,6 +68,8 @@ def InQI : DExpr → Bool
   | .add a b | .mul a b => InQI a && InQI b
   | .neg a | .inv a | .zpow a _ | .exp a | .log a | .sin a | .cos a | .tan a | .cot a | .sec a | .csc a
   | .arctan a => InQI a
+  -- refused by name: the curve variable, and arccos (ADR 0076 §16 brings it, with its argument in `segArgs`)
+  | .y | .arccos _ => false
   | _ => false
 
 /-! ## QI-D2: the lowering -/
