@@ -31,7 +31,8 @@ def germ (r : Outcome) : Bool := (r.holds.splitOn "No interval is claimed").leng
 #guard ((o "cos(arctan(x))").plainReason.getD "").startsWith "arctan inside sin or cos gives a square root"
 #guard ((o "sin(arctan(x))").plainReason.getD "").startsWith "arctan inside sin or cos gives a square root"
 #guard ((o "arctan(1)*x").plainReason.getD "").startsWith "arctan of a number (arctan(1) = π/4)"
-#guard ((o "exp(x/2)*exp(x/3)*sin(x)").plainReason.getD "").startsWith "The exponentials in the input"
+-- (nested exponentials: the rebasing producer cannot help, ADR 0076 §14)
+#guard ((o "sin(exp(x/2))*exp(x/3)").plainReason.getD "").startsWith "The exponentials in the input"
 -- not the route's: arcsin (tan⁻¹ is main's parser)
 #guard (o "arcsin(x)").route != "runQ"
 

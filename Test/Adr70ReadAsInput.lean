@@ -114,13 +114,31 @@ def mentions (s t : String) : Bool := (((r s).plainReason.getD "").splitOn t).le
 
 def plain (s : String) : String := (r s).plainReason.getD ""
 def refusedPlainly (s : String) : Bool := (r s).kind == "unsupported" && !(plain s).startsWith "I could not read"
--- arctan and atan are read since ADR 0076 §13 (answered through the ℚ(i) route); tan⁻¹ is main's parser
-#guard ["arctan(x)", "atan(x)"].all fun s => (r s).verdict == "integral"
-#guard ["tan⁻¹(x)", "tan^-1(x)", "tan^(-1) x", "sin⁻¹(x)", "sinh⁻¹(x)", "|x|", "abs(x)",
+-- arctan and atan are read since ADR 0076 §13 (answered through the ℚ(i) route); tan⁻¹ too, read as arctan (the lead,
+-- 2026-12-22; ADR 0070 §28.29; rule 14: tan⁻¹(x), tan^-1(x), tan^(-1) x were refused, now integral)
+#guard ["arctan(x)", "atan(x)", "tan⁻¹(x)", "tan^-1(x)", "tan^(-1) x", "tan^(-1)(x)"].all fun s =>
+  (r s).verdict == "integral"
+#guard ["sin⁻¹(x)", "cos⁻¹(x)", "sinh⁻¹(x)", "|x|", "abs(x)",
   "pi*x", "π*x", "⌊x⌋", "floor(x)", "x*⌊x⌋"].all refusedPlainly
--- the inverse is read under its written name, which "Read as" shows (and ASCII prints `tan^(-1)(x)`, read back the same)
-#guard ["tan⁻¹(x)", "tan^-1(x)", "tan^(-1) x", "tan^(-1)(x)"].all fun s => (r s).readAs == some "tan⁻¹(x)"
-#guard plain "tan⁻¹(x)" == Explain.notYetInput "tan⁻¹" && (plain "tan⁻¹(x)").startsWith "tan⁻¹ (the inverse of tan)"
+-- "Read as" prints arctan for every spelling, so the reading is unambiguous (rule 14: it printed tan⁻¹(x) and atan(x))
+#guard ["arctan(x)", "atan(x)", "tan⁻¹(x)", "tan^-1(x)", "tan^(-1) x", "tan^(-1)(x)"].all fun s =>
+  (r s).readAs == some "arctan(x)"
+-- the other inverses are still read under their written name, and refused by it until arcsin/arccos are input
+#guard (r "sin⁻¹(x)").readAs == some "sin⁻¹(x)"
+#guard plain "sin⁻¹(x)" == Explain.notYetInput "sin⁻¹" && (plain "sin⁻¹(x)").startsWith "sin⁻¹ (the inverse of sin)"
+-- reciprocal powers of trig functions read back as 1/…, never as (…)⁻¹, which reads like the inverse (the lead,
+-- 2026-12-22); the run is unchanged: the same answer as before
+#guard (r "(tan(x))^(-1)").readAs == some "1/tan(x)"
+#guard (r "tan(x)^-1").readAs == some "1/tan(x)"
+#guard (r "tan(x)⁻¹").readAs == some "1/tan(x)"
+#guard (r "sin(x)^(-2)").readAs == some "1/sin(x)^2"
+#guard (r "cos(2*x)^-3").readAs == some "1/cos(2*x)^3"
+#guard (r "(tan(x))^(-1)").display == (r "1/tan(x)").display && (r "(tan(x))^(-1)").verdict == "integral"
+#guard (r "(tan(x))^(-1)").integrand == some "1/tan(x)"
+-- controls: a positive power, a non-trig base and a hyperbolic one keep their form
+#guard (r "tan(x)^2").readAs == some "tan(x)^2"
+#guard (r "x^(-1)").readAs == some "x^(-1)"
+#guard (r "(log(x))^(-1)").readAs == some "(log(x))^(-1)"
 #guard plain "⌊x⌋" == Explain.notYetInput "floor" && plain "floor(x)" == Explain.notYetInput "floor"
 #guard Display.asciiText "tan⁻¹(x)" == "tan^(-1)(x)"
 -- negative controls: only a trigonometric or hyperbolic name takes `⁻¹`, and only `^-1`: these stay parse errors

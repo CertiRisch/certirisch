@@ -43,12 +43,12 @@ def key? (d : Option DExpr) : String := (d.map RealForm.D.key).getD "none"
 #guard (conv "y*sin(x)").isNone
 #guard (conv "cbrt(x)").isNone
 #guard (conv "x^x").isNone
--- the round trip: `toText` is read back to the same formula, up to Q3a's normal form (`(1/4)*x` is read as
+-- the round trip: the printer's ASCII (`Print.toAscii`, which replaced `ToDExpr.toText`) is read back to the same formula, up to Q3a's normal form (`(1/4)*x` is read as
 -- `1·4⁻¹·x`)
 def nf (d : Option DExpr) : String := key? (d.map RealForm.D.simp)
-def rt (d : DExpr) : Bool := nf (conv (ToDExpr.toText "x" d)) == nf (some d)
+def rt (d : DExpr) : Bool := nf (conv (Print.toAscii "x" d)) == nf (some d)
 -- control: a different formula does not pass
-#guard nf (conv (ToDExpr.toText "x" (.sin .x))) != nf (some (.cos .x))
+#guard nf (conv (Print.toAscii "x" (.sin .x))) != nf (some (.cos .x))
 #guard rt (.add (.mul (.rat (1 / 4)) .x) (.mul (.rat (-1 / 2)) (.arctan (.mul (.sin .x) (.inv (.add (.rat 3) (.cos .x)))))))
 #guard rt (.mul (.rat (-1 / 2)) (.log (.add (.rat 1) (.cos (.mul (.rat 2) .x)))))
 #guard rt (.mul (.exp .x) (.add (.sin .x) (.neg (.cos .x))))
@@ -112,9 +112,11 @@ def six : List String :=
 -- checkT through the route (not reachable through the tool, where routeTrig3 answers these first): checked
 -- the proved form is under --details
 #guard (o "exp(x)*sin(x)").provedForm.isSome
--- a refusal: rebasing is needed and no producer is wired, so the builder's typed report is worded
-#guard (o "exp(x)*sin(x/2)*sin(x/3)").route == "runQ" && (o "exp(x)*sin(x/2)*sin(x/3)").verdict == "notAnswered"
-#guard ((o "exp(x)*sin(x/2)*sin(x/3)").plainReason.getD "").startsWith "The exponentials in the input would need"
+-- rebasing (ADR 0076 §14, the lattice producer): answered and proved as printed (before §14: notAnswered, expRoot);
+-- nested exponentials still need rebasing the producer cannot give: the builder's typed report, worded
+#guard let r := o "exp(x)*sin(x/2)*sin(x/3)"; r.route == "runQ" && r.verdict == "integral" && r.checked
+#guard let r := o "sin(exp(x/2))*exp(x/3)"; r.verdict == "notAnswered" &&
+  (r.plainReason.getD "").startsWith "The exponentials in the input would need"
 
 -- root sums (Q3a, 2026-12-22): runQ keeps log parts as root sums; those whose roots are all simple and in ℚ(i) are
 -- shown as log terms (here through the route itself: the tool answers these inputs by routeTrig3)

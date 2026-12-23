@@ -159,12 +159,12 @@ def logFormNote : String := "log(u) is the form the checker reads; on the real l
 
 /-- UR: an answer the input syntax cannot express (`:as ascii`). -/
 def asciiUnreadableRepl : String :=
-  "(not readable back: this answer uses something the input syntax cannot express yet: arctan, ⌊…⌋, |…| or a " ++
+  "(not readable back: this answer uses something the input syntax cannot express yet: ⌊…⌋, |…| or a " ++
   "sum over the roots of a polynomial)"
 
 /-- UR: the same, for `--format=ascii` (it prints nothing on standard output; exit code 2). -/
 def asciiUnreadableCli : String :=
-  "This answer uses something the input syntax cannot express yet (arctan, ⌊…⌋, |…| or a sum over the roots of a " ++
+  "This answer uses something the input syntax cannot express yet (⌊…⌋, |…| or a sum over the roots of a " ++
   "polynomial); run without --format to see it. (Not answered in this format: exit code 2.)"
 /-- **A separately found formula** (the lead, 2026-12-21): the run proved that an elementary antiderivative exists, but
 the formula shown is not the run's answer or a rewrite of it (e.g. found for the input written with principal roots,
@@ -290,9 +290,15 @@ def internal : String :=
 /-- The trig scope sentence: the trig route's input (U4, ADR 0070 §14.3) and, since ADR 0076 Q4, the ℚ(i) route's
 (`InQI`: sin … csc, exp and log of any such expression in the variable). Shown where neither route answers. -/
 def trigScope (v : String) : String :=
-  "Trigonometric input in this version: sin, cos, tan, cot, sec and csc together with exp, log, + − × ÷ and " ++
-    s!"integer powers, of any expression in {v} built the same way (such as exp({v})·sin({v}) or cos(log({v}))); " ++
-    s!"roots only of rational functions of sin, cos, … of rational multiples of {v} (no {v}, exp or log outside them)."
+  "Trigonometric input in this version: sin, cos, tan, cot, sec, csc and arctan together with exp, log, + − × ÷ " ++
+    s!"and integer powers, of any expression in {v} built the same way (such as exp({v})·sin({v}), cos(log({v})) or " ++
+    s!"{v}·arctan({v})), with arctan neither inside sin, cos, … nor of a number; roots only of rational functions of " ++
+    s!"sin, cos, … of rational multiples of {v} (no {v}, exp or log outside them)."
+/-- Trig input with symbolic constants (refused), naming arctan when the input has it (ADR 0076 §13). -/
+def trigParams (input : String) : String :=
+  if (input.splitOn "arctan").length > 1 || (input.splitOn "atan").length > 1 then
+    "Symbolic constants with trigonometric functions or arctan are not in this version."
+  else "Symbolic constants with trigonometric functions are not in this version."
 /-- A trig refusal outside `trigOutcome` (a fallback): the scope sentence, naming the function. -/
 def trig (f : String) : String :=
   s!"This input uses {f} outside what the tool handles. " ++ trigScope "x"
