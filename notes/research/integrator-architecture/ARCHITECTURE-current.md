@@ -4,7 +4,10 @@
 replaces `ARCHITECTURE.md` §G.2–§G.3, which are kept as history. Nothing here signs off a definition or a statement.
 
 Read at `main` `6090127f6` by reading and `grep` only (no Lean compiled). Items marked † are only on branches: ADR 0065 §28.40–§28.53 (`adr65-c6a-design`) and
-class C over K₀'s groups 2–5 (`adr65-gk2` to `adr65-gk6`).
+class C over K₀'s group 5 remainder (`adr65-gk6`). **Update (2026-12-23, rule 24):** class C over K₀'s groups 1–4 and group 5's first
+part (`Risch/GK`: the run's stages over K₀ at genus 0 and ≥ 1 with totality, generic base change, the rational branch
+with its semantic layer, the base-point search) are on `main` since merge `f058de2` (record `7f87f4381`); the root-block
+semantic layer is on `adr65-gk6`, and D-K2's body, S-K1 and S-K3 are in a package for sign-off.
 [`ARCHITECTURE.md`](ARCHITECTURE.md)'s §2 (the recursion and its obligations) still holds.
 
 ## 1. In short
@@ -24,7 +27,7 @@ class C over K₀'s groups 2–5 (`adr65-gk2` to `adr65-gk6`).
 | 2a. Transcendental run | exp/log towers over K₀(x), by level | `risch` (ℚ), `rischK₀E` (any K₀) | sound and total |
 | 2g. Curve geometry | integral bases, places, divisors, L(D), genus | `Risch/GC/K/`, `round2`, `absIrrDecide` | general definitions; producers tied to number fields (§5) |
 | 2b. Algebraic run | curves F(x, y) = 0 over ℚ, singular ones included | `integrateMC` (M3, then M4, then `integrateMCc`) | complete on class C |
-| 2c. Algebraic run over K₀ | the same, over number fields | `integrateMCcK`† | partly built; body (D-K2) unsigned |
+| 2c. Algebraic run over K₀ | the same, over number fields | `integrateMCcK`† | stages on `main` (`Risch/GK`, `f058de2`); the root-block semantic layer on `adr65-gk6`; body (D-K2, which now takes `[PresComplete K₀]`, ADR 0065 amendment B†) unsigned |
 | 3. Fronts | expression to tower or curve, and back | `integrateExpr`, `integrateE`, `runQ`, `routeTrig3`, `routeExpr6`, `runC7a`, C7b | complete only on some classes |
 | 4. Real meaning | answers as statements on real intervals | `Risch/Analytic/` | most runs |
 | 5. Display checks | the printed formula differentiates to the integrand | `checkT`, `checkR`, `checkQ` | built |
@@ -139,5 +142,7 @@ Line counts from `adr65-gk6`'s retirement map and the group 5 scoping report.
 ## 7. The lead's decisions (2026-12-22)
 
 (1) Top-level theorem on real integrands, in ADR 0077 part C with the main session. (2) No `unknown`. (3) `ClassCBase`'s
-split: decided at D-K2 (O5b†), I1–I3 first (§5). (4) Measure what only the older radical routes answer, once 2c is in
+split: decided at D-K2 (O5b†), I1–I3 first (§5). *Changed 2026-12-22 (lead):* the split is not done now; I1–I3 are recorded
+as one item beside O5 (O5b†) and decided when symbolic parameters are scheduled; `coordQ` is I2, so nothing about it is
+left for D-K2's sign-off. (4) Measure what only the older radical routes answer, once 2c is in
 the tool. (5) A design note on mismatches 1–4 before mixed work; the scope is GC's, going into ADR 0065.
