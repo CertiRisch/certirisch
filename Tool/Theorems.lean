@@ -111,6 +111,14 @@ def rTrigNE : Reading :=
 def rRoute6 : Reading :=
   ⟨"elementary (routed)", "Risch.GCRoute.routeExpr6_sound", "Risch/GCRoute/Sound.lean",
    "the routed answer holds in every realization of the input (an elementary antiderivative exists)", true, ""⟩
+/-- The trig stopgap (the lead, 2026-12-23; removed by ADR 0074 §17 step A1): the shown formula read back into a tree
+that prints exactly as shown, checked by ADR 0074's `checkT` or ADR 0076's `checkQ` (`Tool/TrigProved.lean`). -/
+def rDispT : Reading :=
+  ⟨"as printed (trig check)", "Risch.Display.checkT_antiderivOn", "Risch/Display/Core.lean",
+   "the formula as printed (the tree read back from it prints exactly as shown) has the integrand as its derivative at every point where the formula and the integrand are defined", true, ""⟩
+def rDispQ : Reading :=
+  ⟨"as printed (tower check)", "Risch.Display.checkQ_antiderivOn", "Risch/Display/Tower.lean",
+   "the formula as printed (the tree read back from it prints exactly as shown) has the integrand as its derivative at every point where the formula and the integrand are defined", true, ""⟩
 def rTrigInt : Reading :=
   ⟨"elementary (trig)", "Risch.Trig.routeTrig3_integral", "Risch/Trig/Run3.lean",
    "the trig route's answer in t = tan(qx/2) holds as an identity of differential fields", true, ""⟩

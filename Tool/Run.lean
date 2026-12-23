@@ -19,6 +19,7 @@ import Tool.BuildInfo
 import Tool.Result
 import Tool.Param
 import Tool.QIRoute
+import Tool.TrigProved
 import Tool.RoundTrip
 import Tool.Routed
 import Tool.C7a
@@ -714,13 +715,21 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
             -- a display that is not the theorem's formula is worded as that form rewritten, checked numerically,
             -- with the theorem's formula under --details
             let rewritten := dtext != thmText
+            -- the stopgap (the lead, 2026-12-23; ADR 0074 §17 step A1 removes it): a rewrite read back and proved as
+            -- printed by `checkT`, else `checkQ`
+            let asPrinted : Option TrigProved.By := if !rewritten then none else
+              -- "every real x" needs the formula defined everywhere: `checkT`'s and `checkQ`'s theorems assume the
+              -- display's conditions as well as the integrand's (analytic's finding on the ℚ(i) route, 2026-12-23)
+              match TrigProved.provedTree v dtext src with
+              | .ok (d, b) => if TrigProved.definedEverywhere d then some b else none
+              | .error _ => none
             { base with
               verdict := "integral"
               display := some dtext
               asciiForm := trigAscii dtext
               provedForm := if rewritten then some thmText else none
-              theoremForm := some thmText
-              displayFrom := if rewritten then "rewrite" else ""
+              theoremForm := some (if asPrinted.isSome then dtext else thmText)
+              displayFrom := if rewritten && asPrinted.isNone then "rewrite" else ""
               checked := true
               holds := s!"Holds for every real {v}."
               -- the ⌊…⌋ note only when the printed formula has that term (none after a collapse to a linear term)
@@ -729,10 +738,16 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
                 else if dtext.contains tanT then
                   [s!"Where tan({half}) is undefined (cos({half}) = 0), the formula's value is its limit."]
                 else []) ++
-                [if rewritten then QIRoute.noteNumeric else Explain.provedShort]
-              -- with a certificate, R2Q-T (its H is the printed real form); with no root sums, A6d-1b's trig_floor
-              main := some (if c.roots.isEmpty then rTrigFloor else rTrigFloorChecked)
-              also := [rTrigInt] }
+                [if asPrinted.isSome then QIRoute.noteCheckT else if rewritten then QIRoute.noteNumeric
+                  else Explain.provedShort]
+              -- with a certificate, R2Q-T (its H is the printed real form); with no root sums, A6d-1b's trig_floor;
+              -- proved as printed: the checker's theorem first
+              main := some (match asPrinted with
+                | some .checkT => rDispT
+                | some (.checkQ _) => rDispQ
+                | none => if c.roots.isEmpty then rTrigFloor else rTrigFloorChecked)
+              also := (if asPrinted.isSome then [if c.roots.isEmpty then rTrigFloor else rTrigFloorChecked] else []) ++
+                [rTrigInt] }
           else
             -- real singularities (the lead, 2026-12-16): the formula on each interval, checked numerically; an
             -- antiderivative is proved to exist on each interval (A6d-C); never "Proved in Lean" for the formula
@@ -767,11 +782,18 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
                 let d2 := disp ++ " " ++ f
                 if DispCheck.check d2 src v && (DispCheck.jumps d2 src v p.q).isEmpty then (d2, false) else (disp, true)
               | none => (disp, true)
+            -- the stopgap (the lead, 2026-12-23; ADR 0074 §17 step A1 removes it): the formula read back and proved as
+            -- printed by `checkT`, else `checkQ`, on each interval where the integrand and the formula are defined
+            let asPrinted : Option TrigProved.By := if disp.contains "⌊" then none else
+              match TrigProved.provedTree v disp src with
+              | .ok (_, b) => some b
+              | .error _ => none
             { base with
               verdict := "integral"
               display := some disp
               asciiForm := trigAscii disp
-              checked := false
+              checked := asPrinted.isSome
+              theoremForm := if asPrinted.isSome then some disp else none
               -- with tan(qx/2) gone from the display (U4b), the points where it is undefined no longer split intervals
               holds := (if disp.contains "⌊" then "Holds on each interval where the integrand is defined (C may differ " ++
                   s!"on each); where tan({half}) is undefined, the formula's value is its limit."
@@ -785,9 +807,12 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
                 else if disp.contains "⌊" then ["The ⌊…⌋ term keeps the formula continuous where tan(" ++ half ++
                   ") is undefined."]
                 else []) ++
-                [Explain.existsChecked]
-              main := some rTrigCross
-              also := [rTrigInt] }
+                [if asPrinted.isSome then QIRoute.noteCheckT else Explain.existsChecked]
+              main := some (match asPrinted with
+                | some .checkT => rDispT
+                | some (.checkQ _) => rDispQ
+                | none => rTrigCross)
+              also := (if asPrinted.isSome then [rTrigCross] else []) ++ [rTrigInt] }
       | _ => notShown
 
 /-! ## U5: symbolic constants (ADR 0070 §8.2) -/
