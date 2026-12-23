@@ -84,9 +84,9 @@ try {
   await tab.click('#examples button');
   await tab.waitForFunction(() => /^Done in/.test(document.getElementById('status').textContent), { timeout: 60000 });
   ui.example = { input: await tab.$eval('#input', e => e.value), out: await tab.$eval('#out', e => e.textContent) };
-  // the named buttons (Chebyshev, Lemniscate, Abelian; the lead, 2026-12-20): each one's input and the page's answer
+  // the named buttons (Chebyshev, Lemniscate, Abelian, Bring radical; the lead, 2026-12-20, 2026-12-22): each one's input and the page's answer
   ui.named = [];
-  for (const label of ['Chebyshev', 'Lemniscate', 'Abelian']) {
+  for (const label of ['Chebyshev', 'Lemniscate', 'Abelian', 'Bring radical']) {
     const found = await tab.evaluate(l => {
       const b = [...document.querySelectorAll('#examples button')].find(b => b.textContent === l);
       if (b) b.click();
