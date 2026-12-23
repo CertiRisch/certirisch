@@ -4476,6 +4476,12 @@ it first; browser: the same, or the pass's own budget), tested with a pass made 
 - `Test/Adr70U4b.lean`: `tan(x)`, `sec(x)²`, `1/(1+sin(x))`, `cot(x)`, `csc(x)²`, `sin(x)/(1+cos(x))`, `1/(1+cos(x))`
   (interval answers): `Explain.existsChecked` ("An antiderivative is proved to exist on each interval; this formula is
   checked numerically.") → `QIRoute.noteCheckT` ("Proved as printed: …"), `checked` false → true.
+- `Test/Adr70U4.lean` (`tan(x)`: `checked`, main theorem `checkT_antiderivOn` with `trig_cross_of_hyps` under "also
+  proved", `QIRoute.noteCheckT`, JSON `rechecked` true; was unchecked, `trig_cross_of_hyps`, `Explain.existsChecked`,
+  `rechecked` false; `1/(1+sin(x))`, `1/sin(x)`, `sec(x)²` checked, were unchecked), `Test/Adr70U4c.lean`
+  (`tan(x)²`, `sec(x)`: the same), and the tutorial's `tan(x)` example (`docs/tutorial.md`, its output and its
+  sentence; `Test/Adr70Tutorial.lean` compares it with the live output). Gates `1932e3ec` and `a1de013c` failed on
+  these (the first also on `Adr70UR`, below); the Tool-text set (`scripts/tool_text_tests.py`) was not run before them.
 - `Test/Adr70UR.lean` (gate `1932e3ec`, which failed on it): `1/(1+cos(x))`, `sin(x)/(1+cos(x))` may be `checked` now
   (proved as printed on each interval; the pin `!(r s).checked` dropped, the over-claim pins kept: no "every real x",
   no floor theorem, no "Proved in Lean"); `floorCited` counts the floor theorem under "also proved" too (a whole-line
