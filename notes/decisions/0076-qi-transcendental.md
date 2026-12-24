@@ -1827,3 +1827,18 @@ Each step ends with a comparison of old and new answers. The Lean draft (18.4) c
 2. arcsinh, arccosh, arctanh read by their definitions as logarithms, with their real domains (all `x`; `u ≥ 1`; `|u| < 1`) in the claims and in "Read as".
    arctanh first, separately (§16.6).
 3. `√(3 − x²)`: neither route now (agreed, 2026-12-24).
+
+### 18.9 Step B's interval check (draft, 2026-12-24; awaits its review and the lead's signature)
+
+Asked for by the lead: one proved check that every point of the printed interval, apart from listed poles, satisfies `ConicAt`, and that there is such a
+point; it also settles the sign of `r`. Draft: `~/scratch/qi/conic/DraftIv.lean` (about 425 lines, everything proved, the three standard axioms).
+
+- **One primitive, `posOnP lo hi p`:** `p > 0` on `(lo, hi)`. Put `x = (lo + hi·t)/(1 + t)` (or `lo + t`, `hi − t`) and accept when some `p·(1 + t)ⁿ`,
+  `n < 9`, has only coefficients `≥ 0`, one of them `> 0`. No gcd, no Sturm sequence.
+- **`checkIv q w rs J`** (`J`: the ends, the poles, one point `pt`): `r > 0` is `posOnP`; a divisor of `S`, `X(S)`, `Y(S)` or a reduced form is
+  `A(x) + B(x)·√q`, and `A² − B²q` has no root on the interval once the listed poles are divided out.
+- **`checkIv_sound`:** every point claimed satisfies `ConicAt`, and `pt` is one. `checkIv_all`: if `q > 0` passes too, the claim is the interval without
+  its poles; otherwise `q > 0` is printed as a condition (`x > 0` and `x² − 2 > 0`: irrational ends).
+- **`checkReach`:** the anchor is reached from every point claimed: `segAll`, or `segCheck` on `(a, b)` with `a < σ(x) < b` proved the same way.
+- **`conic_interval_printed`, `conic_interval_notElementary`:** the two sentences the tool would print.
+- **Open:** that the integrand and the formula are defined at some point of the interval is not proved (§16 tests it with numbers: `definedWith`).
