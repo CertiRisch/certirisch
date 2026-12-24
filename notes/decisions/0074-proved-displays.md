@@ -717,6 +717,13 @@ branch" is backed by D-YS.
   `scripts/test_adr74_statements.py` in its pattern (42 controls in all, passing).
 - **Lemma map:** RISCH-0074-3, RISCH-0074-4.
 - **Mutation table:** the spec `notes/research/display-trees/curve/mutants-curve.json`, re-targeted at the library
-  (harness rule 10); its run on the merge is recorded below when done.
+  (harness rule 10), run with `--strict-listings` on the branch merged with main (2026-12-23), exit 0: 10 caught, 3
+  equivalent (M12, M13, M14), 2 required by a statement (M4, M11; D-YS reads them), 0 unexplained survivors; with proofs
+  on, P1 (drop `IsBranch`'s fifth condition) caught.
+- **Also on this branch** (the lead, 2026-12-23): one folding function and one exact-reprint test for every read-back
+  check (`TrigProved.fold`, `TrigProved.printsAsShown`): a negated constant stays a negation, and the shown ASCII text
+  may equal either of the tree's ASCII printings; `Tool/CurveProved.lean` (not wired: no output change from it); the
+  converter `ToDExpr.ofSrcY` (one converter, an optional curve variable); `scripts/tool_text_tests.py` and CLAUDE.md
+  rule 12's Tool-text trigger (any change under `Tool/`, `web/`, or to `coverage.json`).
 - **Still to come:** the wiring (a witness producer for `W`, untrusted; typed curves' "along each real branch" lines
   backed by D-YS), and the architecture document (rule 24) with it.
