@@ -186,6 +186,7 @@ case "${FULLSUITE_STEPS:-real}" in
     step "adr75 statements negative control" 1 python3 scripts/test_adr75_statements.py
     step "adr74 statements negative control" 1 python3 scripts/test_adr74_statements.py
     step "adr76 statements negative control" 1 python3 scripts/test_adr76_statements.py
+    step "adr78 statements negative control" 1 python3 scripts/test_adr78_statements.py
     step "adr65c7a statements negative control" 1 python3 scripts/test_adr65c7a_statements.py
     step "adr65c6c7 statements negative control" 1 python3 scripts/test_adr65c6c7_statements.py
     step "adr65c7b statements negative control" 1 python3 scripts/test_adr65c7b_statements.py
