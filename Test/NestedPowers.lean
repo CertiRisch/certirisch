@@ -57,4 +57,15 @@ def wrongText : Outcome := { run "x^2^3" (proofPass := false) with integrand := 
 #guard (proofPass wrongText).integrandShownOk == some false
 #guard (proofPass wrongText).claim.kind != .shownProved
 
+-- a fraction before a product in brackets (the final review, 2026-12-24): `(1/2)x`, never `1/2x` (read as 1/(2x));
+-- `(1/2)·√x`; a denominator never juxtaposed (`x/2·y`, never `x/2y`); plain numbers as before
+#guard Display.uniMath "1/2*x" == "(1/2)x"
+#guard Display.uniMath "1/2*sqrt(x)" == "(1/2)·√x"
+#guard Display.uniMath "-3/4*x^2" == "−(3/4)x²"
+#guard Display.uniMath "x/2*y" == "x/2·y"
+#guard Display.uniMath "3*x" == "3x"
+#guard Display.uniMath "(1/3)*x" == "(1/3)x"
+-- (the tool's reader takes `1/2x` as (1/2)·x, like the tree, so no read-back could catch it: the ambiguity is for people,
+-- and the printer avoids it)
+
 end Risch.Tool.TestNestedPowers

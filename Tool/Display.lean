@@ -78,12 +78,18 @@ partial def uniAux (cs : List Char) (acc : List Char) : List Char :=
     let afterSup := match acc with | c :: _ => (unSupDigit c).isSome || c == '⁻' | [] => false
     if ds.isEmpty || afterSup then uniAux r ('^' :: acc) else uniAux r' ((ds.map supDigit).reverse ++ acc)
   | '*' :: r =>
+    -- a bare fraction literal before a product in brackets: `(1/2)x`, `(1/2)·√x`, never `1/2x`, which reads as 1/(2x)
+    -- (the final review, 2026-12-24)
+    let acc := match bareFrac acc with
+      | some k => ')' :: acc.take k ++ '(' :: acc.drop k
+      | none => acc
     -- `2*x` → `2x`, `(1/3)*x` → `(1/3)x`: after a number literal (or a parenthesized rational) and before a name.
     let afterNum := match acc with
       | c :: _ =>
-        -- a number literal, not the radicand of `√2`
+        -- a number literal, not the radicand of `√2` and not a denominator (`x/2*y` is `x/2·y`, never `x/2y`)
         -- (after a parenthesized fraction the `·` stays: `(1/2)·log`, the lead's example of 2026-12-16)
-        (c.isDigit && (acc.dropWhile Char.isDigit).head? != some '√')
+        (c.isDigit && (acc.dropWhile Char.isDigit).head? != some '√' && (acc.dropWhile Char.isDigit).head? != some '/')
+          || literalParen acc
       | [] => false
     -- juxtapose only before a one-letter name (`2x`, `8α³`), not before a function (`2·log`; Sonnet read, C2)
     let beforeName := match r with
@@ -125,6 +131,20 @@ where
       let root := if simple then body.reverse ++ sign :: acc0 else ')' :: body.reverse ++ '(' :: sign :: acc0
       uniAux rest (if pw then ')' :: root else root)
     | none => uniAux r fallback
+  /-- `acc` (reversed output) ends with a bare fraction literal `p/q` (digits, `/`, digits) standing alone (at the start or
+  after a space, `(`, a sign, `·`, `=`, `,`, `|`): its length. -/
+  bareFrac (acc : List Char) : Option Nat :=
+    let d1 := acc.takeWhile Char.isDigit
+    if d1.isEmpty then none else
+    match acc.drop d1.length with
+    | '/' :: rest =>
+      let d2 := rest.takeWhile Char.isDigit
+      if d2.isEmpty then none else
+      let alone := match (rest.drop d2.length).head? with
+        | none => true
+        | some c => [' ', '(', '−', '+', '·', '=', ',', '|', '['].contains c
+      if alone then some (d1.length + 1 + d2.length) else none
+    | _ => none
   /-- `acc` (reversed output) ends with `(p/q)` or `(-p/q)` written as a literal. -/
   literalParen (acc : List Char) : Bool :=
     let inner := (acc.drop 1).takeWhile (· != '(')
