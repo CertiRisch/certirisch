@@ -75,17 +75,47 @@ def provedSet (s : String) : Bool :=
 -- the exact names stay where a proved test gives them: every real x for 1/(x² + 1), the theorem's own condition for
 -- arcsin (until a proof links it to −1 < x < 1)
 #guard (run "1/(x^2+1)").claim.where_ == .everywhere
-#guard (run "arcsin(x)").claim.where_ == .definedBoth (some "|x| < 1") false
+#guard (run "arcsin(x)").claim.where_ == .definedBoth (some "−1 < x < 1") true
+
+-- **the reviewer's direct attack** (REVIEW-FINAL.md): a route handing over "for every real x" for 1/x² (its formula −1/x
+-- correct, its set false) is refused: the final check's own proved tests decide the set
+def attack : Outcome :=
+  let o := run "1/x^2" (proofPass := false)
+  { o with claim := { kind := .routeProved, where_ := .everywhere }, routeTrusted := true,
+           routeTree := FinalClaim.readOne "x" [] (DispCheck.prep (o.display.getD "")),
+           routeIntegrand := FinalClaim.readOne "x" [] "1/x^2" }
+#guard (proofPass attack).claim.where_ != .everywhere
+#guard (proofPass attack).claim.kind == .shownProved
+-- honest control: the same proposal for 1/(x² + 1) with its own formula keeps "for every real x"
+def honest : Outcome :=
+  let o := run "1/(x^2+1)" (proofPass := false)
+  { o with claim := { kind := .routeProved, where_ := .everywhere }, routeTrusted := true,
+           routeTree := FinalClaim.readOne "x" [] (DispCheck.prep (o.display.getD "")),
+           routeIntegrand := FinalClaim.readOne "x" [] "1/(x^2+1)" }
+#guard (proofPass honest).claim.where_ == .everywhere
+-- a route's integrand that is not the one shown (lowered, defined on fewer points): no set from its theorem
+-- (analytic's review: |x + 1000| is not (1/2)x² + 1000x's derivative for x < −1000)
+#guard (run "sqrt((x+1000)^2^1)").claim.where_ != .integrandDefined
+#guard (run "sqrt((x+1000)^2^1)").claim.kind != .shownProved
+-- an empty "both defined" set (the proved form has log(c − x) and log(x − c)): only the existence
+#guard (run "log(1348776323/1070524477-x)+1/(x^3-2)").claim.kind == .existsOnly
+#guard (run "arccos(2*x+1)").claim.where_ == .definedBoth (some "−1 < x < 0") true
 
 -- the fallback pass: a flagged set is replaced (by the proved form's set), an unflagged one is kept
 def flaggedClaim : Claims.Claim :=
   { kind := .otherForm, where_ := .intervals ["x > 0"], setUnproved := true,
     quals := ["taking the formula's limit at x = 1, where it is undefined"] }
-def flagged : Outcome := { input := "1/x", verdict := "integral", claim := flaggedClaim }
+def flagged : Outcome :=
+  let rt := FinalClaim.readOne "x" [] "-1/x"
+  let ri := FinalClaim.readOne "x" [] "1/x^2"
+  { input := "1/x^2", verdict := "integral", claim := flaggedClaim, routeTree := rt, routeIntegrand := ri }
+-- with no proved form to check a point on: only the existence
+def noForm : Outcome := { input := "1/x^2", verdict := "integral", claim := flaggedClaim }
+#guard (unprovedSetPass noForm).claim.kind == .existsOnly
 #guard (unprovedSetPass flagged).claim.where_ == .definedProved
 #guard (unprovedSetPass flagged).claim.quals.isEmpty && !(unprovedSetPass flagged).claim.setUnproved
 -- negative control: the same claim unflagged is left alone
-def unflagged : Outcome := { input := "1/x", verdict := "integral", claim := { flaggedClaim with setUnproved := false } }
+def unflagged : Outcome := { input := "1/x^2", verdict := "integral", claim := { flaggedClaim with setUnproved := false } }
 #guard (unprovedSetPass unflagged).claim.where_ == .intervals ["x > 0"]
 
 end Risch.Tool.TestProvedSets

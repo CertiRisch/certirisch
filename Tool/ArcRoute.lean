@@ -1,5 +1,6 @@
 import Tool.QIRoute
 import Risch.Analytic.QI.ArcAffine
+import Risch.Display.ArcInterval
 
 /-!
 # ADR 0076 §16: integrands with arcsin(αx + β) or arccos(αx + β) (untrusted wiring)
@@ -163,6 +164,9 @@ def route? (src : Src) (v : String) : Option Out := do
     let iv : Option String := some s!"|{affT}| < 1"
     let ivForms : List FinalClaim.SentForm := [(affT, FinalClaim.dropUnit affD)]
     let ts := samples (min p q) (max p q)
+    let (pl, ph) := (min p q, max p q)
+    let neOk := Risch.Display.Atoms.arcEnds α β pl ph
+    let neIv : Option String := if neOk then intervalText v (some pl) (some ph) else iv
     match runQ PE ιI latticeRebase g with
     | .ran _ _ _ _ .notElementary =>
       if !checkArcNE α β k e 0 then pure (none' v "arcsin/arccos: not elementary in s, not admissible") else
@@ -170,8 +174,11 @@ def route? (src : Src) (v : String) : Option Out := do
              notes := ["No elementary formula has this derivative: proved, not a failed search. This includes " ++
                "formulas with sin, cos, tan, their inverses and complex constants such as i."],
              holds := s!"For {iv.getD ""}, on every interval containing a point where the integrand is defined.",
-             claim := { kind := .notElem, where_ := .clause (s!"for {iv.getD ""}, on every interval " ++
-               "containing a point where the integrand is defined") }, sentenceForms := ivForms,
+             -- the interval `p < x < q` when `arcEnds` (proved, `arcEnds_sound`: `|αx + β| < 1` on all of it, the
+             -- hypothesis of `affine_notElementary_on`) accepts it; else the theorem's own condition
+             claim := { kind := .notElem, where_ := .clause (s!"for {neIv.getD ""}, on every interval " ++
+               "containing a point where the integrand is defined") },
+             sentenceForms := if neOk then [] else ivForms,
              detailNotes := [how, "This includes formulas with sin, cos, tan, their inverses and complex constants such as i."] }
     | .ran _ _ o _ (.integral c _) =>
       let P? : Option (DExpr × DExpr) := do
@@ -195,11 +202,19 @@ def route? (src : Src) (v : String) : Option Out := do
         -- by `checkArc` with the route's own data; then that tree is the route's
         let shownP : Option DExpr := FinalClaim.readOne v [] (DispCheck.prep txt)
         let shownOk : Bool := shownP.any fun Q => (wQ ⟨fwd u w Q, []⟩ g).any fun wq => checkArc α β k e Q wq
+        let ivWit : Option QIRoute.SetWit := shownP.bind fun Q =>
+          ((wQ ⟨fwd u w Q, []⟩ g).find? fun wq => Risch.Display.Atoms.checkArcIv α β k e Q wq pl ph).map
+            fun wq => .arcIv α β k wq pl ph
         pure { verdict := "integral", display := some txt, displayFrom := "proved", checkedBy := "checkQ",
                checked := true, notes := [noteCheckT], main := some rPrinted, holds := holdsShown iv,
                -- ADR 0077 B2: template 1 with `affine_printed_on`'s set (the bound, where both are defined)
                -- a route's proposal about `P`; the final check decides
-               claim := { kind := .routeProved, where_ := .definedBoth iv false }, sentenceForms := ivForms,
+               -- with `checkArcIv` (proved, `checkArcIv_sound`) on the shown tree: the whole interval `p < x < q`, as a
+               -- witness the final check re-checks; else the theorem's own condition `|αx + β| < 1`
+               claim := { kind := .routeProved, where_ := match ivWit with
+                            | some sw => sw.where_ v
+                            | none => .definedBoth iv false },
+               setWit := ivWit, sentenceForms := if ivWit.isSome then [] else ivForms, routeIntegrand := some e,
                routeTree := if shownOk then shownP else some P,
                detailNotes := [how, if shownOk then "the route's checker (checkArc) accepts the formula shown, read " ++
                  "back from its text" else "the route's checker (checkArc) accepts the tree it printed; whether that " ++
