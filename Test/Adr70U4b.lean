@@ -17,7 +17,7 @@ def r (s : String) : Outcome := run s
 
 /-- The special-function note of an input, if any. -/
 def note (s : String) : Option String :=
-  (r s).notes.find? fun n => (n.splitOn "a named special function").length == 2
+  (r s).notes.find? fun n => n.startsWith "Its antiderivative is usually written with"
 
 def named (s name : String) : Bool := note s == some (Explain.special name)
 
@@ -72,16 +72,22 @@ def disp (s : String) : Option String := (r s).display
 #guard disp "sin(x)/cos(x)^3" == some "(1/2)·tan(x)²"
 #guard disp "tan(2*x)" == some "−(1/2)·log|cos(2x)|"
 #guard disp "tan(x/3)" == some "−3·log|cos(x/3)|"
--- every one is still an interval answer: existence proved, the printed formula checked numerically
+-- every one is still an interval answer; since the trig stopgap (rule 14, ADR 0070 §28.31: was existence proved, the
+-- printed formula checked numerically, `Explain.existsChecked`) proved as printed by checkT or checkQ
 #guard ["tan(x)", "sec(x)^2", "1/(1+sin(x))", "cot(x)", "csc(x)^2"].all fun s =>
-  (r s).verdict == "integral" && !(r s).checked && (r s).notes.contains Explain.existsChecked &&
-    !((r s).toText.contains "Proved in Lean")
--- whole line: the proved tan form under --details and in JSON, and the "rewrites it algebraically" proof line.
+  (r s).verdict == "integral" && (r s).checked && (r s).main.map (·.thm) == some rAtoms.thm &&
+    (r s).toText.contains "Proved in Lean, exactly as shown"
+-- whole line: the proved tan form under --details and in JSON, and the rewrite's proof line (rule 14, ADR 0070 §28.30:
+-- was "rewrites it algebraically", `Explain.provedCompact`; the lead, 2026-12-23: "the formula shown is that form
+-- rewritten, checked numerically at sample points", `QIRoute.noteNumeric`).
 -- UR (ADR 0070 §27.6, rule 14): this was `sin(x)/(1+cos(x))`, which is undefined at x = (2k+1)π, so it is no longer
 -- a whole-line answer; `sin(x)/(2+cos(x))`, defined everywhere, carries these checks now.
 #guard disp "sin(x)/(2+cos(x))" == some "−log(2 + cos(x))"
 #guard (r "sin(x)/(2+cos(x))").provedForm == some "log(tan(x/2)^2 + 1) - log(tan(x/2)^2 + 3)"
-#guard (r "sin(x)/(2+cos(x))").notes.contains Explain.provedCompact
+-- (since the trig stopgap: proved as printed, with the interval answers' sentence, as 2 + cos(x) > 0 is not yet proved
+-- everywhere; rule 14, ADR 0070 §28.31)
+-- (ADR 0078's final claim, rule 14: the one checker, not the trig stopgap)
+#guard (r "sin(x)/(2+cos(x))").main.map (·.thm) == some rAtoms.thm
 #guard !((r "sin(x)/(2+cos(x))").notes.contains Explain.provedShort)
 #guard ((r "sin(x)/(2+cos(x))").toJson.getObjValD "antiderivative").getObjValD "checked_form" ==
   Lean.Json.str "log(tan(x/2)^2 + 1) - log(tan(x/2)^2 + 3)"
@@ -91,9 +97,10 @@ def disp (s : String) : Option String := (r s).display
 #guard disp "sin(x)/(1+cos(x))" == some "−log(1 + cos(x))"
 #guard disp "cos(x)/(2+sin(x))" == some "log(2 + sin(x))"
 #guard disp "1/(1+cos(x))" == some "tan(x/2)"
+-- (since the trig stopgap, rule 14: proved as printed, was `Explain.existsChecked`)
 #guard ["sin(x)/(1+cos(x))", "1/(1+cos(x))"].all fun s =>
-  (r s).provedForm == none && !(r s).checked && (r s).notes.contains Explain.existsChecked &&
-    !((r s).toText.contains "Proved in Lean")
+  (r s).provedForm == none && (r s).checked && (r s).main.map (·.thm) == some rAtoms.thm &&
+    (r s).toText.contains "Proved in Lean, exactly as shown"
 -- not rewritten with a ⌊…⌋ term or arctan (root sums): unchanged from U4
 #guard disp "1/(2+cos(x))" ==
   some "(2/sqrt(3))*arctan(tan(x/2)/sqrt(3)) + (2π/sqrt(3))·⌊(x + π)/(2π)⌋"

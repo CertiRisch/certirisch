@@ -1,6 +1,7 @@
 import Risch.GC.C4.ResInf
 import Risch.AlgC.M1.ResDivAll
 import Risch.AlgC.M4.P7.ResDivFinThm
+import Risch.Algebraic.Generic.GC.C4.ResDiv
 
 /-!
 # ADR 0065 C4-D5 and C4-S6: the residue divisor (signed off 2026-12-14, ADR §15.11)
@@ -40,20 +41,6 @@ def resDivC (C : Curve) (B : OrderBasis) (mc : MaxCert) (R : BElt) :
 
 /-! ## Helpers -/
 
-lemma mapM_getElem {α β : Type*} (f : α → Option β) :
-    ∀ (l : List α) (r : List β), l.mapM f = some r →
-      r.length = l.length ∧ ∀ i (hi : i < l.length) (hr : i < r.length), f l[i] = some r[i]
-  | [], r, h => by
-    simp only [List.mapM_nil, Option.pure_def, Option.some.injEq] at h; subst h; simp
-  | a :: l, r, h => by
-    simp only [List.mapM_cons, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
-      Option.some.injEq] at h
-    obtain ⟨b, hb, bs, hbs, rfl⟩ := h
-    obtain ⟨hlen, hget⟩ := mapM_getElem f l bs hbs
-    refine ⟨by simp [hlen], fun i hi hr => ?_⟩
-    rcases i with _ | i
-    · simpa using hb
-    · simpa using hget i (by simpa using hi) (by simpa using hr)
 
 lemma coeff_pC_zero (q : ℚ) : (pC q).coeff 0 = q := by
   rw [CPolynomial.coeff_toPoly, tp_pC, Polynomial.coeff_C_zero]

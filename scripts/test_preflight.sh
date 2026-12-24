@@ -296,7 +296,7 @@ for w in $WORDS; do
 done
 
 # 17-18. an in-scope module the T8 binder scan does not import (Risch.lean does, so only P1 fails)
-for sub in AlgC/M2/RB AlgC/M3 AlgC/M4 G5/K; do
+for sub in AlgC/M2/RB AlgC/M3 AlgC/M4 G5/K Algebraic/Generic/AlgC/M2 Algebraic/Generic/AlgC/M3 Algebraic/Generic/AlgC/M4 Algebraic/Generic/G5/K; do
   D=$(fresh "t8-scope-${sub//\//-}")
   mod="Risch.${sub//\//.}.PreflightT8Orphan"
   mkdir -p "$D/Risch/$sub"  # Risch/AlgC/M4/ has no module on main yet
@@ -325,6 +325,8 @@ git show 43bcdf6c:Test/Adr57K03Binders.lean >"$D/Test/Adr57K03Binders.lean"
 # ADR 0062) it misses the 41 RB/ modules, M3's and M4's, and names an RB/ one
 expect t8-scope-43bcdf6c-prefixes 2 'setup error: the scan.s inScope prefixes' python3 scripts/check_t8_scope.py
 sed -i 's/^      (`Risch.AlgC.M2).isPrefixOf env.header.moduleNames\[i.toNat\]!$/& ||\n      (`Risch.AlgC.M3).isPrefixOf env.header.moduleNames[i.toNat]! ||\n      (`Risch.AlgC.M4).isPrefixOf env.header.moduleNames[i.toNat]!/' "$D/Test/Adr57K03Binders.lean"
+# and the four Risch.Algebraic.Generic clauses (the generic move; lead, 2026-12-24)
+sed -i 's/^      (`Risch.AlgC.M4).isPrefixOf env.header.moduleNames\[i.toNat\]!$/& ||\n      (`Risch.Algebraic.Generic.G5.K).isPrefixOf env.header.moduleNames[i.toNat]! ||\n      (`Risch.Algebraic.Generic.AlgC.M2).isPrefixOf env.header.moduleNames[i.toNat]! ||\n      (`Risch.Algebraic.Generic.AlgC.M3).isPrefixOf env.header.moduleNames[i.toNat]! ||\n      (`Risch.Algebraic.Generic.AlgC.M4).isPrefixOf env.header.moduleNames[i.toNat]!/' "$D/Test/Adr57K03Binders.lean"
 nm34=$(find Risch/AlgC/M3 Risch/AlgC/M4 -name '*.lean' 2>/dev/null | wc -l)
 # an RB/ module added after 43bcdf6c can never be imported by its scan file: each adds one missing module
 # (lead, 2026-12-20, after record 30ee78d1: c7a-speed's two new RB/ modules made the count 493, not 491)
@@ -353,20 +355,48 @@ rb = lambda s: {m for m in s if m.startswith("Risch.AlgC.M2.RB.")}
 print(len(rb(reach(False)) - rb(reach(True))))
 PYGK
 )
-expect t8-scope-43bcdf6c 1 "^check_t8_scope: $((41 - nrbgk + nrbnew + nm34)) module\\(s\\)" python3 scripts/check_t8_scope.py
+# an in-scope module under Risch/Algebraic/Generic (the generic move) that the old scan file does not reach is
+# missing: each adds one
+ngen=$(cd "$D" && python3 - <<'PYGEN'
+import sys
+from pathlib import Path
+sys.path.insert(0, "scripts")
+import check_t8_scope as c
+seen, todo = set(), list(c.imports(Path("Test/Adr57K03Binders.lean")))
+while todo:
+    m = todo.pop()
+    if m in seen or not m.startswith("Risch"):
+        continue
+    seen.add(m)
+    p = Path(m.replace(".", "/") + ".lean")
+    if p.exists():
+        todo.extend(c.imports(p))
+gen = {str(p)[:-5].replace("/", ".") for d in ("G5/K", "AlgC/M2", "AlgC/M3", "AlgC/M4")
+       for p in Path("Risch/Algebraic/Generic", d).rglob("*.lean")}
+print(len(gen - seen))
+PYGEN
+)
+expect t8-scope-43bcdf6c 1 "^check_t8_scope: $((41 - nrbgk + nrbnew + nm34 + ngen)) module\\(s\\)" python3 scripts/check_t8_scope.py
 # control: the count that ignores the modules reached through Risch.GK must not match when there are some
 if [ "$nrbgk" -gt 0 ]; then
   out=$(cd "$D" && python3 scripts/check_t8_scope.py 2>&1)
-  if printf '%s\n' "$out" | grep -Eq "^check_t8_scope: $((41 + nrbnew + nm34)) module\\(s\\)"; then
+  if printf '%s\n' "$out" | grep -Eq "^check_t8_scope: $((41 + nrbnew + nm34 + ngen)) module\\(s\\)"; then
     echo "FAIL t8-scope-43bcdf6c-gk: the count without the $nrbgk RB/ module(s) reached through Risch.GK matched"; fails=$((fails + 1))
-  else echo "ok   t8-scope-43bcdf6c-gk ($nrbgk RB/ module(s) reached through Risch.GK; $((41 + nrbnew + nm34)) rejected)"; fi
+  else echo "ok   t8-scope-43bcdf6c-gk ($nrbgk RB/ module(s) reached through Risch.GK; $((41 + nrbnew + nm34 + ngen)) rejected)"; fi
 fi
 # control: when RB/ has new modules, the count without them (nrbnew forced to 0) must not match
 if [ "$nrbnew" -gt 0 ]; then
   out=$(cd "$D" && python3 scripts/check_t8_scope.py 2>&1)
-  if printf '%s\n' "$out" | grep -Eq "^check_t8_scope: $((41 - nrbgk + nm34)) module\\(s\\)"; then
+  if printf '%s\n' "$out" | grep -Eq "^check_t8_scope: $((41 - nrbgk + nm34 + ngen)) module\\(s\\)"; then
     echo "FAIL t8-scope-43bcdf6c-nonew: the count without the $nrbnew new RB/ module(s) matched"; fails=$((fails + 1))
-  else echo "ok   t8-scope-43bcdf6c-nonew ($nrbnew new RB/ module(s); $((41 - nrbgk + nm34)) rejected)"; fi
+  else echo "ok   t8-scope-43bcdf6c-nonew ($nrbnew new RB/ module(s); $((41 - nrbgk + nm34 + ngen)) rejected)"; fi
+fi
+# control: when generic in-scope modules are missed, the count without them (ngen forced to 0) must not match
+if [ "$ngen" -gt 0 ]; then
+  out=$(cd "$D" && python3 scripts/check_t8_scope.py 2>&1)
+  if printf '%s\n' "$out" | grep -Eq "^check_t8_scope: $((41 - nrbgk + nrbnew + nm34)) module\\(s\\)"; then
+    echo "FAIL t8-scope-43bcdf6c-nogen: the count without the $ngen generic module(s) matched"; fails=$((fails + 1))
+  else echo "ok   t8-scope-43bcdf6c-nogen ($ngen generic module(s) missed; $((41 - nrbgk + nrbnew + nm34)) rejected)"; fi
 fi
 expect t8-scope-43bcdf6c-rb 1 'Risch/AlgC/M2/RB/Run2.lean' python3 scripts/check_t8_scope.py
 

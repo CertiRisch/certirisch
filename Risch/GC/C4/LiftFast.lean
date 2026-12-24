@@ -4,7 +4,7 @@ import Risch.GC.K.Expansion
 import Risch.GC.Irreducible
 
 /-!
-# integrateMCc speed-up D1 (the lead, 2026-12-21): the Newton step reads only `G`'s `Z⁰` row
+# class C speed-up D1 (made for the old ℚ run, removed in ADR 0065 §28.59) (the lead, 2026-12-21): the Newton step reads only `G`'s `Z⁰` row
 
 `liftW1` (C6c-2-D6c, `Risch/GC/C4/Lift.lean`) builds the bivariate series `G(t, Z) = f(x(t), Y(t) + t^N Z)` to
 `Z`-degree `n`, then reads one coefficient of its `Z⁰` row. That row is `f(x(t), Y(t))` mod `t^T`: `gRow0` computes it

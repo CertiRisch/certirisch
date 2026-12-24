@@ -4,8 +4,8 @@ import Risch.GC.C4.Hom
 /-!
 # ADR 0065 GK group 3 (over a field `K`): ADR 0065 C4-S2, the abstract step: an eigenvalue gives a point (§15.3 "⊇")
 
-Ported from `Risch/GC/C4/Hom.lean` (ADR 0065 §28.49, route R): only the declarations in the closure of class C's run
-`integrateMCc` and its completeness proof that are specific to `ℚ`, with a constant field `K` for `ℚ`; same bodies and
+Ported from `Risch/GC/C4/Hom.lean` (ADR 0065 §28.49, route R): only the declarations in the closure of class C's old ℚ run
+(`integrateMCc`, removed in ADR 0065 §28.59) and its completeness proof that are specific to `ℚ`, with a constant field `K` for `ℚ`; same bodies and
 proofs, the generic twins (`Risch.GC.K`) in place of the ℚ lemmas. The ℚ file is unchanged. Its original description
 follows.
 

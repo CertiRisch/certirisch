@@ -1,12 +1,12 @@
-import Risch.GCInt.ResInf
 import Risch.GK.GCInt.Nil
 import Risch.GC.K.InfBand
+import Risch.Algebraic.Generic.GCInt.ResInf
 
 /-!
 # ADR 0065 GK group 2 (over a field `K`): ADR 0032 stage GI2: the residue at infinity (Decisions 6), the Laurent-series part
 
 Ported from `Risch/GCInt/ResInf.lean` (ADR 0065 §28.49, route R): only the declarations in the closure of class C's
-run `integrateMCc` and its completeness proof that are specific to `ℚ`, with a constant field `K` for `ℚ`; same bodies
+class C's old ℚ run (`integrateMCc`, removed in ADR 0065 §28.59) and its completeness proof that are specific to `ℚ`, with a constant field `K` for `ℚ`; same bodies
 and proofs, the generic twins (`Risch.GC.K`) in place of the ℚ lemmas. The ℚ file is unchanged. Its original
 description follows.
 

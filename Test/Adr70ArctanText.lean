@@ -71,7 +71,7 @@ def asciiOk (o : Outcome) (v : String := "x") : Bool :=
 #guard let p := ((r "sqrt(x)*arctan(x)").plainReason.getD "")
   p.startsWith "This input uses arctan outside what the tool handles." && (p.splitOn "and arctan together with").length == 2
 #guard (r "arctan(a*x)").plainReason ==
-  some "Symbolic constants with trigonometric functions or arctan are not in this version."
+  some "Symbolic constants with trigonometric functions, arctan, arcsin or arccos are not in this version."
 -- control: without arctan the sentence is unchanged (Test/Adr70U5.lean's guard)
 #guard (r "a*sin(x)").plainReason == some "Symbolic constants with trigonometric functions are not in this version."
 

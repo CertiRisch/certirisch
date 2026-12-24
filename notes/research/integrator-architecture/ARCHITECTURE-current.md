@@ -11,10 +11,14 @@ with its semantic layer, the base-point search) are on `main` since merge `f058d
 layer, and D-K2 (signed by the lead 2026-12-22, ADR 0065 §28.54†): the run `integrateMCcK [PresComplete K₀]` and its
 ℚ instance `integrateMCcQ = ofK ∘ integrateMCcK ∘ toK` (`Risch/GK/C6c7/Run.lean`), with S-K1 `completeOn_MCcK`,
 S-K2 `completeOn_MCcQ` and the `NF P` headline `completeOn_MCcNF` (`Risch/GK/C6c7/Complete.lean`). The tool and
-`integrateMC`/`runC7a` still call the ℚ run `integrateMCc`; the switch to `integrateMCcQ` (route R, §28.48 step 3) is
-its own gate, after OPT's generic move. **Update (route R's switch, rule 24):** `integrateMC` and `runC7a` now end in
+`integrateMC`/`runC7a` then still called the ℚ run `integrateMCc` (removed since, below); the switch to `integrateMCcQ`
+(route R, §28.48 step 3) was its own gate. **Update (route R's switch, rule 24):** `integrateMC` and `runC7a` now end in
 `integrateMCcQ` (C6c-7-D2 and C7a-D3 re-signed; `completeOn_MC` through S-K2), so the tool's class C routes run the
-field-generic run; the old ℚ run `integrateMCc` is retired on its own branch right after. `Risch/GC/C6c7/Scope34.lean`
+field-generic run. **Update (the old run's retirement, rule 24):** commit 2e323957b (branch `adr65-retire`, ADR 0065 §28.59)
+removed the old ℚ run with `git rm`: C6c-7-D1 `integrateMCc` and its S1–S5, C6c-5-D5 `integrateMC1` and its S1–S3,
+S13–S14, and 21 helpers (8 files removed, 3 edited; 1,565 lines). Why: after route R's switch nothing reached them but
+themselves (scan on the switch tree), and S-K2 `completeOn_MCcQ` states for the run that replaced them what their
+statements stated (`baseSearchK_spec`, pinned, succeeds S13–S14). `integrateMC0` stays (S8, Analytic.AC4). `Risch/GC/C6c7/Scope34.lean`
 (ADR 0065 §28.57): milestones 3's and 4's scopes lie inside class C's (`SC_of_S3`, `SC_of_S4`), so `integrateMC` and
 `integrateMCcQ` are complete on `S₃` and `S₄` too (pinned), and milestones 3 and 4 answer only inside `SC`.
 [`ARCHITECTURE.md`](ARCHITECTURE.md)'s §2 (the recursion and its obligations) still holds.
@@ -36,7 +40,7 @@ field-generic run; the old ℚ run `integrateMCc` is retired on its own branch r
 | 2a. Transcendental run | exp/log towers over K₀(x), by level | `risch` (ℚ), `rischK₀E` (any K₀) | sound and total |
 | 2g. Curve geometry | integral bases, places, divisors, L(D), genus | `Risch/GC/K/`, `round2`, `absIrrDecide` | general definitions; producers tied to number fields (§5) |
 | 2b. Algebraic run | curves F(x, y) = 0 over ℚ, singular ones included | `integrateMC` (M3, then M4, then `integrateMCcQ`, the 2c run at ℚ, since route R's switch) | complete on class C, and on M3's and M4's scopes (§28.57) |
-| 2c. Algebraic run over K₀ | the same, over number fields | `integrateMCcK` | on `main` (`Risch/GK`; stages `f058de2`, the rest `b9df077`): body D-K2 signed (takes `[PresComplete K₀]`, ADR 0065 amendment B†), complete on class C over K₀ (S-K1), over ℚ (S-K2) and over `NF P`; called by the tool at ℚ since route R's switch (through `integrateMC`/`runC7a`) |
+| 2c. Algebraic run over K₀ | the same, over number fields | `integrateMCcK` | on `main` (`Risch/GK`; stages `f058de2`, the rest `b9df077`): body D-K2 signed (takes `[PresComplete K₀]`, ADR 0065 amendment B†), complete on class C over K₀ (S-K1), over ℚ (S-K2) and over `NF P`; called by the tool at ℚ since route R's switch (through `integrateMC`/`runC7a`); the ℚ-free declarations it used from 2b's modules (no ℚ in their types, nothing ℚ-located among their dependencies; 328 and their helpers, from 100 modules, names unchanged) live in `Risch/Algebraic/Generic/` since the generic move, and 41 `Risch/GK` modules no longer import a ℚ-located module directly |
 | 3. Fronts | expression to tower or curve, and back | `integrateExpr`, `integrateE`, `runQ`, `routeTrig3`, `routeExpr6`, `runC7a`, C7b | complete only on some classes |
 | 4. Real meaning | answers as statements on real intervals | `Risch/Analytic/` | most runs |
 | 5. Display checks | the printed formula differentiates to the integrand | `checkT`, `checkR`, `checkQ` | built |

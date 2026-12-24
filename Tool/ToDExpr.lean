@@ -17,30 +17,34 @@ namespace Risch.Tool.ToDExpr
 
 open Risch.Printed Risch.Tool Risch.Build
 
-/-- `Src → DExpr` in the variable `v`. -/
-partial def ofSrc (v : String) : Src → Option DExpr
+/-- `Src → DExpr` in the variable `v`, with `yv` (if given) read as the curve variable `.y` (ADR 0074 §17.5: a typed
+curve's answer read back for `checkC`), and the names `ps` read as parameters `.param i` (ADR 0078). -/
+partial def ofSrcP (v : String) (yv : Option String) (ps : List String) : Src → Option DExpr
   | .num s => (DExpr.rat ·) <$> parseNum s
   | .ident s =>
     if s == v then some .x
+    else if yv == some s then some .y
+    -- ADR 0078: a parameter, numbered by its place in `ps` (one map for the formula and the integrand)
+    else if let some i := ps.idxOf? s then some (.param i)
     else if s == "pi" || s == "π" then some .pi
     else if s == "e" then some (.exp (.rat 1))
     else none
-  | .paren a => ofSrc v a
-  | .add a b => do pure (.add (← ofSrc v a) (← ofSrc v b))
-  | .sub a b => do pure (.add (← ofSrc v a) (.neg (← ofSrc v b)))
-  | .mul a b => do pure (.mul (← ofSrc v a) (← ofSrc v b))
-  | .div a b => do pure (.mul (← ofSrc v a) (.inv (← ofSrc v b)))
-  | .neg a => do pure (.neg (← ofSrc v a))
+  | .paren a => ofSrcP v yv ps a
+  | .add a b => do pure (.add (← ofSrcP v yv ps a) (← ofSrcP v yv ps b))
+  | .sub a b => do pure (.add (← ofSrcP v yv ps a) (.neg (← ofSrcP v yv ps b)))
+  | .mul a b => do pure (.mul (← ofSrcP v yv ps a) (← ofSrcP v yv ps b))
+  | .div a b => do pure (.mul (← ofSrcP v yv ps a) (.inv (← ofSrcP v yv ps b)))
+  | .neg a => do pure (.neg (← ofSrcP v yv ps a))
   | .pow a b =>
     match a with
-    | .ident "e" => do pure (.exp (← ofSrc v b))
+    | .ident "e" => do pure (.exp (← ofSrcP v yv ps b))
     | _ => match expLit? b with
       | some c => do
-        let a ← ofSrc v a
+        let a ← ofSrcP v yv ps a
         pure (if c.den = 1 then .zpow a c.num else .rpow a c)
       | none => none
   | .app f a => do
-    let a ← ofSrc v a
+    let a ← ofSrcP v yv ps a
     match f with
     | "sin" => pure (.sin a) | "cos" => pure (.cos a) | "tan" => pure (.tan a)
     | "cot" => pure (.cot a) | "sec" => pure (.sec a) | "csc" => pure (.csc a)
@@ -52,11 +56,17 @@ partial def ofSrc (v : String) : Src → Option DExpr
     | "sqrt" => pure (.rpow a (1 / 2))
     | "abs" => pure (.abs a)
     | "arctan" | "atan" => pure (.arctan a)
-    -- read when §16's route lands (the parser still refuses arccos by name; ADR 0076 §16)
+    -- answered by `ArcRoute` (ADR 0076 §16)
     | "arccos" | "acos" => pure (.arccos a)
     | "arcsin" | "asin" => pure (.arcsin a)
     | "floor" => pure (.floor a)
     | _ => none
   | .call _ _ => none
+
+/-- `Src → DExpr` without parameters. -/
+def ofSrcY (v : String) (yv : Option String) : Src → Option DExpr := ofSrcP v yv []
+
+/-- `Src → DExpr` in the variable `v` (no curve variable). -/
+def ofSrc (v : String) : Src → Option DExpr := ofSrcY v none
 
 end Risch.Tool.ToDExpr

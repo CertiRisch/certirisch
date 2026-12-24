@@ -80,6 +80,11 @@ def rExprReport : Reading :=
 def rCross : Reading :=
   ⟨"interval", "Risch.Analytic.A6c.realForm_cross_unconditional", "Risch/Analytic/Cross.lean",
    "on each open interval where the integrand's conditions hold, one real antiderivative on the whole interval, equal to the printed formula (with log|u|) at every point where that formula is defined", true, ""⟩
+/-- `rCross` when the display rewrites the certificate's form (the lead, 2026-12-23): the theorem is about the proved
+form under --details, not the printed formula. -/
+def rCrossRw : Reading :=
+  ⟨"interval", "Risch.Analytic.A6c.realForm_cross_unconditional", "Risch/Analytic/Cross.lean",
+   "on each open interval where the integrand's conditions hold, one real antiderivative on the whole interval, equal to the proved form under --details (with log|u|) at every point where that form is defined", true, ""⟩
 def rCrossInt : Reading :=
   ⟨"definite", "Risch.Analytic.A6c.realForm_cross_integral", "Risch/Analytic/Cross.lean",
    "the definite integral over [a, b] inside such an interval is the formula at b minus the formula at a (at points where the formula is defined)", true, ""⟩
@@ -102,6 +107,14 @@ def rTrigFloor : Reading :=
 def rTrigFloorChecked : Reading :=
   ⟨"whole line (trig, checked)", "Risch.Analytic.A6r.trig_floor_checked", "Risch/Analytic/RiobooTrigQ.lean",
    "with H the real form read off the accepted whole-line certificate (the printed one), H(tan(qx/2)) + P·⌊(qx + π)/(2π)⌋ is an antiderivative of the integrand on the whole real line, every definite integral is its difference, and P = π·Σ Im α·Σ oddSign is the integral over one period", true, ""⟩
+/-- `rTrigFloor` and `rTrigFloorChecked` when the display rewrites H(tan(qx/2)) (sin/cos, the arctangent collapse; the
+lead, 2026-12-23): the theorem is about the proved form under --details, not the printed formula. -/
+def rTrigFloorRw : Reading :=
+  ⟨"whole line (trig)", "Risch.Analytic.A6r.trig_floor", "Risch/Analytic/FloorForm.lean",
+   "with t = tan(qx/2), the proved form under --details, H(tan(qx/2)) + P·⌊(qx + π)/(2π)⌋, is an antiderivative of the integrand on the whole real line (its value at the points where tan(qx/2) is undefined is its limit), and P is the integral over one period", true, ""⟩
+def rTrigFloorCheckedRw : Reading :=
+  ⟨"whole line (trig, checked)", "Risch.Analytic.A6r.trig_floor_checked", "Risch/Analytic/RiobooTrigQ.lean",
+   "with H the real form read off the accepted whole-line certificate (the proved form under --details), H(tan(qx/2)) + P·⌊(qx + π)/(2π)⌋ is an antiderivative of the integrand on the whole real line, every definite integral is its difference, and P = π·Σ Im α·Σ oddSign is the integral over one period", true, ""⟩
 def rTrigCross : Reading :=
   ⟨"each interval (trig, existence)", "Risch.Analytic.A6d.trig_cross_of_hyps", "Risch/Analytic/TrigCross.lean",
    "on each open interval, an antiderivative of the integrand exists that agrees with the route's real form off the excluded points; the printed formula itself is checked numerically, not proved", true, ""⟩
@@ -111,6 +124,14 @@ def rTrigNE : Reading :=
 def rRoute6 : Reading :=
   ⟨"elementary (routed)", "Risch.GCRoute.routeExpr6_sound", "Risch/GCRoute/Sound.lean",
    "the routed answer holds in every realization of the input (an elementary antiderivative exists)", true, ""⟩
+/-- The trig stopgap (the lead, 2026-12-23; removed by ADR 0074 §17 step A1): the shown formula read back into a tree
+that prints exactly as shown, checked by ADR 0074's `checkT` or ADR 0076's `checkQ` (`Tool/TrigProved.lean`). -/
+def rDispT : Reading :=
+  ⟨"as printed (trig check)", "Risch.Display.checkT_antiderivOn", "Risch/Display/Core.lean",
+   "the formula as printed (the tree read back from it prints exactly as shown) has the integrand as its derivative at every point where the formula and the integrand are defined", true, ""⟩
+def rDispQ : Reading :=
+  ⟨"as printed (tower check)", "Risch.Display.checkQ_antiderivOn", "Risch/Display/Tower.lean",
+   "the formula as printed (the tree read back from it prints exactly as shown) has the integrand as its derivative at every point where the formula and the integrand are defined", true, ""⟩
 def rTrigInt : Reading :=
   ⟨"elementary (trig)", "Risch.Trig.routeTrig3_integral", "Risch/Trig/Run3.lean",
    "the trig route's answer in t = tan(qx/2) holds as an identity of differential fields", true, ""⟩
@@ -122,11 +143,17 @@ def readingsExpr : String → Option (Reading × List Reading)
   | "refused" => some (rExprReport, [])
   | _ => none
 
+/-- ADR 0078: the one display checker, through its bundle (`Proved.byA`): the formula shown, read back, has the
+integrand as its derivative for all values of the parameters, wherever both are defined. -/
+def rAtoms : Reading :=
+  ⟨"as printed (one checker)", "Risch.Display.Atoms.checkA_sound", "Risch/Display/AtomsSound.lean",
+   "the formula as shown (the tree read back from its Unicode and ASCII texts; the LaTeX and JSON forms are not read back) has the integrand as its derivative, for all values of the parameters, at every point where the formula and the integrand are defined; both are defined near the evidence's point", true, ""⟩
+
 /-- Every theorem name the tool can print (for the name check). -/
 def allTheoremNames : List String :=
   -- U5's parametric readings (missing here until U6) and U6's routed ones
   [rExprInt, rExprNE, rExprReport, rCross, rCrossInt, rNEOn, rNEReal, rLineQ, rTrigFloor, rTrigFloorChecked, rTrigCross, rTrigNE, rTrigInt,
    rParamInt, rParamNE, rRouteG0, rRouteG0K, rRouteSub, rRouteSq, rRouteNE,
-   rRoute6, rRouteHyp, rRouteHyp0, rRouteHypB, rRouteHypB0, rRouteHypK, rRouteHypK0].map (·.thm) |>.eraseDups
+   rRoute6, rRouteHyp, rRouteHyp0, rRouteHypB, rRouteHypB0, rRouteHypK, rRouteHypK0, rAtoms].map (·.thm) |>.eraseDups
 
 end Risch.Tool

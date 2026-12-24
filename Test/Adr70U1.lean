@@ -35,9 +35,16 @@ def r (s : String) : Outcome := run s
 -- proved elementary in Test/Adr70ElemExamples.lean), then the proof line
 #guard (r "e^(x^2)").notes.take 3 == [Explain.notElemShort, Explain.elemDef, Explain.provedShort]
 #guard (r "exp(x)/x").notes.contains Explain.elemDef
-#guard ((r "e^(x^2)").toText.splitOn "No elementary formula has this derivative: proved, not a failed search.").length == 2
-#guard ((r "e^(x^2)").toText.splitOn "constants (complex too)").length == 2
-#guard ((r "e^(x^2)").toText.splitOn "sin, cos, tan and their inverses").length == 2
+-- ADR 0077 B2 (rule 14; the lead, 2026-12-23): the headline "… cannot be written as an elementary formula.", then
+-- "Proved in Lean, not a failed search (see --details)."; the definition of "elementary" is under --details only
+-- (choice (A)); was "No elementary formula has this derivative: proved, not a failed search." and the definition
+#guard ((r "e^(x^2)").toText.splitOn "∫ e^(x²) dx cannot be written as an elementary formula.").length == 2
+#guard ((r "e^(x^2)").toText.splitOn "Proved in Lean, not a failed search (see --details).").length == 2
+#guard ((r "e^(x^2)").toText.splitOn "constants (complex too)").length == 1
+-- (the details text wraps: compared with its line breaks and indentation collapsed)
+def flatD (s : String) : String := " ".intercalate ((s.split Char.isWhitespace).toList.map (·.toString) |>.filter (· != ""))
+#guard ((flatD (r "e^(x^2)").toDetails).splitOn "constants (complex too)").length == 2
+#guard ((flatD (r "e^(x^2)").toDetails).splitOn "sin, cos, tan and their inverses").length > 1
 -- the old definition (no complex constants, roots only) is gone
 #guard ((r "e^(x^2)").toText.splitOn "numbers, + − × ÷").length == 1
 #guard (r "exp(x)/x").verdict = "notElementary"
@@ -54,7 +61,8 @@ def r (s : String) : Outcome := run s
 #guard (r "1/(x^2+1)").verdict = "integral"
 #guard (r "1/(x^2+1)").display = some "arctan(x)"   -- a complex pair written out (the lead, 2026-12-16)
 -- (1/(x^2+1) is now certified whole-line, U3; an integrand with a pole keeps the rewriting wording)
-#guard !(r "1/(x^3+1)").checked
+-- (ADR 0078's final claim, rule 14: was `!checked`; the one checker proves the shown formula as printed)
+#guard (r "1/(x^3+1)").checked
 #guard (r "1/(x^3+1)").notes.contains Explain.provedCompact
 #guard !((r "1/(x^3+1)").notes.contains Explain.provedShort)
 -- real roots written out (UT-1, B): √2 explicit, log|…|, factored over ℚ

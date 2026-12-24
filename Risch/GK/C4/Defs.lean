@@ -1,13 +1,13 @@
 import Risch.GK.C3.HermC
 import Risch.GK.GCInt5.Defs
-import Risch.GC.C4.LiftFast  -- integrateMCc speed-up D1: @[csimp] liftWN_eq_F (compiled code only)
-import Risch.GC.C6c.PrinFast  -- integrateMCc speed-up: @[csimp] prinOfC_eq_F (compiled code only)
+import Risch.GC.C4.LiftFast  -- class C speed-up D1: @[csimp] liftWN_eq_F (compiled code only)
+import Risch.GC.C6c.PrinFast  -- class C speed-up: @[csimp] prinOfC_eq_F (compiled code only)
 
 /-!
 # ADR 0065 GK group 3 (over a field `K`): ADR 0065 C4a: the residue definitions (D-C4-1, D-C4-2, signed off 2026-12-14)
 
-Ported from `Risch/GC/C4/Defs.lean` (ADR 0065 §28.49, route R): only the declarations in the closure of class C's run
-`integrateMCc` and its completeness proof that are specific to `ℚ`, with a constant field `K` for `ℚ`; same bodies and
+Ported from `Risch/GC/C4/Defs.lean` (ADR 0065 §28.49, route R): only the declarations in the closure of class C's old ℚ run
+(`integrateMCc`, removed in ADR 0065 §28.59) and its completeness proof that are specific to `ℚ`, with a constant field `K` for `ℚ`; same bodies and
 proofs, the generic twins (`Risch.GC.K`) in place of the ℚ lemmas. The ℚ file is unchanged. Its original description
 follows.
 

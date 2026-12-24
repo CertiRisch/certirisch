@@ -51,7 +51,9 @@ example := @Risch.C7a.rOfXY_value
 -- a printed integral (linear μ): ∫ x²/(x³+1)^(2/3) = (x³+1)^(1/3)
 #guard (let o := run "x^2/(x^3+1)^(2/3)"
   o.verdict == "integral" && o.route == "runC7a" && o.display == some "(x^3 + 1)^(1/3)" &&
-  o.main.map (·.thm) == some C7a.rC7aGerm.thm)
+-- (ADR 0078's final claim, rule 14: the one checker proves this formula as printed; its reading is now the main one,
+-- the route's moves to `also`)
+  o.main.map (·.thm) == some rAtoms.thm && o.also.any (·.thm == C7a.rC7aGerm.thm))
 -- a printed integral over a quadratic μ (z² + z + 1): real logs and a half-angle arctangent, checked before shown
 #guard (let o := run "1/(x*(x^3+1)^(1/3))"
   o.verdict == "integral" && o.route == "runC7a" && (o.display.map (·.contains "arctan")) == some true)
@@ -83,10 +85,12 @@ example := @Risch.C7a.rOfXY_value
 -- "∫ y/x dx, where y² = x³ − x, is not an elementary function.", and "Read as:  y/x, where y² = x³ − x"
 #guard (let r := (run "y/x where y^2 = x^3 - x").toResult "cli"
   r.headline.lhs == "∫ y/x dx, where y^2 = x^3 - x," && r.read_formula == some "y/x, where y^2 = x^3 - x" &&
-  (r.toText).contains "∫ y/x dx, where y² = x³ − x, is not an elementary function." &&
+  (r.toText).contains "∫ y/x dx, where y² = x³ − x, cannot be written as an elementary formula." &&
   (r.toText).contains "Read as:  y/x, where y² = x³ − x")
 -- the REPL's text too
-#guard ((run "y/x where y^2 = x^3 - x").toResult "repl").toText.contains "∫ y/x dx, where y² = x³ − x, is not"
+-- (ADR 0077 B2, rule 14: the headline "… cannot be written as an elementary formula."; was "… is not an elementary
+-- function.")
+#guard ((run "y/x where y^2 = x^3 - x").toResult "repl").toText.contains "∫ y/x dx, where y² = x³ − x, cannot be"
 -- controls: no curve, no clause (an exp/log answer and a single radical keep their headline)
 #guard ((run "exp(x^2)").toResult "cli").headline.lhs == "∫ exp(x^2) dx"
 #guard (((run "x^2/(x^3+1)^(2/3)").toResult "cli").headline.lhs.splitOn ", where").length == 1
@@ -102,14 +106,18 @@ def flat (s : String) : String :=
   String.mk ((s.toList.foldl (fun (acc : List Char) c =>
     let c := if c.isWhitespace then ' ' else c
     if c == ' ' && acc.head? == some ' ' then acc else c :: acc) []).reverse)
+-- (ADR 0077 B2, rule 14: template 4, "Proved in Lean, not a failed search (see --details)."; was "…
+-- (--details for the theorem).")
 #guard (let t := flat ((run "1/(3*y^2 + 1) where y^3 + y = x^3 + 1").toResult "cli").toText
-  t.contains "Proved in Lean, not a failed search (--details for the theorem)." &&
-  countSub t "(--details for the theorem)" == 1 && !t.contains "Proved in Lean (--details for the theorem).")
+  t.contains "Proved in Lean, not a failed search" && countSub t "(see --details)" == 1)
 #guard (let t := flat ((run "1/(x^2+1)^(1/3)").toResult "cli").toText
-  countSub t "(--details for the theorem)" == 1 && !t.contains "Proved in Lean (--details for the theorem).")
--- controls: a C7a integral keeps its display note; a non-C7a notElementary keeps the generic line
-#guard (flat ((run "x^2/(x^3+1)^(2/3)").toResult "cli").toText).contains (flat C7a.dispChecked)
-#guard ((run "exp(x^2)").toResult "cli").toText.contains "Proved in Lean (--details for the theorem)."
+  countSub t "(see --details)" == 1)
+-- controls: a C7a integral says its shown form was checked numerically (template 2); a non-C7a notElementary has the
+-- same proof line
+-- (ADR 0078's final claim, rule 14: proved as printed, template 1; was template 2, "The form shown was checked
+-- numerically at sample points.")
+#guard (flat ((run "x^2/(x^3+1)^(2/3)").toResult "cli").toText).contains "Proved in Lean, exactly as shown"
+#guard ((run "exp(x^2)").toResult "cli").toText.contains "Proved in Lean, not a failed search (see --details)."
 
 /-! ## Conservativity (checklist item 11) -/
 
@@ -197,11 +205,12 @@ open CompPoly in
   (o.plainReason.map fun r => r.contains "was tried" && r.contains "did not finish within 45 s") == some true)
 -- the hint names no specific --time-limit (the lead, 2026-12-20: 5× need not suffice for the class runs); the other
 -- time limits keep theirs (control)
-#guard ((c7aTimeOutcome "e" 60 45).toResult "cli").refusal.map (fun r =>
-  r.message.contains "These runs can take several minutes; a longer --time-limit gives them more room." &&
-  !r.message.contains "--time-limit 300") == some true
-#guard ((c7aTimeOutcome "e" 60 45).toResult "repl").refusal.map (·.message.contains "start certirisch with a longer --time-limit") == some true
-#guard ((timeLimitOutcome "e" 60).toResult "cli").refusal.map (·.message.contains "try --time-limit 300") == some true
+-- (ADR 0077 B2, rule 14: the advice is the time-limit statement's second line, a note, not the refusal message)
+#guard (let r := (c7aTimeOutcome "e" 60 45).toResult "cli"
+  r.notes.any (·.contains "These runs can take several minutes; a longer --time-limit gives them more room.") &&
+  !r.notes.any (·.contains "--time-limit 300"))
+#guard ((c7aTimeOutcome "e" 60 45).toResult "repl").notes.any (·.contains "start certirisch with a longer --time-limit")
+#guard ((timeLimitOutcome "e" 60).toResult "cli").notes.any (·.contains "try --time-limit 300")
 
 /-! ## Negative controls -/
 

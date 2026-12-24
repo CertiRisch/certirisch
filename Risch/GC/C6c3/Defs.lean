@@ -10,7 +10,7 @@ import Risch.GC.R2Accept
 import Risch.GC.C6.Search
 import Risch.K0.G5Compat
 import Risch.GC.C6c.SemLiouDeg
-import Risch.GC.C6c.PrinFast  -- integrateMCc speed-up D2: @[csimp] prinOfC_eq_F (compiled code only)
+import Risch.GC.C6c.PrinFast  -- class C speed-up D2: @[csimp] prinOfC_eq_F (compiled code only)
 
 /-!
 # ADR 0065 C6c-3: the order over `𝔽_p`, definitions (D1–D3, D5) and L9's easy direction (S8)

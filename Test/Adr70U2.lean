@@ -31,7 +31,8 @@ def has (hay needle : String) : Bool := (hay.splitOn needle).length ≥ 2
 #guard (r "1/(x-1/2)").holds = "Holds on x < 1/2 and on x > 1/2 (C may differ on each)."
 -- irrational points, located and grouped by their polynomial (UT-1, C11)
 #guard (r "1/(x^2-2)").holds = "Holds on x < -1.4142…, on -1.4142… < x < 1.4142…, and on x > 1.4142… (the real roots of x^2 - 2; C may differ on each)."
-#guard (r "1/(x^5+x+1)").holds = "Holds on x < -0.7549… and on x > -0.7549… (a root of x^5 + x + 1; C may differ on each)."
+-- (ADR 0077 B2, rule 14: digits before "…" truncated, not rounded; the root is −0.75487…: was "-0.7549…")
+#guard (r "1/(x^5+x+1)").holds = "Holds on x < -0.7548… and on x > -0.7548… (a root of x^5 + x + 1; C may differ on each)."
 -- conditions that always hold are left out (UT-1, C9), redundant ones too (C10)
 #guard (r "1/(x^2+1)").holds = "Holds for every real x."
 #guard (r "1/(1+exp(x))").holds = "Holds for every real x."
@@ -52,16 +53,19 @@ def has (hay needle : String) : Bool := (hay.splitOn needle).length ≥ 2
 #guard (r "x*exp(x)").holds = "Holds for every real x."
 #guard !((r "x*exp(x)").notes.contains Explain.pieces)
 -- the text shows it after the answer
-#guard has (r "1/(x^2-1)").toText "+ C\n\n  Holds on x < −1, on −1 < x < 1, and on x > 1 (C may differ on each).\n"
+-- (ADR 0077 B2, rule 14: template 1; was "Holds on x < −1, on −1 < x < 1, and on x > 1 (C may differ on each).")
+#guard has (r "1/(x^2-1)").toText "+ C\n\n  Proved in Lean, exactly as shown, on x < −1, on −1 < x < 1 and on x > 1; C may differ on each"
 -- readings: main, also, with conditions; in details and JSON
 #guard ((r "1/x").also.map (·.reading)) = ["interval", "definite"]
 #guard ((r "1/x").also.head?.map (·.cond)) = some "x ≠ 0; the formula is defined at every point of such an interval"
 #guard has (r "1/x").toDetails "also proved"
 #guard has ((r "1/x").toJson.compress) "\"applies\":true"
-#guard has ((r "1/x").toJson.compress) "\"holds\":\"Holds on x < 0 and on x > 0 (C may differ on each).\""
+-- (ADR 0077 B2, rule 14: the claim's first line; was "Holds on x < 0 and on x > 0 (C may differ on each).")
+#guard has ((r "1/x").toJson.compress) "\"holds\":\"Proved in Lean, exactly as shown, on x < 0 and on x > 0; C may differ on each (see --details).\""
 #guard ((r "exp(x^2)").also.map (·.reading)) = ["interval", "germ"]
 -- negative control: a refused input claims no interval or definite reading
 #guard (r "1/(x-x)").also = []
-#guard (r "sqrt(x)").also = []
+-- (ADR 0078's final claim, rule 14: `sqrt(x)` is now answered and proved as printed; the refused control is `1/(x-x)`)
+#guard (r "sqrt(x)").verdict = "integral"
 
 end Risch.Tool.TestU2

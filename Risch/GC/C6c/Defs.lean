@@ -6,7 +6,7 @@ import Risch.AlgC.M4.P8.RbBranchP
 import Risch.AlgC.M4.P6.PrinSpecP
 import Risch.GC.R2InfFacts
 import Risch.GC.C4.Lift
-import Risch.GC.C4.LiftFast  -- integrateMCc speed-up D1: @[csimp] liftWN_eq_F (compiled code only)
+import Risch.GC.C4.LiftFast  -- class C speed-up D1: @[csimp] liftWN_eq_F (compiled code only)
 
 /-!
 # ADR 0065 C6c-1+2: the genus-0 run end to end (statement draft v1, 2026-12-17, for the lead's sign-off)

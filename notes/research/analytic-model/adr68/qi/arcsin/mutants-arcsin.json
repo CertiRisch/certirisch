@@ -7,16 +7,6 @@
  "equivalent": {},
  "mutants": [
   {
-   "name": "R5 InArcG0 accepts two different arguments",
-   "old": "rest.all (fun a => match a with | .asin v => sameR v u | _ => false)",
-   "new": "true"
-  },
-  {
-   "name": "R6 InArcG0 accepts a non-rational argument",
-   "old": "  | .asin u :: rest => if IsRat u && ",
-   "new": "  | .asin u :: rest => if "
-  },
-  {
    "name": "R1 check 1 always true",
    "old": "    | some uX => eqR (Ys * Ys) (1 - uX * uX)",
    "new": "    | some uX => true"
@@ -32,9 +22,44 @@
    "new": "      | some xs, some ys => eqR xs.a sVar && eqR xs.b 0"
   },
   {
-   "name": "R4 the curve's y² reduction dropped (q := 1)",
+   "name": "R4 the curve's reduction dropped (q := 1)",
    "old": "    let q := 1 - ux * ux",
    "new": "    let q := (1 : RatFn ℚ)"
+  },
+  {
+   "name": "F1 every argument counts as u",
+   "old": "  | some va, some vb => eqR va vb",
+   "new": "  | some va, some vb => true"
+  },
+  {
+   "name": "F2 any power of 1 - u^2 becomes a power of Y",
+   "old": "sameV a (circ u) && q.den == 2",
+   "new": "sameV a (circ u)"
+  },
+  {
+   "name": "F3 the exponent ignored",
+   "old": ".zpow w.Y q.num",
+   "new": ".zpow w.Y 1"
+  },
+  {
+   "name": "F4 X' dropped",
+   "old": ".mul (fwd u w e) (derivD w.X)",
+   "new": ".mul (fwd u w e) (.rat 1)"
+  },
+  {
+   "name": "F5 arcsin read as arctan T",
+   "old": "  | .arcsin a => if sameV a u then .mul (.rat 2)",
+   "new": "  | .arcsin a => if sameV a u then .mul (.rat 1)"
+  },
+  {
+   "name": "F6 arccos read with arcsin's T",
+   "old": "(.arctan (Tac u w))",
+   "new": "(.arctan (Tof u w))"
+  },
+  {
+   "name": "F7 a parametrized y accepted as plain",
+   "old": "  | .x | .rat _ => true\n  | .add a b | .mul a b => Plain a && Plain b",
+   "new": "  | .x | .rat _ | .y => true\n  | .add a b | .mul a b => Plain a && Plain b"
   }
  ],
  "prop_mutants": []

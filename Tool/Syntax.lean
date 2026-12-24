@@ -127,7 +127,7 @@ inductive Src where
 /-- The function names the parser applies (others are refused with a message). -/
 def fnNames : List String :=
   ["exp", "log", "ln", "sqrt", "cbrt", "∜", "inv", "sinh", "cosh", "tanh", "coth", "sech", "csch",
-   "sin", "cos", "tan", "cot", "sec", "csc", "asin", "acos", "atan", "arcsin", "arccos", "arctan", "abs", "floor"]
+   "sin", "cos", "tan", "cot", "sec", "csc", "asin", "acos", "atan", "arcsin", "arccos", "arctan", "arctanh", "artanh", "atanh", "abs", "floor"]
 
 /-! ## The parser (recursive descent) -/
 
@@ -147,9 +147,17 @@ def expect (c : Char) : P Unit := do
   | none => throw s!"expected '{c}' at the end of the input"
 
 /-- The name an inverse written `f⁻¹` (`tan⁻¹`, `tan^-1`) is read under: `tan⁻¹` is `arctan`, input since ADR 0076
-§13 (the lead, 2026-12-22); the others keep their written name (`sin⁻¹`), refused by name until arcsin and arccos are
-input. -/
-def invName (f : String) : String := if f == "tan" then "arctan" else f ++ "⁻¹"
+§13 (the lead, 2026-12-22), `sin⁻¹` and `cos⁻¹` are `arcsin` and `arccos`, input since §16, and `tanh⁻¹` is `arctanh`
+(`arctanhDef`); the others keep their written name (`sinh⁻¹`), refused by name. -/
+def invName (f : String) : String :=
+  if f == "tan" then "arctan" else if f == "sin" then "arcsin" else if f == "cos" then "arccos" else
+  if f == "tanh" then "arctanh" else f ++ "⁻¹"
+
+/-- `atan`, `asin`, `acos`, `atanh` (`artanh`) are read as `arctan`, `arcsin`, `arccos`, `arctanh`: "Read as" shows the one
+name. -/
+def arcName (f : String) : String :=
+  if f == "atan" then "arctan" else if f == "asin" then "arcsin" else if f == "acos" then "arccos" else
+  if f == "atanh" || f == "artanh" then "arctanh" else f
 
 mutual
   partial def pExpr : P Src := do
@@ -196,7 +204,7 @@ mutual
           let a ← pExpr
           expect ')'
           -- `atan` is read as `arctan`, so "Read as" shows the one name (the lead, 2026-12-22)
-          pure (.app (if f == "atan" then "arctan" else f) a)
+          pure (.app (arcName f) a)
         -- `tan⁻¹(x)`, `tan^-1 x`: the inverse function. `tan⁻¹` is read as `arctan` (the lead, 2026-12-22: "Read as"
         -- prints `arctan(…)`, so the reading is unambiguous); the others are kept under the name as written (`sin⁻¹`)
         -- and refused by name when lowered, with a plain reason (the lead, 2026-12-21), until arcsin/arccos are input;
@@ -369,10 +377,12 @@ structure Lowered where
 def trigNames : List String := ["sin", "cos", "tan", "cot", "sec", "csc"]
 /-- Names recognized but not read as input yet (ADR 0070 stage U11): the inverse trigonometric functions and
 `abs`. Answers may still contain `arctan` (from root sums, U3). -/
-def notYetInputNames : List String := ["asin", "acos", "arcsin", "arccos", "abs", "floor"]
+def notYetInputNames : List String := ["abs", "floor"]
 
 /-- A function refused by name as input: `notYetInputNames`, or an inverse written `f⁻¹` (`tan⁻¹`). -/
 def notYetInput? (f : String) : Bool := f ∈ notYetInputNames || f.endsWith "⁻¹"
+/-- The inverse trigonometric functions read as input, under every spelling. -/
+def arcNames : List String := ["arctan", "atan", "arcsin", "asin", "arccos", "acos"]
 def hypNames : List String := ["sinh", "cosh", "tanh", "coth", "sech", "csch"]
 
 /-- An integer literal written directly (not in parentheses), possibly folded from `-n`. -/
@@ -453,6 +463,21 @@ def ratSrc (r : ℚ) : Src :=
   let m : Src := if r.den = 1 then n else .paren (.div n (.num (toString r.den)))
   if r < 0 then .paren (.neg m) else m
 
+/-- **`arctanh u` by its definition** (the lead, 2026-12-23): `(1/2)·(log(1 + u) − log(1 − u))`. For real `u` both logarithms
+are defined exactly when `−1 < u < 1`, arctanh's real domain, so the answers' conditions carry it. Put in by `foldConst`, so
+every route runs on it, while "Read as" (`parseRaw`) keeps the name, with `arctanhClause`. -/
+def arctanhDef (u : Src) : Src :=
+  let one := Src.num "1"
+  .paren (.mul (.paren (.div one (.num "2")))
+    (.paren (.sub (.app "log" (.add one (.paren u))) (.app "log" (.sub one (.paren u))))))
+
+/-- Does `f(…)` occur in the input? -/
+partial def usesApp (f : String) : Src → Bool
+  | .app g a => g == f || usesApp f a
+  | .add a b | .sub a b | .mul a b | .div a b | .pow a b => usesApp f a || usesApp f b
+  | .neg a | .paren a | .call _ a => usesApp f a
+  | _ => false
+
 /-- **Constant radicands are evaluated before any reading** (the lead, 2026-12-19): a root or fractional power of a
 constant whose value is an exact rational becomes that rational (`√0 = 0`, `√4 = 2`, `8^(1/3) = 2`, `(9/4)^(1/2) = 3/2`,
 `(1 − 1)^(1/2) = 0`), so the principal-root reading `exp(c·log a)`, undefined at `a = 0`, never sees it. Other constant
@@ -480,6 +505,7 @@ partial def foldConst : Src → Src
     match constVal a with
     | some q => (ratRoot? q (1 / 4)).map ratSrc |>.getD (.app "∜" a)
     | none => .app "∜" a
+  | .app "arctanh" a => arctanhDef (foldConst a)
   | .app f a => .app f (foldConst a)
   | .call n a => .call n (foldConst a)
   | .add a b => .add (foldConst a) (foldConst b)
@@ -570,8 +596,8 @@ partial def lowerIn (v : String) (s : Src) : Except Unsupported Lowered := do
         let b ← lowerIn v b
         pure ⟨.exp (.mul b.expr (.log a.expr)), a.obligations ++ b.obligations ++ [a.expr]⟩
   | .app f a =>
-    -- arctan goes the trig way, to the ℚ(i) route (ADR 0076 §13)
-    if f ∈ trigNames || f = "arctan" || f = "atan" then throw (.trig f) else
+    -- arctan goes the trig way, to the ℚ(i) route (ADR 0076 §13); arcsin and arccos to `ArcRoute` (§16)
+    if f ∈ trigNames || f ∈ arcNames then throw (.trig f) else
     if notYetInput? f then throw (.notYetInput f) else
     let a ← lowerIn v a
     match f with

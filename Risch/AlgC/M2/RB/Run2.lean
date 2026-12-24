@@ -7,6 +7,7 @@ import Risch.AlgC.M2.RB.PsiOf
 import Risch.NatFindImpl
 import Risch.AlgC.M2.RB.PrinKFast
 import Risch.AlgC.M2.RB.RemFast
+import Risch.Algebraic.Generic.AlgC.M2.RB.Run2
 
 /-!
 # ADR 0058 part B, B4: the run — M2-D2b `resBranch2` (body S5's, for sign-off) and M2-D2 `integrateM2`
@@ -110,14 +111,6 @@ def aeltOfK {P : CompPoly.Extension.ExtensionParams ℚ} (u : List (Poly (NF P))
     AElt :=
   ⟨u.map nfRow, nfRow δ⟩
 
-/-- The gcd of a divisor's multiplicities (`0` for the zero divisor). -/
-def gcdMults (m : Mults) : ℕ := (m.fin.flatten ++ m.inf).foldl (fun g a => Nat.gcd g a.natAbs) 0
-
-/-- **§11i's scale:** the gcd, `1` for the zero divisor. -/
-def scaleOf (m : Mults) : ℕ := if gcdMults m = 0 then 1 else gcdMults m
-
-/-- Exact division of the multiplicities by `g`. -/
-def divMults (g : ℕ) (m : Mults) : Mults := ⟨m.fin.map (·.map (· / (g : ℤ))), m.inf.map (· / (g : ℤ))⟩
 
 /-- `Kᵢ`'s modulus is irreducible, from `checkIrrZ` (as `psiBlock`). -/
 lemma factResField (inp : AlgInput) (i : ℕ) (h2 : 2 ≤ ((resFactors inp).getD i 0).natDegree)

@@ -27,8 +27,7 @@ Read as:  x·exp(x)
 
 ∫ x·exp(x) dx = (x − 1)·exp(x) + C
 
-  Holds for every real x.
-  Proved in Lean (--details for the theorem).
+  Proved in Lean, exactly as shown, for every real x (see --details).
 ```
 <!-- /example -->
 
@@ -44,9 +43,8 @@ Read as:  1/(x² − 1)
 
 ∫ 1/(x² − 1) dx = (1/2)·log|x − 1| − (1/2)·log|x + 1| + C
 
-  Holds on x < −1, on −1 < x < 1, and on x > 1 (C may differ on each).
-  The |…| makes it real on both sides of x = ±1.
-  Proved in Lean (--details for the theorem).
+  Proved in Lean, exactly as shown, on x < −1, on −1 < x < 1 and on x > 1; C may differ on each (see
+  --details).
 ```
 <!-- /example -->
 
@@ -62,8 +60,7 @@ Read as:  x/(x² + 2x + 5)
 
 ∫ x/(x² + 2x + 5) dx = (1/2)·log(x² + 2x + 5) − (1/2)·arctan((x + 1)/2) + C
 
-  Holds for every real x.
-  Proved in Lean (--details for the theorem).
+  Proved in Lean, exactly as shown, for every real x (see --details).
 ```
 <!-- /example -->
 
@@ -81,8 +78,8 @@ Read as:  1/(x⁴ + 1)
 ∫ 1/(x⁴ + 1) dx = (√2/8)·log(x² + √2·x + 1) − (√2/8)·log(x² − √2·x + 1) + (√2/4)·arctan(√2·x + 1)
                   + (√2/4)·arctan(√2·x − 1) + C
 
-  Holds for every real x.
-  Proved in Lean in the form shown by --details; this display rewrites it algebraically.
+  Proved in Lean, exactly as shown, on each interval where the integrand and the formula shown are
+  both defined; C may differ on each (see --details).
 ```
 <!-- /example -->
 
@@ -99,16 +96,14 @@ Read as:  1/(2 + cos(x))
 
 ∫ 1/(2 + cos(x)) dx = (2/√3)·arctan(tan(x/2)/√3) + (2π/√3)·⌊(x + π)/(2π)⌋ + C
 
-  Holds for every real x.
-  Where tan(x/2) is undefined (cos(x/2) = 0), the formula's value is its limit; the ⌊…⌋ term keeps
-  it continuous.
-  Proved in Lean (--details for the theorem).
+  Proved in Lean for every real x, taking the formula's limit where tan(x/2) is undefined (see
+  --details).
 ```
 <!-- /example -->
 
 <!-- example -->
-Where the integrand itself has poles, as tan x does, the answer holds on each interval between them. Lean proves an
-antiderivative exists there; the printed formula is checked numerically.
+Where the integrand itself has poles, as tan x does, the answer holds on each interval between them. The printed
+formula is proved as printed: the library's checker confirms that its derivative is the integrand there.
 
 ```input
 tan(x)
@@ -119,9 +114,8 @@ Read as:  tan(x)
 
 ∫ tan(x) dx = −log|cos(x)| + C
 
-  Holds on each interval where the integrand and the formula are defined (C may differ on each).
-  The |…| keeps each logarithm real where its argument is negative.
-  An antiderivative is proved to exist on each interval; this formula is checked numerically.
+  Proved in Lean, exactly as shown, on each interval where the integrand and the formula shown are
+  both defined; C may differ on each (see --details).
 ```
 <!-- /example -->
 
@@ -137,14 +131,10 @@ exp(x^2)
 ```output
 Read as:  exp(x²)
 
-∫ exp(x²) dx is not an elementary function.
+∫ exp(x²) dx cannot be written as an elementary formula.
 
-  No elementary formula has this derivative: proved, not a failed search.
-  (Elementary: built from x, constants (complex too), + − × ÷, powers, roots and other algebraic
-  functions, exp, log, sin, cos, tan and their inverses.)
-  Proved in Lean (--details for the theorem).
-  Its antiderivative is usually written with the imaginary error function erfi, a named special
-  function.
+  Proved in Lean, not a failed search (see --details).
+  Its antiderivative is usually written with erfi, the imaginary error function.
 ```
 <!-- /example -->
 
@@ -152,7 +142,7 @@ Read as:  exp(x²)
 Chebyshev's integral. The square root of a quartic usually leads to an elliptic integral, which has no elementary
 antiderivative. This one, studied by P. L. Chebyshev, does: a single logarithm of degree 8. It is a classic test of
 integration algorithms, because deciding it means deciding whether a point on an elliptic curve has finite order.
-Lean proves that an antiderivative exists; the printed formula is checked numerically.
+Lean proves that an elementary antiderivative exists; the printed formula is checked numerically.
 
 ```input
 x/sqrt(x^4 + 10*x^2 - 96*x - 71)
@@ -166,10 +156,8 @@ Read as:  x/√(x⁴ + 10x² − 96x − 71)
               + (x⁶ + 15x⁴ − 80x³ + 27x² − 528x + 781)·√(x⁴ + 10x² − 96x − 71)|
     + C
 
-  Holds on each interval where the integrand and the formula are defined (C may differ on each).
-  The |…| keeps each logarithm real where its argument is negative.
-  An antiderivative is proved in Lean to exist near each point where the integrand is defined
-  (--details for the theorem); this formula is checked numerically.
+  Proved in Lean, exactly as shown, on each interval where the integrand and the formula shown are
+  both defined; C may differ on each (see --details).
 ```
 <!-- /example -->
 
@@ -184,12 +172,10 @@ integral of the first kind, which nothing elementary can cancel. The tool proves
 ```output
 Read as:  (x + 1)/√(x⁴ + 10x² − 96x − 71)
 
-∫ (x + 1)/√(x⁴ + 10x² − 96x − 71) dx is not an elementary function.
+∫ (x + 1)/√(x⁴ + 10x² − 96x − 71) dx cannot be written as an elementary formula.
 
-  No elementary formula has this derivative: proved, not a failed search.
-  (Elementary: built from x, constants (complex too), + − × ÷, powers, roots and other algebraic
-  functions, exp, log, sin, cos, tan and their inverses.)
-  Proved in Lean (--details for the theorem).
+  Proved in Lean, not a failed search, on every interval containing a point where the integrand is
+  defined (see --details).
 ```
 <!-- /example -->
 
@@ -204,12 +190,10 @@ Euler and Gauss, it led to the theory of elliptic functions. The tool proves it 
 ```output
 Read as:  1/√(1 − x⁴)
 
-∫ 1/√(1 − x⁴) dx is not an elementary function.
+∫ 1/√(1 − x⁴) dx cannot be written as an elementary formula.
 
-  No elementary formula has this derivative: proved, not a failed search.
-  (Elementary: built from x, constants (complex too), + − × ÷, powers, roots and other algebraic
-  functions, exp, log, sin, cos, tan and their inverses.)
-  Proved in Lean (--details for the theorem).
+  Proved in Lean, not a failed search, on every interval containing a point where the integrand is
+  defined (see --details).
 ```
 <!-- /example -->
 
@@ -225,7 +209,6 @@ Read as:  t²   (integrating with respect to t)
 
 ∫ t² dt = (1/3)·t³ + C
 
-  Holds for every real t.
-  Proved in Lean (--details for the theorem).
+  Proved in Lean, exactly as shown, for every real t (see --details).
 ```
 <!-- /example -->

@@ -1,5 +1,6 @@
 import Risch.GC.C4b.Defs
 import Risch.AlgC.M4.P5.LinIff
+import Risch.Algebraic.Generic.GC.C4b.Sound
 
 /-!
 # ADR 0065 C4b-S1: a solution of the system is an antiderivative
@@ -90,10 +91,6 @@ theorem deriv_algPart {D : DerivW} (hD : checkDeriv C B D = true) (V : PQ) (us :
   refine Finset.sum_congr rfl fun t _ => ?_
   rw [map_mul]; ring
 
-lemma mem_unkC {n K : ℕ} {δ : List ℤ} {ij : ℕ × ℕ} (h : ij ∈ unkC n K δ) : ij.2 < n := by
-  simp only [unkC, List.mem_flatMap, List.mem_range, List.mem_map] at h
-  obtain ⟨j, hj, i, -, rfl⟩ := h
-  exact hj
 
 /-- **C4b-S1 (soundness).** A solution of `sysC` gives `w′ = r`. -/
 theorem sysC_sound {mc : MaxCert} {δ : List ℤ} (hB : checkMax C B mc = true) (g : BElt) (hg : g.d ≠ 0)

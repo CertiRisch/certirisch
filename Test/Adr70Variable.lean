@@ -107,9 +107,8 @@ def has (hay needle : String) : Bool := (hay.splitOn needle).length ≥ 2
 -- inverse trig and abs: recognized, refused as input in plain words (stage U11), never read as products
 -- (arctan is read since ADR 0076 §13: it answers through the ℚ(i) route)
 #guard (r "arctan(x)").verdict = "integral"
-#guard (r "acos(x)").kind = "unsupported"
-#guard (r "acos(x)").plainReason = some (Explain.notYetInput "acos")
-#guard (r "asin(x)").plainReason = some (Explain.notYetInput "asin")
+-- (rule 14: acos(x) and asin(x) were refused, now integral: ADR 0076 §16)
+#guard (r "acos(x)").verdict = "integral" && (r "asin(x)").verdict = "integral"
 #guard (r "abs(x)").plainReason = some (Explain.notYetInput "abs")
 #guard (r "|x|").kind = "unsupported"
 #guard (r "|x|").plainReason = some (Explain.notYetInput "abs")

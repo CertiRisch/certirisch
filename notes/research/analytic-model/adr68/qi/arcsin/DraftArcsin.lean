@@ -1,63 +1,21 @@
 import Risch.Analytic.QI.Adm
 import Risch.Rational.RatFn
+import Risch.Display.Tower
+import Risch.Analytic.QI.Route
 
 /-!
-# ADR 0076 §16: arcsin/arccos at genus 0 (frozen draft v1, for sign-off; 2026-12-23)
+# ADR 0076 §16: arcsin/arccos at genus 0, draft v2 (2026-12-23): the definitions
 
-For `|v| < 1`, `w = √(1 − v²)`: `arcsin v = 2·arctan(v/(1 + w))`, `arccos v = 2·arctan(w/(1 + v))` (AS-S0). For an
-integrand `f(x, √(1 − u²), arcsin u)` (or arccos; not both), `u` a rational function of `x`, and a rational
-parametrization `(X(s), Y(s))` of the genus-0 curve `y² = 1 − u(x)²` with inverse `S(x, y)` (a witness, checked), the
-integrand in `s` is `g(s) = f(X, Y, 2·arctan T)·X′`, `T = u(X)/(1 + Y)`, in ADR 0076 §13's class; the answer is
-`G ∘ σ`, `σ(x) = S(x, √(1 − u²))`. The rest of `f` may contain `exp`, `log`, trigonometric functions of `x` (they
-become functions of `X(s)`) and `√(1 − u²)` itself (it becomes `Y(s)`).
+The integrand `e(x, √(1 − u²), arcsin u)`, `u` rational in `x`, a checked parametrization `(X(s), Y(s), S(x, y))` of
+`y² = 1 − u(x)²`. `fwd` turns `e` into a function of `s`; the ℚ(i) route runs on `gOf = fwd e · X′`. The printed formula
+`P(x)` is checked the same way: `checkQ` on `fwd P` against `gOf e`. Proofs: `ArcProofs.lean`; tests: `TestsArcsin.lean`.
 -/
 
 set_option autoImplicit false
 
 namespace Risch.Analytic.ArcG0
 
-open Risch Risch.Printed
-
-/-! ## Definitions (for sign-off) -/
-
-/-- **AS-D1.** Which inverse function, with its argument `u`. -/
-inductive Arc where
-  | asin (u : DExpr)
-  | acos (u : DExpr)
-
-/-- The arcsin/arccos nodes of an expression (their arguments). -/
-def arcs : DExpr → List Arc
-  | .arcsin a => .asin a :: arcs a
-  | .add a b | .mul a b => arcs a ++ arcs b
-  | .neg a | .inv a | .zpow a _ | .exp a | .log a | .sin a | .cos a | .tan a | .cot a | .sec a | .csc a
-  | .arctan a | .rpow a _ => arcs a
-  | _ => []
-
-/-- `u` is a rational function of `x` (no transcendental node, no parameter). -/
-def IsRat : DExpr → Bool
-  | .x | .rat _ => true
-  | .add a b | .mul a b => IsRat a && IsRat b
-  | .neg a | .inv a | .zpow a _ => IsRat a
-  | _ => false
-
-/-- Structural equality on rational expressions (`DExpr` has no `BEq`). -/
-def sameR : DExpr → DExpr → Bool
-  | .x, .x => true
-  | .rat p, .rat q => p == q
-  | .add a b, .add c d | .mul a b, .mul c d => sameR a c && sameR b d
-  | .neg a, .neg b | .inv a, .inv b => sameR a b
-  | .zpow a k, .zpow b l => k == l && sameR a b
-  | _, _ => false
-
-/-- **AS-D1 `InArcG0 e`** (the fragment): one inverse function, always with the same rational argument `u`
-(arcsin and arccos together refused: π). (`DExpr` has no `arccos` node yet: the draft treats `arcsin`; arccos enters
-with its node, ADR 0072's semantics `Real.arccos`, as a §16 addition at the build.) -/
-def InArcG0 (e : DExpr) : Option DExpr :=
-  match arcs e with
-  | [] => none
-  | .asin u :: rest => if IsRat u && rest.all (fun a => match a with | .asin v => sameR v u | _ => false) then some u
-    else none
-  | .acos _ :: _ => none
+open Risch Risch.Printed Risch.Display Risch.Analytic.QI Risch.M2I
 
 /-- **AS-W `ParamW`** (a witness, rule 9c): `X(s)`, `Y(s)` as rational expressions in `s` (written with `.x` for `s`),
 and `S(x, y)` with `.x` for `x` and `.param 0` for `y`. -/
@@ -180,35 +138,65 @@ where
     | .zpow a k => .zpow (substX X a) k
     | e => e
 
-/-! ## Statements (for sign-off) -/
+/-- The environment reading `y` as `√(1 − u(x)²)`. -/
+noncomputable def envY (u : DExpr) (x : ℝ) : ℕ → ℝ := fun i => if i = 0 then Real.sqrt (1 - (u.val (fun _ => 0) x) ^ 2) else 0
 
-/-- **AS-S0.** -/
-theorem arcsin_eq_two_arctan {v : ℝ} (hv : |v| < 1) :
-    Real.arcsin v = 2 * Real.arctan (v / (1 + Real.sqrt (1 - v ^ 2))) := by sorry
-theorem arccos_eq_two_arctan {v : ℝ} (hv : |v| < 1) :
-    Real.arccos v = 2 * Real.arctan (Real.sqrt (1 - v ^ 2) / (1 + v)) := by sorry
+/-! ## The transform (AS-D3) -/
 
-/-- **AS-S1 (soundness of the composed answer).** For a checked parametrization, `G` an antiderivative of `g` near
-`σ x`: `G ∘ σ` is an antiderivative of `f` at every `x` with `|u x| < 1`, `f` defined, `Y(σ x) > 0` and `X′(σ x) ≠ 0`,
-where `σ x = S(x, √(1 − u(x)²))`. (Stated on values: `X`, `Y`, `S`, `u` read by ADR 0072's `val`.) -/
-theorem compose_sound (u : DExpr) (w : ParamW) (hw : checkParam u w = true) (f g : ℝ → ℝ)
-    (hg : ∀ s, g s = f ((w.X).val (fun _ => 0) s) * deriv (fun s => (w.X).val (fun _ => 0) s) s)
-    (G : ℝ → ℝ) (σ : ℝ → ℝ) (hσ : ∀ x, σ x = (w.S).val (fun i => if i = 0 then Real.sqrt (1 - (u.val (fun _ => 0) x) ^ 2)
-      else 0) x)
-    (x : ℝ) (hux : |u.val (fun _ => 0) x| < 1) (hY : 0 < (w.Y).val (fun _ => 0) (σ x))
-    (hX : deriv (fun s => (w.X).val (fun _ => 0) s) (σ x) ≠ 0) (hG : HasDerivAt G (g (σ x)) (σ x))
-    (hf : ContinuousAt f x) :
-    HasDerivAt (G ∘ σ) (f x) x := by sorry
+/-- Two rational expressions with the same value in `ℚ(x)`. -/
+def sameV (a b : DExpr) : Bool :=
+  match evalR sVar 0 a, evalR sVar 0 b with
+  | some va, some vb => eqR va vb
+  | _, _ => false
+/-- `1 − u²`. -/
+def circ (u : DExpr) : DExpr := .add (.rat 1) (.neg (.mul u u))
+/-- `u(X(s))`. -/
+def uX (u : DExpr) (w : ParamW) : DExpr := Tof.substX w.X u
+/-- `Y/(1 + u(X))` (arccos). -/
+def Tac (u : DExpr) (w : ParamW) : DExpr := .mul w.Y (.inv (.add (.rat 1) (uX u w)))
 
-/-- **AS-S2 (notElementary transfer).** If `X` and `S` are inverse on the interval (`S(X s, Y s) = s` for `s ∈ J`,
-`X(S(x, y)) = x` with `y = √(1 − u²) ≥ 0` for `x ∈ σ⁻¹ J`), and `g` has no elementary antiderivative on `J`, then
-`f` has none on `σ⁻¹ J`. (`ElementaryOn`'s composition with the algebraic maps `X` and `σ`; to be stated against AC-1's
-`ElementaryOn` at the build, its form fixed by the sign-off.) -/
-theorem notElementary_transfer : True := by trivial
+/-- **AS-D3.** `x ↦ X(s)`, `(1 − u²)^(k/2) ↦ Y(s)^k`, `arcsin u ↦ 2·arctan(u(X)/(1 + Y))`,
+`arccos u ↦ 2·arctan(Y/(1 + u(X)))`. -/
+def fwd (u : DExpr) (w : ParamW) : DExpr → DExpr
+  | .x => w.X
+  | .add a b => .add (fwd u w a) (fwd u w b)
+  | .mul a b => .mul (fwd u w a) (fwd u w b)
+  | .neg a => .neg (fwd u w a)
+  | .inv a => .inv (fwd u w a)
+  | .zpow a k => .zpow (fwd u w a) k
+  | .rpow a q => if sameV a (circ u) && q.den == 2 then .zpow w.Y q.num else .rpow (fwd u w a) q
+  | .exp a => .exp (fwd u w a)
+  | .log a => .log (fwd u w a)
+  | .sin a => .sin (fwd u w a)
+  | .cos a => .cos (fwd u w a)
+  | .tan a => .tan (fwd u w a)
+  | .cot a => .cot (fwd u w a)
+  | .sec a => .sec (fwd u w a)
+  | .csc a => .csc (fwd u w a)
+  | .arctan a => .arctan (fwd u w a)
+  | .arcsin a => if sameV a u then .mul (.rat 2) (.arctan (Tof u w)) else .arcsin (fwd u w a)
+  | .arccos a => if sameV a u then .mul (.rat 2) (.arctan (Tac u w)) else .arccos (fwd u w a)
+  | e => e
 
-/-- **AS-S3 (the printed form; stop 200 lines, else numeric).** The printed formula, `G`'s display with `s ↦ σ x` and
-`2·arctan(T(σ x))` printed `arcsin(u)`, has value `G(σ x)` on the interval of AS-S1; with Q3b-S′ on `G`'s display and
-AS-S1, it is an antiderivative of `f` there. (Stated at the build with `DExpr.subst`, its form fixed by the sign-off.) -/
-theorem printed_form : True := by trivial
+/-- The nodes `fwd` handles. -/
+def Plain : DExpr → Bool
+  | .x | .rat _ => true
+  | .add a b | .mul a b => Plain a && Plain b
+  | .neg a | .inv a | .zpow a _ | .rpow a _ | .exp a | .log a | .sin a | .cos a | .tan a | .cot a | .sec a | .csc a
+  | .arctan a | .arcsin a | .arccos a => Plain a
+  | _ => false
+
+/-- The integrand in `s`: `f(X, Y, 2·arctan T)·X′`. -/
+def gOf (u : DExpr) (w : ParamW) (e : DExpr) : DExpr := .mul (fwd u w e) (derivD w.X)
+
+/-- `σ x = S(x, √(1 − u(x)²))`. -/
+noncomputable def sig (u : DExpr) (w : ParamW) (x : ℝ) : ℝ := (w.S).val (envY u x) x
+
+/-- **Where the parametrization is usable:** `u` and `S` defined at `x`, `|u x| < 1`, `X` and `Y` defined at `σ x`. -/
+def ParamAt (u : DExpr) (w : ParamW) (x : ℝ) : Prop :=
+  u.DefinedAt (fun _ => 0) x ∧ |u.val (fun _ => 0) x| < 1 ∧ (w.S).DefinedAt (envY u x) x ∧
+    (w.X).DefinedAt (fun _ => 0) (sig u w x) ∧ (w.Y).DefinedAt (fun _ => 0) (sig u w x)
+
+abbrev e0 : ℕ → ℝ := fun _ => 0
 
 end Risch.Analytic.ArcG0

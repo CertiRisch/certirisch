@@ -6,8 +6,8 @@ import Risch.GK.M2.RB.RemNorm
 import Risch.GK.M2.RB.RemReduce
 import Risch.GK.GCInt5.Sound
 import Risch.GK.GCInt.Lin
-import Risch.AlgC.M4.P6.Basis
-import Risch.AlgC.M2.RB.RemBlocks
+import Risch.Algebraic.Generic.AlgC.M2.RB.PrinKDefs
+import Risch.Algebraic.Generic.AlgC.M2.RB.RemBlocks
 
 /-!
 # ADR 0065 GK group 5 (over a constant field `K`): the value of `remBlocksP`'s remainder
@@ -96,6 +96,7 @@ lemma sum_rootsZK_factorK {M : Type*} [AddCommMonoid M] {g : Poly K} (hg : g ≠
 
 end Roots
 
+omit [ClassCBase K] in
 /-- `powBK`'s basis elements are the powers of `y` in a GI realization. -/
 lemma GReal_bL_powBK {inp : AlgInputK K} {Ck L : Type} [Field Ck] [Field L] [Differential L] [Algebra K L]
     [Algebra Ck L] [CharZero L] (G : GReal inp Ck L) (k : ℕ) (hk : k < inp.C.n) :
@@ -118,6 +119,7 @@ section Run
 variable {inp : AlgInputK K} {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Algebra K Ck] [Field L]
   [Differential L] [Algebra K L] [Algebra Ck L] [IsScalarTower K Ck L] [CharZero L] (R : AlgRealK inp Ck L)
 
+omit [ClassCBase K] in
 /-- `gP`'s value is the integrand. -/
 theorem eVal_gPC (hC : CHypK inp.C) [Fact (Irreducible inp.C.toPolyK)] :
     (toGK R hC).eVal (powBK (K := K) inp.C.n) (Risch.GK.M4.P4.gP inp) = R.gVal := by
@@ -134,6 +136,7 @@ theorem eVal_gPC (hC : CHypK inp.C) [Fact (Irreducible inp.C.toPolyK)] :
       Risch.GC.K.yval inp.C inp.num from Risch.GC.K.yval_yreduce (C := inp.C) hv _, G.toFF_yval]
   rfl
 
+omit [ClassCBase K] in
 /-- `bReduce` keeps the denominator nonzero and the value (through `toGC`). -/
 theorem eVal_bReduce_PC (hC : CHypK inp.C) [Fact (Irreducible inp.C.toPolyK)] (e : BElt K) (hd : e.d ≠ 0) :
     (bReduce e).d ≠ 0 ∧ (toGK R hC).eVal (powBK (K := K) inp.C.n) (bReduce e) = (toGK R hC).eVal (powBK (K := K) inp.C.n) e := by
@@ -165,6 +168,7 @@ theorem eVal_bReduce_PC (hC : CHypK inp.C) [Fact (Irreducible inp.C.toPolyK)] (e
   rw [hck, GReal.vx_mul]
   field_simp
 
+omit [ClassCBase K] in
 /-- `remIn`'s integrand is the element's value (through `toGC`). -/
 lemma gVal_remIn_PC (hC : CHypK inp.C) [Fact (Irreducible inp.C.toPolyK)] (e : BElt K) :
     (R.toRem e).gVal = (toGK R hC).eVal (powBK (K := K) inp.C.n) e := by
@@ -176,6 +180,7 @@ lemma gVal_remIn_PC (hC : CHypK inp.C) [Fact (Irreducible inp.C.toPolyK)] (e : B
   erw [GReal_bL_powBK (toGK R hC) k (Finset.mem_range.1 hk)]
   rfl
 
+omit [ClassCBase K] in
 lemma eVal_bsub_PC (hC : CHypK inp.C) [Fact (Irreducible inp.C.toPolyK)] (g e : BElt K) (a : K) (hg : g.d ≠ 0)
     (he : e.d ≠ 0) : (toGK R hC).eVal (powBK (K := K) inp.C.n) (bsub inp.C.n g e a) =
       (toGK R hC).eVal (powBK (K := K) inp.C.n) g - algebraMap K L a * (toGK R hC).eVal (powBK (K := K) inp.C.n) e :=
@@ -188,6 +193,7 @@ section Val
 variable {inp : AlgInputK K} [Fact (Irreducible inp.C.toPolyK)] {Ck L : Type} [Field Ck] [IsAlgClosed Ck]
   [CharZero Ck] [Algebra K Ck] [Field L] [Differential L] [Algebra K L] [Algebra Ck L] [IsScalarTower K Ck L] [CharZero L]
 
+omit [ClassCBase K] in
 /-- `yⁱ·yʲ = Σₛ m3(i, j, s)·yˢ` in a realization (P6's structure constants). -/
 lemma y_mul_yC (hC : CHypK inp.C) (R : AlgRealK inp Ck L) (i j : Fin inp.C.n) :
     R.y ^ (i : ℕ) * R.y ^ (j : ℕ) = ∑ s : Fin inp.C.n, R.vx (m3 (mcPowP inp.C) i j s) * R.y ^ (s : ℕ) := by
@@ -207,6 +213,7 @@ lemma y_mul_yC (hC : CHypK inp.C) (R : AlgRealK inp Ck L) (i j : Fin inp.C.n) :
   rw [map_mul, map_pow, phiK_yF R hC, phiK_alg, aeval_def]
   rfl
 
+omit [ClassCBase K] in
 /-- **Products through `mulMatZ`** in `yVal`. -/
 lemma yVal_mulMatZC (hC : CHypK inp.C) (R : AlgRealK inp Ck L) (ρ : Ck) (X w : Fin inp.C.n → ZQ K) :
     yVal R ρ ((mulMatZ inp.C X).mulVec w) = yVal R ρ X * yVal R ρ w := by
@@ -224,6 +231,7 @@ lemma yVal_mulMatZC (hC : CHypK inp.C) (R : AlgRealK inp Ck L) (ρ : Ck) (X w : 
   conv_lhs => enter [2, j]; rw [Finset.sum_comm]
   rw [Finset.sum_comm]
 
+omit [ClassCBase K] in
 /-- **`X·X̃ = N`** in `yVal`: `X̃ = adj(M_X)e₀`, `N = det M_X`. -/
 lemma yNorm_mulPC (hC : CHypK inp.C) (R : AlgRealK inp Ck L) (ρ : Ck) (hn : 0 < inp.C.n) (X : Fin inp.C.n → ZQ K) :
     yVal R ρ X * yVal R ρ (fun i => (mulMatZ inp.C X).adjugate i ⟨0, hn⟩) = evZ R ρ (mulMatZ inp.C X).det := by
@@ -238,6 +246,7 @@ lemma yNorm_mulPC (hC : CHypK inp.C) (R : AlgRealK inp Ck L) (ρ : Ck) (hn : 0 <
   rw [hcol, yVal, Finset.sum_eq_single ⟨0, hn⟩ (fun s _ hs => by rw [if_neg hs, map_zero, zero_mul])
     (fun h => absurd (Finset.mem_univ _) h), if_pos rfl, Fin.val_mk, pow_zero, mul_one]
 
+omit [ClassCBase K] in
 /-- `(vx v)′ = vx v′` (class P). -/
 lemma vx_derivative_PC (hC : CHypK inp.C) (R : AlgRealK inp Ck L) (v : Poly K) :
     (R.vx v)′ = R.vx (CPolynomial.derivative v) := by
@@ -249,6 +258,7 @@ lemma vx_derivative_PC (hC : CHypK inp.C) (R : AlgRealK inp Ck L) (v : Poly K) :
   refine (Risch.ratDeriv_algebraMap _).trans ?_
   rw [CPolynomial.derivative_toPoly]
 
+omit [ClassCBase K] in
 lemma evZ_dxZ_PC (hC : CHypK inp.C) (R : AlgRealK inp Ck L) (ρ : Ck) (a : ZQ K) :
     evZ R ρ (dxZ a) = (evZ R ρ a)′ := by
   conv_rhs => rw [evZ_eq_sum, map_sum]
@@ -259,6 +269,7 @@ lemma evZ_dxZ_PC (hC : CHypK inp.C) (R : AlgRealK inp Ck L) (ρ : Ck) (a : ZQ K)
     smul_zero, zero_add, smul_eq_mul, vx_derivative_PC hC R]
   ring
 
+omit [ClassCBase K] in
 /-- `Σⱼ yDerNumPⱼ·yʲ = D_y·y′` in a realization. -/
 lemma yDN_valC (hC : CHypK inp.C) (R : AlgRealK inp Ck L) :
     ∑ j : Fin inp.C.n, R.vx (lget (yDerNumP inp.C) j) * R.y ^ (j : ℕ) =
@@ -281,6 +292,7 @@ lemma yDN_valC (hC : CHypK inp.C) (R : AlgRealK inp Ck L) :
         rfl
     _ = R.vx (invDenP inp.C (fyP inp.C)) * R.y′ := h.symm
 
+omit [ClassCBase K] in
 /-- **The derivative:** `D_y·X(ρ)′ = Σₖ (derZ X)ₖ(ρ)·yᵏ`. -/
 lemma derZ_valC (hC : CHypK inp.C) (R : AlgRealK inp Ck L) (ρ : Ck) (X : Fin inp.C.n → ZQ K) :
     yVal R ρ (derZ inp.C X) = R.vx (invDenP inp.C (fyP inp.C)) * (yVal R ρ X)′ := by
@@ -301,6 +313,7 @@ lemma derZ_valC (hC : CHypK inp.C) (R : AlgRealK inp Ck L) (ρ : Ck) (X : Fin in
   rw [Derivation.leibniz, Derivation.leibniz_pow, smul_eq_mul, smul_eq_mul, nsmul_eq_mul]
   ring
 
+omit [ClassCBase K] in
 /-- The row identity for any coefficient vectors in `L`. -/
 lemma row_mulZC (hC : CHypK inp.C) (R : AlgRealK inp Ck L) (b w : Fin inp.C.n → L) :
     ∑ s : Fin inp.C.n, (∑ j : Fin inp.C.n, (∑ i : Fin inp.C.n, b i * R.vx (m3 (mcPowP inp.C) i j s)) * w j) *
@@ -320,12 +333,14 @@ lemma row_mulZC (hC : CHypK inp.C) (R : AlgRealK inp Ck L) (b w : Fin inp.C.n �
   conv_lhs => enter [2, j]; rw [Finset.sum_comm]
   rw [Finset.sum_comm]
 
+omit [ClassCBase K] in
 lemma evZ_mem_PC (hC : CHypK inp.C) (R : AlgRealK inp Ck L) (ρ : Ck) (a : ZQ K) : evZ R ρ a ∈ (toGK R hC).Kx := by
   rw [evZ_eq_sum]
   refine IntermediateField.sum_mem _ fun i _ => IntermediateField.mul_mem _ ?_ ?_
   · exact (toGK R hC).vx_mem (a.coeff i)
   · exact pow_mem (IntermediateField.algebraMap_mem (toGK R hC).Kx ρ) i
 
+omit [ClassCBase K] in
 /-- **The `y`-norm is nonzero** where `X(ρ)` is (M2's `yNorm_ne_B` on P). -/
 lemma yNorm_nePC (hC : CHypK inp.C) (R : AlgRealK inp Ck L) (ρ : Ck) (X : Fin inp.C.n → ZQ K) (hX : yVal R ρ X ≠ 0) :
     evZ R ρ (mulMatZ inp.C X).det ≠ 0 := by
@@ -363,6 +378,7 @@ lemma yNorm_nePC (hC : CHypK inp.C) (R : AlgRealK inp Ck L) (ρ : Ck) (X : Fin i
     exact GReal_bL_powBK G (j : ℕ) j.2)
   exact hv0 (funext hz')
 
+omit [ClassCBase K] in
 /-- `D_y = det M_{F_y}` is nonzero in a realization. -/
 lemma vx_Dy_neC (hC : CHypK inp.C) (R : AlgRealK inp Ck L) : R.vx (invDenP inp.C (fyP inp.C)) ≠ 0 := by
   have hv' : inp.C.low.length = inp.C.n := hC.hl
@@ -377,6 +393,7 @@ lemma vx_Dy_neC (hC : CHypK inp.C) (R : AlgRealK inp Ck L) : R.vx (invDenP inp.C
     (fun h => h0 (CPolynomial.toPoly_injective (by rw [h, CPolynomial.toPoly_zero])))
   rw [← hz, aeval_def]; rfl
 
+omit [ClassCBase K] in
 /-- **One term's value** (`μ` monic irreducible, `X(ρ) ≠ 0` at its roots; M2's `ldTr_val_B` on P). -/
 theorem ldTrP_valC (hC : CHypK inp.C) (R : AlgRealK inp Ck L) {μ : Poly K} (hμ : (tp μ).Monic)
     (hirr : Irreducible (tp μ)) (c : Poly K) (X : Fin inp.C.n → ZQ K) (hX : ∀ ρ ∈ rootsZK Ck μ, yVal R ρ X ≠ 0) :
@@ -504,6 +521,7 @@ lemma block_termsPC (hC : CHypK inp.C) (R : AlgRealK inp Ck L) (b : Poly K × Li
     rw [List.map_congr_left (fun cu hcu => (hterm fe hfe cu hcu).2), list_finset_sum_comm])]
   rw [blockValK, sum_rootsZK_factorK hμ]
 
+omit [ClassCBase K] in
 lemma eVal_foldl_bsubPC (hC : CHypK inp.C) (R : AlgRealK inp Ck L) (ts : List (BElt K × K))
     (hts : ∀ t ∈ ts, t.1.d ≠ 0) (g : BElt K) (hg : g.d ≠ 0) :
     (ts.foldl (fun g ta => bsub inp.C.n g ta.1 ta.2) g).d ≠ 0 ∧

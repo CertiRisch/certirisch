@@ -75,17 +75,22 @@ def outcome? (src : Src) (e : Expr) (v : String) (probe : Bool := false) : Optio
   | .integral a =>
     match printChecked a wE src v with
     | some (shown, exact, ascii) =>
-      some { verdict := "integral", display := some shown, answer := some exact, asciiForm := some ascii,
+      some { verdict := "integral", display := some shown, numChecked := some shown, answer := some exact, asciiForm := some ascii,
              -- the short notes (the lead, 2026-12-21); the full sentence and the interval line under --details
              holds := C7a.germShort "the roots", notes := [C7a.dispChecked], displayFrom := "rewrite",
+             -- ADR 0077 B2: template 2, near each point where both sides are defined, for any choice of the roots
+             claim := { kind := .otherForm, where_ := .clause "near each point where both sides are defined",
+                        perInterval := true, quals := ["for any choice of the roots"], numChecked := true },
              detailNotes := [intSentenceB, intervalUnavailable], main := some rC7bReads, also := also,
              reason := some s!"runC7b: integral ({merge})" }
     | none =>
       some { verdict := "unsupported", plainReason := some notPrinted,
              reason := some s!"runC7b: integral, not printed (a root sum, or no printed form passed DispCheck and the round trip; {merge})",
+             claim := { kind := .notPrinted, where_ := .clause "near each point where both sides are defined",
+                        perInterval := true, quals := ["for any choice of the roots"] },
              notes := [intSentenceB], main := some rC7bReads, also := also }
   | .notElementary =>
-    some { verdict := "notElementary", notes := [C7a.neShort []], detailNotes := [neSentenceB, intervalUnavailable],
+    some { verdict := "notElementary", notes := [C7a.neShort []], claim := { kind := .notElem }, detailNotes := [neSentenceB, intervalUnavailable],
            main := some rC7bReads, also := also,
            reason := some s!"runC7b: notElementary ({merge})" }
   | .refused w =>

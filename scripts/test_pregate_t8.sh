@@ -4,6 +4,8 @@
 #   2 (positive) a change under Risch/AlgC/M2/, the honest scan: passed, exit 0;
 #   2b (positive) a change under Risch/AlgC/M3/ (ADR 0060): the scan runs and passes, exit 0;
 #   2c (positive) a change under Risch/AlgC/M4/ (ADR 0062): the scan runs and passes, exit 0;
+#   2d (positive, the generic move, lead 2026-12-24) a change under Risch/Algebraic/Generic/AlgC/M4/: the scan runs
+#     and passes, exit 0;
 #   3 (negative) the same, with an unlisted binder theorem planted in a copy of the scan file
 #     (scanThisFile := true, as scripts/test_adr57k03_scans_binders.py does): FAILED, exit 1, naming it;
 #   4 (negative) a change under Risch/G5/K/ and a scan copy with a listed row removed: FAILED, exit 1;
@@ -12,10 +14,13 @@
 #   4c (negative, ADR 0062: the M4 clause has teeth) a probe module Risch.AlgC.M4.T8Probe with an unlisted
 #     RingHom-binder theorem, compiled into this checkout's build directory for the case (removed on exit), and a
 #     scan copy importing it: FAILED, exit 1, naming Risch.AlgC.M4.t8Probe;
-#   4d (positive, control of 4c) the same, with the scan copy's M4 clause and its `Risch.AlgC.M4.*` rows removed
+#   4d (positive, control of 4c) the same, with the scan copy's M4 clauses (and the generic one) and its `Risch.AlgC.M4.*` rows removed
 #     (out of scope, they would be "listed but not found"): passed, exit 0, so 4c's failure comes from the M4 clause;
 #   4e (negative, ADR 0062 milestone 4's rows, 2026-12-09) a change under Risch/AlgC/M4/ and a scan copy with an M4
 #     row (pkPrime) removed: FAILED, exit 1, naming it;
+#   4f (negative, the generic move: the Risch.Algebraic.Generic clauses have teeth) a scan copy with the row of
+#     Risch.AlgC.M4.P6.aeval_eq_eval₂_map (a theorem in Risch.Algebraic.Generic.AlgC.M4.P6) removed: FAILED, exit 1,
+#     naming it (without those clauses it is out of scope, and the copy would pass);
 #   5 (negative, setup) an unknown BASE: exit 2;
 #   6 (negative, usage) two arguments: exit 2.
 set -u
@@ -49,6 +54,7 @@ printf 'Risch/AlgC/M2/RB/Run2.lean\n' >"$T/m2.txt"
 printf 'Risch/G5/K/Ord.lean\n' >"$T/g5k.txt"
 printf 'Risch/AlgC/M3/Real.lean\n' >"$T/m3.txt"
 printf 'Risch/AlgC/M4/L6.lean\n' >"$T/m4.txt"
+printf 'Risch/Algebraic/Generic/AlgC/M4/P6/RamPlace.lean\n' >"$T/gen.txt"
 
 # 1. skipped
 expect skipped 0 'pregate_t8: skipped' env RISCH_PREGATE_T8_CHANGED="$T/none.txt" $PG
@@ -59,6 +65,8 @@ expect honest 0 'pregate_t8: passed' env RISCH_PREGATE_T8_CHANGED="$T/m2.txt" $P
 expect honest-m3 0 'relevant change.*Risch/AlgC/M3/Real.lean; running the binder scan' env RISCH_PREGATE_T8_CHANGED="$T/m3.txt" $PG
 # 2c. and under Risch/AlgC/M4/ (ADR 0062)
 expect honest-m4 0 'relevant change.*Risch/AlgC/M4/L6.lean; running the binder scan' env RISCH_PREGATE_T8_CHANGED="$T/m4.txt" $PG
+# 2d. and under Risch/Algebraic/Generic/ (the generic move)
+expect honest-generic 0 'relevant change.*Risch/Algebraic/Generic/AlgC/M4/P6/RamPlace.lean; running the binder scan' env RISCH_PREGATE_T8_CHANGED="$T/gen.txt" $PG
 
 # 3. a planted unlisted binder theorem (the scan file scans itself)
 sed 's/^def scanThisFile : Bool := false$/def scanThisFile : Bool := true/' Test/Adr57K03Binders.lean >"$T/planted.lean"
@@ -86,6 +94,12 @@ if cmp -s Test/Adr57K03Binders.lean "$T/norow3.lean"; then echo "FAIL setup: M3 
 expect row-removed-m3 1 "not in D-4's list: \[Risch.AlgC.M2.primeOfRB_spec3" \
   env RISCH_PREGATE_T8_CHANGED="$T/m3.txt" RISCH_PREGATE_T8_SCAN="$T/norow3.lean" $PG
 
+# 4f. a moved theorem's row removed (the generic move): theorems under Risch.Algebraic.Generic are scanned
+grep -v '^  (`Risch.AlgC.M4.P6.aeval_eq_eval₂_map, "G"),' Test/Adr57K03Binders.lean >"$T/norowgen.lean"
+if cmp -s Test/Adr57K03Binders.lean "$T/norowgen.lean"; then echo "FAIL setup: generic row not removed"; exit 1; fi
+expect row-removed-generic 1 "not in D-4's list: \[Risch.AlgC.M4.P6.aeval_eq_eval₂_map" \
+  env RISCH_PREGATE_T8_CHANGED="$T/gen.txt" RISCH_PREGATE_T8_SCAN="$T/norowgen.lean" $PG
+
 # 4c-4d. the M4 clause (ADR 0062): a probe module under Risch.AlgC.M4 with an unlisted map binder. `lake env`
 # resolves every Risch.* module in this checkout's build directory, so the probe's .olean goes there for the case.
 PD=.lake/build/lib/lean/Risch/AlgC/M4
@@ -108,8 +122,11 @@ awk '/^import /{last=NR} {l[NR]=$0} END{for(i=1;i<=NR;i++){print l[i]; if(i==las
   Test/Adr57K03Binders.lean >"$T/probe.lean"
 expect probe-m4 1 "not in D-4's list: \[Risch.AlgC.M4.t8Probe\]" \
   env RISCH_PREGATE_T8_CHANGED="$T/m4.txt" RISCH_PREGATE_T8_SCAN="$T/probe.lean" $PG
-grep -v '^      (`Risch.AlgC.M4).isPrefixOf env.header.moduleNames\[i.toNat\]!$' "$T/probe.lean" |
-  sed 's/^\(      (`Risch.AlgC.M3).isPrefixOf env.header.moduleNames\[i.toNat\]!\) ||$/\1/' |
+# M4 out of scope: its clause and its Risch.Algebraic.Generic clause (the generic move) go, the last clause left
+# loses its `||`, and every `Risch.AlgC.M4.*` row goes (the moved ones' too: they are out of scope with it)
+grep -v -e '^      (`Risch.AlgC.M4).isPrefixOf env.header.moduleNames\[i.toNat\]! ||$' \
+        -e '^      (`Risch.Algebraic.Generic.AlgC.M4).isPrefixOf env.header.moduleNames\[i.toNat\]!$' "$T/probe.lean" |
+  sed 's/^\(      (`Risch.Algebraic.Generic.AlgC.M3).isPrefixOf env.header.moduleNames\[i.toNat\]!\) ||$/\1/' |
   grep -v '^  (`Risch\.AlgC\.M4\.' >"$T/probe-nom4.lean"
 if cmp -s "$T/probe.lean" "$T/probe-nom4.lean"; then echo "FAIL setup: M4 clause not removed"; exit 1; fi
 expect probe-m4-unscoped 0 'pregate_t8: passed' \

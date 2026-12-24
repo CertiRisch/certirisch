@@ -26,8 +26,10 @@ namespace Risch.Tool.TestUR
 
 def r (s : String) : Outcome := run s
 def every (s : String) : Bool := (r s).holds == "Holds for every real x."
+-- the floor theorem cited, as the main theorem or under "also proved" (since the trig stopgap, a formula proved as
+-- printed cites the checker's theorem first; ADR 0070 §28.31, rule 14)
 def floorCited (s : String) : Bool :=
-  (r s).main.any fun m => m.thm == rTrigFloor.thm || m.thm == rTrigFloorChecked.thm
+  ((r s).main.toList ++ (r s).also).any fun m => m.thm == rTrigFloor.thm || m.thm == rTrigFloorChecked.thm
 
 def lowered (f : String) : Option (Risch.M2I.ExprK Risch.Trig.QI) := match parse f with
   | .ok s => match Trig.lowerK "x" s with
@@ -40,9 +42,13 @@ def dap (f : String) : Option Bool := (lowered f).map (definedAtPoles 1)
 
 /-! ## The two over-claims, pinned -/
 
+-- (since the trig stopgap they may be proved as printed on each interval, `checked`; rule 14, ADR 0070 §28.31: was
+-- `!(r s).checked`; the over-claims stay excluded)
 #guard ["1/(1+cos(x))", "sin(x)/(1+cos(x))"].all fun s =>
-  (r s).verdict == "integral" && !every s && !floorCited s && !(r s).checked &&
-    !((r s).toText.contains "Proved in Lean") && !((r s).toText.contains "every real")
+  (r s).verdict == "integral" && !every s && !floorCited s &&
+    -- (ADR 0077 B2, rule 14: template 1 on each interval, "Proved in Lean, exactly as shown, on each interval …";
+    -- was no "Proved in Lean" line) never "every real"
+    ((r s).toText.contains "Proved in Lean, exactly as shown, on each interval") && !((r s).toText.contains "every real")
 -- the displays are unchanged
 #guard (r "1/(1+cos(x))").display == some "tan(x/2)"
 #guard (r "sin(x)/(1+cos(x))").display == some "−log(1 + cos(x))"

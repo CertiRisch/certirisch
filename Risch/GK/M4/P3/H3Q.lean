@@ -5,7 +5,7 @@ import Risch.GK.M4.P3.HermP
 # ADR 0065 GK group 3 (over a field `K`): ADR 0062 P3, H3 over `K`: system (11)'s matrix is invertible modulo `V`
 
 Ported from `Risch/AlgC/M4/P3/H3Q.lean` (ADR 0065 §28.49, route R): only the declarations in the closure of class C's
-run `integrateMCc` and its completeness proof that are specific to `ℚ`, with a constant field `K` for `ℚ`; same bodies
+class C's old ℚ run (`integrateMCc`, removed in ADR 0065 §28.59) and its completeness proof that are specific to `ℚ`, with a constant field `K` for `ℚ`; same bodies
 and proofs, the generic twins (`Risch.GC.K`) in place of the ℚ lemmas. The ℚ file is unchanged. Its original
 description follows.
 

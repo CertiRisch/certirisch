@@ -50,17 +50,25 @@ def r (s : String) : Outcome := run s
 #guard (r "tan(x)").verdict == "integral"
 -- U4b (2026-12-17): back in sin and cos; the U4 display was "log(tan(x/2)^2 + 1) - log|tan(x/2)^2 - 1|"
 #guard (r "tan(x)").display == some "−log|cos(x)|"
-#guard !(r "tan(x)").checked
-#guard (r "tan(x)").main.map (·.thm) == some "Risch.Analytic.A6d.trig_cross_of_hyps"
+-- since the trig stopgap (rule 14, ADR 0070 §28.31): proved as printed by the trig check, with trig_cross_of_hyps
+-- under "also proved" (was: unchecked, main theorem trig_cross_of_hyps)
+#guard (r "tan(x)").checked
+-- (ADR 0078's final claim, rule 14: the one checker proves this formula as printed; its reading is now the main one,
+-- the route's moves to `also`)
+#guard (r "tan(x)").main.map (·.thm) == some rAtoms.thm
+#guard (r "tan(x)").also.any (·.thm == "Risch.Analytic.A6d.trig_cross_of_hyps")
 -- U4b: tan(x/2) left the display, so the holds line no longer names it; 1/sin(x) keeps log|tan(x/2)| and the clause
 #guard (r "tan(x)").holds == "Holds on each interval where the integrand and the formula are defined (C may differ on each)."
 #guard (r "1/sin(x)").holds.startsWith "Holds on each interval where tan(x/2)"
-#guard (r "tan(x)").notes.contains Explain.existsChecked
-#guard !(((r "tan(x)").toText).contains "Proved in Lean")
-#guard ((r "tan(x)").toText).contains "checked numerically"
+-- (was `Explain.existsChecked`, "… checked numerically"; rule 14, ADR 0070 §28.31; since ADR 0078's final claim the
+-- one checker, not the trig stopgap: its note is under --details)
+#guard (r "tan(x)").detailNotes.any (·.startsWith "proved as printed: ADR 0078's checker")
+-- (ADR 0077 B2, rule 14: was "Proved as printed: …"; template 1)
+#guard ((r "tan(x)").toText).contains "Proved in Lean, exactly as shown, on each interval where the integrand and the formula shown are"
 -- JSON: a trig answer has its antiderivative (found by textbook_benchmark.py, 2026-12-16: the key was missing)
 #guard ((r "tan(x)").toJson.getObjValD "antiderivative").getObjValD "text" == Lean.Json.str "−log|cos(x)|"
-#guard ((r "tan(x)").toJson.getObjValD "antiderivative").getObjValD "rechecked" == Lean.Json.bool false
+-- (rule 14, ADR 0070 §28.31: was `false`; proved as printed by the trig stopgap)
+#guard ((r "tan(x)").toJson.getObjValD "antiderivative").getObjValD "rechecked" == Lean.Json.bool true
 #guard ((r "1/(2+cos(x))").toJson.getObjValD "antiderivative").getObjValD "rechecked" == Lean.Json.bool true
 -- --format=ascii: an input-syntax form when there is one, read back to the same integrand class; none with |…|,
 -- arctan or ⌊…⌋ (found by the benchmark, 2026-12-16: every trig answer was refused in this format)
@@ -76,10 +84,11 @@ def r (s : String) : Outcome := run s
 #guard (r "sqrt(x)*sin(x)").toJson.getObjValD "antiderivative" == Lean.Json.null
 -- the same function written otherwise gets the same answer
 #guard (r "sin(x)/cos(x)").display == (r "tan(x)").display
-#guard (r "1/(1+sin(x))").verdict == "integral" && !(r "1/(1+sin(x))").checked
-#guard (r "1/sin(x)").verdict == "integral" && !(r "1/sin(x)").checked
-#guard (r "sec(x)^2").verdict == "integral" && !(r "sec(x)^2").checked
-#guard !(((r "sec(x)^2").toText).contains "Proved in Lean")
+-- (rule 14, ADR 0070 §28.31: each was `!checked`; proved as printed by the trig stopgap)
+#guard (r "1/(1+sin(x))").verdict == "integral" && (r "1/(1+sin(x))").checked
+#guard (r "1/sin(x)").verdict == "integral" && (r "1/sin(x)").checked
+#guard (r "sec(x)^2").verdict == "integral" && (r "sec(x)^2").checked
+#guard (((r "sec(x)^2").toText).contains "Proved in Lean, exactly as shown")
 -- honest control: a non-trig input is unchanged by the trig path
 #guard (r "1/(x^2+1)").display == some "arctan(x)"
 

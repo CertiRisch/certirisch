@@ -1,11 +1,12 @@
 import Risch.GK.C6c5.SemCases1
 import Risch.GK.C6c.SemComp
-import Risch.GC.C4.HBs
+import Risch.Algebraic.Generic.AlgC.M2.Defs
+import Risch.Algebraic.Generic.AlgC.M2.RB.RBNotElemAux
 
 /-!
 # ADR 0065 GK group 5 (over a constant field `K`): `ratBranchC1K` refuses only on a failing base point
 
-Port of `Risch/GC/C6c5/Refused.lean`'s `ratBranchC1_ne_refused`, over `K` (decision 1): by `ratBranchC1K_refused` a
+Port of the old run's `Risch/GC/C6c5/Refused.lean` (removed in ADR 0065 §28.59)'s `ratBranchC1_ne_refused`, over `K` (decision 1): by `ratBranchC1K_refused` a
 refusal needs a missing residue divisor or a failed support re-check (both excluded by `resSharedK_spec` under
 `resRatC`), a base point failing `baseCheckC` (excluded by hypothesis: the base point is the run's witness, checked
 here), or a coordinate where `ordAtC` does not answer (excluded by S5 `ordAtC_isSome`: the pair passes `checkMaxAt`

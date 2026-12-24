@@ -4,7 +4,7 @@ import Risch.GK.C4.ReadRes
 /-!
 # ADR 0065 GK (field-generic class C): the generic run's compiled callers call OPT's fast versions
 
-OPT's `integrateMCc` speed-ups (main `e69a972`) are `@[csimp]` theorems: `Risch/GC/C4/LiftFast.lean`
+OPT's speed-ups for the old ℚ run `integrateMCc` (removed in ADR 0065 §28.59) (main `e69a972`) are `@[csimp]` theorems: `Risch/GC/C4/LiftFast.lean`
 (`liftWN_eq_F : @liftWN = @liftWNF`) and `Risch/GC/C6c/PrinFast.lean` (`prinOfC_eq_F : @prinOfC = @prinOfCF`). A
 `@[csimp]` replaces calls only in code compiled after it is in scope, so every GK module whose compiled definitions call
 `prinOfC` or `liftWN` imports both files. This file reads the compiled IR (`Lean.IR.declMapExt`, stored in the

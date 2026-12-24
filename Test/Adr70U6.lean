@@ -26,16 +26,21 @@ def rowQ : List String :=
    "1/(x*sqrt(x^2-1))", "sqrt(x^2+1)", "1/sqrt(x^2-1)", "x*sqrt(1-x^2)", "1/(x^2*sqrt(1+x^2))", "sqrt(x)/(1+x)",
    "x^2/sqrt(1-x^2)", "1/(1+sqrt(x))"]
 
+-- (ADR 0078's final claim, rule 14: proved as printed by the one checker (`checked`, main reading `rAtoms`); the
+-- route's reading is under `also`; was `!checked` with the route's reading first)
+-- (all 14 since ADR 0078's producer reads a root written `exp((1/2)*log(u))`; `1/(x^2*sqrt(1+x^2))` was `!checked`)
 #guard rowQ.all fun s => (r s).verdict == "integral" && (r s).route == "routeExpr6" &&
-  (r s).notes.contains Explain.routedChecked && !(r s).checked
-#guard rowQ.all fun s => ((r s).main.map (·.thm)) ∈
-  [some rRouteG0.thm, some rRouteSub.thm, some rRouteSq.thm]
+  (r s).notes.contains Explain.routedChecked &&
+  (r s).checked && (r s).main.map (·.thm) == some rAtoms.thm
+#guard rowQ.all fun s => ((r s).main.toList ++ (r s).also).any fun a => a.thm ∈ [rRouteG0.thm, rRouteSub.thm, rRouteSq.thm]
 -- T-q06 is the sq route's; the others the g0 route's
-#guard ((r "sqrt(x)/sqrt(1-x)").main.map (·.thm)) == some rRouteSq.thm
-#guard ((r "sqrt(1-x^2)").main.map (·.thm)) == some rRouteG0.thm
+#guard (r "sqrt(x)/sqrt(1-x)").also.any (·.thm == rRouteSq.thm)
+#guard (r "sqrt(1-x^2)").also.any (·.thm == rRouteG0.thm)
 #guard (r "x*sqrt(x+1)").display == some "(2/5)*sqrt(x + 1)^5 - (2/3)*sqrt(x + 1)^3"
 -- the sub route (θ₀ = exp(x))
-#guard (r "sqrt(exp(x)+1)").verdict == "integral" && ((r "sqrt(exp(x)+1)").main.map (·.thm)) == some rRouteSub.thm
+-- (rule 14, ADR 0078: the one checker's reading first, the route's under `also`; was the route's first)
+#guard (let o := r "sqrt(exp(x)+1)"
+  o.verdict == "integral" && o.main.map (·.thm) == some rAtoms.thm && o.also.any (·.thm == rRouteSub.thm))
 -- a routed notElementary (corpus R-log-524)
 #guard (r "log(sqrt(x) - x + 1)/x").verdict == "notElementary" &&
   ((r "log(sqrt(x) - x + 1)/x").main.map (·.thm)) == some rRouteNE.thm
@@ -84,7 +89,7 @@ def bothTake : List String :=
 #guard (r "1/(x*sqrt(x^4+1))").display == some "log|x| - (1/2)*log(1 + sqrt(x^4 + 1))"
 -- a genus ≥ 1 curve that fails milestone 3's scope check (T₁·T₂², class K2): changed by ADR 0065 C7a (rule 14 record
 -- in §29). Before C7a: notAnswered, the absent general-curve routes; C7a: notAnswered, C7a's genus ≥ 1 refusal (every
--- class run refused it); since C7a's switch to `integrateMCc` (§29.15): notElementary, decided by class C's genus ≥ 1
+-- class run refused it); since C7a's switch to class C's run (§29.15; `integrateMCc`, removed in ADR 0065 §28.59): notElementary, decided by class C's genus ≥ 1
 -- run (refused → notElementary: not a flip; rule 14 record in §29.15)
 #guard (r "1/((x^3+1)*(x^2+1)^2)^(1/3)").verdict == "notElementary" && (r "1/((x^3+1)*(x^2+1)^2)^(1/3)").route == "runC7a"
 -- outside class C (y² = −x² splits over ℂ): still refused, with the scope text

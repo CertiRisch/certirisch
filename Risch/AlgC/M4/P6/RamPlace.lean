@@ -1,5 +1,6 @@
 import Risch.AlgC.M4.P6.RamWit
 import Risch.AlgC.M4.P6.ResField
+import Risch.Algebraic.Generic.AlgC.M4.P6.RamPlace
 
 /-!
 # ADR 0062 P6 (§2.27, A): a checked witness at a ramified place of P (assembly)
@@ -59,12 +60,6 @@ lemma yPS_ramSeed : Risch.GC.K.yPS (ramSeed cπ cμ μ α e N c₀ ci Y z0v dinv
   · rw [lget, List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_eq_none (by simp; omega)]
     simp
 
-lemma aeval_eq_eval₂_map {L : Type} [Field L] [Algebra K L] (x : PowerSeries L) (c : K[X]) :
-    Polynomial.aeval x c = (c.map (algebraMap K L)).eval₂ PowerSeries.C x := by
-  rw [Polynomial.aeval_def, Polynomial.eval₂_map]
-  congr 1
-  ext a : 1
-  rw [RingHom.comp_apply, PowerSeries.algebraMap_apply]
 
 /-- **The seed's `fPS` is the shifted curve polynomial** (`fPS_seedW`'s form). -/
 lemma fPS_ramSeed (C : Curve K) :

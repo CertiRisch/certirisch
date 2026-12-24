@@ -1,4 +1,5 @@
 import Risch.AlgC.M2.RB.PsiSem
+import Risch.Algebraic.Generic.AlgC.M2.RB.PsiBlock
 
 /-!
 # ADR 0058 part B, stage B2: `psiBlockNF`'s entries
@@ -102,10 +103,6 @@ lemma additive_foldl {α : Type*} {N M : ℕ} (L : List α) (U : α → Array (A
     simp only [List.foldl_cons, List.map_cons, List.sum_cons]
     rw [he2 r hr c hc, he1 r hr c hc, add_assoc]
 
-lemma list_sum_range'_zero {M : Type*} [AddCommMonoid M] (n : ℕ) (f : ℕ → M) :
-    ((List.range' 0 n).map f).sum = ∑ i ∈ Finset.range n, f i := by
-  rw [← List.range_eq_range', Finset.sum_eq_multiset_sum, Finset.range_val, Multiset.range,
-    Multiset.map_coe, Multiset.sum_coe]
 
 /-- **`psiBlockNF`'s entries.** -/
 theorem psiBlockNF_get (F : FactorDeliverable) (P : CompPoly.Extension.ExtensionParams ℚ)

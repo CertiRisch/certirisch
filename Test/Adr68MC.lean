@@ -2,10 +2,10 @@ import Risch.Analytic.Coverage4d
 import Risch.Analytic.SepWitProd
 
 /-!
-# ADR 0068 AC-4 §17.14: interval readings for `integrateMC` (genus ≥ 1 through `integrateMC1`)
+# ADR 0068 AC-4 §17.14: interval readings for `integrateMC` (genus ≥ 1 through class C's run; `integrateMC1` until removed in ADR 0065 §28.59)
 
 The curve `y³ − y − x² = 0` (C6c-7's probe `Cb`): genus 1, not milestone 2's class (not superelliptic), not K1, not
-class P. Milestones 3 and 4 refuse it (`#guard`), so `integrateMC`'s answers come from `integrateMC1`:
+class P. Milestones 3 and 4 refuse it (`#guard`), so `integrateMC`'s answers come from class C's run (`integrateMC1` until route R's switch):
 - `y′ = (8x + 18x³·y − 12x·y²)/(27x⁴ − 4)` (`Ib1`): `integral`;
 - `dx/(3y² − 1)` (`Ib2`), a differential of the first kind: `notElementary`.
 The producer's gaps (`ac4GapsOf`) are computed; the fibre `y³ − y − t²` has real roots at every sample.
@@ -28,12 +28,12 @@ def kind {inp : AlgInput} : AlgResult2 inp → ℕ
 
 def gapSamples (inp : AlgInput) : Option (List ℚ) := (ac4GapsOf inp).map fun p => p.2.map (·.sample)
 
--- milestones 3 and 4 refuse: the answers are `integrateMC1`'s
+-- milestones 3 and 4 refuse: the answers are class C's run's
 #guard kind (Risch.AlgC.M3.integrateM3 Ib1) == 2 && kind (Risch.AlgC.M4.P8.integrateM4 Ib1) == 2
 #guard kind (Risch.AlgC.M3.integrateM3 Ib2) == 2 && kind (Risch.AlgC.M4.P8.integrateM4 Ib2) == 2
 #guard kind (Risch.GC.C6c7.integrateMC Ib1) == 0
 #guard kind (Risch.GC.C6c7.integrateMC Ib2) == 1
--- genus 1, so `integrateMCc` takes `integrateMC1` (not `integrateMC0`, which refuses here)
+-- genus 1, so class C's run takes its genus-≥-1 branch (not `integrateMC0`, which refuses here)
 #guard Risch.GC.C6c.genusMC Ib1 == 1
 #guard kind (Risch.GC.C6c.integrateMC0 Ib1) == 2
 -- the producer's gaps (split at the zeros of 27x⁴ − 4)
@@ -46,7 +46,7 @@ def I1 : AlgInput := ⟨Cy, [1], X ^ 2 + 1⟩
 
 theorem Ib1_valid : Ib1.C.Valid = true := by decide
 
-/-- **Path (AC4-MCR):** `y′` on `y³ = y + x²`, genus 1, answered by `integrateMC1`: through each real root at each
+/-- **Path (AC4-MCR):** `y′` on `y³ = y + x²`, genus 1, answered by class C's run at genus ≥ 1: through each real root at each
 gap's sample, a real branch with a real antiderivative of the integrand on the whole gap. -/
 theorem path_mcr (a : AlgAntider2) (h : Risch.GC.C6c7.integrateMC Ib1 = .integral a) {w : SepWit} {E : PQ}
     {gs : List Gap} (hw : ac4Gaps Ib1 w = some (E, gs)) {g : Gap} (hg : g ∈ gs) {c : ℝ}

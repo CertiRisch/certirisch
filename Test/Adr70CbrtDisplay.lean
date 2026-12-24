@@ -43,7 +43,7 @@ def twinBefore : Risch.Tool.Outcome :=
 #guard !twinBefore.claimsOk
 -- and a printed answer with its proved form passes it
 def printedWithForm : Risch.Tool.Outcome :=
-  { input := "x", verdict := "integral", display := some "x²/2", answer := some "x^2/2",
+  { input := "x", verdict := "integral", display := some "x²/2", answer := some "x^2/2", theoremForm := some "x^2/2",
     notes := [Risch.Tool.Explain.provedCompact] }
 #guard printedWithForm.claimsOk
 

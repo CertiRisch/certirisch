@@ -3,7 +3,7 @@ import Risch.GK.Defs
 /-!
 # ADR 0065 field-generic class C, group 2: ADR 0032's GI1 definitions over a field `K`
 
-The part of `Risch/GCInt/Defs.lean` (ADR 0032 Appendix A, GI-D1, GI-D5) that class C's run `integrateMCc` and its
+The part of `Risch/GCInt/Defs.lean` (ADR 0032 Appendix A, GI-D1, GI-D5) that class C's old ℚ run (`integrateMCc`, removed in ADR 0065 §28.59) and its
 completeness proof use, ported to a constant field `K` (ADR 0065 §28.49, route R): the same bodies with `K` for `ℚ`.
 The ℚ file is unchanged. The problem data is `Risch.AlgCK.AlgInputK K` (the same three fields as `GInput`).
 

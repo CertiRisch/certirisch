@@ -36,7 +36,7 @@ def pipe_case(argv):
     return p.returncode, p.stdout + p.stderr
 
 
-def check_pipe(name, argv, want_rc=2, want=("Not answered (time limit)", '"time limit"')):
+def check_pipe(name, argv, want_rc=2, want=("not answered within", '"time limit"')):
     rc, out = pipe_case(argv)
     errs = []
     if NOTICE in out:
@@ -140,7 +140,7 @@ def main():
 
     rc, out, same = pty_case([b, "--time-limit", "6", SLOW])
     errs = []
-    i, j, k = out.find(NOTICE), out.find("\r\x1b[2K"), out.find("Not answered (time limit)")
+    i, j, k = out.find(NOTICE), out.find("\r\x1b[2K"), out.find("not answered within")
     if i < 0: errs.append("no notice on the terminal")
     if not (0 <= i < j < k): errs.append("the notice is not cleared before the answer")
     if rc != 2: errs.append(f"exit {rc}, expected 2")
@@ -167,7 +167,7 @@ def main():
     results.append(("tty-ctrl-c", errs, out))
 
     # negative control: a command that prints the notice to captured output must fail check_pipe
-    name, cerrs, _ = check_pipe("control", ["sh", "-c", "printf 'Still working… (Ctrl-C to stop)\\nNot answered (time limit)\\n'; exit 2"])
+    name, cerrs, _ = check_pipe("control", ["sh", "-c", "printf 'Still working… (Ctrl-C to stop)\\n∫ e dx: not answered within 60 s.\\n'; exit 2"])
     control_ok = any("non-terminal" in e for e in cerrs)
 
     bad = 0

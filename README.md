@@ -94,11 +94,12 @@ Or run it with no arguments for the interactive prompt `∫`, with `:help`, `:tu
 - Algebraic functions on superelliptic curves and smooth plane curves of genus ≥ 1 over `ℚ` (milestones 1–4,
   `completeOn_M1` … `completeOn_M4`).
 - Plane curves (class C: every absolutely irreducible plane curve, singular ones included; ADR 0065), **decided at
-  every genus.** The run `integrateMC` (milestone 3, then milestone 4, then class C's run by genus) is complete on
+  every genus.** The run `integrateMC` (milestone 3, then milestone 4, then class C's field-generic run `integrateMCcQ`) is complete on
   class C, with no extra hypotheses (`completeOn_MC : CompleteOn2 SC integrateMC`, *pinned*, C6c-7): every answer
-  holds in every realization, every input in scope is decided, and its refusals mean what they say. Genus 0 is the run
-  `integrateMC0` (`integrateMC0_sound`, `integrateMC0_refused`); genus ≥ 1 is `integrateMC1` (`integrateMC1_sound`,
-  `integrateMC1_refused`), through the torsion criterion by reduction modulo primes, over `ℚ` and over every number
+  holds in every realization, every input in scope is decided, and its refusals mean what they say. The field-generic run
+  is complete on class C over every constant field it takes, ℚ and every number field included (`completeOn_MCcK`,
+  `completeOn_MCcQ`, `completeOn_MCcNF`), and on milestones 3's and 4's scopes too (`completeOn_S3_MC`, `completeOn_S4_MC`);
+  at genus ≥ 1 it decides through the torsion criterion by reduction modulo primes, over `ℚ` and over every number
   field, at a prime of degree one (`torsion_iff_red_C`, `torsion_iff_red_C_K`), and the places and residue divisors
   over number fields (`suppFacts_bcSupp`, `resDivCK_spec`). The `certirisch` tool runs `integrateMC` itself (C7a's
   run `runC7a` is `integrateMC` by definition, ADR 0065 §29.15), so it decides class C at every genus too.
@@ -150,8 +151,8 @@ after rewriting a certified answer for readability; the theorems are about the c
 
 **Checked numerically, not proved.** The `certirisch` tool's printed formulas, where the tool rewrites a
 certified answer for readability (for example, the trigonometric route's back-substitution, or the textbook forms
-of routed radical answers such as `(1/2)·x·√(1 − x²) + (1/2)·arcsin(x)`): the library proves that an antiderivative
-exists, and the printed formula is checked against the integrand at sample points. The tool states which of the two
+of routed radical answers such as `(1/2)·x·√(1 − x²) + (1/2)·arcsin(x)`): the library proves that an elementary
+antiderivative exists, and the printed formula is checked against the integrand at sample points. The tool states which of the two
 applies to each answer; where no printed form passes the checks, it says that an elementary antiderivative is proved
 to exist but is not printed. A single real semantics for printed formulas is now in the library
 (`Risch/Printed/Semantics.lean`, ADR 0072): what a printed formula, including a sum over roots, means as a real

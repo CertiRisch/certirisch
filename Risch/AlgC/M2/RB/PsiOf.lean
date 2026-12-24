@@ -1,4 +1,5 @@
 import Risch.AlgC.M2.RB.Recon
+import Risch.Algebraic.Generic.AlgC.M2.RB.PsiOf
 
 /-!
 # ADR 0058 part B, stage B2: M2-S12b (the producer answers and passes)
@@ -222,10 +223,6 @@ theorem exists_good_cs (Rs : List PQ) (hnd : Rs.Nodup)
 /-- The number of unknowns `Σ dᵢ²`. -/
 def ncOf (Rs : List PQ) : ℕ := ((Rs.map (·.natDegree)).map fun d => d * d).sum
 
-/-- A list sum over `range` is a `Finset` sum. -/
-lemma list_sum_range {M : Type*} [AddCommMonoid M] (n : ℕ) (f : ℕ → M) :
-    ((List.range n).map f).sum = ∑ i ∈ Finset.range n, f i := by
-  rw [List.range_eq_range', list_sum_range'_zero]
 
 lemma toPoly_sumX (d : ℕ) (a : ℕ → ℚ) :
     tp (((List.range d).map fun m => pC (a m) * pX ^ m).sum) =
@@ -248,17 +245,6 @@ lemma natDegree_sumX (d : ℕ) (hd : 1 ≤ d) (a : ℕ → ℚ) :
       (Polynomial.natDegree_C_mul_X_pow_le (a m) m).trans (by have := Finset.mem_range.1 hm; omega)
   omega
 
-/-- Consecutive blocks fill a range. -/
-lemma flatMap_range_off {α : Type*} (len : ℕ → ℕ) (g : ℕ → α) : ∀ n,
-    (List.range n).flatMap (fun i => (List.range (len i)).map fun mk => g ((∑ t ∈ Finset.range i, len t) + mk)) =
-      (List.range (∑ i ∈ Finset.range n, len i)).map g := by
-  intro n
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [List.range_succ, List.flatMap_append, ih, Finset.sum_range_succ, List.range_add, List.map_append,
-      List.map_map]
-    simp [Function.comp_def]
 
 lemma ncOf_eq (Rs : List PQ) : ncOf Rs = ∑ i ∈ Finset.range Rs.length, (Rs.getD i 0).natDegree *
     (Rs.getD i 0).natDegree := by

@@ -6,8 +6,8 @@
 # Setup: a scratch bare repository is `origin` (its objects borrowed from this repository), with a
 # `main` made from HEAD's tree plus the working tree's scripts/ (so uncommitted edits are tested),
 # a stub ci.yml (ci.yml's real sorry/admit step, which pre-flight reads, then `sh ci-stub.sh`) and
-# stubs scripts/run_tests.py, test_preflight.sh, test_docs_only.sh, ci_local/test_run_steps.py and
-# ci_local/m3timeguard.sh, as in
+# stubs scripts/run_tests.py, test_preflight.sh, test_docs_only.sh, ci_local/test_run_steps.py,
+# ci_local/m3timeguard.sh and test_timing_run.sh, as in
 # test_ci_local.sh. Each case's branch changes ci-stub.sh (how
 # the gate behaves). The wrapper runs from a clone of origin, with a private CI_LOCAL_DIR. A
 # "helper" moves origin's main during a gate without the lock (update-ref), as a merge made
@@ -135,12 +135,17 @@ printf 'print("test_run_steps stub")\n' >"$T/test_run_steps.py"
 # as in test_ci_local.sh. Its comment names the real script's command, because the real test_lean_caps.py (a
 # host self-test here) requires each SHELL_EXEMPT script to still run lake. (The word comes from a variable so
 # that this line is not itself read as an uncapped lake run.)
+# scripts/test_timing_run.sh (a host self-test since 2026-12-23) is a stub too, as in test_ci_local.sh: the real
+# one takes ~17 s per gate, and case 1 runs two gates one after the other under one 300 s limit (2026-12-23: with
+# the real one the second gate ended at ~330 s and the case failed).
+printf 'echo test_timing_run stub\n' >"$T/test_timing_run.sh"
 tool=lake
 printf '# stub of scripts/ci_local/m3timeguard.sh (the real one runs: %s build m3timeguard)\necho m3timeguard stub\n' \
   "$tool" >"$T/m3timeguard.sh"
 for f in .github/workflows/ci.yml:ci.yml scripts/run_tests.py:run_tests.py ci-stub.sh:ci-stub.sh \
          scripts/test_preflight.sh:test_preflight.sh scripts/test_docs_only.sh:test_docs_only.sh \
-         scripts/ci_local/test_run_steps.py:test_run_steps.py scripts/ci_local/m3timeguard.sh:m3timeguard.sh; do
+         scripts/ci_local/test_run_steps.py:test_run_steps.py scripts/ci_local/m3timeguard.sh:m3timeguard.sh \
+         scripts/test_timing_run.sh:test_timing_run.sh; do
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100644,$(git hash-object -w "$T/${f#*:}"),${f%%:*}"
 done
 MAIN=$("${GITC[@]}" git commit-tree "$(GIT_INDEX_FILE=$idx git write-tree)" -p HEAD -m "gate_merge self-test main")

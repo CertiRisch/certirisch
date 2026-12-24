@@ -36,10 +36,12 @@ from pathlib import Path
 
 KNOWN_TYPES = {"assistant", "user", "attachment", "api-request", "api-request-blob",
                "api-request-shape", "data-flow-records"}
-# `data-flow-records` (first seen 2026-12-07, an S2b-P sub-agent's transcript): harness metadata,
-# `{"type", "v": 1, "sessionId", "agentId", "records": []}`, no message content. Accepted only in
-# exactly that shape (these keys, version 1, an empty `records` list): anything else in it has not
-# been seen and is a format error until inspected.
+# `data-flow-records` (first seen 2026-12-07 with an empty `records` list; with records 2026-12-24,
+# the ADR 0078 reviewer's transcript): harness metadata, no message content. A record says which
+# tool or MCP server was used. Accepted only in the shapes seen (all 46 entries of this machine's
+# sub-agent transcripts, 2026-12-24): version 1, these keys (`snapshot`, if there, is `true`), and
+# each record in one of the three shapes of `flow_record`. Anything else is a format error until
+# inspected.
 DATA_FLOW_KEYS = {"type", "v", "sessionId", "agentId", "records"}
 HANDBACK = "SubagentHandback"
 DELIVERED = '"success":true'
@@ -47,6 +49,35 @@ DELIVERED = '"success":true'
 
 class FormatError(Exception):
     pass
+
+
+def short(v):
+    """A one-line string of at most 200 characters (an id or a name, not a message)."""
+    return isinstance(v, str) and len(v) <= 200 and v.isprintable()
+
+
+def flow_record(r):
+    """Whether `r` has one of the record shapes seen: a touched artifact, a web fetch, a server."""
+    if not isinstance(r, dict):
+        return False
+    k = set(r)
+    if k == {"tool_name", "event_id", "touched"}:
+        t = r["touched"]
+        return (short(r["tool_name"]) and short(r["event_id"]) and isinstance(t, dict)
+                and set(t) == {"kind", "id", "action"} and short(t["kind"]) and t["id"] is None
+                and short(t["action"]))
+    if k == {"tool_name", "tool_use_id", "web"}:
+        w = r["web"]
+        return (short(r["tool_name"]) and short(r["tool_use_id"]) and isinstance(w, list)
+                and all(isinstance(x, list) and all(type(i) is int for i in x) for x in w))
+    if k in ({"event_id", "server"}, {"event_id", "server", "mcp_tool_name"}):
+        v = r["server"]
+        if not (short(r["event_id"]) and short(r.get("mcp_tool_name", "")) and isinstance(v, dict)
+                and short(v.get("type"))):
+            return False
+        return set(v) == {"type"} or (set(v) == {"type", "id", "directory_id"} and short(v["id"])
+                                      and (v["directory_id"] is None or short(v["directory_id"])))
+    return False
 
 
 def load(path):
@@ -67,13 +98,13 @@ def load(path):
         if t not in KNOWN_TYPES:
             raise FormatError(f"{path}:{n}: unknown entry type {t!r}")
         if t == "data-flow-records":
-            if set(e) != DATA_FLOW_KEYS:
+            if set(e) - {"snapshot"} != DATA_FLOW_KEYS or e.get("snapshot", True) is not True:
                 raise FormatError(f"{path}:{n}: data-flow-records entry with keys {sorted(e)}")
             if e["v"] != 1:
                 raise FormatError(f"{path}:{n}: data-flow-records version {e['v']!r}")
-            if e["records"] != []:
-                raise FormatError(f"{path}:{n}: data-flow-records entry with records (not seen "
-                                  "before: inspect them before accepting)")
+            if not isinstance(e["records"], list) or not all(map(flow_record, e["records"])):
+                raise FormatError(f"{path}:{n}: data-flow-records entry with a record of a shape "
+                                  "not seen before (inspect it before accepting)")
         if t in ("assistant", "user"):
             m = e.get("message")
             if not isinstance(m, dict) or "content" not in m:

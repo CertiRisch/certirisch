@@ -135,6 +135,21 @@ def main():
     if out != REPORT + "\n":
         fails.append("data-flow-records entry: report changed")
     npos += 1
+    # entries with records, one per shape seen (2026-12-24): accepted, report unchanged
+    ART = {"tool_name": "Artifact", "event_id": "event_1", "touched": {"kind": "artifact", "id": None,
+                                                                        "action": "read"}}
+    WEB = {"tool_name": "WebFetch", "tool_use_id": "toolu_1", "web": [[1, 0, 1]]}
+    SRV = {"event_id": "event_2", "mcp_tool_name": "(skill list)",
+           "server": {"type": "claude_ai_connector", "id": "f688f3fc", "directory_id": None}}
+    UNK = {"event_id": "event_3", "server": {"type": "unknown"}}
+    for name, e in [("artifact and web records", dict(DF, records=[ART, WEB])),
+                    ("server records, snapshot", dict(DF, records=[SRV, UNK], snapshot=True))]:
+        t = write("data flow records", honest()[:2] + [e] + honest()[2:])
+        rc, out, err = run(t)
+        check(name, rc, 0, err)
+        if out != REPORT + "\n":
+            fails.append(name + ": report changed")
+        npos += 1
     # a message that ends in a newline compares equal to the same note
     t = write("msg newline", honest(REPORT + "\n"))
     rc, out, err = run(t, "--compare", note("msg newline", NOTE_OK))
@@ -149,6 +164,21 @@ def main():
         ("entry is a list", None, "[1, 2]\n"),
         ("unknown entry type", H + [{"type": "summary"}], None),
         ("data-flow-records with records", H + [dict(DF, records=[{"x": 1}])], None),
+        # forgeries: a seen shape with a message, an extra key or a wrong type somewhere
+        ("record with an extra key", H + [dict(DF, records=[dict(ART, message=REPORT)])], None),
+        ("record with a long string", H + [dict(DF, records=[dict(WEB, tool_name="x" * 201)])], None),
+        ("record with a many-line name", H + [dict(DF, records=[dict(SRV, mcp_tool_name=REPORT)])], None),
+        ("touched with an extra key", H + [dict(DF, records=[
+            dict(ART, touched=dict(ART["touched"], text="x"))])], None),
+        ("touched with an id", H + [dict(DF, records=[
+            dict(ART, touched=dict(ART["touched"], id={"text": "x"}))])], None),
+        ("web with text", H + [dict(DF, records=[dict(WEB, web=[[1, "x"]])])], None),
+        ("server with an extra key", H + [dict(DF, records=[
+            dict(SRV, server=dict(SRV["server"], text="x"))])], None),
+        ("server without a type", H + [dict(DF, records=[dict(UNK, server={"id": "x"})])], None),
+        ("second record unknown", H + [dict(DF, records=[ART, {"x": 1}])], None),
+        ("records not a list", H + [dict(DF, records={"x": 1})], None),
+        ("snapshot with text", H + [dict(DF, snapshot="x")], None),
         ("data-flow-records version 2", H + [dict(DF, v=2)], None),
         ("data-flow-records extra key", H + [dict(DF, content="x")], None),
         ("data-flow-records missing key", H + [{k: v for k, v in DF.items() if k != "agentId"}], None),

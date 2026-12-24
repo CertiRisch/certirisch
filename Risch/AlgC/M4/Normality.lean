@@ -1,6 +1,7 @@
 import Risch.AlgC.M4.LocalDVR
 import Risch.AlgC.M4.ReducedTube
 import Risch.G5.K.SheetHom
+import Risch.Algebraic.Generic.AlgC.M4.Normality
 
 /-!
 # ADR 0062: Lemma 1 (normality of `K[x, y]/(F)` on a smooth affine curve), by the local-DVR route
@@ -56,15 +57,6 @@ end MaxData
 
 /-! ### `∂/∂x` is a derivation -/
 
-theorem dXL_add' (f g : K[X][X]) : dXL (f + g) = dXL f + dXL g := by
-  ext1 i; simp [coeff_dXL', derivative_add]
-
-theorem dXL_mul (f g : K[X][X]) : dXL (f * g) = dXL f * g + f * dXL g := by
-  ext1 i
-  simp only [coeff_dXL', coeff_add, coeff_mul, derivative_sum, derivative_mul, Finset.sum_add_distrib]
-
-theorem dXL_C (c : K[X]) : dXL (Polynomial.C c) = Polynomial.C (derivative c) := by
-  ext1 i; rw [coeff_dXL', coeff_C, coeff_C]; split_ifs <;> simp
 
 theorem dXL_pow (f : K[X][X]) (e : ℕ) : dXL (f ^ (e + 1)) = (e + 1 : K[X][X]) * f ^ e * dXL f := by
   induction e with

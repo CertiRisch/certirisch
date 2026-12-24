@@ -6,7 +6,7 @@ import Risch.GK.GCInt.Herm
 # ADR 0065 GK group 3 (over a field `K`): ADR 0062 P3: P3-D1 `derivP`, the derivative matrix for class P (signed off 2026-12-09)
 
 Ported from `Risch/AlgC/M4/P3/DerivP.lean` (ADR 0065 §28.49, route R): only the declarations in the closure of class
-C's run `integrateMCc` and its completeness proof that are specific to `ℚ`, with a constant field `K` for `ℚ`; same
+C's class C's old ℚ run (`integrateMCc`, removed in ADR 0065 §28.59) and its completeness proof that are specific to `ℚ`, with a constant field `K` for `ℚ`; same
 bodies and proofs, the generic twins (`Risch.GC.K`) in place of the ℚ lemmas. The ℚ file is unchanged. Its original
 description follows.
 

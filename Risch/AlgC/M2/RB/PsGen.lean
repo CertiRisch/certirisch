@@ -1,6 +1,7 @@
 import Risch.AlgC.M2.RB.Psi
 import Mathlib.RingTheory.MvPolynomial.Symmetric.NewtonIdentities
 import Mathlib.RingTheory.Polynomial.Vieta
+import Risch.Algebraic.Generic.AlgC.M2.RB.PsGen
 
 /-!
 # ADR 0058 part B, stage B2: `psGen` computes power sums (Newton)
@@ -98,8 +99,6 @@ open Polynomial
 
 variable {K : Type} [Field K] [CharZero K]
 
-/-- Power sums of a polynomial's roots. -/
-noncomputable def psumR (f : K[X]) (j : ℕ) : K := (f.roots.map (· ^ j)).sum
 
 /-- **Newton's recurrence, low range** (`1 ≤ m ≤ d`), in the coefficients of a monic split `f`. -/
 theorem psumR_rec_le (f : K[X]) (hf : f.Monic) (hs : f.Splits) (m : ℕ) (h1 : 1 ≤ m)

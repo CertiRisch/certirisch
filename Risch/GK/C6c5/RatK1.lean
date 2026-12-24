@@ -1,7 +1,8 @@
 import Risch.GK.C6c.RatK
-import Risch.GC.C6c5.Defs
-import Risch.GC.C4.LiftFast  -- integrateMCc speed-up D1: @[csimp] liftWN_eq_F (compiled code only)
-import Risch.GC.C6c.PrinFast  -- integrateMCc speed-up: @[csimp] prinOfC_eq_F (compiled code only)
+import Risch.Algebraic.Generic.AlgC.M1.PrinDefs
+import Risch.Algebraic.Generic.AlgC.M2.Defs
+import Risch.GC.C4.LiftFast  -- class C speed-up D1: @[csimp] liftWN_eq_F (compiled code only)
+import Risch.GC.C6c.PrinFast  -- class C speed-up: @[csimp] prinOfC_eq_F (compiled code only)
 
 /-!
 # ADR 0065 GK group 5 (over a constant field `K`): the generalized rational branch at genus ≥ 1 (decision 1, signed off

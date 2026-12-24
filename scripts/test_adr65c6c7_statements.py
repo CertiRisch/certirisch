@@ -2,7 +2,8 @@
 
 `Test/Adr65C6c7Statements.lean` restates ADR 0065 C6c-7's signed headline T `completeOn_MC` (§28.33, signed
 2026-12-20) verbatim, proved by the repository lemma of the same name, with `type_of%` `rfl` and `#same_binders`
-comparisons, and pins the bodies of D1 `integrateMCc` and D2 `integrateMC` (D2 as at route R's switch), and since the switch
+comparisons, and pins the body of D2 `integrateMC` (as at route R's switch; D1's pin was removed with the old run, ADR 0065
+§28.59), and since the switch
 §28.57's `SC_of_S3`, `SC_of_S4` and the four completeness corollaries on `S₃`, `S₄`. This script shows the check has teeth
 (CLAUDE.md rules 9, 9b): each perturbed copy below must **fail** to compile, and the unmodified copy (and a
 whitespace-only change) must pass. A copy of `scripts/test_adr65c7a_statements.py`'s driver (logic unchanged). Copies
@@ -32,22 +33,10 @@ PERTURB = [
      'theorem completeOn_MC : CompleteOn2 SC integrateMC := by\n  exact _root_.Risch.GC.C6c7.completeOn_MC',
      'theorem completeOn_MC : CompleteOn2 (fun inp => inp.Valid) integrateMC := by\n  sorry',
      'a stronger, false statement (y² + x² is Valid, not SC)'),
-    ('T run integrateMCc',
+    ('T run integrateMC0',
      'theorem completeOn_MC : CompleteOn2 SC integrateMC := by\n  exact _root_.Risch.GC.C6c7.completeOn_MC',
-     'theorem completeOn_MC : CompleteOn2 SC integrateMCc := by\n  sorry',
-     'a different statement (the core run, S5)'),
-    ('D1 dispatch genus ≤ 1',
-     '((if genusMC inp = 0 then',
-     '((if genusMC inp ≤ 1 then',
-     'a different dispatch (genus 1 to integrateMC0)'),
-    ('D1 branches swapped',
-     'then integrateMC0 inp else Risch.GC.C6c.D5.integrateMC1 inp)',
-     'then Risch.GC.C6c.D5.integrateMC1 inp else integrateMC0 inp)',
-     'the dispatch inverted'),
-    ('D1 integrateMC0 at every genus',
-     'else Risch.GC.C6c.D5.integrateMC1 inp)',
-     'else integrateMC0 inp)',
-     'genus ≥ 1 never reaches integrateMC1'),
+     'theorem completeOn_MC : CompleteOn2 SC integrateMC0 := by\n  sorry',
+     'a different, false statement (integrateMC0 refuses genus ≥ 1 inputs in SC)'),
     ('D2 milestones swapped',
      '  ((match Risch.AlgC.M3.integrateM3 inp with\n  | .refused _ =>\n    match Risch.AlgC.M4.P8.integrateM4 inp with',
      '  ((match Risch.AlgC.M4.P8.integrateM4 inp with\n  | .refused _ =>\n    match Risch.AlgC.M3.integrateM3 inp with',
@@ -64,10 +53,6 @@ PERTURB = [
      '    | .refused _ => Risch.AlgCK.integrateMCcQ inp',
      '    | .refused _ => integrateMC0 inp',
      'genus ≥ 1 refused'),
-    ('D2 the old run as the last step',
-     '    | .refused _ => Risch.AlgCK.integrateMCcQ inp',
-     '    | .refused _ => integrateMCc inp',
-     "route R's switch undone (the old class C run)"),
     ('Q1 S3 replaced by Valid',
      'theorem SC_of_S3 (inp : AlgInput) (h : Risch.AlgC.M3.S3 inp) : SC inp :=\n  _root_.Risch.GC.C6c7.SC_of_S3 inp h',
      'theorem SC_of_S3 (inp : AlgInput) (h : inp.Valid) : SC inp :=\n  sorry',

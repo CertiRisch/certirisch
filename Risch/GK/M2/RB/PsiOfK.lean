@@ -98,10 +98,12 @@ section Good
 
 variable {Ck : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Algebra K Ck]
 
+omit [ClassCBase K] in
 lemma zero_modByMonic' (R : (Poly K)) (hm : (tp R).Monic) : (0 : (Poly K)).modByMonic R = 0 := by
   rw [← CPolynomial.toPoly_inj, CPolynomial.modByMonic_toPoly_eq_modByMonic _ _
     ((CPolynomial.monic_toPoly_iff R).2 hm), CPolynomial.toPoly_zero, Polynomial.zero_modByMonic]
 
+omit [ClassCBase K] in
 lemma cval_modByMonic (R : (Poly K)) (hm : (tp R).Monic) (c : (Poly K)) (ρ : Ck)
     (hρ : (tp R).eval₂ (algebraMap K Ck) ρ = 0) : cvalK ρ (c.modByMonic R) = cvalK ρ c := by
   have hmon : R.monic := (CPolynomial.monic_toPoly_iff R).2 hm
@@ -110,6 +112,7 @@ lemma cval_modByMonic (R : (Poly K)) (hm : (tp R).Monic) (c : (Poly K)) (ρ : Ck
   conv_rhs => rw [← Polynomial.modByMonic_add_div (tp c) (tp R)]
   rw [eval₂_add, eval₂_mul, hρ, zero_mul, add_zero]
 
+omit [ClassCBase K] in
 lemma reconE_congr (Rs : List (Poly K)) (cs cs' : List (List (Poly K)))
     (h : ∀ i < Rs.length, ∀ ρ ∈ rootsZK Ck (Rs.getD i 0), ∀ k < (Rs.getD i 0).natDegree,
       cvalK ρ ((cs'.getD i []).getD k 0) = cvalK ρ ((cs.getD i []).getD k 0)) (v : Ck) :
@@ -126,6 +129,7 @@ section GoodCs
 
 variable {Ck : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Algebra K Ck]
 
+omit [ClassCBase K] in
 /-- A linear monic factor has the one root `−a₀`. -/
 lemma rootsZK_linear (R : Poly K) (hm : (tp R).Monic) (h1 : (tp R).natDegree = 1) :
     rootsZK Ck R = {algebraMap K Ck (-(tp R).coeff 0)} := by
@@ -137,6 +141,7 @@ lemma rootsZK_linear (R : Poly K) (hm : (tp R).Monic) (h1 : (tp R).natDegree = 1
   rw [rootsZK, hmap, roots_X_sub_C]
   rfl
 
+omit [ClassCBase K] in
 /-- On an element of `K`, `psiAtK c 1` multiplies by `c₀(ρ)`. -/
 lemma psiAtK_one (c : List (Poly K)) (r q : K) :
     psiAtK c 1 (algebraMap K Ck r) (algebraMap K Ck q) = cvalK (algebraMap K Ck r) (c.getD 0 0) * algebraMap K Ck q := by
@@ -231,6 +236,7 @@ theorem exists_good_cs (Rs : List (Poly K)) (hnd : Rs.Nodup)
 /-- The number of unknowns `Σ dᵢ²`. -/
 def ncOf (Rs : List (Poly K)) : ℕ := ((Rs.map (·.natDegree)).map fun d => d * d).sum
 
+omit [ClassCBase K] in
 lemma toPoly_sumX (d : ℕ) (a : ℕ → K) :
     tp (((List.range d).map fun m => pCK (a m) * pXK ^ m).sum) =
       ∑ m ∈ Finset.range d, Polynomial.C (a m) * X ^ m := by
@@ -238,12 +244,14 @@ lemma toPoly_sumX (d : ℕ) (a : ℕ → K) :
   refine Finset.sum_congr rfl fun m _ => ?_
   rw [CPolynomial.toPoly_mul, CPolynomial.toPoly_pow, pCK, CPolynomial.C_toPoly, pXK, CPolynomial.X_toPoly]
 
+omit [ClassCBase K] in
 lemma coeff_sumX (d : ℕ) (a : ℕ → K) (j : ℕ) (hj : j < d) :
     (((List.range d).map fun m => pCK (a m) * pXK ^ m).sum).coeff j = a j := by
   rw [CPolynomial.coeff_toPoly, toPoly_sumX, Polynomial.finset_sum_coeff]
   simp_rw [Polynomial.coeff_C_mul_X_pow]
   rw [Finset.sum_ite_eq (Finset.range d) j, if_pos (Finset.mem_range.2 hj)]
 
+omit [ClassCBase K] in
 lemma natDegree_sumX (d : ℕ) (hd : 1 ≤ d) (a : ℕ → K) :
     (((List.range d).map fun m => pCK (a m) * pXK ^ m).sum).natDegree < d := by
   rw [CPolynomial.natDegree_toPoly, toPoly_sumX]
@@ -252,6 +260,7 @@ lemma natDegree_sumX (d : ℕ) (hd : 1 ≤ d) (a : ℕ → K) :
       (Polynomial.natDegree_C_mul_X_pow_le (a m) m).trans (by have := Finset.mem_range.1 hm; omega)
   omega
 
+omit [ClassCBase K] in
 lemma ncOf_eq (Rs : List (Poly K)) : ncOf Rs = ∑ i ∈ Finset.range Rs.length, (Rs.getD i 0).natDegree *
     (Rs.getD i 0).natDegree := by
   have := Risch.AlgC.M2.sum_take_sq (Rs.map (·.natDegree)) Rs.length (by simp)
@@ -261,6 +270,7 @@ lemma ncOf_eq (Rs : List (Poly K)) : ncOf Rs = ∑ i ∈ Finset.range Rs.length,
   have hi' := Finset.mem_range.1 hi
   simp [List.getD_eq_getElem?_getD, hi']
 
+omit [ClassCBase K] in
 lemma off_eq (Rs : List (Poly K)) (i : ℕ) (hi : i ≤ Rs.length) :
     (((Rs.map (·.natDegree)).take i).map fun d => d * d).sum =
       ∑ t ∈ Finset.range i, (Rs.getD t 0).natDegree * (Rs.getD t 0).natDegree := by
@@ -269,6 +279,7 @@ lemma off_eq (Rs : List (Poly K)) (i : ℕ) (hi : i ≤ Rs.length) :
   have ht' : t < Rs.length := by have := Finset.mem_range.1 ht; omega
   simp [List.getD_eq_getElem?_getD, ht']
 
+omit [ClassCBase K] in
 /-- **The round trip.** `psiVec` reads back what `psiOfVec` wrote. -/
 theorem psiVec_psiOfVec (Rs : List (Poly K)) (y : Array K) :
     psiVec Rs (psiOfVec Rs y) = ((List.range (ncOf Rs)).map fun c => y.getD c 0).toArray := by
@@ -297,6 +308,7 @@ theorem psiVec_psiOfVec (Rs : List (Poly K)) (y : Array K) :
     Nat.add_assoc, Nat.div_add_mod' mk (d i)]
 
 
+omit [ClassCBase K] in
 lemma psiVec_size (Rs : List (Poly K)) (cs : List (List (Poly K))) : (psiVec Rs cs).size = ncOf Rs := by
   unfold psiVec
   simp only [List.size_toArray, List.length_flatMap, List.length_map, List.length_range]
@@ -306,6 +318,7 @@ lemma psiVec_size (Rs : List (Poly K)) (cs : List (List (Poly K))) : (psiVec Rs 
   have hi' := List.mem_range.1 hi
   simp [List.getD_eq_getElem?_getD, hi']
 
+omit [ClassCBase K] in
 /-- Reading a block of a `flatMap` over a range. -/
 lemma flatMap_getD (len : ℕ → ℕ) (h : ℕ → ℕ → K) : ∀ n, ∀ i < n, ∀ mk < len i,
     ((List.range n).flatMap fun i => (List.range (len i)).map (h i)).getD
@@ -331,6 +344,7 @@ lemma flatMap_getD (len : ℕ → ℕ) (h : ℕ → ℕ → K) : ∀ n, ∀ i < 
         List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hmk, Option.map_some,
         Option.getD_some]
 
+omit [ClassCBase K] in
 /-- `linCols`' entries are the offsets of the linear factors. -/
 lemma mem_linCols (Rs : List (Poly K)) (c : ℕ) (hc : c ∈ linCols Rs) :
     ∃ i < Rs.length, (Rs.getD i 0).natDegree = 1 ∧
@@ -342,6 +356,7 @@ lemma mem_linCols (Rs : List (Poly K)) (c : ℕ) (hc : c ∈ linCols Rs) :
     simp [List.getD_eq_getElem?_getD, hi]
   rw [← this]; exact h1
 
+omit [ClassCBase K] in
 /-- `psiVec` vanishes at a linear factor's column when that factor's map is `0`. -/
 lemma psiVec_linCol (Rs : List (Poly K)) (cs : List (List (Poly K))) (i : ℕ) (hi : i < Rs.length)
     (h1 : (Rs.getD i 0).natDegree = 1) (hz : ∀ c ∈ cs.getD i [], c = 0) :
@@ -380,6 +395,7 @@ def zeroCols (rows : Array (Array K)) : Array (Array K) :=
 def zeroV (x : Array K) : Array K :=
   (List.range nc).toArray.map fun c => if zs.contains c then 0 else x.getD c 0
 
+omit [ClassCBase K] in
 lemma getD_map_range (n : ℕ) (g : ℕ → K) (c : ℕ) :
     ((List.range n).toArray.map g).getD c 0 = if c < n then g c else 0 := by
   rw [show (List.range n).toArray.map g = ((List.range n).map g).toArray from Array.ext' (by simp), toArray_getDK,
@@ -388,9 +404,11 @@ lemma getD_map_range (n : ℕ) (g : ℕ → K) (c : ℕ) :
   · rw [List.getElem?_range h]; rfl
   · rw [List.getElem?_eq_none (by simpa using Nat.le_of_not_lt h)]; rfl
 
+omit [ClassCBase K] in
 lemma getD_ge (a : Array K) (c : ℕ) (h : a.size ≤ c) : a.getD c 0 = 0 := by
   rw [Array.getD_eq_getD_getElem?, Array.getElem?_eq_none h]; rfl
 
+omit [ClassCBase K] in
 lemma array_ext_getD (a b : Array K) (hs : a.size = b.size) (h : ∀ c < a.size, a.getD c 0 = b.getD c 0) :
     a = b :=
   Array.ext hs fun c h1 h2 => by
@@ -398,12 +416,15 @@ lemma array_ext_getD (a b : Array K) (hs : a.size = b.size) (h : ∀ c < a.size,
     rwa [Array.getD_eq_getD_getElem?, Array.getElem?_eq_getElem h1, Option.getD_some,
       Array.getD_eq_getD_getElem?, Array.getElem?_eq_getElem h2, Option.getD_some] at this
 
+omit [ClassCBase K] in
 lemma zeroV_getD (x : Array K) (c : ℕ) (hc : c < nc) :
     (zeroV zs nc x).getD c 0 = if zs.contains c then 0 else x.getD c 0 := by
   rw [zeroV, getD_map_range, if_pos hc]
 
+omit [ClassCBase K] in
 lemma zeroV_size (x : Array K) : (zeroV zs nc x).size = nc := by simp [zeroV]
 
+omit [ClassCBase K] in
 /-- **The matrix row is `rowDot` against the zeroed solution.** -/
 lemma mulVec_zeroCols (rows : Array (Array K)) (x : Array K) (r : ℕ) (hr : r < rows.size) :
     (Risch.Linear.Arr.toMatrix rows.size nc (zeroCols zs rows) *ᵥ Risch.Linear.Arr.toVec nc x) ⟨r, hr⟩ =
@@ -437,6 +458,7 @@ lemma psiSystem_size (Rs : List (Poly K)) :
     (psiSystem Rs).1.size = (sysPairsK Rs).length := by
   rw [psiSystem_pairsK]; simp
 
+omit [ClassCBase K] in
 lemma sumX_one_zero (a : ℕ → K) (h : a 0 = 0) : ((List.range 1).map fun m => pCK (a m) * pXK ^ m).sum = 0 := by
   rw [← CPolynomial.toPoly_inj, toPoly_sumX, CPolynomial.toPoly_zero, Finset.sum_range_one, h, map_zero,
     zero_mul]
@@ -450,6 +472,7 @@ lemma psiOf_eq (Rs : List (Poly K)) :
       | .inl x => some (psiOfVec Rs (zeroV (zsOf Rs) (ncOf Rs) x))
       | .inr _ => none := rfl
 
+omit [ClassCBase K] in
 lemma zsOf_mem (Rs : List (Poly K)) (c : ℕ) (hc : (zsOf Rs).contains c = true) :
     (∃ R ∈ Rs, 2 ≤ R.natDegree) ∧ ∃ i < Rs.length, (Rs.getD i 0).natDegree = 1 ∧
       c = ∑ t ∈ Finset.range i, (Rs.getD t 0).natDegree * (Rs.getD t 0).natDegree := by
@@ -460,6 +483,7 @@ lemma zsOf_mem (Rs : List (Poly K)) (c : ℕ) (hc : (zsOf Rs).contains c = true)
     exact ⟨⟨R, hR, by simpa using h2⟩, mem_linCols Rs c hc⟩
   · rw [if_neg hany] at hc; simp at hc
 
+omit [ClassCBase K] in
 lemma zsOf_linear (Rs : List (Poly K)) (hany : (Rs.any fun R => decide (2 ≤ R.natDegree)) = true)
     (i : ℕ) (hi : i < Rs.length) (h1 : (Rs.getD i 0).natDegree = 1) :
     (zsOf Rs).contains (∑ t ∈ Finset.range i, (Rs.getD t 0).natDegree * (Rs.getD t 0).natDegree) = true := by
@@ -471,6 +495,7 @@ lemma zsOf_linear (Rs : List (Poly K)) (hany : (Rs.any fun R => decide (2 ≤ R.
     Option.getD_some] at h1 ⊢
   exact h1
 
+omit [ClassCBase K] in
 lemma off_lt_nc (Rs : List (Poly K)) (i : ℕ) (hi : i < Rs.length) (h1 : (Rs.getD i 0).natDegree = 1) :
     ∑ t ∈ Finset.range i, (Rs.getD t 0).natDegree * (Rs.getD t 0).natDegree < ncOf Rs := by
   rw [ncOf_eq]
@@ -480,6 +505,7 @@ lemma off_lt_nc (Rs : List (Poly K)) (i : ℕ) (hi : i < Rs.length) (h1 : (Rs.ge
   simp only [h1] at e1
   omega
 
+omit [ClassCBase K] in
 lemma getD_psiOfVec (Rs : List (Poly K)) (y : Array K) (i : ℕ) (hi : i < Rs.length) :
     (psiOfVec Rs y).getD i [] = (List.range (Rs.getD i 0).natDegree).map fun k =>
       ((List.range (Rs.getD i 0).natDegree).map fun m =>

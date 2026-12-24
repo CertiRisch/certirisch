@@ -1,0 +1,116 @@
+{
+ "draft": [
+  "../../../../Risch/Display/Curve.lean"
+ ],
+ "tests": [
+  "../../../../Test/DisplayCurve.lean"
+ ],
+ "helpers": [
+  "valY_eq_val",
+  "definedAtY_iff",
+  "isBranch_sqrt"
+ ],
+ "required": {
+  "M11": {
+   "statements": [
+    "checkC_antiderivAlongY"
+   ],
+   "hypothesis": "D-YS concludes AntiderivAlongY, whose first conjunct is d.sums = []; no compiled guard can build a RootSum (its ℚ[X] is noncomputable)"
+  },
+  "M4": {
+   "statements": [
+    "checkC_antiderivAlongY"
+   ],
+   "hypothesis": "reduce divides by Fₙ; D-YS's proof reads the reduction along the branch, which needs Fₙ ≠ 0 as an element (checkC) and Fₙ(t) ≠ 0 (condsC's denominator of 1/Fₙ)"
+  }
+ },
+ "mutants": [
+  {
+   "name": "M1 drop the witness check (W·F_y ≡ 1)",
+   "old": " && eqC C (mulC C (reduce C C.Fy) W) [1]",
+   "new": ""
+  },
+  {
+   "name": "M2 reduce adds instead of subtracting",
+   "old": "w.coef i - c * C.F.getD (i - (k - n)) 0",
+   "new": "w.coef i + c * C.F.getD (i - (k - n)) 0"
+  },
+  {
+   "name": "M3 y encoded as 1",
+   "old": "| .y => some (reduce C [0, 1])",
+   "new": "| .y => some [1]"
+  },
+  {
+   "name": "M4 drop Fₙ ≠ 0",
+   "old": " && C.lead != 0",
+   "new": ""
+  },
+  {
+   "name": "M5 y′ = +F_x·W",
+   "old": "let yp := RElt.neg (mulC C (reduce C C.Fx) W)",
+   "new": "let yp := mulC C (reduce C C.Fx) W"
+  },
+  {
+   "name": "M6 drop the chain-rule term",
+   "old": "RElt.add (reduce C d0) (mulC C d1 yp)",
+   "new": "reduce C d0"
+  },
+  {
+   "name": "M7 compare only the constant coefficient",
+   "old": "  (List.range C.n).all fun i => v'.coef i == w'.coef i",
+   "new": "  v'.coef 0 == w'.coef 0"
+  },
+  {
+   "name": "M8 drop n ≥ 1",
+   "old": " && 1 ≤ C.n",
+   "new": ""
+  },
+  {
+   "name": "M9 F_y without the factor i",
+   "old": "((i + 1 : ℕ) : Lvl 0) * C.F.getD (i + 1) 0",
+   "new": "C.F.getD (i + 1) 0"
+  },
+  {
+   "name": "M10 derivative of coefficients dropped",
+   "old": "let d0 : RElt := v.map fun c => (TowerK.base : TowerK ℚ 0).D c",
+   "new": "let d0 : RElt := v.map fun _ => 0"
+  },
+  {
+   "name": "M11 drop the root-sum check",
+   "old": "d.sums.isEmpty && 1",
+   "new": "true && 1"
+  },
+  {
+   "name": "M12 invC returns the witness unreduced (the review's forgery)",
+   "old": "  else (wit.find? (fun w => eqC C (mulC C v w) [1])).map (reduce C)",
+   "new": "  else (wit.find? (fun w => eqC C (mulC C v w) [1]))"
+  },
+  {
+   "name": "M13 drop the polynomial-coefficient check",
+   "old": " && C.polyCoeffs",
+   "new": ""
+  },
+  {
+   "name": "M14 eqC without reducing",
+   "old": "  let v' := reduce C v\n  let w' := reduce C w",
+   "new": "  let v' := v\n  let w' := w"
+  },
+  {
+   "name": "M15 both defences dropped (M12 + M14: the review's forgery)",
+   "old": "def eqC (C : CurveC) (v w : RElt) : Bool :=\n  let v' := reduce C v\n  let w' := reduce C w\n  (List.range C.n).all fun i => v'.coef i == w'.coef i\n\n/-- An inverse: of a `y`-free element directly, otherwise a witness from `wit` checked by multiplying. -/\ndef invC (C : CurveC) (wit : List RElt) (v : RElt) : Option RElt :=\n  if (List.range C.n).all (fun i => i == 0 || v.coef i == 0) then\n    if v.coef 0 == 0 then none else some [(v.coef 0)⁻¹]\n  -- reduced: a witness may carry multiples of F (the analytic session's forgery: y⁻¹ + F, unreduced, made eqC drop\n  -- its top coefficients)\n  else (wit.find? (fun w => eqC C (mulC C v w) [1])).map (reduce C)\n\n/-- **D-Y6.** The encoding: `x`, rationals, `y`, `+ · −`, integer powers; inverses of `y`-free elements directly,",
+   "new": "def eqC (C : CurveC) (v w : RElt) : Bool :=\n  let v' := v\n  let w' := w\n  (List.range C.n).all fun i => v'.coef i == w'.coef i\n\n/-- An inverse: of a `y`-free element directly, otherwise a witness from `wit` checked by multiplying. -/\ndef invC (C : CurveC) (wit : List RElt) (v : RElt) : Option RElt :=\n  if (List.range C.n).all (fun i => i == 0 || v.coef i == 0) then\n    if v.coef 0 == 0 then none else some [(v.coef 0)⁻¹]\n  -- reduced: a witness may carry multiples of F (the analytic session's forgery: y⁻¹ + F, unreduced, made eqC drop\n  -- its top coefficients)\n  else (wit.find? (fun w => eqC C (mulC C v w) [1]))\n\n/-- **D-Y6.** The encoding: `x`, rationals, `y`, `+ · −`, integer powers; inverses of `y`-free elements directly,"
+  }
+ ],
+ "equivalent": {
+  "M12": "defence in depth: eqC reduces both sides, so an unreduced witness is compared reduced (the forgery guard still refuses); caught together with M14 (M15)",
+  "M14": "defence in depth: every value reaching eqC is already reduced (encC's .y, mulC and invC reduce; .x/.rat have length 1; add/neg keep length ≤ n); caught together with M12 (M15)",
+  "M13": "a scope restriction, not needed for soundness: condsC already asks every coefficient's denominator to be nonzero on I (C.F.map denNe0), so a rational coefficient is read only where it is defined; kept because a typed input's F is polynomial"
+ },
+ "prop_mutants": [
+  {
+   "name": "P1 drop IsBranch's fifth condition (coefficients defined on I)",
+   "old": "IsOpen I ∧ ContinuousOn yb I ∧ (∀ t ∈ I, C.ev t (yb t) = 0 ∧ C.evy t (yb t) ≠ 0) ∧\n    ∀ t ∈ I, ∀ c ∈ C.F, ((show Frac ℚ from c).1.den : Polynomial ℚ).eval₂ (algebraMap ℚ ℝ) t ≠ 0",
+   "new": "IsOpen I ∧ ContinuousOn yb I ∧ (∀ t ∈ I, C.ev t (yb t) = 0 ∧ C.evy t (yb t) ≠ 0) ∧\n    True"
+  }
+ ]
+}

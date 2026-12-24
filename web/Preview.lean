@@ -18,6 +18,18 @@ once, by the core, at the width it is shown (clamped to 20–100, as `certirisch
 /-- The stage note the worker forwards to the page (`worker.js`): the run has entered C7a's class runs. -/
 def stageC7a : String := "certirisch-stage: c7a"
 
+/-- For the browser overrun test only (`web/parity/overrun.mjs`, which adds `stopgapDelayMs` to the request; the pages
+never send it): wait this long before the stopgap pass, as a pass that runs long would (a busy wait: no timer is
+needed in the worker). -/
+def spinMs (d : Nat) : IO Unit := do
+  let t ← IO.monoMsNow
+  repeat
+    if (← IO.monoMsNow) - t ≥ d then break
+
+/-- The prefix of the plain answer's line on stderr (the overrun guard): the worker forwards it to a page that asks
+(`wantEarly`), which keeps it if its time limit cuts the stopgap pass off. -/
+def earlyPrefix : String := "certirisch-early: "
+
 open Lean in
 def main : IO Unit := do
   let s ← Lasm.UI.Mount.flags String
@@ -26,16 +38,30 @@ def main : IO Unit := do
       | .ok i => (i, max 20 (min 100 ((j.getObjValAs? Nat "width").toOption.getD 100)))
       | .error _ => (s, 100)
     | .error _ => (s, 100)
+  let delay : Nat := match Json.parse s with
+    | .ok j => (j.getObjValAs? Nat "stopgapDelayMs").toOption.getD 0
+    | .error _ => 0
+  let line (r : Risch.Tool.Result) : String :=
+    (Json.mkObj [("result", ToJson.toJson r), ("text", Json.str (r.toText .unicode (width := width))),
+      ("details", Json.str (r.toDetails .unicode (width := width)))]).compress
   -- the class runs' stage note (the lead, 2026-12-20): C7a's budget (Tool/Main.lean `budgetedRun`) needs processes,
   -- which the Web Worker has not. The probing run stops just before the class runs (verdict `pending`); then the worker
   -- is told (`stageC7a` on stderr), so the page's 60 s stop can say the class runs were working. Every other input is
   -- answered by the probing run itself, as in `budgetedRun`.
-  let o := Risch.Tool.run inp (probe := true)
+  -- the trig stopgap only when the run left enough time of the page's 60 s (`stopgapWithin`), as the CLI
+  let t0 ← IO.monoMsNow
+  let o := Risch.Tool.run inp (probe := true) (proofPass := false)
   let o ← if o.verdict == "pending" then do
       IO.eprintln stageC7a
       (← IO.getStderr).flush
-      pure (Risch.Tool.run inp)
+      pure (Risch.Tool.run inp (proofPass := false))
     else pure o
-  let r := o.toResult "web"
-  IO.println (Json.mkObj [("result", ToJson.toJson r), ("text", Json.str (r.toText .unicode (width := width))),
-    ("details", Json.str (r.toDetails .unicode (width := width)))]).compress
+  -- the overrun guard (the lead, 2026-12-23): the plain answer first, on stderr, so the page keeps it if its 60 s
+  -- limit cuts the stopgap pass off; then the pass (only if the run left enough time), and the final line
+  IO.eprintln (earlyPrefix ++ line (o.toResult "web"))
+  (← IO.getStderr).flush
+  let o ← if (← IO.monoMsNow) - t0 ≤ 60 * 750 then do
+      if delay > 0 then spinMs delay
+      pure (Risch.Tool.proofPass o)
+    else pure o
+  IO.println (line (o.toResult "web"))

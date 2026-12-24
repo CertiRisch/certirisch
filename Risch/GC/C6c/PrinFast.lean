@@ -3,7 +3,7 @@ import Risch.AlgC.M4.P6.PrinColP
 import Risch.GC.C2.YCoords
 
 /-!
-# integrateMCc speed-up D2 (the lead, 2026-12-21): `prinOfC`'s columns by a recurrence in `x` (compiled code only)
+# class C speed-up D2 (made for the old ℚ run, removed in ADR 0065 §28.59) (the lead, 2026-12-21): `prinOfC`'s columns by a recurrence in `x` (compiled code only)
 
 `prinOfC`'s column of the unknown `xˡ·Bⱼ` reads, at every place, the first coefficients of that element's numerator
 series, `Σᵢ (xˡ·denExceptⱼ·Bⱼ,ᵢ)(x(t))·y(t)ⁱ = x(t)ˡ·Eⱼ(t)`, where `Eⱼ` is the series of `Bⱼ` itself
@@ -267,7 +267,7 @@ lemma colFastPF_eq (C : Curve K) (B Bi : OrderBasis K) (δs : List ℤ) (s : Ris
     · exact colTabPF_inf_eq C.atInf Bi wm.1 _ C.n M δs rfl c.1 c.2 hl
     · rfl
 
-/-- **`prinOfC = prinOfCF`** (integrateMCc speed-up D2; compiled code only). -/
+/-- **`prinOfC = prinOfCF`** (class C speed-up D2; compiled code only). -/
 @[csimp] theorem prinOfC_eq_F : @prinOfC = @prinOfCF := by
   funext K _ _ W C B mc Bi δs s m
   have h1 : prinOfC C B mc Bi δs s m = prinCorePF C mc δs s m B fun M dδ c =>

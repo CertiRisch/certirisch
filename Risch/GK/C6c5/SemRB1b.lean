@@ -3,8 +3,8 @@ import Risch.GK.C6c5.SemRB1
 /-!
 # ADR 0065 GK group 5 (over a constant field `K`): the root-block branch at genus ≥ 1 is sound
 
-Ports over `K` of `Risch/GC/C6c5/SoundRB.lean`'s `rbAt1_ne_notPrin`, `Holds.lean`'s `rbAt1_entry` and the root-block
-parts of `integrateMC1_holds`/`integrateMC1_sound`, then the genus ≥ 1 dispatch:
+Ports over `K` of the old run's `Risch/GC/C6c5/SoundRB.lean` (removed in ADR 0065 §28.59)'s `rbAt1_ne_notPrin`, `Holds.lean` (removed in ADR 0065 §28.59)'s `rbAt1_entry` and the root-block
+parts of `integrateMC1_holds`/`integrateMC1_sound` (removed in ADR 0065 §28.59), then the genus ≥ 1 dispatch:
 
 * `rbAt1_ne_notPrinK` (E5 with `N`): under an elementary integral no factor is `notPrin` (the degree gate,
   `rbGateKK`; the torsion exit: `torsion_of_elementary_CKK_of` with S2 over `Kᵢ` (`resDivCK_resK`), `tor_of_scale`,
@@ -147,7 +147,7 @@ section Entry
 variable {inp : AlgInputK K} {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Algebra K Ck] [Field L]
   [Differential L] [Algebra K L] [Algebra Ck L] [IsScalarTower K Ck L] [CharZero L]
 
-/-- **In the final branch, one coordinate of a nonlinear factor at genus ≥ 1** (`rbAt1_entry` over `K`). -/
+/-- **In the final branch, one coordinate of a nonlinear factor at genus ≥ 1** (`rbAt1_entry` over `K`; removed in ADR 0065 §28.59). -/
 theorem rbAt1_entryK [Fact (Irreducible inp.C.toPolyK)] {B : OrderBasis K} {mc : MaxCert K} {Bi : OrderBasis K}
     {mci : MaxCert K} {δ : List ℤ} (hA : AC.checkAccept inp.C B mc Bi mci δ = true) (hn : 2 ≤ inp.C.n)
     (hl : inp.C.low.length = inp.C.n) (hd : inp.den ≠ 0) (i : ℕ)

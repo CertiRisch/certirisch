@@ -26,7 +26,8 @@ def has (hay needle : String) : Bool := (hay.splitOn needle).length ≥ 2
 #guard has ((run "C dC").toText .ascii) "+ C1"
 #guard ((run "C dC").toResult.headline.rhs).endsWith "+ C₁"
 #guard (let t := (run "C*x").toText; has t "+ C₁" && has t "C₁ may differ" && !has t "(C may differ")
-#guard ((run "C*x").toResult.holds.getD "").startsWith "Holds" && has ((run "C*x").toResult.holds.getD "") "C₁ may differ"
+-- (ADR 0077 B2, rule 14: the claim's line; was "Holds …")
+#guard ((run "C*x").toResult.holds.getD "").startsWith "Proved in Lean" && has ((run "C*x").toResult.holds.getD "") "C₁ may differ"
 
 -- control: no C in the input, unchanged
 #guard (let t := (run "x*exp(x)").toText; has t "(x − 1)·exp(x) + C\n" && !has t "C₁")

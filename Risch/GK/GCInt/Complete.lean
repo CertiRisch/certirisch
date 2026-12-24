@@ -1,11 +1,12 @@
-import Risch.GCInt.Complete
 import Risch.GK.GCInt.ResInf
+import Risch.Algebraic.Generic.GCInt.Complete
+import Risch.Algebraic.Generic.Hyp.Units
 
 /-!
 # ADR 0065 GK group 2 (over a field `K`): ADR 0032 stage GI3: "no zeros or poles at the family ⇒ constant", the generic algebra
 
 Ported from `Risch/GCInt/Complete.lean` (ADR 0065 §28.49, route R): only the declarations in the closure of class C's
-run `integrateMCc` and its completeness proof that are specific to `ℚ`, with a constant field `K` for `ℚ`; same bodies
+class C's old ℚ run (`integrateMCc`, removed in ADR 0065 §28.59) and its completeness proof that are specific to `ℚ`, with a constant field `K` for `ℚ`; same bodies
 and proofs, the generic twins (`Risch.GC.K`) in place of the ℚ lemmas. The ℚ file is unchanged. Its original
 description follows.
 

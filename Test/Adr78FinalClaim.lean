@@ -1,0 +1,90 @@
+import Tool.Run
+
+/-!
+# ADR 0078: the final claim (the seam `finalClaim`)
+
+The lead (2026-12-24): the one checker is called in one place, after every route, just before the claim is set. If it
+accepts, the claim becomes template 1; if it refuses or finds nothing, today's claim stays; it never changes a formula
+or a verdict. `finalClaim` takes the evidence source as an argument, so this file can feed it hand-made evidence; the
+tool passes only the producer (`Atoms.Prod.certify`, in `proofPass`).
+
+Cases on `√(1 − x²)` (today: existence near each point, template 3), whose display and ASCII form are different texts
+(`sqrt(1 - x^2)` and `exp((1/2)*log(1 - x^2))`), each checked as the tree it reads as:
+1. **honest:** the producer's evidence: template 1, "exactly as shown"; formula, ASCII form and verdict unchanged;
+2. **no evidence:** unchanged (the same outcome);
+3. **swapped evidence** (`x·exp(x)`'s, honest for that pair): refused, unchanged;
+4. **a wrong formula** (the display tree plus `x/1000`) with the producer's evidence for it: refused, unchanged;
+5. **already template 1** (`x·exp(x)`, certified): unchanged even with valid evidence;
+6. **not an integral answer** (`exp(x²)`, notElementary): unchanged.
+Plus `proofPass` on the same inputs, and the read-back's refusals (an ambiguous `√x⁷`, `∛`).
+-/
+
+open Risch.Tool Risch.Printed
+
+namespace Risch.Tool.TestAdr78FinalClaim
+
+def pieces (s : String) : Outcome × Option (List DExpr) × Option (List DExpr) × List String :=
+  let o := run s (proofPass := false)
+  match parseD o.input with
+  | .ok (src, _) =>
+    let ps := srcParams o.var src
+    (o, FinalClaim.readBack o.var ps (o.display.getD "") o.asciiForm, FinalClaim.integrandTrees o.var ps src o.readAs, ps)
+  | .error _ => (o, none, none, [])
+
+def unchanged (a b : Outcome) : Bool :=
+  a.display == b.display && a.asciiForm == b.asciiForm && a.verdict == b.verdict && a.claim.kind == b.claim.kind &&
+    a.theoremForm == b.theoremForm
+
+def prod : DExpr → DExpr → Option Risch.Display.Atoms.Evidence := Risch.Display.Atoms.Prod.certify
+
+-- the subject: today's claim is template 3, and the read-back gives two trees (display, ASCII form)
+#guard (pieces "sqrt(1-x^2)").1.claim.kind == .existsOnly
+#guard ((pieces "sqrt(1-x^2)").2.1.map (·.length)) == some 2
+
+-- 1. honest
+#guard (let (o, d, fs, ps) := pieces "sqrt(1-x^2)"; let o' := finalClaim o d fs prod ps
+  o'.claim.kind == .shownProved && o'.display == o.display && o'.asciiForm == o.asciiForm && o'.verdict == o.verdict &&
+    o'.theoremForm == o.display)
+-- 2. no evidence
+#guard (let (o, d, fs, ps) := pieces "sqrt(1-x^2)"; unchanged (finalClaim o d fs (fun _ _ => none) ps) o)
+-- 3. evidence for another pair, swapped in
+#guard (let (o, d, fs, ps) := pieces "sqrt(1-x^2)"
+  let (_, d2, fs2, _) := pieces "x*exp(x)"
+  let ev : DExpr → DExpr → Option Risch.Display.Atoms.Evidence := fun _ _ => match d2, fs2 with
+    | some (t2 :: _), some (f2 :: _) => prod t2 f2
+    | _, _ => none
+  (match d2, fs2 with | some (t2 :: _), some (f2 :: _) => (prod t2 f2).isSome | _, _ => false) &&
+    unchanged (finalClaim o d fs ev ps) o)
+-- 4. a wrong formula: the shown tree plus x/1000, with whatever the producer finds for it
+#guard (let (o, d, fs, ps) := pieces "sqrt(1-x^2)"
+  let bad := d.map (·.map fun t => DExpr.add t (.mul .x (.rat (1/1000))))
+  unchanged (finalClaim o bad fs prod ps) o)
+-- 5. already template 1: unchanged, even with the producer's evidence
+#guard (let (o, d, fs, ps) := pieces "x*exp(x)"; o.claim.kind == .shownProved && unchanged (finalClaim o d fs prod ps) o)
+-- 6. not an integral answer
+#guard (let (o, d, fs, ps) := pieces "exp(x^2)"; o.verdict == "notElementary" && unchanged (finalClaim o d fs prod ps) o)
+
+-- `proofPass` (what the tool runs) on the same inputs
+#guard (proofPass (run "sqrt(1-x^2)" (proofPass := false))).claim.kind == .shownProved
+#guard (let o := run "exp(x^2)" (proofPass := false); unchanged (proofPass o) o)
+
+-- the read-back: the display's two readings must agree (`√x⁷` reads as `√(x⁷)` directly), and `∛` is not read
+#guard (FinalClaim.readBack "x" [] "(2/7)·√x⁷" none).isNone
+#guard (FinalClaim.readBack "x" [] "(2/7)·(√x)⁷" none).isSome
+#guard (FinalClaim.readBack "x" [] "(3/4)·∛x⁴" none).isNone
+
+-- the signed odd-root sentence (ADR 0078 §14 item 3): after a template-1 claim with an odd root of something that can
+-- be negative; none for an even root or a visibly positive base (controls)
+#guard (run "x^(1/3)").facts.contains "x^(1/3) is taken for x > 0."
+#guard (run "x^(-2/3)").facts.contains "x^(1/3) is taken for x > 0."
+#guard !(run "sqrt(1-x^2)").facts.any (·.endsWith "is taken for x > 0.")
+#guard (FinalClaim.oddRootFacts "x" [] [.rpow (.exp .x) (1/3)]).isEmpty
+#guard (FinalClaim.oddRootFacts "x" [] [.rpow (.add (.zpow .x 2) (.rat 1)) (1/3)]).isEmpty
+#guard FinalClaim.oddRootFacts "x" [] [.rpow (.add .x (.rat 1)) (2/3)] == ["(x + 1)^(1/3) is taken for x + 1 > 0."]
+-- "for every real x" (both proved defined everywhere): one interval, so no "C may differ on each"
+#guard (let t := (run "cos(x)^3").toResult.toText
+  (t.splitOn "Proved in Lean, exactly as shown, for every real x (see --details).").length > 1 && (t.splitOn "may differ").length == 1)
+-- --details agrees with the claim: "re-checked yes" for the one checker
+#guard (((run "x^(1/3)").toResult.toDetails).splitOn "re-checked     yes").length > 1
+
+end Risch.Tool.TestAdr78FinalClaim

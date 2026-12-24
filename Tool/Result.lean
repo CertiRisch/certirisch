@@ -129,7 +129,8 @@ def Result.toText (r : Result) (st : Display.Style := .unicode) (dim : Bool := f
     | some h => String.join ((Display.wrapWords (m h) w "  ").map (· ++ "\n"))
     | none => ""
   let refusal := match r.refusal with
-    | some f => lines (Display.wrapWords s!"{r.headline.sentence} {f.message}" w "") ++
+    | some f => lines (Display.wrapWords (if f.message.isEmpty then r.headline.sentence
+          else s!"{r.headline.sentence} {f.message}") w "") ++
         (if f.examples = "" then "" else s!"{f.examples}\n")
     | none => lines (Display.wrapWords r.headline.sentence w "")
   let body := match r.headline.kind with
@@ -139,6 +140,13 @@ def Result.toText (r : Result) (st : Display.Style := .unicode) (dim : Bool := f
     | "notElementary" =>
       lines (Display.affixLines (match r.headline.qualifier_text with | some q => m q ++ ", " | none => "")
         (m r.headline.lhs) r.headline.suffix w) ++ "\n" ++ notes
+    -- ADR 0077 B2: a non-answer as a statement about the integral ("∫ … dx: not answered by this version."), then its
+    -- lines, then the examples
+    | "statement" =>
+      lines (Display.affixLines "" (m r.headline.lhs) r.headline.suffix w) ++ "\n" ++ notes ++
+        (match r.refusal with
+          | some f => if f.examples = "" then "" else s!"{f.examples}\n"
+          | none => "")
     | _ => refusal
   let out := readAs ++ "\n" ++ body
   if st == .ascii then Display.asciiText out else out

@@ -273,7 +273,7 @@ example (p : XYProblem) (inp : AlgInput) : _root_.Risch.C7a.checkSrc3 p inp =
     checkSrcGC p ⟨inp.num, inp.den, 0, 0, 0, 0, 0, 0⟩) := rfl
 
 -- runC7a (C7a-D3; since route R's switch (ADR 0065 §28.48 step 3) its last step is `integrateMCcQ`; from §29.15, the
--- lead's switch of 2026-12-20, `integrateMCc`; before, `integrateMC0`)
+-- lead's switch of 2026-12-20, `integrateMCc` (removed in ADR 0065 §28.59); before, `integrateMC0`)
 example (inp : AlgInput) : _root_.Risch.C7a.runC7a inp =
   (match Risch.AlgC.M3.integrateM3 inp with
   | .refused _ =>

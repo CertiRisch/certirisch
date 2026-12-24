@@ -38,10 +38,11 @@ def jumps (d f : String) (q : ℚ := 1) : List Int := match src f with
 
 #guard disp "tan(x)^2" == some "tan(x) − x"
 #guard disp "sec(x)" == some "log|sec(x) + tan(x)|"
--- interval answers: checked numerically, never "Proved in Lean"
+-- interval answers: since the trig stopgap proved as printed (rule 14, ADR 0070 §28.31: was unchecked,
+-- `Explain.existsChecked`); ADR 0077 B2, rule 14: template 1, "Proved in Lean, exactly as shown, …"
 #guard ["tan(x)^2", "sec(x)"].all fun s =>
-  (r s).verdict == "integral" && !(r s).checked && (r s).notes.contains Explain.existsChecked &&
-    !((r s).toText.contains "Proved in Lean")
+  (r s).verdict == "integral" && (r s).checked && (r s).main.map (·.thm) == some rAtoms.thm &&
+    (r s).toText.contains "Proved in Lean, exactly as shown"
 -- tan(x/2) is gone, so the holds line no longer splits at its poles
 #guard (r "sec(x)").holds ==
   "Holds on each interval where the integrand and the formula are defined (C may differ on each)."

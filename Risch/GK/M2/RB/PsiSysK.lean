@@ -96,6 +96,7 @@ theorem checkPsi_rowsK (Rs : List (Poly K)) (cs : List (List (Poly K)))
   simpa [rowDotK, Array.getD_eq_getD_getElem?] using h
 
 
+omit [ClassCBase K] in
 /-- Writing a block into the zeros after a prefix. -/
 lemma inner_foldK (A : List K) (f : ℕ → K) (z : ℕ) :
     ∀ m ≤ z, (List.range' 0 m).foldl (fun row mk => row.set! (A.length + mk) (f mk))
@@ -176,6 +177,7 @@ theorem sysRow_eqK (Rs : List (Poly K)) (j l : ℕ) :
   rfl
 
 
+omit [ClassCBase K] in
 lemma flat_dotK (A B : ℕ → List K) (len : ℕ → ℕ) (hA : ∀ i, (A i).length = len i)
     (hB : ∀ i, (B i).length = len i) : ∀ t,
     ((List.range ((List.range t).flatMap B).length).map fun c =>
@@ -205,6 +207,7 @@ lemma flat_dotK (A B : ℕ → List K) (len : ℕ → ℕ) (hA : ∀ i, (A i).le
       congr 2 <;> omega
 
 
+omit [ClassCBase K] in
 lemma cell_eq_getDK (blk : Array (Array K)) (k l : ℕ) :
     cellK blk k l = ((blk[k]?).getD #[])[l]?.getD 0 := by
   unfold cellK
@@ -216,6 +219,7 @@ lemma cell_eq_getDK (blk : Array (Array K)) (k l : ℕ) :
     · rw [getElem!_neg _ l hl, Array.getElem?_eq_none (Nat.le_of_not_lt hl)]; rfl
   · rw [getElem!_neg blk k hk, Array.getElem?_eq_none (Nat.le_of_not_lt hk)]; rfl
 
+omit [ClassCBase K] in
 lemma toArray_getDK (L : List K) (c : ℕ) : L.toArray.getD c 0 = L.getD c 0 := by
   simp [Array.getD_eq_getD_getElem?, List.getD_eq_getElem?_getD]
 

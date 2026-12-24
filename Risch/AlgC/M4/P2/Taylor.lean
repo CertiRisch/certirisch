@@ -1,5 +1,6 @@
 import Risch.AlgC.M4.BranchA
 import Risch.AlgC.M2.Normal
+import Risch.Algebraic.Generic.AlgC.M4.P2.Taylor
 
 /-!
 # ADR 0062 P2, I10: the Taylor matrix, computable (§2.22)
@@ -24,20 +25,6 @@ variable {K : Type} [Field K] [DecidableEq K]
 /-- `a` agrees with `A` below `N`. -/
 def Ag (N : ℕ) (a : List K) (A : PowerSeries K) : Prop := ∀ i < N, sgetK a i = PowerSeries.coeff i A
 
-/-- The constant `c`, to `N` terms. -/
-def sConstK (N : ℕ) (c : K) : List K := (List.range N).map fun k => if k = 0 then c else 0
-/-- Sum, to `N` terms. -/
-def sAddK (N : ℕ) (a b : List K) : List K := (List.range N).map fun k => sgetK a k + sgetK b k
-/-- Scalar multiple, to `N` terms. -/
-def sScaleK (N : ℕ) (c : K) (a : List K) : List K := (List.range N).map fun k => c * sgetK a k
-/-- Power, to `N` terms. -/
-def sPowK (N : ℕ) (a : List K) : ℕ → List K
-  | 0 => sConstK N 1
-  | m + 1 => sMulK N (sPowK N a m) a
-/-- `q(a)` for `q ∈ K[x]`, to `N` terms. -/
-def sPolyK (N : ℕ) (q : Poly K) (a : List K) : List K :=
-  (List.range (q.natDegree + 1)).foldl (fun acc i => sAddK N acc (sScaleK N (q.coeff i) (sPowK N a i)))
-    (sConstK N 0)
 /-- The inverse of a series with nonzero constant term, to `N` terms. -/
 def sInvK (N : ℕ) (a : List K) : List K :=
   (List.range N).foldl (fun s k =>
@@ -136,10 +123,6 @@ lemma ag_inv {N : ℕ} {a : List K} {A : PowerSeries K} (ha : Ag N a A) (h0 : Po
 noncomputable def bivL (cs : List (Poly K)) : K[X][X] :=
   ∑ i ∈ Finset.range cs.length, Polynomial.C (CPolynomial.toPoly (cs.getD i 0)) * Polynomial.X ^ i
 
-/-- `F(xs, ys)` to `N` terms, `F = bivL cs`. -/
-def sBivK (N : ℕ) (cs : List (Poly K)) (xs ys : List K) : List K :=
-  (List.range cs.length).foldl (fun acc i => sAddK N acc (sMulK N (sPolyK N (cs.getD i 0) xs) (sPowK N ys i)))
-    (sConstK N 0)
 
 lemma ag_biv {N : ℕ} (cs : List (Poly K)) {xs ys : List K} {Xs Ys : PowerSeries K} (hx : Ag N xs Xs)
     (hy : Ag N ys Ys) : Ag N (sBivK N cs xs ys) (evalSerL (bivL cs) Xs Ys) := by
@@ -160,8 +143,6 @@ lemma ag_biv {N : ℕ} (cs : List (Poly K)) {xs ys : List K} {Xs Ys : PowerSerie
 
 /-! ### The branch -/
 
-/-- `x_A + s`, as a list. -/
-def xsK (xA : K) : List K := [xA, 1]
 
 lemma ag_xs (N : ℕ) (xA : K) : Ag N (xsK xA) (PowerSeries.C xA + PowerSeries.X) := by
   intro i _
@@ -256,9 +237,6 @@ theorem branchK_eq (cs : List (Poly K)) (xA yA fy : K) (Y : PowerSeries K)
 /-- `F`'s coefficients in `y`: `low₀, …, low_{n−1}, 1`. -/
 def csC (C : Curve K) : List (Poly K) := (List.range C.n).map (fun i => C.low.getD i 0) ++ [1]
 
-/-- The coefficients of `∂_y` of `bivL cs`. -/
-def csD (cs : List (Poly K)) : List (Poly K) :=
-  (List.range (cs.length - 1)).map fun (i : ℕ) => pCK (((i : ℕ) : K) + 1) * cs.getD (i + 1) 0
 
 lemma bivL_csC (C : Curve K) : bivL (csC C) = C.toPoly := by
   rw [bivL, Curve.toPoly, csC, List.length_append, List.length_map, List.length_range, List.length_singleton,

@@ -110,11 +110,13 @@ end Emb
 
 /-! ## The trace -/
 
+omit [ClassCBase K] in
 /-- A monic irreducible `R` over `K` has distinct roots in `Ck`. -/
 lemma roots_nodup_of_irredK (R : Poly K) (hR : Irreducible (tp R)) :
     ((tp R).map (algebraMap K Ck)).roots.Nodup :=
   nodup_roots ((hR.separable).map)
 
+omit [ClassCBase K] in
 /-- Power sums over `rootsZK`. -/
 lemma sum_rootsZK_pow (R : Poly K) (hR : Irreducible (tp R)) (j : ℕ) :
     ∑ ρ ∈ rootsZK Ck R, ρ ^ j = Risch.AlgC.M2.psumR ((tp R).map (algebraMap K Ck)) j := by
@@ -122,6 +124,7 @@ lemma sum_rootsZK_pow (R : Poly K) (hR : Irreducible (tp R)) (j : ℕ) :
   rw [rootsZK, Risch.AlgC.M2.sum_toFinset_of_nodup _ (roots_nodup_of_irredK R hR)]
   rfl
 
+omit [ClassCBase K] in
 /-- `psK`'s power sums of a monic `R` over `K`, in `Ck`. -/
 lemma psK_cast (R : Poly K) (hm : R.leadingCoeff = 1) (N k : ℕ) (hk : k < N) :
     algebraMap K Ck ((psK R N).getD k 0) = Risch.AlgC.M2.psumR ((tp R).map (algebraMap K Ck)) k := by

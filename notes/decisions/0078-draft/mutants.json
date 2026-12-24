@@ -1,0 +1,599 @@
+{
+ "draft": "Draft.lean",
+ "tests": [
+  "TestsM.lean"
+ ],
+ "helpers": [],
+ "equivalent": {
+  "R11": "a false condition on a number cannot hold at the point, and `pointAt` requires it to",
+  "P5": "the fraction reached has the right value (every step is proved); unreduced, it can only fail to be seen to be 0",
+  "P1": "`y`'s own condition is false (`defCond .y = [0 ≠ 0]`), so no point exists; the guard states the refusal. P1+ removes both",
+  "P2": "as P1",
+  "S6": "an atom `y` is refused twice more, by `okE` and by the point; `y` is left out of `same` only to say so",
+  "M3": "`part` returns H, T with p = X^L·H + T by construction, so the check never fails; it is there so that the soundness proof need not reason about `part`",
+  "Q9": "where the base of a rational power is not seen to be positive, its own condition `pos` already fails, so the value given is never used",
+  "Q18": "the guard only limits the cost; without it the enclosure is the same or sharper"
+ },
+ "mutants": [
+  {
+   "name": "M18 nn: any rational",
+   "old": "| .rat q => decide (0 ≤ q)",
+   "new": "| .rat _ => true"
+  },
+  {
+   "name": "M24 root: numerator dropped",
+   "old": "pure ⟨i, r.den, ← Fr.zpow B Rs (← enc A B Rs false a) r.num⟩",
+   "new": "pure ⟨i, r.den, ← enc A B Rs false a⟩"
+  },
+  {
+   "name": "M25 angSum: cosine of another argument",
+   "old": "if same b b' then do pure (.add",
+   "new": "if true then do pure (.add"
+  },
+  {
+   "name": "M26 hyp: sinh as cosh",
+   "old": "(if plus then I else neg I)",
+   "new": "(if plus then neg I else neg I)"
+  },
+  {
+   "name": "M27 inverse of 1/e",
+   "old": "| .inv a => enc A B Rs (!s) a",
+   "new": "| .inv a => enc A B Rs s a"
+  },
+  {
+   "name": "N1 same: rpow exponent ignored",
+   "old": "| .rpow a p, .rpow b q => same a b && p == q",
+   "new": "| .rpow a _, .rpow b _ => same a b"
+  },
+  {
+   "name": "N10 logOf: exponent dropped",
+   "old": "| .rpow a q => some (.mul (.rat q) (.log a))",
+   "new": "| .rpow a _ => some (.log a)"
+  },
+  {
+   "name": "N11 lookPow: base ignored",
+   "old": "if same b a && r != 0",
+   "new": "if r != 0"
+  },
+  {
+   "name": "N12 lookPow: non-integral ratio",
+   "old": "&& (q / r).den == 1 then",
+   "new": "then"
+  },
+  {
+   "name": "N16 sech as csch",
+   "old": "| .sech a => do fin (← Fr.inv B Rs (← Fr.hyp B Rs true ",
+   "new": "| .sech a => do fin (← Fr.inv B Rs (← Fr.hyp B Rs false "
+  },
+  {
+   "name": "N17 csch as sech",
+   "old": "| .csch a => do fin (← Fr.inv B Rs (← Fr.hyp B Rs false ",
+   "new": "| .csch a => do fin (← Fr.inv B Rs (← Fr.hyp B Rs true "
+  },
+  {
+   "name": "N18 hyp: factor 1/2",
+   "old": "mul B Rs (ofP (CMvPolynomial.C (1 / 2)))",
+   "new": "mul B Rs (ofP (CMvPolynomial.C 1))"
+  },
+  {
+   "name": "N2 same: zpow exponent ignored",
+   "old": "| .zpow a k, .zpow b l => same a b && k == l",
+   "new": "| .zpow a _, .zpow b _ => same a b"
+  },
+  {
+   "name": "N20 angPol: sign of k ignored",
+   "old": "(if 0 ≤ k then CMvPolynomial.X s else -CMvPolynomial.X s)",
+   "new": "(CMvPolynomial.X s)"
+  },
+  {
+   "name": "N24 pow: denominator kept",
+   "old": "a.den.map (k * ·)⟩",
+   "new": "a.den⟩"
+  },
+  {
+   "name": "N27 nfP uses all rules",
+   "old": "(Rs.filter fun r => r.v.den.isEmpty)",
+   "new": "Rs"
+  },
+  {
+   "name": "N28 zpow under inverse",
+   "old": "(if s then -k else k)\n    | .rpow",
+   "new": "k\n    | .rpow"
+  },
+  {
+   "name": "N29 logs: coefficients dropped",
+   "old": "CMvPolynomial.C (k : ℚ) * CMvPolynomial.X i + sumOf l",
+   "new": "CMvPolynomial.X i + sumOf l"
+  },
+  {
+   "name": "N3 same: params equal",
+   "old": "| .param i, .param j => i == j",
+   "new": "| .param _, .param _ => true"
+  },
+  {
+   "name": "N30 logs: u not squared to compare (sign-sensitive)",
+   "old": "eqE A B Rs (.zpow u 2) (.zpow e 2)",
+   "new": "eqE A B Rs u e"
+  },
+  {
+   "name": "N32 pyth sign",
+   "old": "1 - CMvPolynomial.X c ^ 2",
+   "new": "1 + CMvPolynomial.X c ^ 2"
+  },
+  {
+   "name": "N33 sameC any kind",
+   "old": "| .ne0 a, .ne0 b | .pos a, .pos b |",
+   "new": "| .pos a, .ne0 b | .ne0 a, .ne0 b | .pos a, .pos b |"
+  },
+  {
+   "name": "N35 root exponent den",
+   "old": "pure ⟨i, r.den, ← Fr.zpow",
+   "new": "pure ⟨i, 1, ← Fr.zpow"
+  },
+  {
+   "name": "N4 split: second branch not negated",
+   "old": "(⟨i, 1, v.neg⟩ :: Rs) kq",
+   "new": "(⟨i, 1, v⟩ :: Rs) kq"
+  },
+  {
+   "name": "N9 abs: atom need not be nn (nn .abs only)",
+   "old": "| .rpow _ _ | .exp _ | .abs _ | .cosh _ | .sech _ => true",
+   "new": "| .rpow _ _ | .exp _ | .abs _ | .cosh _ | .sech _ | .sinh _ | .log _ => true"
+  },
+  {
+   "name": "M1 inv without the constant",
+   "old": "⟨CMvPolynomial.C c⁻¹ * (← pwN B Rs B a.den), f⟩",
+   "new": "⟨← pwN B Rs B a.den, f⟩"
+  },
+  {
+   "name": "M2 fac without the product check",
+   "old": "demand (c != 0 && p == CMvPolynomial.C c * (← pwN B [] B f))",
+   "new": "demand (c != 0)"
+  },
+  {
+   "name": "M3 use1 without the check of H, T",
+   "old": "demand (a.num == (← mulP (← powM (CMvPolynomial.X r.i) r.L) H) + T)",
+   "new": "demand true"
+  },
+  {
+   "name": "M4 use1 forgets to scale the rest",
+   "old": "(← mulP T (← pwM B r.v.den))",
+   "new": "(← mulP T (← pwM B []))"
+  },
+  {
+   "name": "M5 add without the first common factor",
+   "old": "(← mulP a.num (← pwN B Rs B (subE b.den a.den)))",
+   "new": "a.num"
+  },
+  {
+   "name": "M6 atoms need not be defined",
+   "old": " && A.all (okE cs) &&",
+   "new": " &&"
+  },
+  {
+   "name": "M7 split: w need not be defined",
+   "old": "demand (okE cs w); eqE",
+   "new": "eqE"
+  },
+  {
+   "name": "M8 split: the squares not compared",
+   "old": "demand (okE cs w); eqE A B Rs (.zpow (A.get i) 2) (.zpow w 2)",
+   "new": "demand (okE cs w)"
+  },
+  {
+   "name": "M9 split: first branch only",
+   "old": "run cs g (⟨i, 1, v⟩ :: Rs) kp; run cs g (⟨i, 1, v.neg⟩ :: Rs) kq",
+   "new": "run cs g (⟨i, 1, v⟩ :: Rs) kp"
+  },
+  {
+   "name": "M9b split: second branch only",
+   "old": "run cs g (⟨i, 1, v⟩ :: Rs) kp; run cs g",
+   "new": "run cs g"
+  },
+  {
+   "name": "M10 pow: w's sign not checked",
+   "old": ".pow i w m _ => do\n    demand (nn cs (A.get i) && nn cs w && okE cs w && m != 0)",
+   "new": ".pow i w m _ => do\n    demand (nn cs (A.get i) && okE cs w && m != 0)"
+  },
+  {
+   "name": "M11 pow: w need not be defined",
+   "old": ".pow i w m _ => do\n    demand (nn cs (A.get i) && nn cs w && okE cs w && m != 0)",
+   "new": ".pow i w m _ => do\n    demand (nn cs (A.get i) && nn cs w && m != 0)"
+  },
+  {
+   "name": "M12 pow: m = 0 allowed",
+   "old": ".pow i w m _ => do\n    demand (nn cs (A.get i) && nn cs w && okE cs w && m != 0)",
+   "new": ".pow i w m _ => do\n    demand (nn cs (A.get i) && nn cs w && okE cs w)"
+  },
+  {
+   "name": "N8 pow: atom sign unchecked",
+   "old": ".pow i w m _ => do\n    demand (nn cs (A.get i) && nn cs w && okE cs w && m != 0)",
+   "new": ".pow i w m _ => do\n    demand (nn cs w && okE cs w && m != 0)"
+  },
+  {
+   "name": "M13 pow: powers not compared",
+   "old": "eqE A B Rs (.zpow (A.get i) m) (.zpow w m); ",
+   "new": ""
+  },
+  {
+   "name": "M14 pyth: two arguments",
+   "old": "do demand (same a b); pure ⟨s, 2",
+   "new": "do pure ⟨s, 2"
+  },
+  {
+   "name": "M15 exps: logarithms not compared",
+   "old": "eqE A B Rs b e; ",
+   "new": ""
+  },
+  {
+   "name": "M16 angle (sin): arguments not compared",
+   "old": ".sin a => do eqE A B Rs a (← ofO (angSum A js)); ",
+   "new": ".sin a => do "
+  },
+  {
+   "name": "M16b angle (cos): arguments not compared",
+   "old": ".cos a => do eqE A B Rs a (← ofO (angSum A js)); ",
+   "new": ".cos a => do "
+  },
+  {
+   "name": "M17 logs: arguments not compared",
+   "old": "eqE A B Rs (.zpow u 2) (.zpow e 2); ",
+   "new": ""
+  },
+  {
+   "name": "M19 constV: any number is positive",
+   "old": "fun q => decide (0 < q)",
+   "new": "fun _ => true"
+  },
+  {
+   "name": "M20 constV: 0 counts as nonzero",
+   "old": "fun q => decide (q ≠ 0)",
+   "new": "fun _ => true"
+  },
+  {
+   "name": "M20b constV: any number is below 1",
+   "old": "fun q => decide (|q| < 1)",
+   "new": "fun _ => true"
+  },
+  {
+   "name": "M21 rot: a sign",
+   "old": "(← mulP C c) - (← mulP D s)",
+   "new": "(← mulP C c) + (← mulP D s)"
+  },
+  {
+   "name": "M22 the integrand's sign",
+   "old": "(.add (derivD d.main) (.neg f)) [] c W",
+   "new": "(.add (derivD d.main) f) [] c W"
+  },
+  {
+   "name": "M23 abs: any power",
+   "old": "pure ⟨i, 2, ← Fr.pow B Rs (← enc A B Rs false a) 2⟩",
+   "new": "pure ⟨i, 1, ← enc A B Rs false a⟩"
+  },
+  {
+   "name": "N5 nn: odd powers",
+   "old": "| .zpow a k => k % 2 == 0 || nn cs a",
+   "new": "| .zpow _ _ => true"
+  },
+  {
+   "name": "N6 nn: sum with one nonneg",
+   "old": "| .add a b | .mul a b => nn cs a && nn cs b",
+   "new": "| .add a b | .mul a b => nn cs a || nn cs b"
+  },
+  {
+   "name": "N7 nn: inv any",
+   "old": "| .inv a => nn cs a",
+   "new": "| .inv _ => true"
+  },
+  {
+   "name": "N13 cot as tan",
+   "old": "(← Fr.mul B Rs (at' A (← ofO <| look A (.cos a))) (← Fr.inv B Rs (at' A (← ofO <| look A (.sin a)))))",
+   "new": "(← Fr.mul B Rs (at' A (← ofO <| look A (.sin a))) (← Fr.inv B Rs (at' A (← ofO <| look A (.cos a)))))"
+  },
+  {
+   "name": "N14 sec as csc",
+   "old": "| .sec a => do fin (← Fr.inv B Rs (at' A (← ofO <| look A (.cos a))))",
+   "new": "| .sec a => do fin (← Fr.inv B Rs (at' A (← ofO <| look A (.sin a))))"
+  },
+  {
+   "name": "N15 csc as sec",
+   "old": "| .csc a => do fin (← Fr.inv B Rs (at' A (← ofO <| look A (.sin a))))",
+   "new": "| .csc a => do fin (← Fr.inv B Rs (at' A (← ofO <| look A (.cos a))))"
+  },
+  {
+   "name": "N19 angle cos swapped",
+   "old": "(← angPol A js).1⟩",
+   "new": "(← angPol A js).2⟩"
+  },
+  {
+   "name": "N21 angPol: sum formula cos sign",
+   "old": "(← mulP C C') - (← mulP D D')",
+   "new": "(← mulP C C') + (← mulP D D')"
+  },
+  {
+   "name": "N22 fac: constant zero allowed",
+   "old": "demand (c != 0 && p ==",
+   "new": "demand (p =="
+  },
+  {
+   "name": "N23 mul: second denominator lost",
+   "old": "⟨← mulP a.num b.num, addE a.den b.den⟩",
+   "new": "⟨← mulP a.num b.num, a.den⟩"
+  },
+  {
+   "name": "N25 zpow: negative as positive",
+   "old": "pow B Rs (← inv B Rs a) (-k).toNat",
+   "new": "pow B Rs a (-k).toNat"
+  },
+  {
+   "name": "N26 use1: rule denominator dropped",
+   "old": "addE a.den r.v.den⟩",
+   "new": "a.den⟩"
+  },
+  {
+   "name": "N31 any condition will do",
+   "old": "cs.any (sameC c)",
+   "new": "cs.any (fun _ => true)"
+  },
+  {
+   "name": "N34 tanh as coth",
+   "old": "fin (← Fr.mul B Rs (← Fr.hyp B Rs false E) (← Fr.inv B Rs (← Fr.hyp B Rs true E)))",
+   "new": "fin (← Fr.mul B Rs (← Fr.hyp B Rs true E) (← Fr.inv B Rs (← Fr.hyp B Rs false E)))"
+  },
+  {
+   "name": "P1 y allowed in the display",
+   "old": "!d.main.hasY && !f.hasY",
+   "new": "!f.hasY"
+  },
+  {
+   "name": "P2 y allowed in the integrand",
+   "old": "!d.main.hasY && !f.hasY",
+   "new": "!d.main.hasY"
+  },
+  {
+   "name": "P3 the point is not checked",
+   "old": " && pointAt x₀ pv d.main f && A.all",
+   "new": " && A.all"
+  },
+  {
+   "name": "P1+ y allowed and the point not checked",
+   "old": "!d.main.hasY && !f.hasY && fracPow d.main && fracPow f &&\n    (defCond d.main ++ defCond f).all (known (domC d.main ++ domC f)) && pointAt x₀ pv d.main f &&",
+   "new": "(defCond d.main ++ defCond f).all (known (domC d.main ++ domC f)) &&"
+  },
+  {
+   "name": "P4 sums over roots allowed",
+   "old": "  d.sums.isEmpty && !d",
+   "new": "  !d"
+  },
+  {
+   "name": "R1 conditions not compared with being defined",
+   "old": "(defCond d.main ++ defCond f).all (known (domC d.main ++ domC f)) && ",
+   "new": ""
+  },
+  {
+   "name": "R2 the integrand's conditions not compared",
+   "old": "(defCond d.main ++ defCond f).all (known",
+   "new": "(defCond d.main).all (known"
+  },
+  {
+   "name": "R3 the display's conditions not compared",
+   "old": "(defCond d.main ++ defCond f).all (known",
+   "new": "(defCond f).all (known"
+  },
+  {
+   "name": "R4 being defined taken to give a floor's condition",
+   "old": "| .abs a | .floor a => domC a\n",
+   "new": "| .abs a => domC a\n  | .floor a => .nonInt a :: domC a\n"
+  },
+  {
+   "name": "R5 being defined taken to give |a|'s condition",
+   "old": "| .abs a | .floor a => domC a\n",
+   "new": "| .floor a => domC a\n  | .abs a => .ne0 a :: domC a\n"
+  },
+  {
+   "name": "R6 any a ≠ 0 is known",
+   "old": "    | .ne0 a => dom.any (gives a)",
+   "new": "    | .ne0 _ => true"
+  },
+  {
+   "name": "R7 a^0 ≠ 0 gives a ≠ 0",
+   "old": "k != 0 && same e a",
+   "new": "same e a"
+  },
+  {
+   "name": "R8 gives: any power's base",
+   "old": "k != 0 && same e a",
+   "new": "k != 0"
+  },
+  {
+   "name": "R9 gives: any absolute value",
+   "old": "| .abs e => same e a",
+   "new": "| .abs _ => true"
+  },
+  {
+   "name": "R10 gives: any formula",
+   "old": "same b a || match b with",
+   "new": "true || match b with"
+  },
+  {
+   "name": "R11 a false condition on a number is known",
+   "old": "  constV c == some true || dom.any (sameC c) || match",
+   "new": "  (constV c).isSome || dom.any (sameC c) || match"
+  },
+  {
+   "name": "R12 any condition of dom will do",
+   "old": "dom.any (sameC c) || match c with",
+   "new": "dom.any (fun _ => true) || match c with"
+  },
+  {
+   "name": "S1 missing parameters of the display",
+   "old": "parLt pv.length d && parLt",
+   "new": "parLt"
+  },
+  {
+   "name": "S2 missing parameters of the integrand",
+   "old": "&& parLt pv.length f &&",
+   "new": "&&"
+  },
+  {
+   "name": "S3 parLt off by one",
+   "old": "decide (i < n)",
+   "new": "decide (i ≤ n)"
+  },
+  {
+   "name": "S4 powM: odd exponents",
+   "old": "if (k + 1) % 2 = 0 then pure q else mulP b q",
+   "new": "pure q"
+  },
+  {
+   "name": "S5 pwM: one factor lost",
+   "old": "if e = 0 then pure r else mulP (← powM b e) r",
+   "new": "if e = 0 then pure r else powM b e"
+  },
+  {
+   "name": "S6 y may be an atom",
+   "old": "  | .x, .x | .pi, .pi => true",
+   "new": "  | .x, .x | .y, .y | .pi, .pi => true"
+  },
+  {
+   "name": "P5 fuel out returns the fraction",
+   "old": "  | 0, _ => failure\n",
+   "new": "  | 0, a => pure a\n"
+  },
+  {
+   "name": "P6 nn: a condition ≠ 0 will do",
+   "old": "cs.any (sameC (.pos e))",
+   "new": "cs.any (sameC (.ne0 e))"
+  },
+  {
+   "name": "P7 zeroE accepts anything",
+   "old": "demand ((← enc A B Rs false e).num == 0)",
+   "new": "let _ ← enc A B Rs false e"
+  },
+  {
+   "name": "T1 real powers: any exponent",
+   "old": "q.den != 1 && fracPow a",
+   "new": "fracPow a"
+  },
+  {
+   "name": "T2 real powers: the base not read",
+   "old": "q.den != 1 && fracPow a",
+   "new": "q.den != 1"
+  },
+  {
+   "name": "T3 fracPow: one side of a product or sum",
+   "old": "fracPow a && fracPow b",
+   "new": "fracPow a"
+  },
+  {
+   "name": "T3b fracPow: the other side",
+   "old": "fracPow a && fracPow b",
+   "new": "fracPow b"
+  },
+  {
+   "name": "T4 fracPow: not in the display",
+   "old": " && fracPow d.main && fracPow f",
+   "new": " && fracPow f"
+  },
+  {
+   "name": "T5 fracPow: not in the integrand",
+   "old": " && fracPow d.main && fracPow f",
+   "new": " && fracPow d.main"
+  },
+  {
+   "name": "Q1 pointAt ignores the integrand",
+   "old": "(defCond d ++ defCond f).all (condAt",
+   "new": "(defCond d).all (condAt"
+  },
+  {
+   "name": "Q2 pointAt ignores the display",
+   "old": "(defCond d ++ defCond f).all (condAt",
+   "new": "(defCond f).all (condAt"
+  },
+  {
+   "name": "Q3 ne0 only from below",
+   "old": "| .ne0 a => ne a",
+   "new": "| .ne0 _ => true"
+  },
+  {
+   "name": "Q4 pos as ne0",
+   "old": "| .pos a => posB (encl x₀ pv a)",
+   "new": "| .pos a => ne a"
+  },
+  {
+   "name": "Q5 cosNe0 free",
+   "old": "| .cosNe0 a => ne (.cos a)",
+   "new": "| .cosNe0 _ => true"
+  },
+  {
+   "name": "Q6 sinNe0 as cosNe0",
+   "old": "| .sinNe0 a => ne (.sin a)",
+   "new": "| .sinNe0 a => ne (.cos a)"
+  },
+  {
+   "name": "Q7 absLt1 one side",
+   "old": "posB (encl x₀ pv (.add (.rat 1) a)) && posB (encl x₀ pv (.add (.rat 1) (.neg a)))",
+   "new": "posB (encl x₀ pv (.add (.rat 1) a))"
+  },
+  {
+   "name": "Q8 nonInt lower end",
+   "old": "posB (encl x₀ pv (.add a (.rat (-n)))) && ",
+   "new": ""
+  },
+  {
+   "name": "Q9 log without its sign",
+   "old": "(rnd ((ratI q 64).mul (logI 64 I))) else .univ _",
+   "new": "(rnd ((ratI q 64).mul (logI 64 I))) else ratI 1 64"
+  },
+  {
+   "name": "Q10 abs keeps the sign",
+   "old": "if negB I then I.neg",
+   "new": "if negB I then I"
+  },
+  {
+   "name": "Q11 cos doubling",
+   "old": ".add (ratI (-1) 64)",
+   "new": ".add (ratI 1 64)"
+  },
+  {
+   "name": "Q12 sin and cos swapped",
+   "old": "| .sin a => (csI (encl x₀ pv a)).2",
+   "new": "| .sin a => (csI (encl x₀ pv a)).1"
+  },
+  {
+   "name": "Q13 series sign",
+   "old": "(-(b * y) / (m + 1)",
+   "new": "((b * y) / (m + 1)"
+  },
+  {
+   "name": "Q14 no widening",
+   "old": "(u.add w, v.add w)",
+   "new": "(u, v)"
+  },
+  {
+   "name": "Q15 sinh as cosh",
+   "old": "| .sinh a => (hypI (encl x₀ pv a)).1",
+   "new": "| .sinh a => (hypI (encl x₀ pv a)).2"
+  },
+  {
+   "name": "Q16 tan as 1/tan",
+   "old": "| .tan a => let (c, s) := csI (encl x₀ pv a); rnd (s.mul (invI 64 c))",
+   "new": "| .tan a => let (c, s) := csI (encl x₀ pv a); rnd (c.mul (invI 64 s))"
+  },
+  {
+   "name": "Q17 parameters read as x",
+   "old": "| .param i => match pv[i]? with | some q => ratI q 64 | none => .univ _",
+   "new": "| .param _ => ratI x₀ 64"
+  },
+  {
+   "name": "Q18 powers: size unchecked",
+   "old": "if k ≤ 1000 && small (2 ^ 100) I then",
+   "new": "if k ≤ 1000 then"
+  },
+  {
+   "name": "Q19 upper end rounded down",
+   "old": "| some b => dUp b.toRat 64",
+   "new": "| some b => dDown b.toRat 64"
+  }
+ ]
+}

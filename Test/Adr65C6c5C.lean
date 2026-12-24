@@ -1,7 +1,9 @@
 import Risch.GC.C6c5.Defs
+import Risch.GK.C6c7.Run
 
 /-!
-# ADR 0065 C6c-5: probes of the genus-≥-1 run `integrateMC1` (checklist items 2, 3, 5; rules 9, 9b)
+# ADR 0065 C6c-5: probes of the genus-≥-1 run (checklist items 2, 3, 5; rules 9, 9b); `integrateMC1` until its
+removal (ADR 0065 §28.59), its port `integrateMC1K` at `ℚ` since (`mc1`)
 
 The signed draft v2's probes (`~/scratch/adr65/c6c/d5/v2/ProbeTests.lean`, 34 `#guard`s, unchanged), run against
 the built library (`Risch/GC/C6c5/Defs.lean`), split over four files so that each takes at most about 100 s alone
@@ -18,10 +20,14 @@ Negative control (scratch, not committed): two guards flipped give exactly two `
 set_option autoImplicit false
 
 
-/-! # Probes (checklist items 2, 3, 5; rules 9, 9b): the run `integrateMC1` on real inputs -/
+/-! # Probes (checklist items 2, 3, 5; rules 9, 9b): the genus-≥-1 run (`mc1`) on real inputs -/
 
 namespace C6c5Probes
 open CompPoly Risch Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M2 Risch.GC.C6c Risch.GC.C6c.D5
+
+/-- The genus-≥-1 run since the old ℚ run's retirement (ADR 0065 §28.59): `integrateMC1`'s port `integrateMC1K` at
+`ℚ`, read back with `ofK` (the probes below called `integrateMC1`, removed with the old run). -/
+def mc1 (inp : AlgInput) : AlgResult2 inp := Risch.AlgCK.ofK (Risch.GK.C6c.integrateMC1K (Risch.AlgCK.toK inp))
 
 def X : PQ := CPolynomial.X
 /-- `y² = x³ + 1` (genus 1; `(0, ±1)` have order 3). -/
@@ -139,7 +145,7 @@ open CompPoly Risch Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M2 Risch.GC.C6c R
 
 def Ik : AlgInput := ⟨Cm, [0, 1], X - 1⟩
 
-/-- Which branch `integrateMC1` takes: `(resZeroC, resRatC, #resFactors, degrees)`. -/
+/-- Which branch the genus-≥-1 run takes: `(resZeroC, resRatC, #resFactors, degrees)`. -/
 def route (inp : AlgInput) : Option (Bool × Bool × List ℕ) :=
   match R2.absIrrDecide inp.C with
   | .accept B mc _ _ _ =>
@@ -151,7 +157,7 @@ def route (inp : AlgInput) : Option (Bool × Bool × List ℕ) :=
 #guard route Ik == some (false, false, [2, 1])
 #guard rbN Ik 0 == some (false, true, 1)
 #guard rbN Ik 1 == some (false, false, 1)
-#guard kind (integrateMC1 Ik) == 1
+#guard kind (mc1 Ik) == 1
 
 open Risch.GC.C6c.D5 Risch.NumField Risch.GC.C6c.Ord Risch.GC.C6c.Srch in
 open Risch.GC.K (degOnePrimeNF) in
@@ -230,6 +236,6 @@ namespace C6c5Probes
 open Risch.GC.C6c.D5
 
 -- (4) the `Kᵢ` branch, `y⁴ = x² + 1`, `dx/(x² + 1)` (residues ±1/(2i)): the run answers `integral`
-#guard kind (integrateMC1 Iq2) == 0
+#guard kind (mc1 Iq2) == 0
 
 end C6c5Probes

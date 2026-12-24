@@ -185,7 +185,7 @@ def rootSumLine (deg real : Nat) (poly : String) : String :=
   else
     let howMany := if real == 0 then (if deg == 2 then "both complex" else "all complex, in conjugate pairs")
       else s!"{real} real"
-    s!"Σ runs over the {deg} roots α of {poly} = 0 ({howMany}); written with arctan in a later version."
+    s!"Σ runs over the {deg} roots α of {poly} = 0 ({howMany})."
 def validWhere (conds : List String) : String :=
   s!"Valid where {" and ".intercalate (conds.map (· ++ " > 0"))}: roots and fractional powers take their usual " ++
   "real values."
@@ -198,7 +198,18 @@ The trig part of `elemDef` rests on `Test/Adr70ElemExamples.lean` (the lead's co
 def notElemShort : String := "No elementary formula has this derivative: proved, not a failed search."
 /-- U4b: the special function an integral of one of four shapes is usually written with (name only). -/
 def special (name : String) : String :=
-  s!"Its antiderivative is usually written with {name}, a named special function."
+  -- the lead, 2026-12-23: "Its antiderivative is usually written with erfi, the imaginary error function." (the name
+  -- "the imaginary error function erfi" turned around: its symbol first; any trailing ", taken at …" kept)
+  let (main, rest) := match name.splitOn ", " with
+    | m :: r => (m, if r.isEmpty then "" else ", " ++ ", ".intercalate r)
+    | [] => (name, "")
+  let ws := main.splitOn " "
+  match ws.getLast? with
+  | some sym =>
+    if sym.length ≤ 4 && sym.all Char.isAlpha && ws.length ≥ 2 then
+      s!"Its antiderivative is usually written with {sym}, {" ".intercalate ws.dropLast}{rest}."
+    else s!"Its antiderivative is usually written with {name}."
+  | none => s!"Its antiderivative is usually written with {name}."
 def elemDef : String :=
   "(Elementary: built from x, constants (complex too), + − × ÷, powers, roots and other algebraic functions, exp, " ++
   "log, sin, cos, tan and their inverses.)"
@@ -296,8 +307,8 @@ def trigScope (v : String) : String :=
     s!"sin, cos, … of rational multiples of {v} (no {v}, exp or log outside them)."
 /-- Trig input with symbolic constants (refused), naming arctan when the input has it (ADR 0076 §13). -/
 def trigParams (input : String) : String :=
-  if (input.splitOn "arctan").length > 1 || (input.splitOn "atan").length > 1 then
-    "Symbolic constants with trigonometric functions or arctan are not in this version."
+  if ["arctan", "atan", "arcsin", "asin", "arccos", "acos", "⁻¹", "^-1", "^(-1)"].any fun f => (input.splitOn f).length > 1 then
+    "Symbolic constants with trigonometric functions, arctan, arcsin or arccos are not in this version."
   else "Symbolic constants with trigonometric functions are not in this version."
 /-- A trig refusal outside `trigOutcome` (a fallback): the scope sentence, naming the function. -/
 def trig (f : String) : String :=
@@ -368,7 +379,7 @@ def editDistance (a b : String) : Nat := Id.run do
 /-- The functions the tool reads (trigonometric ones arrive in stage U4). -/
 def knownFunctions : List String :=
   ["exp", "log", "ln", "sqrt", "cbrt", "sinh", "cosh", "tanh", "coth", "sech", "csch",
-   "sin", "cos", "tan", "cot", "sec", "csc", "asin", "acos", "atan", "arcsin", "arccos", "arctan"]
+   "sin", "cos", "tan", "cot", "sec", "csc", "asin", "acos", "atan", "arcsin", "arccos", "arctan", "arctanh"]
 
 /-- The closest known function, if it is close: at most 1 edit for names of up to 4 letters, 2 for longer ones;
 ties go to a function that is a prefix of the name (`sinn` → `sin`), then to the shorter one. -/

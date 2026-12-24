@@ -1,4 +1,5 @@
 # ADR 0065 §28.49, field-generic class C: the retirement map (stage 3). Group 2: ℚ function in integrateMCc's closure -> existing generic counterpart (for stage 3's retirement map); NONE = to port in group 2
+# Since the old ℚ run's retirement (ADR 0065 §28.59) the ℚ names below that belonged only to it are removed: integrateMCc, integrateMC1 and their statements (S1–S5 of C6c-7; S1–S3, S13–S14 of C6c-5) and 21 helpers of GC/C6c5; this map records the port, not current ℚ declarations.
 ℚ	generic	note
 Risch.GC.PlaceW.elemSeries	Risch.GC.K.PlaceWK.elemSeries	Risch/GC/Generic.lean:81 (settled: named differently)
 Risch.GC.checkPlace	Risch.GC.K.checkPlaceK	Risch/GC/Generic.lean:96, takes an IrrCertSystem (settled: named differently)

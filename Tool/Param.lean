@@ -79,6 +79,15 @@ def spAtomic (p : SP) : Bool :=
   | [(1, _)] => true
   | _ => false
 
+/-- Printable after `/` without parentheses: a nonnegative constant, or one factor with coefficient 1 (`c`, `c^6`).
+A product of several factors needs them: `x/(b*c^6)`, not `x/b*c^6`, which reads as `(x/b)·c^6` (analytic,
+2026-12-24: 14 of the parametric answers the numerical check refused were misprinted this way). -/
+def spAtomicDen (p : SP) : Bool :=
+  match sortedMonos p with
+  | [(c, [])] => 0 ≤ c
+  | [(1, [_])] => true
+  | _ => false
+
 /-- The sign of the leading monomial's coefficient (`true`: negative). -/
 def spNeg (p : SP) : Bool :=
   match sortedMonos p with
@@ -102,11 +111,12 @@ def fqParts {k : ℕ} (ns : ParamNames) (x : FQ k) : Bool × String × Bool :=
   let n' := if spNeg n then SP.neg n else n
   let d' := if spNeg d then SP.neg d else d
   let paren (p : SP) : String := if spAtomic p then spText ns p else s!"({spText ns p})"
+  let parenD (p : SP) : String := if spAtomicDen p then spText ns p else s!"({spText ns p})"
   match d' with
   | .c 1 => (neg, spText ns n', !spAtomic n')
   | _ =>
-    if (match n' with | .c 1 => true | _ => false) then (neg, s!"1/{paren d'}", true)
-    else (neg, s!"{paren n'}/{paren d'}", true)
+    if (match n' with | .c 1 => true | _ => false) then (neg, s!"1/{parenD d'}", true)
+    else (neg, s!"{paren n'}/{parenD d'}", true)
 
 /-- `x` as text (with its sign). -/
 def fqText {k : ℕ} (ns : ParamNames) (x : FQ k) : String :=
@@ -191,13 +201,22 @@ def unmark (tbl : Array (String × Bool)) (s : String) : String := Id.run do
     let (t, comp) := tbl[j]!
     -- after a function name (`inv(…)` in the exact form) the parentheses are the call's: always kept (before the round
     -- trip caught it, `inv(a)` became `inva`)
+    -- right after `/` (a divisor) the text is parenthesized unless it is one factor (`c`, `c^6`, `3`):
+    -- `log|x + a/b|/(b*c^6)`, not `…/b*c^6`, which reads as `(…/b)·c^6` (analytic, 2026-12-24: 14 parametric answers
+    -- were refused by the numerical check for this)
+    let single := t.all fun ch => ch.isAlphanum || ch == '^' || ch == '_'
     let parts := out.splitOn s!"({markerText j})"
     out := match parts with
       | [] => out
       | p0 :: rest => rest.foldl (fun acc p =>
           let call := match acc.back? with | some c => c.isAlpha | none => false
-          acc ++ (if call || comp then s!"({t})" else t) ++ p) p0
-    out := out.replace (markerText j) t
+          let div := acc.back? == some '/'
+          acc ++ (if call || comp || (div && !single) then s!"({t})" else t) ++ p) p0
+    out := match out.splitOn (markerText j) with
+      | [] => out
+      | p0 :: rest => rest.foldl (fun acc p =>
+          let div := acc.back? == some '/'
+          acc ++ (if div && !single then s!"({t})" else t) ++ p) p0
   return out
 
 /-- A marker for the value `n/d` (both as shown), added if new. -/
@@ -206,9 +225,10 @@ def markND (ns : ParamNames) (n d : SP) : MarkM Expr := do
   let n' := if spNeg n then SP.neg n else n
   let d' := if spNeg d then SP.neg d else d
   let paren (p : SP) : String := if spAtomic p then spText ns p else s!"({spText ns p})"
+  let parenD (p : SP) : String := if spAtomicDen p then spText ns p else s!"({spText ns p})"
   let (t, comp) : String × Bool := match d' with
     | .c 1 => (spText ns n', !spAtomic n')
-    | _ => (s!"{paren n'}/{paren d'}", true)
+    | _ => (s!"{paren n'}/{parenD d'}", true)
   let st ← get
   let j := match st.texts.findIdx? (·.1 == t) with
     | some j => j
@@ -489,7 +509,7 @@ partial def lowerP {k : ℕ} (v : String) (ps : List String) (s : Src) : Except 
       let r := powP a.expr b.expr
       return ⟨r.expr, a.obligations ++ b.obligations ++ r.obligations⟩
   | .app f a =>
-    if f ∈ trigNames then throw (.trig f) else
+    if f ∈ trigNames || f ∈ arcNames then throw (.trig f) else
     if notYetInput? f then throw (.notYetInput f) else
     let a ← lowerP v ps a
     match f with

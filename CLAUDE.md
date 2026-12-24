@@ -239,11 +239,17 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       the 7 pre-runs found caught no failure in an existing test. A pre-run held the gate lock 15-25 minutes per gate
       to save under a minute per gate on average; a nearest-tests filter would have caught 1 of the 4 (the failing
       tests sat 2-11 import hops from the change, or imported all of Risch).
-    - **Changes to the tool's own texts run every `Tool` test before the gate** (lead, 2026-12-21): any change to
-      `coverage.json` or to the help or `:about` text runs all the `Test/*.lean` files that import `Tool`
-      (`grep -l '^import Tool' Test/*.lean`), never a subset. Why: gate `a2962452` failed on `Test/Adr70Gloss.lean`
-      (a gloss missing from a new coverage row, and one wrapped across lines by a longer `:help` sentence) after a
-      pre-gate run of 4 of those files.
+    - **Changes to the tool's own texts run every `Tool` test before the gate** (lead, 2026-12-21; widened
+      2026-12-23): any change to text the tool prints (answers, status lines, theorem lines, `--details`, help,
+      `coverage.json`), that is, any change under `Tool/` or `web/` or to `coverage.json`, runs the whole set of tests
+      that pin such text, never a subset. The set comes from the source, not from a hand-kept list:
+      `python3 scripts/tool_text_tests.py` prints whether it applies and the files (every `Test/*.lean` and
+      `Test/Kernel/*.lean` that imports a `Tool` module or runs the built binary, `bin/certirisch`). Why: gate
+      `a2962452` failed on `Test/Adr70Gloss.lean` (a gloss missing from a new coverage row, and one wrapped across
+      lines by a longer `:help` sentence) after a pre-gate run of 4 of those files; gate `1932e3ec` failed on
+      `Test/Adr70UR.lean`, from a branch that changed printed status lines but not coverage or help (the first
+      failure under "Tests before a gate"); gate `8d035e11` failed on `Test/Adr70URNotice.lean`, which imports
+      nothing and checks the binary's time-limit text through `scripts/check_still_working.py`.
     - Merges to `main` go through `scripts/ci_local/gate_merge.sh BRANCH
       [MESSAGE]` (lead, 2026-11-08). Holding the gate lock throughout, it
       fetches, merges `origin/BRANCH` into `origin/main` in a fresh detached
@@ -339,8 +345,18 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       `run_route_corpus.py --time-tests` refuses `--no-lock`). Timing
       measurements take the lock, run on candidates only, and are brief:
       the corpus runners without `--no-lock`, and any other timing or
-      profiling measurement under `flock ~/scratch/ci-local/lock timeout
-      <secs> <command>`. `run_tests.py`, `fullsuite.sh` and
+      profiling measurement under `scripts/timing_run.sh SECS -- <command>`
+      (2026-12-23; it replaces `flock ~/scratch/ci-local/lock timeout SECS
+      <command>`): it waits for the lock, runs the command in a systemd scope
+      of its own without the lock's descriptor, stops every process of the
+      scope at the end or at the limit (the scope also has a RuntimeMaxSec
+      backstop), refuses to run where user scopes are unavailable, and prints
+      (`--record FILE`: appends) an outcome; only `outcome=ok` is a timing,
+      never `timeout`, `failed`, `killed`, `leftover` or `stopped`. Why: on
+      2026-12-23 a `--internal-child` of a timed `certirisch` run outlived its
+      `flock … timeout 360` parent for over 40 minutes, holding the lock
+      through an inherited descriptor, and every gate waited behind it.
+      `run_tests.py`, `fullsuite.sh` and
       `array_timing.py` still take the lock themselves (`proclimit.gate_lock`;
       lead, 2026-11-08). Why: in the 41 h measured to 2026-11-11 17:16, the
       lock was held 21.0 h, 8.9 h of it by measurements and corpus runs

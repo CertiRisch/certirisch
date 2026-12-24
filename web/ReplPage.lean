@@ -60,6 +60,18 @@ def answer (req : Json) : Json :=
     (Content.json k).getD (Json.mkObj [("error", Json.str s!"unknown content key {k}")])
   | m => Json.mkObj [("error", Json.str s!"unknown mode {m}")]
 
+/-- For the browser overrun test only (`web/parity/overrun.mjs`, which adds `stopgapDelayMs` to the request; the pages
+never send it): wait this long before the stopgap pass, as a pass that runs long would (a busy wait: no timer is
+needed in the worker). -/
+def spinMs (d : Nat) : IO Unit := do
+  let t ← IO.monoMsNow
+  repeat
+    if (← IO.monoMsNow) - t ≥ d then break
+
+/-- The prefix of the plain answer's line on stderr (the overrun guard): the worker forwards it to a page that asks
+(`wantEarly`), which keeps it if its time limit cuts the stopgap pass off. -/
+def earlyPrefix : String := "certirisch-early: "
+
 /-- The stage note the worker forwards to the page (`worker.js`): the run has entered C7a's class runs. -/
 def stageC7a : String := "certirisch-stage: c7a"
 
@@ -71,12 +83,32 @@ def answerIO (req : Json) : IO Json := do
   if (req.getObjValAs? String "mode").toOption != some "line" then return answer req
   let st := stateOfJson ((req.getObjVal? "state").toOption.getD Json.null)
   let line := (req.getObjValAs? String "line").toOption.getD ""
-  let (st1, r1) := Repl.step st line (fun s => (run s (probe := true)).toResult "repl")
-  if st1.last.map (·.verdict) != some "pending" then return lineJson st1 r1
-  IO.eprintln stageC7a
-  (← IO.getStderr).flush
-  let (st', r) := Repl.step st line
-  return lineJson st' r
+  match Repl.pending st line with
+  | none =>
+    -- a command: no run
+    let (st1, r1) := Repl.step st line
+    return lineJson st1 r1
+  | some s =>
+    -- the integrand runs here, as the CLI's child does: the probing run, then the full run if it stopped before the
+    -- class runs; the trig stopgap only when the run left enough time of the page's 60 s (`stopgapWithin`)
+    let t0 ← IO.monoMsNow
+    let o := run s (probe := true) (proofPass := false)
+    let o ← if o.verdict == "pending" then do
+        IO.eprintln stageC7a
+        (← IO.getStderr).flush
+        pure (run s (proofPass := false))
+      else pure o
+    -- the overrun guard (the lead, 2026-12-23): the plain answer's line first, on stderr; then the pass
+    let (st0, r0) := Repl.step st line (fun _ => o.toResult "repl")
+    IO.eprintln (earlyPrefix ++ (lineJson st0 r0).compress)
+    (← IO.getStderr).flush
+    let o ← if (← IO.monoMsNow) - t0 ≤ 60 * 750 then do
+        let delay := (req.getObjValAs? Nat "stopgapDelayMs").toOption.getD 0
+        if delay > 0 then spinMs delay
+        pure (proofPass o)
+      else pure o
+    let (st', r) := Repl.step st line (fun _ => o.toResult "repl")
+    return lineJson st' r
 
 end Risch.Tool.WebRepl
 

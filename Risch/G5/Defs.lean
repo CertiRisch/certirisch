@@ -2,6 +2,7 @@ import Risch.G5.RepDefs
 import Risch.G5.SuperF
 import Mathlib.NumberTheory.Padics.PadicNumbers
 import Mathlib.RingTheory.PowerSeries.Basic
+import Risch.Algebraic.Generic.G5.Defs
 
 /-!
 # ADR 0038 (G5 on superelliptic curves): the definitions
@@ -193,8 +194,6 @@ def extS (s : WSupp) (ext : List FibreW) : WSupp := ⟨s.fins ++ ext, s.inf⟩
 /-- `D` padded with zeros on the extra fibres. -/
 def extD (D : Mults) (ext : List FibreW) : Mults :=
   ⟨D.fin ++ ext.map fun fw => fw.places.map fun _ => 0, D.inf⟩
-/-- `k·D`. -/
-def scaleM (k : ℤ) (D : Mults) : Mults := ⟨D.fin.map (·.map (k * ·)), D.inf.map (k * ·)⟩
 
 /-- `deg E` over the finite places: `Σ mult · deg μ`. -/
 def degE (s : WSupp) (E : Mults) : ℤ :=

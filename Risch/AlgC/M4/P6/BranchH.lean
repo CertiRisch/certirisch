@@ -1,5 +1,6 @@
 import Risch.AlgC.M4.P6.RamWit
 import Risch.GC.Places.Hensel
+import Risch.Algebraic.Generic.AlgC.M4.P6.BranchH
 
 /-!
 # ADR 0062 P6 (§2.27.26, A): the branch `x = a₀ + c·tᵉ`, `y = b₀ + t·W` without Puiseux
@@ -38,9 +39,6 @@ lemma eval₂_ram_split (a c : E) {e : ℕ} (he : 1 ≤ e) (g : E[X]) (hg : g.ev
   · rw [map_add, PowerSeries.constantCoeff_C, map_mul, map_mul, map_pow (PowerSeries.constantCoeff) PowerSeries.X,
       PowerSeries.constantCoeff_X, zero_pow (by omega), mul_zero, add_zero]
 
-lemma cc_eval₂C (g : E[X]) (x : PowerSeries E) : cc (g.eval₂ PowerSeries.C x) = g.eval (cc x) := by
-  rw [Polynomial.hom_eval₂, show (PowerSeries.constantCoeff (R := E)).comp PowerSeries.C = RingHom.id E by
-    ext; simp, Polynomial.eval₂_id]
 
 lemma cc_evalP (P : (PowerSeries E)[X]) (Z : PowerSeries E) : cc (P.eval Z) = (P.map cc).eval (cc Z) := by
   rw [Polynomial.eval_map, Polynomial.eval, Polynomial.hom_eval₂, RingHom.comp_id]
@@ -61,8 +59,6 @@ lemma shP_eval (Z : PowerSeries E) :
     (shP F a₀ b₀ c e).eval Z = evalSerL F (xRam a₀ c e) (PowerSeries.C b₀ + PowerSeries.X * Z) := by
   rw [shP, eval_comp, evalSerL]; simp
 
-/-- `F`'s `j`-th Hasse derivative in `y`, at `y = b₀`: a polynomial in `x`. -/
-noncomputable def gH (j : ℕ) : E[X] := (hasseDeriv j F).eval (Polynomial.C b₀)
 
 lemma shP_coeff (j : ℕ) :
     (shP F a₀ b₀ c e).coeff j = (gH F b₀ j).eval₂ PowerSeries.C (xRam a₀ c e) * PowerSeries.X ^ j := by
