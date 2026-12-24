@@ -175,7 +175,7 @@ def budgetedRun (opts : Opts) (s : String) (early : Result → IO Unit := fun _ 
     early plain
     if (← IO.monoMsNow) - t0 ≤ opts.timeLimit * 750 then
       if opts.internalStopgapDelay > 0 then IO.sleep opts.internalStopgapDelay.toUInt32
-      return (stopgapPass o).toResult front
+      return (proofPass o).toResult front
     return plain
   let budget := max 1 (opts.timeLimit * 3 / 4)
   let self ← IO.appPath

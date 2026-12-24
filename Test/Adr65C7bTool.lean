@@ -38,7 +38,10 @@ def lowered (s : String) : Option Expr :=
   o.detailNotes.head? == some C7b.neSentenceB &&
   !o.notes.contains C7a.dispChecked)
 -- the reading cited is C7b's transfer theorem
-#guard ((r "sqrt(1/x)*sqrt(x+1)").main.map (·.thm)) == some "Risch.C7b.integrateMC_readsM"
+-- (ADR 0078's final claim, rule 14: the one checker proves this formula as printed; its reading is now the main one,
+-- the route's moves to `also`)
+#guard ((r "sqrt(1/x)*sqrt(x+1)").main.map (·.thm)) == some rAtoms.thm &&
+  (r "sqrt(1/x)*sqrt(x+1)").also.any (·.thm == "Risch.C7b.integrateMC_readsM")
 
 -- negative controls: dependent radicals are C7b's refusal; a branch-dependent merge is not C7b's (unchanged)
 #guard (let o := r "sqrt(x)*sqrt(4*x)"; o.verdict == "notAnswered" && o.route == "runC7b" &&

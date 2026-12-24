@@ -78,8 +78,8 @@ Read as:  1/(x⁴ + 1)
 ∫ 1/(x⁴ + 1) dx = (√2/8)·log(x² + √2·x + 1) − (√2/8)·log(x² − √2·x + 1) + (√2/4)·arctan(√2·x + 1)
                   + (√2/4)·arctan(√2·x − 1) + C
 
-  Proved in Lean for every real x, in another form (see --details).
-  The form shown was checked numerically at sample points.
+  Proved in Lean, exactly as shown, on each interval where the integrand and the formula shown are
+  both defined; C may differ on each (see --details).
 ```
 <!-- /example -->
 
@@ -156,9 +156,8 @@ Read as:  x/√(x⁴ + 10x² − 96x − 71)
               + (x⁶ + 15x⁴ − 80x³ + 27x² − 528x + 781)·√(x⁴ + 10x² − 96x − 71)|
     + C
 
-  An elementary antiderivative is proved in Lean to exist near each point where the integrand is
-  defined (see --details).
-  The formula shown was checked numerically at sample points.
+  Proved in Lean, exactly as shown, on each interval where the integrand and the formula shown are
+  both defined; C may differ on each (see --details).
 ```
 <!-- /example -->
 

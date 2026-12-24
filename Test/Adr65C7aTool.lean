@@ -51,7 +51,9 @@ example := @Risch.C7a.rOfXY_value
 -- a printed integral (linear μ): ∫ x²/(x³+1)^(2/3) = (x³+1)^(1/3)
 #guard (let o := run "x^2/(x^3+1)^(2/3)"
   o.verdict == "integral" && o.route == "runC7a" && o.display == some "(x^3 + 1)^(1/3)" &&
-  o.main.map (·.thm) == some C7a.rC7aGerm.thm)
+-- (ADR 0078's final claim, rule 14: the one checker proves this formula as printed; its reading is now the main one,
+-- the route's moves to `also`)
+  o.main.map (·.thm) == some rAtoms.thm && o.also.any (·.thm == C7a.rC7aGerm.thm))
 -- a printed integral over a quadratic μ (z² + z + 1): real logs and a half-angle arctangent, checked before shown
 #guard (let o := run "1/(x*(x^3+1)^(1/3))"
   o.verdict == "integral" && o.route == "runC7a" && (o.display.map (·.contains "arctan")) == some true)
@@ -112,7 +114,9 @@ def flat (s : String) : String :=
   countSub t "(see --details)" == 1)
 -- controls: a C7a integral says its shown form was checked numerically (template 2); a non-C7a notElementary has the
 -- same proof line
-#guard (flat ((run "x^2/(x^3+1)^(2/3)").toResult "cli").toText).contains "The form shown was checked numerically at sample points."
+-- (ADR 0078's final claim, rule 14: proved as printed, template 1; was template 2, "The form shown was checked
+-- numerically at sample points.")
+#guard (flat ((run "x^2/(x^3+1)^(2/3)").toResult "cli").toText).contains "Proved in Lean, exactly as shown"
 #guard ((run "exp(x^2)").toResult "cli").toText.contains "Proved in Lean, not a failed search (see --details)."
 
 /-! ## Conservativity (checklist item 11) -/

@@ -26,13 +26,16 @@ def rowQ : List String :=
    "1/(x*sqrt(x^2-1))", "sqrt(x^2+1)", "1/sqrt(x^2-1)", "x*sqrt(1-x^2)", "1/(x^2*sqrt(1+x^2))", "sqrt(x)/(1+x)",
    "x^2/sqrt(1-x^2)", "1/(1+sqrt(x))"]
 
+-- (ADR 0078's final claim, rule 14: proved as printed by the one checker (`checked`, main reading `rAtoms`); the
+-- route's reading is under `also`; was `!checked` with the route's reading first)
+-- (13 of the 14; `1/(x^2*sqrt(1+x^2))` is not accepted by it and keeps the route's reading first, unchecked)
 #guard rowQ.all fun s => (r s).verdict == "integral" && (r s).route == "routeExpr6" &&
-  (r s).notes.contains Explain.routedChecked && !(r s).checked
-#guard rowQ.all fun s => ((r s).main.map (·.thm)) ∈
-  [some rRouteG0.thm, some rRouteSub.thm, some rRouteSq.thm]
+  (r s).notes.contains Explain.routedChecked &&
+  (if s == "1/(x^2*sqrt(1+x^2))" then !(r s).checked else (r s).checked && (r s).main.map (·.thm) == some rAtoms.thm)
+#guard rowQ.all fun s => ((r s).main.toList ++ (r s).also).any fun a => a.thm ∈ [rRouteG0.thm, rRouteSub.thm, rRouteSq.thm]
 -- T-q06 is the sq route's; the others the g0 route's
-#guard ((r "sqrt(x)/sqrt(1-x)").main.map (·.thm)) == some rRouteSq.thm
-#guard ((r "sqrt(1-x^2)").main.map (·.thm)) == some rRouteG0.thm
+#guard (r "sqrt(x)/sqrt(1-x)").also.any (·.thm == rRouteSq.thm)
+#guard (r "sqrt(1-x^2)").also.any (·.thm == rRouteG0.thm)
 #guard (r "x*sqrt(x+1)").display == some "(2/5)*sqrt(x + 1)^5 - (2/3)*sqrt(x + 1)^3"
 -- the sub route (θ₀ = exp(x))
 #guard (r "sqrt(exp(x)+1)").verdict == "integral" && ((r "sqrt(exp(x)+1)").main.map (·.thm)) == some rRouteSub.thm
