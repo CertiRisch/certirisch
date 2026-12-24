@@ -275,7 +275,7 @@ certificates for a root in the tool's ASCII form `exp((1/2)*log(u))` beside the 
   `sub_germ6`). `Test/Adr70U6Disp.lean`: `1/sqrt(3*x^2+7)` (was `g0k_germ6`), `x*sqrt(2*x^4 + 3)` (was
   `hypK_germ6_base`).
 
-## 16. Carrying over where a route's claim holds (2026-12-24; branch `adr78-loose`; statements PROPOSED)
+## 16. Carrying over where a route's claim holds (2026-12-24; branch `adr78-loose`; statements SIGNED)
 
 The lead's rules: "exactly as shown" comes only from `checkA` on the shown tree or from a route's theorem about strictly
 the same tree; a looser comparison may only carry over *where* a claim holds, and only with a theorem.
@@ -284,9 +284,9 @@ the same tree; a looser comparison may only carry over *where* a claim holds, an
   `same`. The cases, each needed by real answers: numbers (`1/3`, `(1)/3`), grouping of `+` and `×`, a sign or number
   anywhere in a product, divisions last in a product, `1/√r = (1/r)·√r` for rational `r > 0`, `exp(q·log u) = u^q`.
   No factoring of numbers.
-- **`looseSame_sound` (for signature):** if `looseSame a b = true`, then at every point, for all parameter values, `a`
+- **`looseSame_sound` (signed 2026-12-24, with the cases listed):** if `looseSame a b = true`, then at every point, for all parameter values, `a`
   is defined iff `b` is, and where they are defined they are equal.
-- **`sameY`, `sameY_eq` (for signature):** a strict comparison that also takes the curve variable `y` (`same` never
+- **`sameY`, `sameY_eq` (signed 2026-12-24):** a strict comparison that also takes the curve variable `y` (`same` never
   equates `y` with `y`): if `sameY a b = true`, then `a = b`. For typed curves.
 - **Tests:** `Test/Adr78Loose.lean`, with refused controls: the same value on another domain (`x·(1/x)` and `1`, `log x`
   and `log |x|`, `√x²` as `(√x)^2` and `x`, `0·log x` and `0`, `exp(log x)` and `x`), another value, a cube root for a
@@ -295,3 +295,10 @@ the same tree; a looser comparison may only carry over *where* a claim holds, an
   tree and whose text reads back to one tree: strictly the same 71 (one by `sameY`), `looseSame` 184, neither 4
   (`sinh(x)`, `x*sinh(x)`, `cosh(x)^2`: the route's tree is in exponentials; the curve `y^5 + y = x`: its numbers are
   written differently). 26 further inputs ran out of the measurement's 60 s.
+- **Limit on its use (the lead, at signature):** `looseSame` says nothing about points where a formula is undefined. The
+  answers with `⌊·⌋` claim "every real x, taking the limit where tan(x/2) is undefined", so for those the route's formula
+  and the shown one must be strictly the same tree.
+- **The hyperbolic answers** (`sinh(x)`, `x*sinh(x)`, `cosh(x)^2`) don't need it: `checkA` accepts them, and
+  `definedEverywhere` proves the formula and the integrand defined at every real point.
+- **Statement check:** both statements and the definitions' equations are in `Test/Adr78Statements.lean`, with 12 more
+  negative controls in `scripts/test_adr78_statements.py` (its logic is unchanged).

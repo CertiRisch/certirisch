@@ -219,7 +219,7 @@ theorem nf_agree (e : DExpr) : Agree env t (nf e) e := by
     · simp only [nf, DExpr.val]
       rw [ih.2 (by first | exact h | exact h.1)]
 
-/-- **For signature.** If `looseSame a b`, then `a` and `b` are defined at the same points, and equal there. -/
+/-- **Signed 2026-12-24.** If `looseSame a b`, then `a` and `b` are defined at the same points, and equal there. -/
 theorem looseSame_sound {a b : DExpr} (h : looseSame a b = true) (env : ℕ → ℝ) (t : ℝ) :
     (a.DefinedAt env t ↔ b.DefinedAt env t) ∧ (a.DefinedAt env t → a.val env t = b.val env t) :=
   (nf_agree a).symm.trans (same_eq h ▸ nf_agree b)
@@ -233,7 +233,7 @@ def sameY : DExpr → DExpr → Bool
   | .rpow a p, .rpow b q => sameY a b && p == q
   | a, b => same a b
 
-/-- **For signature.** `sameY` accepts only the same tree. -/
+/-- **Signed 2026-12-24.** `sameY` accepts only the same tree. -/
 theorem sameY_eq {a b : DExpr} (h : sameY a b = true) : a = b := by
   induction a, b using sameY.induct <;> simp_all [sameY]
   exact same_eq h
