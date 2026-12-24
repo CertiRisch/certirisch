@@ -167,3 +167,26 @@ session's wording list) is printed from one typed claim per answer.
   loses it; no hang shows the pass's result) and `web/parity/overrun.mjs` (the same three cases on both pages, run on
   the web build).
 - **Truncated decimals** (`Tool/RealRoots.lean`, `Test/ApproxTrunc.lean`): digits before "…" are cut off, not rounded.
+- **Rule 14 (changed expectations).** Only wording changes, no verdict changes: each changed pin is commented at its
+  guard (Adr65C7aTool, Adr70Answered, Adr70ConstName, Adr70ConstRoots, Adr70ParamNE, Adr70TrigGcd,
+  Adr70Tutorial, Adr70U1, Adr70U2, Adr70U4, Adr70U4b, Adr70U4c, Adr70U5, Adr70U5Loc, Adr70UR, Adr70URParity). Old →
+  new, in kind: "Holds …" + "Proved in Lean (--details for the theorem)." → one template sentence; "No elementary
+  formula has this derivative: proved, not a failed search." + the definition → the headline "… cannot be written as an
+  elementary formula." + "Proved in Lean, not a failed search (see --details)." (the definition under --details,
+  choice (A)); "For symbolic n, … is not an elementary function." → "For a generic n, … cannot be written as an
+  elementary formula."; "Proved for all parameter values with a ≠ 0; … not covered" → "Proved in Lean, exactly as
+  shown, for all values of a with a ≠ 0, …"; refusals and time limits → "∫ … dx: not answered by this version." /
+  "… within N s." with the reason and "This doesn't tell you whether an elementary formula exists."; proved but not
+  printed → "∫ … dx has an elementary antiderivative, but this version can't print it yet."; "-0.7549…" → "-0.7548…"
+  (truncated). The JSON's `holds` is the claim's first line under a formula (null for the other layouts).
+- **Corpus** (the 1,666 inputs of the trig claims run, `scripts/claims_corpus.py`, compiled `certirisch`): 1,666 of
+  1,666 pass `claimsOk`, 0 violations, 23 timeouts at 120 s (29 before); no verdict changes besides 6 timeouts now
+  answered; no answer loses its formula (so the stretch rule withholds none of these); no integral ↔ notElementary
+  flip.
+- **Not following a template (for the lead):** examples 14 and 15 stay on template 3 ("near each point"): the
+  interval theorems (`g0_cross_of_hyps`, `hypB_along6`) need `KHypsK` on the whole interval, which no proved check
+  computes (`khyps_prin` gives it at one point). The trig route's interval existence (template 3) rests on
+  `trig_cross_of_hyps`, whose antiderivative agrees with an elementary real form off finitely many points. The
+  parametric notElementary line keeps the theorem's reading ("n treated as a symbol (… such as n = π)"), not "every
+  transcendental n" (that needs ℚ(n) ≅ ℚ(t) for each transcendental t, not stated in Lean). Example 5's Σ says "The form
+  shown was not checked numerically." when its written-out terms were not evaluated.
