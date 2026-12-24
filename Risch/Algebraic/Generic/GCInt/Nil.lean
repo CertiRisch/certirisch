@@ -35,9 +35,8 @@ here so that the generic layer (layer 2c) can use them without importing ℚ-loc
 -/
 
 set_option linter.unusedSectionVars false
-open Polynomial
 namespace Risch.GCInt
-open Risch.GC Risch.Hyp Risch.Hyp.Laurent
+open Risch.Hyp Risch.Hyp.Laurent
 variable {Ck : Type u} [Field Ck] [IsAlgClosed Ck] [CharZero Ck]
 
 /-- No pole: `f = 0` or `ord f ≥ 0`. -/

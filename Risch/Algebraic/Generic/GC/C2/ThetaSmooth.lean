@@ -228,7 +228,7 @@ They live here so that the generic layer (layer 2c) can use them without importi
 
 set_option linter.unusedSectionVars false
 namespace Risch.GC.C2
-open Risch.GC Risch.GC.K CompPoly Polynomial
+open Polynomial
 section Gen
 
 /-- A double factor: `Φ = gᵉ·h` with `e ≥ 2` and `g` coprime to `h`, for a separable irreducible `g` dividing `Φ` and

@@ -100,7 +100,6 @@ so that the generic layer (layer 2c) can use them without importing ℚ-located 
 
 set_option linter.unusedSectionVars false
 namespace Risch.GC.C2
-open Risch.GC CompPoly Polynomial
 variable {K : Type} [Field K] [DecidableEq K]
 
 /-- The next coefficient of the inverse, from the previous ones (`acc`, of length `k`). -/
@@ -147,7 +146,7 @@ end Risch.GC.C2
 
 set_option linter.unusedSectionVars false
 namespace Risch.GC.C2
-open Risch.GC CompPoly Polynomial
+open CompPoly
 variable {K : Type} [Field K] [DecidableEq K]
 section Approx
 variable [CharZero K] {μ : Poly K} [Fact (Irreducible (CPolynomial.toPoly μ))] (hμ : (CPolynomial.toPoly μ).Monic)

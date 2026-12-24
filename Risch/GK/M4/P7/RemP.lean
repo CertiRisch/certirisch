@@ -1,5 +1,5 @@
-import Risch.AlgC.M4.P7.RemP
 import Risch.GK.GCInt.Herm
+import Risch.Algebraic.Generic.AlgC.M2.RB.PrinKDefs
 
 /-!
 # ADR 0065 GK group 4 (over a field `K`): P7's inverses on `powB` (`mulMatP`, `invNumP`, `invDenP`, `y′`)

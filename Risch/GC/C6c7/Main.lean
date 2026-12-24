@@ -1,7 +1,11 @@
-import Risch.GC.C6c7.Core
+import Risch.GC.C6c7.Run
+import Risch.GC.C6c.SemSound5
+import Risch.GC.C6c.RunARef
+import Risch.GC.C6c.SoundIrr
 import Risch.AlgC.M3.CompleteM3
 import Risch.AlgC.M4.P8.CompleteM4
 import Risch.C7a.Defs
+import Risch.GK.C6c7.Complete
 
 /-!
 # ADR 0065 C6c-7 (part 3): the headline `completeOn_MC` and C7a's switch (signed text, draft v1)
@@ -28,7 +32,7 @@ theorem completeOn_MC : CompleteOn2 SC integrateMC := by
   · intro inp Ck L _ _ _ _ _ _ _ R
     have h3 := Risch.AlgC.M3.completeOn_M3.sound inp Ck L R
     have h4 := Risch.AlgC.M4.P8.completeOn_M4.sound inp Ck L R
-    have h0 := integrateMCc_sound inp Ck L R
+    have h0 := Risch.AlgCK.completeOn_MCcQ.sound inp Ck L R
     unfold integrateMC
     rcases e3 : Risch.AlgC.M3.integrateM3 inp with a | _ | w
     · rw [e3] at h3; exact h3
@@ -45,11 +49,11 @@ theorem completeOn_MC : CompleteOn2 SC integrateMC := by
     · rcases e4 : Risch.AlgC.M4.P8.integrateM4 inp with a | _ | w' <;> simp only [e4] at h
       · cases h
       · cases h
-      · exact integrateMCc_total inp hv hS why h
+      · exact Risch.AlgCK.completeOn_MCcQ.total inp hv hS why h
   · intro inp hv
     obtain ⟨w, e3⟩ := Risch.AlgC.M3.completeOn_M3.refused_of_invalid inp hv
     obtain ⟨w', e4⟩ := Risch.AlgC.M4.P8.completeOn_M4.refused_of_invalid inp hv
-    obtain ⟨why, hc⟩ := integrateMCc_refused_of_invalid inp hv
+    obtain ⟨why, hc⟩ := Risch.AlgCK.completeOn_MCcQ.refused_of_invalid inp hv
     refine ⟨why, ?_⟩
     unfold integrateMC
     simp only [e3, e4, hc]
@@ -61,15 +65,16 @@ theorem completeOn_MC : CompleteOn2 SC integrateMC := by
     · rcases e4 : Risch.AlgC.M4.P8.integrateM4 inp with a | _ | w' <;> simp only [e4] at h
       · cases h
       · cases h
-      · exact integrateMCc_refused inp why h
+      · exact Risch.AlgCK.completeOn_MCcQ.refused_meaning inp why h
 
 /-! ## Unpinned helpers and corollaries -/
 
 /-- **C6c-7-S6 (checklist item 11, for C7a's switch).** Wherever `runC7a` answers, `integrateMC` gives the same
 answer: both try milestone 3 and milestone 4 first, and `integrateMC0` answers only at genus `0`, where `integrateMCc`
-is `integrateMC0`. Since the switch (ADR 0065 §29.15) `runC7a`'s last step is `integrateMCc`, so the two runs are the
-same definition and the proof is by unfolding; the proof of the switch itself is kept in the ADR (§29.15) and in
-`Test/Adr65C7aMC.lean`, against a verbatim copy of the old body. -/
+(the old ℚ run, removed in ADR 0065 §28.59) was `integrateMC0`. Since the switch (ADR 0065 §29.15) `runC7a`'s last step was `integrateMCc`, and since route R's switch
+(§28.48 step 3) `integrateMCcQ` in both, so the two runs are the same definition and the proof is by unfolding; the
+proof of the §29.15 switch itself is kept in the ADR (§29.15) and in `Test/Adr65C7aMC.lean`, against a verbatim copy of
+the old body. -/
 theorem integrateMC_eq_runC7a (inp : AlgInput) (h : ∀ why, Risch.C7a.runC7a inp ≠ .refused why) :
     integrateMC inp = Risch.C7a.runC7a inp := by
   unfold integrateMC Risch.C7a.runC7a

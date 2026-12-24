@@ -134,7 +134,7 @@ generic layer (layer 2c) can use them without importing ℚ-located modules.
 
 set_option linter.unusedSectionVars false
 namespace Risch.AlgC.M4.P2
-open Polynomial Risch.GC.K CompPoly
+open Risch.GC.K
 open Risch.GC (pXK pCK Curve)
 variable {K : Type} [Field K] [DecidableEq K]
 

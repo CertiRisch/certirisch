@@ -48,7 +48,7 @@ layer (layer 2c) can use them without importing ℚ-located modules.
 -/
 
 namespace Risch.G5
-open Risch.GC CompPoly
+open Risch.GC
 
 /-- `k·D`. -/
 def scaleM (k : ℤ) (D : Mults) : Mults := ⟨D.fin.map (·.map (k * ·)), D.inf.map (k * ·)⟩

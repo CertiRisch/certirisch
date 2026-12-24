@@ -18,8 +18,7 @@ their types, and nothing ℚ-located among the declarations they use. They live 
 
 set_option linter.unusedSectionVars false
 namespace Risch.Hyp
-open Risch Risch.Run Polynomial
-open scoped Differential
+open Polynomial
 variable {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L] [Algebra C L]
 
 /-- A derivation along a ring hom out of `C(X)` that kills the constants is fixed by its value on

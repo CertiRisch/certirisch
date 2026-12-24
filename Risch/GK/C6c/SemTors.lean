@@ -3,8 +3,9 @@ import Risch.GK.GCInt.Coords
 import Risch.GK.GCInt.PlaceOf
 import Risch.GK.GCInt.Embed
 import Risch.GK.GCInt.Nil
-import Risch.GC.C6c.SemTors
-import Risch.AlgC.M4.P8.TorsionPK
+import Risch.Algebraic.Generic.GCInt.Coords
+import Risch.Algebraic.Generic.GCInt.Witnessed
+import Risch.Algebraic.Generic.Hyp.Units
 
 /-!
 # ADR 0065 GK group 5 (over a constant field `K`): the structure argument by coordinates (S9 over `K`)

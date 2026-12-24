@@ -285,12 +285,9 @@ set_option autoImplicit false
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
 namespace Risch.GC.C6c.D5
-open CompPoly Risch Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M2 Risch.NumField Polynomial
-open Risch.GC.K (DegOnePrime DegOnePrimeSystem degOnePrimeNF)
 
 
 
-open scoped Differential Risch
 
 theorem dvd_foldl_lcm : ∀ (l : List ℕ) (init a : ℕ), (a ∈ l ∨ a = init) → a ∣ l.foldl Nat.lcm init
   | [], init, a, h => by simp only [List.not_mem_nil, false_or] at h; simp [h]

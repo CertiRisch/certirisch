@@ -125,8 +125,7 @@ They live here so that the generic layer (layer 2c) can use them without importi
 -/
 
 namespace Risch.AlgC.M2
-open CompPoly Risch.GC Risch.G5 Risch.GCInt Risch.AlgC
-open scoped Differential
+open Risch.GC
 section TDSK
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
 

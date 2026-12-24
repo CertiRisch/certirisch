@@ -33,10 +33,8 @@ layer (layer 2c) can use them without importing ℚ-located modules.
 -/
 
 set_option linter.unusedSectionVars false
-open Polynomial
-open scoped Differential Risch
 namespace Risch.GCInt
-open Risch.GC Risch.Hyp Risch.Hyp.Laurent
+open Risch.Hyp Risch.Hyp.Laurent
 
 lemma ld_eq_C_of_ld_eq_zero {C : Type u} [Field C] [CharZero C] {f : LaurentSeries C} (h : ld f = 0) :
     f = HahnSeries.C (f.coeff 0) := by
@@ -54,9 +52,8 @@ end Risch.GCInt
 
 set_option linter.unusedSectionVars false
 open Polynomial
-open scoped Differential Risch
 namespace Risch.GCInt
-open Risch.GC Risch.Hyp Risch.Hyp.Laurent
+open Risch.Hyp Risch.Hyp.Laurent
 variable {Ck L : Type u} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L] [Algebra Ck L] [CharZero L]
 
 lemma IsTransc.ld_ne_zero {s : LaurentSeries Ck} (hs : IsTransc s) : ld s ≠ 0 := by
@@ -80,10 +77,8 @@ lemma C_eq_algebraMap (c : Ck) : HahnSeries.C c = algebraMap Ck (LaurentSeries C
 end Risch.GCInt
 
 set_option linter.unusedSectionVars false
-open Polynomial
-open scoped Differential Risch
 namespace Risch.GCInt
-open Risch.GC Risch.Hyp Risch.Hyp.Laurent
+open Risch.Hyp
 variable {Ck L : Type u} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L] [Algebra Ck L] [CharZero L]
 section Hensel
 

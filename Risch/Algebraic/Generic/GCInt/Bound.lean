@@ -35,10 +35,7 @@ the generic layer (layer 2c) can use them without importing ℚ-located modules.
 -/
 
 set_option linter.unusedSectionVars false
-open Polynomial CompPoly Module
-open scoped Differential
 namespace Risch.GCInt
-open Risch.GC Risch.Hyp Risch.Hyp.Laurent
 
 lemma order_lmap {K K' : Type*} [Field K] [Field K'] (ρ : K →+* K') {f : LaurentSeries K} (hf : f ≠ 0) :
     lmap ρ f ≠ 0 ∧ (lmap ρ f).order = f.order := by

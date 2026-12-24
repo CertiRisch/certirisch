@@ -130,8 +130,6 @@ not depend on ℚ: no ℚ in their types, and nothing ℚ-located among the decl
 the generic layer (layer 2c) can use them without importing ℚ-located modules.
 -/
 
-open Polynomial CompPoly Risch Risch.GC Risch.GCInt Risch.G5 IsDedekindDomain
-open scoped Differential
 namespace Risch.AlgC.M1
 section Coeff0
 variable {Ck : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck]
@@ -143,8 +141,6 @@ lemma nn_C (c : Ck) : (0 : WithTop ℤ) ≤ (HahnSeries.C c : LaurentSeries Ck).
 end Coeff0
 end Risch.AlgC.M1
 
-open Polynomial CompPoly Risch Risch.GC Risch.GCInt Risch.G5 IsDedekindDomain
-open scoped Differential
 namespace Risch.AlgC.M1
 
 lemma order_pos_of {Ck : Type} [Field Ck] {f : LaurentSeries Ck} (hf : f ≠ 0)

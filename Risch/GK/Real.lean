@@ -1,7 +1,8 @@
 import Risch.GK.Defs
 import Risch.NonVac.Algebraic
-import Risch.G0.Param
 import Risch.GC.K.Defs
+import Risch.Algebraic.Generic.G0.Param
+import Risch.Algebraic.Generic.G0K.Exists
 
 /-!
 # ADR 0065 field-generic class C, stage 1: S-K5 `exists_algRealK` (non-vacuity)

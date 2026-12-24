@@ -85,8 +85,9 @@ def lam(e):
     """`lambdify` to mpmath with exact rationals (plain lambdify prints 1/6 as a double, which caps the accuracy
     near 1e-15 whatever mpmath's precision)."""
     # evaluate the parse first (an unevaluated `9/7` would print as a Python float division), then make the
-    # rationals exact
-    e = sp.sympify(str(e), locals={"x": X, "E": sp.E})
+    # rationals exact. Evaluate the tree itself (`doit`), never its printed text: `str` of an unevaluated
+    # `(cos(x/2)**(-1))**(-1)` is `1/1/cos(x/2)`, which reads back as `1/cos(x/2)` (the lead, 2026-12-23)
+    e = e.doit() if isinstance(e, sp.Basic) else sp.sympify(e, locals={"x": X, "E": sp.E})
     e = e.replace(lambda a: a.is_Rational and not a.is_Integer, lambda a: RAT(a.p, a.q))
     return sp.lambdify(X, e, modules=[{"RAT": lambda p, q: mp.mpf(int(p)) / int(q)}, "mpmath"])
 
@@ -397,6 +398,11 @@ def controls():
         bad.append("an always-true clause was not flagged")
     if always_true("Holds for x^2 - 2 != 0."):
         bad.append("a genuine clause was flagged as always true")
+    # the parse is evaluated as a tree, not re-read from its printed text (1/(cos(x/2)^(-1)) printed as 1/1/cos(x/2))
+    if check_numeric("1/((cos((1/2)*x))^(-1))", "2·sin(x/2)", "Holds for every real x.", rng) != "ok":
+        bad.append("a nested reciprocal power was misread (honest control)")
+    if not check_numeric("1/((cos((1/2)*x))^(-1))", "2·log|sec(x/2) + tan(x/2)|", hd, rng).startswith("FAIL"):
+        bad.append("the antiderivative of 1/cos(x/2) passed for its reciprocal (the old misreading)")
     if not any(re.search(p, "route integrateExpr (ADR 0008)") for p in JARGON):
         bad.append("a jargon line was not flagged")
     return bad

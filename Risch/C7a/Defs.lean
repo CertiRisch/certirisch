@@ -63,14 +63,15 @@ def checkSrc3 (p : XYProblem) (inp : AlgInput) : Bool :=
     checkSrcGC p ⟨inp.num, inp.den, 0, 0, 0, 0, 0, 0⟩
 
 /-- **C7a-D3. The run** (the order `integrateMC` uses, Q1): milestone 3, then milestone 4, each taken only when it
-does not refuse, then class C's run `integrateMCc` (genus 0 and genus `≥ 1`). Until C6c-7 the last step was the
-genus-0 run `integrateMC0`; C6c-7's S6 `integrateMC_eq_runC7a` showed the swap changes no answer the old body gave
-(ADR 0065 §29.15). Since the swap, `runC7a` is `integrateMC` by definition. -/
+does not refuse, then class C's field-generic run at `ℚ`, `integrateMCcQ` (genus 0 and genus `≥ 1`). Until C6c-7 the
+last step was the genus-0 run `integrateMC0`; C6c-7's S6 `integrateMC_eq_runC7a` showed the swap changes no answer the
+old body gave (ADR 0065 §29.15). From C6c-7 to route R's switch (§28.48 step 3) it was `integrateMCc` (removed in ADR 0065 §28.59). `runC7a` is
+`integrateMC` by definition. -/
 def runC7a (inp : AlgInput) : AlgResult2 inp :=
   match Risch.AlgC.M3.integrateM3 inp with
   | .refused _ =>
     match Risch.AlgC.M4.P8.integrateM4 inp with
-    | .refused _ => Risch.GC.C6c7.integrateMCc inp
+    | .refused _ => Risch.AlgCK.integrateMCcQ inp
     | r => r
   | r => r
 

@@ -106,7 +106,6 @@ live here so that the generic layer (layer 2c) can use them without importing â„
 
 set_option linter.unusedSectionVars false
 namespace Risch.AlgC.M4.P3
-open Polynomial Risch.GC Risch.GC.K IsDedekindDomain
 section Series
 variable {L : Type*} [Field L] [CharZero L]
 local notation "dS" => PowerSeries.derivative (R := L)

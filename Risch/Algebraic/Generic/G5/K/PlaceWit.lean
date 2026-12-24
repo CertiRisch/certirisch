@@ -73,11 +73,10 @@ use. They live here so that the generic layer (layer 2c) can use them without im
 
 set_option linter.unusedSectionVars false
 namespace Risch.G5.K
-open Risch.GC Risch.GC.K
 open Risch.AlgC (IrrCertSystem)
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 variable {W : Type} [Inhabited W] {S : IrrCertSystem K W}
-open Polynomial Risch.GC CompPoly IsDedekindDomain IntermediateField
+open Risch.GC CompPoly
 section SordRead
 variable {μ : (Poly K)} (hμ : (CPolynomial.toPoly μ).Monic)
 

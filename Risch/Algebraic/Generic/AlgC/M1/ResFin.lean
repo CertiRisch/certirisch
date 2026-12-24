@@ -98,7 +98,7 @@ that the generic layer (layer 2c) can use them without importing ℚ-located mod
 -/
 
 namespace Risch.AlgC.M1
-open Risch Risch.Hyp Polynomial Laurent HahnSeries
+open Risch.Hyp HahnSeries
 section Laurent
 variable {C : Type} [Field C]
 local notation "Cc" => HahnSeries.C (Γ := ℤ) (R := C)
@@ -120,7 +120,7 @@ end Laurent
 end Risch.AlgC.M1
 
 namespace Risch.AlgC.M1
-open Risch Risch.Hyp Polynomial Laurent HahnSeries
+open Risch.Hyp
 section Laurent
 variable {C : Type} [Field C]
 
@@ -132,7 +132,7 @@ end Laurent
 end Risch.AlgC.M1
 
 namespace Risch.AlgC.M1
-open Risch Risch.Hyp Polynomial Laurent HahnSeries
+open Risch.Hyp HahnSeries
 section Laurent
 variable {C : Type} [Field C]
 local notation "Cc" => HahnSeries.C (Γ := ℤ) (R := C)

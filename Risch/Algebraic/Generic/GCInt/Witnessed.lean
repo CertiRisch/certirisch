@@ -33,9 +33,9 @@ generic layer (layer 2c) can use them without importing ℚ-located modules.
 -/
 
 set_option linter.unusedSectionVars false
-open Polynomial CompPoly
+open Polynomial
 namespace Risch.GCInt
-open Risch.GC Risch.Hyp
+open Risch.Hyp
 
 /-- A ring hom on coefficients, as a ring hom of Laurent series. -/
 noncomputable def lmap {R S : Type*} [CommRing R] [CommRing S] (ρ : R →+* S) :

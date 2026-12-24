@@ -162,7 +162,6 @@ layer (layer 2c) can use them without importing ℚ-located modules.
 
 set_option linter.unusedSectionVars false
 namespace Risch.AlgC.M2
-open CompPoly Risch Risch.GC Risch.Linear Polynomial IsDedekindDomain Matrix
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
 
 omit [CharZero K] in

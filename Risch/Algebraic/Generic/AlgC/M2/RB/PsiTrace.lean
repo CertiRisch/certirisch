@@ -140,7 +140,6 @@ They live here so that the generic layer (layer 2c) can use them without importi
 
 set_option linter.unusedSectionVars false
 namespace Risch.AlgC.M2
-open Polynomial CompPoly Risch.NumField Risch.GC Risch.GCInt
 
 /-- On a nodup multiset, the sum over its `toFinset` is the multiset sum. -/
 lemma sum_toFinset_of_nodup {α M : Type*} [DecidableEq α] [AddCommMonoid M] (s : Multiset α)

@@ -58,7 +58,7 @@ layer (layer 2c) can use them without importing ℚ-located modules.
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
 namespace Risch.AlgC.M2
-open Polynomial Module IntermediateField
+open Module IntermediateField
 
 /-- The average of `v`'s conjugates over `F` is the trace from any finite `M ∋ v`, divided by
 `[M : F]`. -/
@@ -86,7 +86,6 @@ end Risch.AlgC.M2
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
 namespace Risch.AlgC.M2
-open Polynomial Module IntermediateField
 section Span
 variable {Ck : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck]
 

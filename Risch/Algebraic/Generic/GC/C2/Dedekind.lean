@@ -24,7 +24,7 @@ modules.
 -/
 
 namespace Risch.GC.C2
-open Ideal Polynomial UniqueFactorizationMonoid
+open Polynomial UniqueFactorizationMonoid
 variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] [IsDomain R] [IsIntegrallyClosed R] [IsDedekindDomain S] [Module.IsTorsionFree R S]
 
 /-- **A-S3 (the part used).** The Kummer–Dedekind prime of a factor `ḡ` with `ḡᵉ ∣ minpoly mod p`. -/

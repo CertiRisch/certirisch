@@ -140,7 +140,6 @@ use. They live here so that the generic layer (layer 2c) can use them without im
 
 set_option linter.unusedSectionVars false
 namespace Risch.AlgC.M2
-open Polynomial CompPoly Risch.NumField Risch.GC Risch.GCInt
 
 /-- `mk ↦ (mk % d, mk / d)` reindexes `range (d·d)` as `range d × range d`. -/
 lemma sum_range_sq {M : Type*} [AddCommMonoid M] (d : ℕ) (F : ℕ → ℕ → M) :

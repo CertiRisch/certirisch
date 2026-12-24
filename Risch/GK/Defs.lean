@@ -3,6 +3,7 @@ import Risch.GC.C6c5.Defs
 import Risch.Fac.Instances
 import Risch.GC.C6a.Flatten
 import Risch.Linear.Arr
+import Risch.Algebraic.Generic.GC.C6a.FlattenComplete
 
 /-!
 # ADR 0065 field-generic class C, stage 1: the spec over `K₀` (D-K0) and the base-field interface (D-K1)

@@ -29,7 +29,7 @@ generic layer (layer 2c) can use them without importing ℚ-located modules.
 
 set_option linter.unusedSectionVars false
 namespace Risch.Hyp
-open Risch Polynomial Laurent HahnSeries
+open Polynomial
 variable {C : Type u} [Field C] [IsAlgClosed C] [CharZero C]
 
 lemma order_T_inv_pow (k : ℕ) : ((T⁻¹ : LaurentSeries C) ^ k).order = -(k : ℤ) := by

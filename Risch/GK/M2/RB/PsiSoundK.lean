@@ -1,5 +1,6 @@
 import Risch.GK.M2.RB.PsiSysK
-import Risch.AlgC.M2.RB.PsiSound
+import Risch.Algebraic.Generic.AlgC.M2.RB.PsGen
+import Risch.Algebraic.Generic.AlgC.M2.RB.PsiSound
 
 /-!
 # ADR 0065 GK group 4 (over a constant field `K`): M2-S12a over `K` (the check is sound)
@@ -49,6 +50,7 @@ theorem blockRowK_psiBlock [PresComplete K] (Ri Rj : Poly K) (hmi : Ri.leadingCo
     rw [dif_pos hp]
     exact blockRowK_NF Ri Rj _ hp hmi hirri (ne_zero_of_lcK hmj) c hc l hl
 
+omit [ClassCBase K] in
 /-- **The right side** `p_{l+1}(R_j)`. -/
 theorem sysRhsK_cast (Rs : List (Poly K)) (j l : ℕ) (hmj : (Rs.getD j 0).leadingCoeff = 1)
     (hirrj : Irreducible (tp (Rs.getD j 0))) (hl : l < (Rs.getD j 0).natDegree) :

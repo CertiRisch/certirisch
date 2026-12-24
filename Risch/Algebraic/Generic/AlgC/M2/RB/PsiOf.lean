@@ -145,7 +145,6 @@ so that the generic layer (layer 2c) can use them without importing ℚ-located 
 
 set_option linter.unusedSectionVars false
 namespace Risch.AlgC.M2
-open Polynomial CompPoly Risch.NumField Risch.GC Risch.GCInt Risch.AlgC Matrix
 
 /-- A list sum over `range` is a `Finset` sum. -/
 lemma list_sum_range {M : Type*} [AddCommMonoid M] (n : ℕ) (f : ℕ → M) :

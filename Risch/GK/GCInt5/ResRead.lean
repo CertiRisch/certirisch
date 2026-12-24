@@ -1,12 +1,13 @@
-import Risch.GCInt5.ResRead
 import Risch.GK.GCInt5.Defs
 import Risch.GK.GCInt.GIS4
+import Risch.Algebraic.Generic.GCInt.Family
+import Risch.Algebraic.Generic.GCInt5.ResRead
 
 /-!
 # ADR 0065 GK group 2 (over a field `K`): ADR 0035 (GI5a): residues read off G2's place witnesses (GI5-S1a, GI5-S1b)
 
 Ported from `Risch/GCInt5/ResRead.lean` (ADR 0065 §28.49, route R): only the declarations in the closure of class C's
-run `integrateMCc` and its completeness proof that are specific to `ℚ`, with a constant field `K` for `ℚ`; same bodies
+class C's old ℚ run (`integrateMCc`, removed in ADR 0065 §28.59) and its completeness proof that are specific to `ℚ`, with a constant field `K` for `ℚ`; same bodies
 and proofs, the generic twins (`Risch.GC.K`) in place of the ℚ lemmas. The ℚ file is unchanged. Its original
 description follows.
 

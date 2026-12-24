@@ -9,7 +9,7 @@ when `deg π · d < 2`), and `ratBranchC1Ks` (the rational branch at the search'
 
 1. **`d = 1`, linear first factor (the fallback):** over ℚ, `y² = x³ + 1`. At `x = 0` the fibre `y² − 1` has a linear
    first factor, `deg π · d = 1 < 2`, so the search presents `ℚ[z]/(z² + 1)` (guarded: `M = z² + 1`) and takes
-   `y_A = ι(−π₀) = ±1`. With that base point `ratBranchC1Ks` on `dx/x` gives the ℚ run's answer (`integrateMC1`, whose
+   `y_A = ι(−π₀) = ±1`. With that base point `ratBranchC1Ks` on `dx/x` gives the ℚ run's answer (`integrateMC1`, removed in ADR 0065 §28.59; whose
    base point is over `ℚ(i)` by its own search), compared as data.
 2. **`d = 2`, no fallback:** over `ℚ(√2)`, `y² = x³ − 2`. At `x = 0` the first factor is `y² + 2` (`deg π · d = 4`),
    presented by the producer itself (guarded: `M` is `pres π`'s modulus `z⁴ + 16`, not `pres (z² + 1)`'s). The runs at
@@ -87,8 +87,8 @@ def J1 : AlgInput := ⟨C1, [1, 0], X⟩
 -- found `x = 0`, linear first factor, the fallback taken, `M = 1 + z²`
 #guard searchInfo C1 == some (0, [1, 0, 1], true, 1)
 -- the generic branch at that base point gives the ℚ run's answer (non-trivial: `integral` with one block, `log y`…)
-#guard outQ (ofK (runS (toK J1))) == outQ (Risch.GC.C6c.D5.integrateMC1 J1)
-#guard outQ (Risch.GC.C6c.D5.integrateMC1 J1) == some ([[[0]], [[0]]], [([0, 1], [([1], [[[0], [1]], [[0]]], [[1]])])])
+-- the ℚ run's answer, a literal since `integrateMC1`'s removal (ADR 0065 §28.59)
+#guard outQ (ofK (runS (toK J1))) == some ([[[0]], [[0]]], [([0, 1], [([1], [[[0], [1]], [[0]]], [[1]])])])
 
 /-! ## (2) `d = 2`: the factor's own presentation, no fallback -/
 

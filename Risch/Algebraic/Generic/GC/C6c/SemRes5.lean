@@ -283,9 +283,7 @@ set_option autoImplicit false
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
 namespace Risch.GC.C6c
-open Polynomial CompPoly Risch Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M2 Risch.NumField Risch.GC.C4
-open IsDedekindDomain Risch.Hyp.Laurent HahnSeries
-open scoped Differential Risch
+open Risch.Hyp.Laurent
 
 lemma ld_xser_ne {K : Type} [Field K] [CharZero K] (a c : K) (e : ℕ) (he : 1 ≤ e) (hc : c ≠ 0) :
     ld (algebraMap K (LaurentSeries K) a + HahnSeries.single (e : ℤ) c) ≠ 0 := by

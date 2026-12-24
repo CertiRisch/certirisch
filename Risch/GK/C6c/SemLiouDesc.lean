@@ -1,5 +1,5 @@
 import Risch.GK.C6c.SemLiouEmb
-import Risch.GC.C6c.SemLiouDesc
+import Risch.Algebraic.Generic.GC.C6c.SemLiouDescA
 
 /-!
 # ADR 0065 GK group 5 (over a constant field `K`): S7, an antiderivative in `L` gives one in `FF C`

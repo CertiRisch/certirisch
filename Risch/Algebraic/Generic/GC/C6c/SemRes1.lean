@@ -27,8 +27,7 @@ live here so that the generic layer (layer 2c) can use them without importing �
 set_option autoImplicit false
 set_option linter.unusedSectionVars false
 namespace Risch.GC.C6c
-open Risch.GCInt Risch.Hyp.Laurent HahnSeries
-open scoped Differential
+open Risch.Hyp.Laurent
 section Laurent
 variable {K : Type*} [Field K]
 
@@ -75,8 +74,7 @@ end Risch.GC.C6c
 set_option autoImplicit false
 set_option linter.unusedSectionVars false
 namespace Risch.GC.C6c
-open Risch.GCInt Risch.Hyp.Laurent HahnSeries
-open scoped Differential
+open Risch.Hyp.Laurent
 section Laurent
 variable {K : Type*} [Field K]
 variable [CharZero K]
@@ -112,8 +110,7 @@ end Risch.GC.C6c
 set_option autoImplicit false
 set_option linter.unusedSectionVars false
 namespace Risch.GC.C6c
-open Risch.GCInt Risch.Hyp.Laurent HahnSeries
-open scoped Differential
+open Risch.GCInt
 section Rel
 variable {Ck L : Type} [Field Ck] [CharZero Ck] [Field L] [Differential L] [Algebra Ck L]
 variable {F : Type} [Field F] (E : F →+* L) (V : Valuation F (WithZero (Multiplicative ℤ)))
@@ -128,8 +125,7 @@ end Risch.GC.C6c
 set_option autoImplicit false
 set_option linter.unusedSectionVars false
 namespace Risch.GC.C6c
-open Risch.GCInt Risch.Hyp.Laurent HahnSeries
-open scoped Differential
+open Risch.GCInt
 section Rel
 variable {Ck L : Type} [Field Ck] [CharZero Ck] [Field L] [Differential L] [Algebra Ck L]
 variable {F : Type} [Field F] (E : F →+* L) (V : Valuation F (WithZero (Multiplicative ℤ)))
@@ -205,7 +201,7 @@ end Risch.GC.C6c
 set_option autoImplicit false
 set_option linter.unusedSectionVars false
 namespace Risch.GC.C6c
-open Risch.GCInt Risch.Hyp.Laurent HahnSeries
+open Risch.GCInt Risch.Hyp.Laurent
 open scoped Differential
 section Red
 variable {Ck L : Type} [Field Ck] [CharZero Ck] [Field L] [Differential L] [Algebra Ck L]
@@ -221,8 +217,7 @@ end Risch.GC.C6c
 set_option autoImplicit false
 set_option linter.unusedSectionVars false
 namespace Risch.GC.C6c
-open Risch.GCInt Risch.Hyp.Laurent HahnSeries
-open scoped Differential
+open Risch.GCInt
 section Red
 variable {Ck L : Type} [Field Ck] [CharZero Ck] [Field L] [Differential L] [Algebra Ck L]
 variable {F : Type} [Field F] {E : F →+* L} {V : Valuation F (WithZero (Multiplicative ℤ))}
@@ -238,7 +233,7 @@ end Risch.GC.C6c
 set_option autoImplicit false
 set_option linter.unusedSectionVars false
 namespace Risch.GC.C6c
-open Risch.GCInt Risch.Hyp.Laurent HahnSeries
+open Risch.GCInt Risch.Hyp.Laurent
 open scoped Differential
 section Red
 variable {Ck L : Type} [Field Ck] [CharZero Ck] [Field L] [Differential L] [Algebra Ck L]

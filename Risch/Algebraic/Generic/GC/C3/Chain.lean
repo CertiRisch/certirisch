@@ -101,8 +101,7 @@ generic layer (layer 2c) can use them without importing ℚ-located modules.
 
 set_option linter.unusedSectionVars false
 namespace Risch.GC.C3
-open Polynomial Risch.GC CompPoly Risch.AlgC.M4
-open scoped Differential Risch
+open Polynomial Risch.AlgC.M4
 section Series
 variable {L : Type} [Field L]
 
@@ -118,8 +117,7 @@ end Risch.GC.C3
 
 set_option linter.unusedSectionVars false
 namespace Risch.GC.C3
-open Polynomial Risch.GC CompPoly Risch.AlgC.M4
-open scoped Differential Risch
+open Polynomial Risch.AlgC.M4
 section Series
 variable {L : Type} [Field L]
 local notation "dS" => PowerSeries.derivative (R := L)

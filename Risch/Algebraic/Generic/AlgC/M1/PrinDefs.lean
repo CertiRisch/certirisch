@@ -104,7 +104,7 @@ modules.
 -/
 
 namespace Risch.AlgC.M1
-open CompPoly Risch Risch.GC Risch.G5
+open Risch.GC
 
 /-- **Scaled multiplicities** (`N•mD`; G5's `scaleM`). -/
 def Mults.smul (k : ℤ) (m : Mults) : Mults := Risch.G5.scaleM k m

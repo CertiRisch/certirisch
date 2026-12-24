@@ -217,8 +217,7 @@ layer (layer 2c) can use them without importing ℚ-located modules.
 
 set_option linter.unusedSectionVars false
 namespace Risch.AlgC.M4.P6
-open Polynomial CompPoly Risch.GC Risch.GC.K
-open Risch.AlgC (IrrCertSystem)
+open Polynomial
 section Mult
 variable {E : Type} [Field E]
 

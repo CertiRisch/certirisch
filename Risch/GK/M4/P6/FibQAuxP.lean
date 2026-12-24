@@ -1,5 +1,7 @@
-import Risch.AlgC.M4.P6.FibQAuxP
 import Risch.GK.M4.P6.SupportP
+import Risch.Algebraic.Generic.AlgC.M4.P6.BranchH
+import Risch.Algebraic.Generic.AlgC.M4.P6.FibQAuxP
+import Risch.Algebraic.Generic.AlgC.M4.P6.SuppAuxP
 
 /-!
 # ADR 0065 GK group 3 (over a field `K`): bridges for the fibres over a linear `π`

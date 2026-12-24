@@ -238,7 +238,6 @@ live here so that the generic layer (layer 2c) can use them without importing �
 
 set_option linter.unusedSectionVars false
 namespace Risch.GC.C4
-open Polynomial CompPoly Risch.GC Risch.GCInt
 
 /-- Horner's rule as a fold. -/
 lemma horner_fold {R : Type} [CommRing R] (z : R) (c : ℕ → R) (m : ℕ) (a : R) :

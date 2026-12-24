@@ -232,8 +232,6 @@ use. They live here so that the generic layer (layer 2c) can use them without im
 
 set_option linter.unusedSectionVars false
 namespace Risch.GC.C2
-open Risch.GC Risch.GC.K CompPoly Polynomial
-open Risch.AlgC (IrrCertSystem FactorDeliverable)
 
 lemma le_foldl_max_init (l : List ℕ) (b : ℕ) : b ≤ l.foldl max b := by
   induction l generalizing b with

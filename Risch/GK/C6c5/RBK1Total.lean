@@ -1,5 +1,8 @@
 import Risch.GK.C6c5.RBK1Exits
-import Risch.AlgC.M2.RB.RBNotElemAux
+import Risch.Algebraic.Generic.AlgC.M1.PrinDefs
+import Risch.Algebraic.Generic.AlgC.M2.B2
+import Risch.Algebraic.Generic.AlgC.M2.Defs
+import Risch.Algebraic.Generic.AlgC.M2.RB.RBNotElemAux
 
 /-!
 # ADR 0065 GK group 4 (over a constant field `K`): the root-block run at genus ≥ 1 never refuses

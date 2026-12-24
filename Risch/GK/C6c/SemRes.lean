@@ -2,7 +2,7 @@ import Risch.GK.C6c.SemResSpec
 import Risch.GK.GCInt5.ResRead
 import Risch.GK.GCInt.Witnessed
 import Risch.GK.C4.ReadRes
-import Risch.GC.C6c.SemRes3
+import Risch.Algebraic.Generic.GC.C6c.SemRes2
 
 /-!
 # ADR 0065 GK group 5 (over a constant field `K`): C6-4, residues at a `DPlace`, and S1 by coordinates

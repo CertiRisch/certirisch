@@ -27,7 +27,6 @@ no ℚ in their types, and nothing ℚ-located among the declarations they use. 
 
 set_option linter.unusedSectionVars false
 namespace Risch.Hyp
-open Risch Polynomial
 section Even
 variable {C : Type u} [Field C] [IsAlgClosed C] [CharZero C]
 

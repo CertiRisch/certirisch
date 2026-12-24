@@ -230,9 +230,7 @@ live here so that the generic layer (layer 2c) can use them without importing �
 
 set_option linter.unusedSectionVars false
 namespace Risch.AlgC.M4.P8
-open Polynomial CompPoly Risch.GC Risch.GCInt Risch.G5 Risch.AlgC Risch.AlgC.M1 Risch.AlgC.M2 Risch.AlgC.M4
 
-open scoped Differential
 
 lemma sum_flatMap' {α M : Type*} [AddCommMonoid M] (l : List α) (f : α → List M) :
     (l.flatMap f).sum = (l.map fun a => (f a).sum).sum := by

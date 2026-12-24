@@ -217,8 +217,6 @@ They live here so that the generic layer (layer 2c) can use them without importi
 
 set_option linter.unusedSectionVars false
 namespace Risch.AlgC.M4.P6
-open Polynomial CompPoly Risch.GC Risch.GC.K
-open Risch.AlgC (IrrCertSystem)
 section FibreQ
 
 lemma two_le_sum {α : Type*} (f : α → ℕ) : ∀ (l : List α) (i j : ℕ) (hij : i < j) (hj : j < l.length),

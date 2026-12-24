@@ -24,8 +24,7 @@ can use them without importing ℚ-located modules.
 
 set_option linter.unusedSectionVars false
 namespace Risch.Hyp
-open Risch Polynomial Laurent LaurentSeries HahnSeries
-open scoped Differential
+open Polynomial Laurent LaurentSeries
 variable {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L] [Algebra C L]
 
 /-- `s` is transcendental over `C`: no nonzero polynomial vanishes at it. -/

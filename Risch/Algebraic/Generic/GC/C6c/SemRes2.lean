@@ -282,9 +282,7 @@ set_option autoImplicit false
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
 namespace Risch.GC.C6c
-open Polynomial CompPoly Risch Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M2 Risch.NumField
-open IsDedekindDomain Risch.Hyp.Laurent HahnSeries
-open scoped Differential Risch
+open Risch.GCInt
 
 lemma lmap_ne_zero {K R : Type*} [Field K] [Field R] (ρ : K →+* R) {f : LaurentSeries K} (hf : f ≠ 0) :
     lmap ρ f ≠ 0 := by
@@ -310,9 +308,7 @@ set_option autoImplicit false
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
 namespace Risch.GC.C6c
-open Polynomial CompPoly Risch Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M2 Risch.NumField
-open IsDedekindDomain Risch.Hyp.Laurent HahnSeries
-open scoped Differential Risch
+open Risch.GCInt
 section Real
 variable {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L] [Algebra Ck L] [CharZero L]
 

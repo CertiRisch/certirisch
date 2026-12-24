@@ -33,10 +33,8 @@ use. They live here so that the generic layer (layer 2c) can use them without im
 -/
 
 set_option linter.unusedSectionVars false
-open Polynomial CompPoly Module
-open scoped Differential
+open Polynomial
 namespace Risch.GCInt
-open Risch.GC
 
 /-- In characteristic `0`, an algebraically closed field has `e` distinct `e`-th roots of unity. -/
 lemma card_nthRootsFinset_one {K : Type*} [Field K] [IsAlgClosed K] [CharZero K] {e : ℕ} (he : 0 < e) :
@@ -51,10 +49,7 @@ lemma card_nthRootsFinset_one {K : Type*} [Field K] [IsAlgClosed K] [CharZero K]
 end Risch.GCInt
 
 set_option linter.unusedSectionVars false
-open Polynomial CompPoly Module
-open scoped Differential
 namespace Risch.GCInt
-open Risch.GC
 section Emb
 variable {Ck L : Type u} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L] [Algebra Ck L] [CharZero L]
 
@@ -66,10 +61,7 @@ end Emb
 end Risch.GCInt
 
 set_option linter.unusedSectionVars false
-open Polynomial CompPoly Module
-open scoped Differential
 namespace Risch.GCInt
-open Risch.GC
 section Count
 
 lemma all_eq_of_sum {β : Type*} (S : Finset β) (f : β → ℕ) (n : ℕ) (hle : ∀ b ∈ S, f b ≤ n)

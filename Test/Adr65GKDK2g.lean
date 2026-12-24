@@ -7,7 +7,7 @@ Each refusal reason with one input over `ℚ(√2)`: a curve with `n = 1` (`inva
 (`zeroDenominator`); `y² = x²` (reducible over `ℚ(x)`); `y² = 2x²` (irreducible over `ℚ(x)`, reducible over
 `K(x) = ℚ(√2)(x)`); `y² = −2x²` (irreducible over `K(x)`, not absolutely irreducible): each `outOfScope` (`Valid`
 fails, or `SCK` does). Over ℚ through D-K3, `y² = −x²` (irreducible over `ℚ(x)`, not absolutely irreducible):
-`outOfScope`, as `integrateMCc`. Degenerate integrands on `y² = x` over `ℚ(√2)`: the empty numerator (`integral`,
+`outOfScope`, as `integrateMCc` did (removed in ADR 0065 §28.59). Degenerate integrands on `y² = x` over `ℚ(√2)`: the empty numerator (`integral`,
 `v = 0`, C4b) and the constant `√2` (`integral`).
 
 The acceptance check over `K` (mutant M12; lead, 2026-12-22): `checkAccept` passes `absIrrDecide`'s own certificates on
@@ -30,7 +30,6 @@ def Cyf : Curve K2 := ⟨2, [pK [0, -1], 0]⟩
 -- ℚ through D-K3: irreducible over ℚ(x), not absolutely irreducible
 def Ni : AlgInput := ⟨⟨2, [X ^ 2, 0]⟩, [1], X⟩
 #guard whyQ (integrateMCcQ Ni) == some .outOfScope
-#guard whyQ (Risch.GC.C6c7.integrateMCc Ni) == some .outOfScope
 -- degenerate integrands (C4b)
 #guard routeK (⟨Cyf, [], 1⟩ : AlgInputK K2) == some (true, 0, true, true)
 #guard outK (integrateMCcK (⟨Cyf, [], 1⟩ : AlgInputK K2)) == some ([[[[0, 0]]], [[[0, 0]]]], [])

@@ -240,11 +240,8 @@ use. They live here so that the generic layer (layer 2c) can use them without im
 -/
 
 set_option linter.unusedSectionVars false
-open Polynomial CompPoly
-open scoped Differential
 namespace Risch.GC.C4
-open Polynomial CompPoly Risch.GC Risch.GCInt Risch.Hyp Risch.Hyp.Laurent
-open scoped Differential
+open Risch.Hyp.Laurent
 
 lemma ofPS_C_mul_X_pow {K : Type} [Field K] (k : K) (m : ℕ) :
     HahnSeries.ofPowerSeries ℤ K (PowerSeries.C k * PowerSeries.X ^ m) = HahnSeries.single (m : ℤ) k := by

@@ -50,10 +50,7 @@ live here so that the generic layer (layer 2c) can use them without importing â„
 -/
 
 set_option linter.unusedSectionVars false
-open Polynomial CompPoly
-open scoped Differential
 namespace Risch.GCInt
-open Risch.GC Risch.Hyp
 section Generic
 open Risch.Hyp.Laurent
 variable {K : Type*} [Field K]

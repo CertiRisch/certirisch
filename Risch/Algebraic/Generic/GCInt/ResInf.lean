@@ -35,7 +35,6 @@ use. They live here so that the generic layer (layer 2c) can use them without im
 -/
 
 set_option linter.unusedSectionVars false
-open Polynomial
 namespace Risch.GCInt
 open Risch.Hyp Risch.Hyp.Laurent
 section Generic

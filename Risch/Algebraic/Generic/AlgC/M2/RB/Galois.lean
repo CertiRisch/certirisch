@@ -144,7 +144,7 @@ so that the generic layer (layer 2c) can use them without importing ℚ-located 
 
 set_option linter.unusedSectionVars false
 namespace Risch.AlgC.M2
-open Polynomial Module IntermediateField CompPoly Risch.GC Risch.GCInt
+open Module IntermediateField
 
 /-- The average of `x`'s conjugates over `F` is `Tr_{E/F}(x)/[E : F]`. -/
 theorem avg_eq_trace_top {F E : Type*} [Field F] [Field E] [Algebra F E] [CharZero F]

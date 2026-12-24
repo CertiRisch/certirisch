@@ -1,3 +1,4 @@
+import Risch.GK.C6c7.Run
 import Risch.GK.C6c5.RatK1
 import Risch.GC.R2Decide
 
@@ -6,7 +7,7 @@ import Risch.GC.R2Decide
 
 The Trager-style rational branch over `K` (`Risch.GK.C6c.ratBranchC0K`, `ratBranchC1K`) on the curve data the run
 produces (`R2.absIrrDecide`, `checkAccept`, the genus, `resZeroC = false`, `resRatC = true`; every route flag is
-guarded). The generic runs (`integrateMC0`/`integrateMC1` over `K`) are not assembled yet (group 5's remaining parts),
+guarded). The generic runs (`integrateMC0`/`integrateMC1` over `K`; the ℚ `integrateMC1` since removed in ADR 0065 §28.59) were not assembled yet (group 5's remaining parts),
 so the guards call the branch functions directly, as the run would; they move to the full run when it lands.
 
 Over `K = ℚ(√2)` (`NF (z² − 2)`, power basis `1, √2`):
@@ -19,7 +20,7 @@ Over `K = ℚ(√2)` (`NF (z² − 2)`, power basis `1, √2`):
    (`√2·log x`: the `√2`-coordinate divisor is `div x`, principal), base point `(3, 5)`.
 
 ℚ regressions (`K = ℚ`, `d = 1`): the same integrands without `√2`, through the generic branch on `toK` (genus ≥ 1:
-with the ℚ run's own base point, `xASearch` over `ℚ(i)`), give the ℚ run's answers (`integrateMC0`/`integrateMC1`),
+with the ℚ run's own base point, `xASearch` over `ℚ(i)`), give the ℚ run's answers (`integrateMC0`/`integrateMC1`, the latter removed in ADR 0065 §28.59),
 compared as data (every block, coefficient and log argument).
 
 Split in two files to keep each under the ~110 s test budget (interpreted `#eval`; at genus ≥ 1 the time goes to
@@ -151,7 +152,7 @@ def J4 : AlgInput := ⟨⟨2, [-(X ^ 3) + 2, 0]⟩, [1, 0], X⟩
 /-! ## ℚ regression of (2): `5·dx/((x − 3)·y)` over ℚ, `notElementary` from both -/
 
 #guard routeK (toK J2) == some (true, 1, false, true)
-#guard kindQ (Risch.GC.C6c.D5.integrateMC1 J2) == 1
+#guard kindQ (integrateMCcQ J2) == 1  -- was `integrateMC1` (removed in ADR 0065 §28.59)
 #guard kindK (run1Q J2) == 1
 
 end Adr65GKRat1

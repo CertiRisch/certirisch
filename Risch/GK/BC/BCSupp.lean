@@ -1,5 +1,5 @@
 import Risch.GK.BC.LocalC
-import Risch.AlgC.M2.RB.PrinKSpec
+import Risch.Algebraic.Generic.AlgC.M2.RB.PrinKSpec
 
 /-!
 # ADR 0065 GK group 4: C6a-3's bridges and `bcSupp`'s `SuppFacts`, along `φ : K₀ →+* K`

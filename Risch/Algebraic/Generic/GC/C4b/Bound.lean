@@ -254,8 +254,6 @@ layer (layer 2c) can use them without importing ℚ-located modules.
 
 set_option linter.unusedSectionVars false
 namespace Risch.GC.C4b
-open Polynomial CompPoly Risch.GC Risch.GCInt
-open scoped Differential Risch
 
 lemma le_foldl_max : ∀ (l : List ℤ) (a : ℤ), a ≤ l.foldl max a ∧ ∀ x ∈ l, x ≤ l.foldl max a
   | [], a => ⟨le_rfl, fun x h => absurd h List.not_mem_nil⟩

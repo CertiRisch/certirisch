@@ -121,7 +121,6 @@ theorem coeff_minpoly_mem {K L F : Type*} [Field K] [Field L] [Field F] [Algebra
 end Risch.GCInt
 
 set_option linter.unusedSectionVars false
-open Polynomial Module
 namespace Risch.GCInt
 section Subst
 variable {K : Type*} [Field K]
@@ -181,7 +180,6 @@ end Subst
 end Risch.GCInt
 
 set_option linter.unusedSectionVars false
-open Polynomial Module
 namespace Risch.GCInt
 section Subst
 
@@ -199,7 +197,6 @@ end Subst
 end Risch.GCInt
 
 set_option linter.unusedSectionVars false
-open Polynomial Module
 namespace Risch.GCInt
 section Subst
 variable {K : Type*} [Field K]
@@ -263,7 +260,6 @@ end Subst
 end Risch.GCInt
 
 set_option linter.unusedSectionVars false
-open Polynomial Module
 namespace Risch.GCInt
 section Subst
 
@@ -285,11 +281,8 @@ end Subst
 end Risch.GCInt
 
 set_option linter.unusedSectionVars false
-open Polynomial Module
 namespace Risch.GCInt
 section Closing
-open Risch.Hyp
-open scoped Differential
 variable {Ck : Type*} [Field Ck] [IsAlgClosed Ck] [CharZero Ck]
 
 /-- The pole-free Laurent series, as a subring. -/

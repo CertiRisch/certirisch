@@ -1,6 +1,8 @@
 import Risch.GK.C6c5.RatK1
 import Risch.GK.M4.P8.RemBlocksP
-import Risch.GC.C6c4.BaseNF
+import Risch.Algebraic.Generic.AlgC.M4.P2.Taylor
+import Risch.Algebraic.Generic.AlgC.M4.TopDefs
+import Risch.Algebraic.Generic.GC.C6c4.BaseNF
 
 /-!
 # ADR 0065 GK group 5 (over a constant field `K`): the base point's fibre and its checks

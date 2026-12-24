@@ -141,8 +141,6 @@ live here so that the generic layer (layer 2c) can use them without importing �
 -/
 
 namespace Risch.AlgC.M2
-open Risch Risch.GC Risch.GCInt CompPoly Polynomial
-open scoped Differential
 set_option linter.unusedSectionVars false
 
 /-- A `filterMap` over a range, summed. -/
@@ -160,8 +158,7 @@ lemma filterMap_map_sum {α M : Type*} [AddCommMonoid M] (n : ℕ) (c : ℕ → 
 end Risch.AlgC.M2
 
 namespace Risch.AlgC.M2
-open Risch Risch.GC Risch.GCInt CompPoly Polynomial
-open scoped Differential
+open Risch.GCInt
 set_option linter.unusedSectionVars false
 variable {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L] [Algebra Ck L] [CharZero L]
 

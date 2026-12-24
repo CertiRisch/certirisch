@@ -52,8 +52,6 @@ They live here so that the generic layer (layer 2c) can use them without importi
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
 namespace Risch.GC.K
-open CompPoly Risch.GC
-open Risch.AlgC (IrrCertSystem)
 
 /-- **K0-R1 (A.1, restated unchanged). Reduction at a degree-1 prime, computable.** -/
 structure DegOnePrime (K : Type) where
@@ -87,8 +85,6 @@ end Risch.GC.K
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
 namespace Risch.GC.K
-open CompPoly Risch.GC
-open Risch.AlgC (IrrCertSystem)
 section Exec
 variable {K : Type} [Field K] [DecidableEq K]
 
@@ -109,8 +105,6 @@ end Risch.GC.K
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
 namespace Risch.GC.K
-open CompPoly Risch.GC
-open Risch.AlgC (IrrCertSystem)
 section Exec
 variable {K : Type} [Field K] [DecidableEq K] {W : Type} [Inhabited W]
 

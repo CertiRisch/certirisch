@@ -27,8 +27,6 @@ layer (layer 2c) can use them without importing ℚ-located modules.
 
 set_option linter.unusedSectionVars false
 namespace Risch.Hyp
-open Risch Polynomial Laurent HahnSeries
-open scoped Differential
 variable {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differential L] [Algebra C L]
 
 lemma order_pow' {f : LaurentSeries C} (hf : f ≠ 0) (k : ℕ) : (f ^ k).order = k * f.order := by

@@ -85,7 +85,6 @@ live here so that the generic layer (layer 2c) can use them without importing �
 -/
 
 namespace Risch.AlgC.M1
-open CompPoly Risch.GC Risch.GCInt
 
 lemma le_foldl_max (l : List ℕ) : ∀ (a : ℕ), a ≤ l.foldl max a ∧ ∀ x ∈ l, x ≤ l.foldl max a := by
   induction l with

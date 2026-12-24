@@ -217,8 +217,6 @@ so that the generic layer (layer 2c) can use them without importing ℚ-located 
 
 set_option linter.unusedSectionVars false
 namespace Risch.AlgC.M4.P6
-open Polynomial CompPoly Risch.GC Risch.GC.K
-open Risch.AlgC (IrrCertSystem)
 
 /-- Keys of a duplicate-free list: the filter by a key sums to its value. -/
 lemma sum_filter_key {α : Type*} [DecidableEq α] (L : List (α × ℕ)) (hnd : (L.map (·.1)).Nodup) (x : α × ℕ)

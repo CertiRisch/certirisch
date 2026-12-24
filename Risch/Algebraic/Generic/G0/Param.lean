@@ -14,8 +14,6 @@ generic layer (layer 2c) can use them without importing ℚ-located modules.
 -/
 
 namespace Risch.G0
-open Polynomial
-open scoped Differential
 section Core
 variable {k : Type*} [Field k]
 variable {A : RatFunc k}
@@ -29,8 +27,6 @@ end Core
 end Risch.G0
 
 namespace Risch.G0
-open Polynomial
-open scoped Differential
 section Core
 variable {k : Type*} [Field k]
 

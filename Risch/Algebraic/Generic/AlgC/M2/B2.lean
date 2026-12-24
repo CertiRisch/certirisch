@@ -148,8 +148,6 @@ no ℚ in their types, and nothing ℚ-located among the declarations they use. 
 set_option linter.unusedVariables false
 set_option linter.unusedSectionVars false
 namespace Risch.AlgC.M2
-open CompPoly Risch.GC Risch.G5 Risch.GCInt Risch.AlgC Risch.AlgC.M1
-open scoped Risch.GK.BC.RatInst
 section Facs
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 

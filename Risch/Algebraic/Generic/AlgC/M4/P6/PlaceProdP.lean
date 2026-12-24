@@ -99,8 +99,7 @@ They live here so that the generic layer (layer 2c) can use them without importi
 
 set_option linter.unusedSectionVars false
 namespace Risch.AlgC.M4.P6
-open Polynomial Risch.GC Risch.GC.K CompPoly
-open Risch.AlgC (IrrCertSystem)
+open CompPoly
 section Defs
 variable {K : Type} [Field K] [DecidableEq K]
 
@@ -114,8 +113,6 @@ end Risch.AlgC.M4.P6
 
 set_option linter.unusedSectionVars false
 namespace Risch.AlgC.M4.P6
-open Polynomial Risch.GC Risch.GC.K CompPoly
-open Risch.AlgC (IrrCertSystem)
 section Defs
 
 /-- The precision: at least `N`, and at least `e + 1` (so `≥ 2` and `≥ e`). -/
@@ -126,8 +123,7 @@ end Risch.AlgC.M4.P6
 
 set_option linter.unusedSectionVars false
 namespace Risch.AlgC.M4.P6
-open Polynomial Risch.GC Risch.GC.K CompPoly
-open Risch.AlgC (IrrCertSystem)
+open Risch.GC.K
 section Values
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 
@@ -138,8 +134,7 @@ end Risch.AlgC.M4.P6
 
 set_option linter.unusedSectionVars false
 namespace Risch.AlgC.M4.P6
-open Polynomial Risch.GC Risch.GC.K CompPoly
-open Risch.AlgC (IrrCertSystem)
+open Risch.GC.K CompPoly
 local notation "tp" => CPolynomial.toPoly
 section Values
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
@@ -179,8 +174,7 @@ end Risch.AlgC.M4.P6
 
 set_option linter.unusedSectionVars false
 namespace Risch.AlgC.M4.P6
-open Polynomial Risch.GC Risch.GC.K CompPoly
-open Risch.AlgC (IrrCertSystem)
+open Risch.GC
 section Values
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 

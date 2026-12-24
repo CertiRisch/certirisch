@@ -118,7 +118,6 @@ They live here so that the generic layer (layer 2c) can use them without importi
 
 set_option linter.unusedSectionVars false
 namespace Risch.GC.C2
-open Risch.GC Risch.GC.K CompPoly Polynomial
 section Exec
 variable {K : Type} [Field K] [DecidableEq K]
 

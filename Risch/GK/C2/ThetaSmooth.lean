@@ -1,5 +1,9 @@
 import Risch.GC.C2.ThetaSmooth
 import Risch.GK.M4.P6.FibQAuxP
+import Risch.Algebraic.Generic.AlgC.M4.P6.BranchH
+import Risch.Algebraic.Generic.GC.C2.Conductor
+import Risch.Algebraic.Generic.GC.C2.Dedekind
+import Risch.Algebraic.Generic.GC.C2.ThetaSmooth
 
 /-!
 # ADR 0065 GK group 3 (over a field `K`): the θ-model is smooth over `π` (A-S6, specialized)

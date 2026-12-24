@@ -11,7 +11,6 @@ they use. They live here so that the generic layer (layer 2c) can use them witho
 -/
 
 namespace Risch.GC.C2
-open Ideal Polynomial
 section Filtration
 variable {S : Type*} [CommRing S] [IsDedekindDomain S]
 

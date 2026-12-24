@@ -234,8 +234,6 @@ live here so that the generic layer (layer 2c) can use them without importing �
 
 set_option linter.unusedSectionVars false
 namespace Risch.GC.C3
-open Polynomial Risch.GC CompPoly IsDedekindDomain
-open scoped Differential Risch
 
 /-- `d/dt (α + c·tᵉ) = c·e·t^{e−1}` has order `e − 1`. -/
 lemma order_dXs {L : Type} [Field L] [CharZero L] (α c : L) (hc : c ≠ 0) (e : ℕ) (he : 1 ≤ e) :

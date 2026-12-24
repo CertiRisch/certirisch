@@ -190,7 +190,7 @@ they use. They live here so that the generic layer (layer 2c) can use them witho
 -/
 
 namespace Risch.AlgC.M2
-open Risch Risch.GC Risch.GCInt Risch.G5 CompPoly Risch.AlgC.M1 Polynomial Risch.NumField
+open Risch.GC
 set_option linter.unusedSectionVars false
 section Mults
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type}

@@ -230,7 +230,6 @@ no ℚ in their types, and nothing ℚ-located among the declarations they use. 
 
 set_option linter.unusedSectionVars false
 namespace Risch.AlgC.M4.P8
-open Polynomial CompPoly Risch.GC Risch.AlgC Risch.AlgC.M2 Risch.AlgC.M4 Risch.NumField
 
 lemma zip_map_same {α β γ : Type*} (l : List α) (f : α → β) (g : α → γ) :
     (l.map f).zip (l.map g) = l.map fun x => (f x, g x) := by

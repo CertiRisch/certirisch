@@ -62,7 +62,7 @@ The declarations of `Risch.AlgC.M4.TopDefs` (ADR 0062 §2.17: the definitions of
 they use. They live here so that the generic layer (layer 2c) can use them without importing ℚ-located modules.
 -/
 
-open Polynomial Risch.GC Risch.GC.K IsDedekindDomain
+open Polynomial
 namespace Risch.AlgC.M4
 section Generic
 variable {L : Type*} [Field L]

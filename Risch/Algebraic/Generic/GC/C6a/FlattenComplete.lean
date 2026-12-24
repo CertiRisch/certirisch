@@ -136,7 +136,7 @@ live here so that the generic layer (layer 2c) can use them without importing â„
 
 set_option autoImplicit false
 namespace Risch.GC.C6a
-open CompPoly Risch Risch.NumField Polynomial
+open Polynomial
 section Complete
 
 lemma map_eval_hom {R S T : Type*} [CommSemiring R] [CommSemiring S] [CommSemiring T] (f : R â†’+* S)

@@ -243,7 +243,6 @@ layer (layer 2c) can use them without importing ℚ-located modules.
 
 set_option linter.unusedSectionVars false
 namespace Risch.GC.C4
-open Polynomial CompPoly Risch.GC Risch.GCInt
 
 lemma mapM_mem {α β : Type*} (f : α → Option β) :
     ∀ (l : List α) (r : List β), l.mapM f = some r →

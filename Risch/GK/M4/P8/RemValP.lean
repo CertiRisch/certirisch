@@ -1,6 +1,7 @@
-import Risch.AlgC.M4.P8.RemBlocksValP
 import Risch.GK.M4.P8.RemBlocksP
 import Risch.GK.M2.RB.RemNorm
+import Risch.Algebraic.Generic.AlgC.M2.RB.PrinKDefs
+import Risch.Algebraic.Generic.AlgC.M4.P8.RemValP
 
 /-!
 # ADR 0065 GK group 4 (over a field `K`): `remBlocksP`'s value — the lemmas class C's completeness proof uses

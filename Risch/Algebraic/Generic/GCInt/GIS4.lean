@@ -36,10 +36,7 @@ their types, and nothing ℚ-located among the declarations they use. They live 
 -/
 
 set_option linter.unusedSectionVars false
-open Polynomial CompPoly Module
-open scoped Differential
 namespace Risch.GCInt
-open Risch.GC Risch.Hyp
 variable {Ck L : Type u} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L] [Algebra Ck L] [CharZero L]
 
 lemma lsub_algebraMap (l : Ck) (hl : l ≠ 0) (k : ℕ) (hk : 0 < k) (c : Ck) :
@@ -49,10 +46,7 @@ lemma lsub_algebraMap (l : Ck) (hl : l ≠ 0) (k : ℕ) (hk : 0 < k) (c : Ck) :
 end Risch.GCInt
 
 set_option linter.unusedSectionVars false
-open Polynomial CompPoly Module
-open scoped Differential
 namespace Risch.GCInt
-open Risch.GC Risch.Hyp
 
 lemma lmap_single {K K' : Type*} [Field K] [Field K'] (ρ : K →+* K') (e : ℤ) (c : K) :
     lmap ρ (HahnSeries.single e c) = HahnSeries.single e (ρ c) := by
@@ -76,10 +70,7 @@ lemma lmap_algebraMap {K K' : Type*} [Field K] [Field K'] (ρ : K →+* K') (c :
 end Risch.GCInt
 
 set_option linter.unusedSectionVars false
-open Polynomial CompPoly Module
-open scoped Differential
 namespace Risch.GCInt
-open Risch.GC Risch.Hyp
 variable {Ck L : Type u} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L] [Algebra Ck L] [CharZero L]
 
 /-- `lsub(λζ, k)` of `α₀ + c tᵉ`, when `k e = E` and `(λζ)ᵉ c = 1`. -/

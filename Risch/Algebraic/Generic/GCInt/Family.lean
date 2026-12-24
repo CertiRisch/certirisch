@@ -27,7 +27,7 @@ live here so that the generic layer (layer 2c) can use them without importing â„
 
 set_option linter.unusedSectionVars false
 namespace Risch.GCInt
-open Risch Risch.Hyp Risch.Hyp.Laurent Polynomial HahnSeries
+open Risch.Hyp.Laurent
 open scoped Differential
 variable {Ck L : Type u} [Field Ck] [Field L] [Differential L] [Algebra Ck L]
 
@@ -44,7 +44,7 @@ end Risch.GCInt
 
 set_option linter.unusedSectionVars false
 namespace Risch.GCInt
-open Risch Risch.Hyp Risch.Hyp.Laurent Polynomial HahnSeries
+open Risch.Hyp
 open scoped Differential
 variable {Ck L : Type u} [Field Ck] [Field L] [Differential L] [Algebra Ck L]
 namespace DPlace
@@ -79,7 +79,6 @@ end Risch.GCInt
 
 set_option linter.unusedSectionVars false
 namespace Risch.GCInt
-open Risch Risch.Hyp Risch.Hyp.Laurent Polynomial HahnSeries
 open scoped Differential
 variable {Ck L : Type u} [Field Ck] [Field L] [Differential L] [Algebra Ck L]
 

@@ -1,5 +1,6 @@
-import Risch.GC.C4b.Bound
 import Risch.GK.C4b.Sound
+import Risch.Algebraic.Generic.GC.C4b.Bound
+import Risch.Algebraic.Generic.GC.C4b.Defs
 
 /-!
 # ADR 0065 GK group 3 (over a field `K`): C4b-S2's pieces that do not need the fibre

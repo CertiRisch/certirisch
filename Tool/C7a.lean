@@ -14,7 +14,8 @@ import Tool.CbrtDisplay
 # ADR 0065 C7a, milestone B: the tool's front end for one radical (form 3) and typed curves (forms 1–2)
 
 Signed off by the lead, 2026-12-19 (the milestone B proposal, with three conditions). An input that the routes do not
-answer goes to `runC7a` (milestone 3, then 4, then class C's run `integrateMCc`, at every genus since §29.15):
+answer goes to `runC7a` (milestone 3, then 4, then class C's run, at every genus since §29.15; since route R's switch the
+field-generic `integrateMCcQ`, ADR 0065 §28.58):
 - **form 3** through `toXY`, `inpOf3` and `checkSrc3`;
 - **forms 1–2** through `rOfXY` and `monicModel`.
 The run's answer is read back by the signed transfer theorems (`runC7a_reads`, `runC7a_germ`; `monic_reads`,
@@ -43,6 +44,9 @@ open Risch Risch.Build Risch.Tool Risch.Route Risch.C7a Risch.AlgC Risch.AlgC.M2
 structure Out where
   verdict : String
   display : Option String := none
+  /-- The exact text a numeric check of this run accepted (`printChecked`, `printWithSums`, the branch check): the display
+  it chose after that check (`Outcome.numChecked`). -/
+  numChecked : Option String := none
   answer : Option String := none
   asciiForm : Option String := none
   notes : List String := []
@@ -104,7 +108,8 @@ def intSentenceF (curve : String) : String :=
 def neSentenceF (curve : String) : String :=
   s!"No elementary formula has this derivative, for y any root of {curve}: proved in Lean, not a failed search " ++
   "(--details for the theorem)."
-/-- The text for an `outOfScope` refusal. Since C7a's switch to `integrateMCc` (ADR 0065 §29.15) the run refuses
+/-- The text for an `outOfScope` refusal. Since C7a's switch to class C's run (ADR 0065 §29.15; the field-generic
+`integrateMCcQ` since route R's switch, §28.58) the run refuses
 only inputs outside class C (`runC7a_refused_SC`), at every genus: the tool's inputs have a nonzero denominator and a
 valid curve, so the curve is not a single curve over `ℂ`. Before the switch this was a genus refusal. -/
 def scopeRefusal : String :=
@@ -660,13 +665,13 @@ def form3? (src : Src) (e : Expr) (v : String) (probe : Bool := false) : Option 
     let full := [intSentence curve root] ++ gapLines3 inp p root (some (realCoeffs a))
     match printChecked a wE src v with
     | some (shown, exact, ascii) =>
-      some { verdict := "integral", display := some shown, answer := some exact, asciiForm := some ascii,
+      some { verdict := "integral", display := some shown, numChecked := some shown, answer := some exact, asciiForm := some ascii,
              holds := mainS, notes := extra ++ [dispChecked], detailNotes := full, displayFrom := "rewrite",
              main := some rC7aGerm, also := [rC7aReads, rC7aRoot, rP3Form3] }
     | none =>
     match printWithSums a wE src v with
     | some (shown, exact, ascii, info) =>
-      some { verdict := "integral", display := some shown, answer := some exact, asciiForm := some ascii,
+      some { verdict := "integral", display := some shown, numChecked := some shown, answer := some exact, asciiForm := some ascii,
              holds := mainS, notes := extra ++ info.map (fun (d, r, P) => sumLine d r P) ++ [sumsChecked],
              detailNotes := full, displayFrom := "rewrite", main := some rC7aGerm, also := [rC7aReads, rC7aRoot, rP3Form3] }
     | none =>
@@ -880,7 +885,7 @@ def whereShapeReason? (s : String) : Option String :=
 /-- The first function applied in a typed integrand's text (`exp(`, `log(`, `sin(`, …), if any: the reason a typed
 integrand with one is refused names it (the lead, 2026-12-22). Longer names come first (`arctan` before `tan`). -/
 def typedFunction? (r : String) : Option String :=
-  ["arcsin", "arccos", "arctan", "asin", "acos", "atan", "sinh", "cosh", "tanh", "exp", "log", "ln", "sin", "cos",
+  ["arcsin", "arccos", "arctanh", "arctan", "asin", "acos", "atanh", "atan", "sinh", "cosh", "tanh", "exp", "log", "ln", "sin", "cos",
    "tan", "sec", "csc", "cot"].find? fun n => (r.splitOn (n ++ "(")).length > 1
 
 /-! ## Typed curves with exp and log in `r`, genus 0 (the lead, 2026-12-22; ADR 0070 §28.27): ADR 0009's G0-Q
@@ -1006,7 +1011,7 @@ def typedG0Outcome? (rSrc : Src) (F : List PQ) (curve : String) : Option Out := 
             RoundTrip.unicodeOk shown then some (shown, exact, ascii) else none
       match printed with
       | some (shown, exact, ascii) =>
-        return { verdict := "integral", display := some shown, answer := some exact, asciiForm := some ascii,
+        return { verdict := "integral", display := some shown, numChecked := some shown, answer := some exact, asciiForm := some ascii,
                  holds := s!"Holds near each point where the integrand and the formula are defined, for y any root of {curve} (C may differ on each interval).",
                  notes := [branchChecked], detailNotes := [intSentenceF curve],
                  displayFrom := "rewrite", main := some rG0Typed }
@@ -1082,7 +1087,7 @@ def typedOutcome? (s : String) (probe : Bool := false) : Option Out := do
     let full := [intSentenceF curve] ++ gapLines12 inp F aF curve (realCoeffs a)
     match printed with
     | some (shown, exact, ascii, info) =>
-      some { verdict := "integral", display := some shown, answer := some exact, asciiForm := some ascii,
+      some { verdict := "integral", display := some shown, numChecked := some shown, answer := some exact, asciiForm := some ascii,
              holds := mainS, notes := extra ++ info.map (fun (d, r, P) => sumLine d r P) ++ [branchChecked],
              detailNotes := full, displayFrom := "rewrite", main := some rC7aGerm,
              also := [rC7aReads, rC7aMonic, rC7aValue, rP3Form12] }

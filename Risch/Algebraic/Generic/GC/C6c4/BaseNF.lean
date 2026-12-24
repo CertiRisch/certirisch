@@ -285,12 +285,10 @@ set_option autoImplicit false
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
 namespace Risch.GC.C6c.Srch
-open CompPoly Risch Risch.GC Risch.AlgC Risch.AlgC.M2 Polynomial
-open Risch.GC.K (DegOnePrime DegOnePrimeSystem pIntK leftInvPK sgetK)
+open Polynomial
 
 
 
-open Risch.NumField
 namespace BaseNF
 
 /-- A nonzero polynomial over a field of characteristic zero is nonzero at some natural number. -/

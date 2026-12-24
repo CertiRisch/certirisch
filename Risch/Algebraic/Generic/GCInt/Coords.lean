@@ -37,10 +37,8 @@ generic layer (layer 2c) can use them without importing ℚ-located modules.
 -/
 
 set_option linter.unusedSectionVars false
-open Polynomial CompPoly Module
-open scoped Differential
+open Polynomial
 namespace Risch.GCInt
-open Risch.GC Risch.Hyp Risch.Hyp.Laurent
 variable {Ck L : Type u} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L] [Differential L] [Algebra Ck L] [CharZero L]
 
 lemma exists_lift_of_NN {f : LaurentSeries Ck} (h : NN f) :

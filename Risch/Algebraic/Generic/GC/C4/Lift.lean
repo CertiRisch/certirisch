@@ -237,8 +237,6 @@ live here so that the generic layer (layer 2c) can use them without importing â„
 set_option autoImplicit false
 set_option linter.unusedSectionVars false
 namespace Risch.GC.C6c
-open CompPoly Risch Risch.GC Polynomial
-open Risch.AlgC (IrrCertSystem)
 section Step
 variable {K : Type} [Field K] [DecidableEq K]
 

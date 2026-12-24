@@ -140,7 +140,6 @@ generic layer (layer 2c) can use them without importing ℚ-located modules.
 
 set_option linter.unusedSectionVars false
 namespace Risch.AlgC.M2
-open CompPoly Risch.NumField Risch.GC
 
 lemma list_sum_range'_zero {M : Type*} [AddCommMonoid M] (n : ℕ) (f : ℕ → M) :
     ((List.range' 0 n).map f).sum = ∑ i ∈ Finset.range n, f i := by

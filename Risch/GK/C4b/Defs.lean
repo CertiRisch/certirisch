@@ -1,5 +1,5 @@
-import Risch.GC.C4b.Defs
 import Risch.GK.M4.P5.Lin
+import Risch.Algebraic.Generic.GC.C4b.Defs
 
 /-!
 # ADR 0065 GK group 3 (over a field `K`): C4b's residue-free system (D1–D4)

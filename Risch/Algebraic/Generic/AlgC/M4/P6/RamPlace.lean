@@ -98,7 +98,7 @@ They live here so that the generic layer (layer 2c) can use them without importi
 
 set_option linter.unusedSectionVars false
 namespace Risch.AlgC.M4.P6
-open Polynomial Risch.GC Risch.GC.K CompPoly
+open Polynomial
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 section Seed
 

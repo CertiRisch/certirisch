@@ -254,8 +254,6 @@ use. They live here so that the generic layer (layer 2c) can use them without im
 
 set_option autoImplicit false
 set_option linter.unusedVariables false
-open Polynomial CompPoly Risch.GC Risch.AlgC Risch.AlgC.M2 Risch.NumField
-open IsDedekindDomain Risch.Hyp.Laurent Risch.GCInt
 namespace Risch.GC.C6a
 section PS
 variable {A L : Type} [Field A] [Field L]

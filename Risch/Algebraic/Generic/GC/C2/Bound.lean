@@ -118,7 +118,6 @@ layer (layer 2c) can use them without importing ℚ-located modules.
 
 set_option linter.unusedSectionVars false
 namespace Risch.GC.C2
-open Risch.GC Risch.GC.K CompPoly Polynomial
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 
 /-- Divide by `π` while it divides, at most `f` times. -/
@@ -133,7 +132,7 @@ end Risch.GC.C2
 
 set_option linter.unusedSectionVars false
 namespace Risch.GC.C2
-open Risch.GC Risch.GC.K CompPoly Polynomial
+open CompPoly Polynomial
 local notation "tp" => CPolynomial.toPoly
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 
@@ -200,7 +199,7 @@ end Risch.GC.C2
 
 set_option linter.unusedSectionVars false
 namespace Risch.GC.C2
-open Risch.GC Risch.GC.K CompPoly Polynomial
+open Polynomial
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 
 /-- **`ord p(a + c·tᵉ) = e·m`**, `m` the root multiplicity of `a` in `p` (F2). -/
@@ -239,7 +238,7 @@ end Risch.GC.C2
 
 set_option linter.unusedSectionVars false
 namespace Risch.GC.C2
-open Risch.GC Risch.GC.K CompPoly Polynomial
+open CompPoly Polynomial
 local notation "tp" => CPolynomial.toPoly
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 

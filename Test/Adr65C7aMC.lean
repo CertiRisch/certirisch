@@ -1,13 +1,14 @@
 import Risch.C7a.Run
 
 /-!
-# ADR 0065 §29.15: C7a's switch from `integrateMC0` to `integrateMCc` (checklist item 11)
+# ADR 0065 §29.15: C7a's switch from `integrateMC0` to class C's run (checklist item 11)
 
-Since the switch, `runC7a`'s last step is class C's run `integrateMCc`, so `runC7a` is C6c-7's `integrateMC`
-(`runC7a_eq_integrateMC`), and C6c-7's S6 is proved by unfolding. This file keeps the switch's proof: `runC7aOld` is a
-verbatim copy of C7a-D3's body as signed at §29.7 (v2.1, last step `integrateMC0`), and `new_eq_old` is S6's original
-proof against it: wherever the old run answered, the new run gives the same answer. The guards show the switch is not
-vacuous: on genus-1 inputs outside milestones 3 and 4 the old run refused (`outOfScope`) and the new one answers; where
+Since the switch, `runC7a`'s last step is class C's run (`integrateMCc` from §29.15, `integrateMCcQ` since route R's
+switch, ADR 0065 §28.48 step 3), so `runC7a` is C6c-7's `integrateMC` (`runC7a_eq_integrateMC`). The §29.15 switch's
+proof (S6's original proof against a verbatim copy of the old body) is kept in the ADR (§29.15): its Lean copy here
+(`runC7aMid`, `mid_eq_old`) named `integrateMCc` and was removed with it (ADR 0065 §28.59). `runC7aOld` is a verbatim
+copy of C7a-D3's body as signed at §29.7 (v2.1, last step `integrateMC0`). The guards show the switch is not vacuous:
+on genus-1 inputs outside milestones 3 and 4 the old run refused (`outOfScope`) and today's run answers; where
 milestone 3 or 4 answers, both give the same answer (rule 9; item 11: the existing route answers through a producer).
 -/
 
@@ -25,31 +26,6 @@ def runC7aOld (inp : AlgInput) : AlgResult2 inp :=
     | .refused _ => Risch.GC.C6c.integrateMC0 inp
     | r => r
   | r => r
-
-/-- The switch changes no answer the old run gave (C6c-7's S6, original proof, against the old body). -/
-theorem new_eq_old (inp : AlgInput) (h : ∀ why, runC7aOld inp ≠ .refused why) : runC7a inp = runC7aOld inp := by
-  rw [runC7a_eq_integrateMC]
-  unfold Risch.GC.C6c7.integrateMC
-  unfold runC7aOld at h ⊢
-  rcases e3 : Risch.AlgC.M3.integrateM3 inp with a | _ | w <;> simp only [e3] at h ⊢
-  rcases e4 : Risch.AlgC.M4.P8.integrateM4 inp with a | _ | w' <;> simp only [e4] at h ⊢
-  unfold Risch.GC.C6c7.integrateMCc
-  have hg : genusMC inp = 0 := by
-    by_contra hg
-    have hv : ¬ inp.C.Valid = false := fun hv => h .invalidCurve (by unfold integrateMC0; rw [if_pos hv])
-    have hd : ¬ inp.den = 0 := fun hd => h .zeroDenominator (by unfold integrateMC0; rw [if_neg hv, if_pos hd])
-    apply h .outOfScope
-    unfold integrateMC0
-    rw [if_neg hv, if_neg hd]
-    unfold genusMC at hg
-    split
-    · rename_i B mc Bi mci δ hacc
-      simp only [hacc] at hg
-      rw [if_neg]
-      simp only [Bool.and_eq_true, beq_iff_eq, not_and]
-      exact fun _ => hg
-    · rfl
-  rw [if_pos hg]
 
 /-! ## Probes (the inputs of `Test/Adr65C6c7.lean`) -/
 

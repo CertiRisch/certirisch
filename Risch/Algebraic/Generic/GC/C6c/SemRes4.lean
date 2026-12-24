@@ -282,9 +282,8 @@ set_option autoImplicit false
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
 namespace Risch.GC.C6c
-open Polynomial CompPoly Risch Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M2 Risch.NumField
-open IsDedekindDomain Risch.Hyp.Laurent HahnSeries
-open scoped Differential Risch
+open Risch.GCInt
+open Risch.Hyp.Laurent
 
 lemma lmap_C {K R : Type*} [Field K] [Field R] (ρ : K →+* R) (a : K) :
     lmap ρ (HahnSeries.C a) = HahnSeries.C (ρ a) := by

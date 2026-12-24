@@ -285,10 +285,7 @@ set_option autoImplicit false
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
 namespace Risch.GC.C6c.D5
-open CompPoly Risch Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M2 Risch.NumField Polynomial
-open Risch.GC.K (DegOnePrime DegOnePrimeSystem degOnePrimeNF)
 
-open scoped Differential Risch
 
 /-- `M1.Mults.smul` is `GC.K`'s `scaleM`. -/
 lemma smul_eq_scaleM (k : ℤ) (m : Mults) : Risch.AlgC.M1.Mults.smul k m = Risch.GC.K.scaleM k m := rfl

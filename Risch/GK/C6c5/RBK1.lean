@@ -4,8 +4,8 @@ import Risch.GK.C6c.MixedK
 import Risch.GK.C6c.SemResSpec
 import Risch.GK.C6c.SemRunA
 import Risch.GK.BC.BCSupp
-import Risch.GC.C4.LiftFast  -- integrateMCc speed-up D1: @[csimp] liftWN_eq_F (compiled code only)
-import Risch.GC.C6c.PrinFast  -- integrateMCc speed-up: @[csimp] prinOfC_eq_F (compiled code only)
+import Risch.GC.C4.LiftFast  -- class C speed-up D1: @[csimp] liftWN_eq_F (compiled code only)
+import Risch.GC.C6c.PrinFast  -- class C speed-up: @[csimp] prinOfC_eq_F (compiled code only)
 
 /-!
 # ADR 0065 GK group 4 (over a constant field `K`): the root-block run at genus ≥ 1 over `K`
@@ -23,7 +23,7 @@ Port of C6c-5-H3, H6, D2, D4 (`suppFacts_runK`, `checkAccept_runK`, `rbFactorC1`
   `checkAccept_runK` and `suppFacts_runK` as ℚ's `rbFactorC1` does; `prinOfC` on `N·mⱼ`;
 * **`rbAtC1K`**, **`rbCoreC1K`**, **`rbBranchC1K`** (D4): as at genus 0;
 * **`logBranchC1K`**: the genus ≥ 1 dispatch (zero residues ↦ `residueFreeC`; all residues in `K` ↦ `ratBranchC1Ks`;
-  otherwise ↦ `rbBranchC1K`), ℚ's `integrateMC1` past acceptance and the genus test.
+  otherwise ↦ `rbBranchC1K`), ℚ's `integrateMC1` (removed in ADR 0065 §28.59) past acceptance and the genus test.
 
 The base point is not a run-time check: `baseSearchK_spec` proves it passes `baseCheckC` (the ℚ body's `hbase` test is
 replaced by its proof; the flattening `checkFlat` test has no counterpart over `K`). Definitions and their proof terms.
@@ -192,7 +192,7 @@ def rbBranchC1K (inp : AlgInputK K) (B : OrderBasis K) (mc : MaxCert K) (Bi : Or
   | .notElem => .notElementary
   | .blocks lb => finishC inp B mc δ lb
 
-/-- **`logBranchC1K`: the log-part dispatch at genus ≥ 1 over `K`** (ℚ's `integrateMC1` past acceptance and the genus
+/-- **`logBranchC1K`: the log-part dispatch at genus ≥ 1 over `K`** (ℚ's `integrateMC1`, removed in ADR 0065 §28.59, past acceptance and the genus
 test): zero residues ↦ `residueFreeC`; every residue in `K` ↦ `ratBranchC1Ks`; otherwise ↦ `rbBranchC1K`. -/
 def logBranchC1K (inp : AlgInputK K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis K) (mci : MaxCert K)
     (δ : List ℤ) (hA : AC.checkAccept inp.C B mc Bi mci δ = true) (hn : 2 ≤ inp.C.n)

@@ -3,7 +3,7 @@ import Risch.GK.GCInt.Defs
 /-!
 # ADR 0065 GK group 3 (over a field `K`): a basis element as an input on the same curve
 
-Ported from `Risch/AlgC/M1/RunRem.lean` (ADR 0065 §28.49, route R): the declarations of class C's run `integrateMCc` and its completeness
+Ported from `Risch/AlgC/M1/RunRem.lean` (ADR 0065 §28.49, route R): the declarations of class C's old ℚ run (`integrateMCc`, removed in ADR 0065 §28.59) and its completeness
 proof that are specific to `ℚ`, with a constant field `K` for `ℚ`; same bodies and proofs. The ℚ file is unchanged.
 -/
 

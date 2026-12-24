@@ -9,7 +9,7 @@ The signed draft v1's probes (`~/scratch/adr65/c6c/d7/ProbeTests.lean`, `ProbeTe
 that each takes at most about 110 s alone (the 300 s per-file limit, with a gate's parallel load roughly doubling
 times): `Test/Adr65C6c7.lean`, `Test/Adr65C6c7B.lean`, `Test/Adr65C6c7C.lean`.
 This file has the draft's 36 fast probes: classes and scope (R1, through `inSCB`), genus 0 through
-`integrateMC0`, genus 1 outside K1 and class P through `integrateMC1`, K1 through milestone 3, class P through
+`integrateMC0`, genus 1 outside K1 and class P through the genus-≥-1 run (`integrateMC1` until removed in ADR 0065 §28.59; `mc1` since), K1 through milestone 3, class P through
 milestone 4, K1 ∩ class P (milestone 3 first, with the paired `≠` guards), refusals, and C7a's switch (item 11).
 
 Negative control (scratch, not committed): two guards flipped give exactly two `#guard` errors.
@@ -19,7 +19,7 @@ set_option autoImplicit false
 
 /-! # Probes (R2 of `CompleteOn`'s sign-off rules; checklist items 2, 3, 5, 11): `integrateMC` on real inputs
 
-Fast file (≲ 110 s alone). Genus 0 through `integrateMC0`; genus 1 outside K1 and class P through `integrateMC1`
+Fast file (≲ 110 s alone). Genus 0 through `integrateMC0`; genus 1 outside K1 and class P through the genus-≥-1 run (`integrateMC1` until removed in ADR 0065 §28.59; `mc1` since)
 (C4b exits); K1 through milestone 3; class P through milestone 4; K1 ∩ class P (milestone 3 first); refusals;
 C7a's switch (item 11). The slow genus-1 log-part exits are in `ProbeTestsB.lean` and `ProbeTestsC.lean`. -/
 
@@ -30,6 +30,10 @@ def X : PQ := CPolynomial.X
 def pq (p : PQ) : List ℚ := (List.range (p.natDegree + 1)).map p.coeff
 abbrev AD := List (List (List ℚ)) × List (List ℚ)
 def ae (e : AElt) : AD := (e.num.map (·.map pq), e.den.map pq)
+/-- The genus-≥-1 run since the old ℚ run's retirement (ADR 0065 §28.59): `integrateMC1`'s port `integrateMC1K` at
+`ℚ`, read back with `ofK` (the probes below called `integrateMC1`, removed with the old run). -/
+def mc1 (inp : AlgInput) : AlgResult2 inp := Risch.AlgCK.ofK (Risch.GK.C6c.integrateMC1K (Risch.AlgCK.toK inp))
+
 /-- An answer as data (for comparing two runs' answers). -/
 def dat {inp : AlgInput} : AlgResult2 inp → String
   | .integral a => s!"int {repr (ae a.v, a.blocks.map fun b => (pq b.1, b.2.map fun cu => (pq cu.1, ae cu.2)))}"
@@ -94,9 +98,9 @@ def If1 : AlgInput := ⟨Cf, [1, 0, 0], X⟩
 #guard kind (integrateMC In) == 0
 #guard kind (integrateMC Icc) == 0
 
-/-! ## (3) Genus 1, outside K1 and class P: `integrateMC1` (C4b's two exits) -/
+/-! ## (3) Genus 1, outside K1 and class P: the genus-≥-1 run `mc1` (C4b's two exits) -/
 #guard kind (integrateMC Ib1) == 0
-#guard dat (integrateMC Ib1) == dat (D5.integrateMC1 Ib1)
+#guard dat (integrateMC Ib1) == dat (mc1 Ib1)
 #guard kind (integrateMC Ib2) == 1
 #guard kind (integrateMC ⟨Cb, [], 1⟩) == 0                                -- `R = 0`
 #guard kind (integrateMC ⟨Cb, [0, -1, 0, 1], 1⟩) == 0                     -- unreduced: `y³ − y = x²`
@@ -104,7 +108,7 @@ def If1 : AlgInput := ⟨Cf, [1, 0, 0], X⟩
 /-! ## (4) K1: milestone 3 answers first; class P: milestone 4; K1 ∩ class P: milestone 3 -/
 #guard kind (integrateMC Ie) == 0
 #guard dat (integrateMC Ie) == dat (Risch.AlgC.M3.integrateM3 Ie)
-#guard dat (integrateMC Ie) != dat (D5.integrateMC1 Ie)                   -- the forms differ (non-vacuity)
+#guard dat (integrateMC Ie) != dat (mc1 Ie)                   -- the forms differ (non-vacuity)
 #guard kind (integrateMC Ie2) == 1
 #guard kind (integrateMC Ip1) == 0
 #guard dat (integrateMC Ip1) == dat (Risch.AlgC.M4.P8.integrateM4 Ip1)

@@ -1,5 +1,9 @@
 import Risch.AlgC.M4.P6.FibQFibreP
 import Risch.GK.M4.P6.FibQPlaceP
+import Risch.Algebraic.Generic.AlgC.M4.P6.FibQFibreP
+import Risch.Algebraic.Generic.AlgC.M4.P6.PlaceMainP
+import Risch.Algebraic.Generic.AlgC.M4.P6.PlaceProdP
+import Risch.Algebraic.Generic.G5.K.PlaceWit
 
 /-!
 # ADR 0065 GK group 3 (over a field `K`): the fibres over `π = x − a` pass `checkFibreK`

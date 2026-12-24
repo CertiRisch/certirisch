@@ -37,8 +37,7 @@ use. They live here so that the generic layer (layer 2c) can use them without im
 
 set_option linter.unusedSectionVars false
 namespace Risch.G0K
-open Risch Polynomial
-open scoped Differential Risch
+open scoped Differential
 section Model
 
 /-- `d/dX` is `monomialDerivation 1` over constants with the zero derivation. -/
@@ -55,8 +54,6 @@ end Risch.G0K
 
 set_option linter.unusedSectionVars false
 namespace Risch.G0K
-open Risch Polynomial
-open scoped Differential Risch
 section Model
 variable (C : Type u) [Field C] [CharZero C]
 

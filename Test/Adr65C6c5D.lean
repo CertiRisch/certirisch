@@ -1,7 +1,7 @@
 import Risch.GC.C6c5.Defs
 
 /-!
-# ADR 0065 C6c-5: probes of the genus-≥-1 run `integrateMC1` (checklist items 2, 3, 5; rules 9, 9b)
+# ADR 0065 C6c-5: probes of the genus-≥-1 run (`integrateMC1` until its removal, ADR 0065 §28.59; checklist items 2, 3, 5; rules 9, 9b)
 
 The signed draft v2's probes (`~/scratch/adr65/c6c/d5/v2/ProbeTests.lean`, 34 `#guard`s, unchanged), run against
 the built library (`Risch/GC/C6c5/Defs.lean`), split over four files so that each takes at most about 100 s alone
@@ -17,7 +17,7 @@ Negative control (scratch, not committed): two guards flipped give exactly two `
 set_option autoImplicit false
 
 
-/-! # Probes (checklist items 2, 3, 5; rules 9, 9b): the run `integrateMC1` on real inputs -/
+/-! # Probes (checklist items 2, 3, 5; rules 9, 9b): the genus-≥-1 run's branches on real inputs -/
 
 namespace C6c5Probes
 open CompPoly Risch Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M2 Risch.GC.C6c Risch.GC.C6c.D5

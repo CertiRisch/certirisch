@@ -219,8 +219,7 @@ they use. They live here so that the generic layer (layer 2c) can use them witho
 
 set_option linter.unusedSectionVars false
 namespace Risch.AlgC.M4.P6
-open Polynomial CompPoly Risch.GC Risch.GC.K Risch.NumField
-open Risch.AlgC (IrrCertSystem FactorDeliverable)
+open Polynomial
 section Gen
 variable {F₀ E : Type} [Field F₀] [Field E] (σ : F₀ →+* E)
 

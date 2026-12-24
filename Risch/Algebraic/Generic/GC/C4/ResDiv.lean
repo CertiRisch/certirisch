@@ -252,7 +252,6 @@ live here so that the generic layer (layer 2c) can use them without importing �
 -/
 
 set_option linter.unusedSectionVars false
-open CompPoly Risch.GC Risch.GCInt IsDedekindDomain
 namespace Risch.GC.C4
 
 lemma mapM_getElem {α β : Type*} (f : α → Option β) :

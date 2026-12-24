@@ -4,7 +4,7 @@ import Risch.AlgC.M1.HermExist
 # ADR 0065 GK group 3 (over a field `K`): ADR 0054 stage P4 (M1-S7): Hermite reduction exists for `D_k h = h′ + (k T′/(nT)) h`
 
 Ported from `Risch/AlgC/M1/HermExist.lean` (ADR 0065 §28.49, route R): only the declarations in the closure of class
-C's run `integrateMCc` and its completeness proof that are specific to `ℚ`, with a constant field `K` for `ℚ`; same
+C's class C's old ℚ run (`integrateMCc`, removed in ADR 0065 §28.59) and its completeness proof that are specific to `ℚ`, with a constant field `K` for `ℚ`; same
 bodies and proofs, the generic twins (`Risch.GC.K`) in place of the ℚ lemmas. The ℚ file is unchanged. Its original
 description follows.
 

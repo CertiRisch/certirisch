@@ -109,8 +109,6 @@ generic layer (layer 2c) can use them without importing ℚ-located modules.
 
 set_option linter.unusedSectionVars false
 namespace Risch.GC.C3
-open Polynomial Risch.GC CompPoly
-open scoped Differential Risch
 local notation "ofPS" => HahnSeries.ofPowerSeries ℤ
 section Ord
 variable {L : Type} [Field L]
@@ -144,8 +142,6 @@ end Risch.GC.C3
 
 set_option linter.unusedSectionVars false
 namespace Risch.GC.C3
-open Polynomial Risch.GC CompPoly
-open scoped Differential Risch
 section Ord
 variable {L : Type} [Field L]
 
@@ -172,8 +168,6 @@ end Risch.GC.C3
 
 set_option linter.unusedSectionVars false
 namespace Risch.GC.C3
-open Polynomial Risch.GC CompPoly
-open scoped Differential Risch
 local notation "ofPS" => HahnSeries.ofPowerSeries ℤ
 section Ord
 variable {L : Type} [Field L]

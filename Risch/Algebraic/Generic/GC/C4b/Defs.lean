@@ -252,7 +252,6 @@ The declarations of `Risch.GC.C4b.Defs` (ADR 0065 C4b: the residue-free system (
 live here so that the generic layer (layer 2c) can use them without importing ℚ-located modules.
 -/
 
-open CompPoly Risch.GC Risch.GCInt
 namespace Risch.GC.C4b
 
 /-- C4b-D2: the unknowns `(i, j)`, `j < n`, `i ≤ K − δ_j`. -/

@@ -140,7 +140,7 @@ use. They live here so that the generic layer (layer 2c) can use them without im
 
 set_option linter.unusedSectionVars false
 namespace Risch.AlgC.M2
-open CompPoly Risch Risch.GC Risch.Linear
+open Risch.GC
 section Defs
 variable {K : Type} [Field K] [DecidableEq K]
 
@@ -156,7 +156,7 @@ end Risch.AlgC.M2
 
 set_option linter.unusedSectionVars false
 namespace Risch.AlgC.M2
-open CompPoly Risch Risch.GC Risch.Linear
+open Risch.GC
 section Defs
 variable {K : Type} [Field K] [DecidableEq K]
 variable {W : Type} [Inhabited W]

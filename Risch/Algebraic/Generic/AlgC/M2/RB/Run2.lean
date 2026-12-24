@@ -183,7 +183,7 @@ modules.
 -/
 
 namespace Risch.AlgC.M2
-open Risch Risch.GC Risch.GCInt Risch.G5 CompPoly Risch.AlgC.M1 Risch.NumField
+open Risch.GC
 
 /-- The gcd of a divisor's multiplicities (`0` for the zero divisor). -/
 def gcdMults (m : Mults) : ℕ := (m.fin.flatten ++ m.inf).foldl (fun g a => Nat.gcd g a.natAbs) 0

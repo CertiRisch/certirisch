@@ -67,7 +67,6 @@ characteristic)) that do not depend on ℚ: no ℚ in their types, and nothing �
 use. They live here so that the generic layer (layer 2c) can use them without importing ℚ-located modules.
 -/
 
-open Polynomial
 namespace Risch.AlgC.M4
 open Polynomial
 
@@ -78,7 +77,6 @@ theorem coeff_sum_monomial' {S : Type*} [Semiring S] (s : Finset ℕ) (g : ℕ �
 
 end Risch.AlgC.M4
 
-open Polynomial
 namespace Risch.AlgC.M4
 open Polynomial
 variable {k : Type} [Field k]

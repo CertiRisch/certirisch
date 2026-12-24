@@ -84,7 +84,7 @@ def bothTake : List String :=
 #guard (r "1/(x*sqrt(x^4+1))").display == some "log|x| - (1/2)*log(1 + sqrt(x^4 + 1))"
 -- a genus ≥ 1 curve that fails milestone 3's scope check (T₁·T₂², class K2): changed by ADR 0065 C7a (rule 14 record
 -- in §29). Before C7a: notAnswered, the absent general-curve routes; C7a: notAnswered, C7a's genus ≥ 1 refusal (every
--- class run refused it); since C7a's switch to `integrateMCc` (§29.15): notElementary, decided by class C's genus ≥ 1
+-- class run refused it); since C7a's switch to class C's run (§29.15; `integrateMCc`, removed in ADR 0065 §28.59): notElementary, decided by class C's genus ≥ 1
 -- run (refused → notElementary: not a flip; rule 14 record in §29.15)
 #guard (r "1/((x^3+1)*(x^2+1)^2)^(1/3)").verdict == "notElementary" && (r "1/((x^3+1)*(x^2+1)^2)^(1/3)").route == "runC7a"
 -- outside class C (y² = −x² splits over ℂ): still refused, with the scope text

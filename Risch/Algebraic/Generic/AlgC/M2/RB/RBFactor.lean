@@ -190,7 +190,7 @@ they use. They live here so that the generic layer (layer 2c) can use them witho
 -/
 
 namespace Risch.AlgC.M2
-open Polynomial CompPoly Risch.GC Risch.GCInt Risch.G5 Risch.AlgC.M1 Risch.NumField
+open Risch.GC
 set_option linter.unusedSectionVars false
 
 lemma foldl_gcd_dvd (l : List ℤ) : ∀ g0 : ℕ, ((l.foldl (fun g a => Nat.gcd g a.natAbs) g0 : ℕ) : ℤ) ∣ g0 ∧

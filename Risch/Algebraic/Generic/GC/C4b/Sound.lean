@@ -255,8 +255,6 @@ the generic layer (layer 2c) can use them without importing ℚ-located modules.
 
 set_option linter.unusedSectionVars false
 namespace Risch.GC.C4b
-open Polynomial CompPoly Risch.GC Risch.GCInt
-open scoped Differential Risch
 
 lemma mem_unkC {n K : ℕ} {δ : List ℤ} {ij : ℕ × ℕ} (h : ij ∈ unkC n K δ) : ij.2 < n := by
   simp only [unkC, List.mem_flatMap, List.mem_range, List.mem_map] at h

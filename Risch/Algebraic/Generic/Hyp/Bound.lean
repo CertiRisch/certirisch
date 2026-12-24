@@ -29,8 +29,7 @@ their types, and nothing ℚ-located among the declarations they use. They live 
 
 set_option linter.unusedSectionVars false
 namespace Risch.Hyp
-open Risch Polynomial Laurent HahnSeries
-open scoped Differential
+open Polynomial
 variable {C : Type u} [Field C] [IsAlgClosed C] [CharZero C]
 
 lemma order_expand_shift_poly_nonneg (α : C) {q : C[X]} :

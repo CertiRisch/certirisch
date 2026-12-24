@@ -96,7 +96,7 @@ they use. They live here so that the generic layer (layer 2c) can use them witho
 
 set_option linter.unusedSectionVars false
 namespace Risch.AlgC.M4.P6
-open Polynomial Risch.GC
+open Polynomial
 variable {E : Type} [Field E] [CharZero E]
 local notation "cc" => (PowerSeries.constantCoeff (R := E))
 
@@ -108,7 +108,7 @@ end Risch.AlgC.M4.P6
 
 set_option linter.unusedSectionVars false
 namespace Risch.AlgC.M4.P6
-open Polynomial Risch.GC
+open Polynomial
 variable {E : Type} [Field E] [CharZero E]
 section Shift
 variable (F : E[X][X]) (a₀ b₀ c : E)

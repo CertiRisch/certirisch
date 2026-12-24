@@ -141,7 +141,7 @@ layer (layer 2c) can use them without importing ℚ-located modules.
 
 set_option linter.unusedSectionVars false
 namespace Risch.AlgC.M2
-open Polynomial CompPoly Risch.NumField Risch.GC Risch.GCInt
+open Polynomial
 variable {Ck : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck]
 
 /-- **Vandermonde, by Lagrange polynomials.** If `Σ_{β∈s} βˡ·y(β) = 0` for `l < d` and `|s| ≤ d`, then

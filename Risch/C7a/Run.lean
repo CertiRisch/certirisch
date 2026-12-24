@@ -5,7 +5,7 @@ import Risch.Analytic.BranchGerm
 /-!
 # ADR 0065 C7a: the run's soundness, refusals and germ reading (C7a-S2, S3, S4)
 
-Signed off as draft v2.1 (ADR 0065 §29.7). Cites only pinned statements: since C7a's switch to `integrateMCc`
+Signed off as draft v2.1 (ADR 0065 §29.7). Cites only pinned statements: since C7a's switch to `integrateMCc` (itself removed in ADR 0065 §28.59)
 (ADR 0065 §29.15), C6c-7's headline `completeOn_MC` (ADR 0065), through `runC7a_eq_integrateMC`; and `germ_holds`
 (ADR 0067). Before the switch S2 and S4 cited `completeOn_M3`, `completeOn_M4`, `integrateMC0_sound` and
 `integrateMC0_refused`; the statements are unchanged.

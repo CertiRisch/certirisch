@@ -1,5 +1,8 @@
 import Risch.GK.C6c.SemTors2
-import Risch.GC.C6c.SemSound3
+import Risch.Algebraic.Generic.AlgC.M2.Defs
+import Risch.Algebraic.Generic.AlgC.M2.RB.RBFactor
+import Risch.Algebraic.Generic.AlgC.M2.RB.RBNotElemAux
+import Risch.Algebraic.Generic.GCInt.Family
 
 /-!
 # ADR 0065 GK group 5 (over a constant field `K`): the generalized rational branch's gates under an elementary

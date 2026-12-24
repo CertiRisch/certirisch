@@ -1,5 +1,5 @@
 import Risch.GK.BC.BCMap
-import Risch.AlgC.M2.ValPow
+import Risch.Algebraic.Generic.AlgC.M2.ValPow
 /-!
 # ADR 0058 part A, S3: places of the base change lie over places of `C` (for M2-S7a)
 

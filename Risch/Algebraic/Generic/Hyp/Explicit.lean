@@ -28,7 +28,7 @@ The declarations of `Risch.Hyp.Explicit` (ADR 0011 S2: the explicit places of `y
 
 set_option linter.unusedSectionVars false
 namespace Risch.Hyp
-open Risch Polynomial Laurent HahnSeries
+open Polynomial Laurent
 variable {C : Type u} [Field C] [IsAlgClosed C] [CharZero C]
 
 lemma order_nonneg_of {f : LaurentSeries C} (h : ∀ n : ℤ, n < 0 → f.coeff n = 0) :

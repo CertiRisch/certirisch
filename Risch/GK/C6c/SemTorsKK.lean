@@ -3,8 +3,9 @@ import Risch.GK.C6c.SemTors2
 import Risch.GK.BC.Under
 import Risch.GK.BC.BCSupp
 import Risch.GK.BC.Descent
-import Risch.GC.C6c.SemTorsK
 import Risch.GK.C6c5.RBK1
+import Risch.Algebraic.Generic.AlgC.M1.DescentFin
+import Risch.Algebraic.Generic.GCInt.Family
 
 /-!
 # ADR 0065 GK group 5 (over a constant field `K`): the generic descent's inputs over `Kᵢ`

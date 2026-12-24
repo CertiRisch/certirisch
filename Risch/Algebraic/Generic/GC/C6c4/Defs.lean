@@ -286,12 +286,10 @@ set_option autoImplicit false
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
 namespace Risch.GC.C6c.Srch
-open CompPoly Risch Risch.GC Risch.AlgC Risch.AlgC.M2 Polynomial
 open Risch.GC.K (DegOnePrime DegOnePrimeSystem pIntK leftInvPK sgetK)
 
 
 
-open Risch.NumField
 section Comap
 variable {K K' : Type} [Field K] [Field K']
 

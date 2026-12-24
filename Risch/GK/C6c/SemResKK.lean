@@ -1,6 +1,9 @@
 import Risch.GK.C6c.SemEmbK
 import Risch.GK.C6c.SemRes
-import Risch.GC.C6c.SemRes6
+import Risch.Algebraic.Generic.AlgC.M1.ResDivLocal
+import Risch.Algebraic.Generic.GC.C6c.SemRes2
+import Risch.Algebraic.Generic.GC.C6c.SemRes4
+import Risch.Algebraic.Generic.GCInt.GIS4
 
 /-!
 # ADR 0065 GK group 5 (over a constant field `K`): the residue at a `DPlace` over a `Kᵢ`-place, through an expansion

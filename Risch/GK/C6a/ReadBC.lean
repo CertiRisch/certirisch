@@ -1,5 +1,6 @@
-import Risch.GC.C6a.ReadBC
 import Risch.GK.C4.ReadRes
+import Risch.Algebraic.Generic.GC.C6a.ReadBC
+import Risch.Algebraic.Generic.GCInt5.ResRead
 
 /-!
 # ADR 0065 GK group 5 (over a field `K`): C6a-4 (b)'s readings through `ι` (`res_fin_bc`, `res_inf_bc`)

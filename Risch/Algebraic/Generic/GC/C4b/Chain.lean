@@ -100,8 +100,7 @@ They live here so that the generic layer (layer 2c) can use them without importi
 
 set_option linter.unusedSectionVars false
 namespace Risch.GC.C4b
-open Polynomial Risch.GC CompPoly Risch.Hyp.Laurent
-open scoped Differential Risch
+open Risch.Hyp.Laurent
 section Order
 variable {L : Type} [Field L] [CharZero L]
 

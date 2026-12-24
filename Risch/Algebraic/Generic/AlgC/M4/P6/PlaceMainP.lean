@@ -102,8 +102,7 @@ the declarations they use. They live here so that the generic layer (layer 2c) c
 
 set_option linter.unusedSectionVars false
 namespace Risch.AlgC.M4.P6
-open Polynomial Risch.GC Risch.GC.K CompPoly
-open Risch.AlgC (IrrCertSystem)
+open Polynomial Risch.GC.K CompPoly
 local notation "tp" => CPolynomial.toPoly
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 section Facts
@@ -119,8 +118,7 @@ end Risch.AlgC.M4.P6
 
 set_option linter.unusedSectionVars false
 namespace Risch.AlgC.M4.P6
-open Polynomial Risch.GC Risch.GC.K CompPoly
-open Risch.AlgC (IrrCertSystem)
+open Risch.GC
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 section Facts
 

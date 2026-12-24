@@ -95,7 +95,7 @@ lemma psiAtK_embP (hm : (tp R).Monic) (hR : ρ ∈ rootsZK Ck R) (c : List (Poly
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [coordAtK_embP R w h ρ hρ hm hR, map_mul, embP_evθ, embP_ι]
 
-omit h hρ in
+omit h hρ [ClassCBase K] in
 lemma cvalK_sum (c : Poly K) (hc : c.natDegree < R.natDegree) :
     cvalK ρ c = ∑ m ∈ Finset.range R.natDegree, algebraMap K Ck (c.coeff m) * ρ ^ m := by
   rw [cvalK, eval₂_eq_sum_range' (algebraMap K Ck) (n := R.natDegree)
@@ -142,6 +142,7 @@ lemma sum_rootsSK_pow [Fact (Irreducible (presField w).poly)] (S : Poly (NF (pre
 
 end Emb
 
+omit [ClassCBase K] in
 lemma pm_ne_zero {L : Type} [Field L] [DecidableEq L] (φ : K →+* L) (Rj : Poly K) (hRj : Rj ≠ 0) :
     CM.pm φ Rj ≠ 0 := by
   intro h0

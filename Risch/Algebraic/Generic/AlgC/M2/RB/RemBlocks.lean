@@ -131,8 +131,6 @@ live here so that the generic layer (layer 2c) can use them without importing â„
 -/
 
 namespace Risch.AlgC.M2
-open Risch Risch.GC Risch.GCInt Risch.G5 CompPoly Polynomial
-open scoped Differential
 set_option linter.unusedSectionVars false
 
 /-- A list sum of finset sums. -/

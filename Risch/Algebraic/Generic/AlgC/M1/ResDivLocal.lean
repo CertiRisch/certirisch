@@ -115,7 +115,7 @@ modules.
 -/
 
 namespace Risch.AlgC.M1
-open Risch Polynomial HahnSeries
+open Polynomial
 variable {K : Type} [Field K] {R₀ : Type} [CommSemiring R₀]
 
 lemma coeff_zero_eval₂ (i : R₀ →+* K) (s : LaurentSeries K) (hs : (0 : WithTop ℤ) ≤ s.orderTop) (r : R₀[X]) :

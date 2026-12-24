@@ -217,8 +217,7 @@ they use. They live here so that the generic layer (layer 2c) can use them witho
 
 set_option linter.unusedSectionVars false
 namespace Risch.AlgC.M4.P6
-open Polynomial CompPoly Risch.GC Risch.GC.K Risch.NumField
-open Risch.AlgC (IrrCertSystem FactorDeliverable)
+open Polynomial
 
 lemma natDegree_prod_powG {F₀ : Type} [Field F₀] (gs : List (F₀[X] × ℕ)) (hgs : ∀ ge ∈ gs, ge.1 ≠ 0) :
     ((gs.map fun ge : F₀[X] × ℕ => ge.1 ^ ge.2).prod).natDegree =

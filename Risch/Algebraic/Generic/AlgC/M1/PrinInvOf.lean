@@ -111,7 +111,7 @@ They live here so that the generic layer (layer 2c) can use them without importi
 -/
 
 namespace Risch.AlgC.M1
-open CompPoly Risch Risch.GC Risch.G5 Risch.Linear Polynomial Matrix
+open Risch.Linear Matrix
 
 /-- `solve_spec` through `solveF`, case by case. -/
 lemma solveF_cases {K : Type*} [Field K] [DecidableEq K] (m n : ℕ) (A : Matrix (Fin m) (Fin n) K)

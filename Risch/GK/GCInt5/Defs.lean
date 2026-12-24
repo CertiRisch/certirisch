@@ -4,7 +4,7 @@ import Risch.GC.Generic
 /-!
 # ADR 0065 GK group 2 (over a field `K`): ADR 0035 GI5-D1, the residue readings
 
-Ported from `Risch/GCInt5/Defs.lean` (ADR 0065 §28.49, route R): only the definitions class C's run `integrateMCc`
+Ported from `Risch/GCInt5/Defs.lean` (ADR 0065 §28.49, route R): only the definitions class C's old ℚ run `integrateMCc` (removed in ADR 0065 §28.59)
 and its completeness proof use — `resFinAt`, `cPowNeg`, `resInfAt` (GI5-D1) and `bsub` (GI5-D2) — with a constant
 field `K` for `ℚ`, the place witnesses `PlaceWK K W` and the generic `PlaceWK.elemSeries`, `infCoords` and `powBK`.
 Same bodies. The ℚ file is unchanged.

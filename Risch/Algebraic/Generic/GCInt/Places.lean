@@ -29,8 +29,7 @@ that the generic layer (layer 2c) can use them without importing ℚ-located mod
 
 set_option linter.unusedSectionVars false
 namespace Risch.GCInt
-open Risch Risch.GC Polynomial CompPoly
-open scoped Differential
+open Polynomial
 
 /-- Over an algebraically closed field, an integral element lies in the base. -/
 lemma mem_range_of_isIntegral_algClosed {k K : Type*} [Field k] [IsAlgClosed k] [Field K] [Algebra k K]

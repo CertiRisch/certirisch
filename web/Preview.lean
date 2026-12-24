@@ -30,12 +30,15 @@ def main : IO Unit := do
   -- which the Web Worker has not. The probing run stops just before the class runs (verdict `pending`); then the worker
   -- is told (`stageC7a` on stderr), so the page's 60 s stop can say the class runs were working. Every other input is
   -- answered by the probing run itself, as in `budgetedRun`.
-  let o := Risch.Tool.run inp (probe := true)
+  -- the trig stopgap only when the run left enough time of the page's 60 s (`stopgapWithin`), as the CLI
+  let t0 ← IO.monoMsNow
+  let o := Risch.Tool.run inp (probe := true) (proofPass := false)
   let o ← if o.verdict == "pending" then do
       IO.eprintln stageC7a
       (← IO.getStderr).flush
-      pure (Risch.Tool.run inp)
+      pure (Risch.Tool.run inp (proofPass := false))
     else pure o
+  let o ← Risch.Tool.stopgapWithin 60 t0 o
   let r := o.toResult "web"
   IO.println (Json.mkObj [("result", ToJson.toJson r), ("text", Json.str (r.toText .unicode (width := width))),
     ("details", Json.str (r.toDetails .unicode (width := width)))]).compress

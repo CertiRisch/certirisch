@@ -285,7 +285,7 @@ set_option autoImplicit false
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
 namespace Risch.GC.C6c
-open Polynomial Risch Risch.Hyp Risch.Hyp.Laurent
+open Risch.Hyp
 section Pole
 variable {Ck : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck]
 
@@ -309,7 +309,7 @@ set_option autoImplicit false
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
 namespace Risch.GC.C6c
-open Polynomial Risch Risch.Hyp Risch.Hyp.Laurent
+open Polynomial Risch.Hyp
 section Pole
 variable {Ck : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck]
 local notation "ιC" => algebraMap Ck[X] (RatFunc Ck)
@@ -366,7 +366,6 @@ set_option autoImplicit false
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
 namespace Risch.GC.C6c
-open Polynomial Risch Risch.Hyp Risch.Hyp.Laurent
 section Pole
 variable {Ck : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck]
 
@@ -382,7 +381,7 @@ set_option autoImplicit false
 set_option linter.unusedSectionVars false
 set_option linter.unusedVariables false
 namespace Risch.GC.C6c
-open Polynomial Risch Risch.Hyp Risch.Hyp.Laurent
+open Polynomial Risch.Hyp Risch.Hyp.Laurent
 section Pole
 variable {Ck : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck]
 local notation "ιC" => algebraMap Ck[X] (RatFunc Ck)

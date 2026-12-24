@@ -1,6 +1,7 @@
 import Risch.GK.C6c.SemRem
 import Risch.GK.C4.ResZero
-import Risch.GC.C4.ResDiv
+import Risch.Algebraic.Generic.GC.C4.ResDiv
+import Risch.Algebraic.Generic.GC.C4.ResInf
 
 /-!
 # ADR 0065 GK group 5 (over a constant field `K`): C4-S5/S6 for the residue divisor by coordinates

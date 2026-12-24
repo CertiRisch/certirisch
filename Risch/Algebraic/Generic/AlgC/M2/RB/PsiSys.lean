@@ -140,7 +140,6 @@ that the generic layer (layer 2c) can use them without importing ℚ-located mod
 
 set_option linter.unusedSectionVars false
 namespace Risch.AlgC.M2
-open CompPoly Risch.NumField Risch.GC
 
 lemma foldl_push2 {α β γ : Type*} (L : List α) (f : α → β) (g : α → γ) :
     ∀ acc : Array β × Array γ, L.foldl (fun acc x => (acc.1.push (f x), acc.2.push (g x))) acc =
