@@ -1,12 +1,11 @@
 # ADR 0078: one display checker ("atoms with relations")
 
-Status: **draft v3, not signed off; nothing is built in the library.** v2 (`a68b64225`) had an independent top-level
-review: no false theorem, five findings (`notes/reviews/2026-12-24-adr78-v2.md`). The lead asked for v3 with the changes of
-§13 (2026-12-24); the same reviewer checks it next, then the lead signs. Not for Preview.4. Stop: 2,400 lines added (the
-lead, 2026-12-24). Owner: the analytic-model session (the lead, 2026-12-23).
-Files: `0078-draft/Draft.lean` (definitions, 521 lines), `0078-draft/Proof.lean` (every statement proved, 1115 lines; axioms
-`propext`, `Classical.choice`, `Quot.sound`), `0078-draft/Tests.lean` (`TestsM.lean` is the same without its import line,
-for the harness), `0078-draft/Prod.lean` (untrusted producer, scratch quality), `0078-draft/mutants.json`.
+Status: **signed off by the lead, 2026-12-24** (v3, with the additions of §14, which only refuse more). The library part is
+built on branch `adr78-build`; the wiring into the tool is tool-main's part (§11). Planned for Preview.4 if ready within a few
+days (the lead, 2026-12-24). Stop: 2,700 lines added (the lead, 2026-12-24). Owner: the analytic-model session.
+Files: `Risch/Display/Atoms.lean` (definitions), `Risch/Display/AtomsSound.lean` (every statement proved; axioms
+`propext`, `Classical.choice`, `Quot.sound`), `Test/Adr78Atoms.lean`, `Test/Adr78Statements.lean`; `Tool/AtomsProd.lean`
+(untrusted producer), `Proved.byA`. `0078-draft/` keeps the signed text and the mutation spec (`mutants.json`).
 
 ## 1. What it does
 
@@ -72,7 +71,7 @@ answers.
 | A-D7 | `domC`, `gives`, `known`, `condsA`, `ratV`, `constV`, `okE`, `nn`, `logSum`, `monoE`, `angSum`, `angPol`, `argProd`, `sumOf` | what being defined says (`domC`) and when a condition follows from it (`known`); the formulas' conditions, their truth on plain numbers, visible nonnegativity, the steps' formulas |
 | A-D8 | `stepR` | the rule a step adds; fails if its check does |
 | A-D9 | `run` | the certificate's steps |
-| A-D10 | `W`, `checkA` | the budget; **the check, the one function to call** |
+| A-D10 | `W`, `fracPow`, `checkA` | the budget; **the check, the one function to call** |
 | A-D11 | `encl`, `condAt`, `parLt`, `pointAt` (with `rnd`, `csI`, `hypI`, `expG`, `powG`) | the point, a part of `checkA` |
 
 ## 4. Statements for signature (all proved in `Proof.lean`)
@@ -119,7 +118,7 @@ No polynomial, fraction, derivative or relation is supplied: the checker compute
 
 ## 7. Tests, degenerate settings, mutations
 
-`Tests.lean`: 25 groups, 237 `#guard`s, accepted cases next to refused ones. A refusal (`no`) counts only if a point exists;
+`Tests.lean`: 27 groups, 248 `#guard`s, accepted cases next to refused ones. A refusal (`no`) counts only if a point exists;
 a claim about no point is tested as such (`never`). Degenerate rows, all machine-checked: integrand `0` and constant
 answers; `0` and constants in `B`; `m = 0` in `pow`; unused undefined atoms; an undefined `w`; `0/0`; `1/(x − x)`; `y`, also
 where it cancels, and `y′ = 0` itself; false conditions on numbers; conditions that never hold; `|u|` with `u = 0`
@@ -127,7 +126,7 @@ everywhere or on a half-line; `⌊u⌋`; isolated points; missing parameters; a 
 exponents; a rule left out; signs of roots; one-branch splits; points outside the domain, on its boundary, and too roughly
 known. Groups 19 and 21 to 25 hold every example of the independent review.
 
-`python3 scripts/mutate_common.py notes/decisions/0078-draft/mutants.json`: 110 mutants, 102
+`python3 scripts/mutate_common.py notes/decisions/0078-draft/mutants.json`: 116 mutants, 108
 caught, 8 harmless with reasons in the file, exit 0. The mutants of v1's reviewer that still apply are among them. For
 three of the 8, about `y`, a second guard refuses the same input; without both (P1+) the tests fail. One mutant is left out because it
 only makes the tests run without end: removing the charge for a product.
@@ -203,8 +202,8 @@ count, a quarter of the checker's lines. So the draft is the general form.
   as far as its producer finds the relations.
 - **Not covered:** sums over roots (`RootSum` is outside `DExpr`), and `algRoot` constants (never equal to an atom).
 
-**Size:** definitions and proofs 1,636 lines, tests 449, producer 345, wiring and statement check about 150: about
-2,580, against the stop of 2,400.
+**Size, as built (`adr78-build` `8339fc85a`):** 2,738 lines added, 38 over the stop of 2,700, without the wiring: definitions and
+proofs 1,657, tests 522, statement check 244, producer and bundle 302, registration 13. Reported to the lead 2026-12-24.
 
 ## 11. Order after signature
 
@@ -233,3 +232,23 @@ Report and resolution: `notes/reviews/2026-12-24-adr78-v2.md`.
 - Formulas with `y` are refused everywhere; the core is no longer stated for a function `y`.
 - Parameters: §1 says what is claimed for which values; a missing value is refused.
 - Powers are charged for before they are computed.
+
+## 14. The additions at signature (the lead, 2026-12-24)
+
+Report and resolution: `notes/reviews/2026-12-24-adr78-v3.md`.
+
+1. **`fracPow`:** a real power with an integer exponent is refused in the formula and in the integrand. It prints like the
+   integer power but is defined only for a positive base. The proofs needed no other change.
+2. **The tool's rule:** "exactly as shown" only if the text shown, read back in, gives the very tree that was checked; the
+   same for the integrand and its "Read as" line. Measured on the 3,400 answers, with the unfolded read-back as the tree
+   checked and the bars `|u|` as shown:
+
+   | | answers |
+   |---|---|
+   | accepted, and every reading agrees | 3,154 |
+   | accepted, but "Read as" differs from what was typed (`(sin x)^(-1)` is shown `1/sin(x)`); covered when the integrand is checked in both forms | 45 |
+   | accepted, but the Unicode text read directly differs (`(√x)⁷` is shown `√x⁷`, which reads as `√(x⁷)`); refused | 7 |
+
+   `∛` and `∜` are not read, because the real cube root is not the real power `1/3`. Folding constants helps for 2 answers
+   and is not used. In the final reading the tree checked is the parser's: the claim is about the text as the tool reads it.
+3. **Wording:** tool-main's template 1, with the additions on odd roots and on parameters above.

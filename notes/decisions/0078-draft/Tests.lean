@@ -446,4 +446,26 @@ def l26 (r : ℚ) : DExpr := .add (sub (.log (.abs x)) (.log (.abs (.add x (q 1)
 #guard yes A26 [V A26 0, V A26 0 + 1] (l26 1) f26 (.root (ix A26 1) .done)
 #guard no A26 [V A26 0, V A26 0 + 1] (l26 2) f26 (.root (ix A26 1) .done)
 #guard yes [.x, .arcsin (.rat (1/2))] [] x (q 1) .done && no [.x, .arcsin (.rat 2)] [] x (q 1) .done
+/-! 27. The review of v3: `x²` as a real power is printed like the integer power, but is defined only for `x > 0`. As shown,
+`(x² + |x|)` against `(1/3)x³ + (1/2)x²` is wrong for every `x < 0`. Refused in the integrand, in the display, and inside. -/
+abbrev A27 : List DExpr := [.abs .x, .rpow .x 1, .x]
+def B27 : List (Pol A27.length) := [V A27 1, V A27 2]
+def c27 : Cert A27.length := .abs (ix A27 0) (.root (ix A27 1) (.pow (ix A27 0) x 2 .done))
+def d27 : DExpr := .add (.mul (q (1/3)) (.rpow x 3)) (.mul (q (1/2)) (p2 x))
+#guard steps A27 B27 d27 (.add (.rpow x 2) (.abs x)) c27
+#guard no A27 B27 d27 (.add (.rpow x 2) (.abs x)) c27
+#guard no [.x] [CMvPolynomial.X 0] (.add x (.mul (q 0) lx)) (.rpow x 0) .done
+-- in the display only; in the integrand only; as the base of another power
+#guard steps [.rpow x 1, x] [V [x,x] 0, V [x,x] 1] (.mul (q (1/2)) (.rpow x 2)) x (.root (ix [.rpow x 1, x] 0) .done)
+#guard no [.rpow x 1, x] [V [x,x] 0, V [x,x] 1] (.mul (q (1/2)) (.rpow x 2)) x (.root (ix [.rpow x 1, x] 0) .done)
+#guard steps [.rpow x 1, x] [V [x,x] 0, V [x,x] 1] (.mul (q (1/2)) (p2 x)) (.rpow x 1) (.root (ix [.rpow x 1, x] 0) .done)
+#guard no [.rpow x 1, x] [V [x,x] 0, V [x,x] 1] (.mul (q (1/2)) (p2 x)) (.rpow x 1) (.root (ix [.rpow x 1, x] 0) .done)
+def A27b : List DExpr := [.rpow (.rpow x 2) (1/2), .rpow x 1, x]
+def f27b : DExpr := .rpow (.rpow x 2) (1/2)
+def c27b : Cert A27b.length := .root (ix A27b 1) (.root (ix A27b 0) (.pow (ix A27b 0) x 2 .done))
+#guard steps A27b [V A27b 1, V A27b 2] (.mul (q (1/2)) (p2 x)) f27b c27b
+#guard no A27b [V A27b 1, V A27b 2] (.mul (q (1/2)) (p2 x)) f27b c27b
+def g27 (r : ℚ) : DExpr := .add x (.sin (.mul (q 0) (.rpow x r)))
+#guard yes [.x, .cos (.mul (.rat 0) (.rpow .x (1/2))), .rpow .x (1/2)] [CMvPolynomial.X 2] (g27 (1/2)) (q 1) .done
+#guard no [.x, .cos (.mul (.rat 0) (.rpow .x 2)), .rpow .x 2] [CMvPolynomial.X 2, CMvPolynomial.X 0] (g27 2) (q 1) .done
 end Risch.Display.Atoms.Test

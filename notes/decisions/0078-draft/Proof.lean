@@ -1084,7 +1084,7 @@ theorem checkA_sound {d : DForm} {f : DExpr} {c : Cert A.length} (h : checkA A B
       HasDerivAt (fun s => d.main.val env s) (f.val env t) t) ∧
     ∀ᶠ t in nhds (x₀ : ℝ), d.main.DefinedAt (penv pv) t ∧ f.DefinedAt (penv pv) t := by
   simp only [checkA, Bool.and_eq_true] at h
-  obtain ⟨⟨⟨⟨⟨⟨_, _⟩, _⟩, hk⟩, hp⟩, hA⟩, hr⟩ := h
+  obtain ⟨⟨⟨⟨⟨⟨⟨⟨_, _⟩, _⟩, _⟩, _⟩, hk⟩, hp⟩, hA⟩, hr⟩ := h
   have hp := pointAt_sound hp
   refine ⟨fun env t dd df => ?_, (defined_near _ _ _ hp.1).and (defined_near _ _ _ hp.2)⟩
   have dom : CondsAt env t (domC d.main ++ domC f) :=
@@ -1103,7 +1103,7 @@ integrand on every set where both are defined, for all values of the parameters.
 theorem checkA_antiderivOn (env : ℕ → ℝ) {d : DForm} {f : DExpr} {c : Cert A.length}
     (h : checkA A B d f c x₀ pv = true) {I : Set ℝ} (hI : ∀ t ∈ I, d.main.DefinedAt env t ∧ f.DefinedAt env t) :
     d.AntiderivOn env (fun t => f.val env t) I := by
-  have hs : d.sums = [] := by simp only [checkA, Bool.and_eq_true] at h; simpa using h.1.1.1.1.1.1
+  have hs : d.sums = [] := by simp only [checkA, Bool.and_eq_true] at h; simpa using h.1.1.1.1.1.1.1.1
   obtain ⟨m, ss⟩ := d
   simp only at hs; subst hs
   exact ⟨by simp, fun t => m.val env t, ⟨fun _ _ => 0, fun j => j.elim0, fun t _ => by simp [DForm.sumsVal]⟩,

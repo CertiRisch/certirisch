@@ -1,7 +1,7 @@
 import Risch.Display.Curve
 import Risch.Interval.Eval
 import CompPoly.Multivariate.Operations
-/-! # DRAFT v3 (scratch, for review and sign-off): one display checker, "atoms with relations" (ADR 0078)
+/-! # v3 as signed by the lead (2026-12-24): one display checker, "atoms with relations" (ADR 0078)
 
 `d/dx` of the printed tree (`derivD`, signed) minus the integrand is written as a fraction of polynomials over `ℚ` in
 **atoms**. An atom is a formula (`x`, a parameter, `√u`, `e^u`, `log u`, `sin u`, ...); its value at `t` is the formula's
@@ -505,16 +505,26 @@ def pointAt (x₀ : ℚ) (pv : List ℚ) (d f : DExpr) : Bool :=
   parLt pv.length d && parLt pv.length f && (defCond d ++ defCond f).all (condAt x₀ pv)
 
 /-! ## The check -/
+/-- **A-D10.** Every real power has a fractional exponent. (`rpow x 2` would be printed like `zpow x 2`, but it is defined
+only for `x > 0`: the review of v3, finding 1.) -/
+def fracPow : DExpr → Bool
+  | .rpow a q => q.den != 1 && fracPow a
+  | .x | .y | .param _ | .rat _ | .pi | .algRoot _ _ => true
+  | .add a b | .mul a b => fracPow a && fracPow b
+  | .neg a | .inv a | .zpow a _ | .exp a | .log a | .abs a | .sin a | .cos a | .tan a | .cot a
+  | .sec a | .csc a | .sinh a | .cosh a | .tanh a | .coth a | .sech a | .csch a | .arctan a | .arcsin a
+  | .arccos a | .floor a => fracPow a
+
 /-- **A-D10.** The work budget of one check. -/
 def W : ℕ := 200000
 
 /-- **A-D10.** The check. The problem: the display `d` and the integrand `f`. Witnesses: the atoms `A`, the denominators'
-factors `B`, the certificate `c`, the point `x₀`, `pv`. It refuses a display with sums over roots, any formula with `y`,
-and any `|a|` or `⌊a⌋` that could be defined at `t` without having a derivative there (`known`: so every `⌊a⌋`). -/
+factors `B`, the certificate `c`, the point `x₀`, `pv`. It refuses a display with sums over roots, any formula with `y` or
+with a real power that has an integer exponent, and any `|a|` or `⌊a⌋` that could be defined at `t` without having a derivative there (`known`: so every `⌊a⌋`). -/
 def checkA (A : List DExpr) (B : List (Pol A.length)) (d : DForm) (f : DExpr) (c : Cert A.length) (x₀ : ℚ)
     (pv : List ℚ) : Bool :=
   let cs := condsA d.main f
-  d.sums.isEmpty && !d.main.hasY && !f.hasY &&
+  d.sums.isEmpty && !d.main.hasY && !f.hasY && fracPow d.main && fracPow f &&
     (defCond d.main ++ defCond f).all (known (domC d.main ++ domC f)) && pointAt x₀ pv d.main f && A.all (okE cs) &&
     (run A B cs (.add (derivD d.main) (.neg f)) [] c W).isSome
 

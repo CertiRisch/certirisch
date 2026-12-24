@@ -357,7 +357,7 @@
   },
   {
    "name": "P1+ y allowed and the point not checked",
-   "old": "!d.main.hasY && !f.hasY &&\n    (defCond d.main ++ defCond f).all (known (domC d.main ++ domC f)) && pointAt x₀ pv d.main f &&",
+   "old": "!d.main.hasY && !f.hasY && fracPow d.main && fracPow f &&\n    (defCond d.main ++ defCond f).all (known (domC d.main ++ domC f)) && pointAt x₀ pv d.main f &&",
    "new": "(defCond d.main ++ defCond f).all (known (domC d.main ++ domC f)) &&"
   },
   {
@@ -469,6 +469,36 @@
    "name": "P7 zeroE accepts anything",
    "old": "demand ((← enc A B Rs false e).num == 0)",
    "new": "let _ ← enc A B Rs false e"
+  },
+  {
+   "name": "T1 real powers: any exponent",
+   "old": "q.den != 1 && fracPow a",
+   "new": "fracPow a"
+  },
+  {
+   "name": "T2 real powers: the base not read",
+   "old": "q.den != 1 && fracPow a",
+   "new": "q.den != 1"
+  },
+  {
+   "name": "T3 fracPow: one side of a product or sum",
+   "old": "fracPow a && fracPow b",
+   "new": "fracPow a"
+  },
+  {
+   "name": "T3b fracPow: the other side",
+   "old": "fracPow a && fracPow b",
+   "new": "fracPow b"
+  },
+  {
+   "name": "T4 fracPow: not in the display",
+   "old": " && fracPow d.main && fracPow f",
+   "new": " && fracPow f"
+  },
+  {
+   "name": "T5 fracPow: not in the integrand",
+   "old": " && fracPow d.main && fracPow f",
+   "new": " && fracPow d.main"
   },
   {
    "name": "Q1 pointAt ignores the integrand",
