@@ -67,6 +67,16 @@ partial def exprToDAbs (absArgs : List Expr) : Expr → Risch.Printed.DExpr
   -- |·| exactly on the logarithms `printReal` bars (its `absArgs`)
   | .log a => if absArgs.contains a then .log (.abs (exprToDAbs absArgs a)) else .log (exprToDAbs absArgs a)
 
+/-- Replace the variable by a tree (`x ↦ tan(qx/2)` for the trig route's real form in `t`). -/
+partial def substX (by_ : Risch.Printed.DExpr) : Risch.Printed.DExpr → Risch.Printed.DExpr
+  | .x => by_
+  | .add a b => .add (substX by_ a) (substX by_ b)
+  | .mul a b => .mul (substX by_ a) (substX by_ b)
+  | .neg a => .neg (substX by_ a) | .inv a => .inv (substX by_ a) | .exp a => .exp (substX by_ a)
+  | .log a => .log (substX by_ a) | .abs a => .abs (substX by_ a) | .arctan a => .arctan (substX by_ a)
+  | .zpow a k => .zpow (substX by_ a) k | .rpow a q => .rpow (substX by_ a) q
+  | e => e
+
 /-- What the tool reports for one input. -/
 structure Outcome where
   input : String
@@ -812,6 +822,23 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
             -- H(tan(qx/2)) + P·⌊…⌋ with the route's own printed real form `H0` and period `per0`, before the sin/cos
             -- rewrite (`TrigBack`, checked numerically) and the arctangent collapse
             let thmText := substVar H0 tanT ++ ((perTextOf per0).map (" " ++ ·)).getD ""
+            -- the tree `trig_floor` (or R2Q-T) is about: the real form's tree in t (the outcome in t hands it over),
+            -- t ↦ tan(qx/2), plus P·⌊(qx + π)/(2π)⌋ (the lead, 2026-12-24)
+            let thetaD : Option Risch.Printed.DExpr := (parse half).toOption.bind (ToDExpr.ofSrc v)
+            let qxD : Option Risch.Printed.DExpr := (parse qx).toOption.bind (ToDExpr.ofSrc v)
+            let floorD : Option Risch.Printed.DExpr :=
+              if per0 == (0, 0) then some (.rat 0) else
+              match Rioboo.qdExpr d per0, qxD with
+              | some (neg, ce), some qd =>
+                let f : Risch.Printed.DExpr := .mul (.mul (exprToDAbs [] ce) .pi)
+                  (.floor (.mul (.add qd .pi) (.inv (.mul (.rat 2) .pi))))
+                some (if neg then .neg f else f)
+              | _, _ => none
+            let thmTree : Option Risch.Printed.DExpr := do
+              let h ← tOut.routeTree
+              let th ← thetaD
+              let fl ← floorD
+              pure (if per0 == (0, 0) then substX (.tan th) h else .add (substX (.tan th) h) fl)
             -- U4b: with no ⌊…⌋ term, the sin/cos form when DispCheck accepts it; the proved tan form under --details
             let tform := substVar H tanT
             let shown : Option String := if perTxt.isSome then none else
@@ -831,6 +858,7 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
               verdict := "integral"
               display := some dtext
               sgKind := if rewritten || perTxt.isSome then some true else none
+              routeTree := if rewritten then none else thmTree
               sgSrc := some src
               asciiForm := trigAscii dtext
               provedForm := if rewritten then some thmText else none

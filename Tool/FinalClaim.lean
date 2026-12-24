@@ -1,3 +1,4 @@
+import Risch.Display.Loose
 import Tool.AtomsProd
 import Tool.ToDExpr
 import Tool.Claims
