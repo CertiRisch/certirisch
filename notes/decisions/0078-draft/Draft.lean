@@ -50,7 +50,7 @@ def szP {n : ℕ} (p : Pol n) : ℕ :=
 def mulP {n : ℕ} (p q : Pol n) : M (Pol n) := do tick (1 + szP p * szP q); pure (p * q)
 
 /-! Exponent lists over a list `B` of polynomials (missing entries are `0`). -/
-/-- `Π Bⱼ^{eⱼ}`: what a denominator stands for (the check computes it by `Fr.pwN`, charged for). -/
+/-- `Π Bⱼ^{eⱼ}`: what a denominator stands for (the check computes it by `Fr.pwM` and `Fr.pwN`, charged for). -/
 def pw {n : ℕ} : List (Pol n) → List ℕ → Pol n
   | b :: B, e :: E => if e = 0 then pw B E else b ^ e * pw B E
   | _, _ => 1
