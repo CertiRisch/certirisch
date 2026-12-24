@@ -398,7 +398,9 @@ def ratLine (pos : Bool) (a : DExpr) : Bool := Plain a && match Risch.Analytic.A
 3. "For every real x" where definedness needs more than `condLine` sees, such as `1/(1 + sin(x)^2)` (§18).
 4. `arccos(2x + 1)` and `arccos(1 + 2x)` are different atoms to `checkA`; a certificate rule relating them would need a
    new proof. Preview.4 avoids it: the route checks the tree read back from its own text.
-5. **Search only (the lead, 2026-12-24): `exp(2x)` and `exp(-x)` mixed with a root.** The evidence search (`Prod.certify`)
-   finds nothing for an integrand that has both exponentials and a root, though each exponential alone with the root is
-   accepted. The example comes from the mixed-tower session. `checkA` is not the obstacle as far as known; to confirm on the
-   example.
+5. **Search only (the lead, 2026-12-24): `exp(2x)` and `exp(-x)` mixed with a root: found, a test is left to add.** The
+   mixed-tower session's example, `y·e^(2x) + x·y·e^(−x)` with `y = √(x³ + 1)`, had no evidence at `0049705dd` (error
+   `enc`), though each half alone did. On main since `22303d5f8` the search finds it and `Proved.byA` accepts; the same
+   formula with the sign of the second term changed is refused. `22303d5f8` fixed a circular pair of rules, which gave the
+   same error on `(exp(2x) + exp(−2x))/(exp(2x) − exp(−2x))`. To do: the example and its wrong version in
+   `Test/Adr78Prod.lean`.
