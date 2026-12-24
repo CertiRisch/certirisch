@@ -1687,7 +1687,8 @@ fields answer more, including inputs like `arcsin(x/√2)`. Nothing in A or B ha
 
 ### 18.4 Statements
 
-**The Lean draft (for signature):** `~/scratch/qi/conic/DraftCQ.lean`, sha256 `98601862c783…`; it compiles, with `sorry` only for CQ-S1, S2 and S3.
+**The Lean draft (for signature):** `~/scratch/qi/conic/DraftCQ2.lean`, sha256 `0385d3a7bc55…`; everything in it is proved, CQ-S1 to S3 by the reviewer
+  (`notes/reviews/2026-12-adr76-conic-review.md`). The statements are v1's (`98601862c783…`); only docstrings changed.
 - **Proved in it:** CQ-S5 (`conic_segOK`); `checkConic (1 − u²) w = checkParam u w`; `fwdC = fwd` for `r = 1`; and from CQ-S1 to S3, word for word, all
   the signed §16 statements about a general `u`: AS-S1′, both forms of AS-S2, and AS-S3 on a set. `affine_printed_on` and `affine_notElementary_on` use
   only these, so they and `checkArc`, `checkArcNE` do not change.
@@ -1696,6 +1697,8 @@ fields answer more, including inputs like `arcsin(x/√2)`. Nothing in A or B ha
 - **CQ-S5 as proved:** if `σ` is continuous on the open segment from `x₀` to `x` with `x` added, the anchor is in the closure of `σ`'s values there, and
   every listed argument is defined at the anchor and at those values, then `SegOK`. Conditions are on `g`'s arguments, in `s`.
 - **Numeric test** (`num.py`): 71 checks on four curves, both signs of `r`, none failed.
+- **Limits found by the review:** `arcsin(1/x)` never has an anchor (its arctan argument is never 0). The checks accept `r` and `−r` alike, so step B
+  needs a proved check of `0 < r` on the interval printed, brought for signature before it is used.
 - **Often CQ-S5 is not needed.** With `X = 2s/(1 − s²)`, `S = x/(1 + y)` for `x² + 1`, and `S = y/(x + 1)` for `x² − 1`, the anchor is `s = 0`,
   `σ` stays in `(−1, 1)`, and `X` has no pole there. §17's `segCheck` on `(−1, 1)` then does the work. (v1's `X = (s² ∓ 1)/(2s)` had its pole at `0`.)
 
