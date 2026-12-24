@@ -1,4 +1,6 @@
 import Risch.AlgC.M3.RunK1
+import Risch.FF.Field
+import Risch.Build.Builder
 
 /-!
 # ADR 0065 C7a speed-ups: the compiled callers call the fast versions (§29.19; the lead, 2026-12-22)
@@ -13,6 +15,10 @@ declaration) and checks which functions it calls:
 - the signed bodies' compiled code calls the fast versions: `rbFactor` `prinOfKF` (not `prinOfK`), `rbFactor3` and
   `rbFactorL` `prinOfK3F` (not `prinOfK3`), `rbBranch2`, `ratTail2`, `ratTail3` and `rbBranchL` `remBlocksF` (not
   `remBlocks`) (§29.12, §29.18).
+- fastpow F1: `Frac.instField`'s `npow`/`zpow` call `Frac.powH`/`Frac.zpowH`, not `npowRec`/`zpowRec`; `FQ.instField`'s
+  call `FQpair.npowSq`, not `FQpair.npow`.
+- fastpow F3: `visitOrder` calls `powRatioD`, not `powRatio`.
+- fastpow F2: `zpowH` and `instPowH` call `powHM`, not `powH`.
 Control: a copy in this file whose fast version and `@[csimp]` come after its caller: the same check finds the slow
 call there, so the check can fail.
 -/
@@ -83,6 +89,37 @@ def callsOk (mod caller : Name) (yes no : List Name) : CoreM Bool := do
   let cs := callsIn (← getEnv) mod caller
   return !cs.isEmpty && yes.all cs.contains && !no.any cs.contains
 
+/-- The functions `caller`'s compiled code calls, by their full IR names (helpers followed as in `callsIn`). -/
+partial def callsInRaw (env : Environment) (mod caller : Name) : List Name := Id.run do
+  let mut todo : List FnBody := (declsOf env mod caller).filterMap fun
+    | .fdecl (body := b) .. => some b
+    | _ => none
+  let mut seen : List Name := []
+  let mut out : List Name := []
+  let mut fuel := 10000
+  while fuel > 0 do
+    fuel := fuel - 1
+    match todo with
+    | [] => break
+    | b :: rest =>
+      todo := rest
+      for c in bodyCallees b do
+        out := c :: out
+        if isHelper c && !seen.contains c then
+          seen := c :: seen
+          match IR.findEnvDecl env c with
+          | some (.fdecl (body := b') ..) => todo := b' :: todo
+          | _ => pure ()
+  return out
+
+/-- As `callsOk`, but `no` counts only calls of the function itself (`f`, `f._redArg`, `f._boxed`), not helpers the
+compiler shares under its name (e.g. a lambda lifted out of `f` and shared with its caller). -/
+def callsOkExact (mod caller : Name) (yes no : List Name) : CoreM Bool := do
+  let raw := callsInRaw (← getEnv) mod caller
+  let cs := raw.map baseName
+  let selfOf (f : Name) : List Name := [f, f ++ `_redArg, f ++ `_boxed, f ++ `_redArg ++ `_boxed]
+  return !cs.isEmpty && yes.all cs.contains && !no.any fun f => (selfOf f).any raw.contains
+
 def run2 : Name := `Risch.AlgC.M2.RB.Run2
 def runK1 : Name := `Risch.AlgC.M3.RunK1
 
@@ -125,12 +162,42 @@ def prinK3Fast : Name := `Risch.AlgC.M3.PrinK3Fast
   unless ← callsOk prinKFast `Risch.AlgC.M2.monoCol [`Risch.AlgC.M2.xpowAt]
       [`Risch.GC.sevalQ] do throwError "monoCol"
 
+-- fastpow F1 (the lead, 2026-12-22): `Frac`'s field powers call the gcd-free `powH` (compiled as `powHM`, F2) and
+-- `zpowH`, not `npowRec`/`zpowRec` over the reducing product (every `^` on `Lvl` goes through these fields: `levelDataK` uses `Frac.instField`)
+#guard_msgs in #eval do
+  unless ← callsOk `Risch.Tower.Frac `Risch.Frac.instField [`Risch.Frac.powHM, `Risch.Frac.zpowH]
+      [`npowRec, `zpowRec] do throwError "Frac.instField"
+-- and `FQ`'s (`Risch.FF.Field`): `npowSq` (repeated squaring), not the linear `FQpair.npow`
+#guard_msgs in #eval do
+  unless ← callsOk `Risch.FF.Field `Risch.FF.FQ.instField [`Risch.FF.FQpair.npowSq]
+      [`Risch.FF.FQpair.npow] do throwError "FQ.instField"
+-- fastpow F3: the builder's order (`visitOrder`, which the re-check's `buildC` also runs) calls `powRatioD`
+#guard_msgs in #eval do
+  unless ← callsOk `Risch.Build.Builder `Risch.Build.visitOrder [`Risch.Build.powRatioD]
+      [`Risch.Build.powRatio] do throwError "visitOrder"
+-- fastpow F2: `Frac`'s field powers reach `powHM` (monomials raised directly), not `powH` itself
+#guard_msgs in #eval do
+  unless ← callsOkExact `Risch.Tower.Frac `Risch.Frac.zpowH [`Risch.Frac.powHM] [`Risch.Frac.powH] do
+    throwError "zpowH"
+  unless ← callsOkExact `Risch.Tower.Frac `Risch.Frac.instPowH [`Risch.Frac.powHM] [`Risch.Frac.powH] do
+    throwError "instPowH"
+
 /-! ### Controls -/
 
 -- the check rejects a false claim about the library's IR: `rbAt` does not call the slow `rbFactor`
 #guard_msgs in #eval do
   if ← callsOk run2 `Risch.AlgC.M2.rbAt [`Risch.AlgC.M2.rbFactor] [`Risch.AlgC.M2.rbFactorS] then
     throwError "control: rbAt"
+
+-- ... nor a false claim about the power fields: `Frac.instField` does not call `npowRec`
+#guard_msgs in #eval do
+  if ← callsOk `Risch.Tower.Frac `Risch.Frac.instField [`npowRec] [] then
+    throwError "control: Frac.instField"
+
+-- `callsOkExact` rejects a direct call: `zpowH` calls `powHM` itself
+#guard_msgs in #eval do
+  if ← callsOkExact `Risch.Tower.Frac `Risch.Frac.zpowH [] [`Risch.Frac.powHM] then
+    throwError "control: zpowH exact"
 
 /-! The fast version after its caller -/
 

@@ -207,6 +207,94 @@ lemma toRF_zpow (f : Frac K) (n : ℤ) : toRF (f ^ n) = toRF f ^ n := by
     rw [zpowRec, toRF_inv, zpow_negSucc]
     exact congrArg _ (toRF_npow f (n + 1))
 
+/-! ### Compiled fast powers (fastpow F1; the lead, 2026-12-22)
+
+`@[csimp]` lemmas, each a proved equality, so compiled code raises the numerator and the denominator to the power
+separately (CompPoly's `powBySq`), with no gcd: powers of coprime polynomials are coprime and a power of a monic
+polynomial is monic. The `Pow` instances above (`npowRec`, `zpowRec`) are unchanged and are what proofs see. These
+come before `instField`, whose `npow` and `zpow` fields are compiled against them, and before any code that uses
+`^` on `Frac` (the builder's `visitOne`, the re-check's `buildC`, `Lvl`). Measured on the Integration Bee's
+big exponents (`~/scratch/intbee/prof/REPORT.md`): `(1 − x)^400` 3,610 ms → 31 ms;
+`((1 − x)/(1 + x²))^100` > 120 s → 6 ms. -/
+
+lemma powH_den_ne_zero (f : Frac K) (n : ℕ) : f.1.den ^ n ≠ 0 := fun h => by
+  have h' := congrArg CPolynomial.toPoly h
+  rw [toPoly_pow, toPoly_zero] at h'
+  exact pow_ne_zero n (fun h0 => f.1.den_ne_zero (toPoly_injective (h0.trans toPoly_zero.symm))) h'
+
+lemma powH_isReduced (f : Frac K) (n : ℕ) :
+    (⟨f.1.num ^ n, f.1.den ^ n, powH_den_ne_zero f n⟩ : RatFn K).IsReduced := by
+  refine ⟨?_, ?_⟩
+  · show (f.1.den ^ n).monic = true
+    rw [monic_toPoly_iff, toPoly_pow]
+    exact ((monic_toPoly_iff _).mp f.2.1).pow n
+  · show gcdMonic (f.1.num ^ n) (f.1.den ^ n) = 1
+    apply Poly.gcdMonic_eq_one_of_isCoprime
+    rw [toPoly_pow, toPoly_pow]
+    exact (Risch.Poly.isCoprime_of_gcdMonic_eq_one f.2.2).pow
+
+/-- `fⁿ` without a gcd: `numⁿ / denⁿ` (CompPoly's `powBySq`). -/
+def powH (f : Frac K) (n : ℕ) : Frac K :=
+  ⟨⟨f.1.num ^ n, f.1.den ^ n, powH_den_ne_zero f n⟩, powH_isReduced f n⟩
+
+lemma toRF_powH (f : Frac K) (n : ℕ) : toRF (powH f n) = toRF f ^ n := by
+  simp only [toRF, powH, RatFn.toRatFunc_def, toPoly_pow, map_pow, div_pow]
+
+/-! #### Monomials raised directly (fastpow F2; the lead, 2026-12-22)
+
+`powM p n`: a monomial `c·Xᵈ` (`x`, and `xᵏ` of the expanded answers) is raised to `cⁿ·Xᵈⁿ` directly, not by repeated
+squaring. `powH_eq_powHM` (`@[csimp]`): compiled `powH` raises numerator and denominator by `powM`; placed before
+`zpowH` and `instPowH`, `powH`'s compiled callers. -/
+
+/-- `pⁿ`, with a monomial `c·Xᵈ` raised directly to `cⁿ·Xᵈⁿ`. -/
+def powM (p : CPolynomial K) (n : ℕ) : CPolynomial K :=
+  if p = monomial p.natDegree p.leadingCoeff then monomial (p.natDegree * n) (p.leadingCoeff ^ n) else p ^ n
+
+theorem powM_eq (p : CPolynomial K) (n : ℕ) : powM p n = p ^ n := by
+  unfold powM
+  split_ifs with h
+  · apply toPoly_injective
+    conv_rhs => rw [h]
+    rw [toPoly_pow, monomial_toPoly, monomial_toPoly, Polynomial.monomial_pow]
+  · rfl
+
+/-- `powH` through `powM`. -/
+def powHM (f : Frac K) (n : ℕ) : Frac K :=
+  ⟨⟨powM f.1.num n, powM f.1.den n, by rw [powM_eq]; exact powH_den_ne_zero f n⟩,
+    by simpa only [powM_eq] using powH_isReduced f n⟩
+
+@[csimp] theorem powH_eq_powHM : @powH = @powHM := by
+  funext K _ _ f n
+  unfold powH powHM
+  congr 2 <;> exact (powM_eq _ _).symm
+
+/-- `fᶻ` through `powH`: a negative power inverts first (one normalization of `f⁻¹`), then raises. -/
+def zpowH (f : Frac K) : ℤ → Frac K
+  | .ofNat n => powH f n
+  | .negSucc n => powH f⁻¹ (n + 1)
+
+theorem npowRec_eq_powH (f : Frac K) (n : ℕ) : npowRec n f = powH f n :=
+  toRF_injective (by rw [toRF_powH]; exact toRF_npow f n)
+
+theorem zpowRec_eq_zpowH (f : Frac K) (n : ℤ) : zpowRec npowRec n f = zpowH f n :=
+  toRF_injective (by
+    cases n with
+    | ofNat n => rw [zpowH, toRF_powH]; exact toRF_npow f n
+    | negSucc n =>
+      rw [zpowH, toRF_powH, toRF_inv, inv_pow]
+      exact (toRF_zpow f (.negSucc n)).trans (by rw [zpow_negSucc]))
+
+/-- `Pow ℕ` through `powH`. -/
+@[instance_reducible] def instPowH : Pow (Frac K) ℕ := ⟨fun f n => powH f n⟩
+/-- `Pow ℤ` through `zpowH`. -/
+@[instance_reducible] def instZPowH : Pow (Frac K) ℤ := ⟨fun f n => zpowH f n⟩
+
+@[csimp] theorem instPowNat_eq_instPowH : @Frac.instPowNat = @Frac.instPowH := by
+  funext K _ _; show Pow.mk _ = Pow.mk _; congr; funext f n; exact npowRec_eq_powH f n
+
+@[csimp] theorem instPowInt_eq_instZPowH : @Frac.instPowInt = @Frac.instZPowH := by
+  funext K _ _; show Pow.mk _ = Pow.mk _; congr; funext f n; exact zpowRec_eq_zpowH f n
+
 lemma toRF_nsmul (n : ℕ) (f : Frac K) : toRF (n • f) = n • toRF f := by
   change toRF (cst _ * f) = _; simp [nsmul_eq_mul]
 lemma toRF_zsmul (n : ℤ) (f : Frac K) : toRF (n • f) = n • toRF f := by
