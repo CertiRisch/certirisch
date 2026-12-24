@@ -1717,7 +1717,7 @@ fields answer more, including inputs like `arcsin(x/√2)`. Nothing in A or B ha
   signature, and until then no interval is printed for such answers.
 - **Signed (the lead, 2026-12-24):** CQ-D1 to D4 and CQ-S1 to S5, for A and B, stop at 1,700 lines, once the amendment below is settled.
 
-**Amendment to CQ-D3 (draft v3, `~/scratch/qi/conic/DraftCQ3.lean`, sha256 `56d47c5afaed…`; awaits signature).** The review found that `arcsin(1/x)`
+**Amendment to CQ-D3 (draft v3, `~/scratch/qi/conic/DraftCQ3.lean`, sha256 `56d47c5afaed…`; signed by the lead, 2026-12-24).** The review found that `arcsin(1/x)`
 never has an anchor. The lead saw why: only because the arctan argument stays unreduced. For `x > 1`, `s = x − √(x² − 1)`, it is `s`, and `c = 0` works.
 - **`RootW.red`:** a third list of witnesses, reduced forms in `s`. `argT rs raw` writes the first one with `sameV raw t` (exact), else `raw`. `fwdC` uses it
   for the arctan arguments of arcsin and arccos.
@@ -1729,6 +1729,15 @@ never has an anchor. The lead saw why: only because the arctan argument stays un
 - **Tests:** `arcsin(1/x)` with `c = 0` on `x > 1` and, with `s = x + √(x² − 1)`, `r = −1/x`, on `x < −1`: formula accepted, wrong signs and four wrong reduced
   forms refused, `arcsin(1/x)/x` notElementary. `wR_usable` proves `ConicAt` for every `x > 1`. `arccos(1/x)`: `(1 − s)/(1 + s)`, `c = 1`, both sides.
 - `hlim` is not needed here: the reduced argument is defined at the anchor, so `segAll` or `segCheck` is enough.
+- **`arccos(1/x)` on `x < −1` (the lead's point):** the anchor 1 is not a limit of `σ`, which stays in `(−1, 0)`, so `conic_segOK` does not apply.
+  `arccos_left_segOK` proves `SegOK` for every `x < −1`: `(1 − s)/(1 + s)` is defined on all of `(−1, 2)`. `wL_usable` proves `ConicAt` there.
+- **Two pieces (the lead, for step B):** on `x < −1` and `x > 1` the tool answers on both, each with its own witness and formula; if it can do only one,
+  it says so.
+- **Review of the amendment:** nothing false (`notes/reviews/2026-12-adr76-conic-review.md`, second round). Its M1, a form `1/0` that passes every check
+  and leaves no usable point, awaits the lead: `checkRoots` would ask `(evalR sVar 0 t).isSome` for `RatY t` (tried on a copy, everything proved).
+
+**Step A, built (2026-12-24).** `ConicDefs.lean`, `ConicSound.lean`, and `ArcConic.lean` with §16's five signed theorems about a general `u` as
+corollaries, text unchanged; the old proofs are deleted from `ArcSound.lean`. Tests: `Test/Adr76Conic.lean`; pins and ten negative controls; RISCH-0076-8.
 
 - **Often CQ-S5 is not needed.** With `X = 2s/(1 − s²)`, `S = x/(1 + y)` for `x² + 1`, and `S = y/(x + 1)` for `x² − 1`, the anchor is `s = 0`,
   `σ` stays in `(−1, 1)`, and `X` has no pole there. §17's `segCheck` on `(−1, 1)` then does the work. (v1's `X = (s² ∓ 1)/(2s)` had its pole at `0`.)

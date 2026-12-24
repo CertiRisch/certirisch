@@ -51,7 +51,7 @@ def findR (l : List (DExpr × DExpr)) (a : DExpr) : Option (DExpr × DExpr) := l
 /-- `raw`, or the first listed form with the same value in `ℚ(s)` (checked here, so a wrong form is never written). -/
 def argT (rs : RootW) (raw : DExpr) : DExpr := (rs.red.find? fun t => sameV raw t).getD raw
 
-/-- CQ-D3 (amended: the arctan arguments go through `argT`; every constructor is listed): `x ↦ X`, `a^(k/2) ↦ (r(X)·Y)^k`, `arcsin a ↦ 2·arctan(a(X)/(1 + r(X)·Y))`, `arccos a ↦ 2·arctan(r(X)·Y/(1 + a(X)))`. -/
+/-- CQ-D3 (amended: the arctan arguments go through `argT`; every constructor is listed): `x ↦ X`, `a^(k/2) ↦ (r(X)·Y)^k`, `arcsin a ↦ 2·arctan(a(X)/(1 + r(X)·Y))`, `arccos a ↦ 2·arctan(r(X)·Y/(1 + a(X)))`, each argument up to `argT`. -/
 def fwdC (w : ParamW) (rs : RootW) : DExpr → DExpr
   | .x => w.X
   | .rat c => .rat c
@@ -97,7 +97,7 @@ noncomputable def envQ (q : DExpr) (x : ℝ) : ℕ → ℝ := fun i => if i = 0 
 noncomputable def sigC (q : DExpr) (w : ParamW) (x : ℝ) : ℝ := (w.S).val (envQ q x) x
 
 /-- CQ-D4, where the parametrization is usable. The clause on the pairs is CQ-S4: `√(q·r²) = r·√q` only for `r > 0`.
-It covers every listed pair, used or not, so a producer lists only pairs it uses. Points where `S` has a pole are left out: that
+It covers every listed pair and every form in `red`, used or not, so a producer lists only what it uses. Points where `S` has a pole are left out: that
 depends on the witness, not on the integrand. -/
 def ConicAt (q : DExpr) (w : ParamW) (rs : RootW) (x : ℝ) : Prop :=
   q.DefinedAt e0 x ∧ 0 < q.val e0 x ∧ (w.S).DefinedAt (envQ q x) x ∧ (w.X).DefinedAt e0 (sigC q w x) ∧

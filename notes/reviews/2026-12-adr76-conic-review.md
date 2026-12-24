@@ -135,3 +135,118 @@ No H findings.
 - ADR section 18 and ~/scratch/qi/conic: not read, as instructed.
 
 I changed no git checkout and sent no messages.
+
+# Second round: the `red` amendment (draft v3, sha256 `56d47c5afaed…`), 2026-12-24
+
+Same reviewer, asked by the lead's three points and more, after step A's code was first committed. Nothing false found.
+
+**Provenance.** Saved with `scripts/extract_subagent_report.py` from the part of the transcript after the first report, without `data-flow-records`
+entries (two reports in one transcript are ambiguous to the script, which was not changed).
+
+| Finding | Resolution |
+|---|---|
+| M1 `1/0` in `red` passes every check and leaves no usable point | not false. The fix changes a signed definition: brought to the lead (`checkRoots` asks `evalR` to read the form) |
+| L1 `ConicAt` covers every form in `red` | docstring |
+| L2 `1/s` in the wrong-form guard tests nothing | replaced; and `fwdC` is shown unchanged by each wrong form |
+| L3 the comment on round 1 | corrected |
+| L4 arcsin and arccos of `1/x` in one integrand: no common anchor | step B refuses it with that reason |
+| L5 no formula test for `arccos(1/x)` | added, both sides, with wrong ones |
+| L6 `fwdC`'s docstring | "up to `argT`" |
+
+## The second report
+
+
+# Review 2: the `red` amendment (DraftCQ3.lean, sha256 56d47c5a…b1cab8e, unmodified)
+
+**Verdict: not broken. No `red` list can make a statement false.** The file compiles, and every `#print axioms` line shows only propext, Classical.choice and Quot.sound. The text of `conic_compose`, `conic_printed_on` and `conic_notElementary_on` is unchanged from round 1 (diff). A bad `red` can only shrink a claim. In one case (M1) it shrinks it to nothing without any check failing.
+
+Two of the lead's points have answers below: a **Lean proof** that arccos(1/x) on x < −1 is reachable from anchor 1 (question g), and a correction of what I said about that side in round 1.
+
+Labels: **[Lean]** kernel-checked theorem; **[eval]** compiled `#eval`/`#guard`; **[read]** reading only.
+
+## Answers
+
+**a. Conflicting or irrelevant entries: never false, sometimes vacuous.**
+- What is written is either the raw argument or a listed form with `sameV raw form = true` [Lean `argT_cases`].
+- At every usable point, `fwdC` has the same value with any `red` as with `red = []` [Lean `red_same_value`]. This covers duplicates, order, one form matching several pairs, one form matching both arcsin and arccos, and forms matching e but not P.
+- Order matters only for coverage: the first match is written. With `red = [s²·s⁻¹, s]` the anchor check refuses; with `[s, s²·s⁻¹]` the formula is accepted [eval].
+- An irrelevant entry can empty the claim: see M1.
+
+**b. A form undefined at σ(x): always excluded.** `ConicAt` asks every listed form to be defined there.
+- *More poles than the raw argument*: the form `s(s − 1/2)/(s − 1/2)` passes `AdmQAt 0`, but `segAll` refuses it. `segCheck` accepts it on (−1/2, 1/2) and refuses it on (−1/2, 2) [eval]. It costs x = 5/4 and what lies beyond it from the anchor [read].
+- *Fewer poles than the raw argument*: this is the purpose of `red`, and it is sound. The raw arccos argument is not reachable from anchor 1 on x < −1 [Lean `raw_unreach`], while the reduced one is [Lean `reach`].
+
+**c. Equal only up to sign, constant or reciprocal: never written.** For −s, 2s, 1/s and s+1, `argT` returns the raw argument [eval], as `argT_cases` requires.
+
+**d. `sameV` cannot say yes for two different real values** where both sides are defined at `e0`. That is the existing theorem `sameV_val`.
+- `.param 0` in `red`: `s + .param 0` passes `checkRoots` and `sameV` (both read it as 0), and then `AdmQAt` refuses it, so there is no claim [eval].
+- `.param 1`, π, |s|, exp s, `.y` and a square root are refused by `checkRoots` [eval].
+
+**e. The meaning is unchanged.**
+- With `red = []`, `fwdC` equals my round-1 version for **every** expression, every w and all `rad`, `arc` [Lean `fwd0_eq`].
+- `checkRoots` and `ConicAt` reduce to the round-1 versions as well [Lean `roots0`, `conicAt0`].
+- The conclusions do not mention `red`. A non-empty `red` only changes which hypotheses can be met.
+
+**f. Tests are non-vacuous, with one weak element.** In the guard over `[−s, 2s, 1/s, s²]`, the entry `1/s` tests nothing: `AdmQAt 0` would refuse it even if it were written. The other three would pass if written, so they are real tests [eval]. See L2.
+
+**g. Coverage of 1/x.**
+
+| Integrand | Side | Witness, form, anchor | Usable | Reachable | Formula |
+|---|---|---|---|---|---|
+| arcsin(1/x) | x > 1 | `wR`, s, 0 | every x > 1 [Lean `wR_usable`] | `segAll` [eval] | accepted [eval] |
+| arcsin(1/x) | x < −1 | `wL`, s, 0 | every x < −1 [Lean `usable_acsc`] | [Lean `reach_sin`] | accepted [eval] |
+| arccos(1/x) | x > 1 | `wR`, (1−s)/(1+s), 1 | not proved for this form | `segCheck` on (−1, 2) [eval] | accepted [eval] |
+| arccos(1/x) | x < −1 | `wL`, (1−s)/(1+s), 1 | every x < −1 [Lean `usable_acsec`] | **[Lean `reach`]** | accepted [eval] |
+
+For arccos(1/x) on x < −1 (the lead's point 2):
+- `sigL`: σ(x) = x + √(x²−1) lies in (−1, 0) [Lean].
+- `reach`: `SegOK 1 (σ x) (gOfC …)` for every x < −1 [Lean], through `segCheck_sound` on (−1, 2). `reachNE` is the same for arccos(1/x)/x.
+- `no_limit`: 1 is not in the closure of σ's values, for any base point x₀ ≤ −1, so `conic_segOK` cannot apply [Lean]. The lead is right about this.
+- `arccos_left`: if `checkConic`, `checkRoots` and `checkQ` pass with anchor 1, then P = x·arccos(1/x) − log(−(x − √(x²−1))) is an antiderivative on x < −1 [Lean]. `arccos_left_dom` shows both functions are defined on all of x < −1 [Lean].
+- Those three checks pass on this input [eval]. The +log variant and the x > 1 formula are both refused there [eval].
+- arccos(1/x)/x: the run answers `notElementary` on x < −1 with anchor 1 [eval].
+
+**Correction to round 1.** I said arccos(1/x) on x < −1 was uncovered with `wMinus`. That held only for the unreduced argument. With `red = [−s]`, anchor 0 and `segAll`, `wMinus` covers it too, and the formula is accepted [eval].
+
+**Two pieces (the lead's point 3)** [read, except where noted]: each side needs its own (w, rs, P). The pairs differ in the sign of r, and the formulas differ. The x > 1 formula for arccos is refused on x < −1 [eval].
+
+## Findings
+No H findings.
+
+**M1. A useless entry can empty the claim while every check passes.** Take `red = [s, 1/0]`, that is `[.x, .inv (.rat 0)]`.
+- `checkRoots`, `chk` for ∫arcsin(1/x) and `isNE` for arcsin(1/x)/x all accept [eval].
+- `ConicAt` is false at every x, for every q and w [Lean `red_vacuous`].
+- The cause: `RatY` accepts `1/0`, although `evalR` refuses it.
+- This is not a false claim. The risk is a tool that prints a claim from the checks without establishing `ConicAt`.
+- Fix, either one: in `checkRoots`, replace `rs.red.all RatY` by `rs.red.all fun t => (evalR sVar 0 t).isSome`, which leaves only finitely many excluded points; or have `ConicAt` ask only for the forms actually written. The first is smaller, but it touches a signed definition, so it needs the lead's approval.
+
+**L1.** `ConicAt`'s docstring says "every listed pair, used or not", but not that the same holds for every form in `red`. Add it.
+
+**L2.** Replace `1/s` in the wrong-form guard, for example by `s + s²`, which has value 0 at 0 and so would pass if it were written. Better, test directly that `fwdC` is unchanged by a wrong form.
+
+**L3.** The comment "the reviewer found none for x < −1" should say "for the unreduced argument with `wMinus`". With `wL`, even the unreduced argument passes `AdmQAt 1` [eval]; what it fails is reachability [Lean `raw_unreach`]. So the `AdmQAt` guard alone does not show why `red` is needed there; the `segCheck` guard does.
+
+**L4.** arcsin(1/x) + arccos(1/x) in one integrand has no admissible anchor among the 9 tried, though each has one alone (0 and 1) [eval]. The reason is general: the first argument vanishes where a = 0, the second where a = 1 [read]. The tool should refuse with that reason.
+
+**L5.** The draft has no formula test for arccos(1/x), only admissibility and `segCheck`. Mine can be copied: `PcR`, `PcL` and the wrong variant `PcLw`.
+
+**L6.** `fwdC`'s docstring gives the raw arctan arguments as the result. It mentions `argT` only in the parenthesis; "up to `argT`" next to the formulas would be clearer.
+
+## Negative controls
+- `raw_unreach` is the control for `reach`.
+- `args_nonempty` shows that `reach` is not about an empty list of arguments [Lean].
+- Wrong formulas are refused, as listed above.
+- An earlier run of my file with errors exited 1 and showed `sorryAx`, so failures are visible.
+
+## Files (in /home/claude/scratch/review-conic/t2/)
+- `A.lean`: the draft plus all my tests; exit 0, no `sorryAx`.
+- `A.out`: its output.
+- `mk.py`: builds `A.lean` from `DraftCQ3.lean`.
+
+## Not checked
+- `ConicAt` for arccos(1/x) on x > 1 with the form (1−s)/(1+s): only `wR` with the form s is proved.
+- `checkQ` and `runQ` answers in the kernel: compiled evaluation only. The soundness of the imported results is taken from their own proofs.
+- Any tool code, including how it would choose `red`, handle two pieces or word its answer.
+- ADR section 18 and ~/scratch/qi/conic: not read.
+
+I changed no git checkout, sent no messages and killed no processes.

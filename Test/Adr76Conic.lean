@@ -56,16 +56,34 @@ def isNE (c : ℚ) (w : ParamW) (rs : RootW) (e : DExpr) : Bool :=
 -- the printed formulas are accepted; wrong ones, and wrong reduced forms, are not
 #guard chk 0 wR (rR [.x]) acsc PR && chk 0 wL (rL [.x]) acsc PL && !chk 0 wL (rL [.x]) acsc PLwrong
 #guard !chk 0 wR (rR [.x]) acsc (.add (.mul .x acsc) (.neg (.log (.add .x sqM)))) && !chk 0 wR (rR []) acsc PR
-#guard [DExpr.neg .x, .mul (.rat 2) .x, .inv .x, .zpow .x 2].all fun t => !AdmQAt 0 (gOfC wR (rR [t]) acsc) && !chk 0 wR (rR [t]) acsc PR
+-- (each wrong form is 0 at the anchor, so it would pass if it were written; `fwdC` is the unreduced one)
+#guard [DExpr.neg .x, .mul (.rat 2) .x, .add .x (.zpow .x 2), .zpow .x 2].all fun t =>
+  !AdmQAt 0 (gOfC wR (rR [t]) acsc) && !chk 0 wR (rR [t]) acsc PR && AdmQAt 0 (.arctan t)
+def rawR : DExpr := .mul (uX ix wR) (.inv (.add (.rat 1) (rootS wR ix)))
+#guard [DExpr.neg .x, .mul (.rat 2) .x, .add .x (.zpow .x 2), .zpow .x 2, .inv .x].all fun t => ((rR [t]).red.find? (sameV rawR ·)).isNone
+#guard ((rR [.x]).red.find? (sameV rawR ·)).isSome
 -- notElementary: arcsin(1/x)/x; control: arcsin(1/x)
 #guard isNE 0 wR (rR [.x]) (.mul acsc ix) && isNE 0 wL (rL [.x]) (.mul acsc ix) && !isNE 0 wR (rR [.x]) acsc
--- arccos(1/x): its reduced argument is `(1 − s)/(1 + s)`, anchor `c = 1`, on both sides (the reviewer found none for `x < −1`)
+-- arccos(1/x): its reduced argument is `(1 − s)/(1 + s)`, anchor `c = 1`, on both sides (for the unreduced argument with `wMinus` the review found none on `x < −1`)
 def acsec : DExpr := .arccos ix
 def tS : DExpr := .mul (.add (.rat 1) (.neg .x)) (.inv (.add (.rat 1) .x))
 #guard AdmQAt 1 (gOfC wR (rR [tS]) acsec) && AdmQAt 1 (gOfC wL (rL [tS]) acsec) && !AdmQAt 1 (gOfC wL (rL [.x]) (.arcsin ix))
 -- its divisor `1 + s` is 0 only at `s = −1`: `segCheck` on `(−1, 2)`, which holds `σ` and the anchor on both sides
 #guard segCheck 1 (some (-1)) (some 2) (gOfC wR (rR [tS]) acsec) && segCheck 1 (some (-1)) (some 2) (gOfC wL (rL [tS]) acsec)
 #guard !segCheck 1 (some (-2)) (some 2) (gOfC wL (rL [tS]) acsec)
+/-- `chk` with `segCheck` on `(−1, 2)` for `segAll`: `s ↦ (1 − s)/(1 + s)` has a pole at −1. -/
+def chkS (w : ParamW) (rs : RootW) (e P : DExpr) : Bool :=
+  [true, false].any fun b => match lowerQ ιI (diffQ ⟨fwdC w rs P, []⟩ (gOfC w rs e) b) with
+    | some k => match buildK k with
+      | .rep rc => checkQ ⟨fwdC w rs P, []⟩ (gOfC w rs e) ⟨b, rc, 1⟩ && segCheck 1 (some (-1)) (some 2) (diffQ ⟨fwdC w rs P, []⟩ (gOfC w rs e) b)
+      | _ => false
+    | none => false
+def cosR : DExpr := .add (.mul .x acsec) (.neg (.log (.add .x sqM)))
+def cosL : DExpr := .add (.mul .x acsec) (.neg (.log (.neg (.add .x (.neg sqM)))))
+def cosWrong : DExpr := .add (.mul .x acsec) (.log (.neg (.add .x (.neg sqM))))
+-- each side has its own witness and formula: neither formula passes on the other side
+#guard chkS wR (rR [tS]) acsec cosR && chkS wL (rL [tS]) acsec cosL
+#guard !chkS wL (rL [tS]) acsec cosWrong && !chkS wL (rL [tS]) acsec cosR && !chkS wR (rR [tS]) acsec cosL
 
 /-- Every `x > 1` is usable. -/
 theorem wR_usable {x : ℝ} (hx : 1 < x) : ConicAt qMinus wR (rR [.x]) x := by
