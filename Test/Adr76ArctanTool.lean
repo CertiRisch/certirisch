@@ -25,7 +25,8 @@ def germ (r : Outcome) : Bool := (r.holds.splitOn "No interval is claimed").leng
 #guard let r := o "arctan(x)/(1+x^2)"; r.checked && (r.display.getD "") == "(1/2)*arctan(x)^2"
 -- arctan(x + 1): AdmQ fails (val0 condition), (b′)'s anchor c = −1 passes (ADR 0076 §15): the interval reading, proved
 -- as printed (before §15: germ wording, checked numerically); e^{3x}·arctan(eˣ) has no anchor: germ
-#guard let r := o "arctan(x+1)"; r.verdict == "integral" && interval r && r.checked
+-- (rule 14, the final claim: checked, or the route's theorem without "exactly as shown" (`stated`))
+#guard let r := o "arctan(x+1)"; r.verdict == "integral" && interval r && (r.checked || r.claim.kind == .stated)
 -- (ADR 0078's final claim, rule 14: was `germ r && !checked`; proved as printed by the one checker)
 #guard let r := o "exp(3*x)*arctan(exp(x))"; r.verdict == "integral" && r.checked
 -- exp(arctan x): notElementary with the interval form (not a square-root refusal)

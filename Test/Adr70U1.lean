@@ -108,7 +108,9 @@ def flatD (s : String) : String := " ".intercalate ((s.split Char.isWhitespace).
 -- ADR 0076 Q4 (rule 14): `x*sin(x)` is answered now; `sqrt(x)*sin(x)` stands in
 #guard ["sqrt(x)*sin(x)", "a*sin(x)", "x +* 2", "foo(x)", "exp(x)*sqrt(x^3+1)", "2^x", "1/(x-x)"].all fun s => (r s).verdict = "notAnswered"
 -- the readings: main theorem and the also-proved ones
-#guard ((r "x*exp(x)").main.map (·.thm)) = some "Risch.Build.integrateExpr_sound"
+-- (rule 14, the final claim (the lead, 2026-12-24): the route's theorem among the readings; ADR 0078's checker's first
+-- where it proves the shown formula; was the route's theorem first)
+#guard ((r "x*exp(x)").main.toList ++ (r "x*exp(x)").also).any (·.thm == "Risch.Build.integrateExpr_sound")
 #guard ((r "e^(x^2)").also.map (·.thm)).contains "Risch.Analytic.AC1.integrateExpr_notElementary_on"
 
 -- negative controls: the closure check refuses wrong antiderivatives and wrong integrands

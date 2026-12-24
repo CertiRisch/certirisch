@@ -156,6 +156,12 @@ structure Outcome where
   /-- The formula a route's own theorem is about, for a `routeProved` claim: the final check keeps the route's sentence
   only if the text shown reads back to exactly this tree (the lead's rule 3, 2026-12-24). -/
   routeTree : Option Risch.Printed.DExpr := none
+  /-- `routeTree` is the formula the route's theorem states (`checkT`, `checkQ`, `checkArc`, `checkC`, `closure` are
+  about that tree); `false` for a tree the tool builds from a certificate's pieces (the whole-line arctangent form, the
+  trig ⌊·⌋ form), which no proof links to the library's real form (analytic, 2026-12-24) -/
+  routeTrusted : Bool := true
+  /-- the library's own form as text, for "in the library's own form" under --details -/
+  libraryText : Option String := none
 
 instance : Inhabited Outcome := ⟨{ input := "", verdict := "" }⟩
 
@@ -469,7 +475,10 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
       notes := [Explain.provedShort], holds := w.line v, main := some { rLineQ with thm := cert.theorem_ },
       -- a route's proposal about the certificate's form (`shownD`, built from the same pieces as the text)
       claim := { kind := .routeProved, where_ := cw, quals := quals }, detailNotes := detailFacts,
-      routeTree := shownD,
+      routeTree := shownD, routeTrusted := false,
+      libraryText := some (let rs := " + ".intercalate (c.roots.map (rootSumText g · v))
+        let bT := pr (fun _ => false) baseE 0 false v
+        if c.roots.isEmpty then bT else if baseE = .rat 0 then rs else bT ++ " + " ++ rs),
       also := [rExprInt, { rCross with cond := s!"{condTxt}; {gapCond}" }],
       caveats := [s!"the display is the real form read off a {cert.how}"],
       certificate := Json.mkObj [("tower", Json.arr (towerJson T g).toArray),
@@ -830,8 +839,11 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
               if per0 == (0, 0) then some (.rat 0) else
               match Rioboo.qdExpr d per0, qxD with
               | some (neg, ce), some qd =>
-                let f : Risch.Printed.DExpr := .mul (.mul (exprToDAbs [] ce) .pi)
-                  (.floor (.mul (.add qd .pi) (.inv (.mul (.rat 2) .pi))))
+                -- in the order the text prints (`piText`): π after a numerator with √ ("√2·π/6"), else first
+                let numSqrt := ((printFamiliar ce v).splitOn "/").head!.any (· == '√') ||
+                  (((printFamiliar ce v).splitOn "/").head!.splitOn "sqrt").length > 1
+                let coef : Risch.Printed.DExpr := if numSqrt then .mul (exprToDAbs [] ce) .pi else .mul .pi (exprToDAbs [] ce)
+                let f : Risch.Printed.DExpr := .mul coef (.floor (.mul (.add qd .pi) (.inv (.mul (.rat 2) .pi))))
                 some (if neg then .neg f else f)
               | _, _ => none
             let thmTree : Option Risch.Printed.DExpr := do
@@ -859,6 +871,9 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
               display := some dtext
               sgKind := if rewritten || perTxt.isSome then some true else none
               routeTree := if rewritten then none else thmTree
+              routeTrusted := false
+              libraryText := tOut.answer.map fun a => s!"H(tan({half})){((perTextOf per0).map (" " ++ ·)).getD ""}, " ++
+                s!"where H(t) = {a.replace "ŧ" "t"}"
               sgSrc := some src
               asciiForm := trigAscii dtext
               provedForm := if rewritten then some thmText else none
@@ -1951,10 +1966,11 @@ def finalClaim (o : Outcome) (d : Option (List Risch.Printed.DExpr)) (fs : Optio
   match o.verdict, o.display with
   | "integral", some disp =>
     -- (1) the route's own theorem, when the shown text reads back to exactly the formula it is about (rule 3)
-    if FinalClaim.routeQualifies o.claim.kind o.routeTree d then
+    if FinalClaim.routeQualifies o.claim.kind o.routeTree d o.routeTrusted then
       { o with claim := FinalClaim.promote o.claim, theoremForm := some disp, checked := true,
                detailNotes := o.detailNotes ++ ["proved as printed: the text shown, read back, is exactly the formula " ++
-                 "the route's theorem is about"] }
+                 "the route's theorem is about, with numeric literals folded (a quotient of integers as that number; " ++
+                 "Risch.Tool.LitFold.litFold_sound: same points of definition, same values)"] }
     else
     -- (2) ADR 0078's checker on every shown tree against every integrand tree
     match d, fs with
@@ -1965,7 +1981,7 @@ def finalClaim (o : Outcome) (d : Option (List Risch.Printed.DExpr)) (fs : Optio
         let everyX := ps.isEmpty && (t ++ fs).all Risch.Analytic.ArcG0.definedEverywhere
         -- where it holds: the route's set when its formula is `looseSame` as the tree shown (no ⌊·⌋), else the
         -- checker's own
-        let carries := FinalClaim.routeSetCarries o.claim.kind o.routeTree d disp
+        let carries := FinalClaim.routeSetCarries o.claim.kind o.routeTree d disp o.routeTrusted
         let cl := if carries then FinalClaim.promote o.claim else FinalClaim.claimFor o.var ps t fs
         let note := "proved as printed: ADR 0078's checker accepts this formula against " ++
           (if fs.length > 1 then "the integrand as typed and as read" else "the integrand") ++
@@ -1973,11 +1989,16 @@ def finalClaim (o : Outcome) (d : Option (List Risch.Printed.DExpr)) (fs : Optio
           "wherever both are defined)"
         let every := s!"every real {o.var}: the formula and the integrand are defined at every real point " ++
           "(Risch.Analytic.ArcG0.definedEverywhere_sound)"
-        { o with claim := if everyX && !carries then { cl with where_ := .everywhere, perInterval := false } else cl,
+        -- the formula shown defined at every real point (`definedEverywhere_sound`): "both defined" is "the integrand
+        -- is defined"
+        let formulaEvery := ps.isEmpty && t.all Risch.Analytic.ArcG0.definedEverywhere
+        { o with claim := if everyX && !carries then { cl with where_ := .everywhere, perInterval := false }
+                          else if formulaEvery && !carries then { cl with where_ := .integrandDefined } else cl,
                  theoremForm := some disp, checked := true,
                  detailNotes := o.detailNotes ++ [note] ++ (if everyX && !carries then [every] else []) ++
                    (if carries then ["where it holds: the route's theorem, whose formula is the one shown up to the " ++
-                     "writing of constants, grouping and order of factors (Risch.Display.Atoms.looseSame_sound)"] else []),
+                     "writing of numbers, grouping, signs, and numbers and divisions moved within a product " ++
+                     "(Risch.Display.Atoms.looseSame_sound; limits at the same points: looseSame_limit)"] else []),
                  -- the signed wording (ADR 0078 §14 item 3)
                  facts := o.facts ++ FinalClaim.oddRootFacts o.var ps (t ++ fs),
                  main := some rAtoms, also := o.main.toList ++ o.also }
@@ -1987,8 +2008,16 @@ def finalClaim (o : Outcome) (d : Option (List Risch.Printed.DExpr)) (fs : Optio
 where
   /-- (3) a route's proposal not confirmed: template 2 with its set; its formula as the proved form under --details -/
   demoteOut (o : Outcome) : Outcome :=
-    if o.claim.kind == .routeProved then
-      { o with claim := FinalClaim.demote o.claim, provedForm := o.provedForm <|> o.theoremForm, checked := false }
+    if o.claim.kind == .routeProved && !o.routeTrusted then
+      -- a whole-line route's tool-built form: "in the library's own form", that form under --details (the lead)
+      { o with claim := { FinalClaim.demote o.claim with libraryForm := true, quals := [] },
+               provedForm := o.libraryText <|> o.provedForm, theoremForm := o.libraryText <|> o.theoremForm,
+               checked := false }
+    else if o.claim.kind == .routeProved then
+      -- the same text: the route's theorem's statement, with no "in another form" and no separate proved form
+      let same := (o.theoremForm.map Display.asciiText) == (o.display.map Display.asciiText)
+      if same then { o with claim := FinalClaim.demote o.claim true, checked := false }
+      else { o with claim := FinalClaim.demote o.claim, provedForm := o.provedForm <|> o.theoremForm, checked := false }
     else o
 
 /-- **The proof pass, after every route** (the lead, 2026-12-24): the final claim, the only place template 1 is set,
@@ -2263,12 +2292,16 @@ def Outcome.claimsOk (o : Outcome) : Bool :=
     | "integral" =>
       if k.isShown then o.display.isSome && o.theoremForm == o.display
       else match k with
-        | .otherForm | .routeProved => numOk && (o.answer.isSome || o.provedForm.isSome) &&
+        | .stated => o.display.isSome && (o.theoremForm.map Display.asciiText) == (o.display.map Display.asciiText)
+        | .otherForm => numOk && (o.answer.isSome || o.provedForm.isSome) &&
             (o.theoremForm == o.answer || o.theoremForm == o.provedForm)
+        -- a route's proposal (before `finalClaim`): its theorem's formula is the shown one, or under --details
+        | .routeProved => numOk && (o.theoremForm == o.display ||
+            ((o.answer.isSome || o.provedForm.isSome) && (o.theoremForm == o.answer || o.theoremForm == o.provedForm)))
         | .existsOnly => numOk
         | _ => false
     | "notElementary" => k == .notElem
-    | _ => !(k.isShown || k == .otherForm || k == .routeProved || k == .existsOnly || k == .notElem)
+    | _ => !(k.isShown || k == .otherForm || k == .routeProved || k == .stated || k == .existsOnly || k == .notElem)
   else
   let o := o.shownOutcome
   match o.verdict, o.display with

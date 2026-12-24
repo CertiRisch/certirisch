@@ -25,7 +25,9 @@ def r (s : String) : Outcome := run s
 -- out of reach: a compact Σ (honest fallback)
 #guard ((r "1/(x^4+2)").display.map (·.contains 'Σ')) == some true
 -- x⁴ + 4 = (x² + 2x + 2)(x² − 2x + 2): certified now
-#guard (r "1/(x^4+4)").main.map (·.thm) == some "Risch.Analytic.A6r.integrateExpr_lineQ"
+-- (rule 14, the final claim (the lead, 2026-12-24): the certificate's theorem among the readings; ADR 0078's
+-- checker's first where it proves the shown formula)
+#guard ((r "1/(x^4+4)").main.toList ++ (r "1/(x^4+4)").also).any (·.thm == "Risch.Analytic.A6r.integrateExpr_lineQ")
 
 -- the split itself on 256α⁴ + 1 made monic (S = 4α, a stand-in coefficient; the run's own S is pinned above)
 def F : List ℚ := [1/256, 0, 0, 0, 1]

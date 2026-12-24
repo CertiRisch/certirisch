@@ -47,13 +47,17 @@ def has (hay needle : String) : Bool := (hay.splitOn needle).length ≥ 2
   | .ok src => (match TrigProved.provedTree "x" "log|cos(x)|" src with | .error .check => true | _ => false)
   | .error _ => false)
 #guard (match parse "tan(x)" with
-  | .ok src => (match TrigProved.provedTree "x" "−(log|cos(x)|)" src with | .error .reprint => true | _ => false)
+  -- (rule 14: the tree exactly as read back is checked, not a reprint, so this correct text is accepted; was .reprint)
+  | .ok src => (match TrigProved.provedTree "x" "−(log|cos(x)|)" src with | .ok _ => true | _ => false)
   | .error _ => false)
 #guard (match parse "tan(x)" with
   | .ok src => (match TrigProved.provedTree "x" "−log|cos(x)|" src with | .ok _ => true | _ => false)
   | .error _ => false)
 -- routeTrig3, whole line, the theorem's own formula (tan(x/2) and ⌊…⌋): proved as printed
-#guard (let o := r "1/(2 + cos(x))"; o.claimsOk && o.notes.contains Explain.provedShort && o.theoremForm == o.display)
+-- (rule 14, the lead, 2026-12-24: the tool builds this formula from the certificate, with no proof linking it to the
+-- library's real form, so "in the library's own form", that form under --details; was proved as printed)
+#guard (let o := r "1/(2 + cos(x))"; o.claimsOk && o.claim.libraryForm && o.provedForm == o.theoremForm &&
+  o.provedForm != o.display)
 -- routeTrig3 on intervals: existence proved, the formula checked numerically
 #guard (r "tan(x)").claimsOk
 #guard (r "sec(x)").claimsOk

@@ -1,5 +1,6 @@
 import Risch.Display.Loose
 import Tool.AtomsProd
+import Tool.LitFold
 import Tool.ToDExpr
 import Tool.Claims
 import Tool.DispCheck
@@ -96,7 +97,8 @@ partial def hasX : DExpr → Bool
 /-- A text read with the parameters `ps` (and `yv` read as the curve variable `y`, for typed curves). -/
 def readOne (v : String) (ps : List String) (s : String) (yv : Option String := none) : Option DExpr :=
   match parse s with
-  | .ok src => ToDExpr.ofSrcP v yv ps src
+  -- literals folded (`LitFold.litFold`, `litFold_sound`: same definedness and value): `(1/2)` reads as 1/2
+  | .ok src => (ToDExpr.ofSrcP v yv ps src).map LitFold.litFold
   | .error _ => none
 
 /-- **The read-back:** the trees of the texts shown. The display's two readings (its Unicode text turned to ASCII,
@@ -120,7 +122,7 @@ def readBack (v : String) (ps : List String) (disp : String) (ascii : Option Str
 
 /-- The integrand's trees: as typed and, when it differs, as its "Read as" line reads. `none` if either does not read. -/
 def integrandTrees (v : String) (ps : List String) (src : Src) (readAs : Option String) : Option (List DExpr) := do
-  let typed ← ToDExpr.ofSrcP v none ps src
+  let typed ← (ToDExpr.ofSrcP v none ps src).map LitFold.litFold
   match readAs with
   | none => pure [typed]
   | some r =>
@@ -201,23 +203,27 @@ def claimFor (v : String) (ps : List String) (ds fs : List DExpr) : Claims.Claim
     | _ => ", ".intercalate ps.dropLast ++ " and " ++ ps.getLastD ""
   let pre : String := if ps.isEmpty then "" else
     match paramConds v ps ds fs with
-    | [] => s!"for all values of {names} for which both are defined, "
+    -- `byA_sound` holds for all values of the parameters, wherever both are defined: the interval clause says where
+    | [] => s!"for all values of {names}, "
     | cs => s!"for all values of {names} with {" and ".intercalate cs}, "
   { kind := .shownProved, where_ := .clause (pre ++ where_), perInterval := true }
 
 /-- **A route keeps its own sentence** (the lead's rule 2, 2026-12-24) only if the texts shown read back to one tree and
-that tree is strictly the formula the route's theorem is about (`Atoms.sameY`). -/
-def routeQualifies (k : Claims.Kind) (routeTree : Option DExpr) (shown : Option (List DExpr)) : Bool :=
-  k == .routeProved && match routeTree, shown with
-    | some r, some [t] => Atoms.sameY r t
+that tree is strictly the formula the route's theorem is about (`Atoms.sameY`), with literals folded on both sides as the
+reader folds them (`LitFold.litFold_sound`: the folded tree is defined at the same points and has the same value). -/
+def routeQualifies (k : Claims.Kind) (routeTree : Option DExpr) (shown : Option (List DExpr)) (trusted : Bool := true) :
+    Bool :=
+  trusted && k == .routeProved && match routeTree, shown with
+    | some r, some [t] => Atoms.sameY (LitFold.litFold r) t
     | _, _ => false
 
 /-- **Where a route's claim holds carries over** (the lead's rule 3): the route's formula and the shown tree are
 `Atoms.looseSame` (`looseSame_sound`: defined at the same points and equal there), and the formula has no `⌊·⌋` (whose
 claim speaks of points where it is undefined). Never used for "exactly as shown". -/
-def routeSetCarries (k : Claims.Kind) (routeTree : Option DExpr) (shown : Option (List DExpr)) (disp : String) : Bool :=
-  k == .routeProved && !disp.contains '⌊' && match routeTree, shown with
-    | some r, some [t] => Atoms.looseSame r t
+def routeSetCarries (k : Claims.Kind) (routeTree : Option DExpr) (shown : Option (List DExpr)) (disp : String)
+    (trusted : Bool := true) : Bool :=
+  trusted && k == .routeProved && !disp.contains '⌊' && match routeTree, shown with
+    | some r, some [t] => Atoms.looseSame (LitFold.litFold r) t
     | _, _ => false
 
 /-- **Template 1**, the only place it is set (`Test/OnlyFinalClaim.lean` fails if any other file under `Tool/` names it):
@@ -226,8 +232,11 @@ def promote (c : Claims.Claim) : Claims.Claim := { c with kind := .shownProved }
 
 /-- A route's proposal the final check could not confirm: template 2 with the route's set and conditions (the
 theorem's formula is printed under --details as the proved form). -/
-def demote (c : Claims.Claim) : Claims.Claim :=
-  if c.kind == .routeProved then { c with kind := .otherForm, limitTaken := false } else c
+def demote (c : Claims.Claim) (sameText : Bool := false) : Claims.Claim :=
+  if c.kind != .routeProved then c
+  -- the route's formula reads the same as the text shown: no "in another form" (the lead, 2026-12-24)
+  else if sameText then { c with kind := .stated, limitTaken := false }
+  else { c with kind := .otherForm, limitTaken := false }
 
 /-- The largest numerator or denominator of a rational in a tree (constants under `u^q` exponents included). -/
 partial def maxConst : DExpr → ℕ

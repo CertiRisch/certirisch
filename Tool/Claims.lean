@@ -56,6 +56,9 @@ inductive Kind where
   /-- a route's own theorem is about a formula, `Outcome.routeTree`: the final check prints template 1 only if the text
   shown reads back to exactly that tree; until then (and otherwise) it is template 2 -/
   | routeProved
+  /-- a route's proposal not confirmed by the read-back, whose formula reads the same as the text shown: what the
+  route's theorem gives, without "exactly as shown" and without "in another form" (the lead, 2026-12-24) -/
+  | stated
   /-- another form is proved; the form shown rewrites it (template 2) -/
   | otherForm
   /-- an elementary antiderivative is proved to exist; the formula shown was found separately (template 3) -/
@@ -94,6 +97,9 @@ structure Claim where
   otherwise : Option String := none
   /-- template 2: the form shown may be undefined where the proved form is fine -/
   formMayBeUndefined : Bool := false
+  /-- template 2 for a whole-line route whose formula the tool builds (not linked to the library's real form by a
+  proof): "in the library's own form", that form under --details (the lead, 2026-12-24) -/
+  libraryForm : Bool := false
   /-- the Σ note: what the roots are -/
   sumNote : Option String := none
   /-- not elementary with parameters: the values the theorem covers ("every transcendental n, such as n = π") -/
@@ -171,7 +177,20 @@ def Claim.lines (c : Claim) (f : Front) (v cName : String) : List String :=
     if c.limitTaken then [s!"Proved in Lean{sp} ({see})."]
     else if w.isEmpty then [s!"Proved in Lean, exactly as shown ({see})."]
     else [s!"Proved in Lean, exactly as shown,{sp} ({see})."]
+  | .stated =>
+    let base := c.where_.phrase v
+    let rest := ", ".intercalate c.quals
+    let cd := if c.cMayDiffer then s!"; {cName} may differ on each" else ""
+    [(if base.isEmpty then "Proved in Lean" else s!"Proved in Lean {base}") ++ (if rest.isEmpty then "" else ", " ++ rest) ++
+      cd ++ s!" ({see})."]
   | .otherForm | .routeProved =>
+    if c.libraryForm then
+      let base := c.where_.phrase v
+      [(if base.isEmpty then "Proved in Lean in the library's own form" else s!"Proved in Lean {base}, in the library's own form") ++
+        s!" ({see})."] ++
+      (if c.numChecked then ["The formula shown was written from it and checked numerically at sample points."]
+       else (c.otherwise.map ([·])).getD [])
+    else
     -- "in another form" right after the set, before the conditions and "C may differ on each"
     let base := c.where_.phrase v
     let rest := ", ".intercalate c.quals
