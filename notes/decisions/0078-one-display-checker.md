@@ -364,3 +364,30 @@ def ratLine (pos : Bool) (a : DExpr) : Bool := Plain a && match Risch.Analytic.A
   `evalR_mul` in `Risch/Analytic/QI/DefinedAll.lean` is `nz_ne`'s proof cut in two; `nz_ne`'s statement is unchanged.
 - **Not covered:** formulas with logarithms or a term in `x` besides `⌊·⌋`; an integrand whose definedness `condLine` does
   not see (`1/(1 + sin(x)^2)`): the next release.
+
+## 19. For the next release (after Preview.4)
+
+1. **High on the list (the lead, 2026-12-24): quadratics with parameters by the sign of the discriminant.** For `1/(x^2+a)`
+   and other quadratics with parameters, show the arctan form and the log form, each with its condition, and the
+   degenerate values separately, instead of a sum over roots. For `1/(x^2+a)`: arctan for `a > 0`, log for `a < 0`, and
+   `a = 0` on its own. In general, for `q = a·x² + b·x + c` and `Δ = b² − 4ac`:
+
+   | condition | formula for `1/q` | `checkA` today |
+   |---|---|---|
+   | `Δ < 0` | `(2/√(−Δ))·arctan((2ax + b)/√(−Δ))` | accepts |
+   | `Δ > 0`, `a ≠ 0` | `(1/√Δ)·log\|(2ax + b − √Δ)/(2ax + b + √Δ)\|` | accepts, given a sample point |
+   | `Δ = 0`, `a ≠ 0` | `−2/(2ax + b)` | not tried |
+   | `a = 0`, `b ≠ 0` | `(1/b)·log\|bx + c\|` | not tried |
+   | `a = b = 0`, `c ≠ 0` | `x/c` | not tried |
+
+   Probed 2026-12-24 on hand-written formulas, producer and `Proved.byA` together: both forms of `1/(x^2+a)`, the arctan
+   form of `1/(a*x^2+b)` and of the general quadratic are accepted; wrong versions (the general arctan with `1/√(−Δ)`, the
+   log for `1/(x^2+a)` upside down) are refused. The general log form is refused only because the producer's parameter
+   samples (`Prod.point`) contain none with `Δ > 0`; with `a, b, c = 1, 3, 1` and `x = 0` the same evidence is accepted.
+   So `checkA` needs no new statement for the first two rows. The work is the route that writes the forms, one answer with
+   several conditions in the display, and more samples in `Prod.point`. To design: a condition is on parameters, so the
+   sentence is per row; numerators of degree 1 and quadratics inside larger integrands follow the same split.
+2. Formulas with `⌊·⌋` that also have logarithms or a separate term in `x` (§18).
+3. "For every real x" where definedness needs more than `condLine` sees, such as `1/(1 + sin(x)^2)` (§18).
+4. `arccos(2x + 1)` and `arccos(1 + 2x)` are different atoms to `checkA`; a certificate rule relating them would need a
+   new proof. Preview.4 avoids it: the route checks the tree read back from its own text.
