@@ -398,3 +398,7 @@ def ratLine (pos : Bool) (a : DExpr) : Bool := Plain a && match Risch.Analytic.A
 3. "For every real x" where definedness needs more than `condLine` sees, such as `1/(1 + sin(x)^2)` (§18).
 4. `arccos(2x + 1)` and `arccos(1 + 2x)` are different atoms to `checkA`; a certificate rule relating them would need a
    new proof. Preview.4 avoids it: the route checks the tree read back from its own text.
+5. **Search only (the lead, 2026-12-24): `exp(2x)` and `exp(-x)` mixed with a root.** The evidence search (`Prod.certify`)
+   finds nothing for an integrand that has both exponentials and a root, though each exponential alone with the root is
+   accepted. The example comes from the mixed-tower session. `checkA` is not the obstacle as far as known; to confirm on the
+   example.
