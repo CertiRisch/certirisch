@@ -40,6 +40,8 @@ inductive Where where
   | definedBoth (bound : Option String) (boundOnly : Bool)
   /-- each interval where the integrand is defined -/
   | integrandDefined
+  /-- each interval where the integrand and the proved form (the theorem's, under --details) are both defined -/
+  | definedProved
   /-- near each point where the integrand is defined (a germ), or of the named set -/
   | nearPoints (on : Option String)
   /-- the claim's own clause, written by the route from its theorem (C7a's per-interval readings) -/
@@ -100,6 +102,10 @@ structure Claim where
   /-- template 2 for a whole-line route whose formula the tool builds (not linked to the library's real form by a
   proof): "in the library's own form", that form under --details (the lead, 2026-12-24) -/
   libraryForm : Bool := false
+  /-- the set (`where_`, and the qualifiers naming points) was worded by unproved code (the tool's own conditions,
+  `Tool/Conditions.lean`), not by a proved test: the final check replaces it (the lead, 2026-12-24: no set in a
+  "proved" sentence from unproved code) -/
+  setUnproved : Bool := false
   /-- the Σ note: what the roots are -/
   sumNote : Option String := none
   /-- not elementary with parameters: the values the theorem covers ("every transcendental n, such as n = π") -/
@@ -141,6 +147,7 @@ def Where.phrase (w : Where) (v : String) : String :=
   | .definedBoth (some b) false =>
     s!"for {b}, on each interval where the integrand and the formula shown are both defined"
   | .integrandDefined => "on each interval where the integrand is defined"
+  | .definedProved => "on each interval where the integrand and the proved form are both defined"
   | .nearPoints none => "near each point where the integrand is defined"
   | .nearPoints (some on) => s!"near each point of {on}"
   | .clause t => t
@@ -149,7 +156,7 @@ def Where.phrase (w : Where) (v : String) : String :=
 /-- "C may differ on each" applies: several listed intervals, or a per-interval set. -/
 def Claim.cMayDiffer (c : Claim) : Bool :=
   c.perInterval || match c.where_ with
-    | .intervals (_ :: _ :: _) | .definedBoth _ false | .integrandDefined | .conditions _ => true
+    | .intervals (_ :: _ :: _) | .definedBoth _ false | .integrandDefined | .definedProved | .conditions _ => true
     | _ => false
 
 /-- The set phrase with the qualifiers and "C may differ on each". -/

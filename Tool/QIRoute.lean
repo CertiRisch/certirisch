@@ -86,6 +86,8 @@ structure Out where
   /-- the tree the route's theorem is about, for a `routeProved` claim (the final check compares it with the text shown,
   read back) -/
   routeTree : Option Risch.Printed.DExpr := none
+  /-- the formulas inside its sentences, each with the tree it was printed from (`Outcome.sentenceForms`) -/
+  sentenceForms : List FinalClaim.SentForm := []
   plainReason : Option String := none
   reason : Option String := none
   main : Option Reading := none

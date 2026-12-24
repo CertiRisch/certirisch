@@ -155,7 +155,13 @@ def route? (src : Src) (v : String) : Option Out := do
     let g := gOf u w e
     if !Plain e || !InQI g then pure (none' v "arcsin/arccos: outside the fragment") else
     let (p, q) := ((-1 - β) / α, (1 - β) / α)
-    let iv := intervalText v (some (min p q)) (some (max p q))
+    -- the set in the claims: the theorem's own condition `|αx + β| < 1` (`affine_printed_on`,
+    -- `affine_notElementary_on`), printed from α and β, until a proof links it to the interval `p < x < q` (the lead,
+    -- 2026-12-24: no set in a "proved" sentence from unproved code; analytic's proof to come)
+    let affD : DExpr := if β = 0 then .mul (.rat α) .x else .add (.mul (.rat α) .x) (.rat β)
+    let affT := FinalClaim.printP v [] (FinalClaim.negBack affD)
+    let iv : Option String := some s!"|{affT}| < 1"
+    let ivForms : List FinalClaim.SentForm := [(affT, FinalClaim.dropUnit affD)]
     let ts := samples (min p q) (max p q)
     match runQ PE ιI latticeRebase g with
     | .ran _ _ _ _ .notElementary =>
@@ -165,7 +171,7 @@ def route? (src : Src) (v : String) : Option Out := do
                "formulas with sin, cos, tan, their inverses and complex constants such as i."],
              holds := s!"For {iv.getD ""}, on every interval containing a point where the integrand is defined.",
              claim := { kind := .notElem, where_ := .clause (s!"for {iv.getD ""}, on every interval " ++
-               "containing a point where the integrand is defined") },
+               "containing a point where the integrand is defined") }, sentenceForms := ivForms,
              detailNotes := [how, "This includes formulas with sin, cos, tan, their inverses and complex constants such as i."] }
     | .ran _ _ o _ (.integral c _) =>
       let P? : Option (DExpr × DExpr) := do
@@ -193,7 +199,7 @@ def route? (src : Src) (v : String) : Option Out := do
                checked := true, notes := [noteCheckT], main := some rPrinted, holds := holdsShown iv,
                -- ADR 0077 B2: template 1 with `affine_printed_on`'s set (the bound, where both are defined)
                -- a route's proposal about `P`; the final check decides
-               claim := { kind := .routeProved, where_ := .definedBoth iv false },
+               claim := { kind := .routeProved, where_ := .definedBoth iv false }, sentenceForms := ivForms,
                routeTree := if shownOk then shownP else some P,
                detailNotes := [how, if shownOk then "the route's checker (checkArc) accepts the formula shown, read " ++
                  "back from its text" else "the route's checker (checkArc) accepts the tree it printed; whether that " ++
