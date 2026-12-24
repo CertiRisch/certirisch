@@ -1,0 +1,147 @@
+{
+ "draft": "Draft.lean",
+ "tests": [
+  "TestsM.lean"
+ ],
+ "helpers": [],
+ "mutants": [
+  {
+   "name": "M1 inv without the constant",
+   "old": "⟨CMvPolynomial.C c⁻¹ * pwN B Rs B a.den, f⟩",
+   "new": "⟨pwN B Rs B a.den, f⟩"
+  },
+  {
+   "name": "M2 fac without the product check",
+   "old": "if c != 0 && p == CMvPolynomial.C c * pw B f then",
+   "new": "if c != 0 then"
+  },
+  {
+   "name": "M3 red1 without the check of H, T",
+   "old": "if a.num == CMvPolynomial.X r.i ^ r.L * H + T then",
+   "new": "if true then"
+  },
+  {
+   "name": "M4 red1 forgets to scale the rest",
+   "old": "some ⟨H * r.v.num + T * pw B r.v.den, addE a.den r.v.den⟩",
+   "new": "some ⟨H * r.v.num + T * pw B [], addE a.den r.v.den⟩"
+  },
+  {
+   "name": "M5 add without the first common factor",
+   "old": "⟨a.num * pwN B Rs B (subE b.den a.den) + b.num",
+   "new": "⟨a.num + b.num"
+  },
+  {
+   "name": "M6 atoms need not be defined",
+   "old": "A.all (okE cs) && run",
+   "new": "run"
+  },
+  {
+   "name": "M7 split: w need not be defined",
+   "old": "okE cs w && eqE A B Rs (.zpow (A.get i) 2) (.zpow w 2) &&",
+   "new": "eqE A B Rs (.zpow (A.get i) 2) (.zpow w 2) &&"
+  },
+  {
+   "name": "M8 split: the squares not compared",
+   "old": "okE cs w && eqE A B Rs (.zpow (A.get i) 2) (.zpow w 2) &&",
+   "new": "okE cs w &&"
+  },
+  {
+   "name": "M9 split: one branch enough",
+   "old": "run cs g (⟨i, 1, v⟩ :: Rs) kp && run cs g",
+   "new": "run cs g (⟨i, 1, v⟩ :: Rs) kp || run cs g"
+  },
+  {
+   "name": "M10 pow: w's sign not checked",
+   "old": "nn S (A.get i) && nn S w && okE",
+   "new": "nn S (A.get i) && okE"
+  },
+  {
+   "name": "M11 pow: w need not be defined",
+   "old": "nn S w && okE cs w && m != 0",
+   "new": "nn S w && m != 0"
+  },
+  {
+   "name": "M12 pow: m = 0 allowed",
+   "old": "okE cs w && m != 0 && eqE",
+   "new": "okE cs w && eqE"
+  },
+  {
+   "name": "M13 pow: powers not compared",
+   "old": "m != 0 && eqE A B Rs (.zpow (A.get i) m) (.zpow w m) then",
+   "new": "m != 0 then"
+  },
+  {
+   "name": "M14 pyth: two arguments",
+   "old": "if same a b then some ⟨s, 2",
+   "new": "if true then some ⟨s, 2"
+  },
+  {
+   "name": "M15 exps: logarithms not compared",
+   "old": "    if eqE A B Rs b e then pure",
+   "new": "    if true then pure"
+  },
+  {
+   "name": "M16 angle (sin): arguments not compared",
+   "old": "if eqE A B Rs a (← angSum A js) then pure ⟨i, 1, .ofP (angPol A js).2⟩",
+   "new": "if true then pure ⟨i, 1, .ofP (angPol A js).2⟩"
+  },
+  {
+   "name": "M17 logs: arguments not compared",
+   "old": "if eqE A B Rs (.zpow u 2) (.zpow e 2) then pure ⟨i, 1, .ofP (sumOf A ks)⟩",
+   "new": "if true then pure ⟨i, 1, .ofP (sumOf A ks)⟩"
+  },
+  {
+   "name": "M18 nn: any rational",
+   "old": "| .rat q => decide (0 ≤ q)",
+   "new": "| .rat _ => true"
+  },
+  {
+   "name": "M19 constC: any positive claim",
+   "old": "| .pos (.rat c) => 0 < c",
+   "new": "| .pos (.rat _) => true"
+  },
+  {
+   "name": "M20 constC: 0 counts as nonzero",
+   "old": "| .ne0 (.rat c) => c != 0",
+   "new": "| .ne0 (.rat _) => true"
+  },
+  {
+   "name": "M21 rot: a sign",
+   "old": "(C * c - D * s, D * c + C * s)",
+   "new": "(C * c + D * s, D * c + C * s)"
+  },
+  {
+   "name": "M22 the integrand's sign",
+   "old": "run A S B cs (.add (derivD d) (.neg f)) [] c",
+   "new": "run A S B cs (.add (derivD d) f) [] c"
+  },
+  {
+   "name": "M23 abs: any power",
+   "old": "pure ⟨i, 2, Fr.pow B Rs (← enc A B Rs false a) 2⟩",
+   "new": "pure ⟨i, 1, ← enc A B Rs false a⟩"
+  },
+  {
+   "name": "M24 root: numerator dropped",
+   "old": "pure ⟨i, r.den, ← Fr.zpow B Rs (← enc A B Rs false a) r.num⟩",
+   "new": "pure ⟨i, r.den, ← enc A B Rs false a⟩"
+  },
+  {
+   "name": "M25 angSum: cosine of another argument",
+   "old": "if same b b' then do pure (.add",
+   "new": "if true then do pure (.add"
+  },
+  {
+   "name": "M26 hyp: sinh as cosh",
+   "old": "(if plus then I else neg I)",
+   "new": "(if plus then neg I else neg I)"
+  },
+  {
+   "name": "M27 inverse of 1/e",
+   "old": "| .inv a => enc A B Rs (!s) a",
+   "new": "| .inv a => enc A B Rs s a"
+  }
+ ],
+ "equivalent": {
+  "M3": "`part` returns H, T with p = X^L·H + T by construction, so the check never fails; it is there so that the soundness proof needs no theorem about `part`"
+ }
+}
