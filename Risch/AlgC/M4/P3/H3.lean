@@ -3,6 +3,7 @@ import Risch.AlgC.M4.ParAt
 import Risch.AlgC.M4.PointCount
 import Risch.AlgC.M4.Step234b
 import Risch.AlgC.M4.Step56b
+import Risch.Algebraic.Generic.AlgC.M4.P3.H3
 
 /-!
 # ADR 0062 P3, H3: system (11) is uniquely solvable modulo `V` (Trager pp. 46–48)
@@ -28,50 +29,6 @@ variable {L : Type*} [Field L] [CharZero L]
 
 local notation "dS" => PowerSeries.derivative (R := L)
 
-lemma X_mul_derivative_X_pow_mul (n : ℕ) (a : PowerSeries L) :
-    PowerSeries.X * dS (PowerSeries.X ^ n * a) =
-      (n : PowerSeries L) * PowerSeries.X ^ n * a + PowerSeries.X ^ (n + 1) * dS a := by
-  rw [Derivation.leibniz, Derivation.leibniz_pow, PowerSeries.derivative_X]
-  rcases n with _ | n
-  · simp
-  · simp only [smul_eq_mul, nsmul_eq_mul, Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one]
-    ring
-
-/-- **H3a.** If `ord f = e`, `ord g = m` and `m ≠ k·e` in `L`, then `ord (X·(f·g′ − k·f′·g)) = e + m`. -/
-theorem order_wronskian (f g : PowerSeries L) (e m k : ℕ) (hf : f.order = e) (hg : g.order = m)
-    (hmk : (m : L) ≠ k * e) :
-    (PowerSeries.X * (f * dS g - (k : PowerSeries L) * dS f * g)).order = ((e + m : ℕ) : ℕ∞) := by
-  have hf0 : f ≠ 0 := by rintro rfl; simp at hf
-  have hg0 : g ≠ 0 := by rintro rfl; simp at hg
-  set a := f.divXPowOrder
-  set b := g.divXPowOrder
-  have hfa : f = PowerSeries.X ^ e * a := by
-    have := (PowerSeries.X_pow_order_mul_divXPowOrder (f := f))
-    rw [hf] at this; simpa using this.symm
-  have hgb : g = PowerSeries.X ^ m * b := by
-    have := (PowerSeries.X_pow_order_mul_divXPowOrder (f := g))
-    rw [hg] at this; simpa using this.symm
-  have ha0 : PowerSeries.constantCoeff a ≠ 0 := fun h => hf0 (PowerSeries.constantCoeff_divXPowOrder_eq_zero_iff.1 h)
-  have hb0 : PowerSeries.constantCoeff b ≠ 0 := fun h => hg0 (PowerSeries.constantCoeff_divXPowOrder_eq_zero_iff.1 h)
-  have key : PowerSeries.X * (f * dS g - (k : PowerSeries L) * dS f * g) =
-      PowerSeries.X ^ (e + m) * (((m : PowerSeries L) - (k : PowerSeries L) * (e : PowerSeries L)) * a * b +
-        PowerSeries.X * (a * dS b - (k : PowerSeries L) * dS a * b)) := by
-    have h1 := X_mul_derivative_X_pow_mul m b
-    have h2 := X_mul_derivative_X_pow_mul e a
-    calc PowerSeries.X * (f * dS g - (k : PowerSeries L) * dS f * g)
-        = f * (PowerSeries.X * dS g) - (k : PowerSeries L) * (PowerSeries.X * dS f) * g := by ring
-      _ = PowerSeries.X ^ e * a * ((m : PowerSeries L) * PowerSeries.X ^ m * b + PowerSeries.X ^ (m + 1) * dS b) -
-          (k : PowerSeries L) * ((e : PowerSeries L) * PowerSeries.X ^ e * a + PowerSeries.X ^ (e + 1) * dS a) *
-            (PowerSeries.X ^ m * b) := by
-          rw [hfa, hgb, h1, h2]
-      _ = _ := by ring
-  have hQ : PowerSeries.constantCoeff (((m : PowerSeries L) - (k : PowerSeries L) * (e : PowerSeries L)) * a * b +
-      PowerSeries.X * (a * dS b - (k : PowerSeries L) * dS a * b)) ≠ 0 := by
-    simp only [map_add, map_mul, map_sub, map_natCast, PowerSeries.constantCoeff_X, zero_mul, add_zero]
-    exact mul_ne_zero (mul_ne_zero (sub_ne_zero.2 hmk) ha0) hb0
-  rw [key, PowerSeries.order_mul, PowerSeries.order_X_pow,
-    PowerSeries.order_zero_of_isUnit ((PowerSeries.isUnit_iff_constantCoeff).2 (isUnit_iff_ne_zero.2 hQ)),
-    add_zero]
 
 end Series
 

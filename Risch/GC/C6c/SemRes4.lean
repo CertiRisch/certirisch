@@ -1,6 +1,7 @@
 import Risch.GC.C6c.SemRes2
 import Risch.AlgC.M2.RB.ResDivKRes
 import Risch.AlgC.M2.RB.BCK
+import Risch.Algebraic.Generic.GC.C6c.SemRes4
 
 /-!
 # ADR 0065 C6c-6 (C6-4) over `Kᵢ`: the residue at a `DPlace` over a `K`-place, through an expansion
@@ -28,20 +29,6 @@ local notation "tp" => CPolynomial.toPoly
 
 local instance instFactMonicSR4 (C : Curve) : Fact C.toPolyK.Monic := ⟨Risch.GCInt.monic_toPolyK C⟩
 
-lemma lmap_C {K R : Type*} [Field K] [Field R] (ρ : K →+* R) (a : K) :
-    lmap ρ (HahnSeries.C a) = HahnSeries.C (ρ a) := by
-  ext n
-  rw [lmap_coeff, HahnSeries.C_apply, HahnSeries.C_apply]
-  by_cases hn : n = 0
-  · subst hn; simp
-  · rw [HahnSeries.coeff_single_of_ne hn, HahnSeries.coeff_single_of_ne hn, map_zero]
-
-lemma ld_C {K : Type*} [Field K] (a : K) : ld (HahnSeries.C a : LaurentSeries K) = 0 := by
-  ext n
-  rw [ld, Risch.Hyp.Laurent.coeff_derivative, HahnSeries.C_apply, HahnSeries.coeff_zero]
-  by_cases hn : n + 1 = 0
-  · rw [hn, Int.cast_zero, zero_mul]
-  · rw [HahnSeries.coeff_single_of_ne hn, mul_zero]
 
 section Real
 

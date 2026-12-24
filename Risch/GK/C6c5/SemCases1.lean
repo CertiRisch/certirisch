@@ -1,6 +1,9 @@
 import Risch.GK.C6c5.RatK1Exits
 import Risch.GK.C6c.SemTors2
-import Risch.GC.C6c5.Pair
+import Risch.Algebraic.Generic.AlgC.M1.PrinDefs
+import Risch.Algebraic.Generic.AlgC.M2.Defs
+import Risch.Algebraic.Generic.GC.C6c4.Defs
+import Risch.Algebraic.Generic.GC.C6c5.Pair
 
 /-!
 # ADR 0065 GK group 5 (over a constant field `K`): `ratBranchC1K`'s answers past the order step

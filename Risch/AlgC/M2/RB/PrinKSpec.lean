@@ -2,6 +2,7 @@ import Risch.AlgC.M2.RB.PrinKInv
 import Risch.GC.K.Pad
 import Risch.GC.K.PrinCompleteG5
 import Risch.AlgC.M1.PrinThm
+import Risch.Algebraic.Generic.AlgC.M2.RB.PrinKSpec
 
 /-!
 # ADR 0058 part B, B3: M2-S11K `prinOfK_spec`
@@ -33,13 +34,6 @@ lemma checkMults_negMK {s : Risch.GC.K.WSuppK K W} {m : Mults} (h : Risch.GC.K.c
     Risch.GC.K.checkMults s (M1.negM m) = true := by
   rw [negM_eqK]; exact Risch.GC.K.checkMults_scaleM _ h
 
-omit [CharZero K] in
-lemma checkMults_zeroOnK (s : Risch.GC.K.WSuppK K W) : Risch.GC.K.checkMults s (zeroOnK s) = true := by
-  simp only [Risch.GC.K.checkMults, zeroOnK, Bool.and_eq_true, beq_iff_eq, List.length_map,
-    List.all_eq_true, true_and, and_true]
-  intro fm hfm
-  obtain ⟨j, hj, rfl⟩ := List.getElem_of_mem hfm
-  simp [List.getElem_zip]
 
 lemma mcPowK_one {C : Curve K} {f : Poly K} (hf : Risch.GC.K.superF C = some f) : (mcPowK C).one = [1] := by
   simp [mcPowK, hf, mcDiagK]

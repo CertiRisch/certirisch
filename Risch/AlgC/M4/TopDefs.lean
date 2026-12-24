@@ -4,6 +4,7 @@ import Risch.G5.K.Defs
 import Risch.AlgC.M3.Scope
 import Risch.AlgC.M2.RB.Answer
 import Risch.AlgC.M4.L6
+import Risch.Algebraic.Generic.AlgC.M4.TopDefs
 
 /-!
 # ADR 0062 §2.17: the definitions of milestone 4's top-level statements (draft for sign-off)
@@ -21,11 +22,6 @@ section Generic
 
 variable {L : Type*} [Field L]
 
-/-- **M4-D12 (top-level).** `F(x, y)` at a point (`F = Σᵢ Fᵢ(x)·yⁱ`, the outer variable is `y`). -/
-noncomputable def evalAt (F : L[X][X]) (x y : L) : L := (F.map (evalRingHom x)).eval y
-
-/-- **M4-D13 (top-level).** `∂F/∂x`, coefficientwise in `y` (M4-D10′ for any field). -/
-noncomputable def dXL (F : L[X][X]) : L[X][X] := ∑ i ∈ F.support, monomial i (derivative (F.coeff i))
 
 /-- **M4-D14 (top-level).** The top form at `x = 1`: `F_n(1, Y) = Σ_{i ≤ n} [xⁿ⁻ⁱyⁱ]F · Yⁱ`. -/
 noncomputable def topF (n : ℕ) (F : L[X][X]) : L[X] :=
@@ -42,9 +38,6 @@ def SmoothProjP (n : ℕ) (F : L[X][X]) : Prop :=
   (∀ ξ η : L, evalAt F ξ η = 0 → evalAt (dXL F) ξ η ≠ 0 ∨ evalAt (derivative F) ξ η ≠ 0) ∧
   ∀ β : L, (topF n F).IsRoot β → (derivative (topF n F)).eval β ≠ 0 ∨ (subTopF n F).eval β ≠ 0
 
-/-- **M4-D16 (top-level).** `a(X(v), Y(v))` over any field (M4-D8 for any field). -/
-noncomputable def evalSerL (a : L[X][X]) (Xs Ys : PowerSeries L) : PowerSeries L :=
-  (a.map (eval₂RingHom PowerSeries.C Xs)).eval Ys
 
 end Generic
 

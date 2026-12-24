@@ -1,5 +1,7 @@
-import Risch.GC.C3.Order
 import Risch.GK.C3.Chain
+import Risch.Algebraic.Generic.AlgC.M4.P3.H3
+import Risch.Algebraic.Generic.AlgC.M4.TopDefs
+import Risch.Algebraic.Generic.GC.C3.Order
 
 /-!
 # ADR 0065 GK group 3 (over a field `K`): ADR 0065 C3: Trager's Lemma [2] along an expansion (pp. 46–47)

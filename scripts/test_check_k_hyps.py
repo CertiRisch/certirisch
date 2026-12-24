@@ -68,7 +68,29 @@ end Risch.AlgC.M3
 """
 
 
-def run(adr, allow=None, m3copy=False):
+# The generic move (lead, 2026-12-24): paths under Risch/Algebraic/Generic/ read as their original form, and two
+# safeguards: no original found fails (NO-ORIGINAL), an "original" that is the K text itself fails (SELF-ORIGINAL).
+# A K text's copy under Risch/Algebraic/Generic/G5/K/ (it sorts before Risch/G5/), with hpn already dropped:
+K_COPY = """namespace Risch.G5
+theorem foo (C : Curve K) (f : Poly K) {x : K} (hx : ‖σ₀ x‖ ≤ 1) :
+    True := trivial
+end Risch.G5
+"""
+# a K text named like its original, with a verbatim copy outside every excluded folder (Risch/A/ sorts first)
+K_SELF = """```lean
+/-- **K0-T7 (G5 `zap`).** -/
+theorem zap (C : Curve K) (hz : C.n = 2) : True := by
+  sorry
+```
+"""
+Q_SELF = """namespace Risch.G5
+theorem zap (C : Curve K) (hz : C.n = 2) : True := trivial
+end Risch.G5
+"""
+K_NONE = K_DROP.replace("**K0-T1 (G5 `foo`).**", "**K0-T8 (G5 `nope`).**").replace("theorem fooK", "theorem nopeK")
+
+
+def run(adr, allow=None, m3copy=False, extra=()):
     with tempfile.TemporaryDirectory() as d:
         root = Path(d)
         (root / 'Risch' / 'G5').mkdir(parents=True)
@@ -80,6 +102,9 @@ def run(adr, allow=None, m3copy=False):
         if m3copy:
             (root / 'Risch' / 'AlgC' / 'M3').mkdir(parents=True)
             (root / 'Risch' / 'AlgC' / 'M3' / 'Aaa.lean').write_text(Q_M3)
+        for rel, text in extra:
+            (root / rel).parent.mkdir(parents=True, exist_ok=True)
+            (root / rel).write_text(text)
         (root / 'adr_fixture.txt').write_text(adr)
         args = [sys.executable, str(HERE / 'check_k_hyps.py'), str(root / 'adr_fixture.txt'), '--root', str(root)]
         if allow is not None:
@@ -122,10 +147,29 @@ cases += [
      lambda rc, out: rc == 0 and 'MISSING' not in out and 'unchecked |' not in out),
     ('M3 label: a K1 text dropping a milestone 2 binder is reported (Risch/AlgC/M2/ read as original)',
      run(K_M3_DROP), lambda rc, out: rc == 1 and 'hp ' in out and 'M3-K1-qux_spec' in out),
-    ('non-M3 label: milestone 2 sources are still not originals (unchecked, unchanged)', run(K_M2L_DROP),
-     lambda rc, out: rc == 0 and 'MISSING' not in out and 'unchecked' in out),
+    ('non-M3 label: milestone 2 sources are still not originals, so no original is found: fails (NO-ORIGINAL)',
+     run(K_M2L_DROP), lambda rc, out: rc == 1 and 'MISSING' not in out and 'NO-ORIGINAL | M2-S99K' in out),
     ('M3 label: a built copy under Risch/AlgC/M3/ is not taken as the original', run(K_M3_DROP, m3copy=True),
      lambda rc, out: rc == 1 and 'hp ' in out and 'Risch/AlgC/M2/' in out),
+]
+cases += [
+    ('generic move: a K text\'s copy under Risch/Algebraic/Generic/G5/K/ is not taken as the original',
+     run(K_DROP, extra=[('Risch/Algebraic/Generic/G5/K/Foo.lean', K_COPY)]),
+     lambda rc, out: rc == 1 and 'hpn' in out and 'Risch/G5/Foo.lean' in out),
+    ('generic move: milestone 2 sources moved under Risch/Algebraic/Generic/AlgC/M2/ are still not originals',
+     run(K_M2L_DROP, extra=[('Risch/Algebraic/Generic/AlgC/M2/Qux2.lean', Q_M2.replace('qux_spec', 'qux_spec'))]),
+     lambda rc, out: rc == 1 and 'MISSING' not in out and 'NO-ORIGINAL | M2-S99K' in out),
+    ('generic move: for an M3 label they are read as originals, like Risch/AlgC/M2/',
+     run(K_M3_DROP, extra=[('Risch/Algebraic/Generic/AlgC/M2/Qux.lean', Q_M2)]),
+     lambda rc, out: rc == 1 and 'hp ' in out and 'M3-K1-qux_spec' in out),
+    ('safeguard: no ℚ original found fails with a message', run(K_NONE),
+     lambda rc, out: rc == 1 and 'NO-ORIGINAL | K0-T8 nopeK' in out),
+    ('safeguard: an "original" that is the K text itself fails with a message',
+     run(K_SELF, extra=[('Risch/A/Copy.lean', Q_SELF)]),
+     lambda rc, out: rc == 1 and 'SELF-ORIGINAL | K0-T7 zap' in out and 'Risch/A/Copy.lean' in out),
+    ('safeguard honest control: the same name with the ℚ binders is a real original and passes',
+     run(K_SELF, extra=[('Risch/A/Copy.lean', Q_SELF.replace('(C : Curve K)', '(C : Curve)'))]),
+     lambda rc, out: rc == 0 and 'SELF-ORIGINAL' not in out and 'MISSING' not in out),
 ]
 # `--elab` (ADR 0060 §11i): elaborated signatures, on a built tree (`KHYPS_ELAB_ROOT`: a checkout whose
 # `lake build` contains ADR 0060's K1 texts). Skipped, and said so, when the variable is unset.

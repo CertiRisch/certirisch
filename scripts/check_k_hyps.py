@@ -12,8 +12,10 @@ the script finds `name`'s declaration (else the K name's, without a trailing `K`
 text must not be compared with its own built copy), and compares the binders: every binder of the ℚ original whose
 name is not a binder name of the K text is reported, with its type. Renamed binders are reported too:
 the report is for review, and a binder that is deliberately absent goes in the allow file
-(`LABEL NAME  reason`, one per line), which the ADR must record. Declarations whose label names no
-ℚ declaration in backticks are listed as unchecked.
+(`LABEL NAME  reason`, one per line), which the ADR must record. A K text for which no ℚ original is found
+fails (`NO-ORIGINAL`), and so does one whose "original" is the K text itself (`SELF-ORIGINAL`: the same name and
+binders); neither is ever passed silently (lead, 2026-12-24). Paths under `Risch/Algebraic/Generic/` (the generic
+move) are read in their original form by every exclusion above.
 
 **Implied facts** (lead, 2026-11-30, ADR 0058 part B review 2's M-1): a ℚ hypothesis `h : chk … = true`
 whose check `chk` is a `def` in the ℚ sources carries the facts its body's top-level `&&` conjuncts
@@ -173,6 +175,14 @@ def conjunct_heads(body):
 # 0060's labels").
 EXCL = r'^Risch/[^/]+/K/|^Risch/K0/|^Risch/GC/Generic\.lean$|^Risch/AlgC/M2/'
 EXCL_M3 = r'^Risch/K0/|^Risch/GC/Generic\.lean$|^Risch/AlgC/M3/'
+# The generic move (lead, 2026-12-24): declarations moved with their names unchanged from `Risch/<path>` to
+# `Risch/Algebraic/Generic/<path>`; the patterns above apply to both forms.
+GENERIC = 'Risch/Algebraic/Generic/'
+
+
+def excl_path(rel):
+    """`rel` as the patterns read it: a generic-move path in its original form."""
+    return 'Risch/' + rel[len(GENERIC):] if rel.startswith(GENERIC) else rel
 
 
 def wide(label):
@@ -186,7 +196,7 @@ def q_find(root, name, wide_src=False):
                      + alts + r")(?=[\s(\[{:])", re.M)
     for f in sorted(Path(root, 'Risch').rglob('*.lean')):
         rel = str(f.relative_to(root))
-        if re.search(EXCL_M3 if wide_src else EXCL, rel):
+        if re.search(EXCL_M3 if wide_src else EXCL, excl_path(rel)):
             continue
         s = f.read_text()
         m = pat.search(s)
@@ -330,7 +340,6 @@ def main(argv=None):
                 allow.add((p[0], p[1]))
     adr = Path(a.adr).read_text()
     bad = 0
-    unchecked = []
     pairs = []
     for label, q, kname, kb, kheader in k_texts(adr):
         cands = ([q] if q else []) + [kname[:-1]] if kname.endswith(('K', 'σ')) else ([q] if q else [])
@@ -346,7 +355,16 @@ def main(argv=None):
                 q = c
                 break
         if qb is None:
-            unchecked.append(f"{label} {kname}: no ℚ original found (tried {', '.join(cands) or 'nothing'})")
+            # safeguard (lead, 2026-12-24): no original found is a failure, never a silent pass
+            bad += 1
+            print(f"NO-ORIGINAL | {label} {kname}: no ℚ original found (tried {', '.join(cands) or 'nothing'})")
+            continue
+        norm = lambda bs: [(nm, ' '.join(t.split())) for nm, t, *_ in bs]
+        if q.split('.')[-1] == kname.split('.')[-1] and norm(qb) == norm(kb):
+            # safeguard (lead, 2026-12-24): the "original" found is the K text itself (e.g. a copy outside the
+            # excluded folders), so nothing would be compared
+            bad += 1
+            print(f"SELF-ORIGINAL | {label} {kname}: the ℚ original found ({rel}) is the K text itself")
             continue
         knames = {nm for nm, _, _ in kb}
         missing = [(nm, t) for nm, t, br in qb
@@ -363,8 +381,6 @@ def main(argv=None):
             for nm, chk, g in imp:
                 print(f"IMPLIED | {label} {kname} vs {q} ({rel}): {nm} : {chk} … = true implies {g} "
                       f"(the ℚ proof has `have … : {g} …`); the K text mentions neither {g} nor {chk}")
-    for u in unchecked:
-        print(f"unchecked | {u}")
     if a.elab:
         consts, todo, unbuilt = [], [], []
         for i, (label, q, kname) in enumerate(pairs):
@@ -395,7 +411,7 @@ def main(argv=None):
         for u in unbuilt:
             print(f"elab-unbuilt | {u}")
         print(f"elab: {len(todo)} built pair(s) compared, {len(unbuilt)} unbuilt")
-    print(f"{bad} K text(s) with ℚ binders or implied facts absent from the K text; {len(unchecked)} unchecked")
+    print(f"{bad} K text(s) with ℚ binders or implied facts absent from the K text or without a ℚ original")
     return 1 if bad else 0
 
 

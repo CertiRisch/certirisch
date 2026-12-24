@@ -1,6 +1,7 @@
 import Risch.GC.C3.Chain
 import Risch.Tower.Uniqueness
 import Risch.GCInt.PlaceOf
+import Risch.Algebraic.Generic.GC.C4b.Chain
 
 /-!
 # ADR 0065 C4b: the chain rule into any Laurent field (for Trager's Lemma [3], p. 49)
@@ -140,26 +141,6 @@ section Order
 
 variable {L : Type} [Field L] [CharZero L]
 
-lemma coeff_order_ne {f : LaurentSeries L} (hf : f ≠ 0) : f.coeff f.order ≠ 0 :=
-  fun h => hf (HahnSeries.coeff_order_eq_zero.1 h)
-
-lemma coeff_ld_pred {f : LaurentSeries L} (hf : f ≠ 0) (h0 : f.order ≠ 0) : (ld f).coeff (f.order - 1) ≠ 0 := by
-  rw [Risch.Hyp.Laurent.coeff_derivative, sub_add_cancel]
-  exact mul_ne_zero (by exact_mod_cast h0) (coeff_order_ne hf)
-
-lemma ld_ne_zero {f : LaurentSeries L} (hf : f ≠ 0) (h0 : f.order ≠ 0) : ld f ≠ 0 := fun h =>
-  coeff_ld_pred hf h0 (by rw [h, HahnSeries.coeff_zero])
-
-/-- `ord(f′) = ord f − 1` when `ord f ≠ 0` (characteristic 0). -/
-lemma order_ld {f : LaurentSeries L} (hf : f ≠ 0) (h0 : f.order ≠ 0) : (ld f).order = f.order - 1 := by
-  have hne := ld_ne_zero hf h0
-  refine le_antisymm (HahnSeries.order_le_of_coeff_ne_zero (coeff_ld_pred hf h0)) ?_
-  by_contra hlt
-  push_neg at hlt
-  have := coeff_order_ne hne
-  rw [Risch.Hyp.Laurent.coeff_derivative] at this
-  refine this ?_
-  rw [HahnSeries.coeff_eq_zero_of_lt_order (by linarith), mul_zero]
 
 variable {C : Curve} [Fact (Irreducible C.toPolyK)]
 

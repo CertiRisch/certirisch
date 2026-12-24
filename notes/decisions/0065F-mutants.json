@@ -1,6 +1,7 @@
 {
  "draft": [
   "../../Risch/GC/C2/Bound.lean",
+  "../../Risch/Algebraic/Generic/GC/C2/Bound.lean",
   "../../Risch/GC/C2/Assemble.lean",
   "../../Risch/GC/C2/TransportDefs.lean",
   "../../Risch/GC/C2/NormFy.lean",

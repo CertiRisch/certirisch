@@ -3,6 +3,7 @@ import Risch.GCInt5.Defs
 import Risch.GC.C2.SupportC2
 import Risch.K0.CompatPl
 import Risch.AlgC.M4.P6.PrinColP
+import Risch.Algebraic.Generic.GC.C4.Lift
 
 /-!
 # ADR 0065 C6c-2's Newton lift of place witnesses, below C4 (§28.21, fix (a1))
@@ -218,13 +219,6 @@ lemma liftW1_G (T : ℕ) : (liftW1 D w).G D T = (preLift w).G D T := rfl
 lemma liftW1_xPS : Risch.GC.K.xPS (liftW1 D w) = Risch.GC.K.xPS w := rfl
 lemma liftW1_xs (T : ℕ) : (liftW1 D w).xs T = w.xs T := rfl
 
-lemma lget_append_single (l : List (Poly K)) (a : Poly K) (k : ℕ) :
-    lget (l ++ [a]) k = if k < l.length then lget l k else if k = l.length then a else 0 := by
-  unfold lget
-  split_ifs with h1 h2
-  · exact List.getD_append _ _ _ _ h1
-  · subst h2; rw [List.getD_append_right _ _ _ _ le_rfl]; simp
-  · rw [List.getD_eq_default]; simp; omega
 
 lemma yPS_preLift : Risch.GC.K.yPS (preLift w) =
     Risch.GC.K.yPS w + PowerSeries.C (Risch.GC.K.ev w.μ w.z0) * PowerSeries.X ^ w.ys.length := by

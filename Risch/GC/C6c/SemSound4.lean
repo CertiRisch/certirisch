@@ -1,4 +1,5 @@
 import Risch.GC.C6c.SemSound3
+import Risch.Algebraic.Generic.GC.C6c.SemSound4
 
 /-!
 # ADR 0065 C6c-6, toward S13: the `Kᵢ` branch's `notPrin` (E5)
@@ -20,19 +21,6 @@ open scoped Differential Risch
 
 local instance instFactMonicSS4 (C : Curve) : Fact C.toPolyK.Monic := ⟨Risch.GCInt.monic_toPolyK C⟩
 
-lemma le_foldl_max_init (l : List ℕ) (a : ℕ) : a ≤ l.foldl max a := by
-  induction l generalizing a with
-  | nil => exact le_rfl
-  | cons y l ih => rw [List.foldl_cons]; exact le_trans (le_max_left a y) (ih _)
-
-lemma le_foldl_max_of_mem {l : List ℕ} {x : ℕ} (hx : x ∈ l) (a : ℕ) : x ≤ l.foldl max a := by
-  induction l generalizing a with
-  | nil => cases hx
-  | cons y l ih =>
-    rw [List.foldl_cons]
-    rcases List.mem_cons.1 hx with rfl | hx
-    · exact le_trans (le_max_right a x) (le_foldl_max_init _ _)
-    · exact ih hx _
 
 /-- The acceptance certificate, mapped to `K`. -/
 lemma checkAccept_bc (K : Type) [Field K] [DecidableEq K] [CharZero K] {C : Curve} {B : OrderBasis}

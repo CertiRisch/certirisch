@@ -1,5 +1,7 @@
-import Risch.GCInt.EmbedFib
 import Risch.GK.GCInt.Embed
+import Risch.Algebraic.Generic.GCInt.Complete
+import Risch.Algebraic.Generic.GCInt.EmbedFib
+import Risch.Algebraic.Generic.GCInt.Family
 
 /-!
 # ADR 0065 GK group 2 (over a field `K`): ADR 0032 stage GI3: the family's embeddings at a witnessed fibre (bad fibres and `∞`)

@@ -1,6 +1,7 @@
-import Risch.GCInt5.ResRead
 import Risch.GK.GCInt5.Defs
 import Risch.GK.GCInt.GIS4
+import Risch.Algebraic.Generic.GCInt.Family
+import Risch.Algebraic.Generic.GCInt5.ResRead
 
 /-!
 # ADR 0065 GK group 2 (over a field `K`): ADR 0035 (GI5a): residues read off G2's place witnesses (GI5-S1a, GI5-S1b)

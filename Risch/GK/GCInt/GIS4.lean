@@ -1,5 +1,6 @@
-import Risch.GCInt.GIS4
 import Risch.GK.GCInt.EmbedFib
+import Risch.Algebraic.Generic.G0.Param
+import Risch.Algebraic.Generic.GCInt.GIS4
 
 /-!
 # ADR 0065 GK group 2 (over a field `K`): ADR 0032 stage GI3: completeness and GI-S4

@@ -1,5 +1,6 @@
 import Risch.Hyp.Field
 import Risch.Hyp.Laurent
+import Risch.Algebraic.Generic.Hyp.Places
 
 /-!
 # ADR 0011 S2: places and residues
@@ -27,39 +28,6 @@ variable {C L : Type u} [Field C] [IsAlgClosed C] [CharZero C] [Field L] [Differ
 
 /-! ## Expansions of `C(X)` -/
 
-/-- `s` is transcendental over `C`: no nonzero polynomial vanishes at it. -/
-def IsTransc (s : C⸨X⸩) : Prop := ∀ p : C[X], p ≠ 0 → Polynomial.aeval s p ≠ 0
-
-/-- The expansion `C(X) → C((t))`, `X ↦ s`. -/
-noncomputable def expand (s : C⸨X⸩) (hs : IsTransc s) : RatFunc C →+* C⸨X⸩ :=
-  RatFunc.liftRingHom (Polynomial.aeval s).toRingHom fun p hp => by
-    simp only [Submonoid.mem_comap, mem_nonZeroDivisors_iff_ne_zero, AlgHom.toRingHom_eq_coe,
-      RingHom.coe_coe] at hp ⊢
-    exact hs p hp
-
-lemma expand_algebraMap (s : C⸨X⸩) (hs : IsTransc s) (p : C[X]) :
-    expand s hs (algebraMap C[X] (RatFunc C) p) = Polynomial.aeval s p := by
-  rw [expand, ← div_one (algebraMap C[X] (RatFunc C) p), ← map_one (algebraMap C[X] _),
-    RatFunc.liftRingHom_apply_div]
-  simp
-
-lemma expand_X (s : C⸨X⸩) (hs : IsTransc s) : expand s hs RatFunc.X = s := by
-  rw [← RatFunc.algebraMap_X, expand_algebraMap, aeval_X]
-
-lemma expand_C (s : C⸨X⸩) (hs : IsTransc s) (c : C) :
-    expand s hs (RatFunc.C c) = algebraMap C C⸨X⸩ c := by
-  rw [← RatFunc.algebraMap_C, expand_algebraMap, aeval_C]
-
-lemma ld_C (c : C) : ld (algebraMap C C⸨X⸩ c) = 0 := by
-  have e : algebraMap C C⸨X⸩ c = HahnSeries.ofPowerSeries ℤ C (PowerSeries.C c) := by
-    rw [HahnSeries.algebraMap_apply']; rfl
-  rw [e, ld, derivative_coe, PowerSeries.derivative_C, map_zero]
-
-/-- The expansion is compatible with the derivations: `(Φ g)_t = Φ(g′)·s_t`. -/
-lemma ld_expand (s : C⸨X⸩) (hs : IsTransc s) (g : RatFunc C) :
-    ld (expand s hs g) = expand s hs (ratDeriv g) * ld s := by
-  rw [ratFunc_deriv_eq (expand s hs) ld ld_add (fun a b => ld_mul a b)
-    (fun c => by rw [expand_C, ld_C]), expand_X]
 
 /-! ## Places -/
 

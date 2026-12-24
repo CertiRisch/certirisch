@@ -337,8 +337,8 @@ entry.
 
 - **What:** "no finite poles ⇒ polynomial" is the first half of Hyp's `ratFunc_const` ("no poles ⇒
   constant"), copied for M1-S25-1.
-- **Where:** `Risch/AlgC/M1/DescentCoord.lean` (`ratFunc_poly`); `Risch/Hyp/Units.lean`
-  (`ratFunc_const`).
+- **Where:** `Risch/AlgC/M1/DescentCoord.lean` (`ratFunc_poly`); `Risch/Algebraic/Generic/Hyp/Units.lean`
+  (`ratFunc_const`; in `Risch/Hyp/Units.lean` until the generic move, 2026-12-24).
 - **Why it is debt:** duplicated proof.
 - **Suggested fix:** prove `ratFunc_const` from `ratFunc_poly` (move `ratFunc_poly` to `Hyp/Units.lean`).
 - **Found by:** ADR 0054 stage M1g-b (the build).
@@ -1992,3 +1992,37 @@ entry.
   check the layout (each pinned declaration's comparisons in its paragraph) so a slip fails before the gate with a
   clear message. Trust base: needs the lead's sign-off.
 - **Found by:** GC, 2026-12-24, at gate `fb9ef5019`; logged at the lead's request.
+
+## 2026-12-24-g1-mutant-stale. ADR 0065 amendment D's G1 mutation spec has a pattern no longer in the code
+
+- **What:** the mutant "P1 G1 fibreC2 (proofs only) precision from n" in `notes/decisions/0065D-mutants-G1.json`
+  replaces the line `let NC := emaxOf F (thetaCurve C.n mc u) π * ((normFyE C B mc).natDegree + …) + 3`, which is no
+  longer in its draft file: amendment F's F3 (commit 9898a88a0) changed `fibreC2`'s precision to
+  `emaxOf F (thetaCurve C.n mc u) π * precK C B mc π + 3`. Already so on main 7788b12dc, before the generic move.
+- **Where:** `notes/decisions/0065D-mutants-G1.json`; `Risch/GC/C2/FibreProd.lean` (`fibreC2`).
+- **Why it is debt:** a re-run of the spec (harness rule 10) cannot apply that mutant, so the table recorded in ADR
+  0065 for G1 cannot be reproduced as it stands.
+- **Suggested fix:** retarget the mutant at the current line (or mark it superseded by amendment F's own spec,
+  `notes/decisions/0065F-mutants.json`, which covers the new precision), and re-run the spec with `--strict-listings`.
+- **Found by:** OPT, 2026-12-24, searching for checks and specs that name the generic move's source files; logged at
+  the lead's request.
+
+## 2026-12-24-k-hyps-built-texts. check_k_hyps compares K texts built since sign-off with themselves, and leaves texts without an original unchecked
+
+- **What:** `scripts/check_k_hyps.py` excludes only the folders where K texts were built when it was written
+  (`Risch/*/K/`, `Risch/K0/`, `Risch/GC/Generic.lean`, `Risch/AlgC/M2/`, and `Risch/AlgC/M3/` for `M3-` labels).
+  Run today, it finds many K texts' own built copies as their "ℚ originals" (with the SELF-ORIGINAL safeguard
+  of 2026-12-24: 57 texts of ADR 0054, 59 of ADR 0062, 22 of ADR 0057, 17 of ADR 0018, 16 of ADR 0021, 2 of ADR
+  0051, 1 each of ADR 0058 part B and ADR 0060), and finds no original for others (NO-ORIGINAL: 104 of ADR 0060,
+  53 of ADR 0058 part B, 31 of part A, 19 of ADR 0057, 10 of ADR 0062, 7 of ADR 0054, 6 of ADR 0018, 2 of ADR 0021,
+  1 of ADR 0051). Before that safeguard both kinds passed silently. At sign-off: ADRs 0018, 0021 and 0054 were
+  signed before the script existed (2026-11-29); ADR 0051 (signed 2026-12-01) and ADR 0062 record no run; ADR
+  0057, 0058 parts A and B and 0060 record clean runs with 32 (part A) and 56 (0060) texts unchecked as "new
+  texts with no ℚ original".
+- **Where:** `scripts/check_k_hyps.py` (`EXCL`, `EXCL_M3`, `q_find`); the ADRs named above.
+- **Why it is debt:** a re-run cannot show whether those K texts keep their originals' hypotheses (checklist item
+  15), and the texts never compared at sign-off may differ from their originals unnoticed.
+- **Suggested fix:** teach the script the folders where K texts are built now (or read the ℚ original at a
+  stated commit), re-run it on ADRs 0054 and 0062 and on the texts with no original (ADR 0060 and the others),
+  and report any text whose hypotheses really differ from its original's. After Preview.4 (the lead, 2026-12-24).
+- **Found by:** OPT, 2026-12-24, while adding the generic-move paths and the safeguards to the script.
