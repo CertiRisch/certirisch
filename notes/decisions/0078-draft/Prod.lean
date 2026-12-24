@@ -299,6 +299,9 @@ def terms : DExpr → List DExpr
   | .add a b => terms a ++ terms b
   | .neg a => (terms a).map .neg
   | e => [e]
+/-- the check with the point the producer finds -/
+def chk (A : List DExpr) (B : List (Pol A.length)) (d f : DExpr) (c : Cert A.length) (p : Option (ℚ × List ℚ)) : Bool :=
+  match p with | some (x, pv) => checkA A B ⟨d, []⟩ f c x pv | none => false
 /-- altered answers: each of the first 4 terms with its sign changed (if its derivative is not `0`), `d + x/1000`, `d·(1001/1000)` -/
 def forged (d : DExpr) : List (String × DExpr) :=
   let ts := terms d
@@ -314,12 +317,13 @@ def one (s t : String) : IO Unit := do
     | .error e => pure s!"no: {e}"
     | .ok ⟨A, B, c⟩ => do
       let t1 ← IO.monoMsNow
-      let ok := checkA A B d f c
-      let t2 ← IO.monoMsNow
-      let left := (run A B (condsA d f) (.add (derivD d) (.neg f)) [] c W).map (·.2)
-      let t3 ← IO.monoMsNow
       let p := Prod.point d f
-      pure s!"{ok} {A.length} atoms produce {t1 - t0} check {t2 - t1} used {W - left.getD 0} point {p.isSome} {(← IO.monoMsNow) - t3}"
+      let t2 ← IO.monoMsNow
+      let ok := chk A B d f c p
+      let t3 ← IO.monoMsNow
+      let left := (run A B (condsA d f) (.add (derivD d) (.neg f)) [] c W).map (·.2)
+      let kn := (defCond d ++ defCond f).all (known (domC d ++ domC f))
+      pure s!"{ok} {A.length} atoms produce {t1 - t0} check {t3 - t2} used {W - left.getD 0} point {p.isSome} {t2 - t1} steps {left.isSome} known {kn}"
   | _, _ => pure "not read"
   IO.println s!"{s}\t{r}\t{(← IO.monoMsNow) - t0}"
   (← IO.getStdout).flush
@@ -329,11 +333,12 @@ def forge (s t : String) : IO Unit := do
   | some f, some d => match Prod.produce d f with
     | .error _ => pure "skip"
     | .ok ⟨A, B, c⟩ =>
-      if !checkA A B d f c then pure "skip" else
+      if !chk A B d f c (Prod.point d f) then pure "skip" else
       let bad := (forged d).filterMap fun (n, d') =>
-        if checkA A B d' f c then some (n ++ " honest cert") else
+        let p := Prod.point d' f
+        if chk A B d' f c p then some (n ++ " honest cert") else
         match Prod.produce d' f with
-        | .ok ⟨A, B, c⟩ => if checkA A B d' f c then some n else none
+        | .ok ⟨A, B, c⟩ => if chk A B d' f c p then some n else none
         | .error _ => none
       pure (if bad.isEmpty then s!"refused {(forged d).length}" else s!"ACCEPTED {bad}")
   | _, _ => pure "skip"

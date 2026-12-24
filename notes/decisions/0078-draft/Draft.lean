@@ -1,21 +1,23 @@
 import Risch.Display.Curve
 import Risch.Interval.Eval
 import CompPoly.Multivariate.Operations
-/-! # DRAFT v2 (scratch, for review and sign-off): one display checker, "atoms with relations" (ADR 0078)
+/-! # DRAFT v3 (scratch, for review and sign-off): one display checker, "atoms with relations" (ADR 0078)
 
 `d/dx` of the printed tree (`derivD`, signed) minus the integrand is written as a fraction of polynomials over `ℚ` in
 **atoms**. An atom is a formula (`x`, a parameter, `√u`, `e^u`, `log u`, `sin u`, ...); its value at `t` is the formula's
 value. A certificate adds **rules** `atom^L = fraction` one at a time, each checked, used from then on to keep numerators
-reduced; at the end the difference must reduce to `0`. -/
+reduced; at the end the difference must reduce to `0`.
+
+One function, `checkA`, is the check; its theorem is `checkA_sound`. Formulas with the curve variable `y` are refused. -/
 
 namespace Risch.Display.Atoms
-open Risch Risch.Printed Risch.Display Risch.Display.Curve CPoly
+open Risch Risch.Printed Risch.Display CPoly
 
 /-! ## Definitions -/
 
-/-- **A-D1.** Syntactic equality (`algRoot`: never equal). -/
+/-- **A-D1.** Syntactic equality (`algRoot`, `y`: never equal). -/
 def same : DExpr → DExpr → Bool
-  | .x, .x | .y, .y | .pi, .pi => true
+  | .x, .x | .pi, .pi => true
   | .param i, .param j => i == j
   | .rat p, .rat q => p == q
   | .add a b, .add c d | .mul a b, .mul c d => same a c && same b d
@@ -48,7 +50,7 @@ def szP {n : ℕ} (p : Pol n) : ℕ :=
 def mulP {n : ℕ} (p q : Pol n) : M (Pol n) := do tick (1 + szP p * szP q); pure (p * q)
 
 /-! Exponent lists over a list `B` of polynomials (missing entries are `0`). -/
-/-- `Π Bⱼ^{eⱼ}`. -/
+/-- `Π Bⱼ^{eⱼ}`: what a denominator stands for (the check computes it by `Fr.pwN`, charged for). -/
 def pw {n : ℕ} : List (Pol n) → List ℕ → Pol n
   | b :: B, e :: E => if e = 0 then pw B E else b ^ e * pw B E
   | _, _ => 1
@@ -82,12 +84,24 @@ def part (p : Pol n) (i : Fin n) (L : ℕ) : Pol n × Pol n :=
     else (H, T + CMvPolynomial.monomial m (p.coeff m))) (0, 0)
 /-- The rule applies: some term has `Xᵢ^L`. -/
 def uses (a : Fr n) (r : Rule n) : Bool := a.num.monomials.any fun m => r.L ≤ m.get r.i
+/-- `b^e` by repeated squaring, every product charged for before it is computed. -/
+def powM (b : Pol n) : ℕ → M (Pol n)
+  | 0 => pure 1
+  | k + 1 => do
+    let h ← powM b ((k + 1) / 2)
+    let q ← mulP h h
+    if (k + 1) % 2 = 0 then pure q else mulP b q
+/-- `Π Bⱼ^{eⱼ}`, charged for. -/
+def pwM : List (Pol n) → List ℕ → M (Pol n)
+  | b :: C, e :: E => do
+    let r ← pwM C E
+    if e = 0 then pure r else mulP (← powM b e) r
+  | _, _ => pure 1
 /-- One use of a rule on a numerator. -/
 def use1 (a : Fr n) (r : Rule n) : M (Fr n) := do
-  tick r.L
   let (H, T) := part a.num r.i r.L
-  demand (a.num == CMvPolynomial.X r.i ^ r.L * H + T)
-  pure ⟨(← mulP H r.v.num) + (← mulP T (pw B r.v.den)), addE a.den r.v.den⟩
+  demand (a.num == (← mulP (← powM (CMvPolynomial.X r.i) r.L) H) + T)
+  pure ⟨(← mulP H r.v.num) + (← mulP T (← pwM B r.v.den)), addE a.den r.v.den⟩
 /-- Use the rules until none applies. -/
 def red (Rs : List (Rule n)) : ℕ → Fr n → M (Fr n)
   | 0, _ => failure
@@ -236,8 +250,23 @@ inductive Cert (n : ℕ) where
 section Check
 variable (A : List DExpr) (B : List (Pol A.length))
 
-/-- **A-D7.** The formulas' own conditions: the display's, the integrand's, the derivative's (which follow). -/
-def condsA (d f : DExpr) : List Cond := defCondY d ++ defCondY f ++ defCondY (derivD d)
+/-- **A-D7.** What it means that a formula is defined (`DExpr.DefinedAt`), as conditions. The derivative needs two more
+(`defCond`): `a ≠ 0` for `|a|`, and `a` not an integer for `⌊a⌋`. -/
+def domC : DExpr → List Cond
+  | .x | .param _ | .rat _ | .pi => []
+  | .algRoot P k => [.rootOK P k]
+  | .add a b | .mul a b => domC a ++ domC b
+  | .neg a | .exp a | .sin a | .cos a | .sinh a | .cosh a | .tanh a | .sech a | .arctan a | .abs a | .floor a => domC a
+  | .inv a | .coth a | .csch a => .ne0 a :: domC a
+  | .zpow a k => (if k < 0 then [.ne0 a] else []) ++ domC a
+  | .rpow a _ | .log a => .pos a :: domC a
+  | .tan a | .sec a => .cosNe0 a :: domC a
+  | .cot a | .csc a => .sinNe0 a :: domC a
+  | .arcsin a | .arccos a => .absLt1 a :: domC a
+  | .y => [.ne0 (.rat 0)]
+
+/-- **A-D7.** The conditions of the display, the integrand and the derivative (these follow from the display's). -/
+def condsA (d f : DExpr) : List Cond := defCond d ++ defCond f ++ defCond (derivD d)
 
 /-- **A-D7.** The value of a formula built from rational numbers by `+ × − ⁻¹`. -/
 def ratV : DExpr → Option ℚ
@@ -255,8 +284,23 @@ def constV : Cond → Option Bool
   | .absLt1 a => (ratV a).map fun q => decide (|q| < 1)
   | _ => none
 
+/-- **A-D7.** The condition gives `a ≠ 0`: it says `b > 0` or `b ≠ 0` for `b` one of `a`, `|a|`, `a^k` (`k ≠ 0`). -/
+def gives (a : DExpr) : Cond → Bool
+  | .pos b | .ne0 b => same b a || match b with
+    | .abs e => same e a
+    | .zpow e k => k != 0 && same e a
+    | _ => false
+  | _ => false
+
+/-- **A-D7.** The condition follows from those of `dom`: a true one on a rational number, one of them, or `a ≠ 0` given by
+one of them. -/
+def known (dom : List Cond) (c : Cond) : Bool :=
+  constV c == some true || dom.any (sameC c) || match c with
+    | .ne0 a => dom.any (gives a)
+    | _ => false
+
 /-- **A-D7.** Every condition of `a` is one of the formulas' own, or a true one on a rational number. -/
-def okE (cs : List Cond) (a : DExpr) : Bool := (defCondY a).all fun c => constV c == some true || cs.any (sameC c)
+def okE (cs : List Cond) (a : DExpr) : Bool := (defCond a).all fun c => constV c == some true || cs.any (sameC c)
 
 /-- **A-D7.** Visibly nonnegative: a formula the conditions make positive, or one built so. -/
 def nn (cs : List Cond) (e : DExpr) : Bool :=
@@ -349,8 +393,7 @@ def stepR (cs : List Cond) (Rs : List (Rule A.length)) : Cert A.length → M (Ru
     | _ => failure
   | _ => failure
 
-/-- **A-D9.** The certificate's check: `g` reduces to `0` in every branch. It starts from the rules `Rs`: none for a
-formula in `x`; for a curve `F(x, y) = 0`, the rule `yⁿ = …` that `F` gives. -/
+/-- **A-D9.** The certificate's steps: `g` reduces to `0` in every branch, `Rs` being the rules so far. -/
 def run (cs : List Cond) (g : DExpr) (Rs : List (Rule A.length)) (c : Cert A.length) : M Unit :=
   match c with
   | .done => zeroE A B Rs g
@@ -360,17 +403,6 @@ def run (cs : List Cond) (g : DExpr) (Rs : List (Rule A.length)) (c : Cert A.len
     run cs g (⟨i, 1, v⟩ :: Rs) kp; run cs g (⟨i, 1, v.neg⟩ :: Rs) kq
   | c@(.root _ k) | c@(.pyth _ _ k) | c@(.abs _ k) | c@(.exps _ _ k) | c@(.pow _ _ _ k) | c@(.angle _ _ k)
   | c@(.logs _ _ k) | c@(.logExp _ k) => do run cs g ((← stepR A B cs Rs c) :: Rs) k
-
-/-- **A-D10.** The work budget of one check. -/
-def W : ℕ := 200000
-
-/-- **A-D10.** The display check. `A` the atoms, `B` the denominators' factors, `c` the certificate: all witnesses. The
-two sides come from the display and the integrand; neither may contain the curve variable, and no condition may be a
-false one on a rational number. -/
-def checkA (d f : DExpr) (c : Cert A.length) : Bool :=
-  let cs := condsA d f
-  !d.hasY && !f.hasY && cs.all (fun c => constV c != some false) && A.all (okE cs) &&
-    (run A B cs (.add (derivD d) (.neg f)) [] c W).isSome
 
 end Check
 
@@ -418,7 +450,7 @@ def hypI (I : DI) : DI × DI := (rnd ((ratI (1 / 2) 64).mul ((expG I).add (expG 
 known, or if the numbers would become too large. -/
 def encl (x₀ : ℚ) (pv : List ℚ) : DExpr → DI
   | .x => ratI x₀ 64
-  | .param i => ratI (pv.getD i 0) 64
+  | .param i => match pv[i]? with | some q => ratI q 64 | none => .univ _
   | .rat q => ratI q 64
   | .pi => piI 64
   | .add a b => rnd ((encl x₀ pv a).add (encl x₀ pv b))
@@ -459,7 +491,31 @@ def condAt (x₀ : ℚ) (pv : List ℚ) (c : Cond) : Bool :=
     | none => false
   | _ => false
 end
-/-- **A-D11.** The display and the integrand are defined at `x = x₀`, parameters `pv`. -/
-def pointAt (x₀ : ℚ) (pv : List ℚ) (d f : DExpr) : Bool := (defCond d ++ defCond f).all (condAt x₀ pv)
+/-- **A-D11.** Every parameter of the formula has an index below `n`. -/
+def parLt (n : ℕ) : DExpr → Bool
+  | .param i => decide (i < n)
+  | .x | .y | .rat _ | .pi | .algRoot _ _ => true
+  | .add a b | .mul a b => parLt n a && parLt n b
+  | .neg a | .inv a | .zpow a _ | .rpow a _ | .exp a | .log a | .abs a | .sin a | .cos a | .tan a | .cot a
+  | .sec a | .csc a | .sinh a | .cosh a | .tanh a | .coth a | .sech a | .csch a | .arctan a | .arcsin a
+  | .arccos a | .floor a => parLt n a
+/-- **A-D11.** The conditions of the display and of the integrand hold at `x = x₀` with the parameters' values `pv`, one
+for each parameter. -/
+def pointAt (x₀ : ℚ) (pv : List ℚ) (d f : DExpr) : Bool :=
+  parLt pv.length d && parLt pv.length f && (defCond d ++ defCond f).all (condAt x₀ pv)
+
+/-! ## The check -/
+/-- **A-D10.** The work budget of one check. -/
+def W : ℕ := 200000
+
+/-- **A-D10.** The check. The problem: the display `d` and the integrand `f`. Witnesses: the atoms `A`, the denominators'
+factors `B`, the certificate `c`, the point `x₀`, `pv`. It refuses a display with sums over roots, any formula with `y`,
+and any `|a|` or `⌊a⌋` that could be defined at `t` without having a derivative there (`known`: so every `⌊a⌋`). -/
+def checkA (A : List DExpr) (B : List (Pol A.length)) (d : DForm) (f : DExpr) (c : Cert A.length) (x₀ : ℚ)
+    (pv : List ℚ) : Bool :=
+  let cs := condsA d.main f
+  d.sums.isEmpty && !d.main.hasY && !f.hasY &&
+    (defCond d.main ++ defCond f).all (known (domC d.main ++ domC f)) && pointAt x₀ pv d.main f && A.all (okE cs) &&
+    (run A B cs (.add (derivD d.main) (.neg f)) [] c W).isSome
 
 end Risch.Display.Atoms

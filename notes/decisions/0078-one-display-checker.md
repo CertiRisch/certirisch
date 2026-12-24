@@ -1,30 +1,37 @@
 # ADR 0078: one display checker ("atoms with relations")
 
-Status: **draft v2, not signed off; nothing is built in the library.** v1 was reviewed by a sub-agent (the checker) and by
-tool-main (the printing side); v2 answers both (§12). Next: a top-level review of the frozen v2, then the lead's
-signature. Not for Preview.4. Stop: 2,100 lines added (the lead, 2026-12-23); v2 needs more, see §10.
-Owner: the analytic-model session (the lead, 2026-12-23). Files: `0078-draft/Draft.lean` (definitions, 465 lines),
-`0078-draft/Proof.lean` (every statement proved, 1,024 lines; axioms `propext`, `Classical.choice`, `Quot.sound`),
-`0078-draft/Tests.lean` (`TestsM.lean` is the same without its import line, for the harness), `0078-draft/Prod.lean`
-(untrusted producer, scratch quality), `0078-draft/mutants.json`.
+Status: **draft v3, not signed off; nothing is built in the library.** v2 (`a68b64225`) had an independent top-level
+review: no false theorem, five findings (`notes/reviews/2026-12-24-adr78-v2.md`). The lead asked for v3 with the changes of
+§13 (2026-12-24); the same reviewer checks it next, then the lead signs. Not for Preview.4. Stop: 2,400 lines added (the
+lead, 2026-12-24). Owner: the analytic-model session (the lead, 2026-12-23).
+Files: `0078-draft/Draft.lean` (definitions, 521 lines), `0078-draft/Proof.lean` (every statement proved, 1115 lines; axioms
+`propext`, `Classical.choice`, `Quot.sound`), `0078-draft/Tests.lean` (`TestsM.lean` is the same without its import line,
+for the harness), `0078-draft/Prod.lean` (untrusted producer, scratch quality), `0078-draft/mutants.json`.
 
 ## 1. What it does
 
-Given a printed answer `d` and an integrand `f` (both `DExpr`, ADR 0072), `checkA` decides that `d′ = f` wherever the
-conditions `defCond` of `d` and of `f` hold. Those are the conditions for being defined, with two additions: `|u|` needs
-`u ≠ 0` and `⌊u⌋` needs `u ∉ ℤ` (both are defined there, but not differentiable). The steps:
+Given a printed answer `d` (`DForm`) and an integrand `f` (`DExpr`, ADR 0072), one function, `checkA`, decides that `d′ = f`
+at every point where `d` and `f` are both defined, in the sense of `DExpr.DefinedAt`, and that such points exist: it is
+given one, and both formulas are defined on an interval around it. The steps:
 
 1. Differentiate the printed tree with `derivD` (ADR 0074, signed), so `log|u|` needs only `u`.
 2. Write `derivD d − f` as a fraction of polynomials over ℚ in **atoms**: `x`, parameters, `π`, roots `u^r`, `exp u`,
    `log u`, `sin u`, `cos u`, `|u|`. An atom's value at `t` is the value of that formula.
 3. A certificate adds **rules** `atom^L = fraction` one at a time. Each is checked, then used to keep numerators reduced.
 4. Accept when the difference reduces to `0`.
-5. Refuse at once if `y` occurs, or if a condition is false on plain numbers (`log(−1)`, `arcsin 2`).
-6. Every product is charged to a budget of 200,000 units (terms times terms, weighted by coefficient length). When it is
-   used up the answer is "no".
+5. Refuse a formula that can be defined where it has no derivative. That can happen only with `|u|` and `⌊u⌋`. `|u|` is
+   accepted when `u ≠ 0` follows from the formulas being defined (as in `log|u|`, or beside `1/u`). Every `⌊u⌋` is refused:
+   the trig route's `⌊·⌋` answers keep their own theorem.
+6. Refuse every formula with the curve variable `y`, and every display with sums over roots.
+7. Check the point: given a rational `x₀` and one rational value for each parameter, enclose every condition's formula in
+   an interval (ADR 0026's, with sine and cosine added) and see that it holds.
+8. Every product, those inside powers included, is charged to a budget of 200,000 units (terms times terms, weighted by
+   coefficient length) before it is computed. When the budget is used up the answer is "no".
 
-A second check, `pointAt`, shows that the claim is not empty: given a rational `x₀` and rational parameter values, it
-encloses every condition's formula in an interval (ADR 0026's, with sine and cosine added) and sees that it holds.
+**With parameters.** The first half holds for **all** values of the parameters: wherever `d` and `f` are defined, `d′ = f`.
+The point is shown for the **one** choice `pv`. For other values the claim may be about no `x` at all (`arctan(x/a)/a` at
+`a = 0`), and the check says nothing about that. So a text may say "for all values of a for which both are defined", and
+may name the values of the point as an example. It may not say that the formulas are defined for every value.
 
 Denominators are exponent lists over a list `B` of factors, so sums do not multiply denominators together.
 
@@ -46,37 +53,37 @@ answers.
   form (`pow`, e.g. `√(x²) = |x|`), or uses positivity the formulas' own conditions give: `∫log x·√(x²)` needs `x > 0`
   anyway. A claim that needs a sign the formulas do not give is refused. Adding such an assumption later needs no new
   core: `run` takes any list of conditions.
-- **Jumps.** `⌊·⌋` has derivative `0` off its jumps, and the conditions exclude the jumps. Nothing is said across one.
+- **Jumps and corners.** `x·⌊x⌋` is defined at `1` and jumps there, so the claim "wherever both are defined" is false for it;
+  hence no `⌊·⌋`. `|u|` is as bad where `u = 0`: with v2's steps `x + 0·‖0·x‖` had the derivative `5`, though it is defined
+  everywhere and is `x`. Refused with it are right answers such as `∫|x| = ½x|x|`, which a proof by continuity could add.
 - **`notElementary`.** That claim is about all elementary functions, not one formula at a point. It keeps its anchors.
-- **Somewhere to stand.** If the conditions hold nowhere, the statement is empty; hence `pointAt`.
+- **Somewhere to stand.** If the formulas are defined nowhere, the statement is empty; hence the point, inside the check.
 
 ## 3. Definitions for signature
 
 | | definition | what it is |
 |---|---|---|
 | A-D1 | `same`, `sameC` | syntactic equality of formulas and conditions |
-| A-D2 | `M`, `tick`, `demand`, `ofO`, `Pol`, `szP`, `mulP`, `pw`, `Fr`, `Rule`, `red`, `nf`, `fac`, `Fr.add` … | computations with a budget; fractions over the factor list `B`; reduction by rules; `fac` factors over `B` and multiplies out to check |
+| A-D2 | `M`, `tick`, `demand`, `ofO`, `Pol`, `szP`, `mulP`, `pw`, `Fr`, `Rule`, `powM`, `pwM`, `use1`, `red`, `nf`, `fac`, `Fr.add` … | computations with a budget; fractions over the factor list `B`; reduction by rules; `fac` factors over `B` and multiplies out to check |
 | A-D3 | `look`, `lookPow`, `at'` | which atom a formula is |
 | A-D4 | `enc` | the encoding of `e` or `1/e` |
 | A-D5 | `logOf` | the logarithm of `e^b` and `a^q` |
 | A-D6 | `Cert` | the certificate: `done, root, pyth, abs, exps, pow, angle, logs, logExp, split` |
-| A-D7 | `condsA`, `ratV`, `constV`, `okE`, `nn`, `logSum`, `monoE`, `angSum`, `angPol`, `argProd`, `sumOf` | conditions, their truth on plain numbers, visible nonnegativity, the steps' formulas |
+| A-D7 | `domC`, `gives`, `known`, `condsA`, `ratV`, `constV`, `okE`, `nn`, `logSum`, `monoE`, `angSum`, `angPol`, `argProd`, `sumOf` | what being defined says (`domC`) and when a condition follows from it (`known`); the formulas' conditions, their truth on plain numbers, visible nonnegativity, the steps' formulas |
 | A-D8 | `stepR` | the rule a step adds; fails if its check does |
-| A-D9 | `run` | the whole certificate, from any list of starting rules |
-| A-D10 | `W`, `checkA` | the budget; the check |
-| A-D11 | `encl`, `condAt`, `pointAt` (with `rnd`, `csI`, `hypI`, `expG`, `powG`) | the point |
+| A-D9 | `run` | the certificate's steps |
+| A-D10 | `W`, `checkA` | the budget; **the check, the one function to call** |
+| A-D11 | `encl`, `condAt`, `parLt`, `pointAt` (with `rnd`, `csI`, `hypI`, `expG`, `powG`) | the point, a part of `checkA` |
 
 ## 4. Statements for signature (all proved in `Proof.lean`)
 
-- **A-S0 `run_sound` (the core).** For every value of the parameters, every function `yb` read for `y`, every list of
-  conditions that hold at `t`, and every list of starting rules true at `t`: if the run succeeds, the goal formula is `0`
-  at `t`.
-- **A-S1 `checkA_sound`.** If `checkA A B d f c = true`, then at every `t` where the conditions of `d` and of `f` hold, `d`
-  has derivative `f` at `t`. For every value `env` of the parameters.
-- **A-S2 `checkA_antiderivOn`.** The same on a set `I`, as `DForm.AntiderivOn` (the claim `checkR` and `checkT` give).
-  Unlike `checkR_antiderivOn` it has no conditions from the witnesses.
-- **A-S3 `pointAt_sound`.** If `pointAt x₀ pv d f = true`, the conditions of `d` and of `f` hold at `x₀` with the parameter
-  values `pv`.
+- **A-S1 `checkA_sound`.** If `checkA A B d f c x₀ pv = true`, then
+  - for all values `env` of the parameters and every `t` where `d` and `f` are `DefinedAt`, `d` has derivative `f` at `t`;
+  - for the values `pv`, `d` and `f` are `DefinedAt` everywhere on an open interval around `x₀`.
+- **A-S2 `checkA_antiderivOn`.** The first half on a set `I` where both are `DefinedAt`, as `DForm.AntiderivOn` (the claim
+  `checkR` and `checkT` give). It has no conditions from the witnesses.
+- **A-S0 `run_sound`, the core lemma both rest on.** At one point where the conditions hold, the atoms are defined and the
+  rules are true: if the steps succeed, the goal formula is `0` there. It says nothing about a derivative.
 
 ## 5. Rule 9c: witnesses and problem data
 
@@ -86,7 +93,7 @@ answers.
 | `A` (atoms) | witness; must be defined wherever `d` and `f` are (`okE`) |
 | `B` (factors) | witness; any list is sound (`fac` multiplies out) |
 | `c` (steps) | witness; carries indices, integers and the formulas `w` of `pow` and `split`, whose definedness is checked |
-| `x₀`, `pv` (`pointAt`) | witness: a point; every condition is checked there |
+| `x₀`, `pv` | witness: a point; every condition is checked there |
 
 No polynomial, fraction, derivative or relation is supplied: the checker computes them all.
 
@@ -102,31 +109,38 @@ No polynomial, fraction, derivative or relation is supplied: the checker compute
 | F6 | the wrong sign of a root | `nn_sound`, `run_sound` |
 | F7 | `(cos, sin)` of a combined angle | `rot_spec`, `angSum_spec` |
 | F8 | logarithms combined with a wrong argument | `logArg_spec`, `argProd_spec` |
-| F9 | the conditions hold nowhere (an empty claim) | `pointAt_sound`, for a tool that asks for a point; `checkA` alone refuses only `y` and false conditions on plain numbers |
-| F10 | a condition of the derivative not implied by the display's | `checkA_eq` with `derivD_conds` |
+| F9 | the formulas are defined nowhere (an empty claim) | `checkA_sound` (second half), `pointAt_sound`, `defined_near` |
+| F10 | a condition of the derivative not implied by the display's | `checkA_sound`, by the library's `derivD_conds` |
 | F11 | an enclosure misses the value | `encl_mem`, `csI_mem` |
-| F12 | the check does not end in reasonable time | not a matter of truth: the budget `W`; when it is used up `checkA` refuses, and `Yields.bind` shows no result escapes |
+| F12 | the check does not end in reasonable time | not a matter of truth: the budget `W`; `ev_powM` and `ev_pwM` for the powers; `Yields.bind` shows no result escapes a used-up budget |
+| F13 | a formula defined at a point where it has no derivative (a floor, an absolute value) | `known_sound`, `gives_sound`, `domC_iff` |
+| F14 | `y` treated as a constant (`derivD y = 0`) | `checkA_sound`: `DefinedAt` is false for `y`, and `checkA` refuses it |
+| F15 | a parameter without a value read as `0` | `encl_mem`; `parLt` asks for one value each |
 
 ## 7. Tests, degenerate settings, mutations
 
-`Tests.lean`: 20 groups, 170 `#guard`s, accepted cases next to refused ones. Degenerate rows, all machine-checked:
-integrand `0` and constant answers; `0` and constants in `B`; `m = 0` in `pow`; unused undefined atoms; an undefined `w`;
-`0/0`; `1/(x − x)`; `y`; false conditions on numbers; a rule that rewrites an atom to itself; huge exponents; a rule left
-out; signs of roots; one-branch splits; parameters; points outside the domain, on its boundary, and too roughly known.
+`Tests.lean`: 25 groups, 237 `#guard`s, accepted cases next to refused ones. A refusal (`no`) counts only if a point exists;
+a claim about no point is tested as such (`never`). Degenerate rows, all machine-checked: integrand `0` and constant
+answers; `0` and constants in `B`; `m = 0` in `pow`; unused undefined atoms; an undefined `w`; `0/0`; `1/(x − x)`; `y`, also
+where it cancels, and `y′ = 0` itself; false conditions on numbers; conditions that never hold; `|u|` with `u = 0`
+everywhere or on a half-line; `⌊u⌋`; isolated points; missing parameters; a rule that rewrites an atom to itself; huge
+exponents; a rule left out; signs of roots; one-branch splits; points outside the domain, on its boundary, and too roughly
+known. Groups 19 and 21 to 25 hold every example of the independent review.
 
-`python3 scripts/mutate_common.py notes/decisions/0078-draft/mutants.json`: 91 mutants (the reviewer's 35 among them), 88
-caught, 3 equivalent with reasons in the file (M3, Q9, Q18), exit 0. One mutant is left out because it only makes the
-tests run without end: removing the charge for a product.
+`python3 scripts/mutate_common.py notes/decisions/0078-draft/mutants.json`: 110 mutants, 102
+caught, 8 harmless with reasons in the file, exit 0. The mutants of v1's reviewer that still apply are among them. For
+three of the 8, about `y`, a second guard refuses the same input; without both (P1+) the tests fail. One mutant is left out because it
+only makes the tests run without end: removing the charge for a product.
 
 ## 8. Reach, measured through the Lean check
 
 All 3,400 printed `integral` answers collected (the Rubi, bee, trig, exp/log, textbook and parametric samples), through
-`checkA` and `pointAt` compiled, with the scratch producer:
+`checkA` compiled, with the scratch producer:
 
 | kind | answers | accepted |
 |---|---|---|
 | roots | 1,281 | 1,245 |
-| trigonometric | 1,211 | 1,207 |
+| trigonometric | 1,211 | 1,190 |
 | with parameters (all kinds) | 399 | 392 |
 | exp | 115 | 111 |
 | rational | 114 | 114 |
@@ -136,22 +150,24 @@ All 3,400 printed `integral` answers collected (the Rubi, bee, trig, exp/log, te
 | other mixtures | 20 | 13 |
 | sums over roots | 80 | 0 |
 | typed curves | 2 | 0 |
-| **all** | **3,400** | **3,227** |
+| **all** | **3,400** | **3,210** |
 
-- **A point was found for all 3,227** (28 values of `x` tried, 6 lists of parameter values).
-- **Budget:** half of the accepted answers use under 600 of the 200,000 units, 99% under 50,000, the largest 171,296. One
-  right answer that v1 accepted runs out of budget. Time: median under 1 ms, 47 answers over 100 ms, 22.5 s in all.
+- **Against v2:** 17 answers fewer, exactly those with `⌊·⌋`, which the trig route proves by its own theorem. The new
+  condition on `|u|` refuses none. A point was found for every answer whose steps succeed (28 values of `x` tried, 6 lists
+  of parameter values).
+- **Budget:** half of the accepted answers use under 600 of the 200,000 units, 99% under 50,000, the largest 177,083.
+  Time of the whole check, point included: median 3 ms, 99% under 240 ms, longest about 1 s.
 - Of the 1,203 answers now described only as "exists near each point", 1,167 are accepted. `checkR` accepts 402 of them,
   and all 402 are accepted here.
-- **Not accepted, 173:** 80 sums over roots and 2 typed curves (§10); 14 texts the scratch reader does not read; 73 the
-  scratch producer found no certificate for; 4 over the 6 s limit of the run. In a numerical comparison the reviewer found
+- **Not accepted, 190:** 80 sums over roots and 2 typed curves (§10); 14 texts the scratch reader does not read; 17 with
+  `⌊·⌋`; 74 the scratch producer found no certificate for; 3 over the 6 s limit of the run. In a numerical comparison the reviewer found
   no wrong answer among those v1 left with a remainder. v1 of this ADR said that 18 of them are right for one sign only;
   that was wrong (3 of the 18 are accepted, and `∫√((1−x)/(1+x))` has a certificate written by hand).
 - **The 45 rational answers with parameters the numerical check refuses:** 27 are accepted as printed; 14 are refused
   because the printed text is wrong (missing parentheses) and accepted once regrouped; 4 are sums over roots. To be
   measured again after tool-main's fix of that printer.
 - **Forgeries:** up to four sign changes, `d + x/1000` and `1.001·d`, each against the honest certificate replayed and
-  against a new one: 12,945 refused. 19 accepted, all `1.001·0` for the integrand `0`, which is a right answer. 23 answers
+  against a new one: 12,857 refused. 19 accepted, all `1.001·0` for the integrand `0`, which is a right answer. 27 answers
   ran over the limit and have no completed forgery test.
 - The corpus strings are read by the tool's reader extended with parameters. "Reads back exactly as printed" was not
   measured here.
@@ -161,13 +177,16 @@ All 3,400 printed `integral` answers collected (the Rubi, bee, trig, exp/log, te
 
 - `d` must be the tree of the text shown, obtained by the tool's own read-back (`TrigProved.printsAsShown`), and `f` the
   tree of the input. For parameters the reader must number the names the same way in both; it has no parameters today.
-- The check would be bundled like the others (`Tool/Proved.lean`), called nowhere else.
-- The conditions are `defCond d` and `defCond f`: nothing else has to be printed. The sentence is "Proved in Lean, exactly
-  as shown, on each interval where the integrand and the formula shown are both defined".
-- Conditions on parameters alone (`a ≠ 0`) are those of `defCond` whose formula has no `x`; they go into "for all values
-  of a with a ≠ 0". Mixed ones (`a·x + b ≠ 0`) stay in "where both are defined".
+- `checkA` is one function: the point and every condition are inside it, so no weaker check exists to be called by mistake.
+  It is called through `Tool/Proved.lean`. The names of its parts (`run`, `pointAt`, `stepR`) join the banned names of
+  `Test/ProvedBundles.lean` outside the producer's file, where they only search for certificates.
+- Nothing but the two formulas is a condition of the claim. The sentence is "Proved in Lean, exactly
+  as shown, on each interval where the integrand and the formula shown are both defined". It is the first half of A-S1 word for word (`DefinedAt`): `√x`
+  is not defined at `0` there, `arcsin x` not at `±1`, and `x^(1/3)` not for `x < 0`.
+- Conditions on parameters alone (`a ≠ 0`) are those of `domC` whose formula has no `x`; they go into "for all values
+  of a with a ≠ 0". That is not a promise that such an `x` exists for each value (§1); the point is one example. Mixed ones (`a·x + b ≠ 0`) stay in "where both are defined".
 - A stronger proved claim (the whole line, a named interval) is never replaced by this one.
-- `pointAt` would also serve the claims of `checkT`, `checkR` and `checkC`, which show no point today.
+- `pointAt_sound` would also serve the claims of `checkT`, `checkR` and `checkC`, which show no point today.
 
 ## 10. Cost, and what it can replace
 
@@ -175,17 +194,17 @@ The general form does not cost much more than the algebraic one. Encoding, reduc
 the soundness frame are common to both; the trigonometric, exponential, logarithmic and hyperbolic parts are, by a rough
 count, a quarter of the checker's lines. So the draft is the general form.
 
-- **`checkR`:** covered on all 402 answers it accepts today. **`checkT`:** the trigonometric row above. Neither inclusion
+- **`checkR`:** covered on all 402 answers it accepts today. **`checkT`:** the trigonometric row above, but not its `⌊·⌋` answers. Neither inclusion
   is a theorem. Both checkers stay until the tool has run on the new one; retiring them is a later decision.
-- **`checkC`:** its curves with `y = u^r` are covered. For a typed curve `F(x, y) = 0` the definitions and A-S0 need no
-  change: `F` gives the starting rule, and the goal carries `y′ = −F_x/F_y` (test 19 does this for `y² = x`). Still to
-  write: the derivative with `y′`, the rule from `F`, and the reading along branches.
+- **`checkC`:** its curves with `y = u^r` are covered. **Typed curves `F(x, y) = 0` are not:** every formula with `y` is
+  refused, and `checkC` stays their checker, with its own theorem along a branch (D-YS). Its derivative takes `y′` from the
+  curve (`y′ = −F_x/F_y`). A later extension here would have to do the same, for a branch off the points with `F_y = 0`.
 - **`checkQ`:** not a case. It is a complete zero test in a tower and serves `notElementary`; this check is complete only
   as far as its producer finds the relations.
 - **Not covered:** sums over roots (`RootSum` is outside `DExpr`), and `algRoot` constants (never equal to an atom).
 
-**Size:** definitions and proofs 1,489 lines, tests 300, producer 340, wiring and statement check about 150: about 2,280,
-over the stop of 2,100. The growth since v1 is the budget, the point and the review's tests.
+**Size:** definitions and proofs 1,636 lines, tests 449, producer 345, wiring and statement check about 150: about
+2,580, against the stop of 2,400.
 
 ## 11. Order after signature
 
@@ -203,3 +222,14 @@ Reports and the resolution of each finding: `notes/reviews/2026-12-24-adr78-v1.m
 - The budget is new; running out of reduction steps is a refusal.
 - The core is stated for any value of `y` and any starting rules.
 - 98 tests and 64 mutants more; the counts of §8 corrected.
+
+## 13. What the independent review of v2 changed
+
+Report and resolution: `notes/reviews/2026-12-24-adr78-v2.md`.
+
+- One function: the point is inside `checkA`, and its theorem gives the derivative and the interval around the point.
+- "Defined" is `DefinedAt`. `⌊u⌋` is refused, and `|u|` unless `u ≠ 0` follows. The case `|u|` was not in the review; it was
+  found while making this change.
+- Formulas with `y` are refused everywhere; the core is no longer stated for a function `y`.
+- Parameters: §1 says what is claimed for which values; a missing value is refused.
+- Powers are charged for before they are computed.

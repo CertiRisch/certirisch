@@ -5,6 +5,11 @@
  ],
  "helpers": [],
  "equivalent": {
+  "R11": "a false condition on a number cannot hold at the point, and `pointAt` requires it to",
+  "P5": "the fraction reached has the right value (every step is proved); unreduced, it can only fail to be seen to be 0",
+  "P1": "`y`'s own condition is false (`defCond .y = [0 ≠ 0]`), so no point exists; the guard states the refusal. P1+ removes both",
+  "P2": "as P1",
+  "S6": "an atom `y` is refused twice more, by `okE` and by the point; `y` is left out of `same` only to say so",
   "M3": "`part` returns H, T with p = X^L·H + T by construction, so the check never fails; it is there so that the soundness proof need not reason about `part`",
   "Q9": "where the base of a rational power is not seen to be positive, its own condition `pos` already fails, so the value given is never used",
   "Q18": "the guard only limits the cost; without it the enclosure is the same or sharper"
@@ -147,13 +152,13 @@
   },
   {
    "name": "M3 use1 without the check of H, T",
-   "old": "demand (a.num == CMvPolynomial.X r.i ^ r.L * H + T)",
+   "old": "demand (a.num == (← mulP (← powM (CMvPolynomial.X r.i) r.L) H) + T)",
    "new": "demand true"
   },
   {
    "name": "M4 use1 forgets to scale the rest",
-   "old": "(← mulP T (pw B r.v.den))",
-   "new": "(← mulP T (pw B []))"
+   "old": "(← mulP T (← pwM B r.v.den))",
+   "new": "(← mulP T (← pwM B []))"
   },
   {
    "name": "M5 add without the first common factor",
@@ -257,8 +262,8 @@
   },
   {
    "name": "M22 the integrand's sign",
-   "old": "(.add (derivD d) (.neg f)) [] c W",
-   "new": "(.add (derivD d) f) [] c W"
+   "old": "(.add (derivD d.main) (.neg f)) [] c W",
+   "new": "(.add (derivD d.main) f) [] c W"
   },
   {
    "name": "M23 abs: any power",
@@ -337,18 +342,118 @@
   },
   {
    "name": "P1 y allowed in the display",
-   "old": "!d.hasY && !f.hasY",
+   "old": "!d.main.hasY && !f.hasY",
    "new": "!f.hasY"
   },
   {
    "name": "P2 y allowed in the integrand",
-   "old": "!d.hasY && !f.hasY",
-   "new": "!d.hasY"
+   "old": "!d.main.hasY && !f.hasY",
+   "new": "!d.main.hasY"
   },
   {
-   "name": "P3 false conditions allowed",
-   "old": "cs.all (fun c => constV c != some false) && ",
+   "name": "P3 the point is not checked",
+   "old": " && pointAt x₀ pv d.main f && A.all",
+   "new": " && A.all"
+  },
+  {
+   "name": "P1+ y allowed and the point not checked",
+   "old": "!d.main.hasY && !f.hasY &&\n    (defCond d.main ++ defCond f).all (known (domC d.main ++ domC f)) && pointAt x₀ pv d.main f &&",
+   "new": "(defCond d.main ++ defCond f).all (known (domC d.main ++ domC f)) &&"
+  },
+  {
+   "name": "P4 sums over roots allowed",
+   "old": "  d.sums.isEmpty && !d",
+   "new": "  !d"
+  },
+  {
+   "name": "R1 conditions not compared with being defined",
+   "old": "(defCond d.main ++ defCond f).all (known (domC d.main ++ domC f)) && ",
    "new": ""
+  },
+  {
+   "name": "R2 the integrand's conditions not compared",
+   "old": "(defCond d.main ++ defCond f).all (known",
+   "new": "(defCond d.main).all (known"
+  },
+  {
+   "name": "R3 the display's conditions not compared",
+   "old": "(defCond d.main ++ defCond f).all (known",
+   "new": "(defCond f).all (known"
+  },
+  {
+   "name": "R4 being defined taken to give a floor's condition",
+   "old": "| .abs a | .floor a => domC a\n",
+   "new": "| .abs a => domC a\n  | .floor a => .nonInt a :: domC a\n"
+  },
+  {
+   "name": "R5 being defined taken to give |a|'s condition",
+   "old": "| .abs a | .floor a => domC a\n",
+   "new": "| .floor a => domC a\n  | .abs a => .ne0 a :: domC a\n"
+  },
+  {
+   "name": "R6 any a ≠ 0 is known",
+   "old": "    | .ne0 a => dom.any (gives a)",
+   "new": "    | .ne0 _ => true"
+  },
+  {
+   "name": "R7 a^0 ≠ 0 gives a ≠ 0",
+   "old": "k != 0 && same e a",
+   "new": "same e a"
+  },
+  {
+   "name": "R8 gives: any power's base",
+   "old": "k != 0 && same e a",
+   "new": "k != 0"
+  },
+  {
+   "name": "R9 gives: any absolute value",
+   "old": "| .abs e => same e a",
+   "new": "| .abs _ => true"
+  },
+  {
+   "name": "R10 gives: any formula",
+   "old": "same b a || match b with",
+   "new": "true || match b with"
+  },
+  {
+   "name": "R11 a false condition on a number is known",
+   "old": "  constV c == some true || dom.any (sameC c) || match",
+   "new": "  (constV c).isSome || dom.any (sameC c) || match"
+  },
+  {
+   "name": "R12 any condition of dom will do",
+   "old": "dom.any (sameC c) || match c with",
+   "new": "dom.any (fun _ => true) || match c with"
+  },
+  {
+   "name": "S1 missing parameters of the display",
+   "old": "parLt pv.length d && parLt",
+   "new": "parLt"
+  },
+  {
+   "name": "S2 missing parameters of the integrand",
+   "old": "&& parLt pv.length f &&",
+   "new": "&&"
+  },
+  {
+   "name": "S3 parLt off by one",
+   "old": "decide (i < n)",
+   "new": "decide (i ≤ n)"
+  },
+  {
+   "name": "S4 powM: odd exponents",
+   "old": "if (k + 1) % 2 = 0 then pure q else mulP b q",
+   "new": "pure q"
+  },
+  {
+   "name": "S5 pwM: one factor lost",
+   "old": "if e = 0 then pure r else mulP (← powM b e) r",
+   "new": "if e = 0 then pure r else powM b e"
+  },
+  {
+   "name": "S6 y may be an atom",
+   "old": "  | .x, .x | .pi, .pi => true",
+   "new": "  | .x, .x | .y, .y | .pi, .pi => true"
   },
   {
    "name": "P5 fuel out returns the fraction",
@@ -364,11 +469,6 @@
    "name": "P7 zeroE accepts anything",
    "old": "demand ((← enc A B Rs false e).num == 0)",
    "new": "let _ ← enc A B Rs false e"
-  },
-  {
-   "name": "P8 y equal to x",
-   "old": "| .y, .y |",
-   "new": "| .y, .x | .x, .y | .y, .y |"
   },
   {
    "name": "Q1 pointAt ignores the integrand",
@@ -452,7 +552,7 @@
   },
   {
    "name": "Q17 parameters read as x",
-   "old": "| .param i => ratI (pv.getD i 0) 64",
+   "old": "| .param i => match pv[i]? with | some q => ratI q 64 | none => .univ _",
    "new": "| .param _ => ratI x₀ 64"
   },
   {

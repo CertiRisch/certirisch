@@ -1,6 +1,6 @@
 import Draft
 namespace Risch.Display.Atoms
-open Risch Risch.Printed Risch.Display Risch.Display.Curve CPoly
+open Risch Risch.Printed Risch.Display CPoly
 
 theorem same_eq : ∀ {a b : DExpr}, same a b = true → a = b := by
   intro a
@@ -102,22 +102,50 @@ theorem Good.X (i : Fin n) : Good ρ B (.ofP (CMvPolynomial.X i)) (ρ i) := by
 theorem Good.zero {v : Fr n} {x : ℝ} (h : Good ρ B v x) (h0 : ev ρ v.num = 0) : x = 0 := by
   rw [h.2] at h0; exact (mul_eq_zero.mp h0).resolve_right h.1
 
+theorem ev_powM (p : Pol n) : ∀ k : ℕ, Yields (Fr.powM p k) fun q => ev ρ q = ev ρ p ^ k := by
+  intro k
+  induction k using Nat.strong_induction_on with
+  | _ k ih =>
+    cases k with
+    | zero => unfold Fr.powM; exact .pure' (by simp)
+    | succ k =>
+      unfold Fr.powM
+      refine (ih _ (by omega)).bind fun h hh => Yields.mulP.bind fun q hq => ?_
+      replace hq : ev ρ q = ev ρ p ^ ((k + 1) / 2 + (k + 1) / 2) := by rw [hq, _root_.map_mul, hh, ← pow_add]
+      split_ifs with h2
+      · refine .pure' ?_
+        rw [hq]; congr 1; omega
+      · refine Yields.mulP.mono fun w hw => ?_
+        rw [hw, _root_.map_mul, hq, ← pow_succ']; congr 1; omega
+theorem ev_pwM : ∀ (C : List (Pol n)) (e : List ℕ), Yields (Fr.pwM C e) fun q => ev ρ q = ev ρ (pw C e)
+  | [], e => by unfold Fr.pwM pw; exact .pure' rfl
+  | b :: C, [] => by unfold Fr.pwM pw; exact .pure' rfl
+  | b :: C, e :: E => by
+    unfold Fr.pwM pw
+    refine (ev_pwM C E).bind fun r hr => ?_
+    split_ifs
+    · exact .pure' hr
+    · refine (ev_powM (ρ := ρ) b e).bind fun u hu => Yields.mulP.mono fun w hw => ?_
+      rw [hw, _root_.map_mul, hu, hr, _root_.map_mul, _root_.map_pow]
+
 /-! ### Rules -/
 /-- Every rule is true at the point. -/
 def ROk (ρ : Fin n → ℝ) (B : List (Pol n)) (Rs : List (Rule n)) : Prop := ∀ r ∈ Rs, Good ρ B r.v (ρ r.i ^ r.L)
 variable {Rs : List (Rule n)}
 theorem Good.use1 {a : Fr n} {x : ℝ} {r : Rule n} (h : Good ρ B a x) (hr : Good ρ B r.v (ρ r.i ^ r.L)) :
     Yields (Fr.use1 B a r) fun v => Good ρ B v x ∧ v.den = addE a.den r.v.den := by
-  refine .skip fun _ => ?_
+  unfold Fr.use1
+  generalize Fr.part a.num r.i r.L = q
+  obtain ⟨H, T⟩ := q
   dsimp only
-  refine Yields.demand.bind fun _ h2 => Yields.mulP.bind fun u hu => Yields.mulP.bind fun w hw => .pure' ⟨?_, rfl⟩
-  subst hu hw
+  refine (ev_powM (ρ := ρ) _ _).bind fun X hX => Yields.mulP.bind fun XH hXH => Yields.demand.bind fun _ h2 =>
+    Yields.mulP.bind fun u hu => (ev_pwM (ρ := ρ) _ _).bind fun D hD => Yields.mulP.bind fun w hw => .pure' ⟨?_, rfl⟩
+  subst hu hw hXH
   rw [beq_iff_eq] at h2
-  generalize Fr.part a.num r.i r.L = q at h2 ⊢
   have e := congrArg (ev ρ) h2
-  simp only [_root_.map_add, _root_.map_mul, _root_.map_pow, ev_X] at e
+  simp only [_root_.map_add, _root_.map_mul, hX, ev_X] at e
   refine ⟨by rw [pw_add]; exact mul_ne_zero h.1 hr.1, ?_⟩
-  simp only [_root_.map_add, _root_.map_mul, pw_add, hr.2]
+  simp only [_root_.map_add, _root_.map_mul, pw_add, hr.2, hD]
   rw [h.2] at e; linear_combination -(ev ρ (pw B r.v.den)) * e
 theorem Good.red {x : ℝ} (hR : ROk ρ B Rs) : ∀ (k : ℕ) {a : Fr n}, Good ρ B a x →
     Yields (Fr.red B Rs k a) fun v => Good ρ B v x ∧ ((∀ r ∈ Rs, r.v.den = []) → a.den = [] → v.den = [])
@@ -229,29 +257,20 @@ theorem Good.hyp {v : Fr n} {x : ℝ} (hR : ROk ρ B Rs) (h : Good ρ B v (Real.
     rw [Real.cosh_eq, Real.exp_neg]; convert hz using 1; ring
 end
 
-/-- The conditions hold at `t`, with `y` read as `yb t`. -/
-def CY (env : ℕ → ℝ) (yb : ℝ → ℝ) (t : ℝ) (cs : List Cond) : Prop := ∀ c ∈ cs, Curve.Cond.HoldsY env yb t c
-
 section
-variable {A : List DExpr} {B : List (Pol A.length)} {Rs : List (Rule A.length)} {env : ℕ → ℝ} {yb : ℝ → ℝ} {t : ℝ}
-theorem CY_append {a b : List Cond} : CY env yb t (a ++ b) ↔ CY env yb t a ∧ CY env yb t b := by
-  simp only [CY, List.mem_append]
-  exact ⟨fun h => ⟨fun c hc => h c (.inl hc), fun c hc => h c (.inr hc)⟩, fun h c hc => hc.elim (h.1 c) (h.2 c)⟩
-theorem CY_cons {c : Cond} {b : List Cond} : CY env yb t (c :: b) ↔ Curve.Cond.HoldsY env yb t c ∧ CY env yb t b := by
-  simp only [CY, List.mem_cons, forall_eq_or_imp]
-theorem CY_nil : CY env yb t [] := fun _ h => by simp at h
+variable {A : List DExpr} {B : List (Pol A.length)} {Rs : List (Rule A.length)} {env : ℕ → ℝ} {t : ℝ}
 /-- The atoms' values. -/
-noncomputable def pt (A : List DExpr) (env : ℕ → ℝ) (yb : ℝ → ℝ) (t : ℝ) (i : Fin A.length) : ℝ := (A.get i).valY env yb t
+noncomputable def pt (A : List DExpr) (env : ℕ → ℝ) (t : ℝ) (i : Fin A.length) : ℝ := (A.get i).val env t
 
 theorem look_eq {e : DExpr} {i : Fin A.length} (h : look A e = some i) : A.get i = e := by
   have := List.find?_some h; exact same_eq this
 
-theorem good_at (hR : ROk (pt A env yb t) B Rs) (i : Fin A.length) :
-    Yields (Fr.nf B Rs (at' A i)) fun v => Good (pt A env yb t) B v ((A.get i).valY env yb t) :=
-  Good.nf hR (Good.X (ρ := pt A env yb t) (B := B) i)
+theorem good_at (hR : ROk (pt A env t) B Rs) (i : Fin A.length) :
+    Yields (Fr.nf B Rs (at' A i)) fun v => Good (pt A env t) B v ((A.get i).val env t) :=
+  Good.nf hR (Good.X (ρ := pt A env t) (B := B) i)
 theorem good_look {e : DExpr} {i : Fin A.length} (h : look A e = some i) :
-    Good (pt A env yb t) B (at' A i) (e.valY env yb t) := by
-  have := Good.X (ρ := pt A env yb t) (B := B) i; rwa [pt, look_eq h] at this
+    Good (pt A env t) B (at' A i) (e.val env t) := by
+  have := Good.X (ρ := pt A env t) (B := B) i; rwa [pt, look_eq h] at this
 
 theorem lookPow_spec {a : DExpr} {q : ℚ} {i : Fin A.length} {k : ℤ} (h : lookPow A a q = some (i, k)) :
     ∃ r : ℚ, A.get i = .rpow a r ∧ q = k * r := by
@@ -270,22 +289,22 @@ theorem lookPow_spec {a : DExpr} {q : ℚ} {i : Fin A.length} {k : ℤ} (h : loo
 /-- The value encoded: `x` or `1/x`. -/
 noncomputable def sg (s : Bool) (x : ℝ) : ℝ := if s then x⁻¹ else x
 
-theorem enc_good (hR : ROk (pt A env yb t) B Rs) : ∀ (e : DExpr) (s : Bool), CY env yb t (defCondY e) →
-    (s = true → e.valY env yb t ≠ 0) →
-    Yields (enc A B Rs s e) fun v => Good (pt A env yb t) B v (sg s (e.valY env yb t)) := by
-  have fin : ∀ {s : Bool} {u : Fr A.length} {x : ℝ}, Good (pt A env yb t) B u x → (s = true → x ≠ 0) →
-      Yields (if s then Fr.inv B Rs u else pure u) fun v => Good (pt A env yb t) B v (sg s x) := by
+theorem enc_good (hR : ROk (pt A env t) B Rs) : ∀ (e : DExpr) (s : Bool), CondsAt env t (defCond e) →
+    (s = true → e.val env t ≠ 0) →
+    Yields (enc A B Rs s e) fun v => Good (pt A env t) B v (sg s (e.val env t)) := by
+  have fin : ∀ {s : Bool} {u : Fr A.length} {x : ℝ}, Good (pt A env t) B u x → (s = true → x ≠ 0) →
+      Yields (if s then Fr.inv B Rs u else pure u) fun v => Good (pt A env t) B v (sg s x) := by
     intro s u x hu hx
     cases s
     · exact .pure' (by simpa [sg] using hu)
     · simpa [sg] using hu.inv hR (hx rfl)
-  have at0 : ∀ {e : DExpr} {s : Bool} {i : Fin A.length}, look A e = some i → (s = true → e.valY env yb t ≠ 0) →
+  have at0 : ∀ {e : DExpr} {s : Bool} {i : Fin A.length}, look A e = some i → (s = true → e.val env t ≠ 0) →
       Yields (Fr.nf B Rs (at' A i) >>= fun u => if s then Fr.inv B Rs u else pure u)
-        fun v => Good (pt A env yb t) B v (sg s (e.valY env yb t)) := by
+        fun v => Good (pt A env t) B v (sg s (e.val env t)) := by
     intro e s i hi h0
     refine (good_at hR i).bind fun u hu => ?_
     rw [look_eq hi] at hu; exact fin hu h0
-  have gl : ∀ {e : DExpr}, Yields (ofO (look A e)) fun i => Good (pt A env yb t) B (at' A i) (e.valY env yb t) :=
+  have gl : ∀ {e : DExpr}, Yields (ofO (look A e)) fun i => Good (pt A env t) B (at' A i) (e.val env t) :=
     Yields.ofO.mono fun _ h => good_look h
   intro e
   induction e with
@@ -293,80 +312,80 @@ theorem enc_good (hR : ROk (pt A env yb t) B Rs) : ∀ (e : DExpr) (s : Bool), C
     intro s hc h0; unfold enc; dsimp only; split
     · rename_i i hi; exact at0 hi h0
     · refine fin ?_ h0
-      have := Good.ofP (ρ := pt A env yb t) (B := B) (CMvPolynomial.C q); rwa [ev_C] at this
+      have := Good.ofP (ρ := pt A env t) (B := B) (CMvPolynomial.C q); rwa [ev_C] at this
   | add a b iha ihb =>
     intro s hc h0; unfold enc; dsimp only; split
     · rename_i i hi; exact at0 hi h0
-    · rw [defCondY, CY_append] at hc
+    · rw [defCond, condsAt_append] at hc
       refine (iha false hc.1 (by simp)).bind fun x hx => (ihb false hc.2 (by simp)).bind fun y hy => ?_
       simp only [sg, Bool.false_eq_true, ite_false] at hx hy
       exact (hx.add hR hy).bind fun w hw => fin hw h0
   | mul a b iha ihb =>
     intro s hc h0; unfold enc; dsimp only; split
     · rename_i i hi; exact at0 hi h0
-    · rw [defCondY, CY_append] at hc
+    · rw [defCond, condsAt_append] at hc
       refine (iha s hc.1 fun hs => left_ne_zero_of_mul (h0 hs)).bind fun x hx =>
         (ihb s hc.2 fun hs => right_ne_zero_of_mul (h0 hs)).bind fun y hy => (hx.mul hR hy).mono fun w hw => ?_
       convert hw using 1
-      cases s <;> simp [sg, DExpr.valY, mul_comm]
+      cases s <;> simp [sg, DExpr.val, mul_comm]
   | neg a ih =>
     intro s hc h0; unfold enc; dsimp only; split
     · rename_i i hi; exact at0 hi h0
-    · refine (ih s hc fun hs h1 => h0 hs (by simp [DExpr.valY, h1])).bind fun x hx => .pure' ?_
+    · refine (ih s hc fun hs h1 => h0 hs (by simp [DExpr.val, h1])).bind fun x hx => .pure' ?_
       convert hx.neg using 1
-      cases s <;> simp [sg, DExpr.valY, inv_neg]
+      cases s <;> simp [sg, DExpr.val, inv_neg]
   | inv a ih =>
     intro s hc h0; unfold enc; dsimp only; split
     · rename_i i hi; exact at0 hi h0
-    · rw [defCondY, CY_cons] at hc
+    · rw [defCond, condsAt_cons] at hc
       refine (ih (!s) hc.2 fun _ => hc.1).mono fun x hx => ?_
       convert hx using 1
-      cases s <;> simp [sg, DExpr.valY]
+      cases s <;> simp [sg, DExpr.val]
   | zpow a k ih =>
     intro s hc h0; unfold enc; dsimp only; split
     · rename_i i hi; exact at0 hi h0
-    · rw [defCondY, CY_append] at hc
+    · rw [defCond, condsAt_append] at hc
       refine (ih false hc.2 (by simp)).bind fun x hx => ?_
       simp only [sg, Bool.false_eq_true, ite_false] at hx
-      have hk : 0 ≤ k ∨ a.valY env yb t ≠ 0 := by
+      have hk : 0 ≤ k ∨ a.val env t ≠ 0 := by
         by_cases hk : 0 ≤ k
         · exact Or.inl hk
         · right
           have := hc.1; simp only [show k < 0 by omega, ite_true] at this
           exact this (.ne0 a) (by simp)
       cases s
-      · simpa [sg, DExpr.valY] using hx.zpow hR k hk
-      · have h1 : 0 ≤ -k ∨ a.valY env yb t ≠ 0 := by
+      · simpa [sg, DExpr.val] using hx.zpow hR k hk
+      · have h1 : 0 ≤ -k ∨ a.val env t ≠ 0 := by
           by_cases h2 : k = 0
           · left; omega
-          · right; intro h3; exact h0 rfl (by simp [DExpr.valY, h3, zero_zpow _ h2])
-        simpa [sg, DExpr.valY] using hx.zpow hR (-k) h1
+          · right; intro h3; exact h0 rfl (by simp [DExpr.val, h3, zero_zpow _ h2])
+        simpa [sg, DExpr.val] using hx.zpow hR (-k) h1
   | rpow a q ih =>
     intro s hc h0; unfold enc; dsimp only; split
     · rename_i i hi; exact at0 hi h0
-    · rw [defCondY, CY_cons] at hc
-      have ha : 0 < a.valY env yb t := hc.1
+    · rw [defCond, condsAt_cons] at hc
+      have ha : 0 < a.val env t := hc.1
       refine Yields.ofO.bind fun ik hik => ?_
       obtain ⟨i, k⟩ := ik
       obtain ⟨r, hr, hq⟩ := lookPow_spec hik
-      have g := Good.X (ρ := pt A env yb t) (B := B) i
+      have g := Good.X (ρ := pt A env t) (B := B) i
       rw [pt, hr] at g
-      have e : (a.valY env yb t) ^ (q : ℝ) = ((a.valY env yb t) ^ (r : ℝ)) ^ k := by
+      have e : (a.val env t) ^ (q : ℝ) = ((a.val env t) ^ (r : ℝ)) ^ k := by
         rw [← Real.rpow_intCast, ← Real.rpow_mul ha.le, hq]; push_cast; ring_nf
       refine (g.zpow hR (if s then -k else k) (Or.inr (Real.rpow_pos_of_pos ha _).ne')).mono fun w hw => ?_
       convert hw using 1
-      show sg s ((a.valY env yb t) ^ (q : ℝ)) = ((a.valY env yb t) ^ (r : ℝ)) ^ _
+      show sg s ((a.val env t) ^ (q : ℝ)) = ((a.val env t) ^ (r : ℝ)) ^ _
       cases s <;> simp [sg, e]
   | tan a ih | cot a ih =>
     intro s hc h0; unfold enc; dsimp only; split
     · rename_i i hi; exact at0 hi h0
-    · rw [defCondY, CY_cons] at hc
+    · rw [defCond, condsAt_cons] at hc
       exact gl.bind fun i hi => gl.bind fun j hj => (hj.inv hR hc.1).bind fun u hu =>
         (hi.mul hR hu).bind fun w hw => fin hw h0
   | sec a ih | csc a ih =>
     intro s hc h0; unfold enc; dsimp only; split
     · rename_i i hi; exact at0 hi h0
-    · rw [defCondY, CY_cons] at hc
+    · rw [defCond, condsAt_cons] at hc
       exact gl.bind fun i hi => (hi.inv hR hc.1).bind fun u hu => fin hu h0
   | sinh a ih =>
     intro s hc h0; unfold enc; dsimp only; split
@@ -393,8 +412,8 @@ theorem enc_good (hR : ROk (pt A env yb t) B Rs) : ∀ (e : DExpr) (s : Bool), C
   | coth a ih =>
     intro s hc h0; unfold enc; dsimp only; split
     · rename_i i hi; exact at0 hi h0
-    · rw [defCondY, CY_cons] at hc
-      have hs0 : Real.sinh (a.valY env yb t) ≠ 0 := fun h => hc.1 (Real.sinh_eq_zero.mp h)
+    · rw [defCond, condsAt_cons] at hc
+      have hs0 : Real.sinh (a.val env t) ≠ 0 := fun h => hc.1 (Real.sinh_eq_zero.mp h)
       refine gl.bind fun i hi => (hi.hyp hR true).bind fun v hv => (hi.hyp hR false).bind fun u hu => ?_
       simp only [Bool.false_eq_true, ite_false, ite_true] at hu hv
       refine (hu.inv hR hs0).bind fun w hw => (hv.mul hR hw).bind fun z hz => fin ?_ h0
@@ -403,8 +422,8 @@ theorem enc_good (hR : ROk (pt A env yb t) B Rs) : ∀ (e : DExpr) (s : Bool), C
   | csch a ih =>
     intro s hc h0; unfold enc; dsimp only; split
     · rename_i i hi; exact at0 hi h0
-    · rw [defCondY, CY_cons] at hc
-      have hs0 : Real.sinh (a.valY env yb t) ≠ 0 := fun h => hc.1 (Real.sinh_eq_zero.mp h)
+    · rw [defCond, condsAt_cons] at hc
+      have hs0 : Real.sinh (a.val env t) ≠ 0 := fun h => hc.1 (Real.sinh_eq_zero.mp h)
       refine gl.bind fun i hi => (hi.hyp hR false).bind fun u hu => ?_
       simp only [Bool.false_eq_true, ite_false] at hu
       exact (hu.inv hR hs0).bind fun w hw => fin hw h0
@@ -413,23 +432,23 @@ theorem enc_good (hR : ROk (pt A env yb t) B Rs) : ∀ (e : DExpr) (s : Bool), C
     · rename_i i hi; exact at0 hi h0
     · exact .fail
 
-theorem enc_good' (hR : ROk (pt A env yb t) B Rs) {e : DExpr} (hc : CY env yb t (defCondY e)) :
-    Yields (enc A B Rs false e) fun v => Good (pt A env yb t) B v (e.valY env yb t) := by
+theorem enc_good' (hR : ROk (pt A env t) B Rs) {e : DExpr} (hc : CondsAt env t (defCond e)) :
+    Yields (enc A B Rs false e) fun v => Good (pt A env t) B v (e.val env t) := by
   simpa [sg] using enc_good hR e false hc (by simp)
 
 /-! ## The steps -/
 
-/-- The atoms' and the assumed-positive formulas' conditions at `t`. -/
-def AOk (A : List DExpr) (env : ℕ → ℝ) (yb : ℝ → ℝ) (t : ℝ) : Prop := ∀ a ∈ A, CY env yb t (defCondY a)
+/-- Every atom is defined at `t`, with the conditions of `defCond`. -/
+def AOk (A : List DExpr) (env : ℕ → ℝ) (t : ℝ) : Prop := ∀ a ∈ A, CondsAt env t (defCond a)
 
-theorem logOf_spec {e b : DExpr} (h : logOf e = some b) (hc : CY env yb t (defCondY e)) :
-    0 < e.valY env yb t ∧ Real.log (e.valY env yb t) = b.valY env yb t ∧ CY env yb t (defCondY b) := by
+theorem logOf_spec {e b : DExpr} (h : logOf e = some b) (hc : CondsAt env t (defCond e)) :
+    0 < e.val env t ∧ Real.log (e.val env t) = b.val env t ∧ CondsAt env t (defCond b) := by
   cases e <;> simp only [logOf, Option.some.injEq, reduceCtorEq] at h
   · rename_i a q; subst h
-    rw [defCondY, CY_cons] at hc
-    have ha : 0 < a.valY env yb t := hc.1
+    rw [defCond, condsAt_cons] at hc
+    have ha : 0 < a.val env t := hc.1
     refine ⟨Real.rpow_pos_of_pos ha _, Real.log_rpow ha _, ?_⟩
-    simp only [defCondY, List.nil_append]; exact CY_cons.mpr hc
+    simp only [defCond, List.nil_append]; exact condsAt_cons.mpr hc
   · subst h; exact ⟨Real.exp_pos _, Real.log_exp _, hc⟩
 
 
@@ -444,33 +463,33 @@ theorem rot_spec {n : ℕ} {ρ : Fin n → ℝ} {c s : Pol n} {θ : ℝ} (hc : e
     simp only [e1, e2, e3, e4, _root_.map_sub, _root_.map_add, _root_.map_mul, hp.1, hp.2, hc, hs]
     push_cast; rw [add_mul, one_mul, Real.cos_add, Real.sin_add]; exact ⟨rfl, rfl⟩
 
-theorem atom_conds (hA : AOk A env yb t) (i : Fin A.length) : CY env yb t (defCondY (A.get i)) := hA _ (List.get_mem A i)
+theorem atom_conds (hA : AOk A env t) (i : Fin A.length) : CondsAt env t (defCond (A.get i)) := hA _ (List.get_mem A i)
 
-theorem zeroE_sound (hR : ROk (pt A env yb t) B Rs) {e : DExpr} (hc : CY env yb t (defCondY e)) :
-    Yields (zeroE A B Rs e) fun _ => e.valY env yb t = 0 :=
+theorem zeroE_sound (hR : ROk (pt A env t) B Rs) {e : DExpr} (hc : CondsAt env t (defCond e)) :
+    Yields (zeroE A B Rs e) fun _ => e.val env t = 0 :=
   (enc_good' hR hc).bind fun v hv => Yields.demand.mono fun _ h => hv.zero (by rw [beq_iff_eq.mp h]; simp)
-theorem eqE_sound (hR : ROk (pt A env yb t) B Rs) {a b : DExpr} (ha : CY env yb t (defCondY a))
-    (hb : CY env yb t (defCondY b)) : Yields (eqE A B Rs a b) fun _ => a.valY env yb t = b.valY env yb t :=
-  (zeroE_sound hR (e := .add a (.neg b)) (by simp only [defCondY]; exact CY_append.mpr ⟨ha, hb⟩)).mono
+theorem eqE_sound (hR : ROk (pt A env t) B Rs) {a b : DExpr} (ha : CondsAt env t (defCond a))
+    (hb : CondsAt env t (defCond b)) : Yields (eqE A B Rs a b) fun _ => a.val env t = b.val env t :=
+  (zeroE_sound hR (e := .add a (.neg b)) (by simp only [defCond]; exact condsAt_append.mpr ⟨ha, hb⟩)).mono
     fun _ h => add_neg_eq_zero.mp h
 
-theorem conds_zpow {a : DExpr} (k : ℤ) (h : CY env yb t (defCondY a)) (h0 : 0 ≤ k ∨ a.valY env yb t ≠ 0) :
-    CY env yb t (defCondY (.zpow a k)) := by
-  simp only [defCondY]
-  refine CY_append.mpr ⟨?_, h⟩
+theorem conds_zpow {a : DExpr} (k : ℤ) (h : CondsAt env t (defCond a)) (h0 : 0 ≤ k ∨ a.val env t ≠ 0) :
+    CondsAt env t (defCond (.zpow a k)) := by
+  simp only [defCond]
+  refine condsAt_append.mpr ⟨?_, h⟩
   split_ifs with hk
-  · exact CY_cons.mpr ⟨h0.resolve_left (by omega), CY_nil⟩
-  · exact CY_nil
+  · exact condsAt_cons.mpr ⟨h0.resolve_left (by omega), condsAt_nil⟩
+  · exact condsAt_nil
 
-theorem monoE_spec (hA : AOk A env yb t) : ∀ (ks : List (Fin A.length × ℤ)) (e : DExpr), monoE A ks = some e →
-    CY env yb t (defCondY e) ∧ 0 < e.valY env yb t ∧
-      ∀ e', logSum A ks = some e' → CY env yb t (defCondY e') ∧ e.valY env yb t = Real.exp (e'.valY env yb t) := by
+theorem monoE_spec (hA : AOk A env t) : ∀ (ks : List (Fin A.length × ℤ)) (e : DExpr), monoE A ks = some e →
+    CondsAt env t (defCond e) ∧ 0 < e.val env t ∧
+      ∀ e', logSum A ks = some e' → CondsAt env t (defCond e') ∧ e.val env t = Real.exp (e'.val env t) := by
   intro ks
   induction ks with
   | nil =>
     intro e h; simp only [monoE, Option.some.injEq] at h; subst h
-    refine ⟨CY_nil, by simp [DExpr.valY], fun e' h => ?_⟩
-    simp only [logSum, Option.some.injEq] at h; subst h; exact ⟨CY_nil, by simp [DExpr.valY]⟩
+    refine ⟨condsAt_nil, by simp [DExpr.val], fun e' h => ?_⟩
+    simp only [logSum, Option.some.injEq] at h; subst h; exact ⟨condsAt_nil, by simp [DExpr.val]⟩
   | cons p ks ih =>
     obtain ⟨i, k⟩ := p
     intro e h
@@ -482,23 +501,23 @@ theorem monoE_spec (hA : AOk A env yb t) : ∀ (ks : List (Fin A.length × ℤ))
     obtain ⟨p0, p1, p2⟩ := logOf_spec hb (atom_conds hA i)
     obtain ⟨q0, q1, q2⟩ := ih m hm
     refine ⟨?_, mul_pos (zpow_pos p0 k) q1, fun e' he => ?_⟩
-    · simp only [defCondY]; exact CY_append.mpr ⟨conds_zpow k (atom_conds hA i) (Or.inr p0.ne'), q0⟩
+    · simp only [defCond]; exact condsAt_append.mpr ⟨conds_zpow k (atom_conds hA i) (Or.inr p0.ne'), q0⟩
     · simp only [logSum, hb, Option.bind_eq_bind, Option.pure_def, Option.bind_some, Option.bind_eq_some_iff,
         Option.some.injEq] at he
       obtain ⟨e'', he, rfl⟩ := he
       obtain ⟨r0, r1⟩ := q2 e'' he
-      refine ⟨by simp only [defCondY, List.nil_append]; exact CY_append.mpr ⟨p2, r0⟩, ?_⟩
-      simp only [DExpr.valY, r1, Real.exp_add]
+      refine ⟨by simp only [defCond, List.nil_append]; exact condsAt_append.mpr ⟨p2, r0⟩, ?_⟩
+      simp only [DExpr.val, r1, Real.exp_add]
       rw [show ((k : ℚ) : ℝ) = (k : ℝ) by push_cast; rfl, mul_comm (k : ℝ), Real.exp_mul, Real.rpow_intCast, ← p1,
         Real.exp_log p0]
 
-theorem angSum_spec (hA : AOk A env yb t) : ∀ (js : List (Fin A.length × Fin A.length × ℤ)) (e : DExpr),
-    angSum A js = some e → CY env yb t (defCondY e) ∧ Yields (angPol A js) fun p =>
-      ev (pt A env yb t) p.1 = Real.cos (e.valY env yb t) ∧ ev (pt A env yb t) p.2 = Real.sin (e.valY env yb t) := by
+theorem angSum_spec (hA : AOk A env t) : ∀ (js : List (Fin A.length × Fin A.length × ℤ)) (e : DExpr),
+    angSum A js = some e → CondsAt env t (defCond e) ∧ Yields (angPol A js) fun p =>
+      ev (pt A env t) p.1 = Real.cos (e.val env t) ∧ ev (pt A env t) p.2 = Real.sin (e.val env t) := by
   intro js
   induction js with
   | nil => intro e h; simp only [angSum, Option.some.injEq] at h; subst h
-           exact ⟨CY_nil, .pure' (by simp [DExpr.valY])⟩
+           exact ⟨condsAt_nil, .pure' (by simp [DExpr.val])⟩
   | cons p js ih =>
     obtain ⟨s, c, k⟩ := p
     intro e h
@@ -510,46 +529,46 @@ theorem angSum_spec (hA : AOk A env yb t) : ∀ (js : List (Fin A.length × Fin 
       simp only [Option.bind_eq_bind, Option.pure_def, Option.bind_eq_some_iff, Option.some.injEq] at h
       obtain ⟨e', he', rfl⟩ := h
       obtain ⟨q0, q1⟩ := ih e' he'
-      have cb : CY env yb t (defCondY b) := by have := atom_conds hA s; rwa [hs] at this
-      have vs : pt A env yb t s = Real.sin (b.valY env yb t) := by simp only [pt, hs, DExpr.valY]
-      have vc : pt A env yb t c = Real.cos (b.valY env yb t) := by simp only [pt, hc, DExpr.valY]
-      refine ⟨by simp only [defCondY, List.nil_append]; exact CY_append.mpr ⟨cb, q0⟩, ?_⟩
-      set θ : ℝ := if 0 ≤ k then b.valY env yb t else -b.valY env yb t with hθ
-      have hk : (k.natAbs : ℝ) * θ = k * b.valY env yb t := by
+      have cb : CondsAt env t (defCond b) := by have := atom_conds hA s; rwa [hs] at this
+      have vs : pt A env t s = Real.sin (b.val env t) := by simp only [pt, hs, DExpr.val]
+      have vc : pt A env t c = Real.cos (b.val env t) := by simp only [pt, hc, DExpr.val]
+      refine ⟨by simp only [defCond, List.nil_append]; exact condsAt_append.mpr ⟨cb, q0⟩, ?_⟩
+      set θ : ℝ := if 0 ≤ k then b.val env t else -b.val env t with hθ
+      have hk : (k.natAbs : ℝ) * θ = k * b.val env t := by
         rw [hθ]; split_ifs with h0
         · rw [Nat.cast_natAbs, abs_of_nonneg h0]
         · rw [Nat.cast_natAbs, abs_of_neg (by omega)]; push_cast; ring
-      refine .skip fun _ => (rot_spec (ρ := pt A env yb t) (c := CMvPolynomial.X c)
+      refine .skip fun _ => (rot_spec (ρ := pt A env t) (c := CMvPolynomial.X c)
         (s := if 0 ≤ k then CMvPolynomial.X s else -CMvPolynomial.X s) (θ := θ)
         (by rw [ev_X, vc, hθ]; split_ifs <;> simp)
         (by rw [hθ]; split_ifs <;> simp [vs]) k.natAbs).bind fun r hr => q1.bind fun q hq => ?_
       rw [hk] at hr
       refine Yields.mulP.bind fun _ e1 => Yields.mulP.bind fun _ e2 => Yields.mulP.bind fun _ e3 =>
         Yields.mulP.bind fun _ e4 => .pure' ?_
-      simp only [e1, e2, e3, e4, _root_.map_sub, _root_.map_add, _root_.map_mul, hr.1, hr.2, hq.1, hq.2, DExpr.valY]
+      simp only [e1, e2, e3, e4, _root_.map_sub, _root_.map_add, _root_.map_mul, hr.1, hr.2, hq.1, hq.2, DExpr.val]
       rw [show ((k : ℚ) : ℝ) = (k : ℝ) by push_cast; rfl, Real.cos_add, Real.sin_add]
       exact ⟨rfl, rfl⟩
     · exact absurd h (by simp)
 
-theorem logArg_spec {e u : DExpr} (h : logArg e = some u) (hc : CY env yb t (defCondY e)) :
-    CY env yb t (defCondY u) ∧ u.valY env yb t ≠ 0 ∧ e.valY env yb t = Real.log |u.valY env yb t| := by
+theorem logArg_spec {e u : DExpr} (h : logArg e = some u) (hc : CondsAt env t (defCond e)) :
+    CondsAt env t (defCond u) ∧ u.val env t ≠ 0 ∧ e.val env t = Real.log |u.val env t| := by
   unfold logArg at h
   split at h
   · simp only [Option.some.injEq] at h; subst h
-    simp only [defCondY, CY_cons] at hc
+    simp only [defCond, condsAt_cons] at hc
     exact ⟨hc.2.2, hc.2.1, rfl⟩
   · simp only [Option.some.injEq] at h; subst h
-    simp only [defCondY, CY_cons] at hc
+    simp only [defCond, condsAt_cons] at hc
     refine ⟨hc.2, ?_, by rw [Real.log_abs]; rfl⟩
     exact ne_of_gt hc.1
   · exact absurd h (by simp)
 
-theorem argProd_spec (hA : AOk A env yb t) : ∀ (ks : List (Fin A.length × ℤ)) (e : DExpr), argProd A ks = some e →
-    CY env yb t (defCondY e) ∧ e.valY env yb t ≠ 0 ∧ ev (pt A env yb t) (sumOf A ks) = Real.log |e.valY env yb t| := by
+theorem argProd_spec (hA : AOk A env t) : ∀ (ks : List (Fin A.length × ℤ)) (e : DExpr), argProd A ks = some e →
+    CondsAt env t (defCond e) ∧ e.val env t ≠ 0 ∧ ev (pt A env t) (sumOf A ks) = Real.log |e.val env t| := by
   intro ks
   induction ks with
   | nil => intro e h; simp only [argProd, Option.some.injEq] at h; subst h
-           exact ⟨CY_nil, by simp [DExpr.valY], by simp [sumOf, DExpr.valY]⟩
+           exact ⟨condsAt_nil, by simp [DExpr.val], by simp [sumOf, DExpr.val]⟩
   | cons p ks ih =>
     obtain ⟨i, k⟩ := p
     intro e h
@@ -558,51 +577,51 @@ theorem argProd_spec (hA : AOk A env yb t) : ∀ (ks : List (Fin A.length × ℤ
     obtain ⟨p0, p1, p2⟩ := logArg_spec hu (atom_conds hA i)
     obtain ⟨q0, q1, q2⟩ := ih e' he'
     refine ⟨?_, mul_ne_zero (zpow_ne_zero _ p1) q1, ?_⟩
-    · simp only [defCondY]
-      refine CY_append.mpr ⟨CY_append.mpr ⟨?_, p0⟩, q0⟩
+    · simp only [defCond]
+      refine condsAt_append.mpr ⟨condsAt_append.mpr ⟨?_, p0⟩, q0⟩
       split_ifs
-      · exact CY_cons.mpr ⟨p1, CY_nil⟩
-      · exact CY_nil
-    · simp only [sumOf, _root_.map_add, _root_.map_mul, ev_C, ev_X, q2, DExpr.valY]
+      · exact condsAt_cons.mpr ⟨p1, condsAt_nil⟩
+      · exact condsAt_nil
+    · simp only [sumOf, _root_.map_add, _root_.map_mul, ev_C, ev_X, q2, DExpr.val]
       rw [abs_mul, Real.log_mul (abs_ne_zero.mpr (zpow_ne_zero _ p1)) (abs_ne_zero.mpr q1), abs_zpow, Real.log_zpow]
-      rw [show pt A env yb t i = _ from p2]; push_cast; rfl
+      rw [show pt A env t i = _ from p2]; push_cast; rfl
 
 /-! ## The certificate's soundness -/
 
-theorem ratV_val : ∀ (e : DExpr) (q : ℚ), ratV e = some q → e.valY env yb t = q := by
+theorem ratV_val : ∀ (e : DExpr) (q : ℚ), ratV e = some q → e.val env t = q := by
   intro e
   induction e with
   | rat r => intro q h; cases h; rfl
   | add a b iha ihb | mul a b iha ihb =>
     intro q h; simp only [ratV, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
     obtain ⟨u, hu, v, hv, h⟩ := h; cases h
-    simp only [DExpr.valY, iha u hu, ihb v hv]; push_cast; rfl
+    simp only [DExpr.val, iha u hu, ihb v hv]; push_cast; rfl
   | neg a ih | inv a ih =>
     intro q h; simp only [ratV, Option.bind_eq_bind, Option.bind_eq_some_iff] at h
     obtain ⟨u, hu, h⟩ := h; cases h
-    simp only [DExpr.valY, ih u hu]; push_cast; rfl
+    simp only [DExpr.val, ih u hu]; push_cast; rfl
   | _ => intro q h; simp [ratV] at h
 
 /-- A condition on a rational number is decided rightly, both ways. -/
-theorem constV_spec {c : Cond} {b : Bool} (h : constV c = some b) : Curve.Cond.HoldsY env yb t c ↔ b = true := by
+theorem constV_spec {c : Cond} {b : Bool} (h : constV c = some b) : c.Holds env t ↔ b = true := by
   unfold constV at h
   split at h
   all_goals first
     | (obtain ⟨q, hq, rfl⟩ := Option.map_eq_some_iff.mp h
-       simp only [Curve.Cond.HoldsY, ratV_val _ q hq, decide_eq_true_eq]; norm_cast)
+       simp only [Cond.Holds, ratV_val _ q hq, decide_eq_true_eq]; norm_cast)
     | simp at h
 
-theorem okE_sound {cs : List Cond} (h : CY env yb t cs) {a : DExpr} (ha : okE cs a = true) :
-    CY env yb t (defCondY a) := by
+theorem okE_sound {cs : List Cond} (h : CondsAt env t cs) {a : DExpr} (ha : okE cs a = true) :
+    CondsAt env t (defCond a) := by
   intro c hc
   rcases Bool.or_eq_true _ _ |>.mp (List.all_eq_true.mp ha c hc) with h1 | h1
   · exact (constV_spec (beq_iff_eq.mp h1)).mpr rfl
   · obtain ⟨c', hc', e⟩ := List.any_eq_true.mp h1
     rw [sameC_eq e]; exact h c' hc'
 
-theorem nn_sound {cs : List Cond} (hcs : CY env yb t cs) : ∀ e : DExpr, nn cs e = true → CY env yb t (defCondY e) →
-    0 ≤ e.valY env yb t := by
-  have hS : ∀ e, cs.any (sameC (.pos e)) = true → 0 ≤ e.valY env yb t := by
+theorem nn_sound {cs : List Cond} (hcs : CondsAt env t cs) : ∀ e : DExpr, nn cs e = true → CondsAt env t (defCond e) →
+    0 ≤ e.val env t := by
+  have hS : ∀ e, cs.any (sameC (.pos e)) = true → 0 ≤ e.val env t := by
     intro e h; obtain ⟨c, hc, h⟩ := List.any_eq_true.mp h
     have := hcs c hc; rw [← sameC_eq h] at this; exact le_of_lt this
   intro e
@@ -612,33 +631,33 @@ theorem nn_sound {cs : List Cond} (hcs : CY env yb t cs) : ∀ e : DExpr, nn cs 
     · exact hS _ h
     · simp only [decide_eq_true_eq] at h; show (0 : ℝ) ≤ q; exact_mod_cast h
   | add a b iha ihb | mul a b iha ihb =>
-    intro h hc; unfold nn at h; rw [defCondY, CY_append] at hc
+    intro h hc; unfold nn at h; rw [defCond, condsAt_append] at hc
     rcases Bool.or_eq_true _ _ |>.mp h with h | h
     · exact hS _ h
     · simp only [Bool.and_eq_true] at h
       first | exact add_nonneg (iha h.1 hc.1) (ihb h.2 hc.2) | exact mul_nonneg (iha h.1 hc.1) (ihb h.2 hc.2)
   | inv a ih =>
-    intro h hc; unfold nn at h; rw [defCondY, CY_cons] at hc
+    intro h hc; unfold nn at h; rw [defCond, condsAt_cons] at hc
     rcases Bool.or_eq_true _ _ |>.mp h with h | h
     · exact hS _ h
     · exact inv_nonneg.mpr (ih h hc.2)
   | zpow a k ih =>
-    intro h hc; unfold nn at h; rw [defCondY, CY_append] at hc
+    intro h hc; unfold nn at h; rw [defCond, condsAt_append] at hc
     rcases Bool.or_eq_true _ _ |>.mp h with h | h
     · exact hS _ h
     · rcases Bool.or_eq_true _ _ |>.mp h with h | h
       · exact Even.zpow_nonneg (Int.even_iff.mpr (by simpa using h)) _
       · exact zpow_nonneg (ih h hc.2) _
-  | rpow a q ih => intro _ hc; rw [defCondY, CY_cons] at hc; exact Real.rpow_nonneg (le_of_lt hc.1) _
+  | rpow a q ih => intro _ hc; rw [defCond, condsAt_cons] at hc; exact Real.rpow_nonneg (le_of_lt hc.1) _
   | exp a _ => intro _ _; exact (Real.exp_pos _).le
   | abs a _ => intro _ _; exact abs_nonneg _
   | cosh a _ => intro _ _; exact (Real.cosh_pos _).le
   | sech a _ => intro _ _; exact inv_nonneg.mpr (Real.cosh_pos _).le
   | _ => intro h _; unfold nn at h; exact hS _ (by simpa using h)
 
-theorem stepR_sound (hA : AOk A env yb t) {cs : List Cond} (hcs : CY env yb t cs)
-    (hR : ROk (pt A env yb t) B Rs) (c : Cert A.length) :
-    Yields (stepR A B cs Rs c) fun r => Good (pt A env yb t) B r.v (pt A env yb t r.i ^ r.L) := by
+theorem stepR_sound (hA : AOk A env t) {cs : List Cond} (hcs : CondsAt env t cs)
+    (hR : ROk (pt A env t) B Rs) (c : Cert A.length) :
+    Yields (stepR A B cs Rs c) fun r => Good (pt A env t) B r.v (pt A env t r.i ^ r.L) := by
   cases c <;> simp only [stepR]
   case done => exact .fail
   case split => exact .fail
@@ -646,12 +665,12 @@ theorem stepR_sound (hA : AOk A env yb t) {cs : List Cond} (hcs : CY env yb t cs
     split
     · rename_i a r hi
       have hc := atom_conds hA i
-      rw [hi, defCondY, CY_cons] at hc
-      have ha : 0 < a.valY env yb t := hc.1
+      rw [hi, defCond, condsAt_cons] at hc
+      have ha : 0 < a.val env t := hc.1
       refine (enc_good' hR hc.2).bind fun u hu => (hu.zpow hR r.num (Or.inr ha.ne')).bind fun w g => .pure' ?_
       convert g using 1
-      simp only [pt, hi, DExpr.valY]
-      show ((a.valY env yb t) ^ (r : ℝ)) ^ r.den = _
+      simp only [pt, hi, DExpr.val]
+      show ((a.val env t) ^ (r : ℝ)) ^ r.den = _
       rw [← Real.rpow_natCast, ← Real.rpow_mul ha.le, ← Real.rpow_intCast]
       congr 1
       have := Rat.mul_den_eq_num r
@@ -662,19 +681,19 @@ theorem stepR_sound (hA : AOk A env yb t) {cs : List Cond} (hcs : CY env yb t cs
     · rename_i a b hs hc
       refine Yields.demand.bind fun _ hab => .pure' ?_
       have := same_eq hab; subst this
-      have := Good.ofP (ρ := pt A env yb t) (B := B) (1 - CMvPolynomial.X c ^ 2)
+      have := Good.ofP (ρ := pt A env t) (B := B) (1 - CMvPolynomial.X c ^ 2)
       convert this using 1
-      simp only [_root_.map_sub, _root_.map_pow, _root_.map_one, ev_X, pt, hs, hc, DExpr.valY]
-      linarith [Real.sin_sq_add_cos_sq (a.valY env yb t)]
+      simp only [_root_.map_sub, _root_.map_pow, _root_.map_one, ev_X, pt, hs, hc, DExpr.val]
+      linarith [Real.sin_sq_add_cos_sq (a.val env t)]
     · exact .fail
   case abs i _ =>
     split
     · rename_i a hi
       have hc := atom_conds hA i
-      rw [hi, defCondY, CY_cons] at hc
+      rw [hi, defCond, condsAt_cons] at hc
       refine (enc_good' hR hc.2).bind fun u hu => (hu.pow hR 2).bind fun w g => .pure' ?_
       convert g using 1
-      simp only [pt, hi, DExpr.valY, sq_abs]
+      simp only [pt, hi, DExpr.val, sq_abs]
     · exact .fail
   case exps i ks _ =>
     refine Yields.ofO.bind fun b hb => Yields.ofO.bind fun e he => Yields.ofO.bind fun m hm => ?_
@@ -691,24 +710,24 @@ theorem stepR_sound (hA : AOk A env yb t) {cs : List Cond} (hcs : CY env yb t cs
     have cw := okE_sound hcs ho
     refine (eqE_sound hR (conds_zpow _ (atom_conds hA i) (Or.inl (by positivity)))
       (conds_zpow _ cw (Or.inl (by positivity)))).bind fun _ this => (enc_good' hR cw).bind fun u hu => .pure' ?_
-    simp only [DExpr.valY, zpow_natCast] at this
+    simp only [DExpr.val, zpow_natCast] at this
     convert hu using 1
     rw [pow_one]; exact (pow_left_inj₀ (nn_sound hcs _ n1 (atom_conds hA i)) (nn_sound hcs _ n2 cw) hm).mp this
   case angle i js _ =>
     split
     · rename_i a hi
-      have hc : CY env yb t (defCondY a) := by have := atom_conds hA i; rwa [hi] at this
+      have hc : CondsAt env t (defCond a) := by have := atom_conds hA i; rwa [hi] at this
       refine Yields.ofO.bind fun b hb => ?_
       obtain ⟨p0, p1⟩ := angSum_spec hA js b hb
       refine (eqE_sound hR hc p0).bind fun _ hq => p1.bind fun p hp => .pure' ?_
-      convert Good.ofP (ρ := pt A env yb t) (B := B) p.2 using 1
+      convert Good.ofP (ρ := pt A env t) (B := B) p.2 using 1
       rw [pow_one, hp.2, ← hq, pt, hi]; rfl
     · rename_i a hi
-      have hc : CY env yb t (defCondY a) := by have := atom_conds hA i; rwa [hi] at this
+      have hc : CondsAt env t (defCond a) := by have := atom_conds hA i; rwa [hi] at this
       refine Yields.ofO.bind fun b hb => ?_
       obtain ⟨p0, p1⟩ := angSum_spec hA js b hb
       refine (eqE_sound hR hc p0).bind fun _ hq => p1.bind fun p hp => .pure' ?_
-      convert Good.ofP (ρ := pt A env yb t) (B := B) p.1 using 1
+      convert Good.ofP (ρ := pt A env t) (B := B) p.1 using 1
       rw [pow_one, hp.1, ← hq, pt, hi]; rfl
     · exact .fail
   case logs i ks _ =>
@@ -717,14 +736,14 @@ theorem stepR_sound (hA : AOk A env yb t) {cs : List Cond} (hcs : CY env yb t cs
     obtain ⟨q0, q1, q2⟩ := argProd_spec hA ks e he
     refine (eqE_sound hR (conds_zpow _ p0 (Or.inl (by norm_num))) (conds_zpow _ q0 (Or.inl (by norm_num)))).bind
       fun _ this => .pure' ?_
-    simp only [DExpr.valY] at this
-    convert Good.ofP (ρ := pt A env yb t) (B := B) (sumOf A ks) using 1
+    simp only [DExpr.val] at this
+    convert Good.ofP (ρ := pt A env t) (B := B) (sumOf A ks) using 1
     rw [pow_one, q2, pt, p2, (sq_eq_sq_iff_abs_eq_abs _ _).mp (by exact_mod_cast this)]
   case logExp i _ =>
     split
     · rename_i u hi
       have hc := atom_conds hA i
-      rw [hi, defCondY, CY_cons] at hc
+      rw [hi, defCond, condsAt_cons] at hc
       refine Yields.ofO.bind fun b hb => ?_
       obtain ⟨p0, p1, p2⟩ := logOf_spec hb hc.2
       refine (enc_good' hR p2).bind fun w hw => .pure' ?_
@@ -732,13 +751,13 @@ theorem stepR_sound (hA : AOk A env yb t) {cs : List Cond} (hcs : CY env yb t cs
       rw [pow_one, pt, hi]; exact p1
     · exact .fail
 
-/-- **A-S0, the core.** Any value of `y`, any true starting rules: if the certificate's check passes, `g` is `0` at the
-point. For a formula in `x` alone the rules are none; for a curve they come from `F(x, y) = 0`. -/
-theorem run_sound (hA : AOk A env yb t) {cs : List Cond} (hcs : CY env yb t cs) {g : DExpr}
-    (hg : CY env yb t (defCondY g)) : ∀ (c : Cert A.length) (Rs : List (Rule A.length)), ROk (pt A env yb t) B Rs →
-    Yields (run A B cs g Rs c) fun _ => g.valY env yb t = 0 := by
-  have hcons : ∀ {r : Rule A.length} {Rs : List (Rule A.length)}, Good (pt A env yb t) B r.v (pt A env yb t r.i ^ r.L) →
-      ROk (pt A env yb t) B Rs → ROk (pt A env yb t) B (r :: Rs) := by
+/-- **A-S0, the core.** At one point `t` where the conditions `cs` hold, the atoms are defined and the rules `Rs` are true:
+if the certificate's steps succeed, `g` is `0` at `t`. (It says nothing about a derivative.) -/
+theorem run_sound (hA : AOk A env t) {cs : List Cond} (hcs : CondsAt env t cs) {g : DExpr}
+    (hg : CondsAt env t (defCond g)) : ∀ (c : Cert A.length) (Rs : List (Rule A.length)), ROk (pt A env t) B Rs →
+    Yields (run A B cs g Rs c) fun _ => g.val env t = 0 := by
+  have hcons : ∀ {r : Rule A.length} {Rs : List (Rule A.length)}, Good (pt A env t) B r.v (pt A env t r.i ^ r.L) →
+      ROk (pt A env t) B Rs → ROk (pt A env t) B (r :: Rs) := by
     intro r R h h' q hq; rcases List.mem_cons.mp hq with rfl | hq; exacts [h, h' q hq]
   intro c
   induction c with
@@ -749,8 +768,8 @@ theorem run_sound (hA : AOk A env yb t) {cs : List Cond} (hcs : CY env yb t cs) 
     have cw := okE_sound hcs hw
     refine (eqE_sound hR (conds_zpow _ (atom_conds hA i) (Or.inl (by norm_num)))
       (conds_zpow _ cw (Or.inl (by norm_num)))).bind fun _ this => (enc_good' hR cw).bind fun v gw => ?_
-    simp only [DExpr.valY] at this
-    have this : (pt A env yb t i) ^ 2 = (w.valY env yb t) ^ 2 := by exact_mod_cast this
+    simp only [DExpr.val] at this
+    have this : (pt A env t i) ^ 2 = (w.val env t) ^ 2 := by exact_mod_cast this
     rcases sq_eq_sq_iff_eq_or_eq_neg.mp this with h1 | h1
     · exact (ihp _ (hcons (by rw [pow_one, h1]; exact gw) hR)).bind fun _ h => Yields.triv.mono fun _ _ => h
     · exact .skip fun _ => ihq _ (hcons (by rw [pow_one, h1]; exact gw.neg) hR)
@@ -758,65 +777,6 @@ theorem run_sound (hA : AOk A env yb t) {cs : List Cond} (hcs : CY env yb t cs) 
     rename_i ih
     intro Rs hR; unfold run
     exact (stepR_sound hA hcs hR _).bind fun r hr => ih _ (hcons hr hR)
-end
-
-section
-variable {A : List DExpr} {B : List (Pol A.length)} {env : ℕ → ℝ} {t : ℝ}
-theorem valY_zero (env : ℕ → ℝ) (t : ℝ) : ∀ a : DExpr, a.valY env (fun _ => 0) t = a.val env t := by
-  intro a
-  induction a with
-  | add a b iha ihb | mul a b iha ihb => simp [DExpr.valY, DExpr.val, iha, ihb]
-  | _ => first | rfl | (rename_i ih; simp [DExpr.valY, DExpr.val, ih])
-theorem conds_toY : ∀ a : DExpr, CondsAt env t (defCond a) → CY env (fun _ => 0) t (defCondY a) := by
-  have h1 : ∀ {c : Cond}, c.Holds env t → Curve.Cond.HoldsY env (fun _ => 0) t c := by
-    intro c h; cases c <;> simpa [Curve.Cond.HoldsY, Cond.Holds, valY_zero] using h
-  intro a
-  induction a with
-  | y => intro _; exact CY_nil
-  | add a b iha ihb | mul a b iha ihb =>
-    intro h; rw [defCond, condsAt_append] at h; exact CY_append.mpr ⟨iha h.1, ihb h.2⟩
-  | zpow a k ih =>
-    intro h; rw [defCond, condsAt_append] at h
-    refine CY_append.mpr ⟨?_, ih h.2⟩
-    intro c hc; exact h1 (h.1 c hc)
-  | algRoot P k => intro h; exact fun c hc => h1 (h c hc)
-  | x | param _ | rat _ | pi => intro _; exact CY_nil
-  | neg a ih | exp a ih | sin a ih | cos a ih | sinh a ih | cosh a ih | tanh a ih | sech a ih | arctan a ih =>
-    intro h; exact ih h
-  | _ => rename_i ih; intro h; rw [defCond, condsAt_cons] at h; exact CY_cons.mpr ⟨h1 h.1, ih h.2⟩
-
-theorem checkA_eq {d f : DExpr} {c : Cert A.length} (h : checkA A B d f c = true) (hd : CondsAt env t (defCond d))
-    (hf : CondsAt env t (defCond f)) : (derivD d).val env t = f.val env t := by
-  have hdd := conds_toY _ (derivD_conds env t d hd)
-  have hall : CY env (fun _ => 0) t (condsA d f) :=
-    CY_append.mpr ⟨CY_append.mpr ⟨conds_toY _ hd, conds_toY _ hf⟩, hdd⟩
-  simp only [checkA, Bool.and_eq_true, List.all_eq_true] at h
-  obtain ⟨⟨_, hA⟩, hr⟩ := h
-  obtain ⟨⟨u, s⟩, hr⟩ := Option.isSome_iff_exists.mp hr
-  have := run_sound (fun a ha => okE_sound hall (hA a ha)) hall
-    (g := .add (derivD d) (.neg f)) (by simp only [defCondY]; exact CY_append.mpr ⟨hdd, conds_toY _ hf⟩) c []
-    (by intro r hr; simp at hr) _ _ _ hr
-  simp only [DExpr.valY, valY_zero] at this; exact add_neg_eq_zero.mp this
-
-/-- **A-S1.** Where the conditions of the display and of the integrand hold, the display's derivative is the integrand. -/
-theorem checkA_sound {d f : DExpr} {c : Cert A.length} (h : checkA A B d f c = true)
-    (hd : CondsAt env t (defCond d)) (hf : CondsAt env t (defCond f)) :
-    HasDerivAt (fun s => d.val env s) (f.val env t) t :=
-  checkA_eq h hd hf ▸ derivD_hasDerivAt' env t d hd
-
-/-- **A-S2, the reading.** If the check passes, the display is an antiderivative of the integrand on every set where the
-conditions of the display and of the integrand hold. -/
-theorem checkA_antiderivOn (env : ℕ → ℝ) {d : DForm} {f : DExpr} {c : Cert A.length}
-    (h : (d.sums.isEmpty && checkA A B d.main f c) = true) {I : Set ℝ}
-    (hI : ∀ t ∈ I, CondsAt env t (defCond d.main) ∧ CondsAt env t (defCond f)) :
-    d.AntiderivOn env (fun t => f.val env t) I := by
-  obtain ⟨m, ss⟩ := d
-  simp only [Bool.and_eq_true, List.isEmpty_iff] at h
-  obtain ⟨hs, h2⟩ := h
-  subst hs
-  refine ⟨by simp, fun t => m.val env t, ⟨fun _ _ => 0, fun j => j.elim0, fun t _ => by simp [DForm.sumsVal]⟩, ?_⟩
-  intro t ht
-  exact ⟨conds_defined env t m (hI t ht).1, checkA_sound h2 (hI t ht).1 (hI t ht).2⟩
 end
 
 /-! ## The point -/
@@ -941,7 +901,12 @@ theorem encl_mem : ∀ e : DExpr, Mem (e.val (penv pv) x₀) (encl x₀ pv e) :=
   intro e
   induction e with
   | x => exact ratI_mem x₀ 64
-  | param i => exact ratI_mem _ 64
+  | param i =>
+    unfold encl; split
+    · rename_i q hq
+      show Mem ((pv.getD i 0 : ℚ) : ℝ) _
+      rw [List.getD_eq_getElem?_getD, hq]; exact ratI_mem q 64
+    · exact mem_univ _
   | rat q => exact ratI_mem q 64
   | pi => exact piI_mem 64
   | add a b iha ihb => exact rnd_mem (mAdd iha ihb)
@@ -1012,13 +977,139 @@ theorem condAt_spec {c : Cond} (h : condAt x₀ pv c = true) : c.Holds (penv pv)
     · simp at h
   | _ => simp [condAt] at h
 
-/-- **A-S3.** The point: both formulas are defined there. -/
 theorem pointAt_sound {d f : DExpr} (h : pointAt x₀ pv d f = true) :
-    CondsAt (penv pv) x₀ (defCond d) ∧ CondsAt (penv pv) x₀ (defCond f) :=
-  condsAt_append.mp fun c hc => condAt_spec (List.all_eq_true.mp h c hc)
+    CondsAt (penv pv) x₀ (defCond d) ∧ CondsAt (penv pv) x₀ (defCond f) := by
+  simp only [pointAt, Bool.and_eq_true] at h
+  exact condsAt_append.mp fun c hc => condAt_spec (List.all_eq_true.mp h.2 c hc)
+end
+
+/-! ## The check -/
+section
+variable {A : List DExpr} {B : List (Pol A.length)} {x₀ : ℚ} {pv : List ℚ}
+/-- `domC` lists what `DefinedAt` says. -/
+theorem domC_iff (env : ℕ → ℝ) (t : ℝ) : ∀ a : DExpr, CondsAt env t (domC a) ↔ a.DefinedAt env t := by
+  intro a
+  induction a with
+  | add a b iha ihb | mul a b iha ihb => simp only [domC, condsAt_append, DExpr.DefinedAt, iha, ihb]
+  | zpow a k ih =>
+    rw [domC, condsAt_append, DExpr.DefinedAt, ih, and_comm]
+    refine and_congr_right fun _ => ?_
+    split_ifs with hk
+    · simp [CondsAt, Cond.Holds, hk]
+    · simp [CondsAt, not_lt.mp hk]
+  | x | param _ | rat _ | pi => simp [domC, condsAt_nil, DExpr.DefinedAt]
+  | y => simp [domC, CondsAt, Cond.Holds, DExpr.DefinedAt, DExpr.val]
+  | algRoot P k => simp [domC, CondsAt, Cond.Holds, DExpr.DefinedAt]
+  | neg a ih | exp a ih | sin a ih | cos a ih | sinh a ih | cosh a ih | tanh a ih | sech a ih | arctan a ih | abs a ih
+  | floor a ih => simp only [domC, DExpr.DefinedAt, ih]
+  | _ => rename_i ih; simp only [domC, condsAt_cons, DExpr.DefinedAt, ih, Cond.Holds]; exact and_comm
+
+theorem gives_sound {env : ℕ → ℝ} {t : ℝ} {a : DExpr} {c : Cond} (h : gives a c = true) (hc : c.Holds env t) :
+    a.val env t ≠ 0 := by
+  have key : ∀ b : DExpr, b.val env t ≠ 0 → (same b a || match b with
+      | .abs e => same e a | .zpow e k => k != 0 && same e a | _ => false) = true → a.val env t ≠ 0 := by
+    intro b hb h
+    rcases Bool.or_eq_true _ _ |>.mp h with h | h
+    · exact same_eq h ▸ hb
+    · split at h
+      · exact same_eq h ▸ abs_ne_zero.mp hb
+      · simp only [Bool.and_eq_true, bne_iff_ne, ne_eq] at h
+        rw [← same_eq h.2]; intro h0; exact hb (by simp [DExpr.val, h0, zero_zpow _ h.1])
+      · simp at h
+  unfold gives at h
+  split at h
+  · exact key _ (ne_of_gt hc) h
+  · exact key _ hc h
+  · simp at h
+
+theorem known_sound {env : ℕ → ℝ} {t : ℝ} {dom : List Cond} (hd : CondsAt env t dom) {c : Cond} (h : known dom c = true) :
+    c.Holds env t := by
+  unfold known at h
+  rcases Bool.or_eq_true _ _ |>.mp h with h | h
+  · rcases Bool.or_eq_true _ _ |>.mp h with h | h
+    · exact (constV_spec (beq_iff_eq.mp h)).mpr rfl
+    · obtain ⟨c', hc', e⟩ := List.any_eq_true.mp h
+      rw [sameC_eq e]; exact hd c' hc'
+  · split at h
+    · rename_i a
+      obtain ⟨c', hc', e⟩ := List.any_eq_true.mp h
+      exact gives_sound e (hd c' hc')
+    · simp at h
+
+/-- Being defined, with these conditions, lasts on an interval around the point. -/
+theorem defined_near (env : ℕ → ℝ) (t : ℝ) : ∀ a : DExpr, CondsAt env t (defCond a) →
+    ∀ᶠ s in nhds t, a.DefinedAt env s := by
+  have hc : ∀ {a : DExpr}, CondsAt env t (defCond a) → ContinuousAt (fun s => a.val env s) t :=
+    fun h => (derivD_hasDerivAt' env t _ h).continuousAt
+  intro a
+  induction a with
+  | add a b iha ihb | mul a b iha ihb =>
+    intro h; rw [defCond, condsAt_append] at h; exact (iha h.1).and (ihb h.2)
+  | zpow a k ih =>
+    intro h; rw [defCond, condsAt_append] at h
+    refine (ih h.2).and ?_
+    by_cases hk : k < 0
+    · have h1 : a.val env t ≠ 0 := by have := h.1; simp only [hk, ite_true] at this; exact this (.ne0 a) (by simp)
+      exact ((hc h.2).eventually_ne h1).mono fun _ => .inr
+    · exact .of_forall fun _ => .inl (not_lt.mp hk)
+  | x | param _ | rat _ | pi => intro _; exact .of_forall fun _ => trivial
+  | y => intro h; exact absurd (h (.ne0 (.rat 0)) (by simp [defCond])) (by simp [Cond.Holds, DExpr.val])
+  | algRoot P k => intro h; exact .of_forall fun _ => h (.rootOK P k) (by simp [defCond])
+  | neg a ih | exp a ih | sin a ih | cos a ih | sinh a ih | cosh a ih | tanh a ih | sech a ih | arctan a ih =>
+    intro h; exact ih h
+  | abs a ih | floor a ih => intro h; rw [defCond, condsAt_cons] at h; exact ih h.2
+  | inv a ih | coth a ih | csch a ih =>
+    intro h; rw [defCond, condsAt_cons] at h; exact (ih h.2).and ((hc h.2).eventually_ne h.1)
+  | rpow a q ih | log a ih =>
+    intro h; rw [defCond, condsAt_cons] at h; exact (ih h.2).and ((hc h.2).eventually (lt_mem_nhds h.1))
+  | tan a ih | sec a ih =>
+    intro h; rw [defCond, condsAt_cons] at h
+    exact (ih h.2).and ((Real.continuous_cos.continuousAt.comp (hc h.2)).eventually_ne h.1)
+  | cot a ih | csc a ih =>
+    intro h; rw [defCond, condsAt_cons] at h
+    exact (ih h.2).and ((Real.continuous_sin.continuousAt.comp (hc h.2)).eventually_ne h.1)
+  | arcsin a ih | arccos a ih =>
+    intro h; rw [defCond, condsAt_cons] at h
+    exact (ih h.2).and ((continuous_abs.continuousAt.comp (hc h.2)).eventually (gt_mem_nhds h.1))
+
+/-- **A-S1.** If the check passes:
+* for all values `env` of the parameters and every `t` at which the display and the integrand are both defined
+  (`DExpr.DefinedAt`), the display has the integrand as its derivative at `t`;
+* for the values `pv`, both are defined on an open interval around `x₀`.
+
+For other values of the parameters the first part holds too, but they may be such that the formulas are defined nowhere:
+nothing is said about that. -/
+theorem checkA_sound {d : DForm} {f : DExpr} {c : Cert A.length} (h : checkA A B d f c x₀ pv = true) :
+    (∀ (env : ℕ → ℝ) (t : ℝ), d.main.DefinedAt env t → f.DefinedAt env t →
+      HasDerivAt (fun s => d.main.val env s) (f.val env t) t) ∧
+    ∀ᶠ t in nhds (x₀ : ℝ), d.main.DefinedAt (penv pv) t ∧ f.DefinedAt (penv pv) t := by
+  simp only [checkA, Bool.and_eq_true] at h
+  obtain ⟨⟨⟨⟨⟨⟨_, _⟩, _⟩, hk⟩, hp⟩, hA⟩, hr⟩ := h
+  have hp := pointAt_sound hp
+  refine ⟨fun env t dd df => ?_, (defined_near _ _ _ hp.1).and (defined_near _ _ _ hp.2)⟩
+  have dom : CondsAt env t (domC d.main ++ domC f) :=
+    condsAt_append.mpr ⟨(domC_iff env t _).mpr dd, (domC_iff env t _).mpr df⟩
+  obtain ⟨hd, hf⟩ := condsAt_append.mp fun c hc => known_sound dom (List.all_eq_true.mp hk c hc)
+  have hdd := derivD_conds env t _ hd
+  have hall : CondsAt env t (condsA d.main f) := condsAt_append.mpr ⟨condsAt_append.mpr ⟨hd, hf⟩, hdd⟩
+  obtain ⟨⟨u, s⟩, hr⟩ := Option.isSome_iff_exists.mp hr
+  have := run_sound (fun a ha => okE_sound hall (List.all_eq_true.mp hA a ha)) hall
+    (g := .add (derivD d.main) (.neg f)) (by simp only [defCond]; exact condsAt_append.mpr ⟨hdd, hf⟩) c []
+    (by intro r hr; simp at hr) _ _ _ hr
+  exact add_neg_eq_zero.mp this ▸ derivD_hasDerivAt' env t _ hd
+
+/-- **A-S2, the reading.** If the check passes, the display (which has no sums over roots) is an antiderivative of the
+integrand on every set where both are defined, for all values of the parameters. -/
+theorem checkA_antiderivOn (env : ℕ → ℝ) {d : DForm} {f : DExpr} {c : Cert A.length}
+    (h : checkA A B d f c x₀ pv = true) {I : Set ℝ} (hI : ∀ t ∈ I, d.main.DefinedAt env t ∧ f.DefinedAt env t) :
+    d.AntiderivOn env (fun t => f.val env t) I := by
+  have hs : d.sums = [] := by simp only [checkA, Bool.and_eq_true] at h; simpa using h.1.1.1.1.1.1
+  obtain ⟨m, ss⟩ := d
+  simp only at hs; subst hs
+  exact ⟨by simp, fun t => m.val env t, ⟨fun _ _ => 0, fun j => j.elim0, fun t _ => by simp [DForm.sumsVal]⟩,
+    fun t ht => ⟨(hI t ht).1, (checkA_sound h).1 env t (hI t ht).1 (hI t ht).2⟩⟩
 end
 end Risch.Display.Atoms
 #print axioms Risch.Display.Atoms.run_sound
 #print axioms Risch.Display.Atoms.checkA_sound
 #print axioms Risch.Display.Atoms.checkA_antiderivOn
-#print axioms Risch.Display.Atoms.pointAt_sound
