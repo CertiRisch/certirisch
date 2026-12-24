@@ -60,7 +60,8 @@ def bare (w : String) : String :=
 def vocab (r : Result) : List String :=
   let fields : List String :=
     r.read_formula.toList ++ r.read_clauses ++ r.variable_hint.toList ++ r.holds.toList ++
-    [r.headline.lhs, r.headline.rhs, r.headline.suffix, r.headline.sentence] ++
+    -- (ADR 0077 B2: a statement headline prints its suffix right after the integral, "∫ … dx: not answered …")
+    [r.headline.lhs, r.headline.rhs, r.headline.suffix, r.headline.sentence, r.headline.lhs ++ r.headline.suffix] ++
     (r.refusal.map fun f => [f.message, f.examples]).getD [] ++ r.notes ++
     r.details.flatMap (fun d => [d.label, d.value])
   fields.flatMap fun t => words t ++ words (Display.math .unicode t) ++ words (Display.asciiText t)

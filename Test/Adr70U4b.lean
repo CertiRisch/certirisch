@@ -17,7 +17,7 @@ def r (s : String) : Outcome := run s
 
 /-- The special-function note of an input, if any. -/
 def note (s : String) : Option String :=
-  (r s).notes.find? fun n => (n.splitOn "a named special function").length == 2
+  (r s).notes.find? fun n => n.startsWith "Its antiderivative is usually written with"
 
 def named (s name : String) : Bool := note s == some (Explain.special name)
 
@@ -76,7 +76,7 @@ def disp (s : String) : Option String := (r s).display
 -- printed formula checked numerically, `Explain.existsChecked`) proved as printed by checkT or checkQ
 #guard ["tan(x)", "sec(x)^2", "1/(1+sin(x))", "cot(x)", "csc(x)^2"].all fun s =>
   (r s).verdict == "integral" && (r s).checked && (r s).notes.contains QIRoute.noteCheckT &&
-    (r s).toText.contains "Proved as printed"
+    (r s).toText.contains "Proved in Lean, exactly as shown"
 -- whole line: the proved tan form under --details and in JSON, and the rewrite's proof line (rule 14, ADR 0070 §28.30:
 -- was "rewrites it algebraically", `Explain.provedCompact`; the lead, 2026-12-23: "the formula shown is that form
 -- rewritten, checked numerically at sample points", `QIRoute.noteNumeric`).
@@ -99,7 +99,7 @@ def disp (s : String) : Option String := (r s).display
 -- (since the trig stopgap, rule 14: proved as printed, was `Explain.existsChecked`)
 #guard ["sin(x)/(1+cos(x))", "1/(1+cos(x))"].all fun s =>
   (r s).provedForm == none && (r s).checked && (r s).notes.contains QIRoute.noteCheckT &&
-    (r s).toText.contains "Proved as printed"
+    (r s).toText.contains "Proved in Lean, exactly as shown"
 -- not rewritten with a ⌊…⌋ term or arctan (root sums): unchanged from U4
 #guard disp "1/(2+cos(x))" ==
   some "(2/sqrt(3))*arctan(tan(x/2)/sqrt(3)) + (2π/sqrt(3))·⌊(x + π)/(2π)⌋"

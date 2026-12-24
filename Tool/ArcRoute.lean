@@ -164,7 +164,9 @@ def route? (src : Src) (v : String) : Option Out := do
              notes := ["No elementary formula has this derivative: proved, not a failed search. This includes " ++
                "formulas with sin, cos, tan, their inverses and complex constants such as i."],
              holds := s!"For {iv.getD ""}, on every interval containing a point where the integrand is defined.",
-             detailNotes := [how] }
+             claim := { kind := .notElem, where_ := .clause (s!"for {iv.getD ""}, on every interval " ++
+               "containing a point where the integrand is defined") },
+             detailNotes := [how, "This includes formulas with sin, cos, tan, their inverses and complex constants such as i."] }
     | .ran _ _ o _ (.integral c _) =>
       let P? : Option (DExpr × DExpr) := do
         let d ← (ofTower conjKI o.T c.v c.logs c.roots).toOption
@@ -184,7 +186,11 @@ def route? (src : Src) (v : String) : Option Out := do
         let rt := match root with | .rpow a _ => s!"sqrt({Print.toAscii v a})" | _ => ""
         let txt := (Print.toAscii v P).replace (Print.toAscii v root) rt   -- `√(1 − u²)`, the only root there is
         pure { verdict := "integral", display := some txt, displayFrom := "proved", checkedBy := "checkQ",
-               checked := true, notes := [noteCheckT], main := some rPrinted, holds := holdsShown iv, detailNotes := [how] }
+               checked := true, notes := [noteCheckT], main := some rPrinted, holds := holdsShown iv,
+               -- ADR 0077 B2: template 1 with `affine_printed_on`'s set (the bound, where both are defined)
+               claim := { kind := .shownProved, where_ := .definedBoth iv false },
+               detailNotes := [how, "proved as printed: the library's checker confirms that this formula's derivative " ++
+                 "is the integrand"] }
       | none => pure (none' v "arcsin/arccos: elementary in s, no checked formula in x")
     | _ => pure (none' v "arcsin/arccos: the run gave no answer")
 

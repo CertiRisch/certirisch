@@ -2,7 +2,10 @@
 """The Tool-text test set, by rule (the lead, 2026-12-23, after gate 1932e3ec failed on Test/Adr70UR.lean).
 
 Selection: every `Test/*.lean` (and `Test/Kernel/*.lean`) that imports a `Tool` module (`import Tool` or
-`import Tool.X`): a test that pins printed text or a claim must import the tool, since outputs are made there.
+`import Tool.X`), or that runs the built binary (names `bin/certirisch`, directly or as a script's argument): a test
+that pins printed text or a claim either imports the tool or runs it. (The second clause since gate 8d035e11, which
+failed on Test/Adr70URNotice.lean: it imports nothing and checks the binary's time-limit text through
+scripts/check_still_working.py.)
 Trigger: the branch changes anything that can change an output or a claim: a file under `Tool/` or `web/`, or
 `coverage.json`. (CLAUDE.md rule 12 names only coverage.json and the help/:about text; this widens it; the rule's
 text is the lead's.)
@@ -18,11 +21,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 IMPORT = re.compile(r'^import Tool(\.|\s|$)', re.M)
+BINARY = re.compile(r'bin/certirisch')
 
 
 def selected():
     files = sorted(ROOT.glob('Test/*.lean')) + sorted(ROOT.glob('Test/Kernel/*.lean'))
-    return [str(f.relative_to(ROOT)) for f in files if IMPORT.search(f.read_text(encoding='utf-8'))]
+    return [str(f.relative_to(ROOT)) for f in files
+            if IMPORT.search(t := f.read_text(encoding='utf-8')) or BINARY.search(t)]
 
 
 def trigger(base):

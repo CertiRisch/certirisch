@@ -12,6 +12,8 @@ const BUILD = '__CERTIRISCH_BUILD__';
 // Lasm's mount checks only nodeType; a worker has no DOM, so a stand-in element is enough.
 const standIn = { nodeType: 1, replaceChildren() {} };
 const STAGE_C7A = 'certirisch-stage: c7a';
+// the plain answer, sent before the stopgap pass (web/Preview.lean, web/ReplPage.lean `earlyPrefix`; the overrun guard)
+const EARLY = 'certirisch-early: ';
 
 self.onmessage = async ({ data }) => {
   const out = [], err = [];
@@ -22,7 +24,10 @@ self.onmessage = async ({ data }) => {
     // only to a page that asks (wantStage): a previous release's page, still cached, would take it for the answer
     const stderr = l => {
       if (data.wantStage && l.trim() === STAGE_C7A) self.postMessage({ id: data.id, stage: 'c7a', build: BUILD });
-      else err.push(l);
+      // the overrun guard (the lead, 2026-12-23): the finished answer, kept by a page whose time limit cuts the pass off
+      else if (data.wantEarly && l.startsWith(EARLY)) {
+        self.postMessage({ id: data.id, early: l.slice(EARLY.length), ms: performance.now() - t0, build: BUILD });
+      } else err.push(l);
     };
     const app = await mount(standIn, { flags: data.input, stdout: l => out.push(l), stderr });
     app.unmount({ clear: false });
