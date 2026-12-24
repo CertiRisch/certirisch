@@ -61,7 +61,8 @@ def flatD (s : String) : String := " ".intercalate ((s.split Char.isWhitespace).
 #guard (r "1/(x^2+1)").verdict = "integral"
 #guard (r "1/(x^2+1)").display = some "arctan(x)"   -- a complex pair written out (the lead, 2026-12-16)
 -- (1/(x^2+1) is now certified whole-line, U3; an integrand with a pole keeps the rewriting wording)
-#guard !(r "1/(x^3+1)").checked
+-- (ADR 0078's final claim, rule 14: was `!checked`; the one checker proves the shown formula as printed)
+#guard (r "1/(x^3+1)").checked
 #guard (r "1/(x^3+1)").notes.contains Explain.provedCompact
 #guard !((r "1/(x^3+1)").notes.contains Explain.provedShort)
 -- real roots written out (UT-1, B): √2 explicit, log|…|, factored over ℚ
