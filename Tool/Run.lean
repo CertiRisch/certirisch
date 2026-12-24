@@ -2363,9 +2363,13 @@ def Outcome.claimsOk (o : Outcome) : Bool :=
 
 /-- **The sentences' formulas read back** (the lead, 2026-12-24): every formula printed inside a sentence reads back, as
 the final claim reads the shown text, to exactly the tree it was printed from (`ps`: the input's parameter names). -/
+def formReadsBack (v : String) (ps : List String) (f : FinalClaim.SentForm) : Bool :=
+  (FinalClaim.readOne v ps (DispCheck.prep f.1)).any fun r =>
+    Risch.Display.Atoms.sameY (FinalClaim.negOne f.2) (FinalClaim.negOne r)
+
+/-- (`formReadsBack`: exactly that tree, modulo `−u = (−1)·u` on both sides, `FinalClaim.negOne`.) -/
 def Outcome.sentencesOk (o : Outcome) (ps : List String) : Bool :=
-  o.sentenceForms.all fun (s, t) =>
-    (FinalClaim.readOne o.var ps (DispCheck.prep s)).any (Risch.Display.Atoms.sameY t ·)
+  o.sentenceForms.all (formReadsBack o.var ps)
 
 /-- **ADR 0077 B2: a refusal's short reason** (the lead, 2026-12-23): name the part of the input that stopped the run
 where the tool can see it (a product of a trigonometric factor with a root or another factor this version cannot combine

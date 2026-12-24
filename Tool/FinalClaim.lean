@@ -298,11 +298,31 @@ def powText (v : String) (ps : List String) (a b : DExpr) : String × String :=
   let base := printP v ps (negBack a)
   (s!"{par base}^{par (printP v ps (negBack b))}", base)
 
-/-- The power sentences' formulas: the power (read back as `exp(v·log u)`) and its base. -/
+/-- Literal unit factors removed (`1·u` and `u·1` as `u`): the tree `negBack` prints, so a sentence's formula is
+compared with what was printed (same value; the corpus's `((1))*((x)^(-1))`). -/
+partial def dropUnit : DExpr → DExpr
+  | .mul (.rat q) u => if q == 1 then dropUnit u else .mul (.rat q) (dropUnit u)
+  | .mul u (.rat q) => if q == 1 then dropUnit u else .mul (dropUnit u) (.rat q)
+  | .mul a b => .mul (dropUnit a) (dropUnit b)
+  | .add a b => .add (dropUnit a) (dropUnit b)
+  | .neg a => .neg (dropUnit a) | .inv a => .inv (dropUnit a)
+  | e => e
+
+/-- `−u` as `(−1)·u`, everywhere: the reader writes "a − u" as `a + −u` when `u` has no literal factor and as
+`a + (−c)·u` when it has one, so a sentence's formula is compared modulo this (same value). -/
+partial def negOne : DExpr → DExpr
+  | .neg a => .mul (.rat (-1)) (negOne a)
+  | .mul a b => .mul (negOne a) (negOne b)
+  | .add a b => .add (negOne a) (negOne b)
+  | .inv a => .inv (negOne a) | .exp a => .exp (negOne a) | .log a => .log (negOne a)
+  | .zpow a k => .zpow (negOne a) k | .rpow a q => .rpow (negOne a) q
+  | e => e
+
+/-- The power sentences' formulas: the power (read back as `exp(v·log u)`) and its base, as printed (`dropUnit`). -/
 def powForms (v : String) (ps : List String) (shown integrands : List DExpr) : List SentForm :=
   (powPairs shown integrands).foldl (fun acc (a, b) =>
     let (pw, base) := powText v ps a b
-    acc ++ [(pw, .exp (.mul b (.log a))), (base, a)]) []
+    acc ++ [(pw, .exp (.mul (dropUnit b) (.log (dropUnit a)))), (base, dropUnit a)]) []
 
 /-- **The power sentences** (the lead, 2026-12-24): one per base, from the integrand first (as typed: "x^n"), then from
 the formula shown, so the sentence appears also when only one of them has the power. -/

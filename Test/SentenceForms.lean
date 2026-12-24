@@ -29,9 +29,13 @@ def forms (s : String) : List String := (run s).sentenceForms.map (·.1)
 #guard (forms "x^(2*x)*(log(x) + 1)*exp(x^x)").contains "x^(2x)"
 -- more: a two-parameter condition, an exponent with a fraction, x^n·log(x) (template 1 through the checker)
 #guard ["x^n*log(x)", "x^(-2 - 1/x)*(1 - log(x))", "(a*x+b)^n", "exp(a*x)*exp(b*x)"].all ok
+-- a literal unit factor in the input (`((1))*((x)^(-1))`, corpus): the sentence prints `x⁻¹`, and is compared with the
+-- printed tree (`dropUnit`), so it reads back (the corpus comparison of 2026-12-24 found it refused)
+#guard ok "(exp((((-2) + ((-1))*(((1))*((x)^(-1)))))*(log(x))))*(((1) + ((-1))*(log(x))))"
+#guard (forms "(exp((((-2) + ((-1))*(((1))*((x)^(-1)))))*(log(x))))*(((1) + ((-1))*(log(x))))").contains "x^(−2 − x⁻¹)"
 
 -- negative controls: the slips, as forms, are refused by the same reading
-def formOk (f : FinalClaim.SentForm) : Bool := (FinalClaim.readOne "x" [] (DispCheck.prep f.1)).any (Risch.Display.Atoms.sameY f.2 ·)
+def formOk (f : FinalClaim.SentForm) : Bool := formReadsBack "x" [] f
 -- `x^2x` reads as (x²)·x, not exp(2x·log x)
 #guard !formOk ("x^2x", .exp (.mul (.mul (.rat 2) .x) (.log .x)))
 #guard formOk ("x^(2x)", .exp (.mul (.mul (.rat 2) .x) (.log .x)))
@@ -42,5 +46,11 @@ def formOk (f : FinalClaim.SentForm) : Bool := (FinalClaim.readOne "x" [] (DispC
 #guard !formOk ("−2", .rat (-1))
 -- and an outcome with a wrong form recorded fails `sentencesOk`
 #guard !({ run "x^n" with sentenceForms := [("x^2x", .exp (.mul (.mul (.rat 2) .x) (.log .x)))] }.sentencesOk ["n"])
+
+-- the unit factor kept on the compared side is refused (the check is not loosened)
+#guard !formOk ("−2 − x⁻¹", .add (.rat (-2)) (.mul (.rat (-1)) (.mul (.rat 1) (.zpow .x (-1)))))
+#guard formOk ("−2 − x⁻¹", .add (.rat (-2)) (.mul (.rat (-1)) (.zpow .x (-1))))
+#guard !formOk ("−2 − x⁻¹", .add (.rat (-2)) (.mul (.rat (-2)) (.zpow .x (-1))))
+#guard !formOk ("−2 + x⁻¹", .add (.rat (-2)) (.mul (.rat (-1)) (.zpow .x (-1))))
 
 end Risch.Tool.TestSentenceForms
