@@ -1598,6 +1598,9 @@ import Risch.Analytic.QI.RealNV
 import Risch.Analytic.QI.SegCheck
 import Risch.Analytic.QI.ArcDefs
 import Risch.Analytic.QI.ArcSound
+import Risch.Analytic.QI.ConicDefs
+import Risch.Analytic.QI.ConicSound
+import Risch.Analytic.QI.ArcConic
 import Risch.Analytic.QI.ArcAffine
 import Risch.Analytic.QI.DefinedAll
 import Risch.BuildK.Totality

@@ -1,3 +1,4 @@
+import Risch.Analytic.QI.ArcConic
 import Risch.Analytic.QI.DefinedAll
 
 /-!
