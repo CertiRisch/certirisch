@@ -46,7 +46,9 @@ def dap (f : String) : Option Bool := (lowered f).map (definedAtPoles 1)
 -- `!(r s).checked`; the over-claims stay excluded)
 #guard ["1/(1+cos(x))", "sin(x)/(1+cos(x))"].all fun s =>
   (r s).verdict == "integral" && !every s && !floorCited s &&
-    !((r s).toText.contains "Proved in Lean") && !((r s).toText.contains "every real")
+    -- (ADR 0077 B2, rule 14: template 1 on each interval, "Proved in Lean, exactly as shown, on each interval …";
+    -- was no "Proved in Lean" line) never "every real"
+    ((r s).toText.contains "Proved in Lean, exactly as shown, on each interval") && !((r s).toText.contains "every real")
 -- the displays are unchanged
 #guard (r "1/(1+cos(x))").display == some "tan(x/2)"
 #guard (r "sin(x)/(1+cos(x))").display == some "−log(1 + cos(x))"

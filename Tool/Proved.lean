@@ -1,0 +1,92 @@
+import Risch.Display.Tower
+import Risch.Display.Curve
+import Risch.Analytic.QI.SegCheck
+import Risch.Sturm.Isolate
+
+/-!
+# ADR 0077 B2: the bundled display checks
+
+The tool says a formula is "proved as printed" only through one of the checks here. Each one runs a display checker
+**together with every condition its theorem needs beyond the display's and the integrand's own definedness**, so a
+claim cannot forget one (the lead, 2026-12-23, after `checkQ` was called without `SegOK`). Each has a soundness
+theorem whose only remaining hypotheses are the ones the claim's sentence names: the set (an interval, or a branch of
+the curve) and that the formula shown and the integrand are defined there.
+
+* `byT`: `checkT` (its theorem has no further condition).
+* `byQ`: `checkQ` and `segCheck` on the same interval (`checkQ_antiderivOn`'s `SegOK`).
+* `byC`: `checkC` and, at every real point, the nonvanishing of the witness denominators, the curve's coefficient
+  denominators and the leading coefficient (`checkC_antiderivAlongY`'s `condsC`), by `nzAll` (Sturm, proved).
+
+`Test/ProvedBundles.lean` fails if another file under `Tool/` calls a bare checker.
+-/
+
+namespace Risch.Tool.Proved
+
+open Risch Risch.Printed Risch.Display Risch.Display.Curve
+
+/-- **`checkT`, bundled.** `checkT_antiderivOn` needs only the display's and the integrand's conditions. -/
+def byT (d : DForm) (f : DExpr) : Bool := checkT d f
+
+theorem byT_sound (env : ℕ → ℝ) {d : DForm} {f : DExpr} (h : byT d f = true) {I : Set ℝ}
+    (hI : ∀ t ∈ I, CondsAt env t (defCond d.main) ∧ CondsAt env t (defCond f)) :
+    d.AntiderivOn env (fun t => f.val env t) I :=
+  checkT_antiderivOn env h hI
+
+/-- **`checkQ`, bundled with `SegOK`** on the open interval `(lo, hi)` (`none`: unbounded), by `segCheck` at the
+witness's anchor `w.c`. -/
+def byQ (d : DForm) (f : DExpr) (w : CheckQW) (lo hi : Option ℚ) : Bool :=
+  checkQ d f w && Risch.Analytic.QI.segCheck w.c lo hi (diffQ d f w.intFirst)
+
+theorem byQ_sound (env : ℕ → ℝ) {d : DForm} {f : DExpr} {w : CheckQW} {lo hi : Option ℚ}
+    (h : byQ d f w lo hi = true) {I : Set ℝ}
+    (hI : ∀ t ∈ I, Risch.Analytic.QI.InIv lo hi t ∧ CondsAt env t (defCond d.main) ∧ CondsAt env t (defCond f)) :
+    d.AntiderivOn env (fun t => f.val env t) I := by
+  simp only [byQ, Bool.and_eq_true] at h
+  exact checkQ_antiderivOn env h.1 fun t ht =>
+    ⟨(hI t ht).2.1, (hI t ht).2.2, Risch.Analytic.QI.segCheck_sound h.2 (hI t ht).1⟩
+
+/-- A polynomial over ℚ with no real zero: nonzero, and Sturm isolation finds no root (`isolate_length`). -/
+def nzAll (p : Poly ℚ) : Bool := p != 0 && (Risch.Sturm.isolate p).isEmpty
+
+theorem nzAll_sound {p : Poly ℚ} (h : nzAll p = true) (t : ℝ) :
+    (p : Polynomial ℚ).eval₂ (algebraMap ℚ ℝ) t ≠ 0 := by
+  simp only [nzAll, Bool.and_eq_true, bne_iff_ne, ne_eq, List.isEmpty_iff] at h
+  obtain ⟨hp, hi⟩ := h
+  have hR : Risch.Sturm.toR p ≠ 0 := fun h0 => hp ((Risch.Sturm.toR_eq_zero_iff p).mp h0)
+  have hc := Risch.Sturm.isolate_length hp
+  rw [hi, List.length_nil] at hc
+  intro h0
+  have hroot : t ∈ (Risch.Sturm.toR p).roots.toFinset := by
+    rw [Multiset.mem_toFinset, Polynomial.mem_roots hR, Polynomial.IsRoot.def, Risch.Sturm.toR,
+      Polynomial.eval_map]
+    exact h0
+  have := Finset.card_pos.mpr ⟨t, hroot⟩
+  omega
+
+/-- The denominators `condsC` asks to be nonzero, besides the display's and the integrand's conditions. -/
+def condPolys (C : CurveC) (W : RElt) (wit : List RElt) : List (Poly ℚ) :=
+  (W :: wit).flatMap (fun v => v.map fun c => (show Frac ℚ from c).1.den) ++
+    C.F.map (fun c => (show Frac ℚ from c).1.den) ++ [(show Frac ℚ from C.lead⁻¹).1.den]
+
+/-- **`checkC`, bundled**: the curve checker, and every denominator of `condsC` nonzero at every real point. -/
+def byC (d : DForm) (f : DExpr) (C : CurveC) (W : RElt) (wit : List RElt) : Bool :=
+  checkC d f C W wit && (condPolys C W wit).all nzAll
+
+theorem byC_sound (env : ℕ → ℝ) {d : DForm} {f : DExpr} {C : CurveC} {W : RElt} {wit : List RElt}
+    (h : byC d f C W wit = true) {I : Set ℝ} {yb : ℝ → ℝ} (hb : IsBranch C I yb)
+    (hI : ∀ t ∈ I, (∀ c ∈ defCondY d.main, Cond.HoldsY env yb t c) ∧ (∀ c ∈ defCondY f, Cond.HoldsY env yb t c)) :
+    d.AntiderivAlongY env f I yb := by
+  simp only [byC, Bool.and_eq_true, List.all_eq_true] at h
+  obtain ⟨hc, hn⟩ := h
+  refine checkC_antiderivAlongY env hc hb fun t ht c hc' => ?_
+  simp only [condsC, witConds, List.mem_append, List.mem_flatMap, List.mem_map, List.mem_singleton] at hc'
+  rcases hc' with (((h1 | h2) | ⟨v, hv, x, hx, rfl⟩) | ⟨x, hx, rfl⟩) | rfl
+  · exact (hI t ht).1 c h1
+  · exact (hI t ht).2 c h2
+  · exact nzAll_sound (hn _ (List.mem_append.mpr (Or.inl (List.mem_append.mpr (Or.inl
+      (List.mem_flatMap.mpr ⟨v, hv, List.mem_map.mpr ⟨x, hx, rfl⟩⟩)))))) t
+  · exact nzAll_sound (hn _ (List.mem_append.mpr (Or.inl (List.mem_append.mpr (Or.inr
+      (List.mem_map.mpr ⟨x, hx, rfl⟩)))))) t
+  · exact nzAll_sound (hn _ (List.mem_append.mpr (Or.inr (List.mem_singleton.mpr rfl)))) t
+
+end Risch.Tool.Proved

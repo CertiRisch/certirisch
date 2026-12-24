@@ -60,8 +60,8 @@ def r (s : String) : Outcome := run s
 #guard (r "1/sin(x)").holds.startsWith "Holds on each interval where tan(x/2)"
 -- (was `Explain.existsChecked`, "… checked numerically"; rule 14, ADR 0070 §28.31)
 #guard (r "tan(x)").notes.contains QIRoute.noteCheckT
-#guard !(((r "tan(x)").toText).contains "Proved in Lean")
-#guard ((r "tan(x)").toText).contains "Proved as printed"
+-- (ADR 0077 B2, rule 14: was "Proved as printed: …"; template 1)
+#guard ((r "tan(x)").toText).contains "Proved in Lean, exactly as shown, on each interval where the integrand and the formula shown are"
 -- JSON: a trig answer has its antiderivative (found by textbook_benchmark.py, 2026-12-16: the key was missing)
 #guard ((r "tan(x)").toJson.getObjValD "antiderivative").getObjValD "text" == Lean.Json.str "−log|cos(x)|"
 -- (rule 14, ADR 0070 §28.31: was `false`; proved as printed by the trig stopgap)
@@ -85,7 +85,7 @@ def r (s : String) : Outcome := run s
 #guard (r "1/(1+sin(x))").verdict == "integral" && (r "1/(1+sin(x))").checked
 #guard (r "1/sin(x)").verdict == "integral" && (r "1/sin(x)").checked
 #guard (r "sec(x)^2").verdict == "integral" && (r "sec(x)^2").checked
-#guard !(((r "sec(x)^2").toText).contains "Proved in Lean")
+#guard (((r "sec(x)^2").toText).contains "Proved in Lean, exactly as shown")
 -- honest control: a non-trig input is unchanged by the trig path
 #guard (r "1/(x^2+1)").display == some "arctan(x)"
 

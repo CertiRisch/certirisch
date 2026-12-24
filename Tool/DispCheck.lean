@@ -88,12 +88,30 @@ partial def evalSrc (v : String) (s : Src) (x : Float) : Option Float := do
     | .call _ _ => none
   if r.isNaN || r.isInf then none else some r
 
+/-- **The stretch rule** (ADR 0077 B2, the lead, 2026-12-23): a sample point where the integrand is defined but the
+formula is undefined, at `x` and at `x ± 10⁻³`, all three (a stretch, not an isolated point such as `tan(x/2)` at an odd multiple
+of π, which the sample points miss and which cannot cover all three). Such a formula is not an antiderivative on the
+part of the integrand's domain it misses (for example `log(x)` for `1/x` at `x < 0`). -/
+def stretchMiss (F integrand : Src) (v : String) (x : Float) : Bool :=
+  -- defined = a finite value (`evalSrc` can return `some NaN` for a power of a negative number)
+  let dfn (e : Src) (p : Float) : Bool := match evalSrc v e p with | some r => !r.isNaN && !r.isInf | none => false
+  -- the integrand defined at the same three points (the lead, 2026-12-23): a stretch of its domain, not its edge
+  [x, x + 1e-3, x - 1e-3].all (dfn integrand) && [x, x + 1e-3, x - 1e-3].all (fun p => !dfn F p)
+
+/-- The sample points where the stretch rule fails, when the formula is defined at some sample point (a formula this
+evaluator cannot read anywhere, such as a sum over roots, is not refused by it). -/
+def stretchMisses (F integrand : Src) (v : String) (pts : List Float) : Nat :=
+  let dfn (p : Float) : Bool := match evalSrc v F p with | some r => !r.isNaN && !r.isInf | none => false
+  if pts.any dfn then (pts.filter (stretchMiss F integrand v)).length else 0
+
 /-- **The check:** at the sample points where the integrand is finite (and not huge) and the formula is defined on
-both sides, the formula's central difference matches the integrand; at least three such points, none failing. -/
+both sides, the formula's central difference matches the integrand; at least three such points, none failing; and
+no point where the integrand is defined and the formula is undefined on a stretch (`stretchMisses`). -/
 def check (disp : String) (integrand : Src) (v : String) (pts : List Float := SelfCheck.candidates) : Bool :=
   match parse (prep disp) with
   | .error _ => false
   | .ok F => Id.run do
+    if stretchMisses F integrand v pts > 0 then return false
     let mut good := 0
     for x in pts do
       let h := 1e-5 * (1 + Float.abs x)
@@ -138,7 +156,8 @@ def counts (disp : String) (integrand : Src) (v : String) (pts : List Float := S
             else pure ()
           | _, _ => pure ()
       | _, _ => pure ()
-    return (good, bad)
+    -- the stretch rule: each such point disagrees
+    return (good, bad + stretchMisses F integrand v pts)
 
 /-- **U4c: the jump check.** The points `x₀ = (2k + 1)π/q` (`|k| ≤ 3`), where `tan(qx/2)` is undefined, at which the
 integrand is finite (so continuous there) but the printed formula's one-sided values differ: there the formula is not

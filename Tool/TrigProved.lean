@@ -1,5 +1,6 @@
 import Tool.DispCheck
 import Tool.QIRoute
+import Tool.Proved
 import Tool.ToDExpr
 import Tool.Print
 import Risch.Display.Core
@@ -76,6 +77,14 @@ def nodes : DExpr → Nat
   | .floor a => nodes a + 1
   | _ => 1
 
+/-- The shown text, read back (folded or not), is proved defined at every real point (the library's
+`Risch.Analytic.ArcG0.definedEverywhere`, with `definedEverywhere_sound`); `false` when it does not read back. -/
+def shownDefinedEverywhere (v disp : String) : Bool :=
+  match parse (DispCheck.prep disp) with
+  | .ok s => (ToDExpr.ofSrc v s).any fun t =>
+      Risch.Analytic.ArcG0.definedEverywhere t || Risch.Analytic.ArcG0.definedEverywhere (fold t)
+  | .error _ => false
+
 /-- The size bound for `checkT` (set from the corpus measurement; see the module docstring). -/
 def maxNodes : Nat := 400
 
@@ -95,14 +104,14 @@ inductive Miss where
   | check         -- `checkT` refuses every candidate that prints exactly as shown
   deriving BEq, Repr
 
-/-- Which checker accepted the tree. -/
+/-- Which bundled check accepted the tree (`Proved.byT`, or `Proved.byQ` with its witness). -/
 inductive By where
-  | checkT
-  | checkQ (w : Risch.Display.CheckQW)
+  | viaT
+  | viaQ (w : Risch.Display.CheckQW)
 
 /-- The tree whose printing is exactly the shown text in both styles, checked by `checkT` against the integrand's
-tree: candidates are the tree read back and its folded form. `.ok (d, b)` only if `checkT ⟨d, []⟩ f = true` (or
-`checkQ ⟨d, []⟩ f w = true` for `b = .checkQ w`) and
+tree: candidates are the tree read back and its folded form. `.ok (d, b)` only if `Proved.byT ⟨d, []⟩ f = true` (or
+`Proved.byQ ⟨d, []⟩ f w none none = true` for `b = .viaQ w`) and
 `Print.toUni v d = Display.uniMath disp` and `Display.asciiText (Print.toUni v d) = Display.asciiText disp`. -/
 def provedTree (v disp : String) (integrand : Src) : Except Miss (DExpr × By) := do
   let raw ← match parse (DispCheck.prep disp) with
@@ -115,16 +124,14 @@ def provedTree (v disp : String) (integrand : Src) : Except Miss (DExpr × By) :
   if cands.isEmpty then .error .reprint
   -- `checkT` first; where it refuses (e.g. `x` outside a trig function), ADR 0076's `checkQ` with `QIRoute.wQ`'s
   -- witness (Q3b-S holds for every witness, given its three conditions: the display's, the integrand's and `SegOK`)
-  match cands.find? (fun d => checkT ⟨d, []⟩ f) with
-  | some d => .ok (d, .checkT)
+  match cands.find? (fun d => Proved.byT ⟨d, []⟩ f) with
+  | some d => .ok (d, .viaT)
   | none =>
     -- `checkQ_antiderivOn` also needs `SegOK w.c t (diffQ …)` at each point (Q3b-S's third condition; the analytic
     -- session's finding, 2026-12-23: without it a wrong formula, x·arctan(sin x / cos x) − x²/2 for x, passed):
     -- `segCheck` on the whole line gives it at every point (`segCheck_sound`), as the ℚ(i) route does
-    match cands.findSome? (fun d => (QIRoute.wQ ⟨d, []⟩ f).bind fun w =>
-        if Risch.Analytic.QI.segCheck w.c none none (Risch.Display.diffQ ⟨d, []⟩ f w.intFirst) then some (d, w)
-        else none) with
-    | some (d, w) => .ok (d, .checkQ w)
+    match cands.findSome? (fun d => ((QIRoute.wQ ⟨d, []⟩ f).find? (Proved.byQ ⟨d, []⟩ f · none none)).map (d, ·)) with
+    | some (d, w) => .ok (d, .viaQ w)
     | none => .error .check
 
 end Risch.Tool.TrigProved

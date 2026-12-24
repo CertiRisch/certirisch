@@ -56,6 +56,7 @@ function startWorker() {
     }
     if (!running || data.id !== running.id) return;
     if (data.stage) { running.stage = data.stage; return; }
+    if (data.early) { running.early = data.early; running.earlyMs = data.ms; return; }
     const done = running;
     finish();
     if (!data.ok) { setStatus(`The run failed in the browser: ${data.error}`); return; }
@@ -153,9 +154,23 @@ function run(s, push = false) {
   go.disabled = true; stop.disabled = false;
   setStatus('Running…');
   ticker = setInterval(() => setStatus(`Running… ${((performance.now() - t0) / 1000).toFixed(0)} s`), 1000);
-  timer = setTimeout(() => restart(running?.stage === 'c7a' ? C7A_STOP
-    : `Stopped after ${LIMIT_MS / 1000} s (the page's time limit).`, true), LIMIT_MS);
-  worker.postMessage({ id, input: JSON.stringify({ input: s, width: lastWidth }), wantStage: true });
+  timer = setTimeout(() => {
+    // the overrun guard (the lead, 2026-12-23): the answer was finished before the stopgap pass, which the limit cut
+    // off: it is shown, in its plain wording
+    const r = running;
+    if (r?.early) {
+      let msg = null;
+      try { msg = JSON.parse(r.early); } catch { msg = null; }
+      if (msg) {
+        restart('', true);   // keep the status: the fresh worker's 'Ready.' must not replace 'Done in …'
+        cache.set(key(r.s, r.w), { text: msg.text, details: msg.details, ms: r.earlyMs });
+        show(cache.get(key(r.s, r.w)));
+        return;
+      }
+    }
+    restart(r?.stage === 'c7a' ? C7A_STOP : `Stopped after ${LIMIT_MS / 1000} s (the page's time limit).`, true);
+  }, LIMIT_MS);
+  worker.postMessage({ id, input: JSON.stringify({ input: s, width: lastWidth }), wantStage: true, wantEarly: true });
 }
 
 /** Back or Forward: the entry's integral in the input, and its kept answer (else a run, without a new entry). */

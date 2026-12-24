@@ -23,7 +23,8 @@ def u5 : List String :=
    "1/(x*log(a*x))", "log(x)/(x+a)", "log(a*x)/x"]
 
 def res (s : String) : Result := (run s).toResult
-def claimed (s : String) : Bool := (res s).notes.any (·.startsWith "Proved for all parameter values")
+-- (ADR 0077 B2, rule 14: template 1 with ADR 0073's factors; was the note "Proved for all parameter values …")
+def claimed (s : String) : Bool := ((res s).holds.getD "").startsWith "Proved in Lean, exactly as shown, for all values of"
 def everything (s : String) : String :=
   let r := res s
   r.toText .unicode ++ r.toDetails .unicode ++ (Lean.ToJson.toJson r).compress
@@ -33,9 +34,10 @@ def everything (s : String) : String :=
 #guard u5.all fun s => (res s).verdict != "integral" || claimed s
 #guard u5.all fun s => (res s).verdict != "notElementary" || !claimed s
 -- pins
-#guard (res "1/(x^2+a^2)").notes.any (·.startsWith "Proved for all parameter values with a ≠ 0;")
-#guard (res "x/(x^2+a)").notes.any (·.startsWith "Proved for all parameter values. ")
-#guard (res "1/(a*x^2+b*x+c)").notes.any fun n => n.startsWith "Proved for all parameter values with a ≠ 0 and "
+#guard ((res "1/(x^2+a^2)").holds.getD "").startsWith "Proved in Lean, exactly as shown, for all values of a with a ≠ 0, "
+#guard ((res "x/(x^2+a)").holds.getD "").startsWith "Proved in Lean, exactly as shown, for all values of a, on each "
+#guard (let h := (res "1/(a*x^2+b*x+c)").holds.getD ""; h.startsWith "Proved in Lean, exactly as shown, for all values of " &&
+  (h.splitOn "with a ≠ 0 and ").length > 1)
 -- the main reading is ADR 0073's, the symbolic one is "also proved"
 #guard ((res "exp(a*x)").readings.filter (·.main)).map (·.«theorem») == ["Risch.Loc.loc_real"]
 #guard (res "exp(a*x)").readings.any fun r => !r.main && r.«theorem» == "Risch.S2b.integrateE_sound"

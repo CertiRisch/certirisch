@@ -244,10 +244,12 @@ matching, re-audited CompPoly commit (ADR 0003 §2).
       `coverage.json`), that is, any change under `Tool/` or `web/` or to `coverage.json`, runs the whole set of tests
       that pin such text, never a subset. The set comes from the source, not from a hand-kept list:
       `python3 scripts/tool_text_tests.py` prints whether it applies and the files (every `Test/*.lean` and
-      `Test/Kernel/*.lean` that imports a `Tool` module). Why: gate `a2962452` failed on `Test/Adr70Gloss.lean` (a
-      gloss missing from a new coverage row, and one wrapped across lines by a longer `:help` sentence) after a
-      pre-gate run of 4 of those files; gate `1932e3ec` failed on `Test/Adr70UR.lean`, from a branch that changed
-      printed status lines but not coverage or help (the first failure under "Tests before a gate").
+      `Test/Kernel/*.lean` that imports a `Tool` module or runs the built binary, `bin/certirisch`). Why: gate
+      `a2962452` failed on `Test/Adr70Gloss.lean` (a gloss missing from a new coverage row, and one wrapped across
+      lines by a longer `:help` sentence) after a pre-gate run of 4 of those files; gate `1932e3ec` failed on
+      `Test/Adr70UR.lean`, from a branch that changed printed status lines but not coverage or help (the first
+      failure under "Tests before a gate"); gate `8d035e11` failed on `Test/Adr70URNotice.lean`, which imports
+      nothing and checks the binary's time-limit text through `scripts/check_still_working.py`.
     - Merges to `main` go through `scripts/ci_local/gate_merge.sh BRANCH
       [MESSAGE]` (lead, 2026-11-08). Holding the gate lock throughout, it
       fetches, merges `origin/BRANCH` into `origin/main` in a fresh detached

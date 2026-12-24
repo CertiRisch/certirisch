@@ -185,7 +185,7 @@ def rootSumLine (deg real : Nat) (poly : String) : String :=
   else
     let howMany := if real == 0 then (if deg == 2 then "both complex" else "all complex, in conjugate pairs")
       else s!"{real} real"
-    s!"Σ runs over the {deg} roots α of {poly} = 0 ({howMany}); written with arctan in a later version."
+    s!"Σ runs over the {deg} roots α of {poly} = 0 ({howMany})."
 def validWhere (conds : List String) : String :=
   s!"Valid where {" and ".intercalate (conds.map (· ++ " > 0"))}: roots and fractional powers take their usual " ++
   "real values."
@@ -198,7 +198,18 @@ The trig part of `elemDef` rests on `Test/Adr70ElemExamples.lean` (the lead's co
 def notElemShort : String := "No elementary formula has this derivative: proved, not a failed search."
 /-- U4b: the special function an integral of one of four shapes is usually written with (name only). -/
 def special (name : String) : String :=
-  s!"Its antiderivative is usually written with {name}, a named special function."
+  -- the lead, 2026-12-23: "Its antiderivative is usually written with erfi, the imaginary error function." (the name
+  -- "the imaginary error function erfi" turned around: its symbol first; any trailing ", taken at …" kept)
+  let (main, rest) := match name.splitOn ", " with
+    | m :: r => (m, if r.isEmpty then "" else ", " ++ ", ".intercalate r)
+    | [] => (name, "")
+  let ws := main.splitOn " "
+  match ws.getLast? with
+  | some sym =>
+    if sym.length ≤ 4 && sym.all Char.isAlpha && ws.length ≥ 2 then
+      s!"Its antiderivative is usually written with {sym}, {" ".intercalate ws.dropLast}{rest}."
+    else s!"Its antiderivative is usually written with {name}."
+  | none => s!"Its antiderivative is usually written with {name}."
 def elemDef : String :=
   "(Elementary: built from x, constants (complex too), + − × ÷, powers, roots and other algebraic functions, exp, " ++
   "log, sin, cos, tan and their inverses.)"

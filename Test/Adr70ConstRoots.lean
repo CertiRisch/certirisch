@@ -19,7 +19,9 @@ namespace Risch.Tool.TestConstRoots
 def res (s : String) (front : String := "cli") : Result := (run s).toResult front
 def rhs (s : String) : String := (res s).headline.rhs
 def anti (s : String) : Option String := (res s).antiderivative.map (·.text)
-def msg (s : String) : String := ((res s).refusal.map Refusal.message).getD ""
+-- (ADR 0077 B2, rule 14: a refusal's reason is the statement's second line, "… This doesn't tell you whether an
+-- elementary formula exists."; it was the refusal message)
+def msg (s : String) : String := ((res s).notes.head?).getD ""
 
 -- 1. evaluated constant radicands (the antiderivative of 0 is C)
 #guard rhs "sqrt(0)" == "C" && rhs "x*sqrt(0)" == "C" && rhs "0^(1/3)" == "C" && rhs "(1-1)^(1/2)" == "C"
@@ -36,7 +38,8 @@ def msg (s : String) : String := ((res s).refusal.map Refusal.message).getD ""
 #guard (msg "sqrt(-4)").startsWith "√(−4) is a root of a negative number"
 #guard (msg "0^(-1/2)").startsWith "0^(−1/2) is a negative power of 0"
 -- a non-constant radicand that is 0 everywhere: named as typed
-#guard (msg "(x-x)^(1/2)") == "The integrand is undefined for every x: √(x − x) is not defined at any point."
+#guard (msg "(x-x)^(1/2)") == "The integrand is undefined for every x: √(x − x) is not defined at any point. " ++
+  "This doesn't tell you whether an elementary formula exists."
 
 -- 2. the scan: no internal forms in what a refused input prints
 /-- Words that show an internal rewrite, unless the input itself has them. -/

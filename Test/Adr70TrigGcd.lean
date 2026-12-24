@@ -44,8 +44,9 @@ def verdict (s : String) : String := (res s).verdict
 #guard verdict "sin(-x)*cos(2*x)" == "notAnswered" && anti "sin(-x)*cos(2*x)" == none
 #guard verdict "sin(-2*x)*cos(4*x)" == "notAnswered"
 #guard verdict "sin(-2*x)*cos(3*x)" == "notAnswered"
-#guard ((res "sin(-2*x)*cos(3*x)").refusal.map Refusal.message).getD "" |>.startsWith
-  "This integral has an elementary antiderivative (proved in Lean)"
+-- (ADR 0077 B2, rule 14: case 3's statement headline; was the refusal message "This integral has an elementary
+-- antiderivative (proved in Lean), but …")
+#guard ((res "sin(-2*x)*cos(3*x)").toText).startsWith "Read as:  sin(−2x)·cos(3x)\n\n∫ sin(−2x)·cos(3x) dx has an elementary antiderivative, but this version can't print it yet."
 -- control: a refused trig input stays refused (x outside the trig functions)
 #guard verdict "x*sin(x)^(1/2)" != "integral"
 

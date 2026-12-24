@@ -60,6 +60,18 @@ def answer (req : Json) : Json :=
     (Content.json k).getD (Json.mkObj [("error", Json.str s!"unknown content key {k}")])
   | m => Json.mkObj [("error", Json.str s!"unknown mode {m}")]
 
+/-- For the browser overrun test only (`web/parity/overrun.mjs`, which adds `stopgapDelayMs` to the request; the pages
+never send it): wait this long before the stopgap pass, as a pass that runs long would (a busy wait: no timer is
+needed in the worker). -/
+def spinMs (d : Nat) : IO Unit := do
+  let t ← IO.monoMsNow
+  repeat
+    if (← IO.monoMsNow) - t ≥ d then break
+
+/-- The prefix of the plain answer's line on stderr (the overrun guard): the worker forwards it to a page that asks
+(`wantEarly`), which keeps it if its time limit cuts the stopgap pass off. -/
+def earlyPrefix : String := "certirisch-early: "
+
 /-- The stage note the worker forwards to the page (`worker.js`): the run has entered C7a's class runs. -/
 def stageC7a : String := "certirisch-stage: c7a"
 
@@ -86,7 +98,15 @@ def answerIO (req : Json) : IO Json := do
         (← IO.getStderr).flush
         pure (run s (proofPass := false))
       else pure o
-    let o ← stopgapWithin 60 t0 o
+    -- the overrun guard (the lead, 2026-12-23): the plain answer's line first, on stderr; then the pass
+    let (st0, r0) := Repl.step st line (fun _ => o.toResult "repl")
+    IO.eprintln (earlyPrefix ++ (lineJson st0 r0).compress)
+    (← IO.getStderr).flush
+    let o ← if (← IO.monoMsNow) - t0 ≤ 60 * 750 then do
+        let delay := (req.getObjValAs? Nat "stopgapDelayMs").toOption.getD 0
+        if delay > 0 then spinMs delay
+        pure (stopgapPass o)
+      else pure o
     let (st', r) := Repl.step st line (fun _ => o.toResult "repl")
     return lineJson st' r
 
