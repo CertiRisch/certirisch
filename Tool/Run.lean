@@ -1878,10 +1878,19 @@ def finalClaim (o : Outcome) (d : Option (List Risch.Printed.DExpr)) (fs : Optio
   | "integral", some disp, some t, some fs =>
     if o.claim.kind == .shownProved then o
     else if FinalClaim.accepts t fs ev then
-      { o with claim := FinalClaim.claimFor o.var ps t fs, theoremForm := some disp, checked := true,
-               detailNotes := o.detailNotes ++ ["proved as printed: ADR 0078's checker accepts this formula against " ++
-                 (if fs.length > 1 then "the integrand as typed and as read" else "the integrand") ++
-                 " (Risch.Tool.Proved.byA_sound: for all values of the parameters, wherever both are defined)"],
+      -- "for every real x" when both are proved defined everywhere (`definedEverywhere_sound`): `byA_sound` gives the
+      -- derivative wherever both are defined, which is then every real point (as the stopgap's claim did)
+      let everyX := ps.isEmpty && (t ++ fs).all Risch.Analytic.ArcG0.definedEverywhere
+      let cl := FinalClaim.claimFor o.var ps t fs
+      let note := "proved as printed: ADR 0078's checker accepts this formula against " ++
+        (if fs.length > 1 then "the integrand as typed and as read" else "the integrand") ++
+        " (Risch.Display.Atoms.checkA_sound, through Risch.Tool.Proved.byA: for all values of the parameters, " ++
+        "wherever both are defined)"
+      let every := s!"every real {o.var}: the formula and the integrand are defined at every real point " ++
+        "(Risch.Analytic.ArcG0.definedEverywhere_sound)"
+      { o with claim := if everyX then { cl with where_ := .everywhere } else cl,
+               theoremForm := some disp, checked := true,
+               detailNotes := o.detailNotes ++ [note] ++ (if everyX then [every] else []),
                main := some rAtoms, also := o.main.toList ++ o.also }
     else o
   | _, _, _, _ => o

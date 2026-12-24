@@ -38,7 +38,8 @@ def disp (s : String) : String := (run s).display.getD "-"
 #guard (run "sqrt(-4*x^2 - 9)").verdict == "notAnswered"
 -- the Hyp family (§14.11): stage 2a, HypK over ℚ(√2) (one log term after combining), a notElementary answer
 #guard disp "x^2/sqrt(x^3+1)" == "(2/3)*sqrt(x^3 + 1)"
-#guard (run "x^2/sqrt(x^3+1)").main.map (·.thm) == some "Risch.Analytic.A5b.hyp_germ6_base"
+-- (ADR 0078's final claim, rule 14: the one checker's reading first, the route's under `also`)
+#guard (run "x^2/sqrt(x^3+1)").also.any (·.thm == "Risch.Analytic.A5b.hyp_germ6_base")
 #guard ((disp "x*sqrt(2*x^4 + 3)").splitOn "log").length == 2
 #guard (run "x*sqrt(2*x^4 + 3)").main.map (·.thm) == some "Risch.Analytic.A5b.hypK_germ6_base"
 #guard (run "1/sqrt(x^3 + 1)").verdict == "notElementary"

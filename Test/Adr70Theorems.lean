@@ -1,4 +1,5 @@
 import Tool.Theorems
+import Risch.Display.AtomsSound
 import Risch.Build.EndToEnd
 import Risch.Analytic.Cross
 import Risch.Analytic.Coverage
