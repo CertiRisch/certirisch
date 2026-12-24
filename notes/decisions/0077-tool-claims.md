@@ -218,8 +218,13 @@ for formulas with ⌊·⌋.
   --details)." With parameters, after "exactly as shown,": "for all values of a with a ≠ 0" (conditions of `domC` with no
   `x`), else "for all values of a for which both are defined". With an odd root of something that can be negative (in
   the formula or the integrand), the signed sentence follows (ADR 0078 §14 item 3): "x^(1/3) is taken for x > 0."
-- **Not covered:** sums over roots (`RootSum` is outside `DExpr`), typed curves, `∛`/`∜`, ⌊·⌋ (refused by `checkA`; the
-  stopgap stays for them), notElementary answers, answers whose display does not read back to one tree.
+- **Not covered** (each keeps the former claim): sums over roots (`RootSum` is outside `DExpr`), typed curves, `∛`/`∜`,
+  ⌊·⌋ (refused by `checkA`; the stopgap stays for them), notElementary answers, answers whose display does not read
+  back to one tree; a formula or integrand over 400 nodes or containing `y` (`Atoms.Prod.certify` returns none; 77 of
+  ADR 0078's 3,400 corpus answers are over the node cap); no certificate found by the producer, or one over the
+  checker's budget of 200,000 units; a run that already used more than 3/4 of its time limit (45 s of the default 60,
+  and of the web pages' 60), where the pass does not start, so on slow inputs the claim can differ between two runs
+  (analytic, 2026-12-24: `tan(x/3)*(cos(x/3)+csc(x/2))`); the LaTeX and JSON forms (not read back).
 - **Root powers** (the lead, 2026-12-24): `sqrt(x)^7` prints `(√x)⁷`, never `√x⁷`; `cbrt(x)^2` prints `(∛x)²`;
   `RoundTrip.unicodeOk` compares trees without grouping parentheses; LaTeX puts a power of a power in `\left( \right)`.
 - **Measured** (the 1,666-input corpus, compiled `certirisch`, `~/scratch/pv4/who2.jsonl`): of 1,252 integral answers,
