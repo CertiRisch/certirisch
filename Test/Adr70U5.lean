@@ -28,7 +28,8 @@ def dcAt (vals : List (String × ℚ)) (d f : String) : Bool := match src f with
 /-! ## Pins (§8.2's table) -/
 
 #guard has (txt "x^n") "∫ xⁿ dx = x^(n + 1)/(n + 1) + C" || has (txt "x^n") "= x^(n + 1)/(n + 1) + C"
-#guard has (txt "x^n") "for all values of n with n + 1 ≠ 0" && has (txt "x^n") "At n = -1: log|x|"
+-- (rule 14, the lead 2026-12-24: "n ≠ −1" and a Unicode minus; was "n + 1 ≠ 0" and "At n = -1")
+#guard has (txt "x^n") "for all values of n with n ≠ −1" && has (txt "x^n") "At n = −1: log|x|"
 #guard (r "exp(a*x)").display == some "exp(a*x)/a"
 #guard has (txt "exp(a*x)") "for all values of a with a ≠ 0" && has (txt "exp(a*x)") "At a = 0: x"
 #guard (r "1/(x^2+a^2)").display == some "arctan(x/a)/a"
