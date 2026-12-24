@@ -164,7 +164,6 @@ set_option linter.unusedSectionVars false
 namespace Risch.AlgC.M2
 open CompPoly Risch Risch.GC Risch.Linear Polynomial IsDedekindDomain Matrix
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
-variable [PerfectField K]
 
 omit [CharZero K] in
 lemma checkMults_zeroOnK (s : Risch.GC.K.WSuppK K W) : Risch.GC.K.checkMults s (zeroOnK s) = true := by
