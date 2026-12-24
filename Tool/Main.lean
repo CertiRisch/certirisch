@@ -171,7 +171,9 @@ def budgetedRun (opts : Opts) (s : String) (early : Result → IO Unit := fun _ 
   -- (the lead, 2026-12-23): the finished answer is printed first (`early`), so if the pass is cut off by the time
   -- limit the parent still shows it, in today's wording; the pass's result, if it finishes, is printed after it
   if o.verdict != "pending" then
-    let plain := o.toResult front
+    -- the plain answer: the final claim without the one checker (template 1 only by read-back against the route's
+    -- theorem); the full pass, with the checker, only within the time
+    let plain := (proofPass o (atoms := false)).toResult front
     early plain
     if (← IO.monoMsNow) - t0 ≤ opts.timeLimit * 750 then
       if opts.internalStopgapDelay > 0 then IO.sleep opts.internalStopgapDelay.toUInt32

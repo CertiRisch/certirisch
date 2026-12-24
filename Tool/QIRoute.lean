@@ -82,6 +82,9 @@ structure Out where
   /-- ADR 0077 B2: the claim (`Outcome.claim`) and the facts printed after its lines -/
   claim : Claims.Claim := {}
   facts : List String := []
+  /-- the tree the route's theorem is about, for a `routeProved` claim (the final check compares it with the text shown,
+  read back) -/
+  routeTree : Option Risch.Printed.DExpr := none
   plainReason : Option String := none
   reason : Option String := none
   main : Option Reading := none
@@ -469,7 +472,9 @@ def route? (src : Src) (v : String) : Option Out := do
       pure { base with display := some txt, displayFrom := "rewrite", checkedBy := (disp.map (·.2)).getD "",
                        checked := true,
                        notes := [noteCheckT],
-                       claim := { kind := .shownProved, where_ := shownSet },
+                       -- a route's proposal about `dTree`; the final check decides
+                       claim := { kind := .routeProved, where_ := shownSet },
+                       routeTree := dTree.map (·.main),
                        detailNotes := base.detailNotes ++ ["proved as printed: the library's checker confirms that " ++
                          "this formula's derivative is the integrand"] }
     | some (txt, _) =>

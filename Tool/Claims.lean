@@ -50,8 +50,12 @@ inductive Where where
 
 /-- **The kind of claim.** -/
 inductive Kind where
-  /-- the formula shown is proved (template 1) -/
+  /-- the formula shown is proved (template 1). **Set only by the final check** (`Tool/FinalClaim.lean`; the lead,
+  2026-12-24; `Test/OnlyFinalClaim.lean`) -/
   | shownProved
+  /-- a route's own theorem is about a formula, `Outcome.routeTree`: the final check prints template 1 only if the text
+  shown reads back to exactly that tree; until then (and otherwise) it is template 2 -/
+  | routeProved
   /-- another form is proved; the form shown rewrites it (template 2) -/
   | otherForm
   /-- an elementary antiderivative is proved to exist; the formula shown was found separately (template 3) -/
@@ -167,7 +171,7 @@ def Claim.lines (c : Claim) (f : Front) (v cName : String) : List String :=
     if c.limitTaken then [s!"Proved in Lean{sp} ({see})."]
     else if w.isEmpty then [s!"Proved in Lean, exactly as shown ({see})."]
     else [s!"Proved in Lean, exactly as shown,{sp} ({see})."]
-  | .otherForm =>
+  | .otherForm | .routeProved =>
     -- "in another form" right after the set, before the conditions and "C may differ on each"
     let base := c.where_.phrase v
     let rest := ", ".intercalate c.quals
@@ -192,5 +196,10 @@ def Claim.lines (c : Claim) (f : Front) (v cName : String) : List String :=
   | .timeLimit advice => [advice ++ " This doesn't tell you whether an elementary formula exists."]
   | .parseError _ => []
   | .unset => []
+
+/-- Template 1 (read only: setting it is the final check's). -/
+def Kind.isShown : Kind → Bool
+  | .shownProved => true
+  | _ => false
 
 end Risch.Tool.Claims

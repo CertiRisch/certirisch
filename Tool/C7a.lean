@@ -54,6 +54,8 @@ structure Out where
   facts : List String := []
   /-- the formula the theorem is about, when it is not `answer` (a typed curve's formula proved as printed by `checkC`) -/
   theoremForm : Option String := none
+  /-- the tree the route's theorem is about, for a `routeProved` claim (`checkC`'s, read back with `y`) -/
+  routeTree : Option Risch.Printed.DExpr := none
   answer : Option String := none
   asciiForm : Option String := none
   notes : List String := []
@@ -1165,21 +1167,24 @@ def typedOutcome? (s : String) (probe : Bool := false) : Option Out := do
       -- when the check's denominators (the witnesses' and the leading coefficient's) have no real zero, so its only
       -- conditions are the ones the sentence names; otherwise what the germ theorem gives
       -- `Proved.byC` (in `provedY`) checks the denominators itself
-      let curveProved : Bool := info.isEmpty && match CurveProved.provedY shown rSrc F with
-        | .ok _ => true
-        | .error _ => false
+      let provedT : Option Risch.Printed.DExpr := if !info.isEmpty then none else
+        match CurveProved.provedY shown rSrc F with
+        | .ok (t, _, _) => some t
+        | .error _ => none
+      let curveProved : Bool := provedT.isSome
       let branchQual := "on each interval where its ∂/∂y is nonzero and the integrand and the formula shown are defined"
       let sumsTxt := " ".intercalate (info.map (fun (d, r, P) => sumLine d r P))
       let germC := claimTypedGerm curve
       let typedClaim : Claims.Claim :=
         if curveProved then
-          { kind := .shownProved, where_ := .clause s!"along each real branch y of {curve}", perInterval := true,
+          { kind := .routeProved, where_ := .clause s!"along each real branch y of {curve}", perInterval := true,
             quals := [branchQual] }
         else
           { germC with numChecked := true, sumNote := if info.isEmpty then none else some sumsTxt }
       some { verdict := "integral", display := some shown, numChecked := some shown, answer := some exact, asciiForm := some ascii,
              claim := typedClaim,
              theoremForm := if curveProved then some shown else none,
+             routeTree := provedT,
              detailNotes := (if curveProved then ["proved as printed along each real branch: the curve checker checkC " ++
                "with its denominators nonzero everywhere (Risch.Tool.Proved.byC_sound) accepts this formula"] else []) ++ full,
              holds := mainS, notes := extra ++ info.map (fun (d, r, P) => sumLine d r P) ++ [branchChecked],

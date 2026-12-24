@@ -39,10 +39,10 @@ partial def hasX : DExpr → Bool
   | .tanh a | .coth a | .sech a | .csch a | .arctan a | .arcsin a | .arccos a | .abs a | .floor a => hasX a
   | .zpow a _ | .rpow a _ => hasX a
 
-/-- A text read with the parameters `ps`. -/
-def readOne (v : String) (ps : List String) (s : String) : Option DExpr :=
+/-- A text read with the parameters `ps` (and `yv` read as the curve variable `y`, for typed curves). -/
+def readOne (v : String) (ps : List String) (s : String) (yv : Option String := none) : Option DExpr :=
   match parse s with
-  | .ok src => ToDExpr.ofSrcP v none ps src
+  | .ok src => ToDExpr.ofSrcP v yv ps src
   | .error _ => none
 
 /-- **The read-back:** the trees of the texts shown. The display's two readings (its Unicode text turned to ASCII,
@@ -51,16 +51,17 @@ The ASCII form (`--format=ascii`) is another text when the tool prints the exact
 (`exp((1/2)*log(1 - x^2))` beside `√(1 − x²)`): its tree is returned too, and each tree is checked on its own
 (`accepts`), so every text shown is claimed only for the tree it reads as. `none` if a text does not read, or has
 `∛`/`cbrt` or `∜`. -/
-def readBack (v : String) (ps : List String) (disp : String) (ascii : Option String) : Option (List DExpr) := do
+def readBack (v : String) (ps : List String) (disp : String) (ascii : Option String) (yv : Option String := none) :
+    Option (List DExpr) := do
   let cbrtLike (t : String) : Bool := t.contains '∛' || t.contains '∜' || (t.splitOn "cbrt").length > 1
   if cbrtLike disp || ascii.any cbrtLike then none
-  let t ← readOne v ps (DispCheck.prep disp)
-  let t' ← readOne v ps (DispCheck.bars disp)
+  let t ← readOne v ps (DispCheck.prep disp) yv
+  let t' ← readOne v ps (DispCheck.bars disp) yv
   if !sameTree t t' then none
   match ascii with
   | none => pure [t]
   | some a =>
-    let ta ← readOne v ps (DispCheck.bars a)
+    let ta ← readOne v ps (DispCheck.bars a) yv
     pure (if sameTree t ta then [t] else [t, ta])
 
 /-- The integrand's trees: as typed and, when it differs, as its "Read as" line reads. `none` if either does not read. -/
@@ -137,5 +138,22 @@ def claimFor (v : String) (ps : List String) (ds fs : List DExpr) : Claims.Claim
     | [] => s!"for all values of {names} for which both are defined, "
     | cs => s!"for all values of {names} with {" and ".intercalate cs}, "
   { kind := .shownProved, where_ := .clause (pre ++ where_), perInterval := true }
+
+/-- **A route keeps its own sentence** (the lead's rule 3, 2026-12-24) only if the texts shown read back to one tree
+(`readBack` gives exactly one) and that tree is exactly the formula the route's theorem is about (`routeTree`). The
+points its sentence names are the route's theorem's (each route's claim states them). -/
+def routeQualifies (k : Claims.Kind) (routeTree : Option DExpr) (shown : Option (List DExpr)) : Bool :=
+  k == .routeProved && match routeTree, shown with
+    | some r, some [t] => sameTree r t
+    | _, _ => false
+
+/-- **Template 1**, the only place it is set (`Test/OnlyFinalClaim.lean` fails if any other file under `Tool/` names it):
+a route's claim kept, its kind made template 1. -/
+def promote (c : Claims.Claim) : Claims.Claim := { c with kind := .shownProved }
+
+/-- A route's proposal the final check could not confirm: template 2 with the route's set and conditions (the
+theorem's formula is printed under --details as the proved form). -/
+def demote (c : Claims.Claim) : Claims.Claim :=
+  if c.kind == .routeProved then { c with kind := .otherForm, limitTaken := false } else c
 
 end Risch.Tool.FinalClaim

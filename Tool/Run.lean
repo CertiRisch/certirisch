@@ -128,6 +128,9 @@ structure Outcome where
   limitSecs : Nat := 0
   /-- A parametric `notElementary` answer: the constants it treats as symbols (the headline's qualifier). -/
   symbolic : List String := []
+  /-- The formula a route's own theorem is about, for a `routeProved` claim: the final check keeps the route's sentence
+  only if the text shown reads back to exactly this tree (the lead's rule 3, 2026-12-24). -/
+  routeTree : Option Risch.Printed.DExpr := none
 
 instance : Inhabited Outcome := ⟨{ input := "", verdict := "" }⟩
 
@@ -427,7 +430,8 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
         if c.roots.isEmpty then bT else if baseE = .rat 0 then rs else bT ++ " + " ++ rs),
       checked := true, sample := none, answerExpr := some G, asciiForm := none,
       notes := [Explain.provedShort], holds := w.line v, main := some { rLineQ with thm := cert.theorem_ },
-      claim := { kind := .shownProved, where_ := cw, quals := quals }, detailNotes := detailFacts,
+      -- a route's proposal; the final check decides (the text is joined from the certificate's pieces: no tree here)
+      claim := { kind := .routeProved, where_ := cw, quals := quals }, detailNotes := detailFacts,
       also := [rExprInt, { rCross with cond := s!"{condTxt}; {gapCond}" }],
       caveats := [s!"the display is the real form read off a {cert.how}"],
       certificate := Json.mkObj [("tower", Json.arr (towerJson T g).toArray),
@@ -445,7 +449,9 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
       theoremForm := some t,
       -- the expression re-checked is the rewritten text's own (`:as ascii` reads back to it)
       answerExpr := some ((readIn t v).getD G), asciiForm := some t, notes := [Explain.provedShort], holds := w.line v,
-      claim := { kind := .shownProved, where_ := cw, quals := quals }, detailNotes := detailFacts,
+      -- a route's proposal: the theorem is about the text `t`, read back (`closure`); its tree as the tool reads it
+      claim := { kind := .routeProved, where_ := cw, quals := quals }, detailNotes := detailFacts,
+      routeTree := (parse t).toOption.bind (ToDExpr.ofSrc v),
       main := some rExprInt,
       also := [{ rCross with cond := s!"{condTxt}; {gapCond}" },
                { rCrossInt with cond := "for a, b in such an interval (values of definite integrals: a later version)" }],
@@ -468,7 +474,8 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
     theoremForm := some (if x₀.isSome then join0 true shown0 else answerT)
     -- ADR 0077 B2: the re-checked printed formula is the theorem's (template 1); otherwise the form shown rewrites the
     -- certificate's form (template 2). A display with sums over roots is exempt from the final check: say what was done
-    claim := if x₀.isSome then { kind := .shownProved, where_ := cw, quals := quals } else
+    -- a route's proposal when re-checked; the re-checked text is `txt` (no |·|), so the final check decides
+    claim := if x₀.isSome then { kind := .routeProved, where_ := cw, quals := quals } else
       { kind := .otherForm, where_ := cw, quals := quals,
         sumNote := if compact.isEmpty then none else
           some (" ".intercalate (compact.map fun c => Explain.rootSumLine c.degree c.real (um c.poly))),
@@ -574,7 +581,7 @@ def qiOutcome (base : Outcome) (o : QIRoute.Out) : Outcome :=
               displayFrom := o.displayFrom, checked := o.checked,
               -- `checkT`/`checkQ` passed: their theorem is about the printed tree; otherwise the proved form
               theoremForm := if o.checked then o.display else o.provedForm,
-              claim := o.claim, facts := o.facts }
+              claim := o.claim, facts := o.facts, routeTree := o.routeTree }
 
 /-- The integrand as typed has a trigonometric divisor (`sec`, `csc`, `tan`, `cot`, or an inverse or negative power of
 `sin`/`cos`): it may be undefined at isolated points, also where the lowering simplified a part away (`u⁰`, `u/u`). -/
@@ -792,7 +799,7 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
             { base with
               verdict := "integral"
               display := some dtext
-              sgKind := if rewritten then some true else none
+              sgKind := if rewritten || perTxt.isSome then some true else none
               sgSrc := some src
               asciiForm := trigAscii dtext
               provedForm := if rewritten then some thmText else none
@@ -817,7 +824,7 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
               claim := let cautious := typedTrigDivisor src
                 if !rewritten then
                   let lim := perTxt.isSome || dtext.contains tanT
-                  { kind := .shownProved, where_ := if cautious then .integrandDefined else .everywhere, limitTaken := lim,
+                  { kind := .routeProved, where_ := if cautious then .integrandDefined else .everywhere, limitTaken := lim,
                     quals := if lim then [s!"taking the formula's limit where tan({half}) is undefined"] else [] }
                 else { kind := .otherForm, where_ := if cautious then .integrandDefined else .everywhere,
                        formMayBeUndefined := !TrigProved.shownDefinedEverywhere v dtext }
@@ -1222,14 +1229,18 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
           holds := "Holds on each interval where the integrand and the formula are defined (C may differ on each)."
           notes := (if absArgs.isEmpty then [] else [Explain.absGeneric]) ++ signNote ++
             [locNote.getD (Explain.paramInt ps exclTexts)] ++ undefNote ++ specials
-          -- ADR 0077 B2: template 1 (the formula shown prints the proved tree): for all values with the excluded
-          -- factors nonzero (ADR 0073, `loc_real`), else for the constants treated as symbols (`integrateE_sound`)
-          claim := { kind := .shownProved, perInterval := true,
+          -- template 2 (the lead, 2026-12-24): the route's theorem is about the certificate's form, not about the
+          -- text shown read back; with ADR 0073's excluded factors, `loc_real`'s reading: for every real value of the
+          -- constants off those zeros, on each interval where the integrand is defined, the real form is an
+          -- antiderivative away from a discrete set of points; else the constants treated as symbols
+          -- (`integrateE_sound`). The final check may still prove the shown formula as printed (template 1).
+          claim := { kind := .otherForm, perInterval := true, numChecked := true,
                      where_ := .clause ((match locFs with
                        | some [] => s!"for all values of {Explain.nameList ps}, "
                        | some fs => s!"for all values of {Explain.nameList ps} with {" and ".intercalate (fs.map (· ++ " ≠ 0"))}, "
                        | none => s!"for {Explain.nameList ps} treated as {Explain.asSymbols ps} (values with no polynomial " ++
-                           "relation over ℚ), ") ++ "on each interval where the integrand and the formula shown are both defined") }
+                           "relation over ℚ), ") ++ "on each interval where the integrand is defined"),
+                     quals := if locFs.isSome then ["away from a discrete set of points"] else [] }
           facts := signNote ++ undefNote ++ specials.map (· ++ ".")
           detailNotes := if absArgs.isEmpty then [] else [Explain.absGeneric]
           main := some (if locNote.isSome then rLocReal else rParamInt)
@@ -1499,7 +1510,8 @@ def c7aOutcome (base : Outcome) (o : C7a.Out) : Outcome :=
               main := o.main, also := o.also, holds := if o.holds = "" then base.holds else o.holds,
               detailNotes := o.detailNotes, displayFrom := o.displayFrom,
               -- C7a's and C7b's readings are about the proved form (`answer`)
-              theoremForm := o.theoremForm <|> o.answer, numChecked := o.numChecked, claim := o.claim, facts := o.facts }
+              theoremForm := o.theoremForm <|> o.answer, numChecked := o.numChecked, claim := o.claim, facts := o.facts,
+              routeTree := o.routeTree }
 
 /-! ## ADR 0077 step A: one parse, then an explicit ordered list of routes
 
@@ -1839,9 +1851,11 @@ def stopgapPass (o : Outcome) : Outcome :=
       let up : Outcome :=
         { o with notes := o.notes.map (fun n => if n == QIRoute.noteNumeric || n == Explain.existsChecked then
                    QIRoute.noteCheckT else n),
-                 -- ADR 0077 B2: template 1; the checker's remark goes under --details
-                 claim := { kind := .shownProved,
+                 -- a route's proposal about the tree `t` it checked (read back from the shown text); the final check
+                 -- keeps it only if `t` is the shown text's own tree (no folding)
+                 claim := { kind := .routeProved,
                             where_ := if whole && everyX then .everywhere else .definedBoth none false },
+                 routeTree := some t,
                  detailNotes := o.detailNotes ++
                    ["proved as printed by the trig stopgap (checkT or checkQ on the formula read back): its derivative " ++
                     "is the integrand"],
@@ -1874,43 +1888,63 @@ trig route's whole line, named bounds, ADR 0073's parametric claims). The tool p
 def finalClaim (o : Outcome) (d : Option (List Risch.Printed.DExpr)) (fs : Option (List Risch.Printed.DExpr))
     (ev : Risch.Printed.DExpr → Risch.Printed.DExpr → Option Risch.Display.Atoms.Evidence) (ps : List String := []) :
     Outcome :=
-  match o.verdict, o.display, d, fs with
-  | "integral", some disp, some t, some fs =>
-    if o.claim.kind == .shownProved then o
-    else if FinalClaim.accepts t fs ev then
-      -- "for every real x" when both are proved defined everywhere (`definedEverywhere_sound`): `byA_sound` gives the
-      -- derivative wherever both are defined, which is then every real point (as the stopgap's claim did)
-      let everyX := ps.isEmpty && (t ++ fs).all Risch.Analytic.ArcG0.definedEverywhere
-      let cl := FinalClaim.claimFor o.var ps t fs
-      let note := "proved as printed: ADR 0078's checker accepts this formula against " ++
-        (if fs.length > 1 then "the integrand as typed and as read" else "the integrand") ++
-        " (Risch.Display.Atoms.checkA_sound, through Risch.Tool.Proved.byA: for all values of the parameters, " ++
-        "wherever both are defined)"
-      let every := s!"every real {o.var}: the formula and the integrand are defined at every real point " ++
-        "(Risch.Analytic.ArcG0.definedEverywhere_sound)"
-      { o with claim := if everyX then { cl with where_ := .everywhere, perInterval := false } else cl,
-               theoremForm := some disp, checked := true,
-               detailNotes := o.detailNotes ++ [note] ++ (if everyX then [every] else []),
-               -- the signed wording (ADR 0078 §14 item 3): an odd root of something that can be negative is taken
-               -- only where its base is positive ("x^(1/3) is taken for x > 0")
-               facts := o.facts ++ FinalClaim.oddRootFacts o.var ps (t ++ fs),
-               main := some rAtoms, also := o.main.toList ++ o.also }
+  match o.verdict, o.display with
+  | "integral", some disp =>
+    -- (1) the route's own theorem, when the shown text reads back to exactly the formula it is about (rule 3)
+    if FinalClaim.routeQualifies o.claim.kind o.routeTree d then
+      { o with claim := FinalClaim.promote o.claim, theoremForm := some disp, checked := true,
+               detailNotes := o.detailNotes ++ ["proved as printed: the text shown, read back, is exactly the formula " ++
+                 "the route's theorem is about"] }
+    else
+    -- (2) ADR 0078's checker on every shown tree against every integrand tree
+    match d, fs with
+    | some t, some fs =>
+      if FinalClaim.accepts t fs ev then
+        -- "for every real x" when both are proved defined everywhere (`definedEverywhere_sound`): `byA_sound` gives
+        -- the derivative wherever both are defined, which is then every real point
+        let everyX := ps.isEmpty && (t ++ fs).all Risch.Analytic.ArcG0.definedEverywhere
+        let cl := FinalClaim.claimFor o.var ps t fs
+        let note := "proved as printed: ADR 0078's checker accepts this formula against " ++
+          (if fs.length > 1 then "the integrand as typed and as read" else "the integrand") ++
+          " (Risch.Display.Atoms.checkA_sound, through Risch.Tool.Proved.byA: for all values of the parameters, " ++
+          "wherever both are defined)"
+        let every := s!"every real {o.var}: the formula and the integrand are defined at every real point " ++
+          "(Risch.Analytic.ArcG0.definedEverywhere_sound)"
+        { o with claim := if everyX then { cl with where_ := .everywhere, perInterval := false } else cl,
+                 theoremForm := some disp, checked := true,
+                 detailNotes := o.detailNotes ++ [note] ++ (if everyX then [every] else []),
+                 -- the signed wording (ADR 0078 §14 item 3)
+                 facts := o.facts ++ FinalClaim.oddRootFacts o.var ps (t ++ fs),
+                 main := some rAtoms, also := o.main.toList ++ o.also }
+      else demoteOut o
+    | _, _ => demoteOut o
+  | _, _ => demoteOut o
+where
+  /-- (3) a route's proposal not confirmed: template 2 with its set; its formula as the proved form under --details -/
+  demoteOut (o : Outcome) : Outcome :=
+    if o.claim.kind == .routeProved then
+      { o with claim := FinalClaim.demote o.claim, provedForm := o.provedForm <|> o.theoremForm, checked := false }
     else o
-  | _, _, _, _ => o
 
-/-- **The proof pass, after every route** (the lead, 2026-12-24): ADR 0078's final claim with the producer; the trig
-stopgap (`stopgapPass`) only for a formula with `⌊·⌋`, which the one checker refuses (the lead: "remove it, except
-for formulas with floors"; measured on the 1,666-input corpus, the stopgap proved no answer the one checker had not). -/
-def proofPass (o : Outcome) : Outcome :=
-  let o' := match o.verdict, o.display, parseD o.input with
-    | "integral", some disp, .ok (src, _) =>
-      if (C7a.whereParts? o.input).isSome then o else
-      let ps := srcParams o.var src
-      let d := FinalClaim.readBack o.var ps disp o.asciiForm
-      let fs := FinalClaim.integrandTrees o.var ps src o.readAs
-      finalClaim o d fs Risch.Display.Atoms.Prod.certify ps
-    | _, _, _ => o
-  if (o'.display.getD "").contains '⌊' then stopgapPass o' else o'
+/-- **The proof pass, after every route** (the lead, 2026-12-24): the final claim, the only place template 1 is set,
+on every integral answer with a formula. With `atoms := false` (when too little time is left) only the read-back
+comparison with the route's own theorem runs. The trig stopgap runs only for a formula with `⌊·⌋`. -/
+def proofPass (o : Outcome) (atoms : Bool := true) : Outcome :=
+  -- the trig stopgap first, for a formula with ⌊·⌋ (its proposal is decided below like every route's)
+  let o := if atoms && (o.display.getD "").contains '⌊' then stopgapPass o else o
+  let ev : Risch.Printed.DExpr → Risch.Printed.DExpr → Option Risch.Display.Atoms.Evidence :=
+    if atoms then Risch.Display.Atoms.Prod.certify else fun _ _ => none
+  match o.verdict, o.display, parseD o.input with
+  | "integral", some disp, .ok (src, _) =>
+    -- a typed curve (`… where F = 0`): read back with `y`; the one checker does not take `y` (no integrand trees)
+    if (C7a.whereParts? o.input).isSome then
+      finalClaim o (FinalClaim.readBack o.var [] disp o.asciiForm (some "y")) none ev
+    else
+    let ps := srcParams o.var src
+    let d := FinalClaim.readBack o.var ps disp o.asciiForm
+    let fs := FinalClaim.integrandTrees o.var ps src o.readAs
+    finalClaim o d fs ev ps
+  | _, _, _ => finalClaim o none none ev
 
 /-- **The stopgap under a time limit** (the lead, 2026-12-23: it must never cost an answer): `stopgapPass` only if the
 run, started at `startMs` (`IO.monoMsNow`), took at most 3/4 of the limit (45 s of the default 60, as C7a's budget);
@@ -1940,7 +1974,7 @@ def run (s : String) (probe : Bool := false) (proofPass : Bool := true) : Outcom
           -- ADR 0077 B2: the run's own formula rewritten with ∛ (checked numerically on both signs on this text): the
           -- shown formula is no longer the theorem's (template 1 → 2); the set is the claim's own
           let cl := match o.claim.kind with
-            | .shownProved => { o.claim with kind := .otherForm, numChecked := true, limitTaken := false }
+            | .routeProved => { o.claim with kind := .otherForm, numChecked := true, limitTaken := false }
             | .otherForm | .existsOnly => { o.claim with numChecked := true }
             | _ => o.claim
           { o with display := some d', provedForm := (o.provedForm <|> o.display), displayFrom := df, claim := cl }
@@ -2128,16 +2162,17 @@ def Outcome.claimsOk (o : Outcome) : Bool :=
   -- 3) needs a check of this run on exactly the shown text (rule (d))
   if o.claim.kind != .unset then
     let numOk := !o.claim.numChecked || (o.numChecked.isSome && o.numChecked == o.display)
-    match o.verdict, o.claim.kind with
-    | "integral", .shownProved => o.display.isSome && o.theoremForm == o.display
-    | "integral", .otherForm => numOk && (o.answer.isSome || o.provedForm.isSome) &&
-        (o.theoremForm == o.answer || o.theoremForm == o.provedForm)
-    | "integral", .existsOnly => numOk
-    | "integral", _ => false
-    | "notElementary", .notElem => true
-    | "notElementary", _ => false
-    | _, .shownProved | _, .otherForm | _, .existsOnly | _, .notElem => false
-    | _, _ => true
+    let k := o.claim.kind
+    match o.verdict with
+    | "integral" =>
+      if k.isShown then o.display.isSome && o.theoremForm == o.display
+      else match k with
+        | .otherForm | .routeProved => numOk && (o.answer.isSome || o.provedForm.isSome) &&
+            (o.theoremForm == o.answer || o.theoremForm == o.provedForm)
+        | .existsOnly => numOk
+        | _ => false
+    | "notElementary" => k == .notElem
+    | _ => !(k.isShown || k == .otherForm || k == .routeProved || k == .existsOnly || k == .notElem)
   else
   let o := o.shownOutcome
   match o.verdict, o.display with

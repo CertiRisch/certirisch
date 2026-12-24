@@ -188,7 +188,9 @@ def route? (src : Src) (v : String) : Option Out := do
         pure { verdict := "integral", display := some txt, displayFrom := "proved", checkedBy := "checkQ",
                checked := true, notes := [noteCheckT], main := some rPrinted, holds := holdsShown iv,
                -- ADR 0077 B2: template 1 with `affine_printed_on`'s set (the bound, where both are defined)
-               claim := { kind := .shownProved, where_ := .definedBoth iv false },
+               -- a route's proposal about `P`; the final check decides
+               claim := { kind := .routeProved, where_ := .definedBoth iv false },
+               routeTree := some P,
                detailNotes := [how, "proved as printed: the library's checker confirms that this formula's derivative " ++
                  "is the integrand"] }
       | none => pure (none' v "arcsin/arccos: elementary in s, no checked formula in x")
