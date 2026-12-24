@@ -98,7 +98,10 @@ theorem argT_rat {rs : RootW} {raw : DExpr} : argT rs raw = raw ∨ RatY (argT r
   | some t => exact .inr (sameV_rat (by simpa using List.find?_some hf)).2
 
 theorem red_rat {q : DExpr} {rs : RootW} (hr : checkRoots q rs = true) : ∀ t ∈ rs.red, RatY t = true := by
-  simp only [checkRoots, Bool.and_eq_true, List.all_eq_true] at hr; exact hr.2
+  simp only [checkRoots, Bool.and_eq_true, List.all_eq_true] at hr
+  intro t ht
+  obtain ⟨v, hv⟩ := Option.isSome_iff_exists.1 (hr.2 t ht)
+  exact ratY_evalR t v hv
 
 theorem rad_rat {q : DExpr} {rs : RootW} (hr : checkRoots q rs = true) :
     ∀ p ∈ rs.rad ++ rs.arc, RatY p.1 = true ∧ RatY p.2 = true := by

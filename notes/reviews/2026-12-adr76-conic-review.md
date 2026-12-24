@@ -145,7 +145,7 @@ entries (two reports in one transcript are ambiguous to the script, which was no
 
 | Finding | Resolution |
 |---|---|
-| M1 `1/0` in `red` passes every check and leaves no usable point | not false. The fix changes a signed definition: brought to the lead (`checkRoots` asks `evalR` to read the form) |
+| M1 `1/0` in `red` passes every check and leaves no usable point | fixed, signed by the lead 2026-12-24: `checkRoots` asks `evalR` to read the form; permanent test |
 | L1 `ConicAt` covers every form in `red` | docstring |
 | L2 `1/s` in the wrong-form guard tests nothing | replaced; and `fwdC` is shown unchanged by each wrong form |
 | L3 the comment on round 1 | corrected |

@@ -85,6 +85,11 @@ def cosWrong : DExpr := .add (.mul .x acsec) (.log (.neg (.add .x (.neg sqM))))
 #guard chkS wR (rR [tS]) acsec cosR && chkS wL (rL [tS]) acsec cosL
 #guard !chkS wL (rL [tS]) acsec cosWrong && !chkS wL (rL [tS]) acsec cosR && !chkS wR (rR [tS]) acsec cosL
 
+-- the review's M1: `1/0` in `red` would pass every other check and leave no usable point (`zero_div_vacuous`)
+#guard !checkRoots qMinus (rR [.x, .inv (.rat 0)]) && !checkRoots qMinus (rR [.inv (.add .x (.neg .x))]) && checkRoots qMinus (rL [tS])
+theorem zero_div_vacuous (q : DExpr) (w : ParamW) (a b : List (DExpr × DExpr)) (x : ℝ) : ¬ ConicAt q w ⟨a, b, [.x, .inv (.rat 0)]⟩ x :=
+  fun h => by simpa [DExpr.DefinedAt, DExpr.val] using h.2.2.2.2.2.2 (.inv (.rat 0)) (by simp)
+
 /-- Every `x > 1` is usable. -/
 theorem wR_usable {x : ℝ} (hx : 1 < x) : ConicAt qMinus wR (rR [.x]) x := by
   have hq : qMinus.DefinedAt e0 x := ⟨⟨trivial, .inl (by norm_num)⟩, trivial⟩

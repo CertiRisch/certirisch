@@ -905,7 +905,7 @@ example (q : DExpr) (w : ParamW) : checkConic q w =
   rfl
 example (q : DExpr) (rs : RootW) : checkRoots q rs =
   (rs.rad.all (fun p => sameV p.1 (.mul q (.mul p.2 p.2))) && rs.arc.all (fun p => sameV (circ p.1) (.mul q (.mul p.2 p.2))) &&
-    rs.red.all RatY) := by
+    rs.red.all fun t => (evalR sVar 0 t).isSome) := by
   rfl
 example (r : DExpr) : isOne r = match r with | .rat c => c == 1 | _ => false := rfl
 example (w : ParamW) (r : DExpr) : rootS w r = if isOne r then w.Y else .mul (uX r w) w.Y := rfl

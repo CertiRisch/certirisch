@@ -38,10 +38,10 @@ def checkRightC (q : DExpr) (w : ParamW) : Bool :=
 /-- CQ-D1: `Y² = q(X)`, `S(X, Y) = s`, `X(S) = x` and `Y(S) = y` modulo `y² = q`. -/
 def checkConic (q : DExpr) (w : ParamW) : Bool := checkCurveC q w && checkLeft w && checkRightC q w
 /-- CQ-D2: each pair `(a, r)` is a witness; `a = q·r²` (or `1 − a² = q·r²`) is checked. This does not fix the sign of `r`: `r` and `−r`
-both pass. `ConicAt` asks `0 < r`. -/
+both pass. `ConicAt` asks `0 < r`. Each form in `red` must be one `evalR` reads, so not `1/0`, which no point could satisfy. -/
 def checkRoots (q : DExpr) (rs : RootW) : Bool :=
   rs.rad.all (fun p => sameV p.1 (.mul q (.mul p.2 p.2))) && rs.arc.all (fun p => sameV (circ p.1) (.mul q (.mul p.2 p.2))) &&
-    rs.red.all RatY
+    rs.red.all fun t => (evalR sVar 0 t).isSome
 
 def isOne : DExpr → Bool | .rat c => c == 1 | _ => false
 /-- `r(X)·Y`, and `Y` itself for `r = 1`. -/

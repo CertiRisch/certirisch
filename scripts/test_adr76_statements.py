@@ -176,6 +176,8 @@ PERTURB = [
      'a different definition'),
     ('§18 checkConic without the inverse check', None, '(checkCurveC q w && checkLeft w && checkRightC q w)', '(checkCurveC q w && checkLeft w)',
      'a different definition'),
+    ('§18 checkRoots reading the reduced forms by syntax only (1/0 passes: Test/Adr76Conic.lean)', None, 'fun t => (evalR sVar 0 t).isSome', 'RatY',
+     'a different definition'),
     ('§18 argT writing a form unchecked', None, '(rs.red.find? fun t => sameV raw t).getD raw', '(rs.red.head?).getD raw', 'a different definition'),
     ('§18 fwdC ignoring the exponent\'s denominator', None, '(if p.den == 2 then findR rs.rad a else none)', '(findR rs.rad a)',
      'a different definition'),

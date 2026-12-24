@@ -1734,7 +1734,9 @@ never has an anchor. The lead saw why: only because the arctan argument stays un
 - **Two pieces (the lead, for step B):** on `x < −1` and `x > 1` the tool answers on both, each with its own witness and formula; if it can do only one,
   it says so.
 - **Review of the amendment:** nothing false (`notes/reviews/2026-12-adr76-conic-review.md`, second round). Its M1, a form `1/0` that passes every check
-  and leaves no usable point, awaits the lead: `checkRoots` would ask `(evalR sVar 0 t).isSome` for `RatY t` (tried on a copy, everything proved).
+  and leaves no usable point, is fixed: `checkRoots` asks `(evalR sVar 0 t).isSome` (signed, 2026-12-24; permanent test).
+- **No claim about no points (the lead, 2026-12-24):** step B prints an interval only if a proved check says that every point of it, apart from listed poles,
+  satisfies `ConicAt`; "all checks passed" never sits beside a claim about no points.
 
 **Step A, built (2026-12-24).** `ConicDefs.lean`, `ConicSound.lean`, and `ArcConic.lean` with §16's five signed theorems about a general `u` as
 corollaries, text unchanged; the old proofs are deleted from `ArcSound.lean`. Tests: `Test/Adr76Conic.lean`; pins and ten negative controls; RISCH-0076-8.
