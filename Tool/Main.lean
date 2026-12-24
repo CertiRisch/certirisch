@@ -253,6 +253,14 @@ inductive ChildOut where
   | stopped
   | limit
 
+/-- The last line of the child's output that reads as a result (the child prints the plain result first, then the
+stopgap's; a line cut off by the time limit does not parse and is skipped). -/
+def lastResult (out : String) : Except String Result :=
+  let ls := (out.splitOn "\n").map (·.trimAscii.toString) |>.filter (· != "")
+  match ls.reverse.findSome? fun l => (Lean.Json.parse l >>= Result.ofJson?).toOption with
+  | some r => .ok r
+  | none => (Lean.Json.parse out.trimAscii.toString >>= Result.ofJson?)
+
 /-- **UR: one integrand in a child process, under the time limit** (the lead, 2026-12-17; ADR 0070 §27.5–27.7). A pure
 computation cannot be interrupted, so the run is a child process of this program (`EXPR --internal-child
 --internal-front F`), which prints its structured result as one line of JSON; the parent reads it back
@@ -263,14 +271,6 @@ computation cannot be interrupted, so the run is a child process of this program
   (`Std.Async.Signal`), kills the child if it is still there and clears the notice: `stopped`.
 - **The limit:** after `opts.timeLimit` seconds the parent kills the child: `limit`.
 - A child that ends without a readable result (a crash) gives an internal-error result, never a silent one. -/
-/-- The last line of the child's output that reads as a result (the child prints the plain result first, then the
-stopgap's; a line cut off by the time limit does not parse and is skipped). -/
-def lastResult (out : String) : Except String Result :=
-  let ls := (out.splitOn "\n").map (·.trimAscii.toString) |>.filter (· != "")
-  match ls.reverse.findSome? fun l => (Lean.Json.parse l >>= Result.ofJson?).toOption with
-  | some r => .ok r
-  | none => (Lean.Json.parse out.trimAscii.toString >>= Result.ofJson?)
-
 def childRun (opts : Opts) (st : Display.Style) (s front : String) (notice : Bool) : IO ChildOut := do
   let self ← IO.appPath
   let child ← IO.Process.spawn
