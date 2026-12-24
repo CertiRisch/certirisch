@@ -168,6 +168,9 @@ PERTURB = [
     ('§16 checkArc without segAll (false: the review F2)', None,
      'q &&\n    segAll (diffQ ⟨fwd (uAff α β) (wAff α β cos) P, []⟩ (gOf (uAff α β) (wAff α β cos) e) q.intFirst)) := rfl',
      'q) := rfl', 'a different definition'),
+    ('§16.5 a divisor with a parameter (false: 1/(1 + a) at a = −1)', None, '(Plain a && nz a) ∧', '(nz a) ∧', 'a different definition'),
+    ('§16.5 definedEverywhere for the formula without its check', 'definedEverywhere_sound', ' (_ : definedEverywhere d = true)', '',
+     'a different statement'),
     ('§16 segAll outside the fragment', None, 'segAll e = (InQI e &&', 'segAll e = (true &&', 'a different definition'),
 ]
 HONEST = [('unchanged', None, None),

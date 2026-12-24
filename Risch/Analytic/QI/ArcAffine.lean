@@ -1,4 +1,4 @@
-import Risch.Analytic.QI.ArcSound
+import Risch.Analytic.QI.DefinedAll
 
 /-!
 # ADR 0076 §16: arcsin(αx + β) and arccos(αx + β) on the whole interval |αx + β| < 1
@@ -13,80 +13,13 @@ open Risch Risch.Printed Risch.Display Risch.Analytic Risch.Analytic.QI Risch.An
 
 /-! ## Arguments defined at every `s` -/
 
-/-- `p = k·(1 + s²)ʲ`, `k ≠ 0`: no real root. -/
-def noRoot (p : Poly ℚ) : Bool :=
-  p.leadingCoeff != 0 && p == CompPoly.CPolynomial.C p.leadingCoeff *
-    (1 + CompPoly.CPolynomial.X * CompPoly.CPolynomial.X) ^ (p.natDegree / 2)
-
-/-- A rational expression with no zero, by its numerator in `ℚ(s)`. -/
-def nz (a : DExpr) : Bool := match evalR sVar 0 a with | some v => noRoot v.num | none => false
-
-/-- Defined at every real `s`, by syntax: every divisor's numerator is `k·(1 + s²)ʲ`. -/
-def defAll : DExpr → Bool
-  | .x | .rat _ => true
-  | .add a b | .mul a b => defAll a && defAll b
-  | .neg a | .exp a | .sin a | .cos a | .arctan a => defAll a
-  | .inv a => defAll a && nz a
-  | .zpow a k => defAll a && (decide (0 ≤ k) || nz a)
-  | _ => false
-
 /-- **AS-D4 `segAll`:** in the fragment, and every trigonometric and arctan argument defined at every `s`. This is
 reachability (`SegOK`), not definedness: divisors, logarithms and `exp`'s argument outside those are not looked at. -/
-def segAll (e : DExpr) : Bool := InQI e && (segArgs e).all defAll
-
-theorem noRoot_ne {p : Poly ℚ} (h : noRoot p = true) (t : ℝ) :
-    Polynomial.eval₂ (algebraMap ℚ ℝ) t p.toPoly ≠ 0 := by
-  simp only [noRoot, Bool.and_eq_true, bne_iff_ne, beq_iff_eq] at h
-  have hl := h.1
-  rw [h.2]
-  have e : (CompPoly.CPolynomial.C p.leadingCoeff *
-      (1 + CompPoly.CPolynomial.X * CompPoly.CPolynomial.X) ^ (p.natDegree / 2) : Poly ℚ).toPoly =
-      Polynomial.C p.leadingCoeff * (1 + Polynomial.X * Polynomial.X) ^ (p.natDegree / 2) := by
-    simp [CompPoly.CPolynomial.toPoly_mul, CompPoly.CPolynomial.toPoly_pow, CompPoly.CPolynomial.toPoly_add,
-      CompPoly.CPolynomial.C_toPoly, CompPoly.CPolynomial.X_toPoly, CompPoly.CPolynomial.toPoly_one]
-  rw [e, Polynomial.eval₂_mul, Polynomial.eval₂_pow, Polynomial.eval₂_C]
-  simp only [Polynomial.eval₂_add, Polynomial.eval₂_one, Polynomial.eval₂_mul, Polynomial.eval₂_X]
-  exact mul_ne_zero (by simpa using hl) (pow_ne_zero _ (by nlinarith [mul_self_nonneg t]))
-
-theorem nz_ne {a : DExpr} (h : nz a = true) {t : ℝ} (hd : a.DefinedAt e0 t) : a.val e0 t ≠ 0 := by
-  unfold nz at h
-  split at h
-  swap
-  · simp at h
-  rename_i v hv
-  have hc := (rat_cont (ratY_evalR a v hv) hd).continuousAt
-  have k : ∀ᶠ s in 𝓝[≠] t, a.val e0 s = ev s v.toRatFunc :=
-    evalR_val (env := fun _ _ => 0) (Eventually.of_forall fun t => (ev_X t).symm)
-      (Eventually.of_forall fun t => by simp [ev_zero]) a v hv
-  have key : ∀ᶠ s in 𝓝[≠] t, a.val e0 s * Polynomial.eval₂ (algebraMap ℚ ℝ) s v.den.toPoly =
-      Polynomial.eval₂ (algebraMap ℚ ℝ) s v.num.toPoly := by
-    filter_upwards [k, ev_mul v.toRatFunc (algebraMap (Polynomial ℚ) (RatFunc ℚ) v.den.toPoly) t] with s h1 h2
-    rw [RatFn.toRatFunc_def, div_mul_cancel₀ _ (RatFn.ι_ne_zero v.den_ne_zero)] at h2
-    simp only [ev, RatFunc.eval_algebraMap, Algebra.algebraMap_self, RingHom.id_apply] at h2
-    rw [h1, h2, ev, RatFn.toRatFunc_def]
-  have hp : ∀ p : Polynomial ℚ, ContinuousAt (fun s : ℝ => Polynomial.eval₂ (algebraMap ℚ ℝ) s p) t := fun p => by
-    simp only [← Polynomial.eval_map]; exact (p.map (algebraMap ℚ ℝ)).continuous.continuousAt
-  have h3 := tendsto_nhds_unique (l := 𝓝[≠] t) (((hc.mul (hp v.den.toPoly)).tendsto.mono_left nhdsWithin_le_nhds).congr' key)
-    ((hp v.num.toPoly).tendsto.mono_left nhdsWithin_le_nhds)
-  intro h0
-  exact noRoot_ne h t (by rw [← h3]; simp only [Pi.mul_apply, h0, zero_mul])
-
-theorem defAll_sound (t : ℝ) : ∀ e : DExpr, defAll e = true → e.DefinedAt e0 t := by
-  intro e
-  induction e with
-  | x | rat _ => intro _; trivial
-  | add a b iha ihb | mul a b iha ihb =>
-    intro h; simp only [defAll, Bool.and_eq_true] at h; exact ⟨iha h.1, ihb h.2⟩
-  | neg a iha | exp a iha | sin a iha | cos a iha | arctan a iha => intro h; exact iha h
-  | inv a iha => intro h; simp only [defAll, Bool.and_eq_true] at h; exact ⟨iha h.1, nz_ne h.2 (iha h.1)⟩
-  | zpow a k iha =>
-    intro h; simp only [defAll, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq] at h
-    exact ⟨iha h.1, h.2.imp id fun h2 => nz_ne h2 (iha h.1)⟩
-  | _ => intro h; simp [defAll] at h
+def segAll (e : DExpr) : Bool := InQI e && (segArgs e).all definedEverywhere
 
 theorem segAll_sound {e : DExpr} (h : segAll e = true) (c : ℚ) (s : ℝ) : SegOK c s e := by
   simp only [segAll, Bool.and_eq_true, List.all_eq_true] at h
-  exact fun a ha t _ => defAll_sound t a (h.2 a ha)
+  exact fun a ha t _ => conds_defined e0 t a (definedEverywhere_sound e0 t (h.2 a ha))
 
 /-! ## `u = α·x + β` -/
 
