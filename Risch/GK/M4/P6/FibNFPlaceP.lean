@@ -1,5 +1,4 @@
 import Risch.GK.M4.P6.ResNFP
-import Risch.AlgC.M4.P6.FibNFFibreP
 
 /-!
 # ADR 0065 GK group 3 (over a constant field `K`): the places over `π` of degree `≥ 2` pass `checkPlaceK`

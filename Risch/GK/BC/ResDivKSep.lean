@@ -1,5 +1,4 @@
 import Risch.GK.BC.B2
-import Risch.AlgC.M2.RB.ResDivKFib
 /-!
 # ADR 0058 part B, B3: the semantics of `resDivNF`'s separators (S19K)
 

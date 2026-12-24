@@ -1,4 +1,3 @@
-import Risch.GC.C4.PolyC
 import Risch.GK.C4.Value
 
 /-!

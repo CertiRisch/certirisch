@@ -1,4 +1,3 @@
-import Risch.GCInt5.Sound
 import Risch.GK.GCInt5.Defs
 import Risch.GK.GCInt.Lin
 

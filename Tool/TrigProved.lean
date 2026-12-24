@@ -14,7 +14,8 @@ stopgap (the lead, 2026-12-23, for Preview.4) reads the shown text back into a t
 
 **Why the parser need not be trusted.** The display is reported "proved as printed" only if printing the checked tree
 gives exactly the shown text in both styles: `Print.toUni` of the tree equals the Unicode text shown
-(`Display.uniMath` of the display), and its ASCII rendering (`Display.asciiText`) equals the ASCII text shown. So the theorem is about the tree whose printing the user reads, whatever the parser and the folding
+(`Display.uniMath` of the display), and one of the tree's two ASCII printings (its Unicode printing written in ASCII,
+`Display.asciiText`, or the input syntax, `Print.toAscii`) equals the ASCII text shown. So the theorem is about the tree whose printing the user reads, whatever the parser and the folding
 did. The integrand's tree is the one the parser reads from the input, as for every `DExpr` route (its "Read as" line).
 
 **Never a timeout.** `checkT` runs only on trees of at most `maxNodes` nodes (the display's and the integrand's): the
@@ -49,10 +50,12 @@ def fold : DExpr → DExpr
       -- a negative leading constant as a negation (the printer writes `−(1/2)·cos(x)` from `.neg (.mul …)`)
       match fold a, b with
       | .rat q, _ => if q < 0 then .neg (.mul (.rat (-q)) fb) else .mul (.rat q) fb
+      | .neg (.rat q), _ => .neg (.mul (.rat q) fb)
       -- `−x/2`: the parser reads `(−x)/2`, the printer writes `−x/2` from `.neg (.mul .x (.inv (.rat 2)))`
       | .neg a', .inv _ => .neg (.mul a' fb)
       | fa, _ => .mul fa fb
-  | e@(.neg a) => (constVal? e).elim (.neg (fold a)) .rat
+  -- a negated constant stays a negation: the printer writes `a + (−c)` as `a − c`
+  | .neg a => .neg (fold a)
   | e@(.inv a) => (constVal? e).elim (.inv (fold a)) .rat
   | e@(.zpow a k) => (constVal? e).elim (.zpow (fold a) k) .rat
   | .rpow a q => .rpow (fold a) q
@@ -82,8 +85,26 @@ def trivialCond : Cond → Bool
 whole-line sentence: `checkT`'s and `checkQ`'s theorems assume the display's conditions as well as the integrand's. -/
 def definedEverywhere (d : DExpr) : Bool := (defCond d).all trivialCond
 
+/-- **`definedEverywhere` is sound** (the lead, 2026-12-23: the whole-line sentence needs a theorem): when it holds,
+every condition of the formula holds at every real point, so the formula is defined there (`conds_defined`). -/
+theorem definedEverywhere_sound {d : DExpr} (h : definedEverywhere d = true) (env : ℕ → ℝ) (t : ℝ) :
+    CondsAt env t (defCond d) := by
+  intro c hc
+  have hc' := List.all_eq_true.mp h c hc
+  cases c with
+  | ne0 a => cases a <;> simp_all [trivialCond, Cond.Holds, DExpr.val]
+  | pos a => cases a <;> simp_all [trivialCond, Cond.Holds, DExpr.val]
+  | _ => simp [trivialCond] at hc'
+
 /-- The size bound for `checkT` (set from the corpus measurement; see the module docstring). -/
 def maxNodes : Nat := 400
+
+/-- **The exact reprint** (shared by every read-back check): the tree prints as the text shown, in both styles. The
+Unicode text shown (`Display.uniMath` of the display) is `Print.toUni` of the tree, and the ASCII text shown is one of
+the tree's two ASCII printings (its Unicode printing written in ASCII, or the input syntax `Print.toAscii`), exactly. -/
+def printsAsShown (v disp : String) (d : DExpr) : Bool :=
+  let u := Print.toUni v d
+  u == Display.uniMath disp && (Display.asciiText u == Display.asciiText disp || Print.toAscii v d == Display.asciiText disp)
 
 /-- Why a display was not proved (for the corpus report; never shown to the user). -/
 inductive Miss where
@@ -109,17 +130,20 @@ def provedTree (v disp : String) (integrand : Src) : Except Miss (DExpr × By) :
     | .error _ => .error .noTree
   let f ← (ToDExpr.ofSrc v integrand).elim (.error .noIntegrand) .ok
   if nodes raw > maxNodes || nodes f > maxNodes then .error .tooBig
-  let printsAsShown (d : DExpr) : Bool :=
-    let u := Print.toUni v d
-    u == Display.uniMath disp && Display.asciiText u == Display.asciiText disp
+  let printsAsShown := printsAsShown v disp
   let cands := [raw, fold raw].filter printsAsShown
   if cands.isEmpty then .error .reprint
   -- `checkT` first; where it refuses (e.g. `x` outside a trig function), ADR 0076's `checkQ` with `QIRoute.wQ`'s
-  -- witness (soundness holds for every witness, Q3b-S)
+  -- witness (Q3b-S holds for every witness, given its three conditions: the display's, the integrand's and `SegOK`)
   match cands.find? (fun d => checkT ⟨d, []⟩ f) with
   | some d => .ok (d, .checkT)
   | none =>
-    match cands.findSome? (fun d => (QIRoute.wQ ⟨d, []⟩ f).map fun w => (d, w)) with
+    -- `checkQ_antiderivOn` also needs `SegOK w.c t (diffQ …)` at each point (Q3b-S's third condition; the analytic
+    -- session's finding, 2026-12-23: without it a wrong formula, x·arctan(sin x / cos x) − x²/2 for x, passed):
+    -- `segCheck` on the whole line gives it at every point (`segCheck_sound`), as the ℚ(i) route does
+    match cands.findSome? (fun d => (QIRoute.wQ ⟨d, []⟩ f).bind fun w =>
+        if Risch.Analytic.QI.segCheck w.c none none (Risch.Display.diffQ ⟨d, []⟩ f w.intFirst) then some (d, w)
+        else none) with
     | some (d, w) => .ok (d, .checkQ w)
     | none => .error .check
 

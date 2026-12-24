@@ -1,4 +1,3 @@
-import Risch.GC.C4.Sigma
 import Risch.GK.C4.Hom
 import Risch.GK.C4.Root
 

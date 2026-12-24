@@ -1407,93 +1407,161 @@ c = 0 corollaries (the old signed statements, text unchanged) follow with nothin
   arctan(x + 1) was germ / numeric, now interval / proved. `Test/Adr76Display.lean`, `Test/Adr76Arctan.lean`: the new
   signatures (`CheckQW`'s third field; `GoodSub`'s anchor; the non-vacuity example's `SegOK` by `segOK_of_admQ`).
 
-## 16. arcsin/arccos at genus 0 (frozen draft v1, for sign-off; 2026-12-23)
+## 16. arcsin/arccos at genus 0 (draft v2; signed by the lead, 2026-12-23)
+
+**Signed 2026-12-23:** AS-S1′, AS-S2, AS-S3, `fwd`, `Plain`, `ParamAt`; `InArcG0` dropped; stop 2,000 lines, wiring and tests
+included. Before the gate: a fresh reviewer tries to forge an accepted wrong answer or to meet the hypotheses with the
+conclusion false.
 
 **The lead's decisions (2026-12-23):** direction approved; any rational `u` whose curve `y² = 1 − u²` has genus 0,
 else a plain refusal; arcsin and arccos together refused (π), each alone allowed; the rest of the integrand may
-contain `exp`, `log` and trigonometric functions of `x` and `√(1 − u²)`; AS-S0–AS-S3, AS-S3 with a 200-line stop and
-the numeric fallback; admissibility through (b′)'s anchor in `s`. Build after sign-off.
+contain `exp`, `log` and trigonometric functions of `x` and `√(1 − u²)`; admissibility through (b′)'s anchor in `s`.
 
-**Draft:** `notes/research/analytic-model/adr68/qi/arcsin/DraftArcsin.lean`, tests `TestsArcsin.lean` beside it
-(compiles on main 21398d6f5; the statements are `sorry`, the `#guard`s pass).
+**v1's AS-S1 was false.** It did not ask for `S` to be defined at `(x, √(1 − u²))`. With `u = x` and the circle's
+parametrization written in `t = s/(1 − 2s)`, `S = x/(1 + y − 2x)` has a pole at `x = 4/5`; Lean's `1/0 = 0` gives
+`σ(4/5) = 0`, every hypothesis holds, and `G ∘ σ` is not continuous there (`CounterS1.lean`, `signedS1_false`; the
+checker accepts the witness: `CounterS1Guard.lean`). The lead approved AS-S1′ with conditions: the identity
+`X(σ t) = t` near `x`, `|u x| < 1` kept, the pole a permanent test and a failure-site row, AS-S2 and AS-S3 as full
+statements. v1's text and draft are in git history (`003d3e275`).
 
-### 16.1 Definitions (for sign-off)
+**Draft v2** (`notes/research/analytic-model/adr68/qi/arcsin/`): definitions `DraftArcsin.lean`, proofs
+`ArcProofs.lean` (no `sorry`, the three standard axioms), point facts `ArcPoints.lean`, the meaning of "elementary"
+`ArcElementary.lean`, tests `TestsArcsin.lean`; `compile.sh OUTDIR` compiles them.
 
-- **AS-D1 `InArcG0 e`:** every `arcsin` of `e` has the same argument `u`, a rational function of `x` (`IsRat`); the
-  rest of `e` is unrestricted here (the ℚ(i) route's fragment applies to the transformed integrand). Two different
-  arguments, a non-rational argument (arcsin(eˣ)), or arcsin with arccos: refused.
-- **AS-W `ParamW`** (witness): `X(s)`, `Y(s)` rational in `s`; `S(x, y)` rational in `x, y`.
+### 16.1 Definitions
+
+- **AS-W `ParamW`** (witness): `X(s)`, `Y(s)` rational in `s`; `S(x, y)` rational in `x, y`. Unchanged.
 - **AS-D2 `checkParam`** = `checkCurve` (`Y(s)² = 1 − u(X(s))²` in `ℚ(s)`) ∧ `checkLeft` (`S(X(s), Y(s)) = s`) ∧
-  `checkRight` (`X(S(x, y)) = x`, `Y(S(x, y)) = y` in `ℚ(x)[y]/(y² − 1 + u²)`). On an irreducible curve checks 1–2
-  imply 3; **check 3 refuses split curves** (`1 − u²` a square: u = 2x/(1 + x²), two components, a witness on one).
-- **AS-D3:** `T(s) = u(X(s))/(1 + Y(s))` (arcsin), `Y(s)/(1 + u(X(s)))` (arccos); the transformed integrand
-  `g(s) = f(X(s), Y(s), 2·arctan T(s))·X′(s)`: `x ↦ X(s)` in every subterm (so `exp`, `log`, trigonometric functions
-  of `x` become those of `X(s)`), `(1 − u²)^(1/2) ↦ Y(s)`, `arcsin u ↦ 2·arctan T(s)`.
-- **ADR 0072 amendment (small, for sign-off):** a `DExpr.arccos` node, read as `Real.arccos`, defined iff `|a| < 1`,
-  as `arcsin` was added (D-F1-E); without it arccos alone cannot be printed or read back.
+  `checkRight` (`X(S(x, y)) = x`, `Y(S(x, y)) = y` in `ℚ(x)[y]/(y² − 1 + u²)`). Unchanged. Check 3 refuses split curves.
+- **AS-D3 `fwd u w`** (now a definition; prose in v1): `x ↦ X(s)`; `a^(k/2) ↦ Y(s)^k` when `a = 1 − u²` in `ℚ(x)` and
+  the exponent has denominator 2 (**new:** v1 had only `k = 1`); `arcsin a ↦ 2·arctan(u(X)/(1 + Y))` and
+  `arccos a ↦ 2·arctan(Y/(1 + u(X)))` when `a = u` in `ℚ(x)`; everything else unchanged inside. `gOf u w e = fwd e · X′`.
+- **`Plain e`** (new): the nodes `fwd` handles. Any other node, `y` included, is refused.
+- **`ParamAt u w x`** (new; every "defined here" hypothesis in one place): `u` defined at `x`, `|u x| < 1`, `S` defined at
+  `(x, √(1 − u(x)²))`, `X` and `Y` defined at `σ x`.
+- **Dropped:** AS-D1 `InArcG0`. No statement needs it: a second argument, a non-rational argument or another root stays
+  as it is under `fwd` and `InQI` refuses it. Choosing `u` is the producer's (untrusted) work.
 
-### 16.2 Statements (for sign-off)
+`InQI` itself accepts no arcsin or arccos: they are rewritten before the route sees them, so `segArgs` is unchanged and
+`inQI_handled` (§17) still holds as it is.
 
-- **AS-S0:** `|v| < 1 → arcsin v = 2·arctan(v/(1 + √(1 − v²)))`, and `arccos v = 2·arctan(√(1 − v²)/(1 + v))`.
-- **AS-S1 `compose_sound`:** for a checked witness and `G` with `G′ = g` at `σ x`: `(G ∘ σ)′ = f` at every `x` with
-  `|u x| < 1`, `Y(σ x) > 0`, `X′(σ x) ≠ 0`, `σ x = S(x, √(1 − u(x)²))`.
-- **AS-S2 notElementary transfer:** with `X` and `S` inverse on the interval (`S(X s, Y s) = s` for `s ∈ J`,
-  `X(S(x, y)) = x` with `y = √(1 − u²) ≥ 0` for `x ∈ σ⁻¹ J`), no elementary antiderivative of `g` on `J` implies none
-  of `f` on `σ⁻¹ J`. Stated against AC-1's `ElementaryOn` at the build (composition with the algebraic maps `X`, `σ`).
-- **AS-S3 the printed form:** the display of `G` with `s ↦ σ x` and `2·arctan T(σ x)` printed `arcsin u` has value
-  `G(σ x)`; with Q3b-S′ (§15) and AS-S1 it is an antiderivative of `f` on AS-S1's set. **Stop 200 lines**, else the
-  `x`-form stays "checked numerically" (the `s`-form proved under `--details`).
-- **Worked instance meeting every hypothesis** (in the tests): `u = x`, `X(s) = 2s/(1 + s²)`, `Y(s) = (1 − s²)/(1 + s²)`,
-  `S(x, y) = x/(1 + y)`; `checkParam` passes; on `J = (−1, 1)`: `X : J → (−1, 1)` and `σ = S(·, √(1 − x²))` are inverse,
-  `Y > 0` on `J`, `X′ = 2(1 − s²)/(1 + s²)² > 0`, `T(s) = s`, so `g` has `arctan s` with `val0 s = 0`: admissible at
-  `c = 0` in `s` ((b′) not even needed); `∫ arcsin x = x·arcsin x + √(1 − x²)` is its path test. The affine instance
-  `u = 2x − 1` (`X(s) = (1 + 2s/(1 + s²))/2`) also checks.
-- **Admissibility in `s`:** `T(s)` is the arctan argument of `g`; `AdmQAt c` in `s` (§15) with the tool's anchor;
-  for the circle parametrization `T(s) = s`, `c = 0`.
+### 16.2 Statements (all proved in the draft)
+
+- **AS-S0** `arcsin_eq_two_arctan`, `arccos_eq_two_arctan` (signed).
+- **AS-S1′ `compose_sound`** (approved): for a checked witness, `u` and `S` defined at `x`, `|u x| < 1`, `X` defined at
+  `σ x`, `g(σ x) = f(X(σ x))·X′(σ x)` and `G′ = g` at `σ x`: `(G ∘ σ)′(x) = f(x)`.
+  *Condition 1:* `right_near` gives `X(σ t) = t` for `t ≠ x` near `x` from check 3 alone (an identity in
+  `ℚ(x)[y]/(y² − 1 + u²)` read off finitely many `t`; `y² = 1 − u²` near `x` because `|u| < 1` there), and
+  `X_sigma_near` extends it to a full neighbourhood by continuity, with `X′(σ x) ≠ 0`. *Condition 2:* `|u x| < 1` is a
+  hypothesis; it makes `√(1 − u²)` differentiable at `x`.
+- **AS-S2 `arc_notElementary_on`:** if the run answers `notElementary` on `gOf u w e` (admissible at `c`), then on any
+  real `J` containing a point `x` with `ParamAt u w x`, `e` defined at `x` and `SegOK c (σ x) (gOf u w e)`, no `F` with
+  `ElementaryOn J F` has `F′ = f` on `J` (`f` any analytic function agreeing with `e` near `x`).
+  - **"Elementary"** is AC-1's `ElementaryOn` (D-A3), unchanged: at each point of `J` the germ lies in a finite tower
+    over `ℂ(z)` of algebraic, logarithm and exponential steps, any complex constants. A formula containing arcsin is
+    covered: `elementary_arcsin` proves that `arcsin(u)`, `u` rational and not constant, has such a germ
+    (`√(1 − z²)` is algebraic, `arcsin z = −i·log(iz + √(1 − z²))`), and that it is the real arcsin on `(−1, 1)`.
+  - **What "on `J`" requires (the lead's condition, 2026-12-23).** At each point `t` of `J`, a neighbourhood, not the point
+    alone: `F` analytic at `t` with an elementary germ, and `F′ = f` on a complex neighbourhood of `t`. For `J = {x}` it
+    says "no elementary antiderivative near `x`", which is the strongest case, and every larger `J` follows from it.
+    `arc_notElementary_near` proves `{x}` with `F′ = e` asked only at the real points near `x` (no `f` in the statement).
+    `F′(x) = f(x)` at the one point would exclude nothing (`derivative_at_one_point`, proved). So the statement is not
+    weaker than it sounds. QI-NE′ (§15) uses the same definition, so the same reading holds for it.
+  - **`X` not constant** is a hypothesis of the core lemma `elementaryAt_comp` (an elementary function composed with a
+    rational `X` is elementary). In the headline it follows from check 3 (`X′(σ x) ≠ 0`).
+  - v1's question (1) is settled: only composition with the rational `X` is used, never with `σ`.
+- **AS-S3 `arc_printed_on`:** `P` is the printed formula in `x`, from any producer. If `checkQ` accepts `fwd u w P`
+  against `gOf u w e` for a witness `q`, then `P` is an antiderivative of `e` (`DForm.AntiderivOn`, as Q3b-S) on any set
+  of `x` with `ParamAt u w x`, `e` and `P` defined at `x`, and `SegOK q.c (σ x)` of the difference. No back-substitution
+  is trusted: the printed formula itself is checked. 136 lines of proof (stop 200).
 
 ### 16.3 Checklist
 
-1. **Rule 9c:** `u` and `f` are problem data; `(X, Y, S)` a witness checked exactly (16.1); the anchor `c` (in `s`) a
-   witness checked by `AdmQAt`.
-2. **Degenerate rows** (as guards at the build): `u` constant (arcsin of a number: refused, as for arctan); a split
-   curve (`u = 2x/(1 + x²)`: refused by check 3, a guard); genus ≥ 1 (`u = x²`: no witness, plain refusal); a conic
-   with no rational point (plain refusal); points with `|u| ≥ 1`, `Y(σ x) ≤ 0` or `X′(σ x) = 0` (outside AS-S1's set).
-3. **Honest controls:** the circle witness for `u = x`; the affine witness for `u = 2x − 1` (guards).
-4. **Forgeries, each isolating one check** (guards): `Y`'s sign flipped (passes check 1, fails 2); the circle witness
-   for `u = 2x` (fails check 1, passes 2); the one-component witness for the split curve (passes 1–2, fails 3); `S`
-   off by a factor.
-5. **Path coverage:** `∫ arcsin x` end to end at the build.
-6. **Stand-ins:** none.
+1. **Rule 9c:** `u`, `e` problem data; `(X, Y, S)`, the anchors and `checkQ`'s certificate are witnesses; `P` is untrusted
+   output, checked.
+2. **Degenerate rows:** `u` constant: no witness passes check 3 (`Y(S)` would be constant). A split curve
+   (`u = 2x/(1 + x²)`): check 3 (guard). `X` constant: excluded by check 3. `|u x| ≥ 1`: outside `ParamAt`. A pole of `S`
+   (`x = 4/5`): the checker accepts the witness, `ParamAt` fails (`pole_not_usable`, proved).
+3. **Honest controls:** the circle for `u = x`, usable on all of `(−1, 1)` (`circle_usable`, proved); the rotated circle
+   for arccos; the affine witness for `u = 2x − 1`.
+4. **Forgeries, each isolating one check:** `Y`'s sign flipped; the circle for `u = 2x`; one component of a split curve.
+   Wrong formulas: the sign of `√(1 − x²)` in ∫ arcsin x and in ∫ arccos x.
+5. **Path coverage, end to end through `checkQ`:** ∫ arcsin x, ∫ arccos x, ∫ arcsin x/√(1 − x²) (written both ways),
+   ∫ arcsin(2x − 1), ∫ −3x√(1 − x²). Through `runQ`: `arcsin(x)/x` and `eˣ·arcsin x` answer `notElementary`, admissible at 0.
+   **arccos** needs the rotated circle (`T(s) = s`, anchor 0) or anchor 1: with the first circle `T(0) = 1`, and `arctan 1`
+   is not rational (guards for all three).
+6. **Stand-ins:** the witnesses `(X, Y, S)` are written by hand; the producer is part of the build.
 7. **Failure sites:**
 
-   | Site | Excluded by |
+   | Failure site | Excluded by |
    |---|---|
-   | the witness not a parametrization of the curve | `checkCurve` |
-   | `S` not inverse to the parametrization | `checkLeft`, `checkRight` |
-   | the curve split (two branches of `√`) | `checkRight` |
-   | the wrong branch of `√` (`Y(σ x) < 0`) | AS-S1's hypothesis `Y(σ x) > 0` |
-   | `X′ = 0` (substitution not a local diffeomorphism) | AS-S1's hypothesis |
-   | `|u| ≥ 1` (arcsin undefined) | AS-S1's hypothesis; ADR 0072's `DefinedAt` |
-   | `arcsin = 2·arctan T` failing | AS-S0, `|u| < 1`, `Y = √(1 − u²) > 0` |
-   | notElementary in `s` but elementary in `x` | AS-S2 (inverse maps on the interval) |
+   | the witness not a parametrization of the curve | `checkCurve` (used by `at_near`) |
+   | `S` not inverse to the parametrization | `checkRight` (`right_near`, `X_sigma_near`) |
+   | the curve split (two branches of `√`) | `checkRight` (`right_near`: `Y(σ t) = √(1 − u²)`) |
+   | **a pole of `S` at `(x, √(1 − u²))` (v1's flaw, `x = 4/5`)** | `ParamAt` (`S` defined there): `compose_sound`'s hypothesis; `pole_not_usable` |
+   | a pole of `X` or `Y` at `σ x`, or of `u` at `x` | `ParamAt`; `paramAt_open` |
+   | the wrong branch of `√` (`Y(σ x) < 0`) | `paramAt_at` (check 3 gives `Y(σ x) = √(1 − u²)`) |
+   | `X′ = 0`, `X` constant | `X_sigma_near` |
+   | `u ≤ −1` or `u ≥ 1` (arcsin undefined, `√` not differentiable) | `ParamAt`; `dy_at` |
+   | a node the transform does not handle | `Plain` (`fwd_spec`'s hypothesis) |
+   | another argument, another root | `sameV_val` (else left as it is, and `InQI` refuses it) |
+   | a wrong printed formula | `checkQ` (`checkQ_point`, `arc_printed`) |
+   | notElementary in `s` but elementary in `x` | `elementaryAt_comp`, `arc_notElementary_on` |
 
-8. **Mutation table** (`mutants-arcsin.json`, `mut-arcsin.out`): R1 check 1 always true, R2 check 2 always true,
-   R3 check 3 without `Y(S) = y`, R4 the curve's reduction dropped, R5 two arguments accepted, R6 a non-rational
-   argument accepted: **6 caught, 0 equivalent, exit 0**. (A first table had R1–R3 surviving because each forgery
-   failed several checks; the checks were split and each forgery isolated.)
-9. **Reach through Lean** (at the build): the worked instances, the Bee's arcsin entries, the read-back scan's 6
-   arcsin answers.
-10. **Non-vacuity:** the worked instance (every hypothesis of AS-S1/AS-S2 met on `J = (−1, 1)`).
-11. **Conservativity:** the 1,006 inputs contain no arcsin; the routing change (`Tool/Syntax.lean`, main's) is
-    checked by the 1,006 run at the build.
+   Every row checked by `check_failure_sites.py` against the draft. **`checkLeft` is used by no proof** (check 3 is the one
+   that carries AS-S1′ to AS-S3); it stays, as signed, as a second refusal of a wrong `S`.
 
-**Size:** the checks and transform (as drafted, 200), AS-S0 (60), AS-S1 (120), AS-S2 (200–300, the risk), AS-S3
-(≤ 200), the front end and display map (200), the `DExpr.arccos` node (40), tests and statement checks (150): **about
-1,200; proposed stop 1,500.**
+8. **Mutation table** (`mutants-arcsin.json`, `mut-arcsin.out`; `--strict-listings`): **11 caught, 0 equivalent, exit 0.** A
+   first run had one survivor (the exponent `k` ignored: every test had `k = 1`); tests with `k = −1, 3` were added.
+9. **Reach through Lean:** at the build.
+10. **Non-vacuity:** `circle_usable`, and the accepted instances of row 5.
+11. **Conservativity:** the 1,006 inputs contain no arcsin; checked at the build.
 
-**Questions:** (1) AS-S2 against `ElementaryOn` as composition with algebraic maps: if AC-1's `ElementaryOn` lacks
-composition, AS-S2 could be stated for rational `X` only first (recommended), extended later. (2) The `DExpr.arccos`
-node: recommended (else arccos is read but printed as `2·arctan(…)`).
+**Size.** Definitions 202, proofs 1,091, tests and point facts 133: 1,426 lines against the 1,500 stop, before the
+producer and the front end (estimate 300) and the statement check (100). **Stop: 2,000** (signed).
+
+**Arcsin and arccos together** are refused for now (the lead, 2026-12-23). Once π is allowed as a constant,
+`arccos u = π/2 − arcsin u` turns such an input into one with arcsin only, which this route then handles.
+
+### 16.4 Built (2026-12-23); `segAll`, `checkArc`, `checkArcNE` and the two `affine_` statements signed the same day
+
+**Library:** `Risch/Analytic/QI/ArcDefs.lean`, `ArcSound.lean` (the signed definitions and statements), `ArcAffine.lean`
+(new: `segAll`, `checkArc`, `checkArcNE`, `affine_printed_on`, `affine_notElementary_on`). **Tool:** `Tool/ArcRoute.lean`.
+
+**For which `u`.** `u = αx + β`, rationals `α ≠ 0`, `β`; one such `u` in the integrand; not arcsin and arccos together. The
+witness is the circle (arcsin: `u = 2s/(1 + s²)`; arccos: `u = (1 − s²)/(1 + s²)`), so `s = 0` is the anchor, and it is
+usable on all of `|αx + β| < 1` (`wAff_usable`). Other `u` need an interval check that `segCheck` cannot give (the review's
+F3), and a rational point with `u = 0` (arccos: `u = 1`), which arcsin(1/x) does not have. `√(1 − u²)` is recognized only as
+written: `√(4 − x²)` with `arcsin(x/2)` is not.
+
+**One check per claim.** The review showed `checkQ` accepting false formulas when `Plain` or `SegOK` is forgotten. So
+`checkArc` holds every hypothesis, `affine_printed_on` assumes only `checkArc = true`, and the tool calls only it
+(`checkArcNE` for `notElementary`).
+
+**The formula shown** is written back in `x` by untrusted code and is itself checked, so "Proved as printed". Its logarithms
+have no `|…|` (`Plain` excludes it); the sign is chosen on the interval. A formula undefined where the integrand is defined
+is not printed.
+
+**Tests changed (rule 14):** `acos(x)`, `asin(x)`, `sin⁻¹(x)`, `cos⁻¹(x)`, `arcsin(x)`: refused → `integral`
+(`Adr70Variable`, `Adr70ReadAsInput3`, `Adr76ArctanTool`); the symbolic-constants sentence names arcsin and arccos
+(`Adr70ArctanText`). No flip between `integral` and `notElementary`.
+
+**Old binary against new** (`main` b5048d65b's tool against 01f44b586's; 60 s limit): the 1,006 corpus inputs: 0 changed. The 275 Bee
+integrands: 1 newly answered (`arcsin(x)^2`), 2 still refused with the new sentence. Two more differed only by machine load
+and are identical when run alone.
+
+**Times** (compiled, alone; before → after the fix below): `arcsin(x)` 2 → 1.5 s; `x*arcsin(x)` 14.5 → 2.0 s; `x^2*arccos(x)`
+no answer in 200 s → 3.1 s; `arcsin(x)^2` 14.5 s (not helped); `arcsin(x)/x` 1.1 s; `eˣ·arcsin(x)` 3.6 s.
+**The cause and the fix (2026-12-23):** measured phase by phase, `x*arcsin(x)` spent 11.5 of 13.8 s, and `x*arccos(x)` 62 of
+66 s, in the write-back `s ↦ σ(x)`: `composeQY` never reduces its fractions. The search took 2–3 s and `checkArc` under 0.5 s.
+The route now substitutes with `composeN` (`Tool/ArcRoute.lean`: one reduced fraction, then Horner's rule, reduced at each
+step). It is untrusted, `composeQY` and every signed definition are unchanged, and `checkArc` checks the formula shown as before.
+The formulas printed before are unchanged (10 of 10 compared); `x^2*arcsin(x)`, `x^3*arcsin(x)`, `x*arcsin(x)^2`, `x*arccos(2x)`
+are newly answered within 60 s. `arcsin(x)^3` and `log(x)*arcsin(x)` still reach the limit.
+
+**Later:** `defAll` and main's `TrigProved.definedEverywhere` do nearly the same job; one of the two is to be kept.
+
+**Review:** `notes/reviews/2026-12-adr76-arcsin-review.md`.
 
 ## 17. What backs a printed interval: the sentence and `segCheck` (2026-12-23)
 

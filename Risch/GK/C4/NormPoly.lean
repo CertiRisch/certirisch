@@ -1,4 +1,3 @@
-import Risch.GC.C4.NormPoly
 import Risch.GK.C4.ResFin
 
 /-!

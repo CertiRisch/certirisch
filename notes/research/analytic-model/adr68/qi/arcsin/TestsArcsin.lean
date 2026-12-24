@@ -1,44 +1,57 @@
-
-/-! ## Tests: the worked instance (every hypothesis met), forged witnesses, the fragment -/
+/-! ## Tests: honest witnesses, forgeries, the transform, end to end -/
 namespace Risch.Analytic.ArcG0
-open Risch.Printed
-def X : DExpr := .x
-def Y0 : DExpr := .param 0
--- the worked instance: u = x, X(s) = 2s/(1 + s²), Y(s) = (1 − s²)/(1 + s²), S(x, y) = x/(1 + y)
-def one : DExpr := .rat 1
-def s2 : DExpr := .zpow X 2
-def wHalf : ParamW := ⟨.mul (.mul (.rat 2) X) (.inv (.add one s2)), .mul (.add one (.neg s2)) (.inv (.add one s2)),
-  .mul X (.inv (.add one Y0))⟩
-#guard checkParam X wHalf
-#guard checkCurve X wHalf && checkLeft wHalf && checkRight X wHalf
--- u = 2x − 1: X(s) = (1 + 2s/(1 + s²))/2 … the affine change composed with the circle (S(x, y) = (2x − 1)/(1 + y))
-def u2 : DExpr := .add (.mul (.rat 2) X) (.rat (-1))
-def wAff : ParamW := ⟨.mul (.add one (.mul (.mul (.rat 2) X) (.inv (.add one s2)))) (.rat (1/2)),
-  .mul (.add one (.neg s2)) (.inv (.add one s2)), .mul u2 (.inv (.add one Y0))⟩
-#guard checkParam u2 wAff
--- each check isolated by a forgery that passes the others
--- forged: Y's sign flipped: check 1 passes (Y² unchanged), check 2 fails
-def wNeg : ParamW := ⟨wHalf.X, .neg wHalf.Y, wHalf.S⟩
-#guard checkCurve X wNeg && !checkLeft wNeg && !checkParam X wNeg
--- check 1 alone: the circle's witness for the wrong argument u = 2x (checks 2 and 3 do not read u's curve
--- identity; check 1 does)
-#guard !checkCurve (.mul (.rat 2) X) wHalf && checkLeft wHalf
--- check 3 alone. On an irreducible curve, checks 1 and 2 imply check 3 (a left inverse of a dominant map is
--- two-sided). Check 3 bites when y² = 1 − u² splits: u = 2x/(1 + x²) has 1 − u² = ((1 − x²)/(1 + x²))², two
--- components y = ±(1 − x²)/(1 + x²). A witness on one of them passes checks 1 and 2, and check 3 refuses it (the
--- printed y = √(1 − u²) is |(1 − x²)/(1 + x²)|, which changes component at |x| = 1).
-def uSq : DExpr := .mul (.mul (.rat 2) X) (.inv (.add one s2))
-def wOne : ParamW := ⟨X, .mul (.add one (.neg s2)) (.inv (.add one s2)), X⟩
-#guard checkCurve uSq wOne && checkLeft wOne && !checkRight uSq wOne
--- forged: S off by a factor
-def wS2 : ParamW := ⟨wHalf.X, wHalf.Y, .mul (.rat 2) wHalf.S⟩
-#guard !checkParam X wS2
--- forged: X not on the curve for this u (u = 2x)
-#guard !checkParam (.mul (.rat 2) X) wHalf
--- the fragment: one arcsin argument, rational; refused: two arguments, a non-rational argument, none
-#guard (InArcG0 (.mul X (.arcsin X))).isSome
-#guard (InArcG0 (.mul (.exp X) (.arcsin X))).isSome            -- exp of x elsewhere: allowed
-#guard (InArcG0 (.add (.arcsin X) (.arcsin (.mul (.rat 2) X)))).isNone
-#guard (InArcG0 (.arcsin (.exp X))).isNone
-#guard (InArcG0 (.sin X)).isNone
+open Risch Risch.Printed Risch.Display Risch.Analytic.QI Risch.M2I
+def x : DExpr := .x
+def r (q : ℚ) : DExpr := .rat q
+def sq (u : DExpr) : DExpr := .rpow (.add (r 1) (.neg (.zpow u 2))) (1/2)
+def d1 : DExpr := .inv (.add (r 1) (.zpow x 2))
+def Xh : DExpr := .mul (.mul (r 2) x) d1
+def Yh : DExpr := .mul (.add (r 1) (.neg (.zpow x 2))) d1
+/-- the circle, u = x -/
+def W1 : ParamW := ⟨Xh, Yh, .mul x (.inv (.add (r 1) (.param 0)))⟩
+/-- u = 2x − 1 -/
+def ua : DExpr := .add (.mul (r 2) x) (r (-1))
+def W2 : ParamW := ⟨.mul (.add (r 1) Xh) (r (1/2)), Yh, .mul ua (.inv (.add (r 1) (.param 0)))⟩
+#guard checkParam x W1 && checkParam ua W2
+/-- The printed formula, checked at anchor `c` (the witness from the builder, either order). -/
+def pr (c : ℚ) (u : DExpr) (w : ParamW) (e P : DExpr) : Bool :=
+  [true, false].any fun b => match lowerQ ιI (diffQ ⟨fwd u w P, []⟩ (gOf u w e) b) with
+    | some k => match buildK k with | .rep rc => checkQ ⟨fwd u w P, []⟩ (gOf u w e) ⟨b, rc, c⟩ | _ => false
+    | none => false
+def as : DExpr := .arcsin x
+def ac : DExpr := .arccos x
+def W1c : ParamW := ⟨Yh, Xh, .mul (.param 0) (.inv (.add (r 1) x))⟩   -- the rotated circle: `T(s) = s` for arccos
+#guard checkParam x W1c
+def om : DExpr := .add (r 1) (.neg (.mul x x))
+def Pas : DExpr := .add (.mul x as) (sq x)
+def Pac : DExpr := .add (.mul x ac) (.neg (sq x))
+#guard pr 0 x W1 as Pas                                                   -- ∫ arcsin x
+#guard !pr 0 x W1 as (.add (.mul x as) (.neg (sq x)))                     -- the wrong sign
+#guard pr 0 x W1c ac Pac && pr 1 x W1 ac Pac                              -- ∫ arccos x, two ways
+#guard !pr 0 x W1 ac Pac                                                  -- anchor 0, first circle: arctan 1 is not rational
+#guard !pr 0 x W1c ac (.add (.mul x ac) (sq x))
+#guard pr 0 x W1 (.mul as (.inv (sq x))) (.mul (r (1/2)) (.zpow as 2))    -- ∫ arcsin x/√(1 − x²)
+#guard pr 0 ua W2 (.arcsin ua) (.add (.mul (.mul (r (1/2)) ua) (.arcsin ua)) (.mul (r (1/2)) (sq ua)))
+-- the exponent k of (1 − u²)^(k/2) matters
+#guard pr 0 x W1 (.mul as (.rpow om (-1/2))) (.mul (r (1/2)) (.zpow as 2))
+#guard pr 0 x W1 (.mul (.mul (r (-3)) x) (.rpow om (1/2))) (.rpow om (3/2))
+-- forged witnesses, each refused by the check it fails
+def wNeg : ParamW := ⟨Xh, .neg Yh, W1.S⟩
+def uSq : DExpr := Xh
+def wOne : ParamW := ⟨x, Yh, x⟩
+#guard checkCurve x wNeg && !checkLeft wNeg && !checkParam x wNeg
+#guard checkCurve uSq wOne && checkLeft wOne && !checkRight uSq wOne && !checkParam uSq wOne
+#guard !checkCurve (.mul (r 2) x) W1 && checkLeft W1
+-- the transform
+#guard InQI (fwd x W1 (.rpow om (-3/2)))
+#guard !InQI (fwd x W1 (.rpow om (1/3)))
+#guard !InQI (fwd x W1 (.rpow (.add (r 2) (.neg (.mul x x))) (1/2)))
+#guard InQI (fwd x W1 (.add as ac)) && !InQI (fwd x W1 (.arcsin (.mul (r 2) x)))
+#guard !Plain (.sinh x) && !Plain .y && Plain (.mul (.exp x) as)
+-- the pole witness (AS-S1's counterexample, permanent): accepted by the checker, not usable at 4/5 (`pole_not_usable`)
+def wPole' : ParamW :=
+  let dT : DExpr := .inv (.add (.add (.mul (r 5) (.zpow x 2)) (.mul (r 4) x)) (r 1))
+  ⟨.mul (.add (.mul (r 4) (.zpow x 2)) (.mul (r 2) x)) dT, .mul (.add (.add (.mul (r 3) (.zpow x 2)) (.mul (r 4) x)) (r 1)) dT,
+   .mul x (.inv (.add (.add (r 1) (.param 0)) (.neg (.mul (r 2) x))))⟩
+#guard checkParam x wPole'
 end Risch.Analytic.ArcG0

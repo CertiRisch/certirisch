@@ -1,5 +1,4 @@
 import Risch.GK.C6c.RatK
-import Risch.AlgC.M2.RB.RBFactor
 
 /-!
 # ADR 0065 GK group 5: the generalized rational branch at genus 0 — run-side facts

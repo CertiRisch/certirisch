@@ -1,6 +1,5 @@
 import Risch.GK.BC.BCMap
 import Risch.AlgC.M1.P2
-import Risch.G5.K.IntBasis
 import Risch.GC.K.Maximal
 /-!
 # ADR 0065 GK group 4: base-changed bases along `φ` (generic `Risch/AlgC/M2/Bases.lean`, the parts the support

@@ -11,3 +11,7 @@ the tool today on the raw text. `s0_sample_report.py` gives stratified shares wi
 (`s0_report_final.txt`). `s0_constant_radicals_v2.json`: over all 17,484 entries, those whose radicals are only of
 constants (strict), only of constants after removing perfect powers of x (e.g. `sqrt(c*x^2)`), or mixed.
 The scripts read and write `~/scratch/adr65/params/s0/`; they are kept here as the record, not run by any check.
+`s0_rename.py` (the lead, 2026-12-23; rule 14 record in ADR 0065 §28.56): Rubi's coefficient names `e` and `i`
+renamed in the 639 sampled entries that use them (whole-token substitution, first unused letter of k, q, r, s, u, v,
+w, z), and the tool rerun on the renamed text; `s0_renamed_e_i.json` holds each entry's old text, new text and map,
+`s0_renamed_runs.json` the new verdicts.
