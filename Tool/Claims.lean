@@ -124,7 +124,7 @@ def andList : List String → String
 def Where.phrase (w : Where) (v : String) : String :=
   match w with
   | .everywhere => s!"for every real {v}"
-  | .intervals ts => "on " ++ andList ts
+  | .intervals ts => andList (ts.map ("on " ++ ·))
   | .conditions t => s!"where {t}"
   | .definedBoth none _ => "on each interval where the integrand and the formula shown are both defined"
   | .definedBoth (some b) true => s!"for {b}"
@@ -168,7 +168,13 @@ def Claim.lines (c : Claim) (f : Front) (v cName : String) : List String :=
     else if w.isEmpty then [s!"Proved in Lean, exactly as shown ({see})."]
     else [s!"Proved in Lean, exactly as shown,{sp} ({see})."]
   | .otherForm =>
-    [s!"Proved in Lean{sp}, in another form ({see})."] ++ (c.sumNote.map ([·])).getD [] ++
+    -- "in another form" right after the set, before the conditions and "C may differ on each"
+    let base := c.where_.phrase v
+    let rest := ", ".intercalate c.quals
+    let cd := if c.cMayDiffer then s!"; {cName} may differ on each" else ""
+    let first := (if base.isEmpty then "Proved in Lean in another form" else s!"Proved in Lean {base}, in another form") ++
+      (if rest.isEmpty then "" else ", " ++ rest) ++ cd ++ s!" ({see})."
+    [first] ++ (c.sumNote.map ([·])).getD [] ++
       c.checkedSentence "The form shown" ++
       (if c.formMayBeUndefined then ["The form shown holds wherever it is defined."] else [])
   | .existsOnly =>

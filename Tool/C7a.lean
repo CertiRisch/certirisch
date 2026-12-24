@@ -707,19 +707,26 @@ def form3? (src : Src) (e : Expr) (v : String) (probe : Bool := false) : Option 
     -- ADR 0077 B2: the claim, and the not-real line only where no interval is listed
     let cl := claim3 inp p v (realCoeffs a) (!a.blocks.isEmpty)
     let fx : List String := match cl.where_ with | .clause t => if t.startsWith "on " then [] else extra | _ => extra
+    let clShown (shown : String) : Claims.Claim :=
+      let qs := cl.quals.filter fun q => !(q.startsWith "reading its logarithms") || (shown.splitOn "log").length > 1
+      { cl with numChecked := true, quals := qs }
+    let clSums (info : List (ℕ × ℕ × String)) : Claims.Claim :=
+      let note := " ".intercalate (info.map (fun (d, r, P) => sumLine d r P))
+      { cl with numChecked := true, sumNote := some note }
     match printChecked a wE src v with
     | some (shown, exact, ascii) =>
       some { verdict := "integral", display := some shown, numChecked := some shown, answer := some exact, asciiForm := some ascii,
              holds := mainS, notes := extra ++ [dispChecked], detailNotes := full, displayFrom := "rewrite",
-             claim := { cl with numChecked := true }, facts := fx,
+             -- "reading its logarithms as log|u|" only when the formula shown has logarithms (the lead, example 16)
+             claim := clShown shown,
+             facts := fx,
              main := some rC7aGerm, also := [rC7aReads, rC7aRoot, rP3Form3] }
     | none =>
     match printWithSums a wE src v with
     | some (shown, exact, ascii, info) =>
       some { verdict := "integral", display := some shown, numChecked := some shown, answer := some exact, asciiForm := some ascii,
              holds := mainS, notes := extra ++ info.map (fun (d, r, P) => sumLine d r P) ++ [sumsChecked],
-             claim := { cl with numChecked := true,
-                        sumNote := some (" ".intercalate (info.map fun (d, r, P) => sumLine d r P)) }, facts := fx,
+             claim := clSums info, facts := fx,
              detailNotes := full, displayFrom := "rewrite", main := some rC7aGerm, also := [rC7aReads, rC7aRoot, rP3Form3] }
     | none =>
       some { verdict := "unsupported", plainReason := some notPrinted,
@@ -1162,12 +1169,17 @@ def typedOutcome? (s : String) (probe : Bool := false) : Option Out := do
             [(show Frac ℚ from C.lead).1.num]
           dens.all fun d => RealRoots.countReal d == 0
         | .error _ => false
+      let branchQual := "on each interval where its ∂/∂y is nonzero and the integrand and the formula shown are defined"
+      let sumsTxt := " ".intercalate (info.map (fun (d, r, P) => sumLine d r P))
+      let germC := claimTypedGerm curve
+      let typedClaim : Claims.Claim :=
+        if curveProved then
+          { kind := .shownProved, where_ := .clause s!"along each real branch y of {curve}", perInterval := true,
+            quals := [branchQual] }
+        else
+          { germC with numChecked := true, sumNote := if info.isEmpty then none else some sumsTxt }
       some { verdict := "integral", display := some shown, numChecked := some shown, answer := some exact, asciiForm := some ascii,
-             claim := if curveProved then
-                 { kind := .shownProved, where_ := .clause s!"along each real branch y of {curve}", perInterval := true,
-                   quals := ["on each interval where its ∂/∂y is nonzero and the integrand and the formula shown are defined"] }
-               else { claimTypedGerm curve with numChecked := true,
-                      sumNote := if info.isEmpty then none else some (" ".intercalate (info.map fun (d, r, P) => sumLine d r P)) },
+             claim := typedClaim,
              theoremForm := if curveProved then some shown else none,
              detailNotes := (if curveProved then ["proved as printed along each real branch: the curve checker checkC " ++
                "(Risch.Display.Curve.checkC_antiderivAlongY) accepts this formula"] else []) ++ full,

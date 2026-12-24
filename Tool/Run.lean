@@ -575,6 +575,24 @@ def qiOutcome (base : Outcome) (o : QIRoute.Out) : Outcome :=
               theoremForm := if o.checked then o.display else o.provedForm,
               claim := o.claim, facts := o.facts }
 
+/-- The integrand as typed has a trigonometric divisor (`sec`, `csc`, `tan`, `cot`, or an inverse or negative power of
+`sin`/`cos`): it may be undefined at isolated points, also where the lowering simplified a part away (`u⁰`, `u/u`). -/
+partial def typedTrigDivisor : Src → Bool
+  | .app f a => ["sec", "csc", "tan", "cot"].contains f || typedTrigDivisor a
+  | .div a b => isTrig b || typedTrigDivisor a || typedTrigDivisor b
+  | .pow a b => (isTrig a && (match b with | .neg _ => true | .num "0" => true | _ => false)) ||
+      typedTrigDivisor a || typedTrigDivisor b
+  | .add a b | .sub a b | .mul a b => typedTrigDivisor a || typedTrigDivisor b
+  | .neg a | .paren a | .call _ a => typedTrigDivisor a
+  | _ => false
+where
+  isTrig : Src → Bool
+    | .app f _ => ["sin", "cos", "tan", "cot", "sec", "csc"].contains f
+    | .paren a => isTrig a
+    | .pow a _ => isTrig a
+    | .mul a b => isTrig a || isTrig b
+    | _ => false
+
 /-- **U4: a trigonometric input** through the library's trig route (`routeTrig3`; since U6 with the Lean producers). The answer on a
 rational `e_t` whose real form is certified on the whole line is printed as `H(tan(qx/2)) + P·⌊(qx + π)/(2π)⌋`
 (`trig_floor`). -/
@@ -792,11 +810,15 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
               -- ADR 0077 B2: the theorem's own form (template 1; with tan(qx/2) or ⌊…⌋ its limit is taken where
               -- tan(qx/2) is undefined: the lead's sentence for example 6), or a rewrite of it (template 2; "The form
               -- shown holds wherever it is defined" unless it is proved defined everywhere)
-              claim := if !rewritten then
+              -- the sentence is based on the input as typed (the lead, 2026-12-23): an integrand with a trigonometric
+              -- divisor (sec, csc, tan, cot, 1/sin, 1/cos …) may be undefined at points the lowering simplified away
+              -- (u⁰, u/u), so "every real x" becomes "on each interval where the integrand is defined" there
+              claim := let cautious := typedTrigDivisor src
+                if !rewritten then
                   let lim := perTxt.isSome || dtext.contains tanT
-                  { kind := .shownProved, where_ := .everywhere, limitTaken := lim,
+                  { kind := .shownProved, where_ := if cautious then .integrandDefined else .everywhere, limitTaken := lim,
                     quals := if lim then [s!"taking the formula's limit where tan({half}) is undefined"] else [] }
-                else { kind := .otherForm, where_ := .everywhere,
+                else { kind := .otherForm, where_ := if cautious then .integrandDefined else .everywhere,
                        formMayBeUndefined := !TrigProved.shownDefinedEverywhere v dtext }
               -- with a certificate, R2Q-T (its H is the printed real form); with no root sums, A6d-1b's trig_floor;
               -- a rewrite cites their variants (the proved form under --details); proved as printed: the checker's
@@ -867,6 +889,7 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
               -- ADR 0077 B2: template 3, on each interval where tan(qx/2) (when the formula has it) and the integrand
               -- are defined; the jump and limit notes stay as facts (the |…| note goes under --details)
               claim := { kind := .existsOnly,
+                         perInterval := true,
                          where_ := if disp.contains tanT && !disp.contains "⌊" then
                              .clause s!"on each interval where tan({half}) and the integrand are defined"
                            else .integrandDefined }
@@ -939,14 +962,14 @@ def isSumSq : Expr → Bool
   | .add (.zpow _ 2) (.zpow _ 2) => true
   | _ => false
 
-/-- **ADR 0073's status line** for a parametric `integral` answer: the claim with the exclusion factors (re-checked
-by `conditionFactors`, in the user's letters) if `checkDAll` accepts the witness `w`, else `none` (the former wording
-stays). The witness is untrusted; only the check decides. -/
 /-- ADR 0073's excluded factors (each `≠ 0` in the claim), when `checkDAll` accepts the witness. -/
 def locFactorsOf {k n : ℕ} (w : Risch.Loc.DWit k) (T : TowerK (Risch.FF.FQ k) n) (top : LvlK (Risch.FF.FQ k) n)
     (c : Risch.S2.TowerIntegralCertK T top) (ns : Param.ParamNames) : Option (List String) :=
   if Risch.Loc.checkDAll w T top c then some ((Risch.Loc.Print.conditionFactors w.D).map (Param.spText ns)) else none
 
+/-- **ADR 0073's status line** for a parametric `integral` answer: the claim with the exclusion factors (re-checked
+by `conditionFactors`, in the user's letters) if `checkDAll` accepts the witness `w`, else `none` (the former wording
+stays). The witness is untrusted; only the check decides. -/
 def locNoteOf {k n : ℕ} (w : Risch.Loc.DWit k) (T : TowerK (Risch.FF.FQ k) n) (top : LvlK (Risch.FF.FQ k) n)
     (c : Risch.S2.TowerIntegralCertK T top) (ns : Param.ParamNames) (ps : List String) : Option String :=
   if Risch.Loc.checkDAll w T top c then
@@ -1868,8 +1891,10 @@ def run (s : String) (probe : Bool := false) (proofPass : Bool := true) : Outcom
             match CbrtDisplay.rewriteAnswer d2 src o.var (principal := true) with
             | some d' =>
               -- the principal twin's formula is found separately (template 3), also beside a run's own answer
-              if o.verdict == "integral" then { o with display := some d', provedForm := o.provedForm <|> o.display,
-                claim := { o.claim with kind := .existsOnly, numChecked := true, limitTaken := false } }
+              if o.verdict == "integral" then
+                let cl2 : Claims.Claim :=
+                  { kind := .existsOnly, numChecked := true, where_ := o.claim.where_, perInterval := o.claim.perInterval }
+                { o with display := some d', provedForm := o.provedForm <|> o.display, claim := cl2 }
               -- the rewritten display passed `DispCheck` against the input (`rewriteAnswer`): say so
               -- the principal twin's formula is not the run's answer or a rewrite of it (the lead, 2026-12-21):
               -- only the existence is proved; the formula was checked numerically against the input
@@ -1878,8 +1903,7 @@ def run (s : String) (probe : Bool := false) (proofPass : Bool := true) : Outcom
                             displayFrom := "separate", holds := Explain.existsProved,
                             notes := [Explain.separateChecked],
                             claim := { kind := .existsOnly, numChecked := true, perInterval := o.claim.perInterval,
-                                       where_ := if o.claim.where_ == .unstated then .nearPoints none else o.claim.where_,
-                                       quals := o.claim.quals },
+                                       where_ := if o.claim.where_ == .unstated then .nearPoints none else o.claim.where_ },
                             detailNotes := ("the formula shown is a different form: found for the integrand " ++
                               "written with the principal root (^(1/3)), and checked numerically against this " ++
                               "integrand; it is not the run's proved answer") :: o.detailNotes }
@@ -2128,10 +2152,12 @@ def Outcome.toResult (o : Outcome) (front : String := "cli") : Result :=
         suffix := " cannot be written as an elementary formula."
         qualifier := if o.symbolic.isEmpty then none else some "generic"
         qualifier_text := if o.symbolic.isEmpty then none else some s!"For a generic {Explain.nameList o.symbolic}" }
-    | .notPrinted => { kind := "statement", lhs := lhs,
-        suffix := " has an elementary antiderivative, but this version can't print it yet." }
-    | .checkFailed _ => { kind := "statement", lhs := lhs,
-        suffix := " has an elementary antiderivative, but the formula found failed one of the tool's checks, so it isn't shown." }
+    | .notPrinted =>
+      let sfx := " has an elementary antiderivative, but this version can't print it yet."
+      { kind := "statement", lhs := lhs, suffix := sfx }
+    | .checkFailed _ =>
+      let sfx := " has an elementary antiderivative, but the formula found failed one of the tool's checks, so it isn't shown."
+      { kind := "statement", lhs := lhs, suffix := sfx }
     | .refusal _ => { kind := "statement", lhs := lhs, suffix := ": not answered by this version." }
     | .timeLimit _ => { kind := "statement", lhs := lhs, suffix := s!": not answered within {o.limitSecs} s." }
     | .parseError m => { kind := "sentence", sentence := m }
@@ -2163,7 +2189,7 @@ def Outcome.toResult (o : Outcome) (front : String := "cli") : Result :=
   let claim := match ck with
     | .timeLimit _ => { o.claim with kind := .timeLimit (limitHint.trimAscii.toString) }
     | _ => o.claim
-  let claimLines : List String := (claim.lines f o.var cN).map fun l => l.trimAscii.toString
+  let claimLines : List String := (claim.lines f o.var cN).map fun l => Display.uniMath l.trimAscii.toString
   let refusal : Option Refusal := if o.verdict == "integral" || o.verdict == "notElementary" then none else
     let showEx := !(["needsInput", "timeLimit"].contains o.kind)
     some { message := if claimed then "" else cmd (o.plainReason.getD "") ++ limitHint,
