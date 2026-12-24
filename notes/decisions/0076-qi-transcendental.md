@@ -1563,7 +1563,7 @@ are newly answered within 60 s. `arcsin(x)^3` and `log(x)*arcsin(x)` still reach
 
 **Review:** `notes/reviews/2026-12-adr76-arcsin-review.md`.
 
-### 16.5 One definedness check (2026-12-23); the new `segAll` awaits signature
+### 16.5 One definedness check; the new `segAll` signed (the lead, 2026-12-23)
 
 `Risch/Analytic/QI/DefinedAll.lean`: `definedEverywhere d` asks each condition of `d` (`defCond`, D-2) to pass `condEverywhere`: a
 nonzero or positive rational constant, or a divisor `a` with `Plain a && nz a` (numerator `k·(1 + x²)ʲ`, `k ≠ 0`, no parameters).
@@ -1576,6 +1576,8 @@ It replaces `defAll` (§16) and the tool's `TrigProved.definedEverywhere` (ADR 0
 - **`Plain` is needed:** `nz` reads a parameter as 0, so without it `1/(1 + a)` would pass. Permanent forgery, and a statement control.
 - **The proof goes by induction on the formula**, not condition by condition: `nz (1/x)` holds, and `1/x` is 0 at 0 in Lean.
 - **Not covered:** `2 + cos x`, `x² + 4`, `x⁴ + 1` (true, still refused).
+- **Checked before the gate:** 76 test files passed (all that import the tool, and §16's). Of the 144 whole-line sentences compared with main's, 143
+  are the same; `cos(x/2)⁰·(−1)⁻¹` now says "every real x", which is right.
 
 ## 17. What backs a printed interval: the sentence and `segCheck` (2026-12-23)
 
