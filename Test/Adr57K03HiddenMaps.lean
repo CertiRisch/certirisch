@@ -100,9 +100,9 @@ The extended scan (amendment D v3, review M-1′; sign-off L-1″) in its perman
 `Risch.*` module is **map-hiding** if it is Prop- or Set-valued (or a Prop inductive, read through its
 constructors' types) and its body binds, at any depth, a `RingHom`, `RingEquiv`, `AlgHom`,
 `AlgEquiv` or `Algebra` instance, or uses a map-hiding definition (to a fixpoint).
-- The map-hiding definitions declared in K0-3's modules (`Risch.G5.K.*`) must be exactly the listed
-  ones.
-- Every theorem in a `Risch.G5.K.*` module whose statement uses a map-hiding definition must be listed,
+- The map-hiding definitions declared in K0-3's modules (`Risch.G5.K.*`, and since the generic move
+  `Risch.Algebraic.Generic.G5.K.*`) must be exactly the listed ones.
+- Every theorem in one of those modules whose statement uses a map-hiding definition must be listed,
   with exactly those definitions and the D-4 class they put it in. A new row, or a row now using another
   hidden map, is T8: stop for the lead. Auto-generated names are accepted as in
   `Test/Adr57K03Binders.lean`.
@@ -317,7 +317,10 @@ elab "#k03_hidden_map_scan" : command => do
   let modOf (n : Name) : Option Name :=
     (env.getModuleIdxFor? n).map fun i => env.header.moduleNames[i.toNat]!
   let inScope (n : Name) : Bool := match modOf n with
-    | some m => (`Risch.G5.K).isPrefixOf m
+    | some m => (`Risch.G5.K).isPrefixOf m ||
+      -- the generic move (lead, 2026-12-24): K0-3's ℚ-free declarations, moved with their names unchanged,
+      -- live under `Risch/Algebraic/Generic/G5/K/`; they stay in the scan's scope
+      (`Risch.Algebraic.Generic.G5.K).isPrefixOf m
     | none => scanThisFile
   let inRisch (n : Name) : Bool := match modOf n with
     | some m => (`Risch).isPrefixOf m

@@ -62,6 +62,11 @@ CASES = [
      [("def expectedDefs : List Name := [`Risch.G5.K.OverPlσ, `Risch.GC.K.DegOnePrime.Realizes,",
        "def expectedDefs : List Name := [`Risch.GC.K.DegOnePrime.Realizes,")],
      "a map-hiding definition no longer listed"),
+    (HID, "hidden maps: the generic-move scope removed (Realizes now in Risch.Algebraic.Generic.G5.K)",
+     [(" ||\n      -- the generic move (lead, 2026-12-24): K0-3's ℚ-free declarations, moved with their names unchanged,\n"
+       "      -- live under `Risch/Algebraic/Generic/G5/K/`; they stay in the scan's scope\n"
+       "      (`Risch.Algebraic.Generic.G5.K).isPrefixOf m\n", "\n")],
+     "a listed definition outside the scope"),
     (HID, "hidden maps: an S2 definition removed (QIntσ; ADR 0058 part A S2)",
      [("  `Risch.G5.K.QIntσ, `Risch.G5.K.WitnessExtFσ]", "  `Risch.G5.K.WitnessExtFσ]")],
      "a map-hiding definition no longer listed"),
