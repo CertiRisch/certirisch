@@ -1599,6 +1599,7 @@ import Risch.Analytic.QI.SegCheck
 import Risch.Analytic.QI.ArcDefs
 import Risch.Analytic.QI.ArcSound
 import Risch.Analytic.QI.ArcAffine
+import Risch.Analytic.QI.DefinedAll
 import Risch.BuildK.Totality
 import Risch.Analytic.Endpoint
 import Risch.Analytic.EndpointProducer

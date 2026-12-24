@@ -3,6 +3,7 @@ import Tool.QIRoute
 import Tool.ToDExpr
 import Tool.Print
 import Risch.Display.Core
+import Risch.Analytic.QI.DefinedAll
 
 /-!
 # The trig route's display, proved as printed by reading it back (a stopgap that step A1 removes)
@@ -74,27 +75,6 @@ def nodes : DExpr → Nat
   | .sec a | .csc a | .sinh a | .cosh a | .tanh a | .coth a | .sech a | .csch a | .arctan a | .arcsin a
   | .floor a => nodes a + 1
   | _ => 1
-
-/-- A condition that holds at every point: a nonzero, or positive, rational constant. -/
-def trivialCond : Cond → Bool
-  | .ne0 (.rat q) => q != 0
-  | .pos (.rat q) => 0 < q
-  | _ => false
-
-/-- The formula is defined at every real point: each of its conditions (`defCond`) holds everywhere. Used for the
-whole-line sentence: `checkT`'s and `checkQ`'s theorems assume the display's conditions as well as the integrand's. -/
-def definedEverywhere (d : DExpr) : Bool := (defCond d).all trivialCond
-
-/-- **`definedEverywhere` is sound** (the lead, 2026-12-23: the whole-line sentence needs a theorem): when it holds,
-every condition of the formula holds at every real point, so the formula is defined there (`conds_defined`). -/
-theorem definedEverywhere_sound {d : DExpr} (h : definedEverywhere d = true) (env : ℕ → ℝ) (t : ℝ) :
-    CondsAt env t (defCond d) := by
-  intro c hc
-  have hc' := List.all_eq_true.mp h c hc
-  cases c with
-  | ne0 a => cases a <;> simp_all [trivialCond, Cond.Holds, DExpr.val]
-  | pos a => cases a <;> simp_all [trivialCond, Cond.Holds, DExpr.val]
-  | _ => simp [trivialCond] at hc'
 
 /-- The size bound for `checkT` (set from the corpus measurement; see the module docstring). -/
 def maxNodes : Nat := 400

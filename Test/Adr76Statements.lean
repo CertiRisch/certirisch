@@ -755,9 +755,15 @@ example (u : DExpr) (w : ParamW) (x : ℝ) : ParamAt u w x =
     (w.X).DefinedAt (fun _ => 0) (sig u w x) ∧ (w.Y).DefinedAt (fun _ => 0) (sig u w x)) := rfl
 -- `u = αx + β`
 example (α β : ℚ) : uAff α β = .add (.mul (.rat α) .x) (.rat β) := rfl
-example (e : DExpr) : segAll e = (InQI e && (segArgs e).all defAll) := rfl
-example (a : DExpr) : defAll (.inv a) = (defAll a && nz a) := rfl
-example (a : DExpr) : defAll (.log a) = false ∧ defAll (.tan a) = false := ⟨rfl, rfl⟩
+example (e : DExpr) : segAll e = (InQI e && (segArgs e).all definedEverywhere) := rfl
+-- §16.5: the one definedness check (it replaces `defAll` and the tool's own)
+example (d : DExpr) : definedEverywhere d = (defCond d).all condEverywhere := rfl
+example (q : ℚ) : condEverywhere (.ne0 (.rat q)) = (q != 0) ∧ condEverywhere (.pos (.rat q)) = decide (0 < q) := ⟨rfl, rfl⟩
+example : ∀ a : DExpr, (∀ q, a ≠ .rat q) → condEverywhere (.ne0 a) = (Plain a && nz a) ∧ condEverywhere (.pos a) = false := by
+  intro a h; cases a <;> first | exact ⟨rfl, rfl⟩ | exact absurd rfl (h _)
+example (a : DExpr) : condEverywhere (.cosNe0 a) = false ∧ condEverywhere (.sinNe0 a) = false ∧
+    condEverywhere (.absLt1 a) = false ∧ condEverywhere (.nonInt a) = false := ⟨rfl, rfl, rfl, rfl⟩
+example (a : DExpr) : nz a = match evalR sVar 0 a with | some v => noRoot v.num | none => false := rfl
 
 example (α β : ℚ) (cos : Bool) (e P : DExpr) (q : CheckQW) : checkArc α β cos e P q =
   (checkParam (uAff α β) (wAff α β cos) && Plain e && Plain P &&
@@ -825,6 +831,13 @@ theorem arc_notElementary_near :
   @_root_.Risch.Analytic.ArcG0.arc_notElementary_near
 example : type_of% @arc_notElementary_near = type_of% @_root_.Risch.Analytic.ArcG0.arc_notElementary_near := rfl
 #same_binders arc_notElementary_near _root_.Risch.Analytic.ArcG0.arc_notElementary_near
+
+-- definedEverywhere_sound
+theorem definedEverywhere_sound :
+    ∀ (env : ℕ → ℝ) (t : ℝ) {d : DExpr} (_ : definedEverywhere d = true),
+      CondsAt env t (defCond d) :=
+  @_root_.Risch.Analytic.ArcG0.definedEverywhere_sound
+example : type_of% @definedEverywhere_sound = type_of% @_root_.Risch.Analytic.ArcG0.definedEverywhere_sound := rfl
 
 -- segAll_sound
 theorem segAll_sound :
