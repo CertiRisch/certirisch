@@ -38,85 +38,41 @@ partial def numVal : DExpr → Option ℚ
   | .zpow a k => do let q ← numVal a; if q == 0 && k < 0 then none else pure (q ^ k)
   | _ => none
 
-/-- `n = k²·m` with `m` squarefree (trial division; the constants here are small). -/
-def sqfree (n : ℕ) : ℕ × ℕ := Id.run do
-  let mut k := 1
-  let mut m := n
-  let mut p := 2
-  while p * p ≤ m do
-    if m % (p * p) == 0 then k := k * p; m := m / (p * p) else p := p + 1
-  return (k, m)
-
-/-- An exact constant `q·√m` (`m` squarefree): rationals and square roots of positive rationals, written as `u^(1/2)`
-or `exp((1/2)·log u)`, under `×`, `⁻¹`, `−` and integer powers; `none` for anything else. -/
+/-- An exact constant `q·√n` (`n ≥ 1`, not reduced): rationals and square roots of positive rationals, written as
+`u^(1/2)` or `exp((1/2)·log u)`, under `×`, `⁻¹` and `−`; `none` for anything else. No factoring: two such constants are
+compared by sign and by `q²·n` (`monoEq`). -/
 partial def monoVal (e : DExpr) : Option (ℚ × ℕ) :=
-  let norm (q : ℚ) (n : ℕ) : ℚ × ℕ := let (k, m) := sqfree n; (q * k, m)
   let sqrtQ (r : ℚ) : Option (ℚ × ℕ) :=
-    if r ≤ 0 then none else some (norm (1 / (r.den : ℚ)) (r.num.toNat * r.den))
+    if r ≤ 0 then none else some (1 / (r.den : ℚ), r.num.toNat * r.den)
   match numVal e with
   | some q => some (q, 1)
   | none =>
     match e with
     | .rpow a q => if q == 1/2 then (numVal a).bind sqrtQ else none
     | .exp (.mul c (.log a)) => if numVal c == some (1/2) then (numVal a).bind sqrtQ else none
-    | .mul a b => do let (p, m) ← monoVal a; let (q, n) ← monoVal b; pure (norm (p * q) (m * n))
+    | .mul a b => do let (p, m) ← monoVal a; let (q, n) ← monoVal b; pure (p * q, m * n)
     | .neg a => (monoVal a).map fun (q, m) => (-q, m)
     | .inv a => do let (q, m) ← monoVal a; if q == 0 then none else pure (1 / (q * m), m)
     | _ => none
 
-/-- A sum flattened into its terms (grouping of `+` dropped). -/
-partial def addParts : DExpr → List DExpr
-  | .add a b => addParts a ++ addParts b
-  | e => [e]
+/-- `p·√m = q·√n`: the same sign and `p²·m = q²·n`. -/
+def monoEq (a b : ℚ × ℕ) : Bool :=
+  (a.1 > 0) == (b.1 > 0) && (a.1 == 0) == (b.1 == 0) && a.1 * a.1 * a.2 == b.1 * b.1 * b.2
 
 /-- A product flattened into its numeric coefficient and its other factors in order (grouping of `×` dropped;
 `neg` and number-only factors go into the coefficient). -/
 partial def mulParts (e : DExpr) : (ℚ × ℕ) × List DExpr :=
-  let norm (q : ℚ) (n : ℕ) : ℚ × ℕ := let (k, m) := sqfree n; (q * k, m)
   match monoVal e with
   | some c => (c, [])
   | none =>
     match e with
-    | .mul a b => let ((p, m), fa) := mulParts a; let ((q, n), fb) := mulParts b; (norm (p * q) (m * n), fa ++ fb)
+    | .mul a b => let ((p, m), fa) := mulParts a; let ((q, n), fb) := mulParts b; ((p * q, m * n), fa ++ fb)
     | .neg a => let ((p, m), fa) := mulParts a; ((-p, m), fa)
     | e => ((1, 1), [e])
 
-/-- **The tool's tree comparison** (syntactic; ADR 0078's signed `same` is not used here, since it never equates `y`
-with `y`): the same tree up to the grouping of `+` and `×` and the writing of constants: sums compared term by term,
-products by their constant coefficient and their other factors in order, a constant (rationals and square roots of
-positive rationals: `2/√3` and `(2/3)·√3`) by its exact value, a root `u^q` and `exp(q·log u)` as one, `y` equal to
-`y`. Order is not changed (no commutativity). `algRoot` is never equal. -/
-partial def sameTree (a b : DExpr) : Bool :=
-  match monoVal a, monoVal b with
-  | some p, some q => p == q
-  | some _, none | none, some _ => false
-  | none, none =>
-    let isAdd : DExpr → Bool := fun | .add _ _ => true | _ => false
-    let isMul : DExpr → Bool := fun | .mul _ _ => true | .neg _ => true | _ => false
-    if isAdd a || isAdd b then
-      let ta := addParts a; let tb := addParts b
-      ta.length == tb.length && (ta.zip tb).all fun (u, w) => sameTree u w
-    else if isMul a || isMul b then
-      let (p, fa) := mulParts a; let (q, fb) := mulParts b
-      p == q && fa.length == fb.length && (fa.zip fb).all fun (u, w) => sameTree u w
-    else
-    match a, b with
-    | .x, .x | .pi, .pi | .y, .y => true
-    -- a root written as a power, `u^q`, and as `exp(q·log u)` (how the engine writes it; both defined exactly for
-    -- `u > 0`)
-    | .rpow a1 q, .exp e1 | .exp e1, .rpow a1 q =>
-      match e1 with
-      | .mul c (.log u) => numVal c == some q && sameTree a1 u
-      | _ => false
-    | .param i, .param j => i == j
-    | .inv a1, .inv b1 | .exp a1, .exp b1 | .log a1, .log b1 | .abs a1, .abs b1
-    | .sin a1, .sin b1 | .cos a1, .cos b1 | .tan a1, .tan b1 | .cot a1, .cot b1 | .sec a1, .sec b1
-    | .csc a1, .csc b1 | .sinh a1, .sinh b1 | .cosh a1, .cosh b1 | .tanh a1, .tanh b1 | .coth a1, .coth b1
-    | .sech a1, .sech b1 | .csch a1, .csch b1 | .arctan a1, .arctan b1 | .arcsin a1, .arcsin b1
-    | .arccos a1, .arccos b1 | .floor a1, .floor b1 => sameTree a1 b1
-    | .zpow a1 k, .zpow b1 j => k == j && sameTree a1 b1
-    | .rpow a1 q, .rpow b1 r => q == r && sameTree a1 b1
-    | _, _ => false
+/-- **Strict tree equality** for the read-back and a route's formula: analytic's signed `Atoms.sameY` (`sameY_eq`:
+equal trees; `y` equal to `y`). -/
+def strictTree (a b : DExpr) : Bool := Atoms.sameY a b
 
 /-- A tree mentions a parameter. -/
 partial def hasParam : DExpr → Bool
@@ -154,12 +110,12 @@ def readBack (v : String) (ps : List String) (disp : String) (ascii : Option Str
   if cbrtLike disp || ascii.any cbrtLike then none
   let t ← readOne v ps (DispCheck.prep disp) yv
   let t' ← readOne v ps (DispCheck.bars disp) yv
-  if !sameTree t t' then none
+  if !strictTree t t' then none
   match ascii with
   | none => pure [t]
   | some a =>
     let ta ← readOne v ps (DispCheck.bars a) yv
-    pure (if sameTree t ta then [t] else [t, ta])
+    pure (if strictTree t ta then [t] else [t, ta])
 
 /-- The integrand's trees: as typed and, when it differs, as its "Read as" line reads. `none` if either does not read. -/
 def integrandTrees (v : String) (ps : List String) (src : Src) (readAs : Option String) : Option (List DExpr) := do
@@ -168,7 +124,7 @@ def integrandTrees (v : String) (ps : List String) (src : Src) (readAs : Option 
   | none => pure [typed]
   | some r =>
     let shown ← readOne v ps (DispCheck.prep r)
-    pure (if sameTree shown typed then [typed] else [typed, shown])
+    pure (if strictTree shown typed then [typed] else [typed, shown])
 
 /-- **The decision:** every shown tree against every integrand tree, each pair accepted with its evidence
 (`Proved.byA`, ADR 0078's A-S1 through `byA_sound`). The evidence comes from `ev` (the producer,
@@ -187,9 +143,13 @@ def printP (v : String) (ps : List String) (e : DExpr) : String := Id.run do
 
 /-- A product without its constant coefficient, when that coefficient is a nonzero rational (positive, for `pos`). -/
 def core (a : DExpr) (pos : Bool) : DExpr :=
-  match mulParts a with
-  | ((q, 1), f :: fs) => if q != 0 && (!pos || q > 0) then fs.foldl DExpr.mul f else a
-  | _ => a
+  let c := match mulParts a with
+    | ((q, 1), f :: fs) => if q != 0 && (!pos || q > 0) then fs.foldl DExpr.mul f else a
+    | _ => a
+  -- `uᵏ ≠ 0` (k ≥ 1) is `u ≠ 0`
+  match c with
+  | .zpow u k => if !pos && k ≥ 1 then u else c
+  | _ => c
 
 /-- The conditions on the parameters alone, as text ("a ≠ 0"): `domC` of both trees, those with no `x`. -/
 def paramConds (v : String) (ps : List String) (ds fs : List DExpr) : List String :=
@@ -244,12 +204,19 @@ def claimFor (v : String) (ps : List String) (ds fs : List DExpr) : Claims.Claim
     | cs => s!"for all values of {names} with {" and ".intercalate cs}, "
   { kind := .shownProved, where_ := .clause (pre ++ where_), perInterval := true }
 
-/-- **A route keeps its own sentence** (the lead's rule 3, 2026-12-24) only if the texts shown read back to one tree
-(`readBack` gives exactly one) and that tree is exactly the formula the route's theorem is about (`routeTree`). The
-points its sentence names are the route's theorem's (each route's claim states them). -/
+/-- **A route keeps its own sentence** (the lead's rule 2, 2026-12-24) only if the texts shown read back to one tree and
+that tree is strictly the formula the route's theorem is about (`Atoms.sameY`). -/
 def routeQualifies (k : Claims.Kind) (routeTree : Option DExpr) (shown : Option (List DExpr)) : Bool :=
   k == .routeProved && match routeTree, shown with
-    | some r, some [t] => sameTree r t
+    | some r, some [t] => Atoms.sameY r t
+    | _, _ => false
+
+/-- **Where a route's claim holds carries over** (the lead's rule 3): the route's formula and the shown tree are
+`Atoms.looseSame` (`looseSame_sound`: defined at the same points and equal there), and the formula has no `⌊·⌋` (whose
+claim speaks of points where it is undefined). Never used for "exactly as shown". -/
+def routeSetCarries (k : Claims.Kind) (routeTree : Option DExpr) (shown : Option (List DExpr)) (disp : String) : Bool :=
+  k == .routeProved && !disp.contains '⌊' && match routeTree, shown with
+    | some r, some [t] => Atoms.looseSame r t
     | _, _ => false
 
 /-- **Template 1**, the only place it is set (`Test/OnlyFinalClaim.lean` fails if any other file under `Tool/` names it):
@@ -260,5 +227,21 @@ def promote (c : Claims.Claim) : Claims.Claim := { c with kind := .shownProved }
 theorem's formula is printed under --details as the proved form). -/
 def demote (c : Claims.Claim) : Claims.Claim :=
   if c.kind == .routeProved then { c with kind := .otherForm, limitTaken := false } else c
+
+/-- The largest numerator or denominator of a rational in a tree (constants under `u^q` exponents included). -/
+partial def maxConst : DExpr → ℕ
+  | .rat q => max q.num.natAbs q.den
+  | .rpow a q => max (maxConst a) (max q.num.natAbs q.den)
+  | .add a b | .mul a b => max (maxConst a) (maxConst b)
+  | .neg a | .inv a | .exp a | .log a | .sin a | .cos a | .tan a | .cot a | .sec a | .csc a | .sinh a | .cosh a
+  | .tanh a | .coth a | .sech a | .csch a | .arctan a | .arcsin a | .arccos a | .abs a | .floor a | .zpow a _ => maxConst a
+  | _ => 0
+
+/-- **The checker's limit** (the lead, 2026-12-24: nothing answered on main may become unanswered): ADR 0078's
+checker runs only on trees whose constants are at most `10⁶` in numerator and denominator; its producer's time grows
+steeply with larger ones (`1/(x²+1000000007)`: 25 s; `1/(x²+10000000019)`: over 60 s). -/
+def checkerLimit : ℕ := 1000000
+
+def smallConsts (ts : List DExpr) : Bool := ts.all fun t => maxConst t ≤ checkerLimit
 
 end Risch.Tool.FinalClaim

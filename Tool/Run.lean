@@ -1253,9 +1253,9 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
           display := some shown
           answer := some exact
           -- `shown`, its fallbacks and `exact` are all printings of the proved tree `G`
-          theoremForm := some shown
-          -- template 2: the theorem's form (the certificate's real form, printed) under --details
-          provedForm := some shown
+          -- template 2: the theorem's form is the certificate's, its exact text (`answer`, under --details as the checked
+          -- form); the final check may still prove the shown text as printed (it then sets the shown text)
+          theoremForm := some exact
           -- checked at the sample values (`checked`, or the fallback's `passes`); `finalCheck` exempts `runE`
           numChecked := some shown
           asciiForm := some ascii
@@ -1935,16 +1935,21 @@ def finalClaim (o : Outcome) (d : Option (List Risch.Printed.DExpr)) (fs : Optio
         -- "for every real x" when both are proved defined everywhere (`definedEverywhere_sound`): `byA_sound` gives
         -- the derivative wherever both are defined, which is then every real point
         let everyX := ps.isEmpty && (t ++ fs).all Risch.Analytic.ArcG0.definedEverywhere
-        let cl := FinalClaim.claimFor o.var ps t fs
+        -- where it holds: the route's set when its formula is `looseSame` as the tree shown (no ⌊·⌋), else the
+        -- checker's own
+        let carries := FinalClaim.routeSetCarries o.claim.kind o.routeTree d disp
+        let cl := if carries then FinalClaim.promote o.claim else FinalClaim.claimFor o.var ps t fs
         let note := "proved as printed: ADR 0078's checker accepts this formula against " ++
           (if fs.length > 1 then "the integrand as typed and as read" else "the integrand") ++
           " (Risch.Display.Atoms.checkA_sound, through Risch.Tool.Proved.byA: for all values of the parameters, " ++
           "wherever both are defined)"
         let every := s!"every real {o.var}: the formula and the integrand are defined at every real point " ++
           "(Risch.Analytic.ArcG0.definedEverywhere_sound)"
-        { o with claim := if everyX then { cl with where_ := .everywhere, perInterval := false } else cl,
+        { o with claim := if everyX && !carries then { cl with where_ := .everywhere, perInterval := false } else cl,
                  theoremForm := some disp, checked := true,
-                 detailNotes := o.detailNotes ++ [note] ++ (if everyX then [every] else []),
+                 detailNotes := o.detailNotes ++ [note] ++ (if everyX && !carries then [every] else []) ++
+                   (if carries then ["where it holds: the route's theorem, whose formula is the one shown up to the " ++
+                     "writing of constants, grouping and order of factors (Risch.Display.Atoms.looseSame_sound)"] else []),
                  -- the signed wording (ADR 0078 §14 item 3)
                  facts := o.facts ++ FinalClaim.oddRootFacts o.var ps (t ++ fs),
                  main := some rAtoms, also := o.main.toList ++ o.also }
@@ -1982,7 +1987,9 @@ where
     let ps := srcParams o.var src
     let d := FinalClaim.readBack o.var ps disp o.asciiForm
     let fs := FinalClaim.integrandTrees o.var ps src o.readAs
-    finalClaim o d fs ev ps
+    -- the checker only within its limit on constants (`FinalClaim.checkerLimit`)
+    let small := FinalClaim.smallConsts ((d.getD []) ++ (fs.getD []))
+    finalClaim o d fs (if small then ev else fun _ _ => none) ps
   | .error _ => finalClaim o none none ev
 
 /-- **The stopgap under a time limit** (the lead, 2026-12-23: it must never cost an answer): `stopgapPass` only if the
@@ -2001,6 +2008,9 @@ def sameAscii (o : Outcome) : Outcome :=
   | "integral", some d, some a =>
     let yv := if (C7a.whereParts? o.input).isSome then some "y" else none
     let ps := match parseD o.input with | .ok (src, _) => srcParams o.var src | .error _ => []
+    -- a display that does not read back at all (`x^x`, a parameter exponent): nothing to compare with; the route's
+    -- ASCII form stays (its claim is then never template 1, which needs the read-back)
+    if (FinalClaim.readBack o.var ps d none yv).isNone then o else
     match FinalClaim.readBack o.var ps d (some a) yv with
     | some [_] => o
     | _ =>

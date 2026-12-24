@@ -89,23 +89,20 @@ def prod : DExpr → DExpr → Option Risch.Display.Atoms.Evidence := Risch.Disp
 -- --details agrees with the claim: "re-checked yes" for the one checker
 #guard (((run "x^(1/3)").toResult.toDetails).splitOn "re-checked     yes").length > 1
 
--- the tree comparison for a route's sentence (`FinalClaim.sameTree`): equal up to grouping, constants and roots
--- written as powers; never up to order or a different function (controls)
+-- a route's sentence needs its formula strictly equal to the tree shown (`Atoms.sameY`); where it holds carries over
+-- with `Atoms.looseSame` (the same function up to grouping, constants and order of factors), never for ⌊·⌋ (the lead)
 open Risch.Printed in
-#guard FinalClaim.sameTree (.mul (.rat (-1/2)) .x) (.mul (.mul (.neg (.rat 1)) (.inv (.rat 2))) .x)
+#guard !FinalClaim.routeQualifies .routeProved (some (.mul (.mul (.rat (1/2)) .x) (.log .x)))
+  (some [.mul (.rat (1/2)) (.mul .x (.log .x))])
 open Risch.Printed in
-#guard FinalClaim.sameTree (.mul (.mul (.rat (2/3)) (.exp (.mul (.rat (1/2)) (.log (.rat 3))))) .x)
-  (.mul (.mul (.rat 2) (.inv (.rpow (.rat 3) (1/2)))) .x)
+#guard FinalClaim.routeSetCarries .routeProved (some (.mul (.mul (.rat (1/2)) .x) (.log .x)))
+  (some [.mul (.rat (1/2)) (.mul .x (.log .x))]) "(1/2)*x*log(x)"
 open Risch.Printed in
-#guard FinalClaim.sameTree (.mul (.rat (1/2)) (.mul .x (.log .x))) (.mul (.mul (.rat (1/2)) .x) (.log .x))
+#guard !FinalClaim.routeSetCarries .routeProved (some (.floor .x)) (some [.floor .x]) "⌊x⌋"
 open Risch.Printed in
-#guard FinalClaim.sameTree .y .y
+#guard !FinalClaim.routeSetCarries .routeProved (some (.log .x)) (some [.log (.abs .x)]) "log|x|"
 open Risch.Printed in
-#guard !FinalClaim.sameTree (.add .x (.log .x)) (.add (.log .x) .x)
-open Risch.Printed in
-#guard !FinalClaim.sameTree (.log .x) (.log (.abs .x))
-open Risch.Printed in
-#guard !FinalClaim.sameTree (.mul (.rat 2) .x) (.mul (.rat 3) .x)
+#guard FinalClaim.routeQualifies .routeProved (some .y) (some [.y])
 -- a route keeps its sentence only with one shown tree equal to its tree
 open Risch.Printed in
 #guard FinalClaim.routeQualifies .routeProved (some (.log (.abs .x))) (some [.log (.abs .x)])

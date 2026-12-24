@@ -120,7 +120,8 @@ def provedTree (v disp : String) (integrand : Src) : Except Miss (DExpr × By) :
   let f ← (ToDExpr.ofSrc v integrand).elim (.error .noIntegrand) .ok
   if nodes raw > maxNodes || nodes f > maxNodes then .error .tooBig
   let printsAsShown := printsAsShown v disp
-  let cands := [raw, fold raw].filter printsAsShown
+  -- the tree exactly as read back (the final check compares it strictly); no folded candidate
+  let cands := [raw]
   if cands.isEmpty then .error .reprint
   -- `checkT` first; where it refuses (e.g. `x` outside a trig function), ADR 0076's `checkQ` with `QIRoute.wQ`'s
   -- witness (Q3b-S holds for every witness, given its three conditions: the display's, the integrand's and `SegOK`)

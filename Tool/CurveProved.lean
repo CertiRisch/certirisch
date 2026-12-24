@@ -94,7 +94,8 @@ def provedY (disp : String) (integrand : Src) (F : List Risch.GC.PQ) :
     | .error _ => .error .noTree
   let f ← (ToDExpr.ofSrcY "x" (some "y") integrand).elim (.error .noIntegrand) .ok
   let printsAsShown := TrigProved.printsAsShown "x" disp
-  let cands := [raw, TrigProved.fold raw].filter printsAsShown
+  -- the tree exactly as read back (the lead, 2026-12-24: the final check compares it with `sameY`); no folded candidate
+  let cands := [raw]
   if cands.isEmpty then .error .reprint
   let C := curveOf F
   let W ← (invMod C (reduce C C.Fy)).elim (.error .noW) .ok
