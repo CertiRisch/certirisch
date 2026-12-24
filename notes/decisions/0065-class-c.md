@@ -12237,6 +12237,58 @@ across the three in every round):
 Median gains: c1 19.4 s on 241 and 3.8 s on 1229; c2 a further 3.8 s and 3.6 s. 241 is now 8 s inside C7a's 45 s
 budget (the lead's target: under about 40 s).
 
+### 29.21 fastpow: Frac and FQ powers by squaring, monomials raised directly, powRatio's degree test; F4 dropped (2026-12-23; branch `fastpow`)
+
+From the Integration Bee profile of 2026-12-22 (12 big-exponent time-outs; `~/scratch/intbee/prof/REPORT.md`). Each
+change is a proved `@[csimp]` equality: definitions unchanged, compiled code replaced; each has a compiled-callers check
+in `Test/Adr65C7aCsimpCalls.lean`.
+
+- **F1** (`ab094b731`, `2cc2156c3`): `Frac`'s `npow`/`zpow` by repeated squaring of numerator and denominator, with no gcd
+  (`numⁿ/denⁿ` is reduced when `num/den` is: coprimality and monicity are kept by powers); FQ's power by repeated
+  squaring. Tests `Test/FastPowFrac.lean`, `Test/FastPowFQ.lean`.
+- **F3** (`74c624598`): `powRatio` (D7 untrusted helper) skips a candidate `v^b/h^a` unless `b·deg v = a·deg h` on
+  numerator and denominator, before any power or gcd. Tests `Test/FastPowRatio.lean`.
+- **F2** (`5c9bed97a`): monomials raised directly (`powHM`), not by squaring. Tests in `Test/FastPowFrac.lean`.
+- **F4** (`d78b47a4d`, Hermite's `hinner` with its Bézout pair computed once): **dropped**, reverted on the branch (with `Test/FastPowHermite.lean` and its callers check)
+  (lead's rule, 2026-12-23: keep it only if it gains at least 15 % on an input it was profiled for). Measured on the
+  compiled certirisch CLI, one run each, F3 binary against F3+F4: 1/(x^64 − x^127) 12.65 → 11.61 s and, rerun,
+  13.02 → 12.02 s (8 %, 7.7 %); exp(2x)/(1 − eˣ)^16 0.6 → 0.6 s; exp(2x)/(1 − eˣ)^32 8.41 → 8.01 s (4.8 %);
+  exp(2x)/(1 − eˣ)^64 not answered either way (~220 s). Best gain 8 %, under 15 %.
+
+Per-change gains (compiled certirisch CLI, one run each, against the binary just before the change; OLD = main ec9a02e):
+F1: x(1−x)^200 17.11 → 1.3 s, x(1−x)^100 1.5 → 0.3 s, (x^256−1)/(x^64−1) 1.6 → 0.2 s; F3: (1+2x^64)/(x+x^65)
+9.84 → 3.01 s, 1/(x^64−x^127) 25.82 → 12.65 s; F2: x(1−x)^200 1.3 → 0.7 s. x(1−x)^400 finishes on none (360 s).
+
+Identity: F1, F3, F4, F2 each against the previous binary on 3,027 inputs at 60 s: no answer changed except time
+limits (0 integral↔notElementary flips). Without F4 (the candidate, `0e12fbbe3`, against F1+F3+F4+F2, `213c143d2`): 3,027 inputs at 60 s, 3,022
+identical (verdict and printed text), 5 differ only by one side reaching the time limit (3 answered only by the candidate,
+2 only by the F4 binary: `rational:B-Exc2.2` and `c7a:1.1.2.4:1599`, rerun alone under the gate lock, twice per side,
+answer on both sides: 56.5/52.9 s against 54.4/52.6 s, and 32.1/33.5 s against 43.8/32.9 s), 0 integral↔notElementary flips.
+
+OLD here is main `3421329501` (the merge base), against the candidate (F1+F3+F2, `0e12fbbe3`), compiled certirisch CLI,
+under `scripts/timing_run.sh` (only outcome `ok` is a timing), one run each:
+
+| input | main | candidate |
+|---|---|---|
+| c7a 1.1.2.3:241 | 40.79 s | 38.98 s |
+| c7a 1.1.2.4:1601 | 41.18 s | 38.98 s |
+| c7a 1.1.3.8:1229 | 19.28 s | 17.85 s |
+| x(1−x)^200 | 18.87 s | 0.83 s |
+| 1/(x^64 − x^127) | 27.54 s | 13.59 s |
+| (1+2x^64)/(x+x^65) | 10.77 s | 3.27 s |
+| 1/(x − 1) + (128x^127(x − 1) − (x^128 − 1))/((x − 1)(x^128 − 1)) | 41.73 s | 41.12 s |
+| (x^256 − 1)/(x^64 − 1) | 1.85 s | 0.23 s |
+| x(1−x)^100 | 1.65 s | 0.23 s |
+| exp(2x)/(1 − eˣ)^64 | not answered (final numeric check failed), 278 s | the same, 244 s |
+| Bee 6: 2020 sin^2019 x cos^2019 x − 8084 sin^2021 x cos^2021 x | time limit (300 s) | time limit (300 s) |
+| Bee 9: csc² x tan^2024 x | measured after the merge | measured after the merge |
+
+Refused quickly on both sides, with the same reason (`unsupported`, "trig: answer shape not printed"; not timings): the 13
+slow trig inputs 373, 125, 158, 23-167, 23-183, 23-235, h-253, 124-167, 124-183 (300 s limit), 124-197, 124-210,
+124-235 and cos(2x)·sin(3x)/tan(5x) (60 s limit), each in at most 2.1 s. None was ever printed by an earlier main; their
+speed-up predates this branch (rootsumf-exact, ADR 0039 Amendment F). No input is answered on one side only, and none is
+slower by more than 10 %.
+
 ## Note (2026-12-19): section hypotheses the proved statements leave out (`Risch.Lint.DroppedHyp`)
 
 - `Risch.GC.C5b.iota_vD` leaves out `hR`: none is among its binders, so the proved theorem is the signed text without them. It is more general than its text and implies it; it is proved, so nothing false is claimed.
