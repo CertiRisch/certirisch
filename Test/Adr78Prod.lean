@@ -34,6 +34,18 @@ def swapped (f d d' : String) : Option Bool := do
 #guard !ok "x" "x^2/2 + floor(x)"
 #guard swapped "x*exp(x)" "(x - 1)*exp(x)" "(x + 1)*exp(x)" == some false
 #guard swapped "tan(x)" "-log(abs(cos(x)))" "log(abs(cos(x)))" == some false
+-- sums in another order in the integrand and the formula, also with the root as `e^(q·log u)` (the tool's ASCII text)
+#guard ok "x/sqrt(1+x^2)" "sqrt(x^2+1)"
+#guard ok "x/sqrt(1+x^2)" "exp((1/2)*log(x^2+1))"
+#guard ok "(1/3)*(1+x)^(-2/3)" "exp((1/3)*log(x+1))"
+#guard ok "(7/2)*(1+x)^(5/2)" "exp((7/2)*log(x+1))"
+#guard ok "2*x*exp(1+x^2)" "exp(x^2+1)" && ok "2*x*exp(x^2+1)" "exp(1+x^2)"
+#guard ok "1/(3+x^2)" "arctan(x/exp((1/2)*log(3)))/exp((1/2)*log(3))"
+#guard ok "1/(x*(x+1)^(2/3))" "log(1*exp((1/3)*log(x + 1)) - 1) - (1/2)*log((1*exp((1/3)*log(x + 1)))^2 + 1*exp((1/3)*log(x + 1)) + 1) - exp((1/2)*log(3))*arctan((2*(1*exp((1/3)*log(x + 1))) + 1)/exp((1/2)*log(3)))"
+#guard !ok "1/(3+x^2)" "arctan(x/exp((1/2)*log(3)))/exp((1/2)*log(2))"
+#guard !ok "x/sqrt(1+x^2)" "exp((1/2)*log(x^2+2))"
+#guard !ok "x/sqrt(1+x^2)" "exp((-1/2)*log(x^2+1))"
+#guard !ok "2*x*exp(1+x^2)" "exp(x^2+2)"
 -- a parameter: ∫ e^(a·x) = e^(a·x)/a; the formula without its divisor is refused
 def ea : DExpr := .exp (.mul (.param 0) .x)
 #guard tree (.mul ea (.inv (.param 0))) ea
