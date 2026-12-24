@@ -11,7 +11,7 @@ script does not know (the script was not changed). Its `--compare` of the report
 
 | Finding | Resolution |
 |---|---|
-| M1 `arcsin(1/x)` never has an anchor | a limit of the method: in CQ-S2's docstring and §18.4; the tool must refuse it with a reason (step B) |
+| M1 `arcsin(1/x)` never has an anchor | true of `fwdC` as reviewed, but not a limit of the method (the lead, 2026-12-24): the arctan argument was unreduced. Fixed by the amendment to CQ-D3 (§18.4, draft v3, awaits signature) |
 | M2 the checks do not fix the sign of `r` | docstring; step B needs a proved check of `0 < r` on the interval printed, brought for signature |
 | L1 "recomputed" was wrong | docstring corrected |
 | L2 unused pairs shrink the claim | docstring; the producer lists only used pairs (step B) |

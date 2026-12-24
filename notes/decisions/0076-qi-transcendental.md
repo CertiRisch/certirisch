@@ -1697,8 +1697,23 @@ fields answer more, including inputs like `arcsin(x/√2)`. Nothing in A or B ha
 - **CQ-S5 as proved:** if `σ` is continuous on the open segment from `x₀` to `x` with `x` added, the anchor is in the closure of `σ`'s values there, and
   every listed argument is defined at the anchor and at those values, then `SegOK`. Conditions are on `g`'s arguments, in `s`.
 - **Numeric test** (`num.py`): 71 checks on four curves, both signs of `r`, none failed.
-- **Limits found by the review:** `arcsin(1/x)` never has an anchor (its arctan argument is never 0). The checks accept `r` and `−r` alike, so step B
-  needs a proved check of `0 < r` on the interval printed, brought for signature before it is used.
+- **The sign of `r`:** the checks accept `r` and `−r` alike. Step B needs a proved check of `0 < r` on the interval printed; it comes to the lead for
+  signature, and until then no interval is printed for such answers.
+- **Signed (the lead, 2026-12-24):** CQ-D1 to D4 and CQ-S1 to S5, for A and B, stop at 1,700 lines, once the amendment below is settled.
+
+**Amendment to CQ-D3 (draft v3, `~/scratch/qi/conic/DraftCQ3.lean`, sha256 `56d47c5afaed…`; awaits signature).** The review found that `arcsin(1/x)`
+never has an anchor. The lead saw why: only because the arctan argument stays unreduced. For `x > 1`, `s = x − √(x² − 1)`, it is `s`, and `c = 0` works.
+- **`RootW.red`:** a third list of witnesses, reduced forms in `s`. `argT rs raw` writes the first one with `sameV raw t` (exact), else `raw`. `fwdC` uses it
+  for the arctan arguments of arcsin and arccos.
+- **`argT_spec`:** the form written agrees with the raw one wherever both are defined. `ConicAt` asks each listed form to be defined at `σ x`; `checkRoots` asks
+  it to be rational.
+- **CQ-S1 to S5 are unchanged word for word** and proved again; with `red = []`, `fwdC` is the signed one, so §16's statements still follow.
+- **`fwdC` lists every constructor.** Doing so showed that `| e => e` had also been handling rational constants.
+- **Size:** about 96 lines, without tests.
+- **Tests:** `arcsin(1/x)` with `c = 0` on `x > 1` and, with `s = x + √(x² − 1)`, `r = −1/x`, on `x < −1`: formula accepted, wrong signs and four wrong reduced
+  forms refused, `arcsin(1/x)/x` notElementary. `wR_usable` proves `ConicAt` for every `x > 1`. `arccos(1/x)`: `(1 − s)/(1 + s)`, `c = 1`, both sides.
+- `hlim` is not needed here: the reduced argument is defined at the anchor, so `segAll` or `segCheck` is enough.
+
 - **Often CQ-S5 is not needed.** With `X = 2s/(1 − s²)`, `S = x/(1 + y)` for `x² + 1`, and `S = y/(x + 1)` for `x² − 1`, the anchor is `s = 0`,
   `σ` stays in `(−1, 1)`, and `X` has no pole there. §17's `segCheck` on `(−1, 1)` then does the work. (v1's `X = (s² ∓ 1)/(2s)` had its pole at `0`.)
 
@@ -1784,4 +1799,4 @@ Each step ends with a comparison of old and new answers. The Lean draft (18.4) c
 1. Statements for A and B drafted, stop at 1,700 lines, the old AS-S1′ to S3 as corollaries; C later.
 2. arcsinh, arccosh, arctanh read by their definitions as logarithms, with their real domains (all `x`; `u ≥ 1`; `|u| < 1`) in the claims and in "Read as".
    arctanh first, separately (§16.6).
-3. `√(3 − x²)`: looked at again above; the recommendation awaits the lead.
+3. `√(3 − x²)`: neither route now (agreed, 2026-12-24).
