@@ -1017,7 +1017,6 @@ theorem baseSearchK_spec (C : Curve K) (hn : 2 ≤ C.n) (hl : C.low.length = C.n
         (baseSearchK C hn hl hA).xA (baseSearchK C hn hl hA).yA) = true ∧
       FiniteDimensional ℚ (NF (presField (baseSearchK C hn hl hA).w)) := by
   apply _root_.Risch.GK.C6c.baseSearchK_spec <;> assumption
-
 example : type_of% @baseSearchK_spec = type_of% @_root_.Risch.GK.C6c.baseSearchK_spec := rfl
 #same_binders baseSearchK_spec _root_.Risch.GK.C6c.baseSearchK_spec
 
