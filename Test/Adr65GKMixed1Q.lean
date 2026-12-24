@@ -1,3 +1,4 @@
+import Risch.GK.C6c7.Run
 import Risch.GK.C6c5.RBK1Exits
 import Risch.GC.R2Decide
 
@@ -5,7 +6,7 @@ import Risch.GC.R2Decide
 # ADR 0065 GK group 4: the mixed branch at genus ≥ 1 — ℚ regressions
 
 The genus ≥ 1 dispatch over `K` (`Risch.GK.C6c.logBranchC1K`) at `K = ℚ` (`d = 1`, through `toK`) against the ℚ run
-(`integrateMC1`, whose root-block branch is `rbBranchC1`), on `y² = x³ − 2`:
+(`integrateMC1`, removed in ADR 0065 §28.59; its root-block branch `rbBranchC1` stays), on `y² = x³ − 2`:
 
 * (J1) `(5/(x − 3) + 6/(x − 2))·dx/y` (mixed over ℚ: residues `±1` on linear factors, `±√6` on `z² − 6`):
   `notElementary` from both (the divisor `(3, 5) − (3, −5)` is non-torsion);
@@ -63,10 +64,10 @@ def J1 : AlgInput := ⟨⟨2, [-(X ^ 3) + 2, 0]⟩, [0, 11 * X - 28], (X - 3) * 
 def J2 : AlgInput := ⟨⟨2, [-(X ^ 3) + 2, 0]⟩, [0, 6], (X - 2) * (X ^ 3 - 2)⟩
 
 #guard routeK (toK J1) == some (true, 1, false, false)
-#guard kindQ (Risch.GC.C6c.D5.integrateMC1 J1) == 1
+#guard kindQ (integrateMCcQ J1) == 1  -- was `integrateMC1` (removed in ADR 0065 §28.59)
 #guard kindK (run1 (toK J1)) == 1
 #guard routeK (toK J2) == some (true, 1, false, false)
-#guard kindQ (Risch.GC.C6c.D5.integrateMC1 J2) == 1
+#guard kindQ (integrateMCcQ J2) == 1  -- was `integrateMC1` (removed in ADR 0065 §28.59)
 #guard kindK (run1 (toK J2)) == 1
 
 end Adr65GKMixed1Q

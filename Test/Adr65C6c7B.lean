@@ -8,13 +8,13 @@ The signed draft v1's probes (`~/scratch/adr65/c6c/d7/ProbeTests.lean`, `ProbeTe
 40 `#guard`s, unchanged), run against the built library (`Risch/GC/C6c7/`), split over three files as in the draft so
 that each takes at most about 110 s alone (the 300 s per-file limit, with a gate's parallel load roughly doubling
 times): `Test/Adr65C6c7.lean`, `Test/Adr65C6c7B.lean`, `Test/Adr65C6c7C.lean`.
-This file has 3: the log part through `integrateMC1` on `y³ − y = x²` (rational residues, the torsion case
+This file has 3: the log part through the genus-≥-1 run (`integrateMC1` until removed in ADR 0065 §28.59) on `y³ − y = x²` (rational residues, the torsion case
 `y/x`, the `Kᵢ` branch).
 -/
 
 set_option autoImplicit false
 
-/-! # Probes B: genus 1 outside K1 and class P, the log part through `integrateMC1` (rational residues; `Kᵢ`) -/
+/-! # Probes B: genus 1 outside K1 and class P, the log part through the genus-≥-1 run (rational residues; `Kᵢ`) -/
 
 namespace C6c7ProbesB
 open CompPoly Risch Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M2 Risch.GC.C6c Risch.GC.C6c7

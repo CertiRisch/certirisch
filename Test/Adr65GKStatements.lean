@@ -994,3 +994,30 @@ example (inp : AlgInputK K) (B : OrderBasis K) (mc : MaxCert K) (Bi : OrderBasis
 end
 
 end Risch.GK.C6c.PinDK2
+
+
+/-! ## ADR 0065 §28.59: the generic run's base-point search, pinned (the lead, 2026-12-23)
+
+`baseSearchK_spec` (`Risch/GK/C6c5/BaseSearchK.lean`), restated verbatim and proved by the repository lemma, with
+`type_of%` `rfl` and `#same_binders`: the successor of C6c-5's S13–S14 (`hbase_runK`, `hbase_runQ`), which were removed
+with the old ℚ run (lemma map RISCH-0065-91). -/
+
+namespace Risch.GK.C6c.PinBase
+open CompPoly Risch Risch.GC Risch.AlgC Risch.AlgC.M2 Risch.AlgCK Polynomial Risch.NumField
+open Risch.GC.C6c.Srch (baseCheckC aOfY)
+
+variable {K : Type} [Field K] [DecidableEq K] [CharZero K] [ClassCBase K] [PresComplete K]
+
+theorem baseSearchK_spec (C : Curve K) (hn : 2 ≤ C.n) (hl : C.low.length = C.n) {B Bi : OrderBasis K}
+    {mc mci : MaxCert K} {δ : List ℤ} (hA : AC.checkAccept C B mc Bi mci δ = true) :
+    haveI := (baseSearchK C hn hl hA).hw
+    baseCheckC (CM.mapC (baseSearchK C hn hl hA).ι C) (CM.mapB (baseSearchK C hn hl hA).ι B)
+      (CM.mapMC (baseSearchK C hn hl hA).ι mc) δ (baseSearchK C hn hl hA).xA (baseSearchK C hn hl hA).yA
+      (aOfY (CM.mapC (baseSearchK C hn hl hA).ι C) (CM.mapB (baseSearchK C hn hl hA).ι B)
+        (baseSearchK C hn hl hA).xA (baseSearchK C hn hl hA).yA) = true ∧
+      FiniteDimensional ℚ (NF (presField (baseSearchK C hn hl hA).w)) := by
+  apply _root_.Risch.GK.C6c.baseSearchK_spec <;> assumption
+example : type_of% @baseSearchK_spec = type_of% @_root_.Risch.GK.C6c.baseSearchK_spec := rfl
+#same_binders baseSearchK_spec _root_.Risch.GK.C6c.baseSearchK_spec
+
+end Risch.GK.C6c.PinBase

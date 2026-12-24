@@ -5,8 +5,9 @@ import Risch.GC.C6c7.Main
 # ADR 0068 AC-4 (§17.14): the interval readings for class C's run `integrateMC`
 
 AC-4's instances (AC4-M, AC4-RM; `Coverage4.lean`, `Coverage4b.lean`) cover C7a's three runs (milestone 3, milestone 4,
-`integrateMC0`). These cover ADR 0065 C6c-7's run `integrateMC` (milestone 3, then milestone 4, then `integrateMCc`:
-`integrateMC0` at genus `0`, `integrateMC1` at genus `≥ 1`), through its headline `completeOn_MC`, whose soundness
+`integrateMC0`). These cover ADR 0065 C6c-7's run `integrateMC` (milestone 3, then milestone 4, then class C's run:
+`integrateMC0` at genus `0`, `integrateMC1` at genus `≥ 1` until route R's switch, the field-generic `integrateMCcQ` since;
+the old run was removed in ADR 0065 §28.59), through its headline `completeOn_MC`, whose soundness
 covers every branch of the run, genus `≥ 1` included:
 
 * **AC4-MC `interval_gap_MC`:** an `integral` answer, through every root at a gap's sample: a branch continued along

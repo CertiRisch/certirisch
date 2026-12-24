@@ -2,7 +2,7 @@ import Risch.GC.C6c.PrinFast
 import Risch.GC.R2Decide
 
 /-!
-# integrateMCc speed-up D2 (the lead, 2026-12-21): `prinOfC_eq_F` on real supports
+# class C speed-up (made for the old ℚ run, removed in ADR 0065 §28.59) D2 (the lead, 2026-12-21): `prinOfC_eq_F` on real supports
 
 `Risch/GC/C6c/PrinFast.lean` proves `prinOfC = prinOfCF` (columns from per-place tables `x(t)ˡ·Eⱼ`, `mulXP`) and makes
 compiled code run `prinOfCF` (`@[csimp] prinOfC_eq_F`). These guards build the run's own data (the accepted `B`, `mc`,

@@ -12,7 +12,7 @@ set_option autoImplicit false
 # ADR 0065 stage 1: S-K1 `completeOn_MCcK` against D-K2 (amendment B), S-K2 and the `NF P` headline
 
 Signed off by the lead (2026-12-22, ADR 0065 §28.54). Mirrors `Risch/GC/C6c/RunARef.lean` (`integrateMC0_refused`),
-`Risch/GC/C6c5/Refused.lean` (`integrateMC1_refused`), `C6c/SemSound5`, `C6c5/Sound` and `Risch/GC/C6c7/Core.lean`
+the old run's `Risch/GC/C6c5/Refused.lean` (removed in ADR 0065 §28.59) (`integrateMC1_refused`), `C6c/SemSound5`, `C6c5/Sound` and the old run's `Risch/GC/C6c7/Core.lean` (removed in ADR 0065 §28.59)
 (S1–S5) over `K`, through group 4–5's wrappers `logBranchC0K_holds`/`_ne_refused`, `logBranchC1K_holds`/`_ne_refused`
 (all on the run's `hacc`).
 -/
@@ -123,7 +123,7 @@ lemma integrateMC1K_logBranch (inp : AlgInputK K) (B : OrderBasis K) (mc : MaxCe
       else if Risch.GK.C4.resRatC inp.C B mc (remC inp B mc) then ratBranchC1Ks inp B mc Bi mci δ hA hn hl
       else rbBranchC1K inp B mc Bi mci δ hA hn hl hd) = logBranchC1K inp B mc Bi mci δ hA hn hl hd := by rfl
 
-/-- **`integrateMC1K` is sound** (C6c-5-S2 `integrateMC1_sound` over `K`). -/
+/-- **`integrateMC1K` is sound** (C6c-5-S2 `integrateMC1_sound` over `K`; removed in ADR 0065 §28.59). -/
 theorem integrateMC1K_sound (inp : AlgInputK K) (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck]
     [Algebra K Ck] [Field L] [Differential L] [Algebra K L] [Algebra Ck L] [IsScalarTower K Ck L] [CharZero L]
     (R : AlgRealK inp Ck L) : (integrateMC1K inp).Holds R := by
@@ -154,7 +154,7 @@ theorem integrateMC1K_sound (inp : AlgInputK K) (Ck L : Type) [Field Ck] [IsAlgC
     · rw [ite_eq_right hg]; trivial
   · trivial
 
-/-- **`integrateMC1K`'s refusals** (C6c-5-S3 `integrateMC1_refused` over `K`): only off `SCK ∧ genus ≠ 0`. -/
+/-- **`integrateMC1K`'s refusals** (C6c-5-S3 `integrateMC1_refused` over `K`; removed in ADR 0065 §28.59): only off `SCK ∧ genus ≠ 0`. -/
 theorem integrateMC1K_refused (inp : AlgInputK K) (why : AlgRefuse) (h : integrateMC1K inp = .refused why) :
     meaningK (fun inp => SCK inp ∧ genusMCK inp ≠ 0) inp why := by
   unfold integrateMC1K at h
