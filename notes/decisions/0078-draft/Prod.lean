@@ -3,6 +3,10 @@ import Tool.TrigProved
 /-! Untrusted producer (scratch): atoms and relations for a printed answer. -/
 namespace Risch.Display.Atoms.Prod
 open Risch Risch.Printed Risch.Display Risch.Display.Atoms CPoly Risch.Tool
+/-- run an untrusted computation with its own budget -/
+def ev? {α : Type} (m : M α) : Option α := (m 200000).map (·.1)
+def multE {n : ℕ} (b : Pol n) (k : ℕ) (p : Pol n) : ℕ × Pol n := (ev? (Fr.multE b k 0 p)).getD (0, p)
+def enc? (A : List DExpr) (B : List (Pol A.length)) (Rs : List (Rule A.length)) (s : Bool) (e : DExpr) := ev? (enc A B Rs s e)
 def subs : DExpr → List DExpr
   | e@(.add a b) | e@(.mul a b) => e :: (subs a ++ subs b)
   | e@(.neg a) | e@(.inv a) | e@(.zpow a _) | e@(.rpow a _) | e@(.exp a) | e@(.log a) | e@(.abs a) | e@(.sin a)
@@ -103,8 +107,8 @@ variable (A : List DExpr) (cs : List Cond) (L : ℕ) (sg eg : List (DExpr × Lis
   (us : List DExpr)
 /-- `enc a` as `Π B^e · Π p^f` -/
 def vec (B : List (Pol A.length)) (Rs : List (Rule A.length)) (a : DExpr) : Option (Bool × List ℤ × List ℤ) := do
-  let v ← enc A B Rs false a
-  let (c, f) ← fac B v.num
+  let v ← enc? A B Rs false a
+  let (c, f) ← ev? (Fr.fac B v.num)
   some (0 < c, (List.range B.length).map fun j => (f.getD j 0 : ℤ) - v.den.getD j 0,
     ps.map fun p => (vp p c.num.natAbs : ℤ) - vp p c.den)
 def sgn (pos : Bool) (k : ℤ) : ℤ := if pos || k % 2 == 0 then 0 else 1
@@ -112,11 +116,11 @@ def sub1 (a b : List ℤ) (k : ℤ) := a.zipWith (fun x y => x - k * y) b
 /-- go through the atoms in order of size; `fs` collects factors met -/
 partial def go (B : List (Pol A.length)) (goal : DExpr) (Rs : List (Rule A.length)) :
     List DExpr → Except String (Cert A.length) × List (Rule A.length)
-  | [] => (if zeroE A B Rs goal then .ok .done else
-      .error (match enc A B Rs false goal with | none => "enc" | some v => s!"remainder {v.num.monomials.length}"), Rs)
+  | [] => (if (ev? (zeroE A B Rs goal)).isSome then .ok .done else
+      .error (match enc? A B Rs false goal with | none => "enc" | some v => s!"remainder {v.num.monomials.length}"), Rs)
   | a :: rest =>
     let next (mk : Cert A.length → Cert A.length) : Except String (Cert A.length) × List (Rule A.length) :=
-      match stepR A [] B cs Rs (mk .done) with
+      match ev? <| stepR A B cs Rs (mk .done) with
       | some r => let (c, R) := go B goal (r :: Rs) rest; (c.map mk, R)
       | none => go B goal Rs rest
     match look A a with
@@ -125,11 +129,11 @@ partial def go (B : List (Pol A.length)) (goal : DExpr) (Rs : List (Rule A.lengt
       | .rpow u r => Id.run do
         if r.den == 1 then return next (.root i)
         -- the root's own rule first, then a relation to earlier ones
-        let some r0 := stepR A [] B cs Rs (.root i .done) | return go B goal Rs rest
+        let some r0 := ev? <| stepR A B cs Rs (.root i .done) | return go B goal Rs rest
         let Rs0 := Rs
         let Rs := r0 :: Rs
         let nextR (mk : Cert A.length → Cert A.length) : Except String (Cert A.length) × List (Rule A.length) :=
-          match stepR A [] B cs Rs (mk .done) with
+          match ev? <| stepR A B cs Rs (mk .done) with
           | some r => let (c, R) := go B goal (r :: Rs) rest; (c.map fun c => .root i (mk c), R)
           | none => let (c, R) := go B goal Rs rest; (c.map (.root i), R)
         let some (pos, v, w) := vec A ps B Rs0 u | return next (.root i)
@@ -160,13 +164,13 @@ partial def go (B : List (Pol A.length)) (goal : DExpr) (Rs : List (Rule A.lengt
             let x := dv x 2
             if x > 0 then e := .mul e (.zpow (toE A b) x)
             if x < 0 then
-              let u := us.find? fun u => match enc A B Rs false u with
+              let u := us.find? fun u => match enc? A B Rs false u with
                 | some y => y.den.all (· == 0) && b * CMvPolynomial.C (lc y.num / lc b) == y.num | none => false
-              match u.bind (fun u => (enc A B Rs false u).map fun y => (u, lc y.num / lc b)) with
+              match u.bind (fun u => (enc? A B Rs false u).map fun y => (u, lc y.num / lc b)) with
               | some (u, q) => e := .mul (.mul e (.rat (q ^ (-x)))) (.zpow u x)
               | none => return next (.root i)
-          if (stepR A [] B cs Rs (.pow i e 2 .done)).isSome then return nextR (.pow i e 2)
-          match enc A B Rs false e with
+          if (ev? (stepR A B cs Rs (.pow i e 2 .done))).isSome then return nextR (.pow i e 2)
+          match enc? A B Rs false e with
           | none => return next (.root i)
           | some y =>
             let mk := fun a b => Cert.root i (.split i e a b)
@@ -197,7 +201,7 @@ partial def go (B : List (Pol A.length)) (goal : DExpr) (Rs : List (Rule A.lengt
           | none =>
             let js := (List.finRange A.length).filter fun j => j != i && (logOf (A.get j)).isSome && (Rs.any (fun r => r.i == j) || j.val < i.val)
             match js.findSome? fun j => [1, -1, 2, -2, 3, -3].findSome? fun k =>
-                (stepR A [] B cs Rs (.exps i [(j, k)] .done)).map fun _ => (j, k) with
+                (ev? (stepR A B cs Rs (.exps i [(j, k)] .done))).map fun _ => (j, k) with
             | some x => next (.exps i [x])
             | none => go B goal Rs rest
       | .log u => match logOf u with
@@ -205,13 +209,21 @@ partial def go (B : List (Pol A.length)) (goal : DExpr) (Rs : List (Rule A.lengt
         | none =>
           let js := (List.finRange A.length).filter fun j => j.val < i.val && (logArg (A.get j)).isSome && !(Rs.any fun r => r.i == j)
           match js.findSome? fun j => [1, -1, 2, -2, 3].findSome? fun k =>
-              (stepR A [] B cs Rs (.logs i [(j, k)] .done)).map fun _ => (j, k) with
+              (ev? (stepR A B cs Rs (.logs i [(j, k)] .done))).map fun _ => (j, k) with
           | some x => next (.logs i [x])
           | none => go B goal Rs rest
       | _ => go B goal Rs rest
 end
 def fixB (A : List DExpr) (B : List (Pol A.length)) (Rs : List (Rule A.length)) (es : List DExpr) : List (Pol A.length) :=
-  es.foldl (fun B a => match enc A B Rs false a with | some v => addF B v.num | none => B) B
+  es.foldl (fun B a => match enc? A B Rs false a with | some v => addF B v.num | none => B) B
+/-- a point where both are defined: parameters 1.. or fractions, then x -/
+def point (d f : DExpr) : Option (ℚ × List ℚ) :=
+  let xs : List ℚ := [1, 1/2, 2, 1/3, -1, -1/2, 3, -2, 1/10, -1/10, 5, 10, -3, -10, 3/2, 100, -100, 1/100, 0, 3/4, 5/6, 9/10, -3/4]
+  let pvs : List (List ℚ) := [List.replicate 24 1, (List.range 24).map fun i => (i : ℚ) + 2, (List.range 24).map fun i => 1 / ((i : ℚ) + 2),
+    (List.range 24).map fun i => 24 - (i : ℚ), (List.range 24).map fun i => if i % 2 = 0 then -(i : ℚ) - 2 else i + 2,
+    (List.range 24).map fun i => if i % 2 = 0 then (i : ℚ) + 2 else -(i : ℚ) - 2]
+  let hasP := (subs d ++ subs f).any fun | .param _ => true | _ => false
+  (if hasP then pvs else [[]]).findSome? fun pv => (xs.find? fun x => pointAt x pv d f).map fun x => (x, pv)
 def order (l : List DExpr) : List DExpr := (l.toArray.qsort fun a b => sz a < sz b).toList
 def produce (d f : DExpr) : Except String Out := do
   let g : DExpr := .add (derivD d) (.neg f)
@@ -222,13 +234,13 @@ def produce (d f : DExpr) : Except String Out := do
   let invs (A : List DExpr) := order (nub (A.flatMap (inverted false ·) ++ inverted false g))
   let pos (A : List DExpr) : List (Pol A.length) := (List.finRange A.length).filterMap fun i => if (logOf (A.get i)).isSome then some (CMvPolynomial.X i) else none
   let B1 := let i := invs A1; fixB A1 (fixB A1 (pos A1) [] i) [] i
-  let en (e : DExpr) := (enc A1 B1 [] false e).map fun v => (v.num, pw B1 v.den)
+  let en (e : DExpr) := (enc? A1 B1 [] false e).map fun v => (v.num, pw B1 v.den)
   let sg := groups (A1.filterMap fun | .sin a => some a | _ => none) fun a b => ratio a b en
   let eg := groups (A1.filterMap fun | .exp a => some a | _ => none) fun a b => ratio a b en
   -- primes under roots
   let rs := A1.filterMap fun | .rpow a r => some (a, r) | _ => none
   let L := (rs.map fun (_, r) => r.den).foldl Nat.lcm 1
-  let ps0 := (rs.flatMap fun (a, _) => match enc A1 B1 [] false a with
+  let ps0 := (rs.flatMap fun (a, _) => match enc? A1 B1 [] false a with
     | some v => let c := (B1.foldl (fun r b => (multE b (r.totalDegree + 1) r).2) v.num); let q := lc c; if q.num.natAbs * q.den > 200000 then [] else primes (q.num.natAbs * q.den) | none => [])
   let ps := ps0.eraseDups
   let consts := rs.filterMap fun | (.rat c, r) => some (c, r) | _ => none
@@ -302,8 +314,12 @@ def one (s t : String) : IO Unit := do
     | .error e => pure s!"no: {e}"
     | .ok ⟨A, B, c⟩ => do
       let t1 ← IO.monoMsNow
-      let ok := checkA A [] B d f c
-      pure s!"{ok} {A.length} atoms produce {t1 - t0} check {(← IO.monoMsNow) - t1}"
+      let ok := checkA A B d f c
+      let t2 ← IO.monoMsNow
+      let left := (run A B (condsA d f) (.add (derivD d) (.neg f)) [] c W).map (·.2)
+      let t3 ← IO.monoMsNow
+      let p := Prod.point d f
+      pure s!"{ok} {A.length} atoms produce {t1 - t0} check {t2 - t1} used {W - left.getD 0} point {p.isSome} {(← IO.monoMsNow) - t3}"
   | _, _ => pure "not read"
   IO.println s!"{s}\t{r}\t{(← IO.monoMsNow) - t0}"
   (← IO.getStdout).flush
@@ -313,11 +329,11 @@ def forge (s t : String) : IO Unit := do
   | some f, some d => match Prod.produce d f with
     | .error _ => pure "skip"
     | .ok ⟨A, B, c⟩ =>
-      if !checkA A [] B d f c then pure "skip" else
+      if !checkA A B d f c then pure "skip" else
       let bad := (forged d).filterMap fun (n, d') =>
-        if checkA A [] B d' f c then some (n ++ " honest cert") else
+        if checkA A B d' f c then some (n ++ " honest cert") else
         match Prod.produce d' f with
-        | .ok ⟨A, B, c⟩ => if checkA A [] B d' f c then some n else none
+        | .ok ⟨A, B, c⟩ => if checkA A B d' f c then some n else none
         | .error _ => none
       pure (if bad.isEmpty then s!"refused {(forged d).length}" else s!"ACCEPTED {bad}")
   | _, _ => pure "skip"
