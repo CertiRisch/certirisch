@@ -1588,6 +1588,9 @@ import Risch.Analytic.QI.Route
 import Risch.Analytic.QI.Adm
 import Risch.Analytic.QI.RealNV
 import Risch.Analytic.QI.SegCheck
+import Risch.Analytic.QI.ArcDefs
+import Risch.Analytic.QI.ArcSound
+import Risch.Analytic.QI.ArcAffine
 import Risch.BuildK.Totality
 import Risch.Analytic.Endpoint
 import Risch.Analytic.EndpointProducer
