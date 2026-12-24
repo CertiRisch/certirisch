@@ -1,4 +1,5 @@
 import Tool.TrigProved
+import Tool.Proved
 import Risch.Display.Curve
 import Risch.GC.Defs
 
@@ -84,7 +85,8 @@ inductive Miss where
 def curveOf (F : List Risch.GC.PQ) : CurveC := ⟨F.map fun p => (Risch.Frac.ofP p : Lvl 0)⟩
 
 /-- The shown text read back (`x`, `y`), printing exactly as shown, accepted by `checkC` with the producer's
-witnesses: `.ok (tree, W, wit)` only if `checkC ⟨tree, []⟩ f C W wit = true` and the tree prints as shown. -/
+witnesses: `.ok (tree, W, wit)` only if `Proved.byC ⟨tree, []⟩ f C W wit = true` (the curve checker and every
+denominator it needs nonzero at every real point) and the tree prints as shown. -/
 def provedY (disp : String) (integrand : Src) (F : List Risch.GC.PQ) :
     Except Miss (DExpr × RElt × List RElt) := do
   let raw ← match parse (DispCheck.prep disp) with
@@ -96,7 +98,7 @@ def provedY (disp : String) (integrand : Src) (F : List Risch.GC.PQ) :
   if cands.isEmpty then .error .reprint
   let C := curveOf F
   let W ← (invMod C (reduce C C.Fy)).elim (.error .noW) .ok
-  match cands.find? (fun d => checkC ⟨d, []⟩ f C W (witsFor C [d, f])) with
+  match cands.find? (fun d => Proved.byC ⟨d, []⟩ f C W (witsFor C [d, f])) with
   | some d => .ok (d, W, witsFor C [d, f])
   | none => .error .check
 

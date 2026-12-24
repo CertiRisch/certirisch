@@ -824,8 +824,8 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
               -- a rewrite cites their variants (the proved form under --details); proved as printed: the checker's
               -- theorem first
               main := some (match asPrinted with
-                | some .checkT => rDispT
-                | some (.checkQ _) => rDispQ
+                | some .viaT => rDispT
+                | some (.viaQ _) => rDispQ
                 | none => floorR)
               also := (if asPrinted.isSome then [floorR] else []) ++ [rTrigInt] }
           else
@@ -900,8 +900,8 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
                 else [])
               detailNotes := if disp.any (· == '|') then [Explain.absGeneric] else []
               main := some (match asPrinted with
-                | some .checkT => rDispT
-                | some (.checkQ _) => rDispQ
+                | some .viaT => rDispT
+                | some (.viaQ _) => rDispQ
                 | none => rTrigCross)
               also := (if asPrinted.isSome then [rTrigCross] else []) ++ [rTrigInt] }
       | _ => notShown
@@ -1840,7 +1840,7 @@ def stopgapPass (o : Outcome) : Outcome :=
                             where_ := if whole && everyX then .everywhere else .definedBoth none false },
                  detailNotes := o.detailNotes ++
                    ["proved as printed: the library's checker confirms that this formula's derivative is the integrand"],
-                 main := some (match b with | .checkT => rDispT | .checkQ _ => rDispQ),
+                 main := some (match b with | .viaT => rDispT | .viaQ _ => rDispQ),
                  also := o.main.toList ++ o.also, checked := true, theoremForm := some d, displayFrom := "" }
       if !whole then up
       else if everyX then
@@ -2189,7 +2189,9 @@ def Outcome.toResult (o : Outcome) (front : String := "cli") : Result :=
   let claim := match ck with
     | .timeLimit _ => { o.claim with kind := .timeLimit (limitHint.trimAscii.toString) }
     | _ => o.claim
-  let claimLines : List String := (claim.lines f o.var cN).map fun l => Display.uniMath l.trimAscii.toString
+  -- Unicode minus signs in the sentences, but the command-line options stay ASCII
+  let claimLines : List String := (claim.lines f o.var cN).map fun l =>
+    ((Display.uniMath l.trimAscii.toString).replace "−−details" "--details").replace "−−time-limit" "--time-limit"
   let refusal : Option Refusal := if o.verdict == "integral" || o.verdict == "notElementary" then none else
     let showEx := !(["needsInput", "timeLimit"].contains o.kind)
     some { message := if claimed then "" else cmd (o.plainReason.getD "") ++ limitHint,

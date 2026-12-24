@@ -1162,12 +1162,9 @@ def typedOutcome? (s : String) (probe : Bool := false) : Option Out := do
       -- ADR 0077 B2 (the lead, example 19): the formula proved as printed along each real branch by `checkC` (D-YS),
       -- when the check's denominators (the witnesses' and the leading coefficient's) have no real zero, so its only
       -- conditions are the ones the sentence names; otherwise what the germ theorem gives
+      -- `Proved.byC` (in `provedY`) checks the denominators itself
       let curveProved : Bool := info.isEmpty && match CurveProved.provedY shown rSrc F with
-        | .ok (_, W, wit) =>
-          let C := CurveProved.curveOf F
-          let dens : List (Poly ℚ) := ((W :: wit).flatMap id).map (fun c => (show Frac ℚ from c).1.den) ++
-            [(show Frac ℚ from C.lead).1.num]
-          dens.all fun d => RealRoots.countReal d == 0
+        | .ok _ => true
         | .error _ => false
       let branchQual := "on each interval where its ∂/∂y is nonzero and the integrand and the formula shown are defined"
       let sumsTxt := " ".intercalate (info.map (fun (d, r, P) => sumLine d r P))
@@ -1182,7 +1179,7 @@ def typedOutcome? (s : String) (probe : Bool := false) : Option Out := do
              claim := typedClaim,
              theoremForm := if curveProved then some shown else none,
              detailNotes := (if curveProved then ["proved as printed along each real branch: the curve checker checkC " ++
-               "(Risch.Display.Curve.checkC_antiderivAlongY) accepts this formula"] else []) ++ full,
+               "with its denominators nonzero everywhere (Risch.Tool.Proved.byC_sound) accepts this formula"] else []) ++ full,
              holds := mainS, notes := extra ++ info.map (fun (d, r, P) => sumLine d r P) ++ [branchChecked],
              displayFrom := "rewrite", main := some rC7aGerm,
              also := [rC7aReads, rC7aMonic, rC7aValue, rP3Form12] }

@@ -62,6 +62,10 @@ structure Opts where
   internalChild : Bool := false
   /-- ADR 0065 C7a's per-run budget: this process is the grandchild that runs the class runs (internal). -/
   internalC7a : Bool := false
+  /-- For the overrun test only (internal): the child waits this many ms before the stopgap pass, as a pass that runs
+  long would; `--internal-no-early` turns off printing the plain result first (the test's negative control). -/
+  internalStopgapDelay : Nat := 0
+  internalNoEarly : Bool := false
   /-- UR: the front end the child's result is worded for (`cli` or `repl`); internal. -/
   internalFront : String := "cli"
   /-- The display-claims check on this integrand (`Outcome.claimsOk`; internal, for the corpus check
@@ -93,6 +97,8 @@ def parseArgs : List String → Opts → Opts
     | none => parseArgs r { o with bad := o.bad ++ [s!"--width {n}"] }
   | "--internal-child" :: r, o => parseArgs r { o with internalChild := true }
   | "--internal-c7a" :: r, o => parseArgs r { o with internalC7a := true }
+  | "--internal-stopgap-delay" :: n :: r, o => parseArgs r { o with internalStopgapDelay := n.toNat?.getD 0 }
+  | "--internal-no-early" :: r, o => parseArgs r { o with internalNoEarly := true }
   | "--internal-front" :: f :: r, o => parseArgs r { o with internalFront := f }
   | "--internal-claims" :: r, o => parseArgs r { o with internalClaims := true }
   | "--content" :: k :: r, o => parseArgs r { o with content := some k }
@@ -157,14 +163,20 @@ class runs (`run s (probe := true)`, cheap). If it would call them (verdict `pen
 past it, the answer is `c7aTimeOutcome`: the input was tried and ran out of time. The grandchild is started without
 `setsid`, so it is in the child's process group, and the parent's `Child.kill` of the child (the time limit, Ctrl-C)
 ends it too. Every other input is answered by the probing run itself (it never reached the class runs). -/
-def budgetedRun (opts : Opts) (s : String) : IO Result := do
+def budgetedRun (opts : Opts) (s : String) (early : Result → IO Unit := fun _ => pure ()) : IO Result := do
   let front := opts.internalFront
   let t0 ← IO.monoMsNow
   let o := run s (probe := true) (proofPass := false)
-  -- the trig stopgap only when the run left enough time (`stopgapWithin`)
+  -- the trig stopgap only when the run left enough time (3/4 of the limit, as `stopgapWithin`). **Overrun guard**
+  -- (the lead, 2026-12-23): the finished answer is printed first (`early`), so if the pass is cut off by the time
+  -- limit the parent still shows it, in today's wording; the pass's result, if it finishes, is printed after it
   if o.verdict != "pending" then
-    let o ← stopgapWithin opts.timeLimit t0 o
-    return o.toResult front
+    let plain := o.toResult front
+    early plain
+    if (← IO.monoMsNow) - t0 ≤ opts.timeLimit * 750 then
+      if opts.internalStopgapDelay > 0 then IO.sleep opts.internalStopgapDelay.toUInt32
+      return (stopgapPass o).toResult front
+    return plain
   let budget := max 1 (opts.timeLimit * 3 / 4)
   let self ← IO.appPath
   let child ← IO.Process.spawn
@@ -193,7 +205,13 @@ def budgetedRun (opts : Opts) (s : String) : IO Result := do
 /-- One integrand on the command line, in this process (`--time-limit 0`). As the child (`--internal-child`): the
 result as one line of JSON, for the parent to render. -/
 def oneShot (opts : Opts) (st : Display.Style) (s : String) : IO UInt32 := do
-  let r ← if opts.internalChild && !opts.internalC7a && opts.timeLimit != 0 then budgetedRun opts s
+  -- the child prints one JSON line per result: the plain one first, then the stopgap's (the parent keeps the last
+  -- complete line it read, also after the time limit)
+  let early : Result → IO Unit := fun r => do
+    if !opts.internalNoEarly then
+      IO.println (Lean.ToJson.toJson r).compress
+      (← IO.getStdout).flush
+  let r ← if opts.internalChild && !opts.internalC7a && opts.timeLimit != 0 then budgetedRun opts s early
     else pure ((run s).toResult opts.internalFront)
   if opts.internalChild then
     IO.println (Lean.ToJson.toJson r).compress
@@ -245,11 +263,21 @@ computation cannot be interrupted, so the run is a child process of this program
   (`Std.Async.Signal`), kills the child if it is still there and clears the notice: `stopped`.
 - **The limit:** after `opts.timeLimit` seconds the parent kills the child: `limit`.
 - A child that ends without a readable result (a crash) gives an internal-error result, never a silent one. -/
+/-- The last line of the child's output that reads as a result (the child prints the plain result first, then the
+stopgap's; a line cut off by the time limit does not parse and is skipped). -/
+def lastResult (out : String) : Except String Result :=
+  let ls := (out.splitOn "\n").map (·.trimAscii.toString) |>.filter (· != "")
+  match ls.reverse.findSome? fun l => (Lean.Json.parse l >>= Result.ofJson?).toOption with
+  | some r => .ok r
+  | none => (Lean.Json.parse out.trimAscii.toString >>= Result.ofJson?)
+
 def childRun (opts : Opts) (st : Display.Style) (s front : String) (notice : Bool) : IO ChildOut := do
   let self ← IO.appPath
   let child ← IO.Process.spawn
     { cmd := self.toString, args := #[s, "--internal-child", "--internal-front", front,
-        "--time-limit", toString opts.timeLimit], stdin := .null,
+        "--time-limit", toString opts.timeLimit] ++
+        (if opts.internalStopgapDelay > 0 then #["--internal-stopgap-delay", toString opts.internalStopgapDelay]
+          else #[]) ++ (if opts.internalNoEarly then #["--internal-no-early"] else #[]), stdin := .null,
       stdout := .piped, stderr := .piped,
       -- its own session: the terminal's Ctrl-C reaches only this process, which then stops the child (else the child
       -- could die first and look like a crash)
@@ -269,7 +297,7 @@ def childRun (opts : Opts) (st : Display.Style) (s front : String) (notice : Boo
       let err := match ← IO.wait ereader with | .ok o => o | .error _ => ""
       if shown then clear
       sig.stop
-      match Lean.Json.parse out.trimAscii.toString >>= Result.ofJson? with
+      match lastResult out with
       | .ok r => return .done r
       | .error e =>
         let o : Outcome :=
@@ -292,7 +320,12 @@ def childRun (opts : Opts) (st : Display.Style) (s front : String) (notice : Boo
   child.kill
   let _ ← child.wait
   if shown then clear
-  return .limit
+  -- the overrun guard: a result the child finished before the limit (its plain answer, printed before the stopgap
+  -- pass) is shown; only a child with no finished result is a time-limit answer
+  let out := match ← IO.wait reader with | .ok o => o | .error _ => ""
+  match lastResult out with
+  | .ok r => return .done r
+  | .error _ => return .limit
 
 /-- One integrand on the command line under the time limit. Exit code: the result's, 130 after Ctrl-C. -/
 def limitedOneShot (opts : Opts) (st : Display.Style) (s : String) : IO UInt32 := do

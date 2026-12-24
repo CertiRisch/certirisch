@@ -1,5 +1,6 @@
 import Tool.RealForm
 import Tool.Claims
+import Tool.Proved
 import Tool.ToDExpr
 import Tool.Print
 import Tool.DispCheck
@@ -106,14 +107,15 @@ def noteNumeric : String :=
 /-- The sentence on how the proof writes sin x (under `--details`; ADR 0076 §1, the notElementary text). -/
 def howProved : String := "The proof writes sin x as (e^{ix} − e^{−ix})/(2i) and works over ℚ(i) (ADR 0076)."
 
-/-- Q3b's witness producer (untrusted): the builder's certificate for the difference in each order, the first that
-`checkQ` accepts. Soundness does not depend on it (Q3b-S holds for every witness). -/
-def wQ (d : Risch.Printed.DForm) (fD : Risch.Printed.DExpr) (c : ℚ := 0) : Option Risch.Display.CheckQW :=
+/-- Q3b's witness producer (untrusted): the builder's certificate for the difference in each order (the candidates;
+each caller keeps one its bundled check accepts: `Proved.byQ`, or analytic's `checkArc`). Soundness does not depend on
+it (Q3b-S holds for every witness). -/
+def wQ (d : Risch.Printed.DForm) (fD : Risch.Printed.DExpr) (c : ℚ := 0) : List Risch.Display.CheckQW :=
   let one (b : Bool) : Option Risch.Display.CheckQW :=
     match Risch.Analytic.QI.lowerQ ιI (Risch.Display.diffQ d fD b) with
     | some k => match buildK k with | .rep rc => some ⟨b, rc, c⟩ | _ => none
     | none => none
-  [true, false].findSome? fun b => (one b).filter (Risch.Display.checkQ d fD ·)
+  [true, false].filterMap one
 
 /-! ## The anchor (ADR 0076 §15, §17; untrusted search: `AdmQAt` checks the anchor, `segCheck` the interval) -/
 
@@ -436,7 +438,7 @@ def route? (src : Src) (v : String) : Option Out := do
     let base : Out := { verdict := "integral", main := some main, also := also, holds := holds,
                         provedForm := some proved, detailNotes := [howProved] }
     let qOk : Risch.Printed.DForm → Bool := fun d => match anc with
-      | some (c, lo, hi) => (wQ d e c).any fun w => segCheck c lo hi (Risch.Display.diffQ d e w.intFirst)
+      | some (c, lo, hi) => (wQ d e c).any fun w => Proved.byQ d e w lo hi
       | none => false
     let dTree : Option Risch.Printed.DForm := (ofTower conjKI o.T c.v c.logs c.roots).toOption
     let disp : Option (String × String) :=
@@ -444,7 +446,7 @@ def route? (src : Src) (v : String) : Option Out := do
       | none => none
       | some d =>
         let txt := Print.toAscii v d.main
-        if Risch.Display.checkT d e then some (txt, "checkT")
+        if Proved.byT d e then some (txt, "checkT")
         -- checkQ at the input's anchor, proved as printed only when the difference passes `segCheck` on the same interval
         else if qOk d then some (txt, "checkQ")
         else if DispCheck.check txt src v then some (txt, "numeric")

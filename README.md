@@ -150,8 +150,8 @@ after rewriting a certified answer for readability; the theorems are about the c
 
 **Checked numerically, not proved.** The `certirisch` tool's printed formulas, where the tool rewrites a
 certified answer for readability (for example, the trigonometric route's back-substitution, or the textbook forms
-of routed radical answers such as `(1/2)·x·√(1 − x²) + (1/2)·arcsin(x)`): the library proves that an antiderivative
-exists, and the printed formula is checked against the integrand at sample points. The tool states which of the two
+of routed radical answers such as `(1/2)·x·√(1 − x²) + (1/2)·arcsin(x)`): the library proves that an elementary
+antiderivative exists, and the printed formula is checked against the integrand at sample points. The tool states which of the two
 applies to each answer; where no printed form passes the checks, it says that an elementary antiderivative is proved
 to exist but is not printed. A single real semantics for printed formulas is now in the library
 (`Risch/Printed/Semantics.lean`, ADR 0072): what a printed formula, including a sum over roots, means as a real

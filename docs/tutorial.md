@@ -153,7 +153,7 @@ Read as:  exp(x²)
 Chebyshev's integral. The square root of a quartic usually leads to an elliptic integral, which has no elementary
 antiderivative. This one, studied by P. L. Chebyshev, does: a single logarithm of degree 8. It is a classic test of
 integration algorithms, because deciding it means deciding whether a point on an elliptic curve has finite order.
-Lean proves that an antiderivative exists; the printed formula is checked numerically.
+Lean proves that an elementary antiderivative exists; the printed formula is checked numerically.
 
 ```input
 x/sqrt(x^4 + 10*x^2 - 96*x - 71)
