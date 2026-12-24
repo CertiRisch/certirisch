@@ -373,7 +373,8 @@ def ratLine (pos : Bool) (a : DExpr) : Bool := Plain a && match Risch.Analytic.A
    Preview.3 named them, but the route's theorem covers `log u` only where `u > 0`, so for a shown `log|u|` nothing proved
    the sentence where `u < 0`. Preview.4 therefore uses the general sentence. The verified root isolation behind `ratLine`
    (`isolate_spec`) finds the real roots of a rational condition; a condition holds on an interval between them. To cover:
-   `log|u|`, divisors, and end points that are not rational.
+   `log|u|`, divisors, and end points that are not rational; also conditions with `log`, such as `log x ≠ 0` for
+   `1/(x*log(x))`, not only rational functions of `x` (the lead, 2026-12-24, passed on by tool-main).
 1. **High on the list (the lead, 2026-12-24): quadratics with parameters by the sign of the discriminant.** For `1/(x^2+a)`
    and other quadratics with parameters, show the arctan form and the log form, each with its condition, and the
    degenerate values separately, instead of a sum over roots. For `1/(x^2+a)`: arctan for `a > 0`, log for `a < 0`, and
@@ -404,6 +405,14 @@ def ratLine (pos : Bool) (a : DExpr) : Bool := Plain a && match Risch.Analytic.A
    formula with the sign of the second term changed is refused. `22303d5f8` fixed a circular pair of rules, which gave the
    same error on `(exp(2x) + exp(−2x))/(exp(2x) − exp(−2x))`. To do: the example and its wrong version in
    `Test/Adr78Prod.lean`.
+6. **The same input, always the same sentence (the lead, 2026-12-24).** The proof step after the routes is skipped once a run
+   has taken 3/4 of its time limit (45 s of the default 60; `Tool/Main.lean` and `Tool/Run.lean`, `limitSecs * 750`), so
+   the claim depends on the machine and its load. To look at:
+   - whether counting steps can replace seconds. `checkA` already counts its own steps (`tick`); the routes and the search
+     (`Prod.certify`) do not. The 60 s limit itself would still depend on the machine;
+   - why `tan(2x)/cos(3x)` and `(sec(3x) + cos(2x))/cot(2x)` take 42 to 44 s (compiled, run alone, 2026-12-24, on
+     `22303d5f8` and on `738b9c119`). Not profiled yet. In parallel runs both lose "exactly as shown" and say that an
+     antiderivative is proved to exist. `csc(3x)·csc(2x)·sec(2x)·csc(2x)` takes 24 s and lost it once under load too.
 
 ## 20. A correction: `log|u|` answers said "exactly as shown" beyond the route's theorem (2026-12-24; merged with `final-claim-all`, `4f3c790c1`)
 
