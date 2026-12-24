@@ -1573,7 +1573,8 @@ definition in, so every route runs on it and no library definition changes.
 - **Not covered:** `arctanh` of a number (a constant logarithm), with a letter (as its logarithm form: proved, not printed), square roots of
   its exponential (`1/cosh(arctanh x)`), and in a typed curve's integrand. Answers are printed with logarithms.
 - **arcsinh and arccosh** need `√(u² ± 1)`: §18's step B.
-- **Changed test expectations (rule 14):** none known; `Test/Adr76ArctanhTool.lean` is new.
+- **Changed test expectations (rule 14):** `tanh⁻¹(x)` in `Test/Adr70ReadAsInput3.lean`: refused by name before, now `integral`, because arctanh is input;
+  `coth⁻¹(x)` takes its place in the list of refused inputs. `Test/Adr76ArctanhTool.lean` is new.
 
 ## 17. What backs a printed interval: the sentence and `segCheck` (2026-12-23)
 
