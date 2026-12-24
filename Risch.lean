@@ -517,6 +517,7 @@ import Risch.Trig.Run3
 import Risch.Trig.T0
 import Risch.Display.Core
 import Risch.Display.Radical
+import Risch.Display.Curve
 import Risch.Display.Tower
 import Risch.NLM.Defs
 import Risch.NLM.Basic

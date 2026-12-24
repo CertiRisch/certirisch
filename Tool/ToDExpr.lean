@@ -17,30 +17,32 @@ namespace Risch.Tool.ToDExpr
 
 open Risch.Printed Risch.Tool Risch.Build
 
-/-- `Src → DExpr` in the variable `v`. -/
-partial def ofSrc (v : String) : Src → Option DExpr
+/-- `Src → DExpr` in the variable `v`, with `yv` (if given) read as the curve variable `.y` (ADR 0074 §17.5: a typed
+curve's answer read back for `checkC`). -/
+partial def ofSrcY (v : String) (yv : Option String) : Src → Option DExpr
   | .num s => (DExpr.rat ·) <$> parseNum s
   | .ident s =>
     if s == v then some .x
+    else if yv == some s then some .y
     else if s == "pi" || s == "π" then some .pi
     else if s == "e" then some (.exp (.rat 1))
     else none
-  | .paren a => ofSrc v a
-  | .add a b => do pure (.add (← ofSrc v a) (← ofSrc v b))
-  | .sub a b => do pure (.add (← ofSrc v a) (.neg (← ofSrc v b)))
-  | .mul a b => do pure (.mul (← ofSrc v a) (← ofSrc v b))
-  | .div a b => do pure (.mul (← ofSrc v a) (.inv (← ofSrc v b)))
-  | .neg a => do pure (.neg (← ofSrc v a))
+  | .paren a => ofSrcY v yv a
+  | .add a b => do pure (.add (← ofSrcY v yv a) (← ofSrcY v yv b))
+  | .sub a b => do pure (.add (← ofSrcY v yv a) (.neg (← ofSrcY v yv b)))
+  | .mul a b => do pure (.mul (← ofSrcY v yv a) (← ofSrcY v yv b))
+  | .div a b => do pure (.mul (← ofSrcY v yv a) (.inv (← ofSrcY v yv b)))
+  | .neg a => do pure (.neg (← ofSrcY v yv a))
   | .pow a b =>
     match a with
-    | .ident "e" => do pure (.exp (← ofSrc v b))
+    | .ident "e" => do pure (.exp (← ofSrcY v yv b))
     | _ => match expLit? b with
       | some c => do
-        let a ← ofSrc v a
+        let a ← ofSrcY v yv a
         pure (if c.den = 1 then .zpow a c.num else .rpow a c)
       | none => none
   | .app f a => do
-    let a ← ofSrc v a
+    let a ← ofSrcY v yv a
     match f with
     | "sin" => pure (.sin a) | "cos" => pure (.cos a) | "tan" => pure (.tan a)
     | "cot" => pure (.cot a) | "sec" => pure (.sec a) | "csc" => pure (.csc a)
@@ -58,5 +60,8 @@ partial def ofSrc (v : String) : Src → Option DExpr
     | "floor" => pure (.floor a)
     | _ => none
   | .call _ _ => none
+
+/-- `Src → DExpr` in the variable `v` (no curve variable). -/
+def ofSrc (v : String) : Src → Option DExpr := ofSrcY v none
 
 end Risch.Tool.ToDExpr
