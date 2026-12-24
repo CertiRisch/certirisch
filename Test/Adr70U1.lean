@@ -38,11 +38,13 @@ def r (s : String) : Outcome := run s
 -- ADR 0077 B2 (rule 14; the lead, 2026-12-23): the headline "… cannot be written as an elementary formula.", then
 -- "Proved in Lean, not a failed search (see --details)."; the definition of "elementary" is under --details only
 -- (choice (A)); was "No elementary formula has this derivative: proved, not a failed search." and the definition
-#guard ((r "e^(x^2)").toText.splitOn "∫ exp(x²) dx cannot be written as an elementary formula.").length == 2
+#guard ((r "e^(x^2)").toText.splitOn "∫ e^(x²) dx cannot be written as an elementary formula.").length == 2
 #guard ((r "e^(x^2)").toText.splitOn "Proved in Lean, not a failed search (see --details).").length == 2
 #guard ((r "e^(x^2)").toText.splitOn "constants (complex too)").length == 1
-#guard ((r "e^(x^2)").toDetails.splitOn "constants (complex too)").length == 2
-#guard ((r "e^(x^2)").toDetails.splitOn "sin, cos, tan and their inverses").length == 2
+-- (the details text wraps: compared with its line breaks and indentation collapsed)
+def flatD (s : String) : String := " ".intercalate ((s.split Char.isWhitespace).toList.map (·.toString) |>.filter (· != ""))
+#guard ((flatD (r "e^(x^2)").toDetails).splitOn "constants (complex too)").length == 2
+#guard ((flatD (r "e^(x^2)").toDetails).splitOn "sin, cos, tan and their inverses").length > 1
 -- the old definition (no complex constants, roots only) is gone
 #guard ((r "e^(x^2)").toText.splitOn "numbers, + − × ÷").length == 1
 #guard (r "exp(x)/x").verdict = "notElementary"

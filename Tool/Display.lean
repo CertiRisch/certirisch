@@ -57,7 +57,12 @@ partial def uniAux (cs : List Char) (acc : List Char) : List Char :=
   match cs with
   | [] => acc.reverse
   -- a command-line option (`--details`, `--time-limit`) stays ASCII (ADR 0077 B2's sentences name them)
-  | '-' :: '-' :: c :: r => if c.isAlpha then uniAux r (c :: '-' :: '-' :: acc) else uniAux ('-' :: c :: r) ('−' :: acc)
+  | '-' :: '-' :: c :: r =>
+    if c.isAlpha then
+      -- the whole option word, its own hyphens included (`--time-limit`)
+      let w := (c :: r).takeWhile fun d => d.isAlphanum || d == '-'
+      uniAux ((c :: r).drop w.length) (w.reverse ++ '-' :: '-' :: acc)
+    else uniAux ('-' :: c :: r) ('−' :: acc)
   | '^' :: '(' :: '-' :: r =>
     let (ds, r') := spanDigits r
     match r' with
