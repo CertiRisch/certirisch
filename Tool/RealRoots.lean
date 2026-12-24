@@ -74,7 +74,7 @@ def countReal (p : Poly ℚ) : Nat :=
   countIn (sturmA p) (-b) b
 
 /-- The distinct real roots of `p`, each to within `ε` (as the midpoint of an isolating interval), ascending. -/
-partial def realRoots (p : Poly ℚ) (ε : ℚ := 1 / 1000000) : List ℚ :=
+partial def realRoots (p : Poly ℚ) (ε : ℚ := 1 / 1000000000000000) : List ℚ :=
   if p.natDegree = 0 then [] else
   let sq := sturmA p
   let rec iso (a b : ℚ) (fuel : Nat) : List ℚ :=
@@ -86,11 +86,13 @@ partial def realRoots (p : Poly ℚ) (ε : ℚ := 1 / 1000000) : List ℚ :=
   let b := rootBound p
   iso (-b) b 200
 
-/-- `r` to four decimals, as text (`−0.7549…`). -/
+/-- `r` cut off after four decimals, toward zero, as text (`−0.7549…`). -/
 def approx (r : ℚ) : String :=
   let s := if r < 0 then "-" else ""
   let a := |r|
-  let k : Int := (a * 10000 + 1 / 2).floor
+  -- cut off, not rounded (the lead, 2026-12-23: 4.1483… for 4.14838…), toward zero; `realRoots` isolates to 10⁻¹⁵, so
+  -- the digits are the root's unless an irrational root lies within 10⁻¹⁵ of a four-decimal number
+  let k : Int := (a * 10000).floor
   let ip := k / 10000
   let fp := (k % 10000).toNat
   let fs := toString fp
