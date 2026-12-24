@@ -1579,6 +1579,19 @@ It replaces `defAll` (§16) and the tool's `TrigProved.definedEverywhere` (ADR 0
 - **Checked before the gate:** 76 test files passed (all that import the tool, and §16's). Of the 144 whole-line sentences compared with main's, 143
   are the same; `cos(x/2)⁰·(−1)⁻¹` now says "every real x", which is right.
 
+### 16.6 arctanh as input, by its definition (2026-12-23; approved by the lead)
+
+`arctanh(u)` (also `atanh`, `artanh`, `tanh⁻¹`) is read as `(1/2)·(log(1 + u) − log(1 − u))`. `Tool/Syntax.lean`'s `foldConst` puts the
+definition in, so every route runs on it and no library definition changes.
+- **Domain:** for real `u` both logarithms are defined exactly for `−1 < u < 1`, and each route's conditions already carry a logarithm's domain:
+  `arctanh(x)`, `arctanh(x) − arctanh(x) + 1` and `exp(2·arctanh(x))` all hold on `−1 < x < 1` only (tests, with a control).
+- **"Read as"** keeps the name and adds the definition with its domain; the `∫ … dx` line keeps the name.
+- **Not covered:** `arctanh` of a number (a constant logarithm), with a letter (as its logarithm form: proved, not printed), square roots of
+  its exponential (`1/cosh(arctanh x)`), and in a typed curve's integrand. Answers are printed with logarithms.
+- **arcsinh and arccosh** need `√(u² ± 1)`: §18's step B.
+- **Changed test expectations (rule 14):** `tanh⁻¹(x)` in `Test/Adr70ReadAsInput3.lean`: refused by name before, now `integral`, because arctanh is input;
+  `coth⁻¹(x)` takes its place in the list of refused inputs. `Test/Adr76ArctanhTool.lean` is new.
+
 ## 17. What backs a printed interval: the sentence and `segCheck` (2026-12-23)
 
 **The question (the lead):** the theorems need their conditions on the whole printed interval; is that proved, or does
