@@ -206,8 +206,15 @@ partial def go (B : List (Pol A.length)) (goal : DExpr) (Rs : List (Rule A.lengt
             | some j => next (.exps i [(j, k)])
             | none => go B goal Rs rest
           | none =>
-            let js := (List.finRange A.length).filter fun j => j != i && (logOf (A.get j)).isSome && (Rs.any (fun r => r.i == j) || j.val < i.val)
-            match js.findSome? fun j => [1, -1, 2, -2, 3, -3].findSome? fun k =>
+            -- not an atom whose own rule leads back to this one (the two rules would never end)
+            let js := (List.finRange A.length).filter fun j => j != i && (logOf (A.get j)).isSome && (Rs.any (fun r => r.i == j) || j.val < i.val) &&
+              !(Rs.any fun r => r.i == j && r.v.num.monomials.any fun m => m.get i != 0)
+            let k0 (j : Fin A.length) : List ℤ := match b, A.get j with
+              | .mul c (.log _), .rpow _ r => match ratV c with
+                | some q => if r != 0 && (q / r).den == 1 then [(q / r).num] else []
+                | none => []
+              | _, _ => []
+            match js.findSome? fun j => (k0 j ++ [1, -1, 2, -2, 3, -3]).findSome? fun k =>
                 (ev? (stepR A B cs Rs (.exps i [(j, k)] .done))).map fun _ => (j, k) with
             | some x => next (.exps i [x])
             | none => go B goal Rs rest
@@ -252,9 +259,13 @@ def produce (d f : DExpr) : Except String Out := do
   let consts := rs.filterMap fun | (.rat c, r) => some (c, r) | _ => none
   let extra := (consts.filter fun (c, _) => !(c.den == 1 && primes c.num.natAbs == [c.num.natAbs])).flatMap fun (c, r) =>
     (primes (c.num.natAbs * c.den)).map fun p => DExpr.rpow (.rat p) (1 / (r.den : ℚ))
+  -- `e^(q·log u)` beside `a^r` with `u` and `a` equal but written differently: `log a` links them
+  let logs := A1.flatMap fun
+    | .exp (.mul _ (.log u)) | .exp (.log u) => rs.filterMap fun (a, _) => if !same a u && ratio a u en == some 1 then some (.log a) else none
+    | _ => []
   -- base angles and exponentials first, prime roots before other roots
   let A := nub (extra ++ (consts.filter fun (c, _) => c.den == 1 && primes c.num.natAbs == [c.num.natAbs]).map (fun (c, r) => .rpow (.rat c) r)
-    ++ order (nub (A1 ++ eg.map (fun (b, _) => .exp b) ++ sg.flatMap (fun (b, _) => [.sin b, .cos b]))))
+    ++ order (nub (A1 ++ logs ++ eg.map (fun (b, _) => .exp b) ++ sg.flatMap (fun (b, _) => [.sin b, .cos b]))))
   let i := invs A
   let mut B := fixB A (pos A) [] i
   let mut res : Except String (Cert A.length) := .error "none"
