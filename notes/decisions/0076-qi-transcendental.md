@@ -1563,6 +1563,18 @@ are newly answered within 60 s. `arcsin(x)^3` and `log(x)*arcsin(x)` still reach
 
 **Review:** `notes/reviews/2026-12-adr76-arcsin-review.md`.
 
+### 16.6 arctanh as input, by its definition (2026-12-24; approved by the lead)
+
+`arctanh(u)` (also `atanh`, `artanh`, `tanh⁻¹`) is read as `(1/2)·(log(1 + u) − log(1 − u))`. `Tool/Syntax.lean`'s `foldConst` puts the
+definition in, so every route runs on it and no library definition changes.
+- **Domain:** for real `u` both logarithms are defined exactly for `−1 < u < 1`, and each route's conditions already carry a logarithm's domain:
+  `arctanh(x)`, `arctanh(x) − arctanh(x) + 1` and `exp(2·arctanh(x))` all hold on `−1 < x < 1` only (tests, with a control).
+- **"Read as"** keeps the name and adds the definition with its domain; the `∫ … dx` line keeps the name.
+- **Not covered:** `arctanh` of a number (a constant logarithm), with a letter (as its logarithm form: proved, not printed), square roots of
+  its exponential (`1/cosh(arctanh x)`), and in a typed curve's integrand. Answers are printed with logarithms.
+- **arcsinh and arccosh** need `√(u² ± 1)`: §18's step B.
+- **Changed test expectations (rule 14):** none known; `Test/Adr76ArctanhTool.lean` is new.
+
 ## 17. What backs a printed interval: the sentence and `segCheck` (2026-12-23)
 
 **The question (the lead):** the theorems need their conditions on the whole printed interval; is that proved, or does

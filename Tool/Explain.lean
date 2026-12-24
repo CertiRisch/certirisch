@@ -368,7 +368,7 @@ def editDistance (a b : String) : Nat := Id.run do
 /-- The functions the tool reads (trigonometric ones arrive in stage U4). -/
 def knownFunctions : List String :=
   ["exp", "log", "ln", "sqrt", "cbrt", "sinh", "cosh", "tanh", "coth", "sech", "csch",
-   "sin", "cos", "tan", "cot", "sec", "csc", "asin", "acos", "atan", "arcsin", "arccos", "arctan"]
+   "sin", "cos", "tan", "cot", "sec", "csc", "asin", "acos", "atan", "arcsin", "arccos", "arctan", "arctanh"]
 
 /-- The closest known function, if it is close: at most 1 edit for names of up to 4 letters, 2 for longer ones;
 ties go to a function that is a prefix of the name (`sinn` → `sin`), then to the shorter one. -/
