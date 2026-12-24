@@ -4,6 +4,7 @@ import Tool.Proved
 import Tool.ToDExpr
 import Tool.Print
 import Tool.DispCheck
+import Tool.FinalClaim
 import Tool.Theorems
 import Risch.Analytic.QI.RealNV
 import Risch.Analytic.QI.SegCheck
@@ -457,7 +458,14 @@ def route? (src : Src) (v : String) : Option Out := do
     -- ADR 0077 B2: the set of a formula proved as printed: just the bound (or every real x) where `defOn` (proved,
     -- `defOn_sound`) shows the formula and the integrand defined on the whole of it; otherwise "where both are defined"
     let (lo, hi) : Option ℚ × Option ℚ := match anc with | some (_, lo, hi) => (lo, hi) | none => (none, none)
-    let bothDefined : Bool := dTree.any fun d => Risch.Analytic.QI.defOn lo hi d.main && Risch.Analytic.QI.defOn lo hi e
+    -- the lead (2026-12-24): what is checked is what is shown: the printed text read back as the final claim reads it,
+    -- checked by the route's own checker (checkT, or checkQ at the anchor); then that tree is the route's
+    let shownT : Option Risch.Printed.DExpr := dTree.bind fun d =>
+      if d.sums.isEmpty then FinalClaim.readOne v [] (DispCheck.prep (Print.toAscii v d.main)) else none
+    let shownOk : Bool := shownT.any fun t => Proved.byT ⟨t, []⟩ e || qOk ⟨t, []⟩
+    let bothDefined : Bool :=
+      if shownOk then shownT.any fun t => Risch.Analytic.QI.defOn lo hi t && Risch.Analytic.QI.defOn lo hi e
+      else dTree.any fun d => Risch.Analytic.QI.defOn lo hi d.main && Risch.Analytic.QI.defOn lo hi e
     let shownSet : Claims.Where :=
       if iv.isNone && bothDefined then .everywhere else .definedBoth iv bothDefined
     -- the proved form's own set (template 2)
@@ -474,9 +482,10 @@ def route? (src : Src) (v : String) : Option Out := do
                        notes := [noteCheckT],
                        -- a route's proposal about `dTree`; the final check decides
                        claim := { kind := .routeProved, where_ := shownSet },
-                       routeTree := dTree.map (·.main),
-                       detailNotes := base.detailNotes ++ ["the route's checker (checkT or checkQ) accepts the tree it " ++
-                         "printed; whether that is the formula shown is the final check's"] }
+                       routeTree := if shownOk then shownT else dTree.map (·.main),
+                       detailNotes := base.detailNotes ++ [if shownOk then "the route's checker (checkT or checkQ) " ++
+                         "accepts the formula shown, read back from its text" else "the route's checker (checkT or " ++
+                         "checkQ) accepts the tree it printed; whether that is the formula shown is the final check's"] }
     | some (txt, _) =>
       pure { base with display := some txt, displayFrom := "rewrite", checkedBy := "numeric", notes := [noteNumeric],
                        -- DispCheck accepted exactly this text in this run (rule (d))

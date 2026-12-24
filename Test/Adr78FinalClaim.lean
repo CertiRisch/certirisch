@@ -153,6 +153,8 @@ open Risch.Printed in
 -- x^x: proved exactly as shown, with the sentence "x^x is taken for x > 0."
 #guard let o := run "exp(x*log(x))*(1+log(x))"; o.claim.kind.isShown && o.facts.contains "x^x is taken for x > 0."
 #guard let o := run "x^n*log(x)"; o.claim.kind.isShown && o.facts.contains "x^n is taken for x > 0."
+-- also when only the integrand has the power, whatever the claim (x^n: template 2 today)
+#guard (run "x^n").facts.contains "x^n is taken for x > 0."
 -- negative control: no power sentence where every exponent is a literal
 #guard (run "x^2*log(x)").facts.all fun f => !f.endsWith "is taken for x > 0." || f.contains "^(1/"
 

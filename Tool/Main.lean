@@ -472,12 +472,15 @@ def main (args : List String) : IO UInt32 := do
     if opts.internalClaims then
       let o := run s
       let sh := o.shownOutcome
-      IO.println (Lean.Json.mkObj [("claims_ok", Lean.Json.bool o.claimsOk), ("route", Lean.Json.str o.route),
+      let ps := match parseD o.input with | .ok (src, _) => srcParams o.var src | .error _ => []
+      let sOk := o.sentencesOk ps
+      IO.println (Lean.Json.mkObj [("claims_ok", Lean.Json.bool o.claimsOk), ("sentences_ok", Lean.Json.bool sOk),
+        ("sentence_forms", Lean.toJson (o.sentenceForms.map (·.1))), ("route", Lean.Json.str o.route),
         ("verdict", Lean.Json.str o.verdict), ("display", Lean.toJson o.display),
         ("theorem_form", Lean.toJson o.theoremForm), ("answer", Lean.toJson o.answer),
         ("proved_form", Lean.toJson o.provedForm), ("holds", Lean.Json.str sh.holds),
         ("notes", Lean.toJson sh.notes)]).compress
-      return (if o.claimsOk then 0 else 1)
+      return (if o.claimsOk && sOk then 0 else 1)
     if opts.internalChild || opts.timeLimit == 0 then oneShot opts st s
     else limitedOneShot opts st s
   | [] => repl opts st

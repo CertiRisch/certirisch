@@ -140,9 +140,23 @@ def accepts (ds fs : List DExpr) (ev : DExpr → DExpr → Option Atoms.Evidence
 /-- A tree printed with the parameters' names (`Print` writes parameter `i` as `p{i}`). -/
 def printP (v : String) (ps : List String) (e : DExpr) : String := Id.run do
   let mut s := Print.toUni v e
+  -- each parameter between markers, so that a name never runs into a neighbouring letter ("a·n", not "an"; the
+  -- sentence round trip, `Outcome.sentencesOk`, found it on 2026-12-24)
   for i in (List.range ps.length).reverse do
-    s := s.replace s!"p{i}" (ps.getD i s!"p{i}")
-  return s
+    s := s.replace s!"p{i}" ("\x01" ++ ps.getD i s!"p{i}" ++ "\x02")
+  let cs := s.toList
+  let mut out : List Char := []
+  for k in [0:cs.length] do
+    let c := cs[k]!
+    let prev := if k == 0 then ' ' else cs[k-1]!
+    let next := cs.getD (k+1) ' '
+    if c == '\x01' then
+      -- a letter, a closing marker or a closing bracket before the name: a product
+      if prev.isAlpha || prev == '\x02' || prev == ')' then out := out ++ ['·']
+    else if c == '\x02' then
+      if next.isAlpha || next == '(' then out := out ++ ['·']
+    else out := out ++ [c]
+  return String.mk out
 
 /-- A product without its constant coefficient, when that coefficient is a nonzero rational (positive, for `pos`). -/
 def core (a : DExpr) (pos : Bool) : DExpr :=
@@ -173,18 +187,36 @@ partial def linParam : DExpr → Option (Option ℕ × ℚ × ℚ)
     | some _, some _ => none
   | _ => none
 
+/-- **A formula inside a sentence**: its text and the tree it was printed from. Every such text must read back (with
+`readOne`) to that tree (`Outcome.sentencesOk`, the lead, 2026-12-24, after two slips of the sentence printer). -/
+abbrev SentForm := String × DExpr
+
+/-- A rational number as a sentence writes it (`−1`, `1/2`). -/
+def numText (r : ℚ) : String :=
+  (if r < 0 then "−" else "") ++ (if r.den = 1 then toString r.num.natAbs else s!"{r.num.natAbs}/{r.den}")
+
 /-- **"≠ 0" on the parameters, in plain words** (the lead, 2026-12-24): a linear condition in one parameter `c·n + b ≠ 0`
 as `n ≠ −b/c`; anything else as `… ≠ 0`. -/
 def neText (v : String) (ps : List String) (a : DExpr) : String :=
   match linParam a with
   | some (some i, c, b) =>
     if c == 0 then s!"{printP v ps a} ≠ 0" else
-    let r : ℚ := -b / c
-    let rt := if r.den = 1 then toString r.num.natAbs else s!"{r.num.natAbs}/{r.den}"
-    s!"{ps.getD i s!"p{i}"} ≠ {if r < 0 then "−" else ""}{rt}"
+    s!"{ps.getD i s!"p{i}"} ≠ {numText (-b / c)}"
   | _ => s!"{printP v ps a} ≠ 0"
 
+/-- `neText`'s formula: the excluded value (`−b/c`, a number) or the expression. -/
+def neForm (v : String) (ps : List String) (a : DExpr) : SentForm :=
+  match linParam a with
+  | some (some _, c, b) => if c == 0 then (printP v ps a, a) else (numText (-b / c), .rat (-b / c))
+  | _ => (printP v ps a, a)
+
 /-- The conditions on the parameters alone, as text ("a ≠ 0"): `domC` of both trees, those with no `x`. -/
+def paramCondForms (v : String) (ps : List String) (ds fs : List DExpr) : List SentForm :=
+  ((ds ++ fs).foldl (fun acc f => acc ++ Atoms.domC f) []).filterMap fun
+    | .ne0 a => if hasX a || !hasParam a then none else some (neForm v ps (core a false))
+    | .pos a => if hasX a || !hasParam a then none else some (printP v ps (core a true), core a true)
+    | _ => none
+
 def paramConds (v : String) (ps : List String) (ds fs : List DExpr) : List String :=
   let cs := (ds ++ fs).foldl (fun acc f => acc ++ Atoms.domC f) []
   let txt : Cond → Option String
@@ -215,6 +247,9 @@ partial def oddRoots : DExpr → List (DExpr × ℕ)
 /-- **The odd-root sentences** (the lead's signature of ADR 0078, §14 item 3): for each odd root of something that can
 be negative, in the formula shown or the integrand, "x^(1/3) is taken for x > 0." (the real power is defined only for a
 positive base; the real cube root `∛` is not read). -/
+def oddRootForms (v : String) (ps : List String) (ts : List DExpr) : List SentForm :=
+  (ts.foldl (fun acc t => acc ++ oddRoots t) []).map fun (a, _) => (printP v ps a, a)
+
 def oddRootFacts (v : String) (ps : List String) (ts : List DExpr) : List String :=
   let rs := ts.foldl (fun acc t => acc ++ oddRoots t) []
   let txt : DExpr × ℕ → String := fun (a, q) =>
@@ -239,24 +274,42 @@ partial def expLogs : DExpr → List (DExpr × DExpr)
 partial def negBack : DExpr → DExpr
   | .add a (.rat q) => if q < 0 then .add (negBack a) (.neg (.rat (-q))) else .add (negBack a) (.rat q)
   | .add a (.mul (.rat q) u) =>
-    if q < 0 then .add (negBack a) (.neg (.mul (.rat (-q)) (negBack u))) else .add (negBack a) (.mul (.rat q) (negBack u))
+    if q < 0 then .add (negBack a) (.neg (negBack (.mul (.rat (-q)) u))) else .add (negBack a) (negBack (.mul (.rat q) u))
   | .add a b => .add (negBack a) (negBack b)
-  | .mul (.rat q) u => if q < 0 then .neg (.mul (.rat (-q)) (negBack u)) else .mul (.rat q) (negBack u)
+  | .mul (.rat q) u =>
+    if q == 1 then negBack u else if q == -1 then .neg (negBack u)
+    else if q < 0 then .neg (.mul (.rat (-q)) (negBack u)) else .mul (.rat q) (negBack u)
   | .mul a b => .mul (negBack a) (negBack b)
   | .rat q => if q < 0 then .neg (.rat (-q)) else .rat q
   | .neg a => .neg (negBack a) | .inv a => .inv (negBack a)
   | e => e
 
-/-- **The power sentences** (the lead, 2026-12-24): a power with a non-literal exponent is read as `exp(v·log u)`, as
-the input reader does, so "x^n is taken for x > 0." (for `u > 0` that is the definition of the power). -/
-def powFacts (v : String) (ps : List String) (ts : List DExpr) : List String :=
-  let par (s : String) : String := if s.all (fun c => c.isAlphanum || c == '_') then s else s!"({s})"
-  -- one sentence per base, from the first tree (the formula shown, as its Unicode text reads)
-  let ps' := (ts.take 1).foldl (fun acc t => acc ++ expLogs t) []
-  let byBase := ps'.foldl (fun acc (a, b) => if acc.any (Atoms.sameY ·.1 a) then acc else acc ++ [(a, b)]) []
-  byBase.map fun (a, b) =>
-    let base := printP v ps (negBack a)
-    s!"{par base}^{par (printP v ps (negBack b))} is taken for {base} > 0."
+/-- The powers the sentences speak of, one per base, from the integrand first, then the formula shown (a power with a
+non-literal exponent is read as `exp(v·log u)`, as the input reader does; for `u > 0` that is the power). -/
+def powPairs (shown integrands : List DExpr) : List (DExpr × DExpr) :=
+  let ps' := (integrands.take 1 ++ shown.take 1).foldl (fun acc t => acc ++ expLogs t) []
+  ps'.foldl (fun acc (a, b) => if acc.any (Atoms.sameY ·.1 a) then acc else acc ++ [(a, b)]) []
+
+/-- A power and its base as the sentence prints them: parentheses unless a plain name or a plain number (`x^n`,
+`x^(2x)`). -/
+def powText (v : String) (ps : List String) (a b : DExpr) : String × String :=
+  let par (s : String) : String :=
+    if !s.isEmpty && (s.all (fun c => c.isAlpha || c == '_') || s.all Char.isDigit) then s else s!"({s})"
+  let base := printP v ps (negBack a)
+  (s!"{par base}^{par (printP v ps (negBack b))}", base)
+
+/-- The power sentences' formulas: the power (read back as `exp(v·log u)`) and its base. -/
+def powForms (v : String) (ps : List String) (shown integrands : List DExpr) : List SentForm :=
+  (powPairs shown integrands).foldl (fun acc (a, b) =>
+    let (pw, base) := powText v ps a b
+    acc ++ [(pw, .exp (.mul b (.log a))), (base, a)]) []
+
+/-- **The power sentences** (the lead, 2026-12-24): one per base, from the integrand first (as typed: "x^n"), then from
+the formula shown, so the sentence appears also when only one of them has the power. -/
+def powFacts (v : String) (ps : List String) (shown integrands : List DExpr) : List String :=
+  (powPairs shown integrands).map fun (a, b) =>
+    let (pw, base) := powText v ps a b
+    s!"{pw} is taken for {base} > 0."
 
 /-- **"Defined at every real point"**, proved: every condition of the tree settled by `condLine` (analytic's
 `Risch.Display.Atoms.condLine_sound`, which includes `definedEverywhere`'s conditions and settles rational functions of

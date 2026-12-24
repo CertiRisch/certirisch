@@ -163,6 +163,9 @@ structure Outcome where
   routeTrusted : Bool := true
   /-- the library's own form as text, for "in the library's own form" under --details -/
   libraryText : Option String := none
+  /-- every formula printed inside a sentence (conditions, "is taken for …", "At n = …"), with the tree it was printed
+  from; `sentencesOk` reads each back (the lead, 2026-12-24) -/
+  sentenceForms : List FinalClaim.SentForm := []
 
 instance : Inhabited Outcome := ⟨{ input := "", verdict := "" }⟩
 
@@ -1294,6 +1297,11 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
         let specials : List String := if depth ≥ 2 then [] else
           exclVals.map fun (a, q) =>
             Explain.atValue a (ratStrPlain q) (specialText (sub (srcText (Param.substSrc [(a, q)] src))))
+        let specialForms : List FinalClaim.SentForm := if depth ≥ 2 then [] else
+          exclVals.map fun (_, q) => (Explain.atNum (ratStrPlain q), .rat q)
+        let condForms : List FinalClaim.SentForm := match locFs with
+          | some fs => fs.filterMap fun f => (FinalClaim.readOne v ps f).map (FinalClaim.neForm v ps)
+          | none => []
         { base with
           verdict := "integral"
           display := some shown
@@ -1325,6 +1333,7 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
                            "relation over ℚ), ") ++ "on each interval where the integrand is defined"),
                      quals := if locFs.isSome then ["away from a discrete set of points"] else [] }
           facts := signNote ++ undefNote ++ specials.map (· ++ ".")
+          sentenceForms := specialForms ++ condForms
           detailNotes := if absArgs.isEmpty then [] else [Explain.absGeneric]
           main := some (if locNote.isSome then rLocReal else rParamInt)
           also := if locNote.isSome then [rParamInt] else [] }
@@ -1974,7 +1983,6 @@ def finalClaim (o : Outcome) (d : Option (List Risch.Printed.DExpr)) (fs : Optio
     -- (1) the route's own theorem, when the shown text reads back to exactly the formula it is about (rule 3)
     if FinalClaim.routeQualifies o.claim.kind o.routeTree d o.routeTrusted then
       { o with claim := FinalClaim.promote o.claim, theoremForm := some disp, checked := true,
-               facts := o.facts ++ (if disp.contains '^' then FinalClaim.powFacts o.var ps (d.getD []) else []),
                detailNotes := o.detailNotes ++ ["proved as printed: the text shown, read back, is exactly the formula " ++
                  "the route's theorem is about, with numeric literals folded (a quotient of integers as that number; " ++
                  "Risch.Tool.LitFold.litFold_sound: same points of definition, same values)"] }
@@ -2024,8 +2032,9 @@ def finalClaim (o : Outcome) (d : Option (List Risch.Printed.DExpr)) (fs : Optio
                      "writing of numbers, grouping, signs, and numbers and divisions moved within a product " ++
                      "(Risch.Display.Atoms.looseSame_sound; limits at the same points: looseSame_limit)"] else []),
                  -- the signed wording (ADR 0078 §14 item 3)
-                 facts := o.facts ++ FinalClaim.oddRootFacts o.var ps (t ++ fs) ++
-                   (if disp.contains '^' then FinalClaim.powFacts o.var ps t else []),
+                 facts := o.facts ++ FinalClaim.oddRootFacts o.var ps (t ++ fs),
+                 sentenceForms := o.sentenceForms ++ FinalClaim.oddRootForms o.var ps (t ++ fs) ++
+                   (if carries then [] else FinalClaim.paramCondForms o.var ps t fs),
                  main := some rAtoms, also := o.main.toList ++ o.also }
       else demoteOut o
     | _, _ => demoteOut o
@@ -2071,7 +2080,13 @@ where
     let fs := FinalClaim.integrandTrees o.var ps src o.readAs
     -- the checker only within its limit on constants (`FinalClaim.checkerLimit`)
     let small := FinalClaim.smallConsts ((d.getD []) ++ (fs.getD []))
-    finalClaim o d fs (if small then ev else fun _ _ => none) ps
+    let o' := finalClaim o d fs (if small then ev else fun _ _ => none) ps
+    -- "x^n is taken for x > 0." for each power with a non-literal exponent, in the formula shown or only in the
+    -- integrand (the lead, 2026-12-24), whatever the claim
+    let pf := if o'.verdict == "integral" && (disp.contains '^' || o.input.contains '^') then
+      (FinalClaim.powFacts o.var ps (d.getD []) (fs.getD [])).filter (!o'.facts.contains ·) else []
+    let pform := if pf.isEmpty then [] else FinalClaim.powForms o.var ps (d.getD []) (fs.getD [])
+    { o' with facts := o'.facts ++ pf, sentenceForms := o'.sentenceForms ++ pform }
   | .error _ => finalClaim o none none ev
 
 /-- **The stopgap under a time limit** (the lead, 2026-12-23: it must never cost an answer): `stopgapPass` only if the
@@ -2345,6 +2360,12 @@ def Outcome.claimsOk (o : Outcome) : Bool :=
     let e := !((o.main.toList ++ o.also).any aboutPrinted) || o.theoremForm == some d
     a && b && c && dd && e
   | _, _ => true
+
+/-- **The sentences' formulas read back** (the lead, 2026-12-24): every formula printed inside a sentence reads back, as
+the final claim reads the shown text, to exactly the tree it was printed from (`ps`: the input's parameter names). -/
+def Outcome.sentencesOk (o : Outcome) (ps : List String) : Bool :=
+  o.sentenceForms.all fun (s, t) =>
+    (FinalClaim.readOne o.var ps (DispCheck.prep s)).any (Risch.Display.Atoms.sameY t ·)
 
 /-- **ADR 0077 B2: a refusal's short reason** (the lead, 2026-12-23): name the part of the input that stopped the run
 where the tool can see it (a product of a trigonometric factor with a root or another factor this version cannot combine

@@ -185,14 +185,19 @@ def route? (src : Src) (v : String) : Option Out := do
       | some (P, root) =>
         let rt := match root with | .rpow a _ => s!"sqrt({Print.toAscii v a})" | _ => ""
         let txt := (Print.toAscii v P).replace (Print.toAscii v root) rt   -- `√(1 − u²)`, the only root there is
+        -- the lead (2026-12-24): what is checked is what is shown: the text read back as the final claim reads it, checked
+        -- by `checkArc` with the route's own data; then that tree is the route's
+        let shownP : Option DExpr := FinalClaim.readOne v [] (DispCheck.prep txt)
+        let shownOk : Bool := shownP.any fun Q => (wQ ⟨fwd u w Q, []⟩ g).any fun wq => checkArc α β k e Q wq
         pure { verdict := "integral", display := some txt, displayFrom := "proved", checkedBy := "checkQ",
                checked := true, notes := [noteCheckT], main := some rPrinted, holds := holdsShown iv,
                -- ADR 0077 B2: template 1 with `affine_printed_on`'s set (the bound, where both are defined)
                -- a route's proposal about `P`; the final check decides
                claim := { kind := .routeProved, where_ := .definedBoth iv false },
-               routeTree := some P,
-               detailNotes := [how, "the route's checker (checkArc) accepts the tree it printed; whether that is " ++
-                 "the formula shown is the final check's"] }
+               routeTree := if shownOk then shownP else some P,
+               detailNotes := [how, if shownOk then "the route's checker (checkArc) accepts the formula shown, read " ++
+                 "back from its text" else "the route's checker (checkArc) accepts the tree it printed; whether that " ++
+                 "is the formula shown is the final check's"] }
       | none => pure (none' v "arcsin/arccos: elementary in s, no checked formula in x")
     | _ => pure (none' v "arcsin/arccos: the run gave no answer")
 
