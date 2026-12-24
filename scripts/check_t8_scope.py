@@ -3,7 +3,8 @@
 Run: python3 scripts/check_t8_scope.py [ROOT]
 
 `Test/Adr57K03Binders.lean`'s binder scan checks the theorems of modules whose names start with its
-scope prefixes (`Risch.G5.K`, `Risch.AlgC.M2`, `Risch.AlgC.M3`, `Risch.AlgC.M4`; M3 added for ADR 0060
+scope prefixes (`Risch.G5.K`, `Risch.AlgC.M2`, `Risch.AlgC.M3`, `Risch.AlgC.M4`, and the same four under
+`Risch.Algebraic.Generic` since the generic move, lead, 2026-12-24; M3 added for ADR 0060
 S1+S1b, lead, 2026-12-03; M4 for ADR 0062 milestone 4, lead, 2026-12-08, before its first module), but only modules in its environment, i.e. those the
 file imports, directly or transitively. A module in scope that it does not import is silently
 unscanned (2026-12-02: B4/B5's 41 `RB/` modules, 152 unclassified binder theorems; lead, P1).
@@ -47,9 +48,12 @@ def main(argv):
         print(f"check_t8_scope: setup error: {SCAN} not found under {root}")
         return 2
     prefixes = PREFIX.findall(scan.read_text(encoding="utf-8"))
-    if sorted(prefixes) != ["Risch.AlgC.M2", "Risch.AlgC.M3", "Risch.AlgC.M4", "Risch.G5.K"]:
+    base = ["Risch.AlgC.M2", "Risch.AlgC.M3", "Risch.AlgC.M4", "Risch.G5.K"]
+    # the generic move (lead, 2026-12-24): each folder's moved part under Risch.Algebraic.Generic is in scope too
+    if sorted(prefixes) != sorted(base + ["Risch.Algebraic.Generic." + b[len("Risch."):] for b in base]):
         print(f"check_t8_scope: setup error: the scan's inScope prefixes are {prefixes}, expected "
-              "Risch.G5.K, Risch.AlgC.M2, Risch.AlgC.M3 and Risch.AlgC.M4 (update this check with the scan, for sign-off)")
+              "Risch.G5.K, Risch.AlgC.M2, Risch.AlgC.M3 and Risch.AlgC.M4, and each under Risch.Algebraic.Generic "
+              "(update this check with the scan, for sign-off)")
         return 2
     seen, todo = set(), list(imports(scan))
     while todo:

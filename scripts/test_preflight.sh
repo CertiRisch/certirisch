@@ -296,7 +296,7 @@ for w in $WORDS; do
 done
 
 # 17-18. an in-scope module the T8 binder scan does not import (Risch.lean does, so only P1 fails)
-for sub in AlgC/M2/RB AlgC/M3 AlgC/M4 G5/K; do
+for sub in AlgC/M2/RB AlgC/M3 AlgC/M4 G5/K Algebraic/Generic/AlgC/M2 Algebraic/Generic/AlgC/M3 Algebraic/Generic/AlgC/M4 Algebraic/Generic/G5/K; do
   D=$(fresh "t8-scope-${sub//\//-}")
   mod="Risch.${sub//\//.}.PreflightT8Orphan"
   mkdir -p "$D/Risch/$sub"  # Risch/AlgC/M4/ has no module on main yet

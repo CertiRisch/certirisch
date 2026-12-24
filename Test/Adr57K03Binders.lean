@@ -2805,7 +2805,13 @@ elab "#k03_binder_scan" : command => do
     | some i => (`Risch.G5.K).isPrefixOf env.header.moduleNames[i.toNat]! ||
       (`Risch.AlgC.M2).isPrefixOf env.header.moduleNames[i.toNat]! ||
       (`Risch.AlgC.M3).isPrefixOf env.header.moduleNames[i.toNat]! ||
-      (`Risch.AlgC.M4).isPrefixOf env.header.moduleNames[i.toNat]!
+      (`Risch.AlgC.M4).isPrefixOf env.header.moduleNames[i.toNat]! ||
+      -- the generic move (lead, 2026-12-24): the ℚ-free declarations of these folders, moved verbatim with their
+      -- names, live under `Risch/Algebraic/Generic/`; they stay in the scan's scope
+      (`Risch.Algebraic.Generic.G5.K).isPrefixOf env.header.moduleNames[i.toNat]! ||
+      (`Risch.Algebraic.Generic.AlgC.M2).isPrefixOf env.header.moduleNames[i.toNat]! ||
+      (`Risch.Algebraic.Generic.AlgC.M3).isPrefixOf env.header.moduleNames[i.toNat]! ||
+      (`Risch.Algebraic.Generic.AlgC.M4).isPrefixOf env.header.moduleNames[i.toNat]!
     | none => scanThisFile
   let exp : NameSet := expectedBinders.foldl (fun s (n, _) => s.insert n) {}
   let mut found : NameSet := {}
