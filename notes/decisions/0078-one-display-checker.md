@@ -291,7 +291,7 @@ the same tree; a looser comparison may only carry over *where* a claim holds, an
 - **Tests:** `Test/Adr78Loose.lean`, with refused controls: the same value on another domain (`x·(1/x)` and `1`, `log x`
   and `log |x|`, `√x²` as `(√x)^2` and `x`, `0·log x` and `0`, `exp(log x)` and `x`), another value, a cube root for a
   square root, a negative radicand.
-- **Reach,** on the 1,743 inputs of the corpus and the hand-picked list, of the 259 answers whose route hands over a
+- **Reach,** on the 1,744 inputs of the corpus and the hand-picked list, of the 259 answers whose route hands over a
   tree and whose text reads back to one tree: strictly the same 71 (one by `sameY`), `looseSame` 184, neither 4
   (`sinh(x)`, `x*sinh(x)`, `cosh(x)^2`: the route's tree is in exponentials; the curve `y^5 + y = x`: its numbers are
   written differently). 26 further inputs ran out of the measurement's 60 s.
