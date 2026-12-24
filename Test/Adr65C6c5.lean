@@ -1,7 +1,9 @@
 import Risch.GC.C6c5.Defs
+import Risch.GK.C6c7.Run
 
 /-!
-# ADR 0065 C6c-5: probes of the genus-≥-1 run `integrateMC1` (checklist items 2, 3, 5; rules 9, 9b)
+# ADR 0065 C6c-5: probes of the genus-≥-1 run (checklist items 2, 3, 5; rules 9, 9b); `integrateMC1` until its
+removal (ADR 0065 §28.59), its port `integrateMC1K` at `ℚ` since (`mc1`)
 
 The signed draft v2's probes (`~/scratch/adr65/c6c/d5/v2/ProbeTests.lean`, 34 `#guard`s, unchanged), run against
 the built library (`Risch/GC/C6c5/Defs.lean`), split over four files so that each takes at most about 100 s alone
@@ -17,10 +19,14 @@ Negative control (scratch, not committed): two guards flipped give exactly two `
 set_option autoImplicit false
 
 
-/-! # Probes (checklist items 2, 3, 5; rules 9, 9b): the run `integrateMC1` on real inputs -/
+/-! # Probes (checklist items 2, 3, 5; rules 9, 9b): the genus-≥-1 run (`mc1`) on real inputs -/
 
 namespace C6c5Probes
 open CompPoly Risch Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M2 Risch.GC.C6c Risch.GC.C6c.D5
+
+/-- The genus-≥-1 run since the old ℚ run's retirement (ADR 0065 §28.59): `integrateMC1`'s port `integrateMC1K` at
+`ℚ`, read back with `ofK` (the probes below called `integrateMC1`, removed with the old run). -/
+def mc1 (inp : AlgInput) : AlgResult2 inp := Risch.AlgCK.ofK (Risch.GK.C6c.integrateMC1K (Risch.AlgCK.toK inp))
 
 def X : PQ := CPolynomial.X
 /-- `y² = x³ + 1` (genus 1; `(0, ±1)` have order 3). -/
@@ -137,13 +143,13 @@ open Risch.GC.C6c.D5
 -- the order 3; the run answers `integral` with the block constant `g/(m·N) = 1/3`
 -- (∫ y/x dx = (2/3)·y + (1/3)·log((y − 1)/(y + 1)))
 #guard stepQ Ie == some (0, 5, some 3)
-#guard kind (integrateMC1 Ie) == 0
-#guard consts (integrateMC1 Ie) == [[1 / 3]]
+#guard kind (mc1 Ie) == 0
+#guard consts (mc1 Ie) == [[1 / 3]]
 -- `prinOfC` on k·m₁, k = 1, 2, 3: only k = 3 is principal (the order is exactly 3; rule 9b: N − 1 is refused)
 #guard prinAt Ie 4 == some [false, false, true, false]
 -- (2) genus-1 non-torsion, `y² = x³ − 2`, `y/(x − 3)·dx`: K′ = ℚ(i, √2), prime 17, order 9 there (independent
 -- Python: 2·(3, 5) has order 9 in E(𝔽₁₇), #E = 18); `prinOfC` at 9·m₁ fails, the run answers `notElementary`
 #guard stepQ Im == some (0, 17, some 9)
-#guard kind (integrateMC1 Im) == 1
+#guard kind (mc1 Im) == 1
 
 end C6c5Probes

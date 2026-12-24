@@ -1801,6 +1801,13 @@ entry.
   `integrateMCc` has had no tuning of its own (no `@[csimp]` under `Risch/GC/C6c*`), so this does not show it is
   inherently slower.
 - **Decision (lead, 2026-12-21):** no parallel run now; revisit after `integrateMCc` is tuned (ADR 0065 §28.47, step 2).
+- **Update (2026-12-23, ADR 0065 §28.57–§28.59):** route R's switch made class C's run the field-generic
+  `integrateMCcQ`, and the old ℚ run (`integrateMCc`, `integrateMC1`, S5 `completeOn_MCc`) was removed in ADR 0065
+  §28.59; the names above are the old run's, kept as the measurement's record. Today's question is the same with
+  `integrateMCcQ`: on the 147 class C inputs, milestone 3 answers 58 and milestone 4 one; where they answer, the general
+  run is 2.48 times slower on the median and times out on 7. **Decision (lead, 2026-12-23):** milestones 3 and 4 stay in
+  front; tuning comes first; later, profile those 7 and the 19.9× case, and check whether the general run alone
+  finishes any of the 14 inputs where milestone 3 itself does not finish in 60 s.
 - **Related, found while measuring:** `runC7a` (and `integrateMC`, the same body) runs milestone 3 twice on a curve
   outside class P that milestone 3 refuses, since `integrateM4` falls back to `integrateM3` there. A fix that keeps the
   signed body is proved in scratch: `runC7aFast` (milestone 3 once, then milestone 4's class P branches or
@@ -1868,6 +1875,10 @@ entry.
 - **Where:** `Risch/GK/` beside `Risch/GC/C3`–`C6c7`, `Risch/AlgC/M1`, `M2` (RB), `M4` (P2, P6), `F2`; ADR 0065 §28.49.
 - **Why it is debt:** two copies of the same algorithms; a fix to one has to be checked against the other until the
   ℚ copy is no longer the run.
+- **Status (2026-12-23):** step (1) done, route R's switch (merge 7c53175b5, ADR 0065 §28.58); step (2) in part, the
+  old run's own 33 declarations removed in ADR 0065 §28.59 (`integrateMCc`, `integrateMC1` and their statements). The
+  shared ℚ chain below them (`integrateMC0`, the stages the ports copy) is still used by `integrateMC0`, S8 and
+  Analytic.AC4, so this debt stays open for stage 3's question (moving or keeping the rest).
 - **Closing steps:** (1) the switch (gate 2, needs the lead's sign-off of the two re-signed bodies): `integrateMC` and
   `runC7a` call `integrateMCcQ`, so the ℚ chain stops being the run; (2) stage 3 (from timings): retire the old ℚ
   chain with milestones 3 and 4, or keep them as ℚ-only fast paths and record that here.
@@ -1948,3 +1959,21 @@ entry.
   missed (by name) and checks that the old scope misses each of them and the live scope covers each, with a control
   that removes one name. Trust base: needs the lead's sign-off.
 - **Found by:** the lead, 2026-12-23, signing off `5ee34ee0b` (option (a)).
+
+## 2026-12-24-pin-block-blank-line. The GK statement control ends a pin at the first blank line
+
+- **What:** `scripts/test_adr65gk_statements.py` (and its parts b–e, `test_adr65gk{b,c,d,e}_statements.py`, which
+  import it) accepts a perturbation's failure only if every error lies in the perturbed pin's block, and `block_of`
+  takes that block to be the paragraph around the replaced text: it widens to the nearest blank line on each side. A
+  pin whose `type_of%` comparison or `#same_binders` line is separated from its statement by a blank line has its
+  comparison outside the block, so the honest rejection is reported as "failed, but not only at its comparison".
+- **Where:** `block_of` in `scripts/test_adr65gk_statements.py`; the pin layout in `Test/Adr65GKStatements.lean`.
+  No other control script uses the rule (`scripts/gen_adr60_statements.py` has a similar loop but is a generator).
+- **Why it is debt:** a layout slip, not a wrong statement, fails a gate. It happened once: gate `fb9ef5019`
+  (2026-12-24, `adr65-retire`) failed on part e because the new `baseSearchK_spec` pin had a blank line before its
+  comparisons (fixed in `7eed3c1c7` by removing the line).
+- **Suggested fix:** delimit a pin by its namespace or by the comparison lines that name it (the `example : type_of%
+  @X = …` and `#same_binders X …` that follow `theorem X`/`def X`), not by blank lines; or have the honest-copy run
+  check the layout (each pinned declaration's comparisons in its paragraph) so a slip fails before the gate with a
+  clear message. Trust base: needs the lead's sign-off.
+- **Found by:** GC, 2026-12-24, at gate `fb9ef5019`; logged at the lead's request.

@@ -1,4 +1,7 @@
-import Risch.GC.C6c7.Core
+import Risch.GC.C6c7.Run
+import Risch.GC.C6c.SemSound5
+import Risch.GC.C6c.RunARef
+import Risch.GC.C6c.SoundIrr
 import Risch.AlgC.M3.CompleteM3
 import Risch.AlgC.M4.P8.CompleteM4
 import Risch.C7a.Defs
@@ -68,7 +71,7 @@ theorem completeOn_MC : CompleteOn2 SC integrateMC := by
 
 /-- **C6c-7-S6 (checklist item 11, for C7a's switch).** Wherever `runC7a` answers, `integrateMC` gives the same
 answer: both try milestone 3 and milestone 4 first, and `integrateMC0` answers only at genus `0`, where `integrateMCc`
-is `integrateMC0`. Since the switch (ADR 0065 §29.15) `runC7a`'s last step is `integrateMCc`, and since route R's switch
+(the old ℚ run, removed in ADR 0065 §28.59) was `integrateMC0`. Since the switch (ADR 0065 §29.15) `runC7a`'s last step was `integrateMCc`, and since route R's switch
 (§28.48 step 3) `integrateMCcQ` in both, so the two runs are the same definition and the proof is by unfolding; the
 proof of the §29.15 switch itself is kept in the ADR (§29.15) and in `Test/Adr65C7aMC.lean`, against a verbatim copy of
 the old body. -/

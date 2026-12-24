@@ -12,7 +12,7 @@ Signed off by the lead (2026-12-22, ADR 0065 §28.54).
 
 D-K2 (signed slot, `~/scratch/adr65/s1/Draft.v1.lean`): "`integrateMCcK` — body at the build: `integrateMCc`'s, with
 each stage replaced by its port". The ℚ run is three signed bodies (C6c-7-D1 `integrateMCc`, C6c-2-D8a `genusMC`,
-C6c-2-D9 `integrateMC0`, C6c-5-D5 `integrateMC1`); each is copied here with its stages replaced by their ports over
+C6c-2-D9 `integrateMC0`, C6c-5-D5 `integrateMC1`; D1 and D5 removed in ADR 0065 §28.59); each is copied here with its stages replaced by their ports over
 `K`:
 
 | ℚ stage | port over `K` (on `adr65-gk6`) |
@@ -23,7 +23,7 @@ C6c-2-D9 `integrateMC0`, C6c-5-D5 `integrateMC1`); each is copied here with its 
 | `rbBranchC0` (C6c-2-D7d) | `rbBranchC0K` (decisions 5–7) |
 | `D5.ratBranchC1` (C6c-5) | `ratBranchC1Ks` (`ratBranchC1K` at `baseSearchK`'s base point; item 17's `useFallbackK`) |
 | `D5.rbBranchC1` (C6c-5-D4b) | `rbBranchC1K` |
-| `genusMC`, `integrateMC0`, `D5.integrateMC1`, `integrateMCc` | `genusMCK`, `integrateMC0K`, `integrateMC1K`, `integrateMCcK` (below) |
+| `genusMC`, `integrateMC0`, `D5.integrateMC1`, `integrateMCc` (the last two removed in ADR 0065 §28.59) | `genusMCK`, `integrateMC0K`, `integrateMC1K`, `integrateMCcK` (below) |
 
 `R2.absIrrDecide`, `AC.checkAccept`, `C5c.genusC`, `Curve.Valid` are generic already and are used unchanged. The three
 services (decision 3) are not named here: the stages read them as `Risch.GK.C4.Fk K = ClassCBase.fs`,
@@ -94,7 +94,7 @@ open CompPoly Risch Risch.GC Risch.AlgC Risch.AlgC.M2 Risch.GCInt
 
 variable {K₀ : Type} [Field K₀] [DecidableEq K₀] [CharZero K₀] [ClassCBase K₀] [PresComplete K₀]
 
-/-- **D-K2 (body at the build: `integrateMCc`'s, with each stage replaced by its port; amendment B: the instance
+/-- **D-K2 (body at the build: `integrateMCc`'s (removed in ADR 0065 §28.59), with each stage replaced by its port; amendment B: the instance
 argument `[PresComplete K₀]`, which the genus ≥ 1 base-point search `xASearchK` needs).** `integrateMC0K` at genus
 `0`, `integrateMC1K` at genus `≥ 1`. `genusMCK` is `0` on curves `absIrrDecide` does not accept, so those go to
 `integrateMC0K`, which refuses them. -/

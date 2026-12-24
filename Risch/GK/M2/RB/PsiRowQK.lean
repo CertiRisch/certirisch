@@ -70,7 +70,7 @@ lemma coordAtK_one (r : Ck) (q : K) : coordAtK (K := K) 1 r (algebraMap K Ck q) 
   exact (algebraMap K Ck).injective h.symm
 
 /-- `psiBlockQ`'s single row. -/
-lemma cellK_psiBlockQ [ClassCBase K] (Rj : Poly K) (l : ℕ) (hl : l < Rj.natDegree) :
+lemma cellK_psiBlockQ (Rj : Poly K) (l : ℕ) (hl : l < Rj.natDegree) :
     cellK (psiBlockQ Rj) 0 l =
       -(((List.range (Rj.natDegree + 1)).map fun k => Rj.coeff k / Rj.leadingCoeff).toArray[Rj.natDegree - 1]!) /
         (Rj.natDegree : K) *
@@ -82,7 +82,7 @@ lemma cellK_psiBlockQ [ClassCBase K] (Rj : Poly K) (l : ℕ) (hl : l < Rj.natDeg
   simp
 
 /-- **Block `i`'s contribution to row `(j, l)`, `Rᵢ` linear over `K`.** -/
-theorem blockRowK_Q [ClassCBase K] (Ri Rj : Poly K) (h1 : Ri.natDegree = 1) (hmi : Ri.leadingCoeff = 1)
+theorem blockRowK_Q (Ri Rj : Poly K) (h1 : Ri.natDegree = 1) (hmi : Ri.leadingCoeff = 1)
     (hmj : Rj.leadingCoeff = 1) (hirr : Irreducible (tp Rj)) (c : List (Poly K))
     (hc : ∀ k < Ri.natDegree, (c.getD k 0).natDegree < Ri.natDegree) (l : ℕ) (hl : l < Rj.natDegree) :
     algebraMap K Ck (blockRowK (psiBlockQ Rj) c Ri.natDegree l) =

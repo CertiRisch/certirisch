@@ -83,6 +83,8 @@ DK2_NFH = ("theorem completeOn_MCcNF {P : CompPoly.Extension.ExtensionParams ℚ
        "    CompleteOn2K (Risch.NumField.NF P) SCK integrateMCcK := by\n  apply _root_.Risch.AlgCK.completeOn_MCcNF")
 DK2_SK1 = "theorem completeOn_MCcK : CompleteOn2K K₀ SCK (integrateMCcK (K₀ := K₀)) := by\n  apply _root_.Risch.AlgCK.completeOn_MCcK"
 
+# ADR 0065 §28.59: baseSearchK_spec, the successor of C6c-5's S13–S14 (pinned at the old run's retirement).
+BSK_STMT = 'theorem baseSearchK_spec (C : Curve K) (hn : 2 ≤ C.n) (hl : C.low.length = C.n) {B Bi : OrderBasis K}\n    {mc mci : MaxCert K} {δ : List ℤ} (hA : AC.checkAccept C B mc Bi mci δ = true) :\n    haveI := (baseSearchK C hn hl hA).hw\n    baseCheckC (CM.mapC (baseSearchK C hn hl hA).ι C) (CM.mapB (baseSearchK C hn hl hA).ι B)\n      (CM.mapMC (baseSearchK C hn hl hA).ι mc) δ (baseSearchK C hn hl hA).xA (baseSearchK C hn hl hA).yA\n      (aOfY (CM.mapC (baseSearchK C hn hl hA).ι C) (CM.mapB (baseSearchK C hn hl hA).ι B)\n        (baseSearchK C hn hl hA).xA (baseSearchK C hn hl hA).yA) = true ∧\n      FiniteDimensional ℚ (NF (presField (baseSearchK C hn hl hA).w)) := by\n  apply _root_.Risch.GK.C6c.baseSearchK_spec'
 
 def sorried(old, new):
     """A statement perturbation: `new`'s proof becomes `sorry`, so only the comparisons can reject it."""
@@ -380,6 +382,13 @@ PERTURB = [
      "(decide (π.natDegree * ClassCBase.d K ≤ 2) : Bool) := rfl", "item 17's trigger", "body"),
     ("baseOKK: a failed presentation passes", "      false\n    : Bool) := rfl", "      true\n    : Bool) := rfl",
      "item 17: refused, never the fallback", "body"),
+    # --- §28.59 baseSearchK_spec
+    ("baseSearchK_spec: the finite-dimension conjunct dropped",
+     *sorried(BSK_STMT, BSK_STMT.replace(" = true ∧\n      FiniteDimensional ℚ (NF (presField (baseSearchK C hn hl hA).w))", " = true")),
+     "a weaker statement than pinned", "stmt"),
+    ("baseSearchK_spec: the base point fails the check",
+     *sorried(BSK_STMT, BSK_STMT.replace(") = true ∧", ") = false ∧")),
+     "a false statement", "stmt"),
 ]
 
 HONEST = [('unchanged', None, None),

@@ -5,8 +5,8 @@ import Risch.GC.C6c5.SoundTail
 /-!
 # ADR 0065 GK group 5 (over a constant field `K`): the soundness of `ratBranchC1K`
 
-Port of `Risch/GC/C6c5/SoundTail.lean` (`ratTail1_residueFree`) and the rational part of `Risch/GC/C6c5/Sound.lean`
-(`integrateMC1_sound`), over `K` by coordinates (decision 1):
+Port of `Risch/GC/C6c5/SoundTail.lean` (`ratTail1_residueFree`) and the rational part of the old run's `Risch/GC/C6c5/Sound.lean` (removed in ADR 0065 §28.59)
+(`integrateMC1_sound`; removed in ADR 0065 §28.59), over `K` by coordinates (decision 1):
 
 * **`ratTail1_residueFreeK`** (S11 by coordinates with `N`): in `ratBranchC1K`'s last step (every coordinate's
   `prinOfC` answered at `N·m₁ⱼ`), `g` minus the block `(z, [(basisⱼ·gⱼ/(m·N), uⱼ)]ⱼ)` has zero residue at every `DPlace`;

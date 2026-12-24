@@ -4,8 +4,8 @@ import Risch.GK.C6c5.RBK1Exits
 /-!
 # ADR 0065 GK group 5 (over a constant field `K`): the root-block branch at genus ≥ 1, the residues
 
-Ports over `K` (decisions (5)–(7), §28.53) of `Risch/GC/C6c5/RunOk.lean` (`rbFactorC1_ok`), `SoundTail.lean`
-(`hu_coreC1`) and `SoundRB.lean` (`rbAtC1_NOf_ne`, `rbAtC1_mOf_ne`, `rbAt1_hu`, `rbTail1_residueFree`):
+Ports over `K` (decisions (5)–(7), §28.53) of the old run's `Risch/GC/C6c5/RunOk.lean` (removed in ADR 0065 §28.59) (`rbFactorC1_ok`), `SoundTail.lean`
+(`hu_coreC1`) and `SoundRB.lean` (removed in ADR 0065 §28.59) (`rbAtC1_NOf_ne`, `rbAtC1_mOf_ne`, `rbAt1_hu`, `rbTail1_residueFree`):
 
 * `rbFactorC1K_ok`: an `ok m N gs us` answer comes from `resDivCK = some (m, s, mDs)`, has `N ≠ 0`, `gs` the scales,
   and each `us[idx]` is the log argument of a `prinOfC` answer on `N·(Δ_idx/g_idx)` over one lifted support;
@@ -150,7 +150,7 @@ section Hu
 variable {inp : AlgInputK K} {Ck L : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Algebra K Ck] [Field L]
   [Differential L] [Algebra K L] [Algebra Ck L] [IsScalarTower K Ck L] [CharZero L]
 
-/-- **`hu_coreCK` with `N`** (`hu_coreC1` over `K`): a log argument certified for `N·(Δ_{kj}/g_{kj})` has order
+/-- **`hu_coreCK` with `N`** (`hu_coreC1` over `K`; removed in ADR 0065 §28.59): a log argument certified for `N·(Δ_{kj}/g_{kj})` has order
 `(m·N/g_{kj})·coordⱼ(coord_k(π_ρ(res g)))`. -/
 theorem hu_coreC1K [Fact (Irreducible inp.C.toPolyK)] (hC : CHypK inp.C) {B : OrderBasis K} {mc : MaxCert K}
     {Bi : OrderBasis K} {mci : MaxCert K} {δ : List ℤ} (hA : AC.checkAccept inp.C B mc Bi mci δ = true)
@@ -197,7 +197,7 @@ theorem hu_coreC1K [Fact (Irreducible inp.C.toPolyK)] (hC : CHypK inp.C) {B : Or
         Risch.GC.C6c.D5.smul_eq_scaleM, Risch.GC.K.wdivFun_scaleM]
       simp) p
 
-/-- **`rbAt1_hu` over `K`**: each coordinate's log argument of `rbAtC1K`'s outcome has order
+/-- **`rbAt1_hu` over `K`** (removed in ADR 0065 §28.59): each coordinate's log argument of `rbAtC1K`'s outcome has order
 `(mOf·NOf/g_{kj})·coordⱼ(coord_k(π_ρ(res g)))`. -/
 theorem rbAt1_huK [Fact (Irreducible inp.C.toPolyK)] (hC : CHypK inp.C) {B : OrderBasis K} {mc : MaxCert K}
     {Bi : OrderBasis K} {mci : MaxCert K} {δ : List ℤ} (hA : AC.checkAccept inp.C B mc Bi mci δ = true)
@@ -238,7 +238,7 @@ theorem rbAt1_huK [Fact (Irreducible inp.C.toPolyK)] (hC : CHypK inp.C) {B : Ord
   · exact absurd h2 (by omega)
   · exact absurd rfl hno
 
-/-- **S12 for `rbBranchC1K`** (`rbTail1_residueFree` over `K`): in the final branch, with a nonlinear factor, `g`
+/-- **S12 for `rbBranchC1K`** (`rbTail1_residueFree` over `K`; removed in ADR 0065 §28.59): in the final branch, with a nonlinear factor, `g`
 minus the log blocks has zero residue at every `DPlace`. -/
 theorem rbTail1_residueFreeK [Fact (Irreducible inp.C.toPolyK)] (hC : CHypK inp.C) {B : OrderBasis K}
     {mc : MaxCert K} {Bi : OrderBasis K} {mci : MaxCert K} {δ : List ℤ}

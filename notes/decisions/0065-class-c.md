@@ -13428,3 +13428,92 @@ give better answers.
   old run's retirement, which is next.
 - After the merge, tool-main gets a note: the web build contains the new run, and its native-against-web comparison
   should include class C inputs, with their times.
+
+### 28.59 The old ℚ run retired; S2.0 (2026-12-23)
+
+**Decision (the lead, 2026-12-23, from the proposal in full).**
+- Drop the 33 declarations reachable only from the old run, and keep 7.
+- S2.0 goes in the same gate.
+- Deleted means `git rm`, with no dead-code directory.
+- `baseSearchK_spec` is pinned and in the lemma map, so S13–S14 have a pinned successor.
+- Before the gate, no README, document, tool text or release statement may point to a removed declaration.
+
+**Scan.**
+- `Excl8.lean` on the switch tree (no re-done declarations assumed) finds the same 40 declarations reachable only
+  from `integrateMCc` and S1–S5 as the projection before the switch.
+- `integrateMC0` stays: S8 and Analytic.AC4 use it, so S8 relies on it staying.
+- `rbBranchC1`/`ratBranchC1` stay for the GK ports.
+
+**Removed (33).**
+- C6c-7-D1 `integrateMCc` and S1–S5 (`integrateMCc_sound`, `_refused`, `_total`, `_refused_of_invalid`,
+  `completeOn_MCc`). Covered by S-K2 `completeOn_MCcQ`'s four fields and S-K2 itself.
+- C6c-5-D5 `integrateMC1`, S1 `integrateMC1_holds`, S2 `_sound`, S3 `_refused`. Covered by S-K2 (the field-generic run
+  at every genus; its `refused_meaning` on `SC` implies S3's on `SC ∧ genus ≠ 0`).
+- C6c-5 S13 `hbase_runK` and S14 `hbase_runQ`. Covered by `baseSearchK_spec`, now pinned in
+  `Test/Adr65GKStatements.lean` (lemma map RISCH-0065-91).
+- 21 unpinned helpers in `GC/C6c5`:
+  - BaseRun: `LM_comp`, `MM_comp`, `mapB_comp`, `mapC_comp`, `mapMC_comp`, `pm_comp`;
+  - HBsK: `hBs_runK`, `hBs_runK_of`;
+  - Holds: `rbAt1_entry`;
+  - Refused: `ratBranchC1_ne_refused`, `rbAtC1_isNoOrder`, `rbBranchC1_ne_refused`, `rbFactorC1_ne_noOrder`;
+  - RunOk: `rbFactorC1_ok`;
+  - SoundRB: `rbAt1_hu`, `rbAt1_ne_notPrin`, `rbAtC1_NOf_ne`, `rbAtC1_mOf_ne`, `rbTail1_residueFree`;
+  - SoundTail: `hu_coreC1`, `ratTail1_residueFree`.
+- Whole files removed with `git rm`: `GC/C6c7/Core.lean`, and in `GC/C6c5/` the files `BaseRun`, `SoundRB`, `Refused`,
+  `Holds`, `HBsK`, `Sound` and `RunOk`. Edited: `GC/C6c7/Run.lean` (D1), `GC/C6c5/Defs.lean` (D5),
+  `GC/C6c5/SoundTail.lean` (two tails), `GC/C6c7/Main.lean` (imports), `Risch.lean`.
+
+**Size.** The removal is commit 2e323957b: 1,565 lines deleted in `Risch/` code and 20 added (1,371 in the 8 removed
+files, 194 in the 5 edited ones); about 120 docstring lines reworded; tests and scripts net −98.
+
+**Kept (7).**
+- `xASearch_spec` (C6c4, RISCH-0065-73) needs none of the others.
+- `integrateMC0_refused` (C6c, RISCH-0065-71) with the five refusal lemmas of `integrateMC0`'s own genus-0 branches its
+  proof uses (`ratBranchC0_refused`, `rbBranchC0_refused`, `residueFreeC_ne_refused`, `rbAtC0_ne_noOrder`,
+  `resDivCK_isSome`; `GC/C6c/RunARef.lean`).
+- Both are signed statements about functions that stay.
+
+**Pins, lemma map, tests.**
+- Pins:
+  - `Adr65C6c7Statements` loses D1's pin, and its script loses the D1 perturbations. 'T run integrateMCc' becomes
+    'T run integrateMC0', a false statement.
+  - `Adr65C6c5Statements` loses S1–S3, S13–S14 and D5's pin, with their six perturbations.
+  - `Adr65C7aStatements`' perturbation of the last step names `integrateMC0`.
+  - `Adr65GKStatements` gains `baseSearchK_spec` with two perturbations (a conjunct dropped, the check made false).
+  - All of these are data changes; the drivers are unchanged.
+- Lemma map:
+  - RISCH-0065-82 and -83 lose the removed names and say what covers them;
+  - RISCH-0065-91 is new;
+  - RISCH-0068-17's text marks the old run as removed.
+- Tests:
+  - guards on `integrateMC1` call its port `integrateMC1K` at ℚ (`mc1 = ofK ∘ integrateMC1K ∘ toK`;
+    `Adr65C6c5`, `C6c5B`, `C6c5C`, `C6c7`) or `integrateMCcQ` (`GKMixed1Q`, `GKRat`, `GKRat1`);
+  - `Adr65GKDK2f`'s agreement checks with `integrateMCc` became literal answers of `integrateMCcQ`, computed on main
+    0dd3d31a1 where the agreement held on all five;
+  - `GKBase`'s check became a literal;
+  - `GKDK2g` lost its `integrateMCc` guard (the `integrateMCcQ` guard on the same input stays);
+  - `Adr65C7aMC` lost its Lean copy of the §29.15 proof (`runC7aMid`, `mid_eq_old`), which named `integrateMCc`; the
+    proof stays in this ADR (§29.15).
+
+**Documents.**
+- README: class C's paragraph names the field-generic run's theorems.
+- `known-debt.md`: the dispatch entry has an update with the lead's M3/M4 decision; the duplication entry gives its
+  status.
+- `ARCHITECTURE-current.md`: the removal commit and why.
+- The GK retirement map: a header line.
+- Comments in `Tool/C7a.lean` and docstrings in `Risch/`: every remaining mention of a removed name says "removed in
+  ADR 0065 §28.59".
+- Not changed:
+  - ADR texts and CI records, which are history;
+  - the C6c-5 draft under `notes/research/`;
+  - release statements and the tool's printed texts, which named none of the removed declarations.
+
+**S2.0** (§28.56; bdbc4350e, merged into this branch): 64 unused `[ClassCBase K]` binders dropped; no signed binder.
+
+**M3 and M4 (the lead, 2026-12-23).**
+- They stay in front for now: where they answer, the general run is 2.5× slower on the median and times out on 7, so
+  tuning comes first.
+- Later, not now:
+  - (a) profile those 7 and the 19.9× case;
+  - (b) on the 14 inputs where milestone 3 itself hits 60 s, check whether the general run alone finishes any; if it
+    does, milestone 3 is costing answers.
