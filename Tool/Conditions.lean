@@ -56,13 +56,34 @@ partial def ratRoots (p : Poly ℚ) : List ℚ :=
 def hasOtherRoots (p : Poly ℚ) (rs : List ℚ) : Bool :=
   (Risch.Poly.sqfPart p).natDegree > rs.length
 
-/-- The real zeros of `p ≠ 0`: the rational ones, and the irrational real ones (approximately). -/
-def realZeros (p : Poly ℚ) : List ℚ × List ℚ :=
-  if p = 0 then ([], []) else
+/-- `p / (x − r)` for a root `r` of `p` (synthetic division over `ℚ`, exact). -/
+def divLin (p : Poly ℚ) (r : ℚ) : Poly ℚ :=
+  let n := p.natDegree
+  -- quotient coefficients from the top: `b_{n−1} = c_n`, `b_{k−1} = c_k + r·b_k`
+  let bs : List ℚ := ((List.range n).reverse.foldl (fun (acc : List ℚ × ℚ) k =>
+    let b := p.coeff (k + 1) + r * acc.2
+    (b :: acc.1, b)) ([], 0)).1
+  -- `bs` is lowest degree first
+  ((List.range bs.length).map fun i => CompPoly.CPolynomial.C (bs.getD i 0) * CompPoly.CPolynomial.X ^ i).sum
+
+/-- `p` with the root `r` divided out as often as it divides (its multiplicity). -/
+partial def divOut (p : Poly ℚ) (r : ℚ) : Poly ℚ :=
+  if p = 0 || p.natDegree = 0 || RealRoots.evalQ p r ≠ 0 then p else divOut (divLin p r) r
+
+/-- **The real zeros of `p ≠ 0`** (the reviewer's finding, 2026-12-24: no tolerance): the rational ones (`ratRoots`, the
+library's proved finder), and the irrational ones, as the real roots of `p` with every rational root divided out with
+its multiplicity: each with its cell `(r, l, u)` (`RealRoots.realRootCells`, the library's isolation), and the
+polynomial it is a root of. -/
+def realZerosCells (p : Poly ℚ) : List ℚ × List (ℚ × ℚ × ℚ) × Poly ℚ :=
+  if p = 0 then ([], [], 0) else
   let rs := ratRoots p
-  let all := realRoots p
-  let irr := all.filter fun r => rs.all fun q => |q - r| > 1 / 100000
-  (rs, irr)
+  let q := rs.foldl divOut p
+  (rs, realRootCells q, q)
+
+/-- The real zeros of `p ≠ 0`: the rational ones exactly, and the irrational ones (midpoints of their cells). -/
+def realZeros (p : Poly ℚ) : List ℚ × List ℚ :=
+  let (rs, cs, _) := realZerosCells p
+  (rs, cs.map (·.1))
 
 /-- A rational function with no real zero and no real pole, positive at a sample point: always positive. -/
 def ratAlwaysPos (p q : Poly ℚ) : Bool :=
@@ -113,6 +134,9 @@ structure Where where
   points : List ℚ := []
   /-- irrational real points where the integrand is undefined (approximate), with the polynomial they are roots of -/
   approx : List (ℚ × String) := []
+  /-- each irrational point's cell and polynomial `(r, l, u, q)`: `[l, u]` holds exactly one root of `q`, `r` its
+  midpoint (for exact comparisons with the half-lines' ends, `Where.inside`) -/
+  cells : List (ℚ × ℚ × ℚ × Poly ℚ) := []
   /-- arguments of the input's logarithms (each must be `> 0`) -/
   logPos : List String := []
   /-- arguments of nonzero conditions that are not rational functions of the variable -/
@@ -125,9 +149,10 @@ def ratStrPlain (q : ℚ) : String := if q.den = 1 then toString q.num else s!"{
 
 /-- The zeros of a rational function `p/q` (its numerator's real zeros), added as excluded points. -/
 def Where.addZeros (w : Where) (p : Poly ℚ) (v : String) : Where :=
-  let (rs, irr) := realZeros p
+  let (rs, cs, q) := realZerosCells p
   let poly := printFamiliar (polyX p) v
-  { w with points := (w.points ++ rs).dedup, approx := (w.approx ++ irr.map (·, poly)).dedup }
+  { w with points := (w.points ++ rs).dedup, approx := (w.approx ++ cs.map fun c => (c.1, poly)).dedup,
+           cells := w.cells ++ cs.map fun (r, l, u) => (r, l, u, q) }
 where
   /-- `p` as an `Expr` in `x` (for naming the polynomial an irrational point is a root of). -/
   polyX (p : Poly ℚ) : Expr :=
@@ -183,7 +208,16 @@ def Where.inside (w : Where) (t : ℚ) : Bool :=
 /-- The excluded points inside every half-line. -/
 def Where.livePoints (w : Where) : List ℚ := w.points.filter w.inside
 
-def Where.liveApprox (w : Where) : List (ℚ × String) := w.approx.filter fun (r, _) => w.inside r
+/-- An irrational point inside every half-line, decided exactly (no approximate root against an exact end): by its cell
+(`RealRoots.rootAbove`). A point with no cell recorded is kept (an excluded point too many only narrows the set). -/
+def Where.insideRoot (w : Where) (r : ℚ) : Bool :=
+  match w.cells.find? (·.1 == r) with
+  | none => true
+  | some (_, l, u, q) => w.half.all fun (h, up) =>
+    if up then RealRoots.rootAbove q l u h else !RealRoots.rootAbove q l u h && !(l == u && l == h) &&
+      !(l < h && h < u && RealRoots.evalQ q h = 0)
+
+def Where.liveApprox (w : Where) : List (ℚ × String) := w.approx.filter fun (r, _) => w.insideRoot r
 
 /-- The plain sentence (empty when the answer holds for every real `v`). -/
 def Where.sentence (w : Where) (v : String) : String :=
