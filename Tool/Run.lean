@@ -1795,7 +1795,7 @@ def topRoutes : List (Route (String × Bool)) :=
 /-- **The trig stopgap** (the lead, 2026-12-23; ADR 0074 §17 step A1 removes it), after the run: a marked trig answer's
 shown formula read back and proved as printed by `checkT`, else `checkQ` (`TrigProved.provedTree`: exact reprint in both
 styles). Both theorems assume the display's and the integrand's conditions, so on the whole line "every real x" stays
-only when both are proved defined everywhere (`TrigProved.definedEverywhere_sound`); otherwise the sentence is the
+only when both are proved defined everywhere (`Risch.Analytic.ArcG0.definedEverywhere_sound`); otherwise the sentence is the
 interval answers' ("on each interval where the integrand and the formula are defined"). It changes the status line (`QIRoute.noteCheckT`) and puts the checker's
 theorem first; the formula, the "Holds" line and the verdict are unchanged. The front ends with a time limit run it only
 when the run left enough time (`Main.budgetedRun`, the web pages), so it never costs an answer: otherwise the answer
@@ -1806,9 +1806,9 @@ def stopgapPass (o : Outcome) : Outcome :=
     match TrigProved.provedTree o.var d src with
     | .ok (t, b) =>
       -- "every real x" only with a proof that the formula and the integrand are defined at every real point
-      -- (`TrigProved.definedEverywhere_sound`); otherwise the interval answers' sentence (the lead, 2026-12-23)
+      -- (`Risch.Analytic.ArcG0.definedEverywhere_sound`); otherwise the interval answers' sentence (the lead, 2026-12-23)
       let everyX := (ToDExpr.ofSrc o.var src).any fun f =>
-        TrigProved.definedEverywhere t && TrigProved.definedEverywhere f
+        Risch.Analytic.ArcG0.definedEverywhere t && Risch.Analytic.ArcG0.definedEverywhere f
       let up : Outcome :=
         { o with notes := o.notes.map (fun n => if n == QIRoute.noteNumeric || n == Explain.existsChecked then
                    QIRoute.noteCheckT else n),
@@ -1822,8 +1822,8 @@ def stopgapPass (o : Outcome) : Outcome :=
       if !whole then up
       else if everyX then
         { up with detailNotes := up.detailNotes ++ [s!"every real {o.var}: the formula and the integrand are defined " ++
-            "at every real point (Risch.Tool.TrigProved.definedEverywhere_sound: each of their conditions is a nonzero " ++
-            "or positive constant)"] }
+            "at every real point (Risch.Analytic.ArcG0.definedEverywhere_sound: each of their conditions is a nonzero " ++
+            s!"or positive constant, or a divisor k·(1 + {o.var}²)ʲ, k ≠ 0)"] }
       else
         { up with holds := "Holds on each interval where the integrand and the formula are defined (C may differ on each)." }
     | .error _ => o

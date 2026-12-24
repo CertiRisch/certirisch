@@ -89,6 +89,6 @@ theorem circle_usable {t : ℝ} (ht : |t| < 1) : ParamAt x W1 t := by
 -- sin(1/x) has a pole inside the interval: refused; 1/x outside every trigonometric argument is no obstacle
 #guard !segAll (gOf (uAff 1 0) (wAff 1 0 false) (.mul as (.sin (.inv x))))
 #guard segAll (gOf (uAff 1 0) (wAff 1 0 true) (.mul ac (.inv x)))
--- `defAll` is not vacuous: a divisor with a real root, a log and a root are refused
-#guard defAll (.inv (.add (r 1) (.zpow x 2))) && !defAll (.inv x) && !defAll (.inv (.add (.zpow x 2) (r (-2)))) && !defAll (.log x)
+-- `definedEverywhere` is not vacuous: a divisor with a real root, a log and a root are refused
+#guard definedEverywhere (.inv (.add (r 1) (.zpow x 2))) && [.inv x, .inv (.add (.zpow x 2) (r (-2))), .log x].all fun d => !definedEverywhere d
 end Risch.Analytic.ArcG0
