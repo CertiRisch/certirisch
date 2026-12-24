@@ -1886,8 +1886,9 @@ def finalClaim (o : Outcome) (d : Option (List Risch.Printed.DExpr)) (fs : Optio
     else o
   | _, _, _, _ => o
 
-/-- **The proof pass, after every route** (the lead, 2026-12-24): ADR 0078's final claim with the producer, then the
-trig stopgap (`stopgapPass`) where the claim is not yet template 1. -/
+/-- **The proof pass, after every route** (the lead, 2026-12-24): ADR 0078's final claim with the producer; the trig
+stopgap (`stopgapPass`) only for a formula with `⌊·⌋`, which the one checker refuses (the lead: "remove it, except
+for formulas with floors"; measured on the 1,666-input corpus, the stopgap proved no answer the one checker had not). -/
 def proofPass (o : Outcome) : Outcome :=
   let o' := match o.verdict, o.display, parseD o.input with
     | "integral", some disp, .ok (src, _) =>
@@ -1897,7 +1898,7 @@ def proofPass (o : Outcome) : Outcome :=
       let fs := FinalClaim.integrandTrees o.var ps src o.readAs
       finalClaim o d fs Risch.Display.Atoms.Prod.certify ps
     | _, _, _ => o
-  if o'.claim.kind == .shownProved && o.claim.kind != .shownProved then o' else stopgapPass o'
+  if (o'.display.getD "").contains '⌊' then stopgapPass o' else o'
 
 /-- **The stopgap under a time limit** (the lead, 2026-12-23: it must never cost an answer): `stopgapPass` only if the
 run, started at `startMs` (`IO.monoMsNow`), took at most 3/4 of the limit (45 s of the default 60, as C7a's budget);
