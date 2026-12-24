@@ -1,4 +1,4 @@
-import Risch.Display.AtomsSound
+import Risch.Display.Loose
 
 /-!
 # ADR 0078's statements (one display checker, `checkA`)
@@ -128,5 +128,47 @@ theorem checkA_antiderivOn :
   @_root_.Risch.Display.Atoms.checkA_antiderivOn
 example : type_of% @checkA_antiderivOn = type_of% @_root_.Risch.Display.Atoms.checkA_antiderivOn := rfl
 #same_binders checkA_antiderivOn _root_.Risch.Display.Atoms.checkA_antiderivOn
+
+/-! ## The looser comparison (§16; signed 2026-12-24) -/
+
+example (q : ℚ) : facs (.rat q) = (q, []) := rfl
+example (a b : DExpr) : facs (.mul a b) = ((facs a).1 * (facs b).1, (facs a).2 ++ (facs b).2) := rfl
+example (a : DExpr) : facs (.inv a) = (1, [.inv a]) := rfl
+example (a b : DExpr) : terms (.add a b) = terms a ++ terms b := rfl
+example (e : DExpr) : mulN e =
+    let l := (facs e).2.filter (fun f => !isInv f) ++ (facs e).2.filter isInv
+    if l.isEmpty then .rat (facs e).1 else if (facs e).1 = 1 then prodD l else .mul (.rat (facs e).1) (prodD l) := rfl
+example (q : ℚ) : invN (.rat q) = if q = 0 then .inv (.rat q) else .rat q⁻¹ := rfl
+example (r q : ℚ) : invN (.rpow (.rat r) q) =
+    if q = 1/2 ∧ 0 < r then mulN (.mul (.rat r⁻¹) (.rpow (.rat r) q)) else .inv (.rpow (.rat r) q) := rfl
+example (q : ℚ) (u : DExpr) : expN (.mul (.rat q) (.log u)) = .rpow u q := rfl
+example (u : DExpr) : expN (.log u) = .exp (.log u) := rfl
+example (a b : DExpr) : nf (.add a b) = sumD (terms (.add (nf a) (nf b))) := rfl
+example (a b : DExpr) : nf (.mul a b) = mulN (.mul (nf a) (nf b)) := rfl
+example (a : DExpr) : nf (.neg a) = mulN (.mul (.rat (-1)) (nf a)) := rfl
+example (a : DExpr) : nf (.inv a) = invN (nf a) := rfl
+example (a : DExpr) : nf (.exp a) = expN (nf a) := rfl
+example (a : DExpr) : nf (.log a) = .log (nf a) := rfl
+example (a : DExpr) : nf (.abs a) = .abs (nf a) := rfl
+example (a : DExpr) : nf (.floor a) = .floor (nf a) := rfl
+example (a : DExpr) (k : ℤ) : nf (.zpow a k) = .zpow (nf a) k := rfl
+example (a b : DExpr) : looseSame a b = same (nf a) (nf b) := rfl
+example : sameY .y .y = true := rfl
+example : sameY .y .x = false := rfl
+example (a b c d : DExpr) : sameY (.mul a b) (.mul c d) = (sameY a c && sameY b d) := rfl
+
+-- looseSame_sound
+theorem looseSame_sound :
+    ∀ {a b : DExpr} (h : looseSame a b = true) (env : ℕ → ℝ) (t : ℝ),
+    (a.DefinedAt env t ↔ b.DefinedAt env t) ∧ (a.DefinedAt env t → a.val env t = b.val env t) :=
+  @_root_.Risch.Display.Atoms.looseSame_sound
+example : type_of% @looseSame_sound = type_of% @_root_.Risch.Display.Atoms.looseSame_sound := rfl
+#same_binders looseSame_sound _root_.Risch.Display.Atoms.looseSame_sound
+
+-- sameY_eq
+theorem sameY_eq : ∀ {a b : DExpr} (h : sameY a b = true), a = b :=
+  @_root_.Risch.Display.Atoms.sameY_eq
+example : type_of% @sameY_eq = type_of% @_root_.Risch.Display.Atoms.sameY_eq := rfl
+#same_binders sameY_eq _root_.Risch.Display.Atoms.sameY_eq
 
 end Adr78Check
