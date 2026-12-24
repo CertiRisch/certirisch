@@ -2118,12 +2118,16 @@ def shortReason (o : Outcome) : String :=
       | t :: _, x :: _ => if o.route == "routeTrig3" then some s!"It can't yet combine {x} with {t}." else none
       | _, _ => none
     | .error _ => none
+  let r := o.plainReason.getD ""
+  -- a scope list (what this version handles) goes to help, not into the refusal (the lead, 2026-12-23)
+  let isScope := r.startsWith "Trigonometric input in this version" || r.startsWith "This version integrates"
   match named with
   | some t => t
   | none =>
-    let r := o.plainReason.getD ""
-    if r.length ≤ 160 && (r.splitOn ". ").length ≤ 2 && !r.isEmpty then r
-    else "It can't yet integrate this kind of input."
+    if r.isEmpty || isScope then "It can't yet integrate this kind of input."
+    else if r == Explain.internal then "The integrator could not process this expression."
+    -- otherwise the run's own reason, which names the part that stopped it (e.g. a root of a number)
+    else r
 
 /-- **UR: every content decision, in one place.** The wording the old renderers composed (the headline, "Not
 answered.", the refusal's examples, the re-checked sentence, the theorem lines, the `--details` / `:details` names)
@@ -2149,8 +2153,11 @@ def Outcome.toResult (o : Outcome) (front : String := "cli") : Result :=
     let c : Claims.Claim :=
       if o.kind == "timeLimit" then { kind := .timeLimit "" }
       else if o.kind == "parseError" then { kind := .parseError (o.plainReason.getD "") }
-      else if (o.reason.getD "").contains "integral, not printed" then
+      else if (o.reason.getD "").contains "integral, not printed" || o.plainReason == some Explain.routedNotShown ||
+          o.plainReason == some C7a.notPrinted then
         { kind := .notPrinted, where_ := if germ then .nearPoints none else .unstated }
+      else if o.plainReason == some Explain.paramNotPrinted then
+        { kind := .notPrinted, where_ := .clause "for the constants treated as symbols" }
       else if o.kind == "refused" || o.kind == "unsupported" then { kind := .refusal (shortReason o) }
       else {}
     { o with claim := c }
@@ -2195,6 +2202,8 @@ def Outcome.toResult (o : Outcome) (front : String := "cli") : Result :=
   -- ADR 0077 B2: a claim's lines replace the route's status sentences and "Holds" line; the time limit's advice is
   -- the front end's (the hint above, without its leading space; none on the page)
   let claimed := ck != .unset
+  -- the formula layout prints `holds` above the notes; the others print only the notes
+  let withFormula := o.verdict == "integral" && o.display.isSome
   let claim := match ck with
     | .timeLimit _ => { o.claim with kind := .timeLimit (limitHint.trimAscii.toString) }
     | _ => o.claim
@@ -2242,7 +2251,9 @@ def Outcome.toResult (o : Outcome) (front : String := "cli") : Result :=
     read_as := o.readAs.map (fun a => withClauses (whereComma a) o.readNotes), read_formula := o.readAs.map whereComma,
     read_clauses := o.readNotes,
     parsed := o.exact, «variable» := o.var, variable_hint := o.varHint, integrand := o.integrand,
-    holds := if claimed || o.holds = "" then none else some (cmd o.holds),
+    -- a claimed answer: its first line is the `holds` (JSON consumers read it there), the rest are notes
+    holds := if claimed then (if withFormula then claimLines.head? else none)
+      else if o.holds = "" then none else some (cmd o.holds),
     assumed_positive := o.obligations.map fun a => s!"{a} > 0",
     route := o.route, verdict := o.verdict, reason_kind := if o.kind = "" then none else some (kindWords o.kind),
     kind := o.kind, headline := headline, antiderivative := anti, ascii_form := o.asciiForm,
@@ -2250,7 +2261,8 @@ def Outcome.toResult (o : Outcome) (front : String := "cli") : Result :=
     ascii_note := if o.answer.isSome && o.display != o.answer && !o.asciiFromDisplay then some Explain.logFormNote
       else none,
     certificate := o.certificate, reason := o.reason, explanation := o.plainReason.map (cmd · ++ limitHint), refusal := refusal,
-    notes := if claimed then claimLines ++ o.facts.map cmd else o.notes.map cmd, readings := (o.main.map (rdg · true)).toList ++ o.also.map (rdg · false),
+    notes := if claimed then (if withFormula then claimLines.drop 1 else claimLines) ++ o.facts.map cmd
+      else o.notes.map cmd, readings := (o.main.map (rdg · true)).toList ++ o.also.map (rdg · false),
     caveats := o.caveats, details := details }
 
 /-- The JSON (schema 3): the structured result. -/

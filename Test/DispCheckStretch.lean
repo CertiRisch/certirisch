@@ -48,4 +48,9 @@ def disp3 : Src := src "log(x - 1)"
 #guard !DispCheck.stretchMiss disp3 f3 "x" 0.0005
 #guard DispCheck.stretchMiss disp3 f3 "x" 0.5
 
+-- a principal root: the integrand x^(1/3) is NaN for x < 0 (not defined), so the formula's gap there is no miss
+def f4 : Src := src "x^(1/3)"
+#guard DispCheck.stretchMisses (src "(3/4)*(x^(1/3))^4") f4 "x" SelfCheck.candidates = 0
+#guard DispCheck.check "(3/4)*(x^(1/3))^4" f4 "x"
+
 end Risch.Tool.TestStretch

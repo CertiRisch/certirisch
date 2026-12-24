@@ -1,7 +1,7 @@
 import Tool.Run
 
 /-!
-# ADR 0070: every answered output has a "Holds" line and a proof-status line
+# ADR 0070: every answered output has a proof-status line (ADR 0077 B2: one line, which also says where)
 
 (The lead, 2026-12-16, after a certified answer showed neither in the REPL.) For every input of a corpus covering
 the answer paths: re-checked `Expr` answers, rewritten displays, compact sums, certified arctangent forms
@@ -24,10 +24,13 @@ def corpus : List String :=
 def lines (t : String) : List String :=
   ((t.replace "\x1b[2m" "").replace "\x1b[22m" "" |>.splitOn "\n").map (·.trimAscii.toString)
 
-/-- The text has both lines (a `Holds` line only for an antiderivative). -/
+/-- The text has its proof-status line, which says where the answer holds (ADR 0077 B2, rule 14: the lead's
+templates, "Proved in Lean …" or, for existence only, "An elementary antiderivative is proved in Lean …"; was a
+"Holds" line and a "Proved in Lean" line). -/
 def complete (o : Outcome) (t : String) : Bool :=
   let ls := lines (Display.asciiText t)
-  (o.verdict != "integral" || ls.any (·.startsWith "Holds")) && ls.any (·.startsWith "Proved in Lean")
+  ls.any (·.startsWith "Proved in Lean") ||
+    (o.verdict == "integral" && ls.any (·.startsWith "An elementary antiderivative is proved in Lean"))
 
 def modes (o : Outcome) : List String :=
   [o.toText, o.toText (repl := true), o.toText (dim := true), o.toText .ascii, o.toText .ascii (repl := true)]

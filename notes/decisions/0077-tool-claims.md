@@ -122,3 +122,48 @@ No verdict changes.
   So a claim cannot be recovered after the fact: **each route must set its claim where it decides its text**. That is
   B2's design, now measured, not assumed. B2 sets `claim` at each route (QIRoute, C7a/C7b, the trig route, routeExpr6,
   runE, integrateExpr's three forms), prints the status line from it, and records each changed wording under rule 14.
+
+## 6. Step B2 (2026-12-23/24; branch `adr77-stepB`)
+
+The lead's wording (approved 2026-12-23: four templates, the non-answer texts, choices (A)–(C); binding texts in the
+session's wording list) is printed from one typed claim per answer.
+
+- **`Tool/Claims.lean`** (rewritten): `Where` (every real x, listed intervals, conditions, "where both are defined"
+  with an optional bound, "where the integrand is defined", near each point, a stated clause), `Kind` (shown formula
+  proved; another form proved; existence only; not elementary; not printed; a check failed; refusal; time limit; parse
+  error), and `Claim` (kind, set, the conditions kept inside the sentence, whether C may differ per interval, whether
+  the shown text was checked numerically, the root-sum note, the parametric qualifier). `Claim.lines` renders the
+  templates per front end: "(see --details)" on the command line, "(see :details)" in the REPL, "(see Details below)"
+  on the page.
+- **Each route sets its claim where it decides its answer** (B1's finding): integrateExpr (certified, hyp, main and
+  Σ forms), the trig route (whole line, intervals, the stopgap's upgrade), runQ (checkT/checkQ as printed; numeric as
+  another form; `defOn` for "for x > 0"), ArcRoute, routeExpr6, runE (ADR 0073's factors "for all values of a with
+  a ≠ 0"; else the parameters treated as symbols), C7a (form 3 per gap; typed genus 0; typed curves), C7b, the ∛
+  passes, finalCheck's withholding (case 4), the not-printed outcomes (case 3), refusals, time limits and parse
+  errors (from the outcome's kind). `claimsOk` checks the typed claim: template 1 needs `theoremForm = display`;
+  template 2 a proved form and a numerical check of the exact text; template 3 the numerical check.
+- **Bundled checks** (`Tool/Proved.lean`, the lead, 2026-12-23): `byT` (`checkT`), `byQ` (`checkQ` and `segCheck`
+  on the same interval, `checkQ_antiderivOn`'s `SegOK`), `byC` (`checkC` and every `condsC` denominator nonzero at
+  every real point, by Sturm isolation: `nzAll`, `nzAll_sound` from `isolate_length`), each with its soundness theorem
+  whose only hypotheses are those the sentence names. `Test/ProvedBundles.lean` reads every file under `Tool/` and
+  fails if any other file names `checkT`, `checkQ`, `checkC` or `checkR` in code; controls: flagged and unflagged
+  snippets, `Tool/Proved.lean` itself flagged when not excluded, and (run by hand) a copy of `Tool/` with one injected
+  bare call, refused at its line. analytic's `checkArc` is already a bundled check in `Risch/` and stays.
+- **Typed curves proved as printed** (example 19): `CurveProved.provedY` (read-back with `y`, producer by extended
+  Euclid) through `byC`; then template 1 "along each real branch y of F = 0, on each interval where its ∂/∂y is
+  nonzero and the integrand and the formula shown are defined"; otherwise the germ theorem's set ("near each point
+  where both sides are defined, for any root y of …"), not "along each real branch".
+- **The stretch rule** (DispCheck, the lead, 2026-12-23): a sample point where the integrand is defined at `x` and
+  `x ± 10⁻³` while the formula is defined at none of the three refuses the formula (`check`) or counts as a
+  disagreement (`counts`, finalCheck); only when the formula is defined at some sample point (a sum over roots, which
+  the evaluator cannot read, is not refused by it). `Test/DispCheckStretch.lean`: `arcsin(x) + 1/x` with the old
+  formula `x·arcsin(x) + √(1 − x²) + log(x)` refused, with `log|x|` accepted; `tan(x/2)` at odd multiples of π in
+  `(2/√3)·arctan(tan(x/2)/√3)` accepted; the integrand's domain edge (`√x` near 0) not a miss.
+- **The stopgap overrun guard** (the lead, 2026-12-23): the CLI child prints its plain result before the pass and
+  the pass's after it; the parent keeps the last complete result, also after killing the child at the limit
+  (`lastResult`). The web entries print the plain answer on stderr (`certirisch-early: `), the worker forwards it to
+  a page that asks (`wantEarly`), and both pages show it when their 60 s limit cuts the pass off.
+  `Test/StopgapOverrun.lean` (CLI: a 30 s hang under a 5 s limit keeps the answer; control without the early line
+  loses it; no hang shows the pass's result) and `web/parity/overrun.mjs` (the same three cases on both pages, run on
+  the web build).
+- **Truncated decimals** (`Tool/RealRoots.lean`, `Test/ApproxTrunc.lean`): digits before "…" are cut off, not rounded.

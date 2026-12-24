@@ -20,15 +20,19 @@ def has (t w : String) : Bool := (t.splitOn w).length > 1
 def u5NE : List String := ["x^n*exp(x)", "x^n*exp(b*x)", "exp(a*x^2)", "exp(a*x)/x", "log(x)/(x+a)"]
 
 #guard u5NE.all fun s => (res s).verdict == "notElementary"
-#guard u5NE.all fun s => (res s).headline.qualifier == some "symbolic"
-#guard u5NE.all fun s => (txt s).startsWith "Read as" && has (txt s) "\n\nFor symbolic "
-#guard has (txt "x^n*exp(x)") "For symbolic n, ∫ x^n·exp(x) dx is not an elementary function."
-#guard has (txt "x^n*exp(b*x)") "For symbolic n and b, ∫"
--- the note (the text wraps it, so its two halves are checked separately)
-#guard has (txt "x^n*exp(x)") "Proved in Lean for n treated as a symbol (no polynomial relation over ℚ, such as n = π);"
-#guard has (txt "x^n*exp(x)") "particular values can differ."
+-- ADR 0077 B2 (rule 14; the lead's text 6, 2026-12-23): "For a generic n, ∫ … dx cannot be written as an elementary
+-- formula.", then the proof line with the theorem's reading of n, then "Other values can differ: …"; was "For symbolic
+-- n, ∫ … dx is not an elementary function." and "Proved in Lean for n treated as a symbol (…); particular values can
+-- differ."
+#guard u5NE.all fun s => (res s).headline.qualifier == some "generic"
+#guard u5NE.all fun s => (txt s).startsWith "Read as" && has (txt s) "\n\nFor a generic "
+#guard has (txt "x^n*exp(x)") "For a generic n, ∫ x^n·exp(x) dx cannot be written as an elementary formula."
+#guard has (txt "x^n*exp(b*x)") "For a generic n and b, ∫"
+-- the proof line (the text wraps it, so its parts are checked separately)
+#guard has (txt "x^n*exp(x)") "Proved in Lean, not a failed search, for n treated as a symbol"
+#guard has (txt "x^n*exp(x)") "Other values can differ: at n = 0, exp(x)"
 -- control: no constants, no qualifier, the plain headline
 #guard (res "exp(x^2)").headline.qualifier == none
-#guard has (txt "exp(x^2)") "\n∫ exp(x²) dx is not an elementary function." && !has (txt "exp(x^2)") "For symbolic"
+#guard has (txt "exp(x^2)") "\n∫ exp(x²) dx cannot be written as an elementary formula." && !has (txt "exp(x^2)") "For a generic"
 
 end Risch.Tool.TestParamNE
