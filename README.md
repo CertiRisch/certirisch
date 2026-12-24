@@ -94,11 +94,12 @@ Or run it with no arguments for the interactive prompt `∫`, with `:help`, `:tu
 - Algebraic functions on superelliptic curves and smooth plane curves of genus ≥ 1 over `ℚ` (milestones 1–4,
   `completeOn_M1` … `completeOn_M4`).
 - Plane curves (class C: every absolutely irreducible plane curve, singular ones included; ADR 0065), **decided at
-  every genus.** The run `integrateMC` (milestone 3, then milestone 4, then class C's run by genus) is complete on
+  every genus.** The run `integrateMC` (milestone 3, then milestone 4, then class C's field-generic run `integrateMCcQ`) is complete on
   class C, with no extra hypotheses (`completeOn_MC : CompleteOn2 SC integrateMC`, *pinned*, C6c-7): every answer
-  holds in every realization, every input in scope is decided, and its refusals mean what they say. Genus 0 is the run
-  `integrateMC0` (`integrateMC0_sound`, `integrateMC0_refused`); genus ≥ 1 is `integrateMC1` (`integrateMC1_sound`,
-  `integrateMC1_refused`), through the torsion criterion by reduction modulo primes, over `ℚ` and over every number
+  holds in every realization, every input in scope is decided, and its refusals mean what they say. The field-generic run
+  is complete on class C over every constant field it takes, ℚ and every number field included (`completeOn_MCcK`,
+  `completeOn_MCcQ`, `completeOn_MCcNF`), and on milestones 3's and 4's scopes too (`completeOn_S3_MC`, `completeOn_S4_MC`);
+  at genus ≥ 1 it decides through the torsion criterion by reduction modulo primes, over `ℚ` and over every number
   field, at a prime of degree one (`torsion_iff_red_C`, `torsion_iff_red_C_K`), and the places and residue divisors
   over number fields (`suppFacts_bcSupp`, `resDivCK_spec`). The `certirisch` tool runs `integrateMC` itself (C7a's
   run `runC7a` is `integrateMC` by definition, ADR 0065 §29.15), so it decides class C at every genus too.

@@ -16,7 +16,8 @@ import Tool.CbrtDisplay
 # ADR 0065 C7a, milestone B: the tool's front end for one radical (form 3) and typed curves (forms 1–2)
 
 Signed off by the lead, 2026-12-19 (the milestone B proposal, with three conditions). An input that the routes do not
-answer goes to `runC7a` (milestone 3, then 4, then class C's run `integrateMCc`, at every genus since §29.15):
+answer goes to `runC7a` (milestone 3, then 4, then class C's run, at every genus since §29.15; since route R's switch the
+field-generic `integrateMCcQ`, ADR 0065 §28.58):
 - **form 3** through `toXY`, `inpOf3` and `checkSrc3`;
 - **forms 1–2** through `rOfXY` and `monicModel`.
 The run's answer is read back by the signed transfer theorems (`runC7a_reads`, `runC7a_germ`; `monic_reads`,
@@ -114,7 +115,8 @@ def intSentenceF (curve : String) : String :=
 def neSentenceF (curve : String) : String :=
   s!"No elementary formula has this derivative, for y any root of {curve}: proved in Lean, not a failed search " ++
   "(--details for the theorem)."
-/-- The text for an `outOfScope` refusal. Since C7a's switch to `integrateMCc` (ADR 0065 §29.15) the run refuses
+/-- The text for an `outOfScope` refusal. Since C7a's switch to class C's run (ADR 0065 §29.15; the field-generic
+`integrateMCcQ` since route R's switch, §28.58) the run refuses
 only inputs outside class C (`runC7a_refused_SC`), at every genus: the tool's inputs have a nonzero denominator and a
 valid curve, so the curve is not a single curve over `ℂ`. Before the switch this was a genus refusal. -/
 def scopeRefusal : String :=

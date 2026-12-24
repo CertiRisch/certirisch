@@ -1,7 +1,9 @@
 import Risch.GC.C6c5.Defs
+import Risch.GK.C6c7.Run
 
 /-!
-# ADR 0065 C6c-5: probes of the genus-≥-1 run `integrateMC1` (checklist items 2, 3, 5; rules 9, 9b)
+# ADR 0065 C6c-5: probes of the genus-≥-1 run (checklist items 2, 3, 5; rules 9, 9b); `integrateMC1` until its
+removal (ADR 0065 §28.59), its port `integrateMC1K` at `ℚ` since (`mc1`)
 
 The signed draft v2's probes (`~/scratch/adr65/c6c/d5/v2/ProbeTests.lean`, 34 `#guard`s, unchanged), run against
 the built library (`Risch/GC/C6c5/Defs.lean`), split over four files so that each takes at most about 100 s alone
@@ -19,10 +21,14 @@ Negative control (scratch, not committed): two guards flipped give exactly two `
 set_option autoImplicit false
 
 
-/-! # Probes (checklist items 2, 3, 5; rules 9, 9b): the run `integrateMC1` on real inputs -/
+/-! # Probes (checklist items 2, 3, 5; rules 9, 9b): the genus-≥-1 run (`mc1`) on real inputs -/
 
 namespace C6c5Probes
 open CompPoly Risch Risch.GC Risch.GCInt Risch.AlgC Risch.AlgC.M2 Risch.GC.C6c Risch.GC.C6c.D5
+
+/-- The genus-≥-1 run since the old ℚ run's retirement (ADR 0065 §28.59): `integrateMC1`'s port `integrateMC1K` at
+`ℚ`, read back with `ofK` (the probes below called `integrateMC1`, removed with the old run). -/
+def mc1 (inp : AlgInput) : AlgResult2 inp := Risch.AlgCK.ofK (Risch.GK.C6c.integrateMC1K (Risch.AlgCK.toK inp))
 
 def X : PQ := CPolynomial.X
 /-- `y² = x³ + 1` (genus 1; `(0, ±1)` have order 3). -/
@@ -139,18 +145,18 @@ open Risch.GC.C6c.D5
 -- `integral` (log x, constant 1); with the accepted pair (the one-pair control) the step refuses
 #guard info Iq == some (1, false)
 #guard stepQ Iq (accPair := true) == none
-#guard kind (integrateMC1 Iq) == 0
-#guard consts (integrateMC1 Iq) == [[1]]
+#guard kind (mc1 Iq) == 0
+#guard consts (mc1 Iq) == [[1]]
 -- equal bases: the two pairs agree
 #guard info Ie == some (1, true)
 #guard stepQ Ie (accPair := true) == some (0, 5, some 3)
--- (5) degenerate and refusing inputs: genus 0 (`y² = x`, `dx/(x² + 1)`) is refused by `integrateMC1` and answered
+-- (5) degenerate and refusing inputs: genus 0 (`y² = x`, `dx/(x² + 1)`) is refused by the genus-≥-1 run and answered
 -- by `integrateMC0`; genus 1 is refused by `integrateMC0`; `den = 0` and an invalid curve are refused
-#guard kind (integrateMC1 I0) == 2
+#guard kind (mc1 I0) == 2
 #guard kind (Risch.GC.C6c.integrateMC0 I0) == 0
 #guard kind (Risch.GC.C6c.integrateMC0 Ie) == 2
-#guard kind (integrateMC1 Iz) == 2
-#guard kind (integrateMC1 Ibad) == 2
+#guard kind (mc1 Iz) == 2
+#guard kind (mc1 Ibad) == 2
 -- (6) forged multiplicities: a divisor of nonzero degree (negative multiplicities dropped) is refused by the
 -- coordinate guards before any search (in the run the degree gate answers first); the zero divisor has order 1
 #guard stepQ Ie (f := fun m => ⟨m.fin.map (·.map fun a => max a 0), m.inf⟩) == none

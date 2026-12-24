@@ -11,10 +11,14 @@ with its semantic layer, the base-point search) are on `main` since merge `f058d
 layer, and D-K2 (signed by the lead 2026-12-22, ADR 0065 §28.54†): the run `integrateMCcK [PresComplete K₀]` and its
 ℚ instance `integrateMCcQ = ofK ∘ integrateMCcK ∘ toK` (`Risch/GK/C6c7/Run.lean`), with S-K1 `completeOn_MCcK`,
 S-K2 `completeOn_MCcQ` and the `NF P` headline `completeOn_MCcNF` (`Risch/GK/C6c7/Complete.lean`). The tool and
-`integrateMC`/`runC7a` still call the ℚ run `integrateMCc`; the switch to `integrateMCcQ` (route R, §28.48 step 3) is
-its own gate, after OPT's generic move. **Update (route R's switch, rule 24):** `integrateMC` and `runC7a` now end in
+`integrateMC`/`runC7a` then still called the ℚ run `integrateMCc` (removed since, below); the switch to `integrateMCcQ`
+(route R, §28.48 step 3) was its own gate. **Update (route R's switch, rule 24):** `integrateMC` and `runC7a` now end in
 `integrateMCcQ` (C6c-7-D2 and C7a-D3 re-signed; `completeOn_MC` through S-K2), so the tool's class C routes run the
-field-generic run; the old ℚ run `integrateMCc` is retired on its own branch right after. `Risch/GC/C6c7/Scope34.lean`
+field-generic run. **Update (the old run's retirement, rule 24):** commit 2e323957b (branch `adr65-retire`, ADR 0065 §28.59)
+removed the old ℚ run with `git rm`: C6c-7-D1 `integrateMCc` and its S1–S5, C6c-5-D5 `integrateMC1` and its S1–S3,
+S13–S14, and 21 helpers (8 files removed, 3 edited; 1,565 lines). Why: after route R's switch nothing reached them but
+themselves (scan on the switch tree), and S-K2 `completeOn_MCcQ` states for the run that replaced them what their
+statements stated (`baseSearchK_spec`, pinned, succeeds S13–S14). `integrateMC0` stays (S8, Analytic.AC4). `Risch/GC/C6c7/Scope34.lean`
 (ADR 0065 §28.57): milestones 3's and 4's scopes lie inside class C's (`SC_of_S3`, `SC_of_S4`), so `integrateMC` and
 `integrateMCcQ` are complete on `S₃` and `S₄` too (pinned), and milestones 3 and 4 answer only inside `SC`.
 [`ARCHITECTURE.md`](ARCHITECTURE.md)'s §2 (the recursion and its obligations) still holds.

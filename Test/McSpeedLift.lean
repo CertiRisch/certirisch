@@ -2,7 +2,7 @@ import Risch.GC.C6c.Defs
 import Risch.GC.R2Decide
 
 /-!
-# integrateMCc speed-up D1 (the lead, 2026-12-21): `liftWN_eq_F` on real supports
+# class C speed-up (made for the old ℚ run, removed in ADR 0065 §28.59) D1 (the lead, 2026-12-21): `liftWN_eq_F` on real supports
 
 `Risch/GC/C4/LiftFast.lean` proves `liftW1F = liftW1` and makes `liftWN` run `liftWNF` in compiled code
 (`@[csimp] liftWN_eq_F`). These guards run the fast lift and a local copy of the original loop (`liftWNO`, calling

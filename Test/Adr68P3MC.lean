@@ -6,7 +6,7 @@ import Risch.Analytic.SepWitProd
 
 The tool calls `runC7a`, which since C7a's switch (248385607) is `integrateMC` by definition (`runC7a_eq_integrateMC`).
 So P3's signed statements on `runC7a` (`real_reading_form12`, `notElementary_form12`, and form 3's) read every answer
-the tool gives, `integrateMC1`'s genus ≥ 1 answers included; P3-MC's statements on `integrateMC` are superseded and not
+the tool gives, class C's genus ≥ 1 answers (`integrateMC1`'s until removed in ADR 0065 §28.59) included; P3-MC's statements on `integrateMC` are superseded and not
 built. Path tests on the genus-1 curve `y³ − y = x²` (`2x/(3y² − 1)`: `integral`; `1/(3y² − 1)`: `notElementary`),
 and the agreement of `runC7a` with `integrateMC` on P3's form-3 entries.
 -/
@@ -42,7 +42,7 @@ def infoMC (F : List PQ) (r : XYExpr) : Option (String × String × String × St
     tag (Risch.AlgC.M4.P8.integrateM4 inp), aF, gs.map (·.sample))
 
 -- Since C7a's switch (248385607, ADR 0065 §29.15) `runC7a` is `integrateMC` by definition (`runC7a_eq_integrateMC`),
--- so the run the tool calls answers both; milestones 3 and 4 still refuse both (genus 1: `integrateMC1`'s answers).
+-- so the run the tool calls answers both; milestones 3 and 4 still refuse both (genus 1: class C's run's answers).
 -- Rule 14 (ADR 0068 §17.15): `runC7a` on these inputs went from `refused` to `integral` / `notElementary`.
 #guard infoMC Fcb rI == some ("integral", "integral", "refused", "refused", 1, [-62 / 27, 0, 62 / 27])
 #guard infoMC Fcb rN == some ("notElementary", "notElementary", "refused", "refused", 1, [-62 / 27, 0, 62 / 27])
@@ -69,7 +69,7 @@ theorem evalXY_Fcb (t c : ℝ) : evalXY Fcb t c = c ^ 3 - c - t ^ 2 := by
   ring
 
 /-- **Path (P3-12 at genus 1):** `2x/(3y² − 1)` on `y³ − y = x²` (monic, `a_F = 1`), answered `integral` by `runC7a`
-(through `integrateMC1`): through each real root at each gap's sample, a continuous real `y` on the gap with
+(through class C's run at genus ≥ 1): through each real root at each gap's sample, a continuous real `y` on the gap with
 `y³ − y = t²`, the branch is
 `y` itself, and a real antiderivative of the integrand along it, wherever the integrand is defined. -/
 theorem path_cb_runC7a {rNum : List PQ} {rDen : PQ} (hr : rOfXY Fcb rI = some (rNum, rDen)) {inp : AlgInput}
@@ -97,7 +97,7 @@ theorem path_cb_runC7a {rNum : List PQ} {rDen : PQ} (hr : rOfXY Fcb rI = some (r
     left; ring
 
 /-- **Path (P3-12N at genus 1):** `1/(3y² − 1)` on the same curve (a differential of the first kind), answered
-`notElementary` by `runC7a` (through `integrateMC1`): along the real branch through each real root at each gap's
+`notElementary` by `runC7a` (through class C's run at genus ≥ 1): along the real branch through each real root at each gap's
 sample, no function
 elementary on the gap is an antiderivative. -/
 theorem path_cbN_runC7a {rNum : List PQ} {rDen : PQ} (hr : rOfXY Fcb rN = some (rNum, rDen)) {inp : AlgInput}

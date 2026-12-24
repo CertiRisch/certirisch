@@ -105,10 +105,12 @@ example : type_of% @ordC_hred = type_of% @_root_.Risch.GC.C6c.Ord.ordC_hred := r
 end C6c3b
 
 /-! C6c-5's statements (ADR 0065; draft v2 signed off by the lead 2026-12-19, sha256 `2ec52bba8eb5b660…`,
-`~/scratch/adr65/c6c/d5/v2/Draft.lean`): S1 `integrateMC1_holds`, S2 `integrateMC1_sound`, S3 `integrateMC1_refused`,
-S4 `ordAtC_spec`, S5 `ordAtC_isSome`, S6 `hred_ext'`, S8′ `redSuppC_pullback_divBCK`, S9 `torsion_step`, S10a
-`ratBranchC1_pair`, S10b `rbFactorC1_pair`, S11 `principal_dvd`, S12 `exists_algReal_C`, S13 `hbase_runK`, S14
-`hbase_runQ`, with the draft's section variables and `open`s. In a namespace of their own. Not pinned: S7 (retired in
+`~/scratch/adr65/c6c/d5/v2/Draft.lean`): S4 `ordAtC_spec`, S5 `ordAtC_isSome`, S6 `hred_ext'`, S8′
+`redSuppC_pullback_divBCK`, S9 `torsion_step`, S10a `ratBranchC1_pair`, S10b `rbFactorC1_pair`, S11 `principal_dvd`,
+S12 `exists_algReal_C`, with the draft's section variables and `open`s. S1–S3 (`integrateMC1_holds`, `_sound`,
+`_refused`), S13–S14 (`hbase_runK`, `hbase_runQ`) and D5 `integrateMC1` were removed in ADR 0065 §28.59 with the old ℚ
+run, signed by the lead: S-K2 `completeOn_MCcQ` states S1–S3 of the run that replaced it, and `baseSearchK_spec`
+(pinned in `Test/Adr65GKStatements.lean`) is S13–S14's successor. In a namespace of their own. Not pinned: S7 (retired in
 v2), the helpers H1–H3, H6 (proof terms, `theorem`s: a body names them only as proofs) and the internal, unsigned
 P1–P7 (`redDiv_divBCK_eq`, the draft's `exists_over_C0`, …). -/
 namespace C6c5
@@ -122,44 +124,6 @@ open scoped Differential Risch
 
 section Helpers
 
--- C6c-5 S13 (the signed draft v2's text, d5 v2 line 125)
-theorem hbase_runK (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)] (C : Curve)
-    [Fact (Irreducible C.toPolyK)] (hn : 2 ≤ C.n) (hl : C.low.length = C.n) {B Bi : OrderBasis} {mc mci : MaxCert}
-    {δ : List ℤ} (hA : AC.checkAccept C B mc Bi mci δ = true)
-    (hf : C6a.checkFlat (fibFacNF (P := P) C (xASearch (P := P) C hn hl hA))
-      (C6a.flattenNF (fibFacNF (P := P) C (xASearch (P := P) C hn hl hA))) = true) :
-    haveI := (C6a.checkFlat_sound _ _ hf).1
-    baseCheckC (CM.mapC (embOf _ _ hf) (C.baseChange (NF P))) (CM.mapB (embOf _ _ hf) (OrderBasis.bc B))
-      (CM.mapMC (embOf _ _ hf) (MaxCert.bc mc)) δ ((xASearch (P := P) C hn hl hA : ℕ) : NF (C6a.flatField _))
-      (NF.ofCPoly (C6a.flattenNF (fibFacNF (P := P) C (xASearch (P := P) C hn hl hA))).α)
-      (aOfY (CM.mapC (embOf _ _ hf) (C.baseChange (NF P))) (CM.mapB (embOf _ _ hf) (OrderBasis.bc B))
-        ((xASearch (P := P) C hn hl hA : ℕ) : NF (C6a.flatField _))
-        (NF.ofCPoly (C6a.flattenNF (fibFacNF (P := P) C (xASearch (P := P) C hn hl hA))).α)) = true := by
-  exact _root_.Risch.GC.C6c.D5.hbase_runK P C hn hl hA hf
-
-example : type_of% @hbase_runK = type_of% @_root_.Risch.GC.C6c.D5.hbase_runK := rfl
-#same_binders hbase_runK _root_.Risch.GC.C6c.D5.hbase_runK
-
--- C6c-5 S14 (the signed draft v2's text, d5 v2 line 143)
-theorem hbase_runQ (P : CompPoly.Extension.ExtensionParams ℚ) [Fact (Irreducible P.poly)] (C : Curve)
-    [Fact (Irreducible C.toPolyK)] (hn : 2 ≤ C.n) (hl : C.low.length = C.n) {B Bi : OrderBasis} {mc mci : MaxCert}
-    {δ : List ℤ} (hA : AC.checkAccept C B mc Bi mci δ = true)
-    (hf : C6a.checkFlat (fibFacNF (P := P) C (xASearch (P := P) C hn hl hA))
-      (C6a.flattenNF (fibFacNF (P := P) C (xASearch (P := P) C hn hl hA))) = true) :
-    haveI := (C6a.checkFlat_sound _ _ hf).1
-    baseCheckC (CM.mapC ((embOf _ _ hf).comp (algebraMap ℚ (NF P))) C)
-      (CM.mapB ((embOf _ _ hf).comp (algebraMap ℚ (NF P))) B)
-      (CM.mapMC ((embOf _ _ hf).comp (algebraMap ℚ (NF P))) mc) δ
-      ((xASearch (P := P) C hn hl hA : ℕ) : NF (C6a.flatField _))
-      (NF.ofCPoly (C6a.flattenNF (fibFacNF (P := P) C (xASearch (P := P) C hn hl hA))).α)
-      (aOfY (CM.mapC ((embOf _ _ hf).comp (algebraMap ℚ (NF P))) C)
-        (CM.mapB ((embOf _ _ hf).comp (algebraMap ℚ (NF P))) B)
-        ((xASearch (P := P) C hn hl hA : ℕ) : NF (C6a.flatField _))
-        (NF.ofCPoly (C6a.flattenNF (fibFacNF (P := P) C (xASearch (P := P) C hn hl hA))).α)) = true := by
-  exact _root_.Risch.GC.C6c.D5.hbase_runQ P C hn hl hA hf
-
-example : type_of% @hbase_runQ = type_of% @_root_.Risch.GC.C6c.D5.hbase_runQ := rfl
-#same_binders hbase_runQ _root_.Risch.GC.C6c.D5.hbase_runQ
 
 end Helpers
 
@@ -339,30 +303,6 @@ theorem exists_algReal_C {inp : AlgInput} (hS : SC inp) :
 example : type_of% @exists_algReal_C = type_of% @_root_.Risch.GC.C6c.D5.exists_algReal_C := rfl
 #same_binders exists_algReal_C _root_.Risch.GC.C6c.D5.exists_algReal_C
 
--- C6c-5 S1 (the signed draft v2's text, d5 v2 line 762)
-theorem integrateMC1_holds (inp : AlgInput) (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L]
-    [Differential L] [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) (a : AlgAntider2)
-    (h : integrateMC1 inp = .integral a) : (AlgResult2.integral a : AlgResult2 inp).Holds R := by
-  exact _root_.Risch.GC.C6c.D5.integrateMC1_holds inp Ck L R a h
-
-example : type_of% @integrateMC1_holds = type_of% @_root_.Risch.GC.C6c.D5.integrateMC1_holds := rfl
-#same_binders integrateMC1_holds _root_.Risch.GC.C6c.D5.integrateMC1_holds
-
--- C6c-5 S2 (the signed draft v2's text, d5 v2 line 770)
-theorem integrateMC1_sound (inp : AlgInput) (Ck L : Type) [Field Ck] [IsAlgClosed Ck] [CharZero Ck] [Field L]
-    [Differential L] [Algebra Ck L] [CharZero L] (R : AlgReal inp Ck L) : (integrateMC1 inp).Holds R := by
-  exact _root_.Risch.GC.C6c.D5.integrateMC1_sound inp Ck L R
-
-example : type_of% @integrateMC1_sound = type_of% @_root_.Risch.GC.C6c.D5.integrateMC1_sound := rfl
-#same_binders integrateMC1_sound _root_.Risch.GC.C6c.D5.integrateMC1_sound
-
--- C6c-5 S3 (the signed draft v2's text, d5 v2 line 777)
-theorem integrateMC1_refused (inp : AlgInput) (why : AlgRefuse) (h : integrateMC1 inp = .refused why) :
-    why.Meaning (fun inp => SC inp ∧ genusMC inp ≠ 0) inp := by
-  exact _root_.Risch.GC.C6c.D5.integrateMC1_refused inp why h
-
-example : type_of% @integrateMC1_refused = type_of% @_root_.Risch.GC.C6c.D5.integrateMC1_refused := rfl
-#same_binders integrateMC1_refused _root_.Risch.GC.C6c.D5.integrateMC1_refused
 
 end Run
 
@@ -370,7 +310,7 @@ end Run
 end C6c5
 
 /-! C6c-5's definitions, as body pins (`rfl` against the signed draft v2's bodies, verbatim; the body-pinning rule,
-§18.17): D1 `ordAtC`, D2 `rbFactorC1`, D3 `ratBranchC1`, D4 `rbAtC1`/`rbBranchC1`, D5 `integrateMC1`, and the `ℚ(i)`
+§18.17): D1 `ordAtC`, D2 `rbFactorC1`, D3 `ratBranchC1`, D4 `rbAtC1`/`rbBranchC1` (D5 `integrateMC1`'s pin removed with the run in ADR 0065 §28.59), and the `ℚ(i)`
 parameters D3 names, H5 `piQi` and H5b `Qi`. These bodies fix which pair at infinity the run passes to the gate: the
 run's `R2.finite C.atInf` pair (§28.27). H5c `Qi_irr` is a `Prop`-valued instance (`Fact`): its body is a proof
 (the draft's `native_decide`, a kernel proof in `Risch/`, rule 3), irrelevant by proof irrelevance, so its type is
@@ -546,27 +486,6 @@ example : @_root_.Risch.GC.C6c.D5.ratBranchC1 = fun (inp : AlgInput) (B : OrderB
             else .refused .outOfScope
           else .refused .outOfScope
         else .refused .outOfScope) :
-    AlgResult2 inp) := rfl
-
--- D5 `integrateMC1` (the signed draft v2's body, d5 v2 line 669)
-set_option linter.unusedVariables false in
-example : @_root_.Risch.GC.C6c.D5.integrateMC1 = fun (inp : AlgInput) =>
-  ((if hv : inp.C.Valid = false then .refused .invalidCurve else
-  if hd : inp.den = 0 then .refused .zeroDenominator else
-  match R2.absIrrDecide inp.C with
-  | .accept B mc Bi mci δ =>
-    if hA : AC.checkAccept inp.C B mc Bi mci δ = true then
-      if hn : 2 ≤ inp.C.n then
-        if hl : inp.C.low.length = inp.C.n then
-          if C5c.genusC δ != 0 then
-            if C4.resZeroC inp.C B mc (remC inp B mc) then residueFreeC inp B mc δ
-            else if C4.resRatC inp.C B mc (remC inp B mc) then ratBranchC1 inp B mc Bi mci δ hA hn hl
-            else rbBranchC1 inp B mc Bi mci δ hA hn hl hd
-          else .refused .outOfScope
-        else .refused .outOfScope
-      else .refused .outOfScope
-    else .refused .outOfScope
-  | _ => .refused .outOfScope) :
     AlgResult2 inp) := rfl
 
 end C6c5Body

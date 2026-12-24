@@ -6,7 +6,7 @@ import Risch.GC.C4.HBs
 import Risch.GC.C6c.SemSound5
 import Risch.GC.C6c.CompRun
 import Risch.NumField.ServiceNF
-import Risch.GC.C6c.PrinFast  -- integrateMCc speed-up D2: @[csimp] prinOfC_eq_F (compiled code only)
+import Risch.GC.C6c.PrinFast  -- class C speed-up D2: @[csimp] prinOfC_eq_F (compiled code only)
 
 
 /-!
@@ -14,8 +14,8 @@ import Risch.GC.C6c.PrinFast  -- integrateMCc speed-up D2: @[csimp] prinOfC_eq_F
 
 Copied from the signed statement draft v2 (`~/scratch/adr65/c6c/d5/v2/Draft.lean`, signed off by the lead):
 the helpers H1–H3, H5–H6, the definitions D1 `ordAtC`, D2 `rbFactorC1`, D3 `ratBranchC1`, D4 `rbAtC1`/`rbBranchC1`,
-D5 `integrateMC1`, and S4 `ordAtC_spec`, S5 `ordAtC_isSome`. S13/S14 (`hbase_runK`, `hbase_runQ`) are in
-`Risch/GC/C6c5/BaseRun.lean` (no body uses them: the base-point guard is a run-time check).
+D5 `integrateMC1` (removed in ADR 0065 §28.59), and S4 `ordAtC_spec`, S5 `ordAtC_isSome`. S13/S14 (`hbase_runK`, `hbase_runQ`; removed in ADR 0065 §28.59) were in
+the old run's `Risch/GC/C6c5/BaseRun.lean` (removed in ADR 0065 §28.59) (no body uses them: the base-point guard is a run-time check).
 The draft's two compiled-evaluation proofs (`piQi_deg`, `Qi_irr`'s certificate check) are replaced by kernel
 proofs (rule 3).
 -/
@@ -322,26 +322,5 @@ def ratBranchC1 (inp : AlgInput) (B : OrderBasis) (mc : MaxCert) (Bi : OrderBasi
             else .refused .outOfScope
           else .refused .outOfScope
         else .refused .outOfScope
-
-/-- **C6c-5-D5 `integrateMC1`: the run at genus ≥ 1** (C6c-7 takes `integrateMC0` at genus `0` and this otherwise).
-Valid curve, `den ≠ 0`, accepted and checked (dependent: the proof goes down to `xASearch`, `primeSearchC`), genus
-`≠ 0`: zero residues ↦ C4b, all rational ↦ `ratBranchC1`, otherwise `rbBranchC1`; anything else refused. -/
-def integrateMC1 (inp : AlgInput) : AlgResult2 inp :=
-  if hv : inp.C.Valid = false then .refused .invalidCurve else
-  if hd : inp.den = 0 then .refused .zeroDenominator else
-  match R2.absIrrDecide inp.C with
-  | .accept B mc Bi mci δ =>
-    if hA : AC.checkAccept inp.C B mc Bi mci δ = true then
-      if hn : 2 ≤ inp.C.n then
-        if hl : inp.C.low.length = inp.C.n then
-          if C5c.genusC δ != 0 then
-            if C4.resZeroC inp.C B mc (remC inp B mc) then residueFreeC inp B mc δ
-            else if C4.resRatC inp.C B mc (remC inp B mc) then ratBranchC1 inp B mc Bi mci δ hA hn hl
-            else rbBranchC1 inp B mc Bi mci δ hA hn hl hd
-          else .refused .outOfScope
-        else .refused .outOfScope
-      else .refused .outOfScope
-    else .refused .outOfScope
-  | _ => .refused .outOfScope
 
 end Risch.GC.C6c.D5

@@ -1021,16 +1021,9 @@ import Risch.GC.C6c5.BridgeCore
 import Risch.GC.C6c5.BridgeS8
 import Risch.GC.C6c5.Defs
 import Risch.GC.C6c5.Torsion
-import Risch.GC.C6c5.BaseRun
-import Risch.GC.C6c5.HBsK
 import Risch.GC.C6c5.Pair
 import Risch.GC.C6c5.Real
-import Risch.GC.C6c5.RunOk
-import Risch.GC.C6c5.Holds
 import Risch.GC.C6c5.SoundTail
-import Risch.GC.C6c5.SoundRB
-import Risch.GC.C6c5.Sound
-import Risch.GC.C6c5.Refused
 import Risch.GC.R2Prod
 import Risch.GC.R2Decide
 import Risch.GC.R2Refuse
@@ -1598,6 +1591,9 @@ import Risch.Analytic.QI.RealNV
 import Risch.Analytic.QI.SegCheck
 import Risch.Analytic.QI.ArcDefs
 import Risch.Analytic.QI.ArcSound
+import Risch.Analytic.QI.ConicDefs
+import Risch.Analytic.QI.ConicSound
+import Risch.Analytic.QI.ArcConic
 import Risch.Analytic.QI.ArcAffine
 import Risch.Analytic.QI.DefinedAll
 import Risch.BuildK.Totality
@@ -2359,7 +2355,6 @@ import Risch.C7b.Bridge
 import Risch.C7b.Producer
 import Risch.C7b.Sign
 import Risch.GC.C6c7.Run
-import Risch.GC.C6c7.Core
 import Risch.GC.C6c7.Main
 import Risch.GC.C6c7.Genus0
 import Risch.GC.C6c7.InSC

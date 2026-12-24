@@ -877,4 +877,121 @@ example : type_of% @affine_notElementary_on = type_of% @_root_.Risch.Analytic.Ar
 
 end B16
 
+section B18
+open Risch.Display Risch.Analytic.ArcG0 Risch.Analytic.Conic
+
+-- §18: the checks and the transform
+example (a b : List (DExpr × DExpr)) (c : List DExpr) : RootW := ⟨a, b, c⟩
+example (q : DExpr) (w : ParamW) : checkCurveC q w =
+  (match evalR sVar 0 w.X, evalR sVar 0 w.Y with
+  | some Xs, some Ys => match evalR Xs 0 q with
+    | some qX => eqR (Ys * Ys) qX
+    | none => false
+  | _, _ => false) := by
+  rfl
+example (q : DExpr) (w : ParamW) : checkRightC q w =
+  (match evalR sVar 0 q with
+  | none => false
+  | some qx =>
+    match evalQY qx w.S with
+    | some Sxy =>
+      match composeQY qx w.X Sxy, composeQY qx w.Y Sxy with
+      | some xs, some ys => eqR xs.a sVar && eqR xs.b 0 && eqR ys.a 0 && eqR ys.b 1
+      | _, _ => false
+    | none => false) := by
+  rfl
+example (q : DExpr) (w : ParamW) : checkConic q w =
+  (checkCurveC q w && checkLeft w && checkRightC q w) := by
+  rfl
+example (q : DExpr) (rs : RootW) : checkRoots q rs =
+  (rs.rad.all (fun p => sameV p.1 (.mul q (.mul p.2 p.2))) && rs.arc.all (fun p => sameV (circ p.1) (.mul q (.mul p.2 p.2))) &&
+    rs.red.all fun t => (evalR sVar 0 t).isSome) := by
+  rfl
+example (r : DExpr) : isOne r = match r with | .rat c => c == 1 | _ => false := rfl
+example (w : ParamW) (r : DExpr) : rootS w r = if isOne r then w.Y else .mul (uX r w) w.Y := rfl
+example (l : List (DExpr × DExpr)) (a : DExpr) : findR l a = l.find? fun p => sameV a p.1 := rfl
+example (rs : RootW) (raw : DExpr) : argT rs raw = (rs.red.find? fun t => sameV raw t).getD raw := rfl
+section
+variable (w : ParamW) (rs : RootW) (a b : DExpr)
+example : fwdC w rs .x = w.X := rfl
+example (c : ℚ) (k : ℤ) : fwdC w rs (.rat c) = .rat c ∧ fwdC w rs (.zpow a k) = .zpow (fwdC w rs a) k := ⟨rfl, rfl⟩
+example : fwdC w rs (.add a b) = .add (fwdC w rs a) (fwdC w rs b) ∧ fwdC w rs (.mul a b) = .mul (fwdC w rs a) (fwdC w rs b) ∧
+    fwdC w rs (.neg a) = .neg (fwdC w rs a) ∧ fwdC w rs (.inv a) = .inv (fwdC w rs a) := ⟨rfl, rfl, rfl, rfl⟩
+example (p : ℚ) : fwdC w rs (.rpow a p) = match (if p.den == 2 then findR rs.rad a else none) with
+    | some b => .zpow (rootS w b.2) p.num
+    | none => .rpow (fwdC w rs a) p := rfl
+example : fwdC w rs (.exp a) = .exp (fwdC w rs a) ∧ fwdC w rs (.log a) = .log (fwdC w rs a) ∧ fwdC w rs (.sin a) = .sin (fwdC w rs a) ∧
+    fwdC w rs (.cos a) = .cos (fwdC w rs a) ∧ fwdC w rs (.tan a) = .tan (fwdC w rs a) ∧ fwdC w rs (.cot a) = .cot (fwdC w rs a) ∧
+    fwdC w rs (.sec a) = .sec (fwdC w rs a) ∧ fwdC w rs (.csc a) = .csc (fwdC w rs a) ∧ fwdC w rs (.arctan a) = .arctan (fwdC w rs a) :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+example : fwdC w rs (.arcsin a) = match findR rs.arc a with
+    | some b => .mul (.rat 2) (.arctan (argT rs (.mul (uX b.1 w) (.inv (.add (.rat 1) (rootS w b.2))))))
+    | none => .arcsin (fwdC w rs a) := rfl
+example : fwdC w rs (.arccos a) = match findR rs.arc a with
+    | some b => .mul (.rat 2) (.arctan (argT rs (.mul (rootS w b.2) (.inv (.add (.rat 1) (uX b.1 w))))))
+    | none => .arccos (fwdC w rs a) := rfl
+example (i : ℕ) : fwdC w rs (.param i) = .param i ∧ fwdC w rs .pi = .pi ∧ fwdC w rs .y = .y ∧ fwdC w rs (.abs a) = .abs a ∧
+    fwdC w rs (.floor a) = .floor a ∧ fwdC w rs (.sinh a) = .sinh a ∧ fwdC w rs (.cosh a) = .cosh a ∧ fwdC w rs (.tanh a) = .tanh a ∧
+    fwdC w rs (.coth a) = .coth a ∧ fwdC w rs (.sech a) = .sech a ∧ fwdC w rs (.csch a) = .csch a :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+example : gOfC w rs a = .mul (fwdC w rs a) (derivD w.X) := rfl
+end
+-- where it is usable
+example (q : DExpr) (x : ℝ) (i : ℕ) : envQ q x i = if i = 0 then Real.sqrt (q.val e0 x) else 0 := rfl
+example (q : DExpr) (w : ParamW) (x : ℝ) : sigC q w x = (w.S).val (envQ q x) x := rfl
+example (q : DExpr) (w : ParamW) (rs : RootW) (x : ℝ) : ConicAt q w rs x =
+  (q.DefinedAt e0 x ∧ 0 < q.val e0 x ∧ (w.S).DefinedAt (envQ q x) x ∧ (w.X).DefinedAt e0 (sigC q w x) ∧
+    (w.Y).DefinedAt e0 (sigC q w x) ∧ (∀ p ∈ rs.rad ++ rs.arc, p.1.DefinedAt e0 x ∧ p.2.DefinedAt e0 x ∧ 0 < p.2.val e0 x) ∧
+    ∀ t ∈ rs.red, t.DefinedAt e0 (sigC q w x)) := rfl
+
+-- conic_compose
+theorem conic_compose :
+    ∀ {q : DExpr} {w : ParamW} (hw : checkConic q w = true) (f g : ℝ → ℝ) (G : ℝ → ℝ) (x : ℝ)
+    (hq : q.DefinedAt e0 x) (hpos : 0 < q.val e0 x) (hS : (w.S).DefinedAt (envQ q x) x)
+    (hX : (w.X).DefinedAt e0 (sigC q w x))
+    (hg : g (sigC q w x) = f ((w.X).val e0 (sigC q w x)) * deriv (fun s => (w.X).val e0 s) (sigC q w x))
+    (hG : HasDerivAt G (g (sigC q w x)) (sigC q w x)),
+      HasDerivAt (G ∘ sigC q w) (f x) x :=
+  @_root_.Risch.Analytic.Conic.conic_compose
+example : type_of% @conic_compose = type_of% @_root_.Risch.Analytic.Conic.conic_compose := rfl
+#same_binders conic_compose _root_.Risch.Analytic.Conic.conic_compose
+
+-- conic_printed_on
+theorem conic_printed_on :
+    ∀ {q : DExpr} {w : ParamW} {rs : RootW} (hw : checkConic q w = true) (hr : checkRoots q rs = true)
+    {e P : DExpr} (he : Plain e = true) (hP : Plain P = true) {cq : CheckQW}
+    (h : checkQ ⟨fwdC w rs P, []⟩ (gOfC w rs e) cq = true) {I : Set ℝ}
+    (hI : ∀ x ∈ I, ConicAt q w rs x ∧ e.DefinedAt e0 x ∧ P.DefinedAt e0 x ∧
+      SegOK cq.c (sigC q w x) (diffQ ⟨fwdC w rs P, []⟩ (gOfC w rs e) cq.intFirst)),
+      (⟨P, []⟩ : DForm).AntiderivOn e0 (fun t => e.val e0 t) I :=
+  @_root_.Risch.Analytic.Conic.conic_printed_on
+example : type_of% @conic_printed_on = type_of% @_root_.Risch.Analytic.Conic.conic_printed_on := rfl
+#same_binders conic_printed_on _root_.Risch.Analytic.Conic.conic_printed_on
+
+-- conic_notElementary_on
+theorem conic_notElementary_on :
+    ∀ {q : DExpr} {w : ParamW} {rs : RootW} (hw : checkConic q w = true) (hr : checkRoots q rs = true)
+    {e : DExpr} (he : Plain e = true) (pr : ExprK KI → RebaseW KI) (c : ℚ) (hc : AdmQAt c (gOfC w rs e) = true)
+    (k' : ExprK KI) (rc : RepCertK) (o : RepOutK KI) (h : repOfK k' rc = .ok o)
+    (hrun : runQ PE ιI pr (gOfC w rs e) = .ran k' rc o h .notElementary) {J : Set ℝ} {x : ℝ} (hxJ : x ∈ J)
+    (hx : ConicAt q w rs x) (hed : e.DefinedAt e0 x) (hseg : SegOK c (sigC q w x) (gOfC w rs e)),
+      ¬ ∃ F : ℂ → ℂ, ElementaryOn J F ∧ ∀ᶠ t : ℝ in 𝓝 x, deriv F t = (e.val e0 t : ℂ) :=
+  @_root_.Risch.Analytic.Conic.conic_notElementary_on
+example : type_of% @conic_notElementary_on = type_of% @_root_.Risch.Analytic.Conic.conic_notElementary_on := rfl
+#same_binders conic_notElementary_on _root_.Risch.Analytic.Conic.conic_notElementary_on
+
+-- conic_segOK
+theorem conic_segOK :
+    ∀ {q : DExpr} {w : ParamW} {g : DExpr} {c : ℚ} {x₀ x : ℝ}
+    (hσ : ContinuousOn (sigC q w) (insert x (openSegment ℝ x₀ x)))
+    (hlim : (c : ℝ) ∈ closure (sigC q w '' insert x (openSegment ℝ x₀ x)))
+    (hc : ∀ a ∈ segArgs g, a.DefinedAt e0 c)
+    (ha : ∀ a ∈ segArgs g, ∀ t ∈ insert x (openSegment ℝ x₀ x), a.DefinedAt e0 (sigC q w t)),
+      SegOK c (sigC q w x) g :=
+  @_root_.Risch.Analytic.Conic.conic_segOK
+example : type_of% @conic_segOK = type_of% @_root_.Risch.Analytic.Conic.conic_segOK := rfl
+#same_binders conic_segOK _root_.Risch.Analytic.Conic.conic_segOK
+
+end B18
+
 end Adr76Check

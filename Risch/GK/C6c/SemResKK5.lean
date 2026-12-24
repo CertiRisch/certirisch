@@ -54,6 +54,7 @@ lemma crdKQ_zero (π : Poly K) (w : PresW) (h : checkPres π w = true) [Fact (Ir
   have := crdKQ_natMul π w h hm ρ hρ 0 0 k j
   rwa [Nat.cast_zero, zero_mul, Nat.cast_zero, zero_mul] at this
 
+omit [ClassCBase K] in
 /-- `e·r(θ)` is algebraic over `K` for `θ` algebraic over `K`. -/
 lemma isAlg_evalK {Ck : Type} [Field Ck] [Algebra K Ck] {θ : Ck} (hθ : IsAlgebraic K θ) (e : ℕ) (r : Poly K) :
     IsAlgebraic K ((e : Ck) * (tp r).eval₂ (algebraMap K Ck) θ) := by
