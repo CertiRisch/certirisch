@@ -50,6 +50,17 @@ def big (a f : String) : Bool := (match Prod.certify (T a) (T f) with
 #guard !big "(1/√1000003)·arctan(x/√1000003)" "1/(x² + 1000033)"  -- another integrand
 #guard !condLine (.ne0 (T "x² − 3")) && !condLine (.ne0 (T "x²")) && !condLine (.pos (T "x² + 0")) && condLine (.pos (T "x² + 3"))
 
+/-! Rational functions of `x`, by root isolation (`ratLine`): no real root accepted, a real root or the wrong sign refused. -/
+#guard condLine (.ne0 (T "x² − x + 1")) && condLine (.ne0 (T "x^4 + x³ + x² + x + 1")) && condLine (.ne0 (T "−x² + x − 1"))
+#guard condLine (.pos (T "x² − x + 1")) && condLine (.pos (T "(x² − x + 1)/(x² + x + 1)"))
+#guard !condLine (.pos (T "−x² + x − 1"))  -- no root, but negative
+#guard !condLine (.ne0 (T "x² − x − 1")) && !condLine (.ne0 (T "(x − 1)²")) && !condLine (.ne0 (T "x³ − x + 1")) && !condLine (.pos (T "x² − 2x + 1"))
+#guard !condLine (.ne0 (T "0")) && !condLine (.ne0 (T "x − x"))
+#guard !condLine (.ne0 (T "x² − 2000001·x + 1000001000000"))  -- the roots 1000000 and 1000001
+#guard !ratLine false (.add (.zpow .x 2) (.param 0))  -- a parameter is not read as 0
+#guard big "(2/√3)·arctan((2x − 1)/√3)" "1/(x² − x + 1)"
+#guard big "(1/2)·log(x² − x + 1) + (1/√3)·arctan((2x − 1)/√3)" "x/(x² − x + 1)"
+
 /-! An integrand not defined everywhere is refused (its condition), whatever the rest. -/
 #guard (Risch.Display.defCond (T f1)).all condLine
 #guard !(Risch.Display.defCond (T "1/(1 + 2·cos(x))")).all condLine

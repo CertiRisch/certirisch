@@ -2,7 +2,8 @@
 
 ADR 0078 (one display checker, `checkA`). The check file pins the definitions that decide what is refused (same, domC,
 condsA, constV, gives, known, okE, run, parLt, pointAt, fracPow, W, checkA; §16's facs, terms, mulN, invN, expN, nf,
-looseSame, sameY) and copies 5 statements in `∀`-form (run_sound, checkA_sound, checkA_antiderivOn, looseSame_sound, sameY_eq). Each perturbed copy below must **fail** to compile, and the unmodified copy (and a
+looseSame, sameY; §17-18's AntiderivLim, checkFloor, condLine and their parts) and copies 8 statements in `∀`-form (run_sound,
+checkA_sound, checkA_antiderivOn, looseSame_sound, sameY_eq, looseSame_limit, looseSame_antiderivLim, checkFloor_sound). Each perturbed copy below must **fail** to compile, and the unmodified copy (and a
 whitespace-only change) must pass (CLAUDE.md rules 9, 9b). Copies are compiled, four at a time, from the repo root in a
 fresh per-run directory ~/scratch/test_adr78_statements-XXXXXXXX/ (rule 8), removed when the run passes and kept when it
 fails. `path_check` asserts that each pinned test occurs verbatim, exactly once, in Test/Adr78Atoms.lean; two altered
@@ -62,6 +63,23 @@ PERTURB = [
     ('nf: |a| dropped', None, 'nf (.abs a) = .abs (nf a)', 'nf (.abs a) = nf a', DEF),
     ('nf: the sign dropped', None, 'mulN (.mul (.rat (-1)) (nf a))', 'mulN (nf a)', DEF),
     ('sameY: y equal to x', None, 'sameY .y .x = false', 'sameY .y .x = true', DEF),
+    ('AntiderivLim without the limit', None, """ ∧
+      Filter.Tendsto (fun s => a.val env s) (nhdsWithin t {t}ᶜ) (nhds (F t)) := rfl""", ' := rfl', DEF),
+    ('AntiderivLim without the value where defined', None, '(a.DefinedAt env t → F t = a.val env t) ∧\n', '\n', DEF),
+    ('looseSame_limit: one direction', 'looseSame_limit', ' ↔\n', ' →\n', STMT),
+    ('looseSame_antiderivLim with ha implicit', 'looseSame_antiderivLim', '(ha : AntiderivLim env a f I)', '{ha : AntiderivLim env a f I}', BIND),
+    ('looseSame_antiderivLim without h', 'looseSame_antiderivLim', '(h : looseSame a b = true) ', '', STMT),
+    ('checkFloor_sound: values, not limits (false: the formula is undefined at x = π)', 'checkFloor_sound',
+     'AntiderivLim env a (fun t => f.val env t) Set.univ', '∀ t, HasDerivAt (fun s => a.val env s) (f.val env t) t', STMT),
+    ('checkFloor_sound without the integrand defined', 'checkFloor_sound', '(∀ t, f.DefinedAt env t) ∧ ', '', STMT),
+    ('checkFloor without the jump', None, 'checkA A\' B\' ⟨.mul .x (.add u (.neg v)), []⟩ P c\' x₀\' pv\'', 'true', DEF),
+    ('checkFloor with an integrand undefined somewhere', None, '(defCond f).all condLine && ', '', DEF),
+    ('checkFloor without the shown formula', None, 'looseSame (floorTree S P q) a &&', 'true &&', DEF),
+    ('condLine: cos ≠ 0 assumed', None, 'condLine (.cosNe0 a) = false', 'condLine (.cosNe0 a) = true', DEF),
+    ('ratLine: the sign not checked (−x² + x − 1 > 0)', None, ' && (!pos || decide (0 < v.num.eval 0 * v.den.eval 0))', '', DEF),
+    ('ratLine: a parameter read as 0', None, 'Risch.Analytic.ArcG0.Plain a &&', 'true &&', DEF),
+    ('noZero: the zero polynomial', None, 'p != 0 && ', '', DEF),
+    ('endL: arctan at −∞ is π/2', None, 'if p then 1/2 else -1/2', 'if p then 1/2 else 1/2', DEF),
 ]
 HONEST = [('unchanged', None, None), ('whitespace only', 'theorem checkA_sound :', 'theorem  checkA_sound :')]
 

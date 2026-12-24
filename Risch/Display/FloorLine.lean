@@ -1,6 +1,7 @@
 import Risch.Display.LooseLim
 import Risch.Analytic.FloorForm
 import Risch.Analytic.QI.DefinedAll
+import Risch.Sturm.Isolate
 
 /-!
 # Formulas with `⌊·⌋`, checked on the whole line (ADR 0078 §18)
@@ -266,16 +267,54 @@ theorem posL_spec (env : ℕ → ℝ) (t : ℝ) : ∀ (e : DExpr) (s : Bool), po
   | exp a _ => intro s _; exact ⟨(Real.exp_pos _).le, fun _ => Real.exp_pos _⟩
   | _ => intro s h; simp [posL] at h
 
-/-- **For signature.** A condition that holds at every real point: as `condEverywhere`, or by bounds that exclude `0`, or a visible sign. -/
+/-- No real root, by the verified root isolation. -/
+def noZero (p : Poly ℚ) : Bool := p != 0 && (Risch.Sturm.isolate p).isEmpty
+
+theorem noZero_spec {p : Poly ℚ} (h : noZero p = true) (t : ℝ) : Polynomial.eval₂ (algebraMap ℚ ℝ) t p.toPoly ≠ 0 := by
+  simp only [noZero, Bool.and_eq_true, bne_iff_ne, ne_eq, List.isEmpty_iff] at h
+  intro h0
+  obtain ⟨c, hc, -⟩ := (Risch.Sturm.isolate_spec h.1).2.1 t (by rw [Risch.Sturm.toR, Polynomial.eval_map]; exact h0)
+  rw [h.2] at hc; cases hc
+
+open Risch.Analytic.ArcG0 in
+/-- A rational function of `x` without real zero (`pos`: and positive at `0`). -/
+def ratLine (pos : Bool) (a : DExpr) : Bool := Plain a && match Risch.Analytic.ArcG0.evalR sVar 0 a with
+  | some v => noZero v.num && (!pos || decide (0 < v.num.eval 0 * v.den.eval 0))
+  | none => false
+
+open Risch.Analytic.ArcG0 in
+theorem ratLine_spec {env : ℕ → ℝ} {pos : Bool} {a : DExpr} (h : ratLine pos a = true) :
+    (∀ t, a.DefinedAt env t → a.val env t ≠ 0) ∧ (pos = true → a.DefinedAt env 0 → 0 < a.val env 0) := by
+  simp only [ratLine, Bool.and_eq_true] at h
+  obtain ⟨hp, h⟩ := h
+  split at h
+  swap; · cases h
+  rename_i v hv
+  simp only [Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true', decide_eq_true_eq] at h
+  refine ⟨fun t hd h0 => ?_, fun hs hd => ?_⟩
+  · obtain ⟨e1, e2⟩ := plain_env env t a hp
+    exact noZero_spec h.1 t (by rw [← evalR_mul hv (e2.1 hd), ← e1, h0, zero_mul])
+  · obtain ⟨e1, e2⟩ := plain_env env 0 a hp
+    have k := evalR_mul hv (e2.1 hd)
+    have hq := h.2.resolve_left (by simp [hs])
+    have c : ∀ p : Poly ℚ, Polynomial.eval₂ (algebraMap ℚ ℝ) 0 p.toPoly = ((p.eval 0 : ℚ) : ℝ) := fun p => by
+      rw [CompPoly.CPolynomial.eval_toPoly, ← map_zero (algebraMap ℚ ℝ), Polynomial.eval₂_at_apply]; rfl
+    rw [c, c, ← e1] at k
+    have hq' : (0 : ℝ) < v.num.eval 0 * v.den.eval 0 := by exact_mod_cast hq
+    rw [← k] at hq'; nlinarith [sq_nonneg ((v.den.eval 0 : ℚ) : ℝ), pow_pos hq' 1]
+
+/-- **Signed 2026-12-24.** A condition that holds at every real point: as `condEverywhere`, or by bounds that exclude `0`,
+a visible sign, or, for a rational function of `x`, root isolation. -/
 def condLine (c : Cond) : Bool := Risch.Analytic.ArcG0.condEverywhere c || match c with
-  | .ne0 a => posL true a || (csgn a).isSome || match rng a with | some (l, h) => 0 < l || h < 0 | none => false
-  | .pos a => posL true a || csgn a == some true
+  | .ne0 a => posL true a || (csgn a).isSome || (match rng a with | some (l, h) => 0 < l || h < 0 | none => false) ||
+      ratLine false a
+  | .pos a => posL true a || csgn a == some true || ratLine true a
   | _ => false
 
 theorem condLine_ne0 {env : ℕ → ℝ} {t : ℝ} {a : DExpr} (h : condLine (.ne0 a) = true) (hd : a.DefinedAt env t) :
     a.val env t ≠ 0 := by
   simp only [condLine, Bool.or_eq_true, Option.isSome_iff_exists] at h
-  rcases h with h | (h | ⟨b, h⟩) | h
+  rcases h with h | ((h | ⟨b, h⟩) | h) | h
   · exact Risch.Analytic.ArcG0.condEverywhere_ne0 h env hd
   · exact ((posL_spec env t a _ h).2 rfl).ne'
   · obtain ⟨-, v, hv, sv⟩ := csgn_spec env h
@@ -287,38 +326,49 @@ theorem condLine_ne0 {env : ℕ → ℝ} {t : ℝ} {a : DExpr} (h : condLine (.n
       · exact (lt_of_lt_of_le (by exact_mod_cast h) this.1).ne'
       · exact (lt_of_le_of_lt this.2 (by exact_mod_cast h)).ne
     · cases h
+  · exact (ratLine_spec h).1 t hd
 
-theorem condLine_pos {env : ℕ → ℝ} {t : ℝ} {a : DExpr} (h : condLine (.pos a) = true) : 0 < a.val env t := by
+theorem condLine_pos {env : ℕ → ℝ} {a : DExpr} (h : condLine (.pos a) = true)
+    (hc : ∀ t, CondsAt env t (defCond a)) (t : ℝ) : 0 < a.val env t := by
   simp only [condLine, Bool.or_eq_true, beq_iff_eq] at h
-  rcases h with h | h | h
+  rcases h with h | (h | h) | h
   · exact Risch.Analytic.ArcG0.condEverywhere_pos h env t
   · exact (posL_spec env t a _ h).2 rfl
   · obtain ⟨-, v, hv, sv⟩ := csgn_spec env h; rw [(hv t).1]; simpa using sv
+  · have hd := fun t => conds_defined env t _ (hc t)
+    obtain ⟨h1, h2⟩ := ratLine_spec (env := env) h
+    have hf : Continuous fun t => a.val env t :=
+      continuous_iff_continuousAt.2 fun t => (derivD_hasDerivAt env t a (hc t)).continuousAt
+    by_contra hn
+    obtain ⟨s, hs⟩ := mem_range_of_exists_le_of_exists_ge hf ⟨t, not_lt.1 hn⟩ ⟨0, (h2 rfl (hd 0)).le⟩
+    exact h1 s (hd s) hs
 
 /-- A formula whose conditions all pass `condLine` is defined, with its conditions, at every real point. -/
-theorem condLine_sound (env : ℕ → ℝ) (t : ℝ) : ∀ {d : DExpr}, (defCond d).all condLine = true → CondsAt env t (defCond d) := by
+theorem condLine_sound (env : ℕ → ℝ) : ∀ {d : DExpr}, (defCond d).all condLine = true → ∀ t, CondsAt env t (defCond d) := by
   intro d
   induction d with
-  | x | param _ | rat _ | pi => intro _; simp [defCond, condsAt_nil]
+  | x | param _ | rat _ | pi => intro _ _; simp [defCond, condsAt_nil]
   | add a b iha ihb | mul a b iha ihb =>
-    intro h; simp only [defCond, List.all_append, Bool.and_eq_true] at h
-    rw [defCond, condsAt_append]; exact ⟨iha h.1, ihb h.2⟩
+    intro h t; simp only [defCond, List.all_append, Bool.and_eq_true] at h
+    rw [defCond, condsAt_append]; exact ⟨iha h.1 t, ihb h.2 t⟩
   | neg a ih | exp a ih | sin a ih | cos a ih | sinh a ih | cosh a ih | tanh a ih | sech a ih | arctan a ih => exact ih
   | inv a ih | abs a ih | coth a ih | csch a ih =>
-    intro h; simp only [defCond, List.all_cons, Bool.and_eq_true] at h
-    rw [defCond, condsAt_cons]; exact ⟨condLine_ne0 h.1 (conds_defined env t _ (ih h.2)), ih h.2⟩
+    intro h t; simp only [defCond, List.all_cons, Bool.and_eq_true] at h
+    rw [defCond, condsAt_cons]; exact ⟨condLine_ne0 h.1 (conds_defined env t _ (ih h.2 t)), ih h.2 t⟩
   | zpow a k ih =>
-    intro h; simp only [defCond, List.all_append, Bool.and_eq_true] at h
-    rw [defCond, condsAt_append]; refine ⟨?_, ih h.2⟩
+    intro h t; simp only [defCond, List.all_append, Bool.and_eq_true] at h
+    rw [defCond, condsAt_append]; refine ⟨?_, ih h.2 t⟩
     by_cases hk : k < 0
     · have h1 := h.1; simp only [hk, ite_true, List.all_cons, List.all_nil, Bool.and_true] at h1
       simp only [hk, ite_true, condsAt_cons, condsAt_nil, and_true]
-      exact condLine_ne0 h1 (conds_defined env t _ (ih h.2))
+      exact condLine_ne0 h1 (conds_defined env t _ (ih h.2 t))
     · simp [hk, condsAt_nil]
   | rpow a _ ih | log a ih =>
-    intro h; simp only [defCond, List.all_cons, Bool.and_eq_true] at h
-    rw [defCond, condsAt_cons]; exact ⟨condLine_pos h.1, ih h.2⟩
-  | y => intro h; simp [defCond, condLine, Risch.Analytic.ArcG0.condEverywhere, rng, posL, csgn] at h
+    intro h t; simp only [defCond, List.all_cons, Bool.and_eq_true] at h
+    rw [defCond, condsAt_cons]; exact ⟨condLine_pos h.1 (ih h.2) t, ih h.2 t⟩
+  | y =>
+    intro h; have h0 := condLine_ne0 (env := env) (t := 0) (a := .rat 0) (by simpa [defCond] using h) trivial
+    simp [DExpr.val] at h0
   | _ => intro h; simp [defCond, condLine, Risch.Analytic.ArcG0.condEverywhere] at h
 
 /-- `tan(qx/2)`. -/
@@ -329,7 +379,7 @@ def floorTree (S P : DExpr) (q : ℚ) : DExpr :=
   .add (tanIn (tanT q) S)
     (.mul P (.floor (.mul (.add (.mul (.rat q) .x) .pi) (.inv (.mul (.rat 2) .pi)))))
 
-/-- **The check (for signature)** (its input: the shown formula `a` and the integrand `f`; everything else is a witness). `a` is
+/-- **The check (signed 2026-12-24)** (its input: the shown formula `a` and the integrand `f`; everything else is a witness). `a` is
 `looseSame` as `floorTree S P q`, `f` is defined on the whole line, `S(tan(qx/2))` passes `checkA` against `f`, and the
 limits of `S` at `±∞` differ by `P` (by `checkA`, on `x·(S(∞) − S(−∞))` against `P`). -/
 def checkFloor (a f S P : DExpr) (q : ℚ) (A : List DExpr) (B : List (Pol A.length)) (c : Cert A.length) (x₀ : ℚ)
@@ -341,7 +391,7 @@ def checkFloor (a f S P : DExpr) (q : ℚ) (A : List DExpr) (B : List (Pol A.len
     | _, _ => false
 
 open Risch.Analytic.A6r in
-/-- **For signature.** What an accepted check proves: the integrand is defined at every real point, and the shown
+/-- **Signed 2026-12-24.** What an accepted check proves: the integrand is defined at every real point, and the shown
 formula, with limits filled in where it is undefined, is an antiderivative of it on the whole line. -/
 theorem checkFloor_sound {a f S P : DExpr} {q : ℚ} {A : List DExpr} {B : List (Pol A.length)} {c : Cert A.length} {x₀ : ℚ}
     {pv : List ℚ} {A' : List DExpr} {B' : List (Pol A'.length)} {c' : Cert A'.length} {x₀' : ℚ} {pv' : List ℚ}
@@ -352,10 +402,10 @@ theorem checkFloor_sound {a f S P : DExpr} {q : ℚ} {A : List DExpr} {B : List 
   split at h2
   swap; · cases h2
   rename_i u v hu hv
-  have hfd : ∀ t, f.DefinedAt env t := fun t => conds_defined env t _ (condLine_sound env t hf)
+  have hfd : ∀ t, f.DefinedAt env t := fun t => conds_defined env t _ (condLine_sound env hf t)
   refine ⟨hfd, looseSame_antiderivLim hl ?_⟩
   have hfc : Continuous fun t => f.val env t := continuous_iff_continuousAt.2 fun t =>
-    (derivD_hasDerivAt env t f (condLine_sound env t hf)).continuousAt
+    (derivD_hasDerivAt env t f (condLine_sound env hf t)).continuousAt
   obtain ⟨-, p, hp, -⟩ := csgn_spec env hP
   obtain ⟨Lp, tp, hLp⟩ := endL_spec env true hu; obtain ⟨Lm, tm, hLm⟩ := endL_spec env false hv
   obtain ⟨hS, hT⟩ := tanIn_spec env true (tanT q) hu

@@ -310,12 +310,12 @@ the same tree; a looser comparison may only carry over *where* a claim holds, an
 may be undefined only at isolated points) and `looseSame_antiderivLim` (such a claim carries over). All three signed by
 the lead 2026-12-24.
 
-## 18. Formulas with `⌊·⌋` on the whole line (2026-12-24; PROPOSED)
+## 18. Formulas with `⌊·⌋` on the whole line (2026-12-24; SIGNED)
 
 - **Why.** The whole-line routes' theorems are about functions built from their certificates; the tool's code builds the
   printed formula, and nothing proves that the two agree. Instead of proving that step, this section removes the need for
   it: the shown formula itself is checked.
-- **`checkFloor`** (`Risch/Display/FloorLine.lean`; the lead's stop: 400 lines): the shown formula is `looseSame` as
+- **`checkFloor`** (`Risch/Display/FloorLine.lean`; the lead's stop: 400 lines, 500 with root isolation; 450 used): the shown formula is `looseSame` as
   `S(tan(qx/2)) + P·⌊(qx + π)/(2π)⌋`; `checkA` accepts `S(tan(qx/2))` against the integrand; the limits of `S` at `±∞`
   (`endL`) differ by `P` (`checkA` on `x·(S(∞) − S(−∞))` against `P`); every condition of the integrand passes `condLine`.
 - **`checkFloor_sound`:** then the integrand is defined at every real point, and `AntiderivLim env a f univ`.
@@ -323,6 +323,44 @@ the lead 2026-12-24.
   every number up to `n`; now trial division up to `2^16`). `condLine` proves "every real x" for `x² + c`.
 - **Rule 9c.** Inputs of `checkFloor`: the shown formula and the integrand (problem data, read back from the text shown and
   typed); `S`, `P`, `q` and both sets of evidence are witnesses, and the theorem holds for any that pass.
-- **Not covered:** formulas with logarithms or a term in `x` besides `⌊·⌋`; an integrand whose definedness `condLine` does
-  not see (`1/(1 + sin(x)^2)`, `1/(x² − x + 1)`).
+- **The statement in full, with both definitions (signed by the lead 2026-12-24):**
 
+```lean
+theorem checkFloor_sound {a f S P : DExpr} {q : ℚ} {A : List DExpr} {B : List (Pol A.length)} {c : Cert A.length} {x₀ : ℚ}
+    {pv : List ℚ} {A' : List DExpr} {B' : List (Pol A'.length)} {c' : Cert A'.length} {x₀' : ℚ} {pv' : List ℚ}
+    (h : checkFloor a f S P q A B c x₀ pv A' B' c' x₀' pv' = true) (env : ℕ → ℝ) :
+    (∀ t, f.DefinedAt env t) ∧ AntiderivLim env a (fun t => f.val env t) Set.univ
+
+def checkFloor (a f S P : DExpr) (q : ℚ) (A : List DExpr) (B : List (Pol A.length)) (c : Cert A.length) (x₀ : ℚ)
+    (pv : List ℚ) (A' : List DExpr) (B' : List (Pol A'.length)) (c' : Cert A'.length) (x₀' : ℚ) (pv' : List ℚ) : Bool :=
+  decide (0 < q) && S.hasX && (csgn P).isSome && (defCond f).all condLine && looseSame (floorTree S P q) a &&
+    checkA A B ⟨tanIn (tanT q) S, []⟩ f c x₀ pv &&
+    match endL true S, endL false S with
+    | some (.inl u), some (.inl v) => checkA A' B' ⟨.mul .x (.add u (.neg v)), []⟩ P c' x₀' pv'
+    | _, _ => false
+
+def condLine (c : Cond) : Bool := Risch.Analytic.ArcG0.condEverywhere c || match c with
+  | .ne0 a => posL true a || (csgn a).isSome || (match rng a with | some (l, h) => 0 < l || h < 0 | none => false) ||
+      ratLine false a
+  | .pos a => posL true a || csgn a == some true || ratLine true a
+  | _ => false
+```
+
+  The arguments before `h` are data only (the shown formula `a`, the integrand `f`, and the witnesses). The theorem has one
+  hypothesis, `h`: the check accepts.
+- **Rational functions of `x`, completely** (the lead's extension at signature): `condLine`'s last clause, `ratLine`, reads
+  the divisor, or the argument of a logarithm or power, as a rational function and asks the library's verified root
+  isolation (`Risch.Sturm.isolate`, theorem `isolate_spec`) whether its numerator has a real root. For an argument that must
+  be positive, it also asks for a positive value at `0`; a continuous function without a zero keeps its sign.
+
+```lean
+def noZero (p : Poly ℚ) : Bool := p != 0 && (Risch.Sturm.isolate p).isEmpty
+
+def ratLine (pos : Bool) (a : DExpr) : Bool := Plain a && match Risch.Analytic.ArcG0.evalR sVar 0 a with
+  | some v => noZero v.num && (!pos || decide (0 < v.num.eval 0 * v.den.eval 0))
+  | none => false
+```
+
+  `evalR_mul` in `Risch/Analytic/QI/DefinedAll.lean` is `nz_ne`'s proof cut in two; `nz_ne`'s statement is unchanged.
+- **Not covered:** formulas with logarithms or a term in `x` besides `⌊·⌋`; an integrand whose definedness `condLine` does
+  not see (`1/(1 + sin(x)^2)`): the next release.
