@@ -143,11 +143,17 @@ def readingsExpr : String → Option (Reading × List Reading)
   | "refused" => some (rExprReport, [])
   | _ => none
 
+/-- ADR 0078: the one display checker, through its bundle (`Proved.byA`): the formula shown, read back, has the
+integrand as its derivative for all values of the parameters, wherever both are defined. -/
+def rAtoms : Reading :=
+  ⟨"as printed (one checker)", "Risch.Display.Atoms.checkA_sound", "Risch/Display/AtomsSound.lean",
+   "the formula as shown (the tree read back from its Unicode and ASCII texts; the LaTeX and JSON forms are not read back) has the integrand as its derivative, for all values of the parameters, at every point where the formula and the integrand are defined; both are defined near the evidence's point", true, ""⟩
+
 /-- Every theorem name the tool can print (for the name check). -/
 def allTheoremNames : List String :=
   -- U5's parametric readings (missing here until U6) and U6's routed ones
   [rExprInt, rExprNE, rExprReport, rCross, rCrossInt, rNEOn, rNEReal, rLineQ, rTrigFloor, rTrigFloorChecked, rTrigCross, rTrigNE, rTrigInt,
    rParamInt, rParamNE, rRouteG0, rRouteG0K, rRouteSub, rRouteSq, rRouteNE,
-   rRoute6, rRouteHyp, rRouteHyp0, rRouteHypB, rRouteHypB0, rRouteHypK, rRouteHypK0].map (·.thm) |>.eraseDups
+   rRoute6, rRouteHyp, rRouteHyp0, rRouteHypB, rRouteHypB0, rRouteHypK, rRouteHypK0, rAtoms].map (·.thm) |>.eraseDups
 
 end Risch.Tool

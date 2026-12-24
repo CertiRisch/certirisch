@@ -190,3 +190,50 @@ session's wording list) is printed from one typed claim per answer.
   parametric notElementary line keeps the theorem's reading ("n treated as a symbol (… such as n = π)"), not "every
   transcendental n" (that needs ℚ(n) ≅ ℚ(t) for each transcendental t, not stated in Lean). Example 5's Σ says "The form
   shown was not checked numerically." when its written-out terms were not evaluated.
+
+## 7. ADR 0078's checker in the tool: the final claim (2026-12-24; branch `checka-callsite`)
+
+The lead's terms (2026-12-24): one place, after every route, just before the claim is set; accepted → template 1;
+refused or out of budget → today's claim; never a formula or a verdict changed; then the trig stopgap removed except
+for formulas with ⌊·⌋.
+
+- **Where:** `Run.proofPass` (in `run`, in the CLI's `budgetedRun` after the plain answer is printed, and in both web
+  entries after theirs: the overrun guard of §6 covers it). It calls `Run.finalClaim`, the seam.
+- **`finalClaim o d fs ev ps`:** only for an `integral` answer with a display whose claim is not already template 1 (so a
+  stronger or equal claim is never replaced: the trig route's whole line, named bounds, ADR 0073's parametric claims).
+  `d` are the trees of the texts shown, `fs` the integrand's trees, `ev` the evidence source. Accepted when
+  `Proved.byA` accepts every pair (`FinalClaim.accepts`): the claim becomes template 1, `theoremForm := display`, the
+  main reading `rAtoms` (the library's `Risch.Display.Atoms.checkA_sound`, which `Proved.byA_sound` restates). Otherwise the same outcome. The tool passes the producer
+  (`Atoms.Prod.certify`); only `Test/Adr78FinalClaim.lean` passes hand-made evidence.
+- **The read-back** (the lead's rule 2 at ADR 0078's signature; the Unicode and ASCII texts, not the LaTeX or JSON
+  forms): the display read as its Unicode text turned to ASCII
+  and as read directly must give one tree (else nothing is claimed: `√x⁷`); the ASCII form, when it is another text
+  (`exp((1/2)*log(1 - x^2))` beside `√(1 − x²)`), is checked as its own tree; no folding; `∛`, `∜`, `cbrt` not read;
+  typed curves (`… where F = 0`) not read (`checkC` stays theirs). The integrand: as typed and, when it differs, as its
+  "Read as" line reads; both must pass. Parameters: every other name in the input, in order of first appearance, read
+  as `DExpr.param i` in both (`ToDExpr.ofSrcP`).
+- **The sentence:** "Proved in Lean, exactly as shown, on each interval where the integrand and the formula shown are
+  both defined; C may differ on each (see --details)." When both trees are proved defined everywhere
+  (`Risch.Analytic.ArcG0.definedEverywhere_sound`), "Proved in Lean, exactly as shown, for every real x (see
+  --details)." With parameters, after "exactly as shown,": "for all values of a with a ≠ 0" (conditions of `domC` with no
+  `x`), else "for all values of a for which both are defined". With an odd root of something that can be negative (in
+  the formula or the integrand), the signed sentence follows (ADR 0078 §14 item 3): "x^(1/3) is taken for x > 0."
+- **Not covered** (each keeps the former claim): sums over roots (`RootSum` is outside `DExpr`), typed curves, `∛`/`∜`,
+  ⌊·⌋ (refused by `checkA`; the stopgap stays for them), notElementary answers, answers whose display does not read
+  back to one tree; a formula or integrand over 400 nodes or containing `y` (`Atoms.Prod.certify` returns none; 77 of
+  ADR 0078's 3,400 corpus answers are over the node cap); no certificate found by the producer, or one over the
+  checker's budget of 200,000 units; a run that already used more than 3/4 of its time limit (45 s of the default 60,
+  and of the web pages' 60), where the pass does not start, so on slow inputs the claim can differ between two runs
+  (analytic, 2026-12-24: `tan(x/3)*(cos(x/3)+csc(x/2))`); the LaTeX and JSON forms (not read back).
+- **Root powers** (the lead, 2026-12-24): `sqrt(x)^7` prints `(√x)⁷`, never `√x⁷`; `cbrt(x)^2` prints `(∛x)²`;
+  `RoundTrip.unicodeOk` compares trees without grouping parentheses; LaTeX puts a power of a power in `\left( \right)`.
+- **Measured** (the 1,666-input corpus, compiled `certirisch`, `~/scratch/pv4/who2.jsonl`): of 1,252 integral answers,
+  902 proved as printed by the one checker, 268 by their route's own theorem (as before), 75 trig interval answers and 6
+  with ⌊·⌋ on their former templates. The stopgap proved none that the one checker had not, so it now runs only for a
+  formula with ⌊·⌋.
+- **Reviewer items** (the lead): the commit and the checksums of `Tool/FinalClaim.lean`, `Tool/Proved.lean`,
+  `Tool/AtomsProd.lean`, `Tool/Run.lean` are in the gate record; the command for a typed input is
+  `certirisch --details 'INPUT'` (the claim line, and under Details the note "proved as printed: ADR 0078's checker
+  accepts …" and the reading `Risch.Display.Atoms.checkA_sound`); the test-only seam is `finalClaim` with an explicit `ev`,
+  called with hand-made evidence only in `Test/Adr78FinalClaim.lean` (unreachable from the CLI and the pages: they call
+  `proofPass`, which passes `Atoms.Prod.certify`).

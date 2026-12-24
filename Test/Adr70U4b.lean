@@ -75,7 +75,7 @@ def disp (s : String) : Option String := (r s).display
 -- every one is still an interval answer; since the trig stopgap (rule 14, ADR 0070 §28.31: was existence proved, the
 -- printed formula checked numerically, `Explain.existsChecked`) proved as printed by checkT or checkQ
 #guard ["tan(x)", "sec(x)^2", "1/(1+sin(x))", "cot(x)", "csc(x)^2"].all fun s =>
-  (r s).verdict == "integral" && (r s).checked && (r s).notes.contains QIRoute.noteCheckT &&
+  (r s).verdict == "integral" && (r s).checked && (r s).main.map (·.thm) == some rAtoms.thm &&
     (r s).toText.contains "Proved in Lean, exactly as shown"
 -- whole line: the proved tan form under --details and in JSON, and the rewrite's proof line (rule 14, ADR 0070 §28.30:
 -- was "rewrites it algebraically", `Explain.provedCompact`; the lead, 2026-12-23: "the formula shown is that form
@@ -86,7 +86,8 @@ def disp (s : String) : Option String := (r s).display
 #guard (r "sin(x)/(2+cos(x))").provedForm == some "log(tan(x/2)^2 + 1) - log(tan(x/2)^2 + 3)"
 -- (since the trig stopgap: proved as printed, with the interval answers' sentence, as 2 + cos(x) > 0 is not yet proved
 -- everywhere; rule 14, ADR 0070 §28.31)
-#guard (r "sin(x)/(2+cos(x))").notes.contains QIRoute.noteCheckT
+-- (ADR 0078's final claim, rule 14: the one checker, not the trig stopgap)
+#guard (r "sin(x)/(2+cos(x))").main.map (·.thm) == some rAtoms.thm
 #guard !((r "sin(x)/(2+cos(x))").notes.contains Explain.provedShort)
 #guard ((r "sin(x)/(2+cos(x))").toJson.getObjValD "antiderivative").getObjValD "checked_form" ==
   Lean.Json.str "log(tan(x/2)^2 + 1) - log(tan(x/2)^2 + 3)"
@@ -98,7 +99,7 @@ def disp (s : String) : Option String := (r s).display
 #guard disp "1/(1+cos(x))" == some "tan(x/2)"
 -- (since the trig stopgap, rule 14: proved as printed, was `Explain.existsChecked`)
 #guard ["sin(x)/(1+cos(x))", "1/(1+cos(x))"].all fun s =>
-  (r s).provedForm == none && (r s).checked && (r s).notes.contains QIRoute.noteCheckT &&
+  (r s).provedForm == none && (r s).checked && (r s).main.map (·.thm) == some rAtoms.thm &&
     (r s).toText.contains "Proved in Lean, exactly as shown"
 -- not rewritten with a ⌊…⌋ term or arctan (root sums): unchanged from U4
 #guard disp "1/(2+cos(x))" ==

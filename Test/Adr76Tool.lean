@@ -109,7 +109,8 @@ def six : List String :=
 -- the six option-(a) left inadmissible: with the anchor in `checkQ` (ADR 0076 §15.4) every one with a display is
 -- proved as printed (before §15: "checked numerically"); an input with no anchor keeps the numeric check
 #guard (six.filter fun s => (o s).display.isSome).all fun s => let r := o s; r.checked && r.notes == [QIRoute.noteCheckT]
-#guard let r := o "exp(3*x)*arctan(exp(x))"; !r.checked && r.notes == [QIRoute.noteNumeric]
+-- (ADR 0078's final claim, rule 14: was `!checked`; the one checker proves the shown formula as printed)
+#guard let r := o "exp(3*x)*arctan(exp(x))"; r.checked && r.main.map (·.thm) == some rAtoms.thm
 -- one status line: main's `proofLines` lists the route's notes, so no generic line is added
 #guard (((o "exp(x)*sin(x)").toResult "cli").toText.splitOn "Proved").length == 2
 -- the sentence names the formula's own condition (§17; before: "… where the integrand is defined.")

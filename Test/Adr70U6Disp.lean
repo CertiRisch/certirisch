@@ -33,14 +33,19 @@ def disp (s : String) : String := (run s).display.getD "-"
 #guard disp "1/sqrt(7-3*x^2)" == "(1/sqrt(3))*arcsin(3*x/sqrt(21))"
 -- G0K over ℚ(√3) (RD2 with the √d-conjugate) and its status
 #guard disp "1/sqrt(3*x^2+7)" == "(1/sqrt(3))*log|sqrt(3*x^2 + 7) + sqrt(3)*x|"
-#guard (run "1/sqrt(3*x^2+7)").main.map (·.thm) == some "Risch.Analytic.AC2.g0k_germ6"
+-- (rule 14, ADR 0078: the one checker's reading first, the route's under `also`; was the route's first)
+#guard (let o := run "1/sqrt(3*x^2+7)"
+  o.main.map (·.thm) == some rAtoms.thm && o.also.any (·.thm == "Risch.Analytic.AC2.g0k_germ6"))
 -- nowhere real: answered by the route, not shown
 #guard (run "sqrt(-4*x^2 - 9)").verdict == "notAnswered"
 -- the Hyp family (§14.11): stage 2a, HypK over ℚ(√2) (one log term after combining), a notElementary answer
 #guard disp "x^2/sqrt(x^3+1)" == "(2/3)*sqrt(x^3 + 1)"
-#guard (run "x^2/sqrt(x^3+1)").main.map (·.thm) == some "Risch.Analytic.A5b.hyp_germ6_base"
+-- (ADR 0078's final claim, rule 14: the one checker's reading first, the route's under `also`)
+#guard (run "x^2/sqrt(x^3+1)").also.any (·.thm == "Risch.Analytic.A5b.hyp_germ6_base")
 #guard ((disp "x*sqrt(2*x^4 + 3)").splitOn "log").length == 2
-#guard (run "x*sqrt(2*x^4 + 3)").main.map (·.thm) == some "Risch.Analytic.A5b.hypK_germ6_base"
+-- (rule 14, ADR 0078: as above)
+#guard (let o := run "x*sqrt(2*x^4 + 3)"
+  o.main.map (·.thm) == some rAtoms.thm && o.also.any (·.thm == "Risch.Analytic.A5b.hypK_germ6_base"))
 #guard (run "1/sqrt(x^3 + 1)").verdict == "notElementary"
 -- control: the textbook form is not the plain substitution
 #guard disp "sqrt(1-x^2)" != "-arctan(-1/x + sqrt(1 - x^2)/x)"

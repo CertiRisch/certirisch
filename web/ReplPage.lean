@@ -105,7 +105,7 @@ def answerIO (req : Json) : IO Json := do
     let o ← if (← IO.monoMsNow) - t0 ≤ 60 * 750 then do
         let delay := (req.getObjValAs? Nat "stopgapDelayMs").toOption.getD 0
         if delay > 0 then spinMs delay
-        pure (stopgapPass o)
+        pure (proofPass o)
       else pure o
     let (st', r) := Repl.step st line (fun _ => o.toResult "repl")
     return lineJson st' r

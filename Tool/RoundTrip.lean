@@ -59,10 +59,25 @@ def displayOk (display exact : String) (v : String := "x") (pts : List Float := 
     | _, _ => pure ()
   return good ≥ 3
 
-/-- **The Unicode display** reads back to the same tree as its ASCII form. -/
+/-- A parsed text without its grouping parentheses (the tree, not the spelling: `(sqrt(x))^7` and `sqrt(x)^7` are one
+tree). -/
+partial def noParen : Src → Src
+  | .paren a => noParen a
+  | .add a b => .add (noParen a) (noParen b)
+  | .sub a b => .sub (noParen a) (noParen b)
+  | .mul a b => .mul (noParen a) (noParen b)
+  | .div a b => .div (noParen a) (noParen b)
+  | .pow a b => .pow (noParen a) (noParen b)
+  | .neg a => .neg (noParen a)
+  | .app f a => .app f (noParen a)
+  | .call f a => .call f (noParen a)
+  | e => e
+
+/-- **The Unicode display** reads back to the same tree as its ASCII form (grouping parentheses aside: a power of a
+root is printed `(√x)⁷`, which reads back as `(sqrt(x))^7`). -/
 def unicodeOk (display : String) : Bool :=
   match parse (DispCheck.prep (Display.asciiText (Display.uniMath display))), parse (DispCheck.prep display) with
-  | .ok a, .ok b => srcText a == srcText b
+  | .ok a, .ok b => srcText (noParen a) == srcText (noParen b)
   | _, _ => false
 
 /-- **The echo:** the parsed input printed by `srcText` and parsed again is the same input. -/

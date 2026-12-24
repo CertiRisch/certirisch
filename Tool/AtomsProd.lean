@@ -196,7 +196,7 @@ partial def go (B : List (Pol A.length)) (goal : DExpr) (Rs : List (Rule A.lengt
           | none => go B goal Rs rest
       | .exp b =>
         let viaLog : Option (Fin A.length × ℤ) := match b with
-          | .mul (.rat q) (.log u) => lookPow A u q
+          | .mul c (.log u) => (ratV c).bind (lookPow A u)
           | .log u => (lookPow A u 1)
           | _ => none
         match viaLog with
@@ -206,7 +206,9 @@ partial def go (B : List (Pol A.length)) (goal : DExpr) (Rs : List (Rule A.lengt
             | some j => next (.exps i [(j, k)])
             | none => go B goal Rs rest
           | none =>
-            let js := (List.finRange A.length).filter fun j => j != i && (logOf (A.get j)).isSome && (Rs.any (fun r => r.i == j) || j.val < i.val)
+            -- not an atom whose own rule leads back to this one (the two rules would never end)
+            let js := (List.finRange A.length).filter fun j => j != i && (logOf (A.get j)).isSome && (Rs.any (fun r => r.i == j) || j.val < i.val) &&
+              !(Rs.any fun r => r.i == j && r.v.num.monomials.any fun m => m.get i != 0)
             match js.findSome? fun j => [1, -1, 2, -2, 3, -3].findSome? fun k =>
                 (ev? (stepR A B cs Rs (.exps i [(j, k)] .done))).map fun _ => (j, k) with
             | some x => next (.exps i [x])
@@ -237,7 +239,12 @@ def produce (d f : DExpr) : Except String Out := do
   let cs := condsA d f
   let deep (l : List DExpr) := l.flatMap fun | .sin a | .exp a | .rpow a _ | .log a | .abs a => need a | _ => []
   let n0 := need g; let n1 := deep n0; let n2 := deep n1; let n3 := deep n2
-  let A1 := order (nub (roots (n0 ++ n1 ++ n2 ++ n3 ++ deep n3)))
+  let n := n0 ++ n1 ++ n2 ++ n3 ++ deep n3
+  -- `e^(q·log u)` is `u^q` (the tool's ASCII text writes roots so): the root of `u` as an atom
+  let viaLog := n.filterMap fun
+    | .exp (.mul c (.log u)) => (ratV c).bind fun q => if q.den == 1 then none else some (.rpow u q)
+    | _ => none
+  let A1 := order (nub (roots (n ++ viaLog)))
   let invs (A : List DExpr) := order (nub (A.flatMap (inverted false ·) ++ inverted false g))
   let pos (A : List DExpr) : List (Pol A.length) := (List.finRange A.length).filterMap fun i => if (logOf (A.get i)).isSome then some (CMvPolynomial.X i) else none
   let B1 := let i := invs A1; fixB A1 (fixB A1 (pos A1) [] i) [] i

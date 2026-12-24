@@ -65,6 +65,7 @@ def has (hay needle : String) : Bool := (hay.splitOn needle).length ≥ 2
 #guard ((r "exp(x^2)").also.map (·.reading)) = ["interval", "germ"]
 -- negative control: a refused input claims no interval or definite reading
 #guard (r "1/(x-x)").also = []
-#guard (r "sqrt(x)").also = []
+-- (ADR 0078's final claim, rule 14: `sqrt(x)` is now answered and proved as printed; the refused control is `1/(x-x)`)
+#guard (r "sqrt(x)").verdict = "integral"
 
 end Risch.Tool.TestU2

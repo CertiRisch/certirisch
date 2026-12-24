@@ -62,6 +62,6 @@ def main : IO Unit := do
   (← IO.getStderr).flush
   let o ← if (← IO.monoMsNow) - t0 ≤ 60 * 750 then do
       if delay > 0 then spinMs delay
-      pure (Risch.Tool.stopgapPass o)
+      pure (Risch.Tool.proofPass o)
     else pure o
   IO.println (line (o.toResult "web"))

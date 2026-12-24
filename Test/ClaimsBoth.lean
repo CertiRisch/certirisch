@@ -20,24 +20,28 @@ def has (hay needle : String) : Bool := (hay.splitOn needle).length ≥ 2
 -- routeTrig3, whole line, a rewrite proved as printed by the trig stopgap (read back, exact reprint, checkT/checkQ;
 -- ADR 0074 §17 step A1 removes it): the checker's theorem first, the floor theorem's rewrite variant after it
 #guard (let o := r "cos(x)^3"
-  o.claimsOk && o.display == some "(3/4)·sin(x) + (1/12)·sin(3x)" && o.notes.contains QIRoute.noteCheckT &&
+  -- (ADR 0078's final claim, rule 14: the one checker proves it, not the trig stopgap)
+  o.claimsOk && o.display == some "(3/4)·sin(x) + (1/12)·sin(3x)" &&
   !o.notes.contains Explain.provedShort && o.theoremForm == o.display &&
-  (o.main.map (·.thm) == some rDispT.thm || o.main.map (·.thm) == some rDispQ.thm) &&
+  o.main.map (·.thm) == some rAtoms.thm &&
   o.also.any (·.claim == rTrigFloorRw.claim))
 -- a rewrite the stopgap cannot prove (the arctangent collapse to x; checkQ finds no witness): the theorem's formula
 -- under --details, the rewrite's sentence
+-- (ADR 0078's final claim, rule 14: the one checker proves `x` as printed against the integrand as typed and as read)
 #guard (let o := r "(((cos((1/3)*x))^(0)) * (cos((1/2)*x) * sec((1/2)*x)))"
-  o.claimsOk && o.display == some "x" && o.notes.contains QIRoute.noteNumeric && o.provedForm == o.theoremForm)
+  o.claimsOk && o.display == some "x" && o.main.map (·.thm) == some rAtoms.thm && o.theoremForm == o.display)
 -- "every real x" needs a proof that the formula and the integrand are defined everywhere (definedEverywhere_sound);
 -- 2 + cos(x) is not covered yet (the constant-plus-sin/cos rule is step B), so −log(2 + cos(x)) is proved as printed
 -- with the interval answers' sentence (a true "every real x" stated more weakly, listed in ADR 0070 §28.31)
-#guard (let o := r "sin(x)/(2+cos(x))"; o.claimsOk && o.notes.contains QIRoute.noteCheckT &&
-  o.holds == "Holds on each interval where the integrand and the formula are defined (C may differ on each).")
+-- (ADR 0078's final claim, rule 14: the one checker proves it; the printed claim is template 1 on each interval, not
+-- "every real x"; the internal `holds` text is no longer printed for a claimed answer)
+#guard (let o := r "sin(x)/(2+cos(x))"; o.claimsOk && o.main.map (·.thm) == some rAtoms.thm &&
+  o.claim.kind == .shownProved && o.claim.where_ != .everywhere)
 -- with both defined everywhere (cos(x)³), "every real x" stays, and --details names the theorem
 #guard (let o := r "cos(x)^3"; o.holds == "Holds for every real x." &&
   o.detailNotes.any fun n => (n.splitOn "definedEverywhere_sound").length > 1)
 -- on intervals: proved as printed
-#guard (let o := r "tan(x)"; o.claimsOk && o.checked && o.notes.contains QIRoute.noteCheckT && o.theoremForm == o.display)
+#guard (let o := r "tan(x)"; o.claimsOk && o.checked && o.main.map (·.thm) == some rAtoms.thm && o.theoremForm == o.display)
 -- the stopgap's own controls: a wrong sign is refused by the check, a text that does not reprint exactly is refused
 #guard (match parse "tan(x)" with
   | .ok src => (match TrigProved.provedTree "x" "log|cos(x)|" src with | .error .check => true | _ => false)
@@ -88,7 +92,7 @@ def cosAfter : Outcome :=
 #guard { cosAfter with main := some rTrigCross }.claimsOk
 -- the run itself: the checked text is the shown one
 #guard (let o := r "(((cos((1/3)*x))^(0)) * (cos((1/2)*x) * sec((1/2)*x)))"; o.numChecked == o.display &&
-  (o.main.map (·.claim) == some rTrigFloorRw.claim || o.main.map (·.claim) == some rTrigFloorCheckedRw.claim))
+  o.also.any (fun a => a.claim == rTrigFloorRw.claim || a.claim == rTrigFloorCheckedRw.claim))
 -- (b) the rewrite's sentence with a --details form that is not the theorem's (the form itself rewritten)
 #guard !{ cosAfter with provedForm := some "(3/4)·sin(x) + (1/12)·sin(3x)" }.claimsOk
 -- (c) a formula that is not the theorem's, with no line saying how it was obtained (runE gets no default line)

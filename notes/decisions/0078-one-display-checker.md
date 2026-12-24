@@ -257,3 +257,20 @@ Report and resolution: `notes/reviews/2026-12-24-adr78-v3.md`.
    `∛` and `∜` are not read, because the real cube root is not the real power `1/3`. Folding constants helps for 2 answers
    and is not used. In the final reading the tree checked is the parser's: the claim is about the text as the tool reads it.
 3. **Wording:** tool-main's template 1, with the additions on odd roots and on parameters above.
+
+## 15. The producer fix after the call site (2026-12-24; branch `adr78-prod-order`)
+
+Only the untrusted producer changes (`Tool/AtomsProd.lean`); no definition, statement or check does. It now writes
+certificates for a root in the tool's ASCII form `exp((1/2)*log(u))` beside the same root as `√u` or `u^(1/2)`, and for
+`√3` in that form; and it gives no rule from an exponential to an atom whose own rule leads back to it.
+
+- **Compared on the 3,400 answers of §8**, old producer → new, accepted by the library's check: as written
+  3,136 → 3,167; roots written in the ASCII form 2,337 → 3,166; the integrand's sums reversed 3,117 → 3,164; both
+  1,844 → 3,163. Lost: 0 in each.
+- **The node cap:** 77 answers the draft's producer had certificates for (§8, measured without a cap) are over the
+  library's 400 nodes and keep their former claim.
+- **Changed test expectations (rule 14).** Only the claim changes, from "exists near each point" (the route's reading
+  first) to "exactly as shown" (`Risch.Display.Atoms.checkA_sound` first, the route's reading under `also`); no verdict
+  and no formula. `Test/Adr70U6.lean`: `1/(x^2*sqrt(1+x^2))` (was `g0_germ6`, not re-checked), `sqrt(exp(x)+1)` (was
+  `sub_germ6`). `Test/Adr70U6Disp.lean`: `1/sqrt(3*x^2+7)` (was `g0k_germ6`), `x*sqrt(2*x^4 + 3)` (was
+  `hypK_germ6_base`).

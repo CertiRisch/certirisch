@@ -53,13 +53,16 @@ def r (s : String) : Outcome := run s
 -- since the trig stopgap (rule 14, ADR 0070 §28.31): proved as printed by the trig check, with trig_cross_of_hyps
 -- under "also proved" (was: unchecked, main theorem trig_cross_of_hyps)
 #guard (r "tan(x)").checked
-#guard (r "tan(x)").main.map (·.thm) == some "Risch.Display.checkT_antiderivOn"
+-- (ADR 0078's final claim, rule 14: the one checker proves this formula as printed; its reading is now the main one,
+-- the route's moves to `also`)
+#guard (r "tan(x)").main.map (·.thm) == some rAtoms.thm
 #guard (r "tan(x)").also.any (·.thm == "Risch.Analytic.A6d.trig_cross_of_hyps")
 -- U4b: tan(x/2) left the display, so the holds line no longer names it; 1/sin(x) keeps log|tan(x/2)| and the clause
 #guard (r "tan(x)").holds == "Holds on each interval where the integrand and the formula are defined (C may differ on each)."
 #guard (r "1/sin(x)").holds.startsWith "Holds on each interval where tan(x/2)"
--- (was `Explain.existsChecked`, "… checked numerically"; rule 14, ADR 0070 §28.31)
-#guard (r "tan(x)").notes.contains QIRoute.noteCheckT
+-- (was `Explain.existsChecked`, "… checked numerically"; rule 14, ADR 0070 §28.31; since ADR 0078's final claim the
+-- one checker, not the trig stopgap: its note is under --details)
+#guard (r "tan(x)").detailNotes.any (·.startsWith "proved as printed: ADR 0078's checker")
 -- (ADR 0077 B2, rule 14: was "Proved as printed: …"; template 1)
 #guard ((r "tan(x)").toText).contains "Proved in Lean, exactly as shown, on each interval where the integrand and the formula shown are"
 -- JSON: a trig answer has its antiderivative (found by textbook_benchmark.py, 2026-12-16: the key was missing)

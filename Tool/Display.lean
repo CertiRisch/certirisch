@@ -12,7 +12,8 @@ names, numbers and `|`:
 - `uniMath` rewrites one printed formula: integer exponents become superscripts (`x^2` → `x²`, `x^(-2)` → `x⁻²`),
   `*` becomes `·` (dropped after a number: `2*x` → `2x`), `-` becomes `−`, `sqrt(a)` becomes `√a` when `a` is a
   name or a number and `√(a)` otherwise; likewise `cbrt(a)` (the real cube root, typed input only) becomes `∛a` and
-  `∜(a)` becomes `∜a`. Rational exponents stay `^(1/3)` (the principal root: never shown as `∛`).
+  `∜(a)` becomes `∜a`. A power of a root keeps its parentheses: `sqrt(x)^7` becomes `(√x)⁷`, not `√x⁷` (which reads
+  as `√(x⁷)`; the lead, 2026-12-24). Rational exponents stay `^(1/3)` (the principal root: never shown as `∛`).
 - `asciiText` rewrites a whole output (prose included) to ASCII: `−` → `-`, `≠` → `!=`, `√` → `sqrt`, `π` → `pi`,
   superscripts back to `^k`, `∫` → `int`, `…` → `...`, and so on. Characters it does not know become `?`, so the
   fallback never prints a byte the terminal cannot show.
@@ -94,8 +95,11 @@ partial def uniAux (cs : List Char) (acc : List Char) : List Char :=
     | some (inner, rest) =>
       let simple := !inner.isEmpty && inner.all isNameChar
       let body := uniAux inner []
-      if simple then uniAux rest (body.reverse ++ '√' :: acc)
-      else uniAux rest (')' :: body.reverse ++ '(' :: '√' :: acc)
+      -- a power of the root is printed `(√x)⁷`, never `√x⁷`, which reads as `√(x⁷)` (the lead, 2026-12-24)
+      let pw := rest.head? == some '^'
+      let acc0 := if pw then '(' :: acc else acc
+      let root := if simple then body.reverse ++ '√' :: acc0 else ')' :: body.reverse ++ '(' :: '√' :: acc0
+      uniAux rest (if pw then ')' :: root else root)
     | none => uniAux r ('(' :: 't' :: 'r' :: 'q' :: 's' :: acc)
   -- the real cube root `cbrt(a)` as `∛a` / `∛(a)`, and `∜(a)` as `∜a` for a name or number (as `√`)
   | 'c' :: 'b' :: 'r' :: 't' :: '(' :: r =>
@@ -111,8 +115,11 @@ where
     | some (inner, rest) =>
       let simple := !inner.isEmpty && inner.all isNameChar
       let body := uniAux inner []
-      if simple then uniAux rest (body.reverse ++ sign :: acc)
-      else uniAux rest (')' :: body.reverse ++ '(' :: sign :: acc)
+      -- a power of the root: `(∛x)²`, never `∛x²` (as `√`)
+      let pw := rest.head? == some '^'
+      let acc0 := if pw then '(' :: acc else acc
+      let root := if simple then body.reverse ++ sign :: acc0 else ')' :: body.reverse ++ '(' :: sign :: acc0
+      uniAux rest (if pw then ')' :: root else root)
     | none => uniAux r fallback
   /-- `acc` (reversed output) ends with `(p/q)` or `(-p/q)` written as a literal. -/
   literalParen (acc : List Char) : Bool :=

@@ -21,6 +21,7 @@ import Tool.Param
 import Tool.QIRoute
 import Tool.ArcRoute
 import Tool.TrigProved
+import Tool.FinalClaim
 import Tool.RoundTrip
 import Tool.Routed
 import Tool.C7a
@@ -1842,7 +1843,8 @@ def stopgapPass (o : Outcome) : Outcome :=
                  claim := { kind := .shownProved,
                             where_ := if whole && everyX then .everywhere else .definedBoth none false },
                  detailNotes := o.detailNotes ++
-                   ["proved as printed: the library's checker confirms that this formula's derivative is the integrand"],
+                   ["proved as printed by the trig stopgap (checkT or checkQ on the formula read back): its derivative " ++
+                    "is the integrand"],
                  main := some (match b with | .viaT => rDispT | .viaQ _ => rDispQ),
                  also := o.main.toList ++ o.also, checked := true, theoremForm := some d, displayFrom := "" }
       if !whole then up
@@ -1855,12 +1857,67 @@ def stopgapPass (o : Outcome) : Outcome :=
     | .error _ => o
   | _, _, _, _ => o
 
+/-- The parameters of an input: every name in it other than the variable, `e` and `π`, in order of first appearance
+(the tool reads other letters as constants). -/
+partial def srcParams (v : String) : Src → List String
+  | .ident s => if s == v || s == "e" || s == "pi" || s == "π" then [] else [s]
+  | .num _ => []
+  | .add a b | .sub a b | .mul a b | .div a b | .pow a b => (srcParams v a ++ srcParams v b).eraseDups
+  | .neg a | .paren a | .app _ a | .call _ a => srcParams v a
+
+/-- **ADR 0078's final claim** (the seam; the lead, 2026-12-24): given the shown formula's tree `d` (the read-back of
+every shown style), the integrand's trees `fs` (as typed, and as its "Read as" line reads when that differs) and an
+evidence source `ev`, the claim becomes template 1 when `Proved.byA` accepts every pair (`FinalClaim.accepts`). It
+never changes a formula or a verdict, and never replaces a claim already of template 1 (a stronger or equal one: the
+trig route's whole line, named bounds, ADR 0073's parametric claims). The tool passes the producer
+(`Atoms.Prod.certify`); only `Test/Adr78FinalClaim.lean` passes hand-made evidence. -/
+def finalClaim (o : Outcome) (d : Option (List Risch.Printed.DExpr)) (fs : Option (List Risch.Printed.DExpr))
+    (ev : Risch.Printed.DExpr → Risch.Printed.DExpr → Option Risch.Display.Atoms.Evidence) (ps : List String := []) :
+    Outcome :=
+  match o.verdict, o.display, d, fs with
+  | "integral", some disp, some t, some fs =>
+    if o.claim.kind == .shownProved then o
+    else if FinalClaim.accepts t fs ev then
+      -- "for every real x" when both are proved defined everywhere (`definedEverywhere_sound`): `byA_sound` gives the
+      -- derivative wherever both are defined, which is then every real point (as the stopgap's claim did)
+      let everyX := ps.isEmpty && (t ++ fs).all Risch.Analytic.ArcG0.definedEverywhere
+      let cl := FinalClaim.claimFor o.var ps t fs
+      let note := "proved as printed: ADR 0078's checker accepts this formula against " ++
+        (if fs.length > 1 then "the integrand as typed and as read" else "the integrand") ++
+        " (Risch.Display.Atoms.checkA_sound, through Risch.Tool.Proved.byA: for all values of the parameters, " ++
+        "wherever both are defined)"
+      let every := s!"every real {o.var}: the formula and the integrand are defined at every real point " ++
+        "(Risch.Analytic.ArcG0.definedEverywhere_sound)"
+      { o with claim := if everyX then { cl with where_ := .everywhere, perInterval := false } else cl,
+               theoremForm := some disp, checked := true,
+               detailNotes := o.detailNotes ++ [note] ++ (if everyX then [every] else []),
+               -- the signed wording (ADR 0078 §14 item 3): an odd root of something that can be negative is taken
+               -- only where its base is positive ("x^(1/3) is taken for x > 0")
+               facts := o.facts ++ FinalClaim.oddRootFacts o.var ps (t ++ fs),
+               main := some rAtoms, also := o.main.toList ++ o.also }
+    else o
+  | _, _, _, _ => o
+
+/-- **The proof pass, after every route** (the lead, 2026-12-24): ADR 0078's final claim with the producer; the trig
+stopgap (`stopgapPass`) only for a formula with `⌊·⌋`, which the one checker refuses (the lead: "remove it, except
+for formulas with floors"; measured on the 1,666-input corpus, the stopgap proved no answer the one checker had not). -/
+def proofPass (o : Outcome) : Outcome :=
+  let o' := match o.verdict, o.display, parseD o.input with
+    | "integral", some disp, .ok (src, _) =>
+      if (C7a.whereParts? o.input).isSome then o else
+      let ps := srcParams o.var src
+      let d := FinalClaim.readBack o.var ps disp o.asciiForm
+      let fs := FinalClaim.integrandTrees o.var ps src o.readAs
+      finalClaim o d fs Risch.Display.Atoms.Prod.certify ps
+    | _, _, _ => o
+  if (o'.display.getD "").contains '⌊' then stopgapPass o' else o'
+
 /-- **The stopgap under a time limit** (the lead, 2026-12-23: it must never cost an answer): `stopgapPass` only if the
 run, started at `startMs` (`IO.monoMsNow`), took at most 3/4 of the limit (45 s of the default 60, as C7a's budget);
 otherwise the answer keeps today's wording. The largest cost measured for the check was +5 s (ADR 0070 §28.31). -/
 def stopgapWithin (limitSecs startMs : Nat) (o : Outcome) : IO Outcome := do
   let now ← IO.monoMsNow
-  return if now - startMs ≤ limitSecs * 750 then stopgapPass o else o
+  return if now - startMs ≤ limitSecs * 750 then proofPass o else o
 
 /-- The run. With `probe` (ADR 0065 C7a's per-run budget, `Tool/Main.lean`), an input that would go to the class runs
 stops just before them, with verdict `pending`. With `proofPass := false` the trig stopgap is left to the caller
@@ -1929,7 +1986,7 @@ def run (s : String) (probe : Bool := false) (proofPass : Bool := true) : Outcom
   let o := if o.verdict == "integral" && o.asciiForm.isNone && (C7a.whereParts? s).isNone && o.symbolic.isEmpty then
       let a := o.display.bind (asciiOf · o.var)
       { o with asciiForm := a, asciiFromDisplay := a.isSome } else o
-  let o := if proofPass then stopgapPass o else o
+  let o := if proofPass then Risch.Tool.proofPass o else o
   if ["refused", "unsupported", "needsInput", "parseError"].contains o.verdict then
     { o with kind := o.verdict, verdict := "notAnswered" }
   else o
@@ -2238,6 +2295,11 @@ def Outcome.toResult (o : Outcome) (front : String := "cli") : Result :=
       | true, some q => "yes: the printed formula (with log u) was read back, and Risch.Const.integrateC proved " ++
           s!"that its derivative is the integrand; it also confirmed that the formula's conditions hold near {o.var} = {q} " ++
           "(a witness that they can be met, not a numerical test)"
+      | true, none =>
+        if o.main.map (·.thm) == some rAtoms.thm then
+          "yes: the printed formula, read back, was checked by ADR 0078's checker (Risch.Display.Atoms.checkA_sound), " ++
+          "with a point where it and the integrand are defined"
+        else "no: the printed formula was not checked again (the theorem covers the form under certificate)"
       | _, _ => "no: the printed formula was not checked again (the theorem covers the form under certificate)")] else []) ++
     (match o.main with
       | some r => [dl "theorem" s!"{r.thm} ({r.file}): {r.claim}{if r.cond = "" then "" else s!"; {r.cond}"}"]
