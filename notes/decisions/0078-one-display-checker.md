@@ -315,7 +315,7 @@ the lead 2026-12-24.
 - **Why.** The whole-line routes' theorems are about functions built from their certificates; the tool's code builds the
   printed formula, and nothing proves that the two agree. Instead of proving that step, this section removes the need for
   it: the shown formula itself is checked.
-- **`checkFloor`** (`Risch/Display/FloorLine.lean`; the lead's stop: 400 lines, 500 with root isolation; 450 used): the shown formula is `looseSame` as
+- **`checkFloor`** (`Risch/Display/FloorLine.lean`; the lead's stop: 400 lines, 500 with root isolation; 458 used): the shown formula is `looseSame` as
   `S(tan(qx/2)) + P·⌊(qx + π)/(2π)⌋`; `checkA` accepts `S(tan(qx/2))` against the integrand; the limits of `S` at `±∞`
   (`endL`) differ by `P` (`checkA` on `x·(S(∞) − S(−∞))` against `P`); every condition of the integrand passes `condLine`.
 - **`checkFloor_sound`:** then the integrand is defined at every real point, and `AntiderivLim env a f univ`.

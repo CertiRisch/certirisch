@@ -87,7 +87,7 @@ def endL (s : Bool) : DExpr → Option (DExpr ⊕ Bool)
     | _, _ => none
   | .mul a b => match endL s a, endL s b with
     | some (.inl u), some (.inl v) => some (.inl (.mul u v))
-    | some (.inl u), some (.inr p) => (csgn u).map fun c => .inr (c == p)
+    | some (.inl u), some (.inr p) | some (.inr p), some (.inl u) => (csgn u).map fun c => .inr (c == p)
     | _, _ => none
   | .neg a => match endL s a with
     | some (.inl u) => some (.inl (.neg u))
@@ -144,6 +144,14 @@ theorem endL_spec (env : ℕ → ℝ) (s : Bool) : ∀ {e : DExpr} {r : DExpr �
       · exact hl.pos_mul_atBot sw hm
       · exact hl.neg_mul_atTop sw hm
       · exact hl.pos_mul_atTop sw hm
+    · rename_i p u hu hv; simp only [Option.map_eq_some_iff] at h
+      obtain ⟨c, hc, rfl⟩ := h; have hm := iha hu; obtain ⟨l, hl, hu⟩ := ihb hv
+      obtain ⟨-, w, hw, sw⟩ := csgn_spec env hc; obtain rfl : w = l := (hw 0).1.symm.trans (hu 0).1
+      cases p <;> cases c <;> simp only [LimIs, fil, Bool.false_eq_true, ↓reduceIte, beq_self_eq_true, Bool.false_beq, Bool.true_beq, Bool.not_true] at sw hm ⊢
+      · exact hm.atBot_mul_neg sw hl
+      · exact hm.atBot_mul_pos sw hl
+      · exact hm.atTop_mul_neg sw hl
+      · exact hm.atTop_mul_pos sw hl
     · cases h
   | neg a ih =>
     intro r h; simp only [endL] at h
