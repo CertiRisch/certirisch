@@ -96,6 +96,13 @@ theorem definedEverywhere_sound {d : DExpr} (h : definedEverywhere d = true) (en
   | pos a => cases a <;> simp_all [trivialCond, Cond.Holds, DExpr.val]
   | _ => simp [trivialCond] at hc'
 
+/-- The shown text, read back (folded or not), is proved defined at every real point (`definedEverywhere_sound`); `false`
+when it does not read back. -/
+def shownDefinedEverywhere (v disp : String) : Bool :=
+  match parse (DispCheck.prep disp) with
+  | .ok s => (ToDExpr.ofSrc v s).any fun t => definedEverywhere t || definedEverywhere (fold t)
+  | .error _ => false
+
 /-- The size bound for `checkT` (set from the corpus measurement; see the module docstring). -/
 def maxNodes : Nat := 400
 

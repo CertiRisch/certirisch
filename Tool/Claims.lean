@@ -1,96 +1,190 @@
 import Tool.Explain
 
 /-!
-# ADR 0077 step B: the tool's claims, typed (B1: recorded beside today's text)
+# ADR 0077 step B: the tool's claims, typed, and the one place their sentences are written
 
-What an answer claims, as data: the verdict, how the display relates to the proof (`Label`), what form was proved
-(`Form`: in every exp/log structure, on intervals, near each point, along each real branch), and on what the claim is
-made (`Basis`: the "Read as" tree, or the route's own input, ADR 0077 C's requirement 1). B1 records a claim at each
-route beside the strings it prints today, and `statusLine` generates the status line from it. B1 changes no output:
-`--claims` (a check, not an output mode) reports where the generated line differs from today's, which is B2's list of
-rule-14 changes. B2 prints the generated text.
+Each route sets its answer's claim where it decides its text (B2, option (a)); `toResult` prints the claim's lines
+(`Claim.lines`), never a route's own status sentence. The sentences are the lead's four templates and the non-answer
+texts (approved 2026-12-23; `~/scratch/plans/stepB-wording.md`):
+1. the shown formula proved: "Proved in Lean, exactly as shown, <where> (see --details)."
+2. another form proved: "Proved in Lean <where>, in another form (see --details). The form shown was checked
+   numerically at sample points." (the second sentence only where a check of the run accepted that exact text)
+3. existence only: "An elementary antiderivative is proved in Lean to exist <where> (see --details). The formula shown
+   was checked numerically at sample points."
+4. not elementary: "Proved in Lean, not a failed search[, on each interval where the integrand is real: …]
+   (see --details)."
+No condition is dropped: the claim's qualifiers ("for any choice of the roots", "away from the points where that form
+is undefined", …) stay inside the sentence. "(see --details)" is the command line's; the REPL and the web page name
+their own way (`Front`).
 -/
 
 namespace Risch.Tool.Claims
 
-/-- What the claim is about (ADR 0077 C, requirement 1). B1 sets `engineInput` everywhere: no route has a proved
-lowering from the "Read as" tree yet (runQ's `lowerQ_real` is the first, for C). -/
+/-- What the claim is about (ADR 0077 C, requirement 1): every route still claims about its own input; runQ's
+`lowerQ_real` is the first proved lowering from the "Read as" tree (for C). -/
 inductive Basis where
   | readTree
   | engineInput
   deriving BEq, Repr, Inhabited
 
-/-- The form proved (the lead's ruling, 2026-12-22: each claim carries it; the germ form reads as weaker). -/
-inductive Form where
-  /-- in every exp/log structure (`integrateExpr_sound`'s reading) -/
-  | realization
-  /-- on each interval where the conditions hold -/
-  | interval
-  /-- near each point where the integrand is defined -/
-  | germ
-  /-- along each real branch of a typed curve -/
-  | branches
-  deriving BEq, Repr, Inhabited
-
-/-- How the printed formula relates to the proof (ADR 0074 §17.1's labels, refined). -/
-inductive Label where
-  /-- the printed formula is the proved one, or a checker proved it as printed -/
-  | provedAsPrinted
-  /-- the printed formula rewrites the proved one; the rewrite is checked numerically -/
-  | rewrittenChecked
-  /-- existence is proved; the printed formula was found separately and checked numerically -/
-  | separateChecked
-  /-- existence is proved; no formula is printed -/
-  | provedNotPrinted
-  deriving BEq, Repr, Inhabited
-
-inductive Verdict where
-  | integral
-  | notElementary
-  | refusal
-  deriving BEq, Repr, Inhabited
-
-/-- **Where a statement holds** (B2): the set the route proved it on, in the words the layout prints. -/
+/-- **Where a statement holds**: the set the route's theorem gives, in the words the sentence prints. -/
 inductive Where where
-  /-- every real `x` (one interval: the whole line) -/
+  /-- every real `x` -/
   | everywhere
-  /-- the listed intervals, separately (`x < −1`, `−1 < x < 1`, …; the constant may differ on each) -/
+  /-- the listed intervals, separately (`x < −1`, `−1 < x < 1`, …) -/
   | intervals (texts : List String)
   /-- the integrand's own conditions, as one clause (`x ≠ 0 and log(x) + 3 ≠ 0`) -/
   | conditions (text : String)
-  /-- each open interval where the integrand and the formula shown are both defined (the analytic session's sentence,
-  ADR 0076 §17), with an optional named bound (`x > 0`) that a proved check accepted -/
-  | definedBoth (bound : Option String)
-  /-- near each point where the integrand is defined (a germ) -/
-  | nearPoints
-  /-- along each real branch of a typed curve -/
-  | branches (curve : String)
-  /-- no set is claimed (refusals) -/
+  /-- each interval where the integrand and the formula shown are both defined, with an optional named bound (`x > 0`)
+  that a proved check accepted; `boundOnly` when both are proved defined on the whole bound (then just the bound) -/
+  | definedBoth (bound : Option String) (boundOnly : Bool)
+  /-- each interval where the integrand is defined -/
+  | integrandDefined
+  /-- near each point where the integrand is defined (a germ), or of the named set -/
+  | nearPoints (on : Option String)
+  /-- the claim's own clause, written by the route from its theorem (C7a's per-interval readings) -/
+  | clause (text : String)
+  /-- no set -/
   | unstated
   deriving BEq, Repr, Inhabited
 
-/-- **A claim** (B1). -/
-structure Claim where
-  verdict : Verdict
-  label : Label := .provedAsPrinted
-  form : Form := .realization
-  /-- B2: where the claim holds -/
-  where_ : Where := .unstated
-  basis : Basis := .engineInput
-  /-- the route that made it (for B1's report; B2 drops route-specific wording) -/
-  route : String := ""
+/-- **The kind of claim.** -/
+inductive Kind where
+  /-- the formula shown is proved (template 1) -/
+  | shownProved
+  /-- another form is proved; the form shown rewrites it (template 2) -/
+  | otherForm
+  /-- an elementary antiderivative is proved to exist; the formula shown was found separately (template 3) -/
+  | existsOnly
+  /-- not elementary (template 4) -/
+  | notElem
+  /-- an elementary antiderivative exists, but this version cannot print it yet -/
+  | notPrinted
+  /-- an elementary antiderivative exists, but the formula found failed one of the tool's checks (named under
+  --details: numerical, or reading the formula back in) -/
+  | checkFailed (which : String)
+  /-- not answered: the reason, naming what stopped it where the tool knows -/
+  | refusal (reason : String)
+  /-- not answered within the time limit; the advice is the front end's -/
+  | timeLimit (advice : String)
+  /-- the input could not be read -/
+  | parseError (msg : String)
+  /-- no claim set (a route not converted yet) -/
+  | unset
   deriving BEq, Repr, Inhabited
 
-/-- **The status line a claim prints** (B1: today's texts, chosen from the claim; `none` for refusals, whose text is
-their reason). Where today two routes word the same claim differently, the route decides, and B1's report lists it. -/
-def Claim.statusLine (c : Claim) : Option String :=
-  match c.verdict, c.label, c.form with
-  | .refusal, _, _ => none
-  | .notElementary, _, _ => some Explain.provedShort
-  | .integral, .provedAsPrinted, _ => some Explain.provedShort
-  | .integral, .rewrittenChecked, _ => some Explain.provedCompact
-  | .integral, .separateChecked, .germ => some Explain.routedChecked
-  | .integral, .separateChecked, _ => some Explain.existsChecked
-  | .integral, .provedNotPrinted, _ => some Explain.routedNotShown
+/-- **A claim.** -/
+structure Claim where
+  kind : Kind := .unset
+  where_ : Where := .unstated
+  /-- conditions kept inside the sentence, in order ("for any choice of the roots", …) -/
+  quals : List String := []
+  /-- "C may differ on each" -/
+  perInterval : Bool := false
+  /-- template 1 without "exactly as shown": the formula's limit is taken where it is undefined (a qualifier says
+  where) -/
+  limitTaken : Bool := false
+  /-- the form shown was accepted by a numerical check of this run on exactly that text (rule (d)) -/
+  numChecked : Bool := false
+  /-- what was done instead, when no such check ran (templates 2 and 3's second sentence) -/
+  otherwise : Option String := none
+  /-- template 2: the form shown may be undefined where the proved form is fine -/
+  formMayBeUndefined : Bool := false
+  /-- the Σ note: what the roots are -/
+  sumNote : Option String := none
+  /-- not elementary with parameters: the values the theorem covers ("every transcendental n, such as n = π") -/
+  generic : Option String := none
+  /-- not elementary: the intervals where the integrand is real, each covered separately by the theorem -/
+  realOn : List String := []
+  basis : Basis := .engineInput
+  deriving BEq, Repr, Inhabited
+
+/-- The front end the sentences are for: how to show the details there. -/
+inductive Front where
+  | cli
+  | repl
+  | web
+  deriving BEq, Repr, Inhabited
+
+def Front.ofString (s : String) : Front := if s == "repl" then .repl else if s == "web" then .web else .cli
+
+def Front.seeDetails : Front → String
+  | .cli => "see --details"
+  | .repl => "see :details"
+  | .web => "see Details below"
+
+/-- `a`, `a and b`, `a, b and c` -/
+def andList : List String → String
+  | [] => ""
+  | [a] => a
+  | [a, b] => s!"{a} and {b}"
+  | a :: r => s!"{a}, {andList r}"
+
+/-- The set, as a phrase after "Proved in Lean" (with its leading word). -/
+def Where.phrase (w : Where) (v : String) : String :=
+  match w with
+  | .everywhere => s!"for every real {v}"
+  | .intervals ts => "on " ++ andList ts
+  | .conditions t => s!"where {t}"
+  | .definedBoth none _ => "on each interval where the integrand and the formula shown are both defined"
+  | .definedBoth (some b) true => s!"for {b}"
+  | .definedBoth (some b) false =>
+    s!"for {b}, on each interval where the integrand and the formula shown are both defined"
+  | .integrandDefined => "on each interval where the integrand is defined"
+  | .nearPoints none => "near each point where the integrand is defined"
+  | .nearPoints (some on) => s!"near each point of {on}"
+  | .clause t => t
+  | .unstated => ""
+
+/-- "C may differ on each" applies: several listed intervals, or a per-interval set. -/
+def Claim.cMayDiffer (c : Claim) : Bool :=
+  c.perInterval || match c.where_ with
+    | .intervals (_ :: _ :: _) | .definedBoth _ false | .integrandDefined | .conditions _ => true
+    | _ => false
+
+/-- The set phrase with the qualifiers and "C may differ on each". -/
+def Claim.wherePhrase (c : Claim) (v cName : String) : String :=
+  let base := c.where_.phrase v
+  let parts := (if base.isEmpty then [] else [base]) ++ c.quals
+  let s := ", ".intercalate parts
+  if c.cMayDiffer && !s.isEmpty then s ++ s!"; {cName} may differ on each" else s
+
+/-- The second sentence of templates 2 and 3: the numerical check, only where one ran on exactly the shown text. -/
+def Claim.checkedSentence (c : Claim) (what : String) : List String :=
+  if c.numChecked then [s!"{what} was checked numerically at sample points."]
+  else match c.otherwise with
+    | some t => [t]
+    | none => []
+
+/-- **The claim's lines** (the status block under the headline), for the front `f`, in the variable `v`, with the
+integration constant's name `cName`. Facts the route adds (the limit note, "At a = 0: x", erfi) follow these. -/
+def Claim.lines (c : Claim) (f : Front) (v cName : String) : List String :=
+  let see := f.seeDetails
+  let w := c.wherePhrase v cName
+  let sp := if w.isEmpty then "" else " " ++ w
+  match c.kind with
+  | .shownProved =>
+    if c.limitTaken then [s!"Proved in Lean{sp} ({see})."]
+    else if w.isEmpty then [s!"Proved in Lean, exactly as shown ({see})."]
+    else [s!"Proved in Lean, exactly as shown,{sp} ({see})."]
+  | .otherForm =>
+    [s!"Proved in Lean{sp}, in another form ({see})."] ++ (c.sumNote.map ([·])).getD [] ++
+      c.checkedSentence "The form shown" ++
+      (if c.formMayBeUndefined then ["The form shown holds wherever it is defined."] else [])
+  | .existsOnly =>
+    [s!"An elementary antiderivative is proved in Lean to exist{sp} ({see})."] ++ c.checkedSentence "The formula shown"
+  | .notElem =>
+    let gen := (c.generic.map fun g => s!", for {g}").getD ""
+    let on := if c.realOn.isEmpty then "" else ", on each interval where the integrand is real: " ++ andList c.realOn
+    -- a set the theorem gives (near each point, on every interval containing a point where the integrand is defined)
+    let ws := if w.isEmpty || c.cMayDiffer then (if c.where_ == .unstated then "" else ", " ++ c.where_.phrase v)
+      else ", " ++ w
+    [s!"Proved in Lean, not a failed search{gen}{ws}{on} ({see})."]
+  | .notPrinted => [s!"Proved in Lean{sp} ({see})."]
+  | .checkFailed _ => [s!"Its existence is proved in Lean{sp} ({see})."]
+  | .refusal r => [r ++ " This doesn't tell you whether an elementary formula exists."]
+  | .timeLimit advice => [advice ++ " This doesn't tell you whether an elementary formula exists."]
+  | .parseError _ => []
+  | .unset => []
 
 end Risch.Tool.Claims

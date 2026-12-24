@@ -1,4 +1,5 @@
 import Tool.RealForm
+import Tool.Claims
 import Tool.ToDExpr
 import Tool.Print
 import Tool.DispCheck
@@ -77,6 +78,9 @@ structure Out where
   display : Option String := none
   provedForm : Option String := none
   notes : List String := []
+  /-- ADR 0077 B2: the claim (`Outcome.claim`) and the facts printed after its lines -/
+  claim : Claims.Claim := {}
+  facts : List String := []
   plainReason : Option String := none
   reason : Option String := none
   main : Option Reading := none
@@ -404,12 +408,16 @@ def route? (src : Src) (v : String) : Option Out := do
              notes := ["No elementary formula has this derivative: proved, not a failed search. This includes " ++
                "formulas with sin, cos, tan, their inverses and complex constants such as i."],
              holds := s!"On every interval containing a point where the integrand is defined{sfx}.",
-             detailNotes := [howProved] }
+             claim := { kind := .notElem, where_ := .clause ((iv.map (s!"for {·}, ")).getD "" ++
+               "on every interval containing a point where the integrand is defined") },
+             detailNotes := [howProved, "This includes formulas with sin, cos, tan, their inverses and complex " ++
+               "constants such as i."] }
     else
       pure { verdict := "notElementary", main := some rQINEg,
              notes := ["Near each point where it is defined, no elementary function has this derivative: proved, " ++
                "not a failed search."],
              holds := "Near each point where the integrand is defined (no interval is claimed for this input).",
+             claim := { kind := .notElem, where_ := .nearPoints none },
              detailNotes := [howProved] }
   | .ran _ _ _ _ .unknown | .ran _ _ _ _ (.invalidTower _) =>
     pure { verdict := "refused", plainReason := some "Internal error: the run gave no verdict (it should not; QI-T).",
@@ -430,25 +438,43 @@ def route? (src : Src) (v : String) : Option Out := do
     let qOk : Risch.Printed.DForm → Bool := fun d => match anc with
       | some (c, lo, hi) => (wQ d e c).any fun w => segCheck c lo hi (Risch.Display.diffQ d e w.intFirst)
       | none => false
+    let dTree : Option Risch.Printed.DForm := (ofTower conjKI o.T c.v c.logs c.roots).toOption
     let disp : Option (String × String) :=
-      match ofTower conjKI o.T c.v c.logs c.roots with
-      | .error _ => none
-      | .ok d =>
+      match dTree with
+      | none => none
+      | some d =>
         let txt := Print.toAscii v d.main
         if Risch.Display.checkT d e then some (txt, "checkT")
         -- checkQ at the input's anchor, proved as printed only when the difference passes `segCheck` on the same interval
         else if qOk d then some (txt, "checkQ")
         else if DispCheck.check txt src v then some (txt, "numeric")
         else none
+    -- ADR 0077 B2: the set of a formula proved as printed: just the bound (or every real x) where `defOn` (proved,
+    -- `defOn_sound`) shows the formula and the integrand defined on the whole of it; otherwise "where both are defined"
+    let (lo, hi) : Option ℚ × Option ℚ := match anc with | some (_, lo, hi) => (lo, hi) | none => (none, none)
+    let bothDefined : Bool := dTree.any fun d => Risch.Analytic.QI.defOn lo hi d.main && Risch.Analytic.QI.defOn lo hi e
+    let shownSet : Claims.Where :=
+      if iv.isNone && bothDefined then .everywhere else .definedBoth iv bothDefined
+    -- the proved form's own set (template 2)
+    let provedSet : Claims.Where := if adm then
+        .clause ((iv.map (s!"for {·}, ")).getD "" ++ "on each interval where the integrand is defined" ++
+          (if !c.logs.isEmpty || !c.roots.isEmpty then " and the logarithms' arguments are nonzero" else ""))
+      else .nearPoints none
     -- a formula is shown: the sentence speaks of it (the proved form's own, `holds` above, is kept when none is)
     let base := if adm && disp.isSome then { base with holds := holdsShown iv } else base
     match disp with
     | some (txt, "checkT") | some (txt, "checkQ") =>
       pure { base with display := some txt, displayFrom := "rewrite", checkedBy := (disp.map (·.2)).getD "",
                        checked := true,
-                       notes := [noteCheckT] }
+                       notes := [noteCheckT],
+                       claim := { kind := .shownProved, where_ := shownSet },
+                       detailNotes := base.detailNotes ++ ["proved as printed: the library's checker confirms that " ++
+                         "this formula's derivative is the integrand"] }
     | some (txt, _) =>
-      pure { base with display := some txt, displayFrom := "rewrite", checkedBy := "numeric", notes := [noteNumeric] }
+      pure { base with display := some txt, displayFrom := "rewrite", checkedBy := "numeric", notes := [noteNumeric],
+                       -- DispCheck accepted exactly this text in this run (rule (d))
+                       claim := { kind := .otherForm, where_ := provedSet, numChecked := true,
+                                  formMayBeUndefined := true } }
     | none =>
       let pr := "This integral has an elementary antiderivative (proved in Lean), but this version " ++
         "cannot print it in real form yet. The proved form, over ℚ(i), is under --details."

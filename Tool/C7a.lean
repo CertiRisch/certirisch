@@ -1,4 +1,6 @@
 import Tool.Routed
+import Tool.Claims
+import Tool.CurveProved
 import Tool.Prod.G0
 import Tool.RoundTrip
 import Tool.Theorems
@@ -46,6 +48,11 @@ structure Out where
   /-- The exact text a numeric check of this run accepted (`printChecked`, `printWithSums`, the branch check): the display
   it chose after that check (`Outcome.numChecked`). -/
   numChecked : Option String := none
+  /-- ADR 0077 B2: the claim (`Outcome.claim`) and the facts printed after its lines -/
+  claim : Claims.Claim := {}
+  facts : List String := []
+  /-- the formula the theorem is about, when it is not `answer` (a typed curve's formula proved as printed by `checkC`) -/
+  theoremForm : Option String := none
   answer : Option String := none
   asciiForm : Option String := none
   notes : List String := []
@@ -286,6 +293,42 @@ def gaps3 (inp : AlgInput) (p : XYProblem) : Option (List String × List String)
   let (E, gs) ← Risch.Analytic.AC4.ac4GapsOf inp
   let sgn (g : Risch.Analytic.AC4.Gap) : ℚ := evalPQ p.a.1.num g.sample / evalPQ p.a.1.den g.sample
   pure ((gs.filter (sgn · > 0)).map (gapText E), (gs.filter (sgn · < 0)).map (gapText E))
+
+/-- A gap as an inequality in the variable (ADR 0077 B2: "x < −0.6789…", "−1 < x < 1", "x > 4.1483…"). -/
+def gapIneq (E : PQ) (v : String) (g : Risch.Analytic.AC4.Gap) : String :=
+  match g.lo, g.hi with
+  | none, none => s!"every real {v}"
+  | none, some c => s!"{v} < {endText E c}"
+  | some c, none => s!"{v} > {endText E c}"
+  | some a, some b => s!"{endText E a} < {v} < {endText E b}"
+
+/-- The gaps where the radicand is positive and where it is negative, as inequalities. -/
+def gapsIneq3 (inp : AlgInput) (p : XYProblem) (v : String) : Option (List String × List String) := do
+  let (E, gs) ← Risch.Analytic.AC4.ac4GapsOf inp
+  let sgn (g : Risch.Analytic.AC4.Gap) : ℚ := evalPQ p.a.1.num g.sample / evalPQ p.a.1.den g.sample
+  pure ((gs.filter (sgn · > 0)).map (gapIneq E v), (gs.filter (sgn · < 0)).map (gapIneq E v))
+
+/-- **ADR 0077 B2: form 3's claim** (template 2): on each gap where the radicand is positive, as inequalities
+(P3-3's per-gap reading), the conditions kept: away from the points where that form is undefined, with its logarithms
+read as log|u| only when it has logarithms; with no gaps computed, near each point where both sides are defined, for any
+choice of the root (the germ reading). -/
+def claim3 (inp : AlgInput) (p : XYProblem) (v : String) (oneConst : Bool) (hasLogs : Bool) : Claims.Claim :=
+  match gapsIneq3 inp p v with
+  | some (R@(_ :: _), _) =>
+    { kind := .otherForm, where_ := .clause ("on " ++ andList R), perInterval := true,
+      quals := (if hasLogs then ["reading its logarithms as log|u|" ++ (if oneConst then "" else " with continuous arguments")]
+          else []) ++ ["away from the points where that form is undefined"] ++
+        (if oneConst then [] else ["and across those points"]),
+      formMayBeUndefined := true }
+  | _ => { kind := .otherForm, where_ := .clause "near each point where both sides are defined", perInterval := true,
+           quals := ["for any choice of the root"] }
+
+/-- A typed curve's claim when `checkC` does not prove the formula as printed: what its germ theorem gives (near each
+point where both sides are defined, for any root `y` of the curve), not "along each real branch" (that needs D-YS;
+the lead, 2026-12-23). -/
+def claimTypedGerm (curve : String) : Claims.Claim :=
+  { kind := .otherForm, where_ := .clause "near each point where both sides are defined", perInterval := true,
+    quals := [s!"for any root y of {curve}"] }
 
 /-- Form 3's short integral notes: the main sentence, and the not-real line. -/
 def short3 (inp : AlgInput) (p : XYProblem) (root : String) (oneConst : Bool) (hasLogs : Bool := true) :
@@ -661,27 +704,44 @@ def form3? (src : Src) (e : Expr) (v : String) (probe : Bool := false) : Option 
     -- the short notes (the lead, 2026-12-21); the full statements under --details
     let (mainS, extra) := short3 inp p root (realCoeffs a) (!a.blocks.isEmpty)
     let full := [intSentence curve root] ++ gapLines3 inp p root (some (realCoeffs a))
+    -- ADR 0077 B2: the claim, and the not-real line only where no interval is listed
+    let cl := claim3 inp p v (realCoeffs a) (!a.blocks.isEmpty)
+    let fx : List String := match cl.where_ with | .clause t => if t.startsWith "on " then [] else extra | _ => extra
     match printChecked a wE src v with
     | some (shown, exact, ascii) =>
       some { verdict := "integral", display := some shown, numChecked := some shown, answer := some exact, asciiForm := some ascii,
              holds := mainS, notes := extra ++ [dispChecked], detailNotes := full, displayFrom := "rewrite",
+             claim := { cl with numChecked := true }, facts := fx,
              main := some rC7aGerm, also := [rC7aReads, rC7aRoot, rP3Form3] }
     | none =>
     match printWithSums a wE src v with
     | some (shown, exact, ascii, info) =>
       some { verdict := "integral", display := some shown, numChecked := some shown, answer := some exact, asciiForm := some ascii,
              holds := mainS, notes := extra ++ info.map (fun (d, r, P) => sumLine d r P) ++ [sumsChecked],
+             claim := { cl with numChecked := true,
+                        sumNote := some (" ".intercalate (info.map fun (d, r, P) => sumLine d r P)) }, facts := fx,
              detailNotes := full, displayFrom := "rewrite", main := some rC7aGerm, also := [rC7aReads, rC7aRoot, rP3Form3] }
     | none =>
       some { verdict := "unsupported", plainReason := some notPrinted,
              reason := some "runC7a: integral, not printed (a root sum, or no printed form passed DispCheck and the round trip)",
+             -- ADR 0077 B2: a sum over roots that cannot be printed yet (case 3), else a formula that failed a check
+             -- (case 4: DispCheck or the round trip); the existence with form 3's own set
+             claim := { kind := (if !a.blocks.isEmpty then .notPrinted else .checkFailed "numerical or reading back"),
+                        where_ := cl.where_, quals := cl.quals.filter (· != "away from the points where that form is undefined"),
+                        perInterval := cl.perInterval },
+             facts := fx,
              holds := mainS, notes := mainS :: extra, main := some rC7aGerm, also := [rC7aReads, rC7aRoot, rP3Form3],
              -- the run's own proved answer, for --details (a display found otherwise says it is a different form)
              detailNotes := ((answerInT a wE).map fun it =>
                s!"the run's proved answer (not printed): {(Routed.render it .x v).2.1}").toList ++ full }
   | .notElementary =>
     let (R, N) := (gaps3 inp p).getD ([], [])
+    let (Ri, _) := (gapsIneq3 inp p v).getD ([], [])
     some { verdict := "notElementary",
+           -- ADR 0077 B2: template 4, each interval where the integrand is real covered separately
+           -- (`notElementary_form3`, per gap where the radicand is positive); the not-real line only when none is listed
+           claim := { kind := .notElem, realOn := Ri },
+           facts := if Ri.isEmpty && !N.isEmpty then [s!"{root} is not real on {andList N}."] else [],
            notes := [neShort R] ++ (if N.isEmpty then [] else [s!"{root} is not real on {andList N}."]),
            detailNotes := [neSentence curve root] ++ gapLines3 inp p root none,
            main := some rC7aReads, also := [rC7aGerm, rC7aRoot, rP3NE] }
@@ -996,7 +1056,7 @@ def typedG0Outcome? (rSrc : Src) (F : List PQ) (curve : String) : Option Out := 
   | .answer c' _ _ r =>
     match r with
     | .notElementary =>
-      return { verdict := "notElementary", notes := [neShort []], detailNotes := [neSentenceF curve],
+      return { verdict := "notElementary", notes := [neShort []], claim := { kind := .notElem }, detailNotes := [neSentenceF curve],
                main := some rG0Typed }
     | .integral cert _ =>
       let printed : Option (String × String × String) := do
@@ -1012,11 +1072,18 @@ def typedG0Outcome? (rSrc : Src) (F : List PQ) (curve : String) : Option Out := 
         return { verdict := "integral", display := some shown, numChecked := some shown, answer := some exact, asciiForm := some ascii,
                  holds := s!"Holds near each point where the integrand and the formula are defined, for y any root of {curve} (C may differ on each interval).",
                  notes := [branchChecked], detailNotes := [intSentenceF curve],
+                 -- ADR 0077 B2: template 2 with the germ theorem's set (the branch check ran on this exact text)
+                 claim := { kind := .otherForm, where_ := .clause "near each point where the integrand and the formula are defined",
+                            perInterval := true, quals := [s!"for y any root of {curve}"], numChecked := true },
                  displayFrom := "rewrite", main := some rG0Typed }
       | none =>
         return { verdict := "unsupported", plainReason := some notPrinted,
                  reason := some "rischG0 (typed curve): integral, not printed (no printed form passed the branch check and the round trip)",
-                 detailNotes := [intSentenceF curve], main := some rG0Typed }
+                 claim := { kind := .checkFailed "numerical along each real branch, or reading back",
+                            where_ := .clause "near each point where the integrand is defined", perInterval := true,
+                            quals := [s!"for y any root of {curve}"] },
+                 detailNotes := [intSentenceF curve, "the formula found failed the numerical check along each real " ++
+                   "branch, or reading it back in"], main := some rG0Typed }
     | _ =>
       return { verdict := "refused", reason := some "rischG0 (typed curve): no verdict", plainReason := some otherRefusal }
 
@@ -1085,18 +1152,39 @@ def typedOutcome? (s : String) (probe : Bool := false) : Option Out := do
     let full := [intSentenceF curve] ++ gapLines12 inp F aF curve (realCoeffs a)
     match printed with
     | some (shown, exact, ascii, info) =>
+      -- ADR 0077 B2 (the lead, example 19): the formula proved as printed along each real branch by `checkC` (D-YS),
+      -- when the check's denominators (the witnesses' and the leading coefficient's) have no real zero, so its only
+      -- conditions are the ones the sentence names; otherwise what the germ theorem gives
+      let curveProved : Bool := info.isEmpty && match CurveProved.provedY shown rSrc F with
+        | .ok (_, W, wit) =>
+          let C := CurveProved.curveOf F
+          let dens : List (Poly ℚ) := ((W :: wit).flatMap id).map (fun c => (show Frac ℚ from c).1.den) ++
+            [(show Frac ℚ from C.lead).1.num]
+          dens.all fun d => RealRoots.countReal d == 0
+        | .error _ => false
       some { verdict := "integral", display := some shown, numChecked := some shown, answer := some exact, asciiForm := some ascii,
+             claim := if curveProved then
+                 { kind := .shownProved, where_ := .clause s!"along each real branch y of {curve}", perInterval := true,
+                   quals := ["on each interval where its ∂/∂y is nonzero and the integrand and the formula shown are defined"] }
+               else { claimTypedGerm curve with numChecked := true,
+                      sumNote := if info.isEmpty then none else some (" ".intercalate (info.map fun (d, r, P) => sumLine d r P)) },
+             theoremForm := if curveProved then some shown else none,
+             detailNotes := (if curveProved then ["proved as printed along each real branch: the curve checker checkC " ++
+               "(Risch.Display.Curve.checkC_antiderivAlongY) accepts this formula"] else []) ++ full,
              holds := mainS, notes := extra ++ info.map (fun (d, r, P) => sumLine d r P) ++ [branchChecked],
-             detailNotes := full, displayFrom := "rewrite", main := some rC7aGerm,
+             displayFrom := "rewrite", main := some rC7aGerm,
              also := [rC7aReads, rC7aMonic, rC7aValue, rP3Form12] }
     | none =>
       some { verdict := "unsupported", plainReason := some (if isWhere then notPrinted else rootOfNotPrinted),
              reason := some ("runC7a (typed curve): integral, not printed (" ++ (if isWhere then
                "a root sum, or no printed form passed the branch check and the round trip)" else "a RootOf input)")),
+             claim := { (claimTypedGerm curve) with
+                        kind := (if !isWhere || !a.blocks.isEmpty then .notPrinted
+                          else .checkFailed "numerical along each real branch, or reading back") },
              holds := mainS, notes := mainS :: extra, detailNotes := full, main := some rC7aGerm,
              also := [rC7aReads, rC7aMonic, rC7aValue, rP3Form12] }
   | .notElementary =>
-    some { verdict := "notElementary", notes := [neShort []], detailNotes := [neSentenceF curve] ++ interval,
+    some { verdict := "notElementary", notes := [neShort []], claim := { kind := .notElem }, detailNotes := [neSentenceF curve] ++ interval,
            main := some rC7aReads, also := [rC7aGerm, rC7aMonic, rC7aValue] }
   | .refused w =>
     let why := match linFactor? F with
