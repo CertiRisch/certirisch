@@ -5,7 +5,7 @@ conclusions, and was told not to read §18. It found no false statement and prov
 recompiled its file: seven theorems, the three standard axioms only.
 
 **Provenance.** Saved with `scripts/extract_subagent_report.py` from a copy of the transcript without its `data-flow-records` entries, which the
-script does not know (the script was not changed).
+script does not know (the script was not changed). Its `--compare` of the report's lines: identical (run before this sentence was added; "The report" to the end).
 
 ## Resolutions
 
