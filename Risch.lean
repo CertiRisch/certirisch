@@ -518,6 +518,8 @@ import Risch.Trig.T0
 import Risch.Display.Core
 import Risch.Display.Radical
 import Risch.Display.Curve
+import Risch.Display.Atoms
+import Risch.Display.AtomsSound
 import Risch.Display.Tower
 import Risch.NLM.Defs
 import Risch.NLM.Basic

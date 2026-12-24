@@ -1,8 +1,9 @@
 # ADR 0078: one display checker ("atoms with relations")
 
 Status: **signed off by the lead, 2026-12-24** (v3, with the additions of §14, which only refuse more). The library part is
-built on branch `adr78-build`; the wiring into the tool is tool-main's part (§11). Planned for Preview.4 if ready within a few
-days (the lead, 2026-12-24). Stop: 2,700 lines added (the lead, 2026-12-24). Owner: the analytic-model session.
+on `main` (`151ffc3ac`, 2026-12-24; nothing in the tool calls it yet); the wiring into the tool is tool-main's part (§11). Planned for Preview.4 if ready within a few
+days (the lead, 2026-12-24). Stop: 2,800 lines added for this
+part, tool-main's call site counted separately (the lead, 2026-12-24; was 2,700). Owner: the analytic-model session.
 Files: `Risch/Display/Atoms.lean` (definitions), `Risch/Display/AtomsSound.lean` (every statement proved; axioms
 `propext`, `Classical.choice`, `Quot.sound`), `Test/Adr78Atoms.lean`, `Test/Adr78Statements.lean`; `Tool/AtomsProd.lean`
 (untrusted producer), `Proved.byA`. `0078-draft/` keeps the signed text and the mutation spec (`mutants.json`).
@@ -203,7 +204,8 @@ count, a quarter of the checker's lines. So the draft is the general form.
 - **Not covered:** sums over roots (`RootSum` is outside `DExpr`), and `algRoot` constants (never equal to an atom).
 
 **Size, as built (`adr78-build` `8339fc85a`):** 2,738 lines added, 38 over the stop of 2,700, without the wiring: definitions and
-proofs 1,657, tests 522, statement check 244, producer and bundle 302, registration 13. Reported to the lead 2026-12-24.
+proofs 1,657, tests 522, statement check 244, producer and bundle 302, registration 13. Reported to the lead
+2026-12-24, who raised the stop to 2,800.
 
 ## 11. Order after signature
 
@@ -246,8 +248,11 @@ Report and resolution: `notes/reviews/2026-12-24-adr78-v3.md`.
    | | answers |
    |---|---|
    | accepted, and every reading agrees | 3,154 |
-   | accepted, but "Read as" differs from what was typed (`(sin x)^(-1)` is shown `1/sin(x)`); covered when the integrand is checked in both forms | 45 |
+   | accepted, but "Read as" differs from what was typed (`(sin x)^(-1)` is shown `1/sin(x)`); covered when the integrand is checked in both forms, and both must pass (confirmed by the lead, 2026-12-24) | 45 |
    | accepted, but the Unicode text read directly differs (`(√x)⁷` is shown `√x⁷`, which reads as `√(x⁷)`); refused | 7 |
+
+   The last row is a printing fault: the printer is to show `(√x)⁷` or `x^(7/2)`, in every style (the lead, 2026-12-24;
+   tool-main's part). Whether LaTeX and JSON have the same fault was not checked here.
 
    `∛` and `∜` are not read, because the real cube root is not the real power `1/3`. Folding constants helps for 2 answers
    and is not used. In the final reading the tree checked is the parser's: the claim is about the text as the tool reads it.
