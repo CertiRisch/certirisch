@@ -404,3 +404,32 @@ def ratLine (pos : Bool) (a : DExpr) : Bool := Plain a && match Risch.Analytic.A
    formula with the sign of the second term changed is refused. `22303d5f8` fixed a circular pair of rules, which gave the
    same error on `(exp(2x) + exp(−2x))/(exp(2x) − exp(−2x))`. To do: the example and its wrong version in
    `Test/Adr78Prod.lean`.
+
+## 20. A correction: `log|u|` answers said "exactly as shown" beyond the route's theorem (2026-12-24; merged with `final-claim-all`, `4f3c790c1`)
+
+On `main` from ADR 0077 step B (`c504fb683`, 2026-12-24) to `final-claim-all`, the integrateExpr route set "Proved in Lean, exactly as
+shown" itself for answers printed with `log|u|`, with its own set ("where …, taking the formula's limit at the isolated
+points where a logarithm's argument is 0", named intervals, or a limit at a named point). Its theorem,
+`integrateC_hasDerivAt_all` (`Risch/Analytic/Glue.lean`), is about the tree with `log u`, at points where `u > 0`
+(analytic's finding); for `u < 0` nothing in it is about the formula shown. On the 1,681-input set this concerned 39
+answers in which some `u` is negative on part of the stated set (checked numerically): the 30 with the limit phrase, and
+9 with named intervals or a limit at a named point. In none of the 30 was a logarithm's argument 0 at a point where the
+integrand is defined, so their limit phrase never applied. Since `final-claim-all` the route's tree is its theorem's
+(`log u`), which never qualifies for a shown `log|u|` and never carries its set to it (`Test/Adr78FinalClaim.lean`);
+these answers are proved by `checkA` on the shown formula, on each interval where the integrand and the formula shown
+are both defined. Verdicts and formulas are unchanged. Preview.3 never made the claim: it said "Proved in Lean (--details
+for the theorem)", its details named the checked form with `log u`, and its README says no printed formula is proved, so
+the release notes need no correction.
+
+## 21. The counts at Preview.4 (2026-12-24; `4f3c790c1`)
+
+Measured with the compiled `certirisch` built from `b6abba819` (tree identical to the merge `4f3c790c1`), on the tool
+sessions' own comparison set (not published):
+
+- 1,681 inputs (the 1,666-input comparison set plus 15 parametric inputs): 1,263 integral answers, 1,239 of them
+  "Proved in Lean, exactly as shown" (98.1%); `main` before the merge (`0754986dc`): 1,235.
+- The 1,666-input comparison set alone: 1,252 integral answers, 1,229 "exactly as shown".
+- Against `0754986dc`: no verdict and no formula changed; the claims check (`scripts/claims_corpus.py`) passes on all
+  1,681 inputs; every changed sentence was approved by the lead (2026-12-24).
+
+The README says "about 98% of the integral answers on our own test set of roughly 1,700 inputs" (the lead).
