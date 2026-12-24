@@ -517,6 +517,7 @@ import Risch.Trig.Run3
 import Risch.Trig.T0
 import Risch.Display.Core
 import Risch.Display.Radical
+import Risch.Display.Curve
 import Risch.Display.Tower
 import Risch.NLM.Defs
 import Risch.NLM.Basic
@@ -1591,6 +1592,7 @@ import Risch.Analytic.QI.SegCheck
 import Risch.Analytic.QI.ArcDefs
 import Risch.Analytic.QI.ArcSound
 import Risch.Analytic.QI.ArcAffine
+import Risch.Analytic.QI.DefinedAll
 import Risch.BuildK.Totality
 import Risch.Analytic.Endpoint
 import Risch.Analytic.EndpointProducer
