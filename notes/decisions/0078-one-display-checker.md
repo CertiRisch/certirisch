@@ -442,3 +442,21 @@ sessions' own comparison set (not published):
   1,681 inputs; every changed sentence was approved by the lead (2026-12-24).
 
 The README says "about 98% of the integral answers on our own test set of roughly 1,700 inputs" (the lead).
+
+## 22. The printed interval of the arcsin and arccos answers (2026-12-24; branch `arc-interval`; statements await signature)
+
+The lead, 2026-12-24, after the review found false sets computed by unproved code: one small proof for this release, at most
+150 lines (`Risch/Display/ArcInterval.lean`, 150 lines; `Test/Adr78ArcInterval.lean`).
+
+- **`checkArcIv α β cos e P w p q`** = `checkArc` (the route's checker), `arcEnds` (`p < q`, and `|αx + β| < 1` on all of
+  `(p, q)`, by `posOn` at the ends), and `defIv` on the integrand and on the formula (every condition of `defCond` on all of
+  `(p, q)`).
+- **`checkArcIv_sound`:** if it accepts, then `p < q`, and at every `t` in `(p, q)`: `|αt + β| < 1`, the integrand and the
+  formula are defined, and the formula has the integrand as its derivative.
+- `p` and `q` are the caller's claim. Nothing depends on how they were computed. Zeros of rational functions are decided by
+  `isolateIcc_spec`: exact, no tolerance, no decimal.
+- **Measured** on 29 arcsin/arccos answers of the tool at `4f3c790c1`: 24 accepted on the interval the route prints. The
+  other five have a point inside where the formula shown is undefined (`arcsin(x)+1/x`, `arcsin(x)/x^2`, ...): fallback.
+- **Rule 9c:** `α, β, cos, w, p, q` and `P` are witnesses; `e` is the input. **Degenerate inputs (tests):** empty and
+  reversed intervals, `α = 0`, an interval wider by `10⁻³⁰` on either side, a pole at `∛2·10⁻⁶`, `x/x` at `0`.
+- `arcEnds_sound` alone gives the set of the not-elementary answers (`affine_notElementary_on` asks `|αx + β| < 1`).
