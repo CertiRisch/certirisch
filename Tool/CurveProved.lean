@@ -90,9 +90,10 @@ denominator it needs nonzero at every real point) and the tree prints as shown. 
 def provedY (disp : String) (integrand : Src) (F : List Risch.GC.PQ) :
     Except Miss (DExpr × RElt × List RElt) := do
   let raw ← match parse (DispCheck.prep disp) with
-    | .ok s => (ToDExpr.ofSrcY "x" (some "y") s).elim (.error .noTree) .ok
+    -- literals folded, as the final claim reads the shown text (`LitFold.litFold_sound`)
+    | .ok s => ((ToDExpr.ofSrcY "x" (some "y") s).map LitFold.litFold).elim (.error .noTree) .ok
     | .error _ => .error .noTree
-  let f ← (ToDExpr.ofSrcY "x" (some "y") integrand).elim (.error .noIntegrand) .ok
+  let f ← ((ToDExpr.ofSrcY "x" (some "y") integrand).map LitFold.litFold).elim (.error .noIntegrand) .ok
   let printsAsShown := TrigProved.printsAsShown "x" disp
   -- the tree exactly as read back (the lead, 2026-12-24: the final check compares it with `sameY`); no folded candidate
   let cands := [raw]
