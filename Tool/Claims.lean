@@ -88,8 +88,8 @@ structure Claim where
   quals : List String := []
   /-- "C may differ on each" -/
   perInterval : Bool := false
-  /-- template 1 without "exactly as shown": the formula's limit is taken where it is undefined (a qualifier says
-  where) -/
+  /-- the formula's limit is taken where it is undefined (a qualifier says where); with template 1 still "exactly as
+  shown" (`Proved.byF_sound`: the shown formula, with its limits, is the antiderivative; the lead, 2026-12-24) -/
   limitTaken : Bool := false
   /-- the form shown was accepted by a numerical check of this run on exactly that text (rule (d)) -/
   numChecked : Bool := false
@@ -174,7 +174,9 @@ def Claim.lines (c : Claim) (f : Front) (v cName : String) : List String :=
   let sp := if w.isEmpty then "" else " " ++ w
   match c.kind with
   | .shownProved =>
-    if c.limitTaken then [s!"Proved in Lean{sp} ({see})."]
+    -- the formula's limit taken where it is undefined: "exactly as shown" too, now that a check proves the shown
+    -- formula with its limits (`Proved.byF_sound`, the lead, 2026-12-24); only `FinalClaim` sets template 1
+    if c.limitTaken then [s!"Proved in Lean, exactly as shown,{sp} ({see})."]
     else if w.isEmpty then [s!"Proved in Lean, exactly as shown ({see})."]
     else [s!"Proved in Lean, exactly as shown,{sp} ({see})."]
   | .stated =>

@@ -149,10 +149,14 @@ def rAtoms : Reading :=
   ⟨"as printed (one checker)", "Risch.Display.Atoms.checkA_sound", "Risch/Display/AtomsSound.lean",
    "the formula as shown (the tree read back from its Unicode and ASCII texts; the LaTeX and JSON forms are not read back) has the integrand as its derivative, for all values of the parameters, at every point where the formula and the integrand are defined; both are defined near the evidence's point", true, ""⟩
 
+def rFloor : Reading :=
+  ⟨"as printed (floor check)", "Risch.Display.Atoms.checkFloor_sound", "Risch/Display/FloorLine.lean",
+   "the integrand is defined at every real point, and the formula as shown (the tree read back from its texts), with its limit taken where it is undefined, is an antiderivative of the integrand on the whole real line", true, ""⟩
+
 /-- Every theorem name the tool can print (for the name check). -/
 def allTheoremNames : List String :=
   -- U5's parametric readings (missing here until U6) and U6's routed ones
-  [rExprInt, rExprNE, rExprReport, rCross, rCrossInt, rNEOn, rNEReal, rLineQ, rTrigFloor, rTrigFloorChecked, rTrigCross, rTrigNE, rTrigInt,
+  [rFloor, rExprInt, rExprNE, rExprReport, rCross, rCrossInt, rNEOn, rNEReal, rLineQ, rTrigFloor, rTrigFloorChecked, rTrigCross, rTrigNE, rTrigInt,
    rParamInt, rParamNE, rRouteG0, rRouteG0K, rRouteSub, rRouteSq, rRouteNE,
    rRoute6, rRouteHyp, rRouteHyp0, rRouteHypB, rRouteHypB0, rRouteHypK, rRouteHypK0, rAtoms].map (·.thm) |>.eraseDups
 

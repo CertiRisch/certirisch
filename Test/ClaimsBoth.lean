@@ -39,7 +39,8 @@ def has (hay needle : String) : Bool := (hay.splitOn needle).length ≥ 2
   o.claim.kind == .shownProved && o.claim.where_ != .everywhere)
 -- with both defined everywhere (cos(x)³), "every real x" stays, and --details names the theorem
 #guard (let o := r "cos(x)^3"; o.holds == "Holds for every real x." &&
-  o.detailNotes.any fun n => (n.splitOn "definedEverywhere_sound").length > 1)
+  -- (rule 14: analytic's condLine_sound, which includes definedEverywhere's conditions; was definedEverywhere_sound)
+  o.detailNotes.any fun n => (n.splitOn "condLine_sound").length > 1)
 -- on intervals: proved as printed
 #guard (let o := r "tan(x)"; o.claimsOk && o.checked && o.main.map (·.thm) == some rAtoms.thm && o.theoremForm == o.display)
 -- the stopgap's own controls: a wrong sign is refused by the check, a text that does not reprint exactly is refused
@@ -56,8 +57,9 @@ def has (hay needle : String) : Bool := (hay.splitOn needle).length ≥ 2
 -- routeTrig3, whole line, the theorem's own formula (tan(x/2) and ⌊…⌋): proved as printed
 -- (rule 14, the lead, 2026-12-24: the tool builds this formula from the certificate, with no proof linking it to the
 -- library's real form, so "in the library's own form", that form under --details; was proved as printed)
-#guard (let o := r "1/(2 + cos(x))"; o.claimsOk && o.claim.libraryForm && o.provedForm == o.theoremForm &&
-  o.provedForm != o.display)
+-- (rule 14, the final claim (the lead, 2026-12-24): proved as printed by analytic's floor check (`Proved.byF`); was "in the
+-- library's own form")
+#guard (let o := r "1/(2 + cos(x))"; o.claimsOk && o.claim.kind.isShown && o.theoremForm == o.display)
 -- routeTrig3 on intervals: existence proved, the formula checked numerically
 #guard (r "tan(x)").claimsOk
 #guard (r "sec(x)").claimsOk

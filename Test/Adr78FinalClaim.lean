@@ -117,4 +117,49 @@ open Risch.Printed in
 -- a typed curve keeps its route's sentence when the text shown reads back to checkC's tree
 #guard (run "y where y^5 + y = x").claim.kind.isShown
 
+/-! ## Floors, powers, every real x, the limit (the lead, 2026-12-24) -/
+
+-- ⌊…⌋ answers: analytic's floor check (`Proved.byF`) proves the formula shown, with its limits: template 1, with the
+-- route's whole-line sentence and the floor reading first
+#guard let o := run "1/(2+cos(x))"; o.claim.kind.isShown && o.checked && o.main.map (·.thm) == some rFloor.thm &&
+  o.toText.contains "Proved in Lean, exactly as shown, for every real x, taking the formula's limit where tan(x/2) is"
+-- negative control: the shown tree of 1/(2+cos(x)) is refused by the floor check against 1/(3+cos(x))'s integrand
+#guard match pieces "1/(2+cos(x))", pieces "1/(3+cos(x))" with
+  | (_, some [t], _, _), (_, _, some [f], _) =>
+    match Risch.Display.Atoms.Floor.certify t f with
+    | some e => !Proved.byF t f e
+    | none => true
+  | _, _ => false
+-- and the honest pair is accepted (the control is not vacuous)
+#guard match pieces "1/(2+cos(x))" with
+  | (_, some [t], some [f], _) => (Risch.Display.Atoms.Floor.certify t f).any (Proved.byF t f ·)
+  | _ => false
+
+-- every real x from `condLine` (x² + 4 has no real zero): was "on each interval" with `definedEverywhere`
+#guard let o := run "1/(x^2+4)"; o.claim.kind.isShown && o.claim.where_ == .everywhere
+#guard FinalClaim.lineDefined (.inv (.add (.zpow .x 2) (.rat 4)))
+-- negative control: x² − 4 has real zeros
+#guard !FinalClaim.lineDefined (.inv (.add (.zpow .x 2) (.rat (-4))))
+
+-- the one rule for powers, shared by both readers
+#guard (match powRead (some 2) with | .int 2 => true | _ => false)
+#guard (match powRead (some (1/2)) with | .rat _ => true | _ => false)
+#guard (match powRead none with | .expLog => true | _ => false)
+-- the read-back reads u^v with a non-literal exponent as exp(v·log u); the routes' reader (no flag) still refuses it
+#guard (match parse "x^x" with
+  | .ok s => (ToDExpr.ofSrcP "x" none [] true s).any (Risch.Display.Atoms.sameY (.exp (.mul .x (.log .x))) ·) &&
+      (ToDExpr.ofSrc "x" s).isNone
+  | .error _ => false)
+-- x^x: proved exactly as shown, with the sentence "x^x is taken for x > 0."
+#guard let o := run "exp(x*log(x))*(1+log(x))"; o.claim.kind.isShown && o.facts.contains "x^x is taken for x > 0."
+#guard let o := run "x^n*log(x)"; o.claim.kind.isShown && o.facts.contains "x^n is taken for x > 0."
+-- negative control: no power sentence where every exponent is a literal
+#guard (run "x^2*log(x)").facts.all fun f => !f.endsWith "is taken for x > 0." || f.contains "^(1/"
+
+-- a route whose theorem is about log u never qualifies for a shown log|u| (analytic, 2026-12-24: the main route's tree
+-- is read with log u, `integrateC_hasDerivAt_all`), nor carries its set; the honest pair does
+#guard !FinalClaim.routeQualifies .routeProved (some (.log .x)) (some [.log (.abs .x)])
+#guard !FinalClaim.routeSetCarries .routeProved (some (.log .x)) (some [.log (.abs .x)]) "log|x|"
+#guard FinalClaim.routeQualifies .routeProved (some (.log (.abs .x))) (some [.log (.abs .x)])
+
 end Risch.Tool.TestAdr78FinalClaim

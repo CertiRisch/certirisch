@@ -38,7 +38,9 @@ def everything (s : String) : String :=
 #guard u5.all fun s => (res s).verdict != "notElementary" || !claimed s
 -- pins
 #guard ((res "1/(x^2+a^2)").holds.getD "").startsWith "Proved in Lean, exactly as shown, for all values of a with a ≠ 0, "
-#guard ((res "x/(x^2+a)").holds.getD "").startsWith "Proved in Lean, exactly as shown, for all values of a for which both are defined, "
+-- (rule 14, the lead, 2026-12-24: checkA_sound holds for all values of the parameters, the interval clause says where; was
+-- "for all values of a for which both are defined")
+#guard ((res "x/(x^2+a)").holds.getD "").startsWith "Proved in Lean, exactly as shown, for all values of a, "
 #guard (let h := (res "1/(a*x^2+b*x+c)").holds.getD ""; h.startsWith "Proved in Lean for all values of " &&
   (h.splitOn "with a ≠ 0 and ").length > 1 && (h.splitOn "away from a discrete set of points").length > 1)
 -- the main reading is ADR 0073's, the symbolic one is "also proved"

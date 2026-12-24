@@ -98,7 +98,7 @@ partial def hasX : DExpr → Bool
 def readOne (v : String) (ps : List String) (s : String) (yv : Option String := none) : Option DExpr :=
   match parse s with
   -- literals folded (`LitFold.litFold`, `litFold_sound`: same definedness and value): `(1/2)` reads as 1/2
-  | .ok src => (ToDExpr.ofSrcP v yv ps src).map LitFold.litFold
+  | .ok src => (ToDExpr.ofSrcP v yv ps true src).map LitFold.litFold
   | .error _ => none
 
 /-- **The read-back:** the trees of the texts shown. The display's two readings (its Unicode text turned to ASCII,
@@ -122,7 +122,7 @@ def readBack (v : String) (ps : List String) (disp : String) (ascii : Option Str
 
 /-- The integrand's trees: as typed and, when it differs, as its "Read as" line reads. `none` if either does not read. -/
 def integrandTrees (v : String) (ps : List String) (src : Src) (readAs : Option String) : Option (List DExpr) := do
-  let typed ← (ToDExpr.ofSrcP v none ps src).map LitFold.litFold
+  let typed ← (ToDExpr.ofSrcP v none ps true src).map LitFold.litFold
   match readAs with
   | none => pure [typed]
   | some r =>
@@ -154,13 +154,43 @@ def core (a : DExpr) (pos : Bool) : DExpr :=
   | .zpow u k => if !pos && k ≥ 1 then u else c
   | _ => c
 
+/-- `a` as `c·p + b` in one parameter `p` (`c`, `b` rational), if it is that. -/
+partial def linParam : DExpr → Option (Option ℕ × ℚ × ℚ)
+  | .param i => some (some i, 1, 0)
+  | .rat q => some (none, 0, q)
+  | .neg a => do let (i, c, b) ← linParam a; pure (i, -c, -b)
+  | .add a b => do
+    let (i, c, d) ← linParam a; let (j, e, f) ← linParam b
+    match i, j with
+    | some i, some j => if i == j then pure (some i, c + e, d + f) else none
+    | some i, none | none, some i => pure (some i, c + e, d + f)
+    | none, none => pure (none, 0, d + f)
+  | .mul a b => do
+    let (i, c, d) ← linParam a; let (j, e, f) ← linParam b
+    match i, j with
+    | none, k => pure (k, d * e, d * f)
+    | k, none => pure (k, c * f, d * f)
+    | some _, some _ => none
+  | _ => none
+
+/-- **"≠ 0" on the parameters, in plain words** (the lead, 2026-12-24): a linear condition in one parameter `c·n + b ≠ 0`
+as `n ≠ −b/c`; anything else as `… ≠ 0`. -/
+def neText (v : String) (ps : List String) (a : DExpr) : String :=
+  match linParam a with
+  | some (some i, c, b) =>
+    if c == 0 then s!"{printP v ps a} ≠ 0" else
+    let r : ℚ := -b / c
+    let rt := if r.den = 1 then toString r.num.natAbs else s!"{r.num.natAbs}/{r.den}"
+    s!"{ps.getD i s!"p{i}"} ≠ {if r < 0 then "−" else ""}{rt}"
+  | _ => s!"{printP v ps a} ≠ 0"
+
 /-- The conditions on the parameters alone, as text ("a ≠ 0"): `domC` of both trees, those with no `x`. -/
 def paramConds (v : String) (ps : List String) (ds fs : List DExpr) : List String :=
   let cs := (ds ++ fs).foldl (fun acc f => acc ++ Atoms.domC f) []
   let txt : Cond → Option String
     -- on the parameters alone: no `x`, and at least one parameter (a condition on numbers alone, `3 ≠ 0`, is none);
     -- a nonzero constant factor is left out (`2a ≠ 0` is `a ≠ 0`; for `> 0` only a positive one)
-    | .ne0 a => if hasX a || !hasParam a then none else some s!"{printP v ps (core a false)} ≠ 0"
+    | .ne0 a => if hasX a || !hasParam a then none else some (neText v ps (core a false))
     | .pos a => if hasX a || !hasParam a then none else some s!"{printP v ps (core a true)} > 0"
     | _ => none
   (cs.filterMap txt).eraseDups
@@ -192,6 +222,46 @@ def oddRootFacts (v : String) (ps : List String) (ts : List DExpr) : List String
     let atomic := b.all fun c => c.isAlphanum || c == '_'
     s!"{if atomic then b else s!"({b})"}^(1/{q}) is taken for {b} > 0."
   (rs.map txt).eraseDups
+
+/-- The powers `u^v` read as `exp(v·log u)` (`Syntax.powRead`'s `expLog`: a non-literal exponent), as (base, exponent),
+of a base that can be negative or zero. -/
+partial def expLogs : DExpr → List (DExpr × DExpr)
+  | .exp (.mul b (.log a)) =>
+    (match b with | .rat _ => [] | _ => if visiblyNonneg a then [] else [(a, b)]) ++ expLogs a ++ expLogs b
+  | .add a b | .mul a b => expLogs a ++ expLogs b
+  | .neg a | .inv a | .exp a | .log a | .sin a | .cos a | .tan a | .cot a | .sec a | .csc a | .sinh a | .cosh a
+  | .tanh a | .coth a | .sech a | .csch a | .arctan a | .arcsin a | .arccos a | .abs a | .floor a | .zpow a _
+  | .rpow a _ => expLogs a
+  | _ => []
+
+/-- For printing a sentence only: negative literals back as subtractions and negations (`a + (−1)` as `a − 1`,
+`(−2)·x` as `−2x`), so the text reads as the display does. -/
+partial def negBack : DExpr → DExpr
+  | .add a (.rat q) => if q < 0 then .add (negBack a) (.neg (.rat (-q))) else .add (negBack a) (.rat q)
+  | .add a (.mul (.rat q) u) =>
+    if q < 0 then .add (negBack a) (.neg (.mul (.rat (-q)) (negBack u))) else .add (negBack a) (.mul (.rat q) (negBack u))
+  | .add a b => .add (negBack a) (negBack b)
+  | .mul (.rat q) u => if q < 0 then .neg (.mul (.rat (-q)) (negBack u)) else .mul (.rat q) (negBack u)
+  | .mul a b => .mul (negBack a) (negBack b)
+  | .rat q => if q < 0 then .neg (.rat (-q)) else .rat q
+  | .neg a => .neg (negBack a) | .inv a => .inv (negBack a)
+  | e => e
+
+/-- **The power sentences** (the lead, 2026-12-24): a power with a non-literal exponent is read as `exp(v·log u)`, as
+the input reader does, so "x^n is taken for x > 0." (for `u > 0` that is the definition of the power). -/
+def powFacts (v : String) (ps : List String) (ts : List DExpr) : List String :=
+  let par (s : String) : String := if s.all (fun c => c.isAlphanum || c == '_') then s else s!"({s})"
+  -- one sentence per base, from the first tree (the formula shown, as its Unicode text reads)
+  let ps' := (ts.take 1).foldl (fun acc t => acc ++ expLogs t) []
+  let byBase := ps'.foldl (fun acc (a, b) => if acc.any (Atoms.sameY ·.1 a) then acc else acc ++ [(a, b)]) []
+  byBase.map fun (a, b) =>
+    let base := printP v ps (negBack a)
+    s!"{par base}^{par (printP v ps (negBack b))} is taken for {base} > 0."
+
+/-- **"Defined at every real point"**, proved: every condition of the tree settled by `condLine` (analytic's
+`Risch.Display.Atoms.condLine_sound`, which includes `definedEverywhere`'s conditions and settles rational functions of
+`x` by root isolation). -/
+def lineDefined (d : DExpr) : Bool := (Risch.Display.defCond d).all Atoms.condLine
 
 /-- **The claim** for an accepted pair: template 1 on each interval where both are defined, with the parameters'
 clause. -/
@@ -248,9 +318,10 @@ partial def maxConst : DExpr → ℕ
   | _ => 0
 
 /-- **The checker's limit** (the lead, 2026-12-24: nothing answered on main may become unanswered): ADR 0078's
-checker runs only on trees whose constants are at most `10⁶` in numerator and denominator; its producer's time grows
-steeply with larger ones (`1/(x²+1000000007)`: 25 s; `1/(x²+10000000019)`: over 60 s). -/
-def checkerLimit : ℕ := 1000000
+checker runs only on trees whose constants are at most `10¹²` in numerator and denominator. With analytic's faster
+producer (main 22df066d9), on the compiled `certirisch` of 2026-12-24, `1/(3x² + c)` takes 0.2 s at `c ≈ 10⁹`, 0.5 s
+at `10¹²`, 3.3 s at `10¹⁴` and 32 s at `10¹⁶` with no limit. -/
+def checkerLimit : ℕ := 10 ^ 12
 
 def smallConsts (ts : List DExpr) : Bool := ts.all fun t => maxConst t ≤ checkerLimit
 

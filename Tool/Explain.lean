@@ -113,7 +113,8 @@ def paramNE (ns : List String) : String :=
   s!"{(ns.head?.getD "a")} = π); particular values can differ."
 
 /-- A special answer at an excluded or tried value: `At a = 0: x`. -/
-def atValue (n : String) (q : String) (what : String) : String := s!"At {n} = {q}: {what}"
+def atValue (n : String) (q : String) (what : String) : String :=
+  s!"At {n} = {if q.startsWith "-" then "−" ++ q.drop 1 else q}: {what}"
 
 /-- D6: `ranGen`'s hypothesis in plain words. -/
 def paramGen (ns : List String) : String :=

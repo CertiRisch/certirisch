@@ -21,6 +21,7 @@ import Tool.Param
 import Tool.QIRoute
 import Tool.ArcRoute
 import Tool.TrigProved
+import Tool.FloorProd
 import Tool.FinalClaim
 import Tool.RoundTrip
 import Tool.Routed
@@ -523,8 +524,10 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
     -- ADR 0077 B2: the re-checked printed formula is the theorem's (template 1); otherwise the form shown rewrites the
     -- certificate's form (template 2). A display with sums over roots is exempt from the final check: say what was done
     -- a route's proposal when re-checked; the re-checked text is `txt` (no |·|), so the final check decides
-    -- the expression the re-check (`closure`) proved: `txt` read back by the engine's reader, with |·| as displayed
-    routeTree := if x₀.isSome then (read txt).toOption.map (fun l => exprToDAbs absArgs l.expr) else none
+    -- the expression the re-check (`closure`) proved: `txt` read back by the engine's reader, with log u as in `txt`
+    -- (`integrateC_hasDerivAt_all` is about that tree, where u > 0; a displayed log|u| is not that tree, so it goes to
+    -- ADR 0078's checker; analytic, 2026-12-24)
+    routeTree := if x₀.isSome then (read txt).toOption.map (fun l => exprToDAbs [] l.expr) else none
     claim := if x₀.isSome then { kind := .routeProved, where_ := cw, quals := quals } else
       { kind := .otherForm, where_ := cw, quals := quals,
         sumNote := if compact.isEmpty then none else
@@ -1313,7 +1316,11 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
           claim := { kind := .otherForm, perInterval := true, numChecked := true,
                      where_ := .clause ((match locFs with
                        | some [] => s!"for all values of {Explain.nameList ps}, "
-                       | some fs => s!"for all values of {Explain.nameList ps} with {" and ".intercalate (fs.map (· ++ " ≠ 0"))}, "
+                       | some fs => s!"for all values of {Explain.nameList ps} with {" and ".intercalate (fs.map fun f =>
+                           -- a linear factor in one parameter as `n ≠ −1` (`FinalClaim.neText`)
+                           match FinalClaim.readOne v ps f with
+                           | some d => FinalClaim.neText v ps d
+                           | none => f ++ " ≠ 0")}, "
                        | none => s!"for {Explain.nameList ps} treated as {Explain.asSymbols ps} (values with no polynomial " ++
                            "relation over ℚ), ") ++ "on each interval where the integrand is defined"),
                      quals := if locFs.isSome then ["away from a discrete set of points"] else [] }
@@ -1923,7 +1930,7 @@ def stopgapPass (o : Outcome) : Outcome :=
       -- "every real x" only with a proof that the formula and the integrand are defined at every real point
       -- (`Risch.Analytic.ArcG0.definedEverywhere_sound`); otherwise the interval answers' sentence (the lead, 2026-12-23)
       let everyX := (ToDExpr.ofSrc o.var src).any fun f =>
-        Risch.Analytic.ArcG0.definedEverywhere t && Risch.Analytic.ArcG0.definedEverywhere f
+        FinalClaim.lineDefined t && FinalClaim.lineDefined f
       let up : Outcome :=
         { o with notes := o.notes.map (fun n => if n == QIRoute.noteNumeric || n == Explain.existsChecked then
                    QIRoute.noteCheckT else n),
@@ -1939,8 +1946,7 @@ def stopgapPass (o : Outcome) : Outcome :=
       if !whole then up
       else if everyX then
         { up with detailNotes := up.detailNotes ++ [s!"every real {o.var}: the formula and the integrand are defined " ++
-            "at every real point (Risch.Analytic.ArcG0.definedEverywhere_sound: each of their conditions is a nonzero " ++
-            s!"or positive constant, or a divisor k·(1 + {o.var}²)ʲ, k ≠ 0)"] }
+            "at every real point (Risch.Display.Atoms.condLine_sound)"] }
       else
         { up with holds := "Holds on each interval where the integrand and the formula are defined (C may differ on each)." }
     | .error _ => o
@@ -1968,17 +1974,35 @@ def finalClaim (o : Outcome) (d : Option (List Risch.Printed.DExpr)) (fs : Optio
     -- (1) the route's own theorem, when the shown text reads back to exactly the formula it is about (rule 3)
     if FinalClaim.routeQualifies o.claim.kind o.routeTree d o.routeTrusted then
       { o with claim := FinalClaim.promote o.claim, theoremForm := some disp, checked := true,
+               facts := o.facts ++ (if disp.contains '^' then FinalClaim.powFacts o.var ps (d.getD []) else []),
                detailNotes := o.detailNotes ++ ["proved as printed: the text shown, read back, is exactly the formula " ++
                  "the route's theorem is about, with numeric literals folded (a quotient of integers as that number; " ++
                  "Risch.Tool.LitFold.litFold_sound: same points of definition, same values)"] }
+    else
+    -- (1′) a formula with ⌊·⌋: analytic's floor check on every shown tree against every integrand tree (`Proved.byF`,
+    -- `byF_sound`: the integrand is defined at every real point and the shown formula, with limits filled in where it
+    -- is undefined, is an antiderivative on the whole line), so the whole-line sentence with "taking the formula's
+    -- limit" is template 1
+    if disp.contains '⌊' && o.claim.kind == .routeProved && o.claim.where_ == .everywhere && ps.isEmpty &&
+        (match d, fs with
+         | some ts, some fs => !ts.isEmpty && !fs.isEmpty && ts.all fun t => fs.all fun f =>
+             match Risch.Display.Atoms.Floor.certify t f with
+             | some e => Proved.byF t f e
+             | none => false
+         | _, _ => false) then
+      { o with claim := { FinalClaim.promote o.claim with libraryForm := false }, theoremForm := some disp,
+               checked := true, main := some rFloor, also := o.main.toList ++ o.also,
+               detailNotes := o.detailNotes ++ ["proved as printed: analytic's floor check accepts this formula against " ++
+                 "the integrand (Risch.Tool.Proved.byF_sound, from Risch.Display.Atoms.checkFloor_sound: the integrand is defined at every real point, and the " ++
+                 "formula shown, with its limit taken where it is undefined, is an antiderivative on the whole line)"] }
     else
     -- (2) ADR 0078's checker on every shown tree against every integrand tree
     match d, fs with
     | some t, some fs =>
       if FinalClaim.accepts t fs ev then
-        -- "for every real x" when both are proved defined everywhere (`definedEverywhere_sound`): `byA_sound` gives
+        -- "for every real x" when both are proved defined everywhere (`condLine_sound`): `byA_sound` gives
         -- the derivative wherever both are defined, which is then every real point
-        let everyX := ps.isEmpty && (t ++ fs).all Risch.Analytic.ArcG0.definedEverywhere
+        let everyX := ps.isEmpty && (t ++ fs).all FinalClaim.lineDefined
         -- where it holds: the route's set when its formula is `looseSame` as the tree shown (no ⌊·⌋), else the
         -- checker's own
         let carries := FinalClaim.routeSetCarries o.claim.kind o.routeTree d disp o.routeTrusted
@@ -1988,10 +2012,10 @@ def finalClaim (o : Outcome) (d : Option (List Risch.Printed.DExpr)) (fs : Optio
           " (Risch.Display.Atoms.checkA_sound, through Risch.Tool.Proved.byA: for all values of the parameters, " ++
           "wherever both are defined)"
         let every := s!"every real {o.var}: the formula and the integrand are defined at every real point " ++
-          "(Risch.Analytic.ArcG0.definedEverywhere_sound)"
-        -- the formula shown defined at every real point (`definedEverywhere_sound`): "both defined" is "the integrand
+          "(Risch.Display.Atoms.condLine_sound)"
+        -- the formula shown defined at every real point (`condLine_sound`): "both defined" is "the integrand
         -- is defined"
-        let formulaEvery := ps.isEmpty && t.all Risch.Analytic.ArcG0.definedEverywhere
+        let formulaEvery := ps.isEmpty && t.all FinalClaim.lineDefined
         { o with claim := if everyX && !carries then { cl with where_ := .everywhere, perInterval := false }
                           else if formulaEvery && !carries then { cl with where_ := .integrandDefined } else cl,
                  theoremForm := some disp, checked := true,
@@ -2000,7 +2024,8 @@ def finalClaim (o : Outcome) (d : Option (List Risch.Printed.DExpr)) (fs : Optio
                      "writing of numbers, grouping, signs, and numbers and divisions moved within a product " ++
                      "(Risch.Display.Atoms.looseSame_sound; limits at the same points: looseSame_limit)"] else []),
                  -- the signed wording (ADR 0078 §14 item 3)
-                 facts := o.facts ++ FinalClaim.oddRootFacts o.var ps (t ++ fs),
+                 facts := o.facts ++ FinalClaim.oddRootFacts o.var ps (t ++ fs) ++
+                   (if disp.contains '^' then FinalClaim.powFacts o.var ps t else []),
                  main := some rAtoms, also := o.main.toList ++ o.also }
       else demoteOut o
     | _, _ => demoteOut o

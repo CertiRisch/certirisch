@@ -106,7 +106,8 @@ def disp (s : String) : Option String := (r s).display
   some "(2/sqrt(3))*arctan(tan(x/2)/sqrt(3)) + (2π/sqrt(3))·⌊(x + π)/(2π)⌋"
 -- (rule 14, the final claim (the lead, 2026-12-24): "in the library's own form", that form under --details, not the
 -- shown text again; was none)
-#guard let o := r "1/(2+cos(x))"; o.claim.libraryForm && o.provedForm.isSome && o.provedForm != o.display
+-- (rule 14, the final claim (the lead, 2026-12-24): proved as printed by analytic's floor check (`Proved.byF`); was "in the library's own form")
+#guard let o := r "1/(2+cos(x))"; o.claim.kind.isShown && o.checked && !o.claim.libraryForm
 
 /-! ## Negative controls: a wrong rewrite would be refused by the check that guards it (rule 9) -/
 
