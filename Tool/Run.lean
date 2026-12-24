@@ -1658,6 +1658,9 @@ def symbolGuard (o : Outcome) : Outcome :=
            plainReason := some Explain.routedNotShown,
            reason := some s!"symbol guard: a printed field names {", ".intercalate bad}, not in the input" }
 
+/-- The "Read as" clause for an input with `arctanh`: its definition, with its real domain. -/
+def arctanhClause : String := "arctanh(u) is (1/2)·(log(1 + u) − log(1 − u)), for −1 < u < 1"
+
 /-- The "Read as" clause for an input with `∛` (`cbrt`): the real cube root, not the principal `^(1/3)`. -/
 def cbrtClause : String := "∛ is the real cube root: ∛(−8) = −2"
 
@@ -1776,6 +1779,12 @@ def run (s : String) (probe : Bool := false) (proofPass : Bool := true) : Outcom
   -- `∛` is read as the real cube root, unlike `^(1/3)` (the lead, 2026-12-21): the "Read as" line says so
   let o := if o.readAs.isSome && (s.contains '∛' || (s.splitOn "cbrt").length > 1) && !o.readNotes.contains cbrtClause
     then { o with readNotes := o.readNotes ++ [cbrtClause] } else o
+  -- arctanh is read by its definition (`arctanhDef`): the "Read as" line keeps the name and gives the definition
+  -- (and so does the `∫ … dx` line)
+  let o := match (parseRaw s).toOption with
+    | some raw => if o.readAs.isSome && usesApp "arctanh" raw && !o.readNotes.contains arctanhClause then
+        { o with readNotes := o.readNotes ++ [arctanhClause], integrand := o.integrand.map fun _ => readSrcText raw } else o
+    | none => o
   let o := finalCheck s o
   -- ADR 0076 §13: arctan is input, so an answer whose display was withheld from ASCII only for its arctan has an ASCII
   -- form now (the display's own text, read back and compared by `asciiOf`); typed curves and symbolic constants keep

@@ -885,7 +885,7 @@ def whereShapeReason? (s : String) : Option String :=
 /-- The first function applied in a typed integrand's text (`exp(`, `log(`, `sin(`, …), if any: the reason a typed
 integrand with one is refused names it (the lead, 2026-12-22). Longer names come first (`arctan` before `tan`). -/
 def typedFunction? (r : String) : Option String :=
-  ["arcsin", "arccos", "arctan", "asin", "acos", "atan", "sinh", "cosh", "tanh", "exp", "log", "ln", "sin", "cos",
+  ["arcsin", "arccos", "arctanh", "arctan", "asin", "acos", "atanh", "atan", "sinh", "cosh", "tanh", "exp", "log", "ln", "sin", "cos",
    "tan", "sec", "csc", "cot"].find? fun n => (r.splitOn (n ++ "(")).length > 1
 
 /-! ## Typed curves with exp and log in `r`, genus 0 (the lead, 2026-12-22; ADR 0070 §28.27): ADR 0009's G0-Q

@@ -34,7 +34,8 @@ def refusedPlainly (s : String) : Bool := (r s).kind == "unsupported" && !(plain
 -- 2026-12-22; ADR 0070 §28.29; rule 14: tan⁻¹(x), tan^-1(x), tan^(-1) x were refused, now integral)
 #guard ["arctan(x)", "atan(x)", "tan⁻¹(x)", "tan^-1(x)", "tan^(-1) x", "tan^(-1)(x)"].all fun s =>
   (r s).verdict == "integral"
-#guard ["sinh⁻¹(x)", "tanh⁻¹(x)", "|x|", "abs(x)",
+-- tanh⁻¹(x) was in this list until arctanh became input (ADR 0076 §16.6, 2026-12-23; rule 14: refused, now integral)
+#guard ["sinh⁻¹(x)", "coth⁻¹(x)", "|x|", "abs(x)",
   "pi*x", "π*x", "⌊x⌋", "floor(x)", "x*⌊x⌋"].all refusedPlainly
 -- "Read as" prints arctan for every spelling, so the reading is unambiguous (rule 14: it printed tan⁻¹(x) and atan(x))
 #guard ["arctan(x)", "atan(x)", "tan⁻¹(x)", "tan^-1(x)", "tan^(-1) x", "tan^(-1)(x)"].all fun s =>
@@ -43,6 +44,7 @@ def refusedPlainly (s : String) : Bool := (r s).kind == "unsupported" && !(plain
 -- inverses are still read under their written name, and refused by it
 #guard (r "sin⁻¹(x)").readAs == some "arcsin(x)" && (r "cos⁻¹(x)").readAs == some "arccos(x)"
 #guard (r "sinh⁻¹(x)").readAs == some "sinh⁻¹(x)"
+#guard (r "tanh⁻¹(x)").readAs == some "arctanh(x)" && (r "tanh⁻¹(x)").verdict == "integral"
 #guard plain "sinh⁻¹(x)" == Explain.notYetInput "sinh⁻¹" && (plain "sinh⁻¹(x)").startsWith "sinh⁻¹ (the inverse of sinh)"
 -- reciprocal powers of trig functions read back as 1/…, never as (…)⁻¹, which reads like the inverse (the lead,
 -- 2026-12-22); the run is unchanged: the same answer as before
