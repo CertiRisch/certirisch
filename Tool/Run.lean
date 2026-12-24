@@ -1189,7 +1189,7 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
                 [Explain.paramSignNote t s!"{t} > 0" s!"{t} < 0"]
             else [Explain.paramRootSum]
           | [] => []
-        if !checked then notShown "the printed form failed the numerical check at a sample value" else
+        if !checked then notShown s!"the printed form {shown} failed the numerical check at a sample value" else
         -- §24.3 for parametric answers: the display against the exact form at both samples, and the Unicode display
         -- read back; otherwise the exact form is shown
         let rtOk := sums.isEmpty → ((paramSamples ps).all (fun vals =>
