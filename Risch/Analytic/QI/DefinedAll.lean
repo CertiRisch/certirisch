@@ -44,12 +44,9 @@ theorem noRoot_ne {p : Poly ℚ} (h : noRoot p = true) (t : ℝ) :
   simp only [Polynomial.eval₂_add, Polynomial.eval₂_one, Polynomial.eval₂_mul, Polynomial.eval₂_X]
   exact mul_ne_zero (by simpa using hl) (pow_ne_zero _ (by nlinarith [mul_self_nonneg t]))
 
-theorem nz_ne {a : DExpr} (h : nz a = true) {t : ℝ} (hd : a.DefinedAt e0 t) : a.val e0 t ≠ 0 := by
-  unfold nz at h
-  split at h
-  swap
-  · simp at h
-  rename_i v hv
+/-- A plain formula read in `ℚ(s)`: its value times the denominator is the numerator, wherever it is defined. -/
+theorem evalR_mul {a : DExpr} {v : RatFn ℚ} (hv : evalR sVar 0 a = some v) {t : ℝ} (hd : a.DefinedAt e0 t) :
+    a.val e0 t * Polynomial.eval₂ (algebraMap ℚ ℝ) t v.den.toPoly = Polynomial.eval₂ (algebraMap ℚ ℝ) t v.num.toPoly := by
   have hc := (rat_cont (ratY_evalR a v hv) hd).continuousAt
   have k : ∀ᶠ s in 𝓝[≠] t, a.val e0 s = ev s v.toRatFunc :=
     evalR_val (env := fun _ _ => 0) (Eventually.of_forall fun t => (ev_X t).symm)
@@ -62,10 +59,17 @@ theorem nz_ne {a : DExpr} (h : nz a = true) {t : ℝ} (hd : a.DefinedAt e0 t) : 
     rw [h1, h2, ev, RatFn.toRatFunc_def]
   have hp : ∀ p : Polynomial ℚ, ContinuousAt (fun s : ℝ => Polynomial.eval₂ (algebraMap ℚ ℝ) s p) t := fun p => by
     simp only [← Polynomial.eval_map]; exact (p.map (algebraMap ℚ ℝ)).continuous.continuousAt
-  have h3 := tendsto_nhds_unique (l := 𝓝[≠] t) (((hc.mul (hp v.den.toPoly)).tendsto.mono_left nhdsWithin_le_nhds).congr' key)
+  exact tendsto_nhds_unique (l := 𝓝[≠] t) (((hc.mul (hp v.den.toPoly)).tendsto.mono_left nhdsWithin_le_nhds).congr' key)
     ((hp v.num.toPoly).tendsto.mono_left nhdsWithin_le_nhds)
+
+theorem nz_ne {a : DExpr} (h : nz a = true) {t : ℝ} (hd : a.DefinedAt e0 t) : a.val e0 t ≠ 0 := by
+  unfold nz at h
+  split at h
+  swap
+  · simp at h
+  rename_i v hv
   intro h0
-  exact noRoot_ne h t (by rw [← h3]; simp only [Pi.mul_apply, h0, zero_mul])
+  exact noRoot_ne h t (by rw [← evalR_mul hv hd, h0, zero_mul])
 
 /-- Without parameters, the value and the domain do not depend on them. -/
 theorem plain_env (env : ℕ → ℝ) (t : ℝ) : ∀ a : DExpr, Plain a = true →

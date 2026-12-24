@@ -4,7 +4,7 @@
 The tool may say "proved as printed" only through `Tool/Proved.lean`'s bundled checks, each of which runs a display
 checker together with every condition its theorem needs (the lead, 2026-12-23, after a bare `checkQ` call left out
 `SegOK`). This test reads every `.lean` file under `Tool/` and fails if any file other than `Tool/Proved.lean` names
-`checkT`, `checkQ`, `checkC`, `checkR` or `checkA` in code (comments and string literals are skipped).
+`checkT`, `checkQ`, `checkC`, `checkR`, `checkA` or `checkFloor` in code (comments and string literals are skipped).
 
 **Negative controls** (rule 9): `bareCalls` flags a bare call, a qualified one, one in a lambda and one followed by
 `⟨`; it does not flag a comment, a doc comment, a string, or a longer name (`checkT_antiderivOn`). The scan is
@@ -13,7 +13,7 @@ non-vacuous: it reads at least 30 files, and `Tool/Proved.lean` itself is flagge
 
 namespace Risch.Tool.TestProvedBundles
 
-def banned : List String := ["checkT", "checkQ", "checkC", "checkR", "checkA"]
+def banned : List String := ["checkT", "checkQ", "checkC", "checkR", "checkA", "checkFloor"]
 
 def identChar (c : Char) : Bool := c.isAlphanum || c == '_' || c == '.' || c == '\'' || c == '!' || c == '?'
 

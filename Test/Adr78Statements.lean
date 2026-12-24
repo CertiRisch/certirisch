@@ -1,4 +1,4 @@
-import Risch.Display.Loose
+import Risch.Display.FloorLine
 
 /-!
 # ADR 0078's statements (one display checker, `checkA`)
@@ -170,5 +170,68 @@ theorem sameY_eq : ∀ {a b : DExpr} (h : sameY a b = true), a = b :=
   @_root_.Risch.Display.Atoms.sameY_eq
 example : type_of% @sameY_eq = type_of% @_root_.Risch.Display.Atoms.sameY_eq := rfl
 #same_binders sameY_eq _root_.Risch.Display.Atoms.sameY_eq
+
+/-! ## Limits and `⌊·⌋` (§17–18; signed 2026-12-24) -/
+
+example (env : ℕ → ℝ) (a : DExpr) (f : ℝ → ℝ) (I : Set ℝ) : AntiderivLim env a f I =
+    ∃ F : ℝ → ℝ, ∀ t ∈ I, HasDerivAt F (f t) t ∧ (a.DefinedAt env t → F t = a.val env t) ∧
+      (∀ᶠ s in nhdsWithin t {t}ᶜ, a.DefinedAt env s) ∧
+      Filter.Tendsto (fun s => a.val env s) (nhdsWithin t {t}ᶜ) (nhds (F t)) := rfl
+example (a f S P : DExpr) (q : ℚ) (A : List DExpr) (B : List (Pol A.length)) (c : Cert A.length) (x₀ : ℚ)
+    (pv : List ℚ) (A' : List DExpr) (B' : List (Pol A'.length)) (c' : Cert A'.length) (x₀' : ℚ) (pv' : List ℚ) :
+    checkFloor a f S P q A B c x₀ pv A' B' c' x₀' pv' =
+  (  decide (0 < q) && S.hasX && (csgn P).isSome && (defCond f).all condLine && looseSame (floorTree S P q) a &&
+    checkA A B ⟨tanIn (tanT q) S, []⟩ f c x₀ pv &&
+    match endL true S, endL false S with
+    | some (.inl u), some (.inl v) => checkA A' B' ⟨.mul .x (.add u (.neg v)), []⟩ P c' x₀' pv'
+    | _, _ => false) := rfl
+example (q : ℚ) : tanT q = .tan (.mul (.rat (q / 2)) .x) := rfl
+example (S P : DExpr) (q : ℚ) : floorTree S P q = .add (tanIn (tanT q) S)
+    (.mul P (.floor (.mul (.add (.mul (.rat q) .x) .pi) (.inv (.mul (.rat 2) .pi))))) := rfl
+example (T a b : DExpr) : tanIn T (.add a b) = .add (tanIn T a) (tanIn T b) := rfl
+example (T : DExpr) : tanIn T .x = T := rfl
+example (s : Bool) : endL s .x = some (.inr s) := rfl
+example (s : Bool) (a : DExpr) : endL s (.arctan a) = match endL s a with
+    | some (.inr p) => some (.inl (.mul (.rat (if p then 1/2 else -1/2)) .pi))
+    | _ => none := rfl
+example (a : DExpr) : condLine (.ne0 a) = (Risch.Analytic.ArcG0.condEverywhere (.ne0 a) || (posL true a || (csgn a).isSome ||
+    (match rng a with | some (l, h) => 0 < l || h < 0 | none => false) || ratLine false a)) := rfl
+example (a : DExpr) : condLine (.pos a) = (Risch.Analytic.ArcG0.condEverywhere (.pos a) ||
+    (posL true a || csgn a == some true || ratLine true a)) := rfl
+example (a : DExpr) : condLine (.cosNe0 a) = false := rfl
+example (p : Poly ℚ) : noZero p = (p != 0 && (Risch.Sturm.isolate p).isEmpty) := rfl
+example (pos : Bool) (a : DExpr) : ratLine pos a = (Risch.Analytic.ArcG0.Plain a &&
+    match Risch.Analytic.ArcG0.evalR Risch.Analytic.ArcG0.sVar 0 a with
+    | some v => noZero v.num && (!pos || decide (0 < v.num.eval 0 * v.den.eval 0))
+    | none => false) := rfl
+example (a : DExpr) : rng (.sin a) = some (-1, 1) := rfl
+example (s : Bool) (a : DExpr) (k : ℤ) : posL s (.zpow a k) = (!s && k % 2 == 0) := rfl
+
+-- looseSame_limit
+theorem looseSame_limit :
+    ∀ {a b : DExpr} (h : looseSame a b = true) (env : ℕ → ℝ) (t L : ℝ),
+    Filter.Tendsto (fun s => a.val env s) (nhdsWithin t {s | a.DefinedAt env s}) (nhds L) ↔
+    Filter.Tendsto (fun s => b.val env s) (nhdsWithin t {s | b.DefinedAt env s}) (nhds L) :=
+  @_root_.Risch.Display.Atoms.looseSame_limit
+example : type_of% @looseSame_limit = type_of% @_root_.Risch.Display.Atoms.looseSame_limit := rfl
+#same_binders looseSame_limit _root_.Risch.Display.Atoms.looseSame_limit
+
+-- looseSame_antiderivLim
+theorem looseSame_antiderivLim :
+    ∀ {a b : DExpr} (h : looseSame a b = true) {env : ℕ → ℝ} {f : ℝ → ℝ} {I : Set ℝ}
+    (ha : AntiderivLim env a f I), AntiderivLim env b f I :=
+  @_root_.Risch.Display.Atoms.looseSame_antiderivLim
+example : type_of% @looseSame_antiderivLim = type_of% @_root_.Risch.Display.Atoms.looseSame_antiderivLim := rfl
+#same_binders looseSame_antiderivLim _root_.Risch.Display.Atoms.looseSame_antiderivLim
+
+-- checkFloor_sound
+theorem checkFloor_sound :
+    ∀ {a f S P : DExpr} {q : ℚ} {A : List DExpr} {B : List (Pol A.length)} {c : Cert A.length} {x₀ : ℚ}
+    {pv : List ℚ} {A' : List DExpr} {B' : List (Pol A'.length)} {c' : Cert A'.length} {x₀' : ℚ} {pv' : List ℚ}
+    (h : checkFloor a f S P q A B c x₀ pv A' B' c' x₀' pv' = true) (env : ℕ → ℝ),
+    (∀ t, f.DefinedAt env t) ∧ AntiderivLim env a (fun t => f.val env t) Set.univ :=
+  @_root_.Risch.Display.Atoms.checkFloor_sound
+example : type_of% @checkFloor_sound = type_of% @_root_.Risch.Display.Atoms.checkFloor_sound := rfl
+#same_binders checkFloor_sound _root_.Risch.Display.Atoms.checkFloor_sound
 
 end Adr78Check
