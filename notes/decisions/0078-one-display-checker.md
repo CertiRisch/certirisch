@@ -274,3 +274,24 @@ certificates for a root in the tool's ASCII form `exp((1/2)*log(u))` beside the 
   and no formula. `Test/Adr70U6.lean`: `1/(x^2*sqrt(1+x^2))` (was `g0_germ6`, not re-checked), `sqrt(exp(x)+1)` (was
   `sub_germ6`). `Test/Adr70U6Disp.lean`: `1/sqrt(3*x^2+7)` (was `g0k_germ6`), `x*sqrt(2*x^4 + 3)` (was
   `hypK_germ6_base`).
+
+## 16. Carrying over where a route's claim holds (2026-12-24; branch `adr78-loose`; statements PROPOSED)
+
+The lead's rules: "exactly as shown" comes only from `checkA` on the shown tree or from a route's theorem about strictly
+the same tree; a looser comparison may only carry over *where* a claim holds, and only with a theorem.
+
+- **`Risch/Display/Loose.lean`** (241 lines; the stop is 250). `looseSame a b` compares normal forms (`nf`) by A-D1's
+  `same`. The cases, each needed by real answers: numbers (`1/3`, `(1)/3`), grouping of `+` and `×`, a sign or number
+  anywhere in a product, divisions last in a product, `1/√r = (1/r)·√r` for rational `r > 0`, `exp(q·log u) = u^q`.
+  No factoring of numbers.
+- **`looseSame_sound` (for signature):** if `looseSame a b = true`, then at every point, for all parameter values, `a`
+  is defined iff `b` is, and where they are defined they are equal.
+- **`sameY`, `sameY_eq` (for signature):** a strict comparison that also takes the curve variable `y` (`same` never
+  equates `y` with `y`): if `sameY a b = true`, then `a = b`. For typed curves.
+- **Tests:** `Test/Adr78Loose.lean`, with refused controls: the same value on another domain (`x·(1/x)` and `1`, `log x`
+  and `log |x|`, `√x²` as `(√x)^2` and `x`, `0·log x` and `0`, `exp(log x)` and `x`), another value, a cube root for a
+  square root, a negative radicand.
+- **Reach,** on the 1,743 inputs of the corpus and the hand-picked list, of the 259 answers whose route hands over a
+  tree and whose text reads back to one tree: strictly the same 71 (one by `sameY`), `looseSame` 184, neither 4
+  (`sinh(x)`, `x*sinh(x)`, `cosh(x)^2`: the route's tree is in exponentials; the curve `y^5 + y = x`: its numbers are
+  written differently). 26 further inputs ran out of the measurement's 60 s.
