@@ -1563,7 +1563,7 @@ are newly answered within 60 s. `arcsin(x)^3` and `log(x)*arcsin(x)` still reach
 
 **Review:** `notes/reviews/2026-12-adr76-arcsin-review.md`.
 
-### 16.6 arctanh as input, by its definition (2026-12-24; approved by the lead)
+### 16.6 arctanh as input, by its definition (2026-12-23; approved by the lead)
 
 `arctanh(u)` (also `atanh`, `artanh`, `tanh⁻¹`) is read as `(1/2)·(log(1 + u) − log(1 − u))`. `Tool/Syntax.lean`'s `foldConst` puts the
 definition in, so every route runs on it and no library definition changes.

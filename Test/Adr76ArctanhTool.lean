@@ -25,7 +25,11 @@ def shown (s read d holds : String) : Bool :=
 #guard (o "x - x + 1").holds == "Holds for every real x."
 -- not elementary, on two routes; the `∫ … dx` line keeps the name
 #guard (o "arctanh(x)/x").verdict == "notElementary"
-#guard let r := o "arctanh(x)*sin(x)"; r.verdict == "notElementary" && r.route == "runQ" && r.integrand == some "arctanh(x)*sin(x)"
+-- (`arctanh(x)*sin(x)` too, but its search takes about 20 s)
+#guard let r := o "cos(x)*exp(2*arctanh(x))"
+  r.verdict == "notElementary" && r.route == "runQ" && r.integrand == some "cos(x)*exp(2*arctanh(x))" && r.claimsOk
+#guard let r := o "sin(x)*arctanh(x)^0"
+  r.route == "runQ" && r.display == some "-cos(x)" && r.holds == "On every open interval where the integrand and the formula shown are both defined."
 -- controls: no clause without arctanh; the other inverses keep their refusal; a misspelling is not arctanh
 #guard !(o "tanh(x)").readNotes.contains arctanhClause
 #guard ["sinh⁻¹(x)", "arcsinh(x)", "arctanhh(x)", "arctanh(2)*x"].all fun s => (o s).verdict == "notAnswered"

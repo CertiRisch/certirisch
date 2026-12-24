@@ -463,7 +463,7 @@ def ratSrc (r : ℚ) : Src :=
   let m : Src := if r.den = 1 then n else .paren (.div n (.num (toString r.den)))
   if r < 0 then .paren (.neg m) else m
 
-/-- **`arctanh u` by its definition** (the lead, 2026-12-24): `(1/2)·(log(1 + u) − log(1 − u))`. For real `u` both logarithms
+/-- **`arctanh u` by its definition** (the lead, 2026-12-23): `(1/2)·(log(1 + u) − log(1 − u))`. For real `u` both logarithms
 are defined exactly when `−1 < u < 1`, arctanh's real domain, so the answers' conditions carry it. Put in by `foldConst`, so
 every route runs on it, while "Read as" (`parseRaw`) keeps the name, with `arctanhClause`. -/
 def arctanhDef (u : Src) : Src :=
