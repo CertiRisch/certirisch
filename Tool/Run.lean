@@ -1891,6 +1891,9 @@ def finalClaim (o : Outcome) (d : Option (List Risch.Printed.DExpr)) (fs : Optio
       { o with claim := if everyX then { cl with where_ := .everywhere } else cl,
                theoremForm := some disp, checked := true,
                detailNotes := o.detailNotes ++ [note] ++ (if everyX then [every] else []),
+               -- the signed wording (ADR 0078 §14 item 3): an odd root of something that can be negative is taken
+               -- only where its base is positive ("x^(1/3) is taken for x > 0")
+               facts := o.facts ++ FinalClaim.oddRootFacts o.var ps (t ++ fs),
                main := some rAtoms, also := o.main.toList ++ o.also }
     else o
   | _, _, _, _ => o
@@ -2292,6 +2295,11 @@ def Outcome.toResult (o : Outcome) (front : String := "cli") : Result :=
       | true, some q => "yes: the printed formula (with log u) was read back, and Risch.Const.integrateC proved " ++
           s!"that its derivative is the integrand; it also confirmed that the formula's conditions hold near {o.var} = {q} " ++
           "(a witness that they can be met, not a numerical test)"
+      | true, none =>
+        if o.main.map (·.thm) == some rAtoms.thm then
+          "yes: the printed formula, read back, was checked by ADR 0078's checker (Risch.Display.Atoms.checkA_sound), " ++
+          "with a point where it and the integrand are defined"
+        else "no: the printed formula was not checked again (the theorem covers the form under certificate)"
       | _, _ => "no: the printed formula was not checked again (the theorem covers the form under certificate)")] else []) ++
     (match o.main with
       | some r => [dl "theorem" s!"{r.thm} ({r.file}): {r.claim}{if r.cond = "" then "" else s!"; {r.cond}"}"]

@@ -73,4 +73,15 @@ def prod : DExpr → DExpr → Option Risch.Display.Atoms.Evidence := Risch.Disp
 #guard (FinalClaim.readBack "x" [] "(2/7)·(√x)⁷" none).isSome
 #guard (FinalClaim.readBack "x" [] "(3/4)·∛x⁴" none).isNone
 
+-- the signed odd-root sentence (ADR 0078 §14 item 3): after a template-1 claim with an odd root of something that can
+-- be negative; none for an even root or a visibly positive base (controls)
+#guard (run "x^(1/3)").facts.contains "x^(1/3) is taken for x > 0."
+#guard (run "x^(-2/3)").facts.contains "x^(1/3) is taken for x > 0."
+#guard !(run "sqrt(1-x^2)").facts.any (·.endsWith "is taken for x > 0.")
+#guard (FinalClaim.oddRootFacts "x" [] [.rpow (.exp .x) (1/3)]).isEmpty
+#guard (FinalClaim.oddRootFacts "x" [] [.rpow (.add (.zpow .x 2) (.rat 1)) (1/3)]).isEmpty
+#guard FinalClaim.oddRootFacts "x" [] [.rpow (.add .x (.rat 1)) (2/3)] == ["(x + 1)^(1/3) is taken for x + 1 > 0."]
+-- --details agrees with the claim: "re-checked yes" for the one checker
+#guard (((run "x^(1/3)").toResult.toDetails).splitOn "re-checked     yes").length > 1
+
 end Risch.Tool.TestAdr78FinalClaim

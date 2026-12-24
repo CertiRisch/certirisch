@@ -96,6 +96,34 @@ def paramConds (v : String) (ps : List String) (ds fs : List DExpr) : List Strin
     | _ => none
   (cs.filterMap txt).eraseDups
 
+/-- A base that cannot be negative as written: a positive number, `exp`, `|u|`, an even integer power, and sums and
+products of these (`x² + 1`). -/
+partial def visiblyNonneg : DExpr → Bool
+  | .rat q => q > 0
+  | .pi | .exp _ | .abs _ => true
+  | .zpow _ k => k % 2 == 0
+  | .add a b | .mul a b => visiblyNonneg a && visiblyNonneg b
+  | _ => false
+
+/-- The odd roots `u^(p/q)` (`q` odd, `q > 1`) of a base that can be negative, as (base, q), without repeats. -/
+partial def oddRoots : DExpr → List (DExpr × ℕ)
+  | .rpow a q => (if q.den % 2 == 1 && q.den > 1 && !visiblyNonneg a then [(a, q.den)] else []) ++ oddRoots a
+  | .add a b | .mul a b => oddRoots a ++ oddRoots b
+  | .neg a | .inv a | .exp a | .log a | .sin a | .cos a | .tan a | .cot a | .sec a | .csc a | .sinh a | .cosh a
+  | .tanh a | .coth a | .sech a | .csch a | .arctan a | .arcsin a | .arccos a | .abs a | .floor a | .zpow a _ => oddRoots a
+  | _ => []
+
+/-- **The odd-root sentences** (the lead's signature of ADR 0078, §14 item 3): for each odd root of something that can
+be negative, in the formula shown or the integrand, "x^(1/3) is taken for x > 0." (the real power is defined only for a
+positive base; the real cube root `∛` is not read). -/
+def oddRootFacts (v : String) (ps : List String) (ts : List DExpr) : List String :=
+  let rs := ts.foldl (fun acc t => acc ++ oddRoots t) []
+  let txt : DExpr × ℕ → String := fun (a, q) =>
+    let b := printP v ps a
+    let atomic := b.all fun c => c.isAlphanum || c == '_'
+    s!"{if atomic then b else s!"({b})"}^(1/{q}) is taken for {b} > 0."
+  (rs.map txt).eraseDups
+
 /-- **The claim** for an accepted pair: template 1 on each interval where both are defined, with the parameters'
 clause. -/
 def claimFor (v : String) (ps : List String) (ds fs : List DExpr) : Claims.Claim :=

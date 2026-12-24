@@ -147,7 +147,7 @@ def readingsExpr : String → Option (Reading × List Reading)
 integrand as its derivative for all values of the parameters, wherever both are defined. -/
 def rAtoms : Reading :=
   ⟨"as printed (one checker)", "Risch.Display.Atoms.checkA_sound", "Risch/Display/AtomsSound.lean",
-   "the formula as shown (the tree read back from every style it is shown in) has the integrand as its derivative, for all values of the parameters, at every point where the formula and the integrand are defined; both are defined near the evidence's point", true, ""⟩
+   "the formula as shown (the tree read back from its Unicode and ASCII texts; the LaTeX and JSON forms are not read back) has the integrand as its derivative, for all values of the parameters, at every point where the formula and the integrand are defined; both are defined near the evidence's point", true, ""⟩
 
 /-- Every theorem name the tool can print (for the name check). -/
 def allTheoremNames : List String :=
