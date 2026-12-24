@@ -27,8 +27,105 @@ namespace Risch.Tool.FinalClaim
 
 open Risch.Printed Risch.Display
 
-/-- Syntactic equality of trees (ADR 0078's `same`). -/
-def sameTree (a b : DExpr) : Bool := Atoms.same a b
+/-- The value of a subtree built from numbers alone (`rat`, `+`, `×`, `−`, `⁻¹` of a nonzero, integer powers), or
+`none`: the same number however it is written (`(-1)/2`, `-1/2`). -/
+partial def numVal : DExpr → Option ℚ
+  | .rat q => some q
+  | .neg a => (numVal a).map (- ·)
+  | .add a b => do pure ((← numVal a) + (← numVal b))
+  | .mul a b => do pure ((← numVal a) * (← numVal b))
+  | .inv a => do let q ← numVal a; if q == 0 then none else pure q⁻¹
+  | .zpow a k => do let q ← numVal a; if q == 0 && k < 0 then none else pure (q ^ k)
+  | _ => none
+
+/-- `n = k²·m` with `m` squarefree (trial division; the constants here are small). -/
+def sqfree (n : ℕ) : ℕ × ℕ := Id.run do
+  let mut k := 1
+  let mut m := n
+  let mut p := 2
+  while p * p ≤ m do
+    if m % (p * p) == 0 then k := k * p; m := m / (p * p) else p := p + 1
+  return (k, m)
+
+/-- An exact constant `q·√m` (`m` squarefree): rationals and square roots of positive rationals, written as `u^(1/2)`
+or `exp((1/2)·log u)`, under `×`, `⁻¹`, `−` and integer powers; `none` for anything else. -/
+partial def monoVal (e : DExpr) : Option (ℚ × ℕ) :=
+  let norm (q : ℚ) (n : ℕ) : ℚ × ℕ := let (k, m) := sqfree n; (q * k, m)
+  let sqrtQ (r : ℚ) : Option (ℚ × ℕ) :=
+    if r ≤ 0 then none else some (norm (1 / (r.den : ℚ)) (r.num.toNat * r.den))
+  match numVal e with
+  | some q => some (q, 1)
+  | none =>
+    match e with
+    | .rpow a q => if q == 1/2 then (numVal a).bind sqrtQ else none
+    | .exp (.mul c (.log a)) => if numVal c == some (1/2) then (numVal a).bind sqrtQ else none
+    | .mul a b => do let (p, m) ← monoVal a; let (q, n) ← monoVal b; pure (norm (p * q) (m * n))
+    | .neg a => (monoVal a).map fun (q, m) => (-q, m)
+    | .inv a => do let (q, m) ← monoVal a; if q == 0 then none else pure (1 / (q * m), m)
+    | _ => none
+
+/-- A sum flattened into its terms (grouping of `+` dropped). -/
+partial def addParts : DExpr → List DExpr
+  | .add a b => addParts a ++ addParts b
+  | e => [e]
+
+/-- A product flattened into its numeric coefficient and its other factors in order (grouping of `×` dropped;
+`neg` and number-only factors go into the coefficient). -/
+partial def mulParts (e : DExpr) : (ℚ × ℕ) × List DExpr :=
+  let norm (q : ℚ) (n : ℕ) : ℚ × ℕ := let (k, m) := sqfree n; (q * k, m)
+  match monoVal e with
+  | some c => (c, [])
+  | none =>
+    match e with
+    | .mul a b => let ((p, m), fa) := mulParts a; let ((q, n), fb) := mulParts b; (norm (p * q) (m * n), fa ++ fb)
+    | .neg a => let ((p, m), fa) := mulParts a; ((-p, m), fa)
+    | e => ((1, 1), [e])
+
+/-- **The tool's tree comparison** (syntactic; ADR 0078's signed `same` is not used here, since it never equates `y`
+with `y`): the same tree up to the grouping of `+` and `×` and the writing of constants: sums compared term by term,
+products by their constant coefficient and their other factors in order, a constant (rationals and square roots of
+positive rationals: `2/√3` and `(2/3)·√3`) by its exact value, a root `u^q` and `exp(q·log u)` as one, `y` equal to
+`y`. Order is not changed (no commutativity). `algRoot` is never equal. -/
+partial def sameTree (a b : DExpr) : Bool :=
+  match monoVal a, monoVal b with
+  | some p, some q => p == q
+  | some _, none | none, some _ => false
+  | none, none =>
+    let isAdd : DExpr → Bool := fun | .add _ _ => true | _ => false
+    let isMul : DExpr → Bool := fun | .mul _ _ => true | .neg _ => true | _ => false
+    if isAdd a || isAdd b then
+      let ta := addParts a; let tb := addParts b
+      ta.length == tb.length && (ta.zip tb).all fun (u, w) => sameTree u w
+    else if isMul a || isMul b then
+      let (p, fa) := mulParts a; let (q, fb) := mulParts b
+      p == q && fa.length == fb.length && (fa.zip fb).all fun (u, w) => sameTree u w
+    else
+    match a, b with
+    | .x, .x | .pi, .pi | .y, .y => true
+    -- a root written as a power, `u^q`, and as `exp(q·log u)` (how the engine writes it; both defined exactly for
+    -- `u > 0`)
+    | .rpow a1 q, .exp e1 | .exp e1, .rpow a1 q =>
+      match e1 with
+      | .mul c (.log u) => numVal c == some q && sameTree a1 u
+      | _ => false
+    | .param i, .param j => i == j
+    | .inv a1, .inv b1 | .exp a1, .exp b1 | .log a1, .log b1 | .abs a1, .abs b1
+    | .sin a1, .sin b1 | .cos a1, .cos b1 | .tan a1, .tan b1 | .cot a1, .cot b1 | .sec a1, .sec b1
+    | .csc a1, .csc b1 | .sinh a1, .sinh b1 | .cosh a1, .cosh b1 | .tanh a1, .tanh b1 | .coth a1, .coth b1
+    | .sech a1, .sech b1 | .csch a1, .csch b1 | .arctan a1, .arctan b1 | .arcsin a1, .arcsin b1
+    | .arccos a1, .arccos b1 | .floor a1, .floor b1 => sameTree a1 b1
+    | .zpow a1 k, .zpow b1 j => k == j && sameTree a1 b1
+    | .rpow a1 q, .rpow b1 r => q == r && sameTree a1 b1
+    | _, _ => false
+
+/-- A tree mentions a parameter. -/
+partial def hasParam : DExpr → Bool
+  | .param _ => true
+  | .x | .rat _ | .pi | .y | .algRoot _ _ => false
+  | .add a b | .mul a b => hasParam a || hasParam b
+  | .neg a | .inv a | .exp a | .log a | .sin a | .cos a | .tan a | .cot a | .sec a | .csc a | .sinh a | .cosh a
+  | .tanh a | .coth a | .sech a | .csch a | .arctan a | .arcsin a | .arccos a | .abs a | .floor a => hasParam a
+  | .zpow a _ | .rpow a _ => hasParam a
 
 /-- A tree mentions `x`. -/
 partial def hasX : DExpr → Bool
@@ -88,12 +185,20 @@ def printP (v : String) (ps : List String) (e : DExpr) : String := Id.run do
     s := s.replace s!"p{i}" (ps.getD i s!"p{i}")
   return s
 
+/-- A product without its constant coefficient, when that coefficient is a nonzero rational (positive, for `pos`). -/
+def core (a : DExpr) (pos : Bool) : DExpr :=
+  match mulParts a with
+  | ((q, 1), f :: fs) => if q != 0 && (!pos || q > 0) then fs.foldl DExpr.mul f else a
+  | _ => a
+
 /-- The conditions on the parameters alone, as text ("a ≠ 0"): `domC` of both trees, those with no `x`. -/
 def paramConds (v : String) (ps : List String) (ds fs : List DExpr) : List String :=
   let cs := (ds ++ fs).foldl (fun acc f => acc ++ Atoms.domC f) []
   let txt : Cond → Option String
-    | .ne0 a => if hasX a then none else some s!"{printP v ps a} ≠ 0"
-    | .pos a => if hasX a then none else some s!"{printP v ps a} > 0"
+    -- on the parameters alone: no `x`, and at least one parameter (a condition on numbers alone, `3 ≠ 0`, is none);
+    -- a nonzero constant factor is left out (`2a ≠ 0` is `a ≠ 0`; for `> 0` only a positive one)
+    | .ne0 a => if hasX a || !hasParam a then none else some s!"{printP v ps (core a false)} ≠ 0"
+    | .pos a => if hasX a || !hasParam a then none else some s!"{printP v ps (core a true)} > 0"
     | _ => none
   (cs.filterMap txt).eraseDups
 

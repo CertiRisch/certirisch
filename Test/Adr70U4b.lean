@@ -104,7 +104,8 @@ def disp (s : String) : Option String := (r s).display
 -- not rewritten with a ⌊…⌋ term or arctan (root sums): unchanged from U4
 #guard disp "1/(2+cos(x))" ==
   some "(2/sqrt(3))*arctan(tan(x/2)/sqrt(3)) + (2π/sqrt(3))·⌊(x + π)/(2π)⌋"
-#guard (r "1/(2+cos(x))").provedForm == none
+-- (rule 14, the final claim: template 2, so the theorem's formula is the proved form under --details; was none)
+#guard (r "1/(2+cos(x))").provedForm == (r "1/(2+cos(x))").display
 
 /-! ## Negative controls: a wrong rewrite would be refused by the check that guards it (rule 9) -/
 

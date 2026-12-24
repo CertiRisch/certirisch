@@ -1185,8 +1185,8 @@ def typedOutcome? (s : String) (probe : Bool := false) : Option Out := do
              claim := typedClaim,
              theoremForm := if curveProved then some shown else none,
              routeTree := provedT,
-             detailNotes := (if curveProved then ["proved as printed along each real branch: the curve checker checkC " ++
-               "with its denominators nonzero everywhere (Risch.Tool.Proved.byC_sound) accepts this formula"] else []) ++ full,
+             detailNotes := (if curveProved then ["the curve checker checkC with its denominators nonzero everywhere " ++
+               "(Risch.Tool.Proved.byC_sound) accepts the tree read back from the formula shown"] else []) ++ full,
              holds := mainS, notes := extra ++ info.map (fun (d, r, P) => sumLine d r P) ++ [branchChecked],
              displayFrom := "rewrite", main := some rC7aGerm,
              also := [rC7aReads, rC7aMonic, rC7aValue, rP3Form12] }

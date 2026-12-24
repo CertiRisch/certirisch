@@ -96,8 +96,9 @@ Read as:  1/(2 + cos(x))
 
 ∫ 1/(2 + cos(x)) dx = (2/√3)·arctan(tan(x/2)/√3) + (2π/√3)·⌊(x + π)/(2π)⌋ + C
 
-  Proved in Lean for every real x, taking the formula's limit where tan(x/2) is undefined (see
-  --details).
+  Proved in Lean for every real x, in another form, taking the formula's limit where tan(x/2) is
+  undefined (see --details).
+  The form shown was checked numerically at sample points.
 ```
 <!-- /example -->
 

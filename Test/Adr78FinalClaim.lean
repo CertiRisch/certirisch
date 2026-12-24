@@ -37,9 +37,9 @@ def unchanged (a b : Outcome) : Bool :=
 
 def prod : DExpr → DExpr → Option Risch.Display.Atoms.Evidence := Risch.Display.Atoms.Prod.certify
 
--- the subject: today's claim is template 3, and the read-back gives two trees (display, ASCII form)
+-- the subject: today's claim is template 3; the ASCII form is the formula shown (`sameAscii`), so one tree
 #guard (pieces "sqrt(1-x^2)").1.claim.kind == .existsOnly
-#guard ((pieces "sqrt(1-x^2)").2.1.map (·.length)) == some 2
+#guard ((pieces "sqrt(1-x^2)").2.1.map (·.length)) == some 1
 
 -- 1. honest
 #guard (let (o, d, fs, ps) := pieces "sqrt(1-x^2)"; let o' := finalClaim o d fs prod ps
@@ -59,8 +59,10 @@ def prod : DExpr → DExpr → Option Risch.Display.Atoms.Evidence := Risch.Disp
 #guard (let (o, d, fs, ps) := pieces "sqrt(1-x^2)"
   let bad := d.map (·.map fun t => DExpr.add t (.mul .x (.rat (1/1000))))
   unchanged (finalClaim o bad fs prod ps) o)
--- 5. already template 1: unchanged, even with the producer's evidence
-#guard (let (o, d, fs, ps) := pieces "x*exp(x)"; o.claim.kind == .shownProved && unchanged (finalClaim o d fs prod ps) o)
+-- 5. a route's proposal (`routeProved`, no route sets template 1 itself): confirmed by the read-back alone, with no
+-- evidence; formula and verdict unchanged
+#guard (let (o, d, fs, ps) := pieces "x*exp(x)"; let o' := finalClaim o d fs (fun _ _ => none) ps
+  o.claim.kind == .routeProved && o'.claim.kind.isShown && o'.display == o.display && o'.verdict == o.verdict)
 -- 6. not an integral answer
 #guard (let (o, d, fs, ps) := pieces "exp(x^2)"; o.verdict == "notElementary" && unchanged (finalClaim o d fs prod ps) o)
 
@@ -86,5 +88,36 @@ def prod : DExpr → DExpr → Option Risch.Display.Atoms.Evidence := Risch.Disp
   (t.splitOn "Proved in Lean, exactly as shown, for every real x (see --details).").length > 1 && (t.splitOn "may differ").length == 1)
 -- --details agrees with the claim: "re-checked yes" for the one checker
 #guard (((run "x^(1/3)").toResult.toDetails).splitOn "re-checked     yes").length > 1
+
+-- the tree comparison for a route's sentence (`FinalClaim.sameTree`): equal up to grouping, constants and roots
+-- written as powers; never up to order or a different function (controls)
+open Risch.Printed in
+#guard FinalClaim.sameTree (.mul (.rat (-1/2)) .x) (.mul (.mul (.neg (.rat 1)) (.inv (.rat 2))) .x)
+open Risch.Printed in
+#guard FinalClaim.sameTree (.mul (.mul (.rat (2/3)) (.exp (.mul (.rat (1/2)) (.log (.rat 3))))) .x)
+  (.mul (.mul (.rat 2) (.inv (.rpow (.rat 3) (1/2)))) .x)
+open Risch.Printed in
+#guard FinalClaim.sameTree (.mul (.rat (1/2)) (.mul .x (.log .x))) (.mul (.mul (.rat (1/2)) .x) (.log .x))
+open Risch.Printed in
+#guard FinalClaim.sameTree .y .y
+open Risch.Printed in
+#guard !FinalClaim.sameTree (.add .x (.log .x)) (.add (.log .x) .x)
+open Risch.Printed in
+#guard !FinalClaim.sameTree (.log .x) (.log (.abs .x))
+open Risch.Printed in
+#guard !FinalClaim.sameTree (.mul (.rat 2) .x) (.mul (.rat 3) .x)
+-- a route keeps its sentence only with one shown tree equal to its tree
+open Risch.Printed in
+#guard FinalClaim.routeQualifies .routeProved (some (.log (.abs .x))) (some [.log (.abs .x)])
+open Risch.Printed in
+#guard !FinalClaim.routeQualifies .routeProved (some (.log (.abs .x))) (some [.log (.abs .x), .log .x])
+open Risch.Printed in
+#guard !FinalClaim.routeQualifies .otherForm (some (.log (.abs .x))) (some [.log (.abs .x)])
+-- a condition on numbers alone is never printed (analytic's `x^2+a`: "3 ≠ 0")
+#guard (((run "x^2+a").toResult.toText).splitOn "≠ 0").length == 1
+-- the ASCII form is the formula shown in plain letters (`log|u|` as `log(abs(u))`)
+#guard (run "1/(x^2-1)").asciiForm == some "(1/2)*log(abs(x - 1)) - (1/2)*log(abs(x + 1))"
+-- a typed curve keeps its route's sentence when the text shown reads back to checkC's tree
+#guard (run "y where y^5 + y = x").claim.kind.isShown
 
 end Risch.Tool.TestAdr78FinalClaim

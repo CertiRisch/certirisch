@@ -55,11 +55,13 @@ def dcAt (vals : List (String × ℚ)) (d f : String) : Bool := match src f with
 
 -- the status line on every integral answer: ADR 0073's claim (the wiring, ADR 0070 §28.10; was decision 5's "… treated
 -- as a symbol; checked numerically …" with the main reading integrateE_sound)
+-- (rule 14, the final claim (the lead, 2026-12-24): "exactly as shown" only where the one checker proves the shown
+-- formula; otherwise template 2 with `loc_real`'s exception, "away from a discrete set of points"; ADR 0073's reading
+-- stays among the readings either way; was template 1 from the route itself)
 #guard ["x^n", "exp(a*x)", "1/(x^2+a^2)", "1/(x^2+a)", "1/(a*x+b)"].all fun s =>
-  -- (ADR 0077 B2, rule 14: template 1 with ADR 0073's factors, "Proved in Lean, exactly as shown, for all values of
-  -- … with … ≠ 0, …"; was "Proved for all parameter values with …; … not covered" and "Checked numerically …")
-  has (txt s) "Proved in Lean, exactly as shown, for all values of" &&
-    !has (txt s) "Proved in Lean (--details" && (r s).main.map (·.thm) == some "Risch.Loc.loc_real"
+  (has (txt s) "Proved in Lean, exactly as shown, for all values of" ||
+    (has (txt s) "Proved in Lean for all values of" && has (txt s) "away from a discrete set of points")) &&
+  ((r s).main.toList ++ (r s).also).any (·.thm == "Risch.Loc.loc_real")
 
 /-! ## Negative controls -/
 

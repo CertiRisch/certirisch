@@ -191,8 +191,8 @@ def route? (src : Src) (v : String) : Option Out := do
                -- a route's proposal about `P`; the final check decides
                claim := { kind := .routeProved, where_ := .definedBoth iv false },
                routeTree := some P,
-               detailNotes := [how, "proved as printed: the library's checker confirms that this formula's derivative " ++
-                 "is the integrand"] }
+               detailNotes := [how, "the route's checker (checkArc) accepts the tree it printed; whether that is " ++
+                 "the formula shown is the final check's"] }
       | none => pure (none' v "arcsin/arccos: elementary in s, no checked formula in x")
     | _ => pure (none' v "arcsin/arccos: the run gave no answer")
 

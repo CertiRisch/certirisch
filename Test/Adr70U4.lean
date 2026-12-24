@@ -30,7 +30,9 @@ def r (s : String) : Outcome := run s
 -- old pin (a8dc1416): `trig_floor`; with a certificate the main theorem is R2-Q's `trig_floor_checked` (the lead,
 -- 2026-12-16, ADR 0070 §14.3)
 #guard (r "1/(2+cos(x))").main.map (·.thm) == some "Risch.Analytic.A6r.trig_floor_checked"
-#guard (r "1/(2+cos(x))").checked
+-- (rule 14, the final claim (the lead, 2026-12-24): the trig route's whole-line formula exists only as text, so its
+-- sentence is template 2 ("in another form"); was `checked`/re-checked by the route's own claim)
+#guard !(r "1/(2+cos(x))").checked
 #guard (r "1/(2+cos(x))").verdict == "integral"
 -- textbook forms
 #guard (r "sin(x)^2").display == some "x/2 − (1/4)·sin(2x)"
@@ -69,7 +71,7 @@ def r (s : String) : Outcome := run s
 #guard ((r "tan(x)").toJson.getObjValD "antiderivative").getObjValD "text" == Lean.Json.str "−log|cos(x)|"
 -- (rule 14, ADR 0070 §28.31: was `false`; proved as printed by the trig stopgap)
 #guard ((r "tan(x)").toJson.getObjValD "antiderivative").getObjValD "rechecked" == Lean.Json.bool true
-#guard ((r "1/(2+cos(x))").toJson.getObjValD "antiderivative").getObjValD "rechecked" == Lean.Json.bool true
+#guard ((r "1/(2+cos(x))").toJson.getObjValD "antiderivative").getObjValD "rechecked" == Lean.Json.bool false
 -- --format=ascii: an input-syntax form when there is one, read back to the same integrand class; none with |…|,
 -- arctan or ⌊…⌋ (found by the benchmark, 2026-12-16: every trig answer was refused in this format)
 #guard (r "sin(x)^2").asciiForm == some "x/2 - (1/4)*sin(2x)"

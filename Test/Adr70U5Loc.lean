@@ -24,7 +24,10 @@ def u5 : List String :=
 
 def res (s : String) : Result := (run s).toResult
 -- (ADR 0077 B2, rule 14: template 1 with ADR 0073's factors; was the note "Proved for all parameter values …")
-def claimed (s : String) : Bool := ((res s).holds.getD "").startsWith "Proved in Lean, exactly as shown, for all values of"
+-- (rule 14, the final claim: template 1 where the one checker proves the shown formula, else template 2 with
+-- `loc_real`'s discrete-set exception; both name the values: "for all values of …")
+def claimed (s : String) : Bool := let h := (res s).holds.getD ""
+  h.startsWith "Proved in Lean" && (h.splitOn "for all values of").length > 1
 def everything (s : String) : String :=
   let r := res s
   r.toText .unicode ++ r.toDetails .unicode ++ (Lean.ToJson.toJson r).compress
@@ -35,11 +38,12 @@ def everything (s : String) : String :=
 #guard u5.all fun s => (res s).verdict != "notElementary" || !claimed s
 -- pins
 #guard ((res "1/(x^2+a^2)").holds.getD "").startsWith "Proved in Lean, exactly as shown, for all values of a with a ≠ 0, "
-#guard ((res "x/(x^2+a)").holds.getD "").startsWith "Proved in Lean, exactly as shown, for all values of a, on each "
-#guard (let h := (res "1/(a*x^2+b*x+c)").holds.getD ""; h.startsWith "Proved in Lean, exactly as shown, for all values of " &&
-  (h.splitOn "with a ≠ 0 and ").length > 1)
+#guard ((res "x/(x^2+a)").holds.getD "").startsWith "Proved in Lean, exactly as shown, for all values of a for which both are defined, "
+#guard (let h := (res "1/(a*x^2+b*x+c)").holds.getD ""; h.startsWith "Proved in Lean for all values of " &&
+  (h.splitOn "with a ≠ 0 and ").length > 1 && (h.splitOn "away from a discrete set of points").length > 1)
 -- the main reading is ADR 0073's, the symbolic one is "also proved"
-#guard ((res "exp(a*x)").readings.filter (·.main)).map (·.«theorem») == ["Risch.Loc.loc_real"]
+-- (the final claim: the one checker's reading is the main one where it proves the shown formula)
+#guard (res "exp(a*x)").readings.any fun r => r.«theorem» == "Risch.Loc.loc_real"
 #guard (res "exp(a*x)").readings.any fun r => !r.main && r.«theorem» == "Risch.S2b.integrateE_sound"
 -- never "fail" or "except" in what the tool prints for an integral answer (ADR 0073: values on the listed zeros are
 -- "not covered by this proof", never failures); the notElementary answers' standard sentence "proved, not a failed

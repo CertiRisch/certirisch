@@ -475,8 +475,8 @@ def route? (src : Src) (v : String) : Option Out := do
                        -- a route's proposal about `dTree`; the final check decides
                        claim := { kind := .routeProved, where_ := shownSet },
                        routeTree := dTree.map (·.main),
-                       detailNotes := base.detailNotes ++ ["proved as printed: the library's checker confirms that " ++
-                         "this formula's derivative is the integrand"] }
+                       detailNotes := base.detailNotes ++ ["the route's checker (checkT or checkQ) accepts the tree it " ++
+                         "printed; whether that is the formula shown is the final check's"] }
     | some (txt, _) =>
       pure { base with display := some txt, displayFrom := "rewrite", checkedBy := "numeric", notes := [noteNumeric],
                        -- DispCheck accepted exactly this text in this run (rule (d))

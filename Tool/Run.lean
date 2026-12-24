@@ -52,6 +52,21 @@ namespace Risch.Tool
 open Risch Risch.Build
 open Lean (Json ToJson)
 
+/-- The engine's `Expr` as a printed-formula tree, with |·| on each logarithm whose argument is not always positive
+(where `printReal` puts it): the formula integrateExpr's re-check is about, written as the display writes it, for the
+final check's read-back comparison (the lead's rule 3). -/
+partial def exprToDAbs (absArgs : List Expr) : Expr → Risch.Printed.DExpr
+  | .x => .x
+  | .rat q => .rat q
+  | .add a b => .add (exprToDAbs absArgs a) (exprToDAbs absArgs b)
+  | .mul a b => .mul (exprToDAbs absArgs a) (exprToDAbs absArgs b)
+  | .neg a => .neg (exprToDAbs absArgs a)
+  | .inv a => .inv (exprToDAbs absArgs a)
+  | .zpow a k => .zpow (exprToDAbs absArgs a) k
+  | .exp a => .exp (exprToDAbs absArgs a)
+  -- |·| exactly on the logarithms `printReal` bars (its `absArgs`)
+  | .log a => if absArgs.contains a then .log (.abs (exprToDAbs absArgs a)) else .log (exprToDAbs absArgs a)
+
 /-- What the tool reports for one input. -/
 structure Outcome where
   input : String
@@ -420,6 +435,18 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
     let baseS := if baseE = .rat 0 then "" else printReal baseArgs baseE v
     let shown := cert.rootText.foldl (fun acc (neg, t) =>
       if acc = "" then (if neg then "-" ++ t else t) else acc ++ (if neg then " - " else " + ") ++ t) baseS
+    -- the same form as a tree, term by term as `shown` writes it (the final check's comparison, the lead's rule 3)
+    let termD : Option Expr × String × Expr → Risch.Printed.DExpr := fun (c, k, a) =>
+      let fn : Risch.Printed.DExpr := match k with
+        | "atan" => .arctan (exprToDAbs [] a)
+        | "logabs" => .log (.abs (exprToDAbs [] a))
+        | _ => .log (exprToDAbs [] a)
+      match c with | some c => .mul (exprToDAbs [] c) fn | none => fn
+    let shownD : Option Risch.Printed.DExpr := cert.rootParts.foldl (fun acc (neg, c, k, a) =>
+      let t := termD (c, k, a)
+      match acc with
+      | none => some (if neg then .neg t else t)
+      | some s => some (.add s (if neg then .neg t else t))) (if baseE = .rat 0 then none else some (exprToDAbs baseArgs baseE))
     { base with
       verdict := "integral", display := some (if shown = "" then "0" else shown),
       -- the certificate's theorem (`integrateExpr_lineQ`) is about this printed arctangent form
@@ -430,8 +457,9 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
         if c.roots.isEmpty then bT else if baseE = .rat 0 then rs else bT ++ " + " ++ rs),
       checked := true, sample := none, answerExpr := some G, asciiForm := none,
       notes := [Explain.provedShort], holds := w.line v, main := some { rLineQ with thm := cert.theorem_ },
-      -- a route's proposal; the final check decides (the text is joined from the certificate's pieces: no tree here)
+      -- a route's proposal about the certificate's form (`shownD`, built from the same pieces as the text)
       claim := { kind := .routeProved, where_ := cw, quals := quals }, detailNotes := detailFacts,
+      routeTree := shownD,
       also := [rExprInt, { rCross with cond := s!"{condTxt}; {gapCond}" }],
       caveats := [s!"the display is the real form read off a {cert.how}"],
       certificate := Json.mkObj [("tower", Json.arr (towerJson T g).toArray),
@@ -451,7 +479,8 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
       answerExpr := some ((readIn t v).getD G), asciiForm := some t, notes := [Explain.provedShort], holds := w.line v,
       -- a route's proposal: the theorem is about the text `t`, read back (`closure`); its tree as the tool reads it
       claim := { kind := .routeProved, where_ := cw, quals := quals }, detailNotes := detailFacts,
-      routeTree := (parse t).toOption.bind (ToDExpr.ofSrc v),
+      -- the expression the re-check (`closure`) proved: `t` read back by the engine's reader
+      routeTree := (read t).toOption.map (fun l => exprToDAbs [] l.expr),
       main := some rExprInt,
       also := [{ rCross with cond := s!"{condTxt}; {gapCond}" },
                { rCrossInt with cond := "for a, b in such an interval (values of definite integrals: a later version)" }],
@@ -475,6 +504,8 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
     -- ADR 0077 B2: the re-checked printed formula is the theorem's (template 1); otherwise the form shown rewrites the
     -- certificate's form (template 2). A display with sums over roots is exempt from the final check: say what was done
     -- a route's proposal when re-checked; the re-checked text is `txt` (no |·|), so the final check decides
+    -- the expression the re-check (`closure`) proved: `txt` read back by the engine's reader, with |·| as displayed
+    routeTree := if x₀.isSome then (read txt).toOption.map (fun l => exprToDAbs absArgs l.expr) else none
     claim := if x₀.isSome then { kind := .routeProved, where_ := cw, quals := quals } else
       { kind := .otherForm, where_ := cw, quals := quals,
         sumNote := if compact.isEmpty then none else
@@ -1223,6 +1254,8 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
           answer := some exact
           -- `shown`, its fallbacks and `exact` are all printings of the proved tree `G`
           theoremForm := some shown
+          -- template 2: the theorem's form (the certificate's real form, printed) under --details
+          provedForm := some shown
           -- checked at the sample values (`checked`, or the fallback's `passes`); `finalCheck` exempts `runE`
           numChecked := some shown
           asciiForm := some ascii
@@ -1857,8 +1890,7 @@ def stopgapPass (o : Outcome) : Outcome :=
                             where_ := if whole && everyX then .everywhere else .definedBoth none false },
                  routeTree := some t,
                  detailNotes := o.detailNotes ++
-                   ["proved as printed by the trig stopgap (checkT or checkQ on the formula read back): its derivative " ++
-                    "is the integrand"],
+                   ["the trig stopgap's checker (checkT or checkQ) accepts the tree read back from the formula shown"],
                  main := some (match b with | .viaT => rDispT | .viaQ _ => rDispQ),
                  also := o.main.toList ++ o.also, checked := true, theoremForm := some d, displayFrom := "" }
       if !whole then up
@@ -1934,17 +1966,24 @@ def proofPass (o : Outcome) (atoms : Bool := true) : Outcome :=
   let o := if atoms && (o.display.getD "").contains '⌊' then stopgapPass o else o
   let ev : Risch.Printed.DExpr → Risch.Printed.DExpr → Option Risch.Display.Atoms.Evidence :=
     if atoms then Risch.Display.Atoms.Prod.certify else fun _ _ => none
-  match o.verdict, o.display, parseD o.input with
-  | "integral", some disp, .ok (src, _) =>
-    -- a typed curve (`… where F = 0`): read back with `y`; the one checker does not take `y` (no integrand trees)
+  -- a typed curve (`… where F = 0`; not a plain integrand for the parser): read back with `y`; the one checker does
+  -- not take `y` (no integrand trees)
+  match o.verdict, o.display with
+  | "integral", some disp =>
     if (C7a.whereParts? o.input).isSome then
       finalClaim o (FinalClaim.readBack o.var [] disp o.asciiForm (some "y")) none ev
-    else
+    else plain o disp ev
+  | _, _ => finalClaim o none none ev
+where
+  plain (o : Outcome) (disp : String)
+      (ev : Risch.Printed.DExpr → Risch.Printed.DExpr → Option Risch.Display.Atoms.Evidence) : Outcome :=
+  match parseD o.input with
+  | .ok (src, _) =>
     let ps := srcParams o.var src
     let d := FinalClaim.readBack o.var ps disp o.asciiForm
     let fs := FinalClaim.integrandTrees o.var ps src o.readAs
     finalClaim o d fs ev ps
-  | _, _, _ => finalClaim o none none ev
+  | .error _ => finalClaim o none none ev
 
 /-- **The stopgap under a time limit** (the lead, 2026-12-23: it must never cost an answer): `stopgapPass` only if the
 run, started at `startMs` (`IO.monoMsNow`), took at most 3/4 of the limit (45 s of the default 60, as C7a's budget);
@@ -1952,6 +1991,24 @@ otherwise the answer keeps today's wording. The largest cost measured for the ch
 def stopgapWithin (limitSecs startMs : Nat) (o : Outcome) : IO Outcome := do
   let now ← IO.monoMsNow
   return if now - startMs ≤ limitSecs * 750 then proofPass o else o
+
+/-- **The ASCII form is the formula shown** (the lead, 2026-12-24): when an answer's ASCII form does not read back to
+exactly the display's tree (integrateExpr's exact form has `log(u)` where the display has `log|u|`), it is replaced by
+the display's own text in plain letters (`DispCheck.prep`: `log(abs(u))`, `sqrt(…)`); if that does not read back either,
+the answer has no ASCII form. -/
+def sameAscii (o : Outcome) : Outcome :=
+  match o.verdict, o.display, o.asciiForm with
+  | "integral", some d, some a =>
+    let yv := if (C7a.whereParts? o.input).isSome then some "y" else none
+    let ps := match parseD o.input with | .ok (src, _) => srcParams o.var src | .error _ => []
+    match FinalClaim.readBack o.var ps d (some a) yv with
+    | some [_] => o
+    | _ =>
+      let p := DispCheck.prep d
+      match FinalClaim.readBack o.var ps d (some p) yv with
+      | some [_] => { o with asciiForm := some p }
+      | _ => { o with asciiForm := none }
+  | _, _, _ => o
 
 /-- The run. With `probe` (ADR 0065 C7a's per-run budget, `Tool/Main.lean`), an input that would go to the class runs
 stops just before them, with verdict `pending`. With `proofPass := false` the trig stopgap is left to the caller
@@ -2020,6 +2077,7 @@ def run (s : String) (probe : Bool := false) (proofPass : Bool := true) : Outcom
   let o := if o.verdict == "integral" && o.asciiForm.isNone && (C7a.whereParts? s).isNone && o.symbolic.isEmpty then
       let a := o.display.bind (asciiOf · o.var)
       { o with asciiForm := a, asciiFromDisplay := a.isSome } else o
+  let o := sameAscii o
   let o := if proofPass then Risch.Tool.proofPass o else o
   if ["refused", "unsupported", "needsInput", "parseError"].contains o.verdict then
     { o with kind := o.verdict, verdict := "notAnswered" }
@@ -2354,9 +2412,9 @@ def Outcome.toResult (o : Outcome) (front : String := "cli") : Result :=
     assumed_positive := o.obligations.map fun a => s!"{a} > 0",
     route := o.route, verdict := o.verdict, reason_kind := if o.kind = "" then none else some (kindWords o.kind),
     kind := o.kind, headline := headline, antiderivative := anti, ascii_form := o.asciiForm,
-    -- the log(u) note is for an ASCII form taken from the checked form, not `asciiOf`'s (the display's own text)
-    ascii_note := if o.answer.isSome && o.display != o.answer && !o.asciiFromDisplay then some Explain.logFormNote
-      else none,
+    -- the ASCII form is the formula shown in plain letters (`sameAscii`; the lead, 2026-12-24), so the old note
+    -- ("log(u) is the form the checker reads") no longer applies
+    ascii_note := none,
     certificate := o.certificate, reason := o.reason, explanation := o.plainReason.map (cmd · ++ limitHint), refusal := refusal,
     notes := if claimed then (if withFormula then claimLines.drop 1 else claimLines) ++ o.facts.map cmd
       else o.notes.map cmd, readings := (o.main.map (rdg · true)).toList ++ o.also.map (rdg · false),
