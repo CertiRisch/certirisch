@@ -2207,9 +2207,9 @@ def Outcome.toResult (o : Outcome) (front : String := "cli") : Result :=
   let claim := match ck with
     | .timeLimit _ => { o.claim with kind := .timeLimit (limitHint.trimAscii.toString) }
     | _ => o.claim
-  -- Unicode minus signs in the sentences, but the command-line options stay ASCII
+  -- Unicode minus signs in the sentences (`uniMath` keeps the command-line options ASCII)
   let claimLines : List String := (claim.lines f o.var cN).map fun l =>
-    ((Display.uniMath l.trimAscii.toString).replace "−−details" "--details").replace "−−time-limit" "--time-limit"
+    Display.uniMath l.trimAscii.toString
   let refusal : Option Refusal := if o.verdict == "integral" || o.verdict == "notElementary" then none else
     let showEx := !(["needsInput", "timeLimit"].contains o.kind)
     some { message := if claimed then "" else cmd (o.plainReason.getD "") ++ limitHint,
