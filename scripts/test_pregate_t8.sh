@@ -14,7 +14,7 @@
 #   4c (negative, ADR 0062: the M4 clause has teeth) a probe module Risch.AlgC.M4.T8Probe with an unlisted
 #     RingHom-binder theorem, compiled into this checkout's build directory for the case (removed on exit), and a
 #     scan copy importing it: FAILED, exit 1, naming Risch.AlgC.M4.t8Probe;
-#   4d (positive, control of 4c) the same, with the scan copy's M4 clause and its `Risch.AlgC.M4.*` rows removed
+#   4d (positive, control of 4c) the same, with the scan copy's M4 clauses (and the generic one) and its `Risch.AlgC.M4.*` rows removed
 #     (out of scope, they would be "listed but not found"): passed, exit 0, so 4c's failure comes from the M4 clause;
 #   4e (negative, ADR 0062 milestone 4's rows, 2026-12-09) a change under Risch/AlgC/M4/ and a scan copy with an M4
 #     row (pkPrime) removed: FAILED, exit 1, naming it;
@@ -122,8 +122,11 @@ awk '/^import /{last=NR} {l[NR]=$0} END{for(i=1;i<=NR;i++){print l[i]; if(i==las
   Test/Adr57K03Binders.lean >"$T/probe.lean"
 expect probe-m4 1 "not in D-4's list: \[Risch.AlgC.M4.t8Probe\]" \
   env RISCH_PREGATE_T8_CHANGED="$T/m4.txt" RISCH_PREGATE_T8_SCAN="$T/probe.lean" $PG
-grep -v '^      (`Risch.AlgC.M4).isPrefixOf env.header.moduleNames\[i.toNat\]!$' "$T/probe.lean" |
-  sed 's/^\(      (`Risch.AlgC.M3).isPrefixOf env.header.moduleNames\[i.toNat\]!\) ||$/\1/' |
+# M4 out of scope: its clause and its Risch.Algebraic.Generic clause (the generic move) go, the last clause left
+# loses its `||`, and every `Risch.AlgC.M4.*` row goes (the moved ones' too: they are out of scope with it)
+grep -v -e '^      (`Risch.AlgC.M4).isPrefixOf env.header.moduleNames\[i.toNat\]! ||$' \
+        -e '^      (`Risch.Algebraic.Generic.AlgC.M4).isPrefixOf env.header.moduleNames\[i.toNat\]!$' "$T/probe.lean" |
+  sed 's/^\(      (`Risch.Algebraic.Generic.AlgC.M3).isPrefixOf env.header.moduleNames\[i.toNat\]!\) ||$/\1/' |
   grep -v '^  (`Risch\.AlgC\.M4\.' >"$T/probe-nom4.lean"
 if cmp -s "$T/probe.lean" "$T/probe-nom4.lean"; then echo "FAIL setup: M4 clause not removed"; exit 1; fi
 expect probe-m4-unscoped 0 'pregate_t8: passed' \
