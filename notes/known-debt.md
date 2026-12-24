@@ -1959,3 +1959,19 @@ entry.
   missed (by name) and checks that the old scope misses each of them and the live scope covers each, with a control
   that removes one name. Trust base: needs the lead's sign-off.
 - **Found by:** the lead, 2026-12-23, signing off `5ee34ee0b` (option (a)).
+
+## 2026-12-24-param-numeric-rounding. The numerical check refuses 27 correct parametric answers by rounding
+
+- **What:** 27 of the 45 parametric rational answers the numerical check refused are correct as printed (exact
+  check: relative error 10⁻²² at the same points, analytic's exact script and ADR 0078's `checkA`). The check's
+  float central difference fails where the integrand is tiny and the formula's terms are large: the sample points
+  near a zero of a factor such as `c + d·x` (for `(a + b*x)*(c + d*x)^15` at the negative parameter sample, x = −1.45
+  and −0.61, near x ≈ −0.96). They are high-degree polynomial or rational answers; the relative tolerance `1e-5·(1 +
+  |f|)` is below the rounding error there. They are shown as "has an elementary antiderivative, but this version
+  can't print it yet".
+- **Where:** `Tool/Run.lean`, `paramOutcome` (the numerical check `checked`, through `DispCheck.check` at
+  `paramSamples`).
+- **Why it is debt:** correct formulas are withheld.
+- **Fix:** none in the numerical check (the lead, 2026-12-24: no change to the tolerance or the sampling); ADR 0078's
+  exact checker accepts all 27, so they come back with it.
+- **Found by:** analytic (the 45, `~/scratch/qi/atoms/c45.py`) and tool-main (the rounding cause), 2026-12-24.
