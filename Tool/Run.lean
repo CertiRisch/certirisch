@@ -1843,7 +1843,8 @@ def stopgapPass (o : Outcome) : Outcome :=
                  claim := { kind := .shownProved,
                             where_ := if whole && everyX then .everywhere else .definedBoth none false },
                  detailNotes := o.detailNotes ++
-                   ["proved as printed: the library's checker confirms that this formula's derivative is the integrand"],
+                   ["proved as printed by the trig stopgap (checkT or checkQ on the formula read back): its derivative " ++
+                    "is the integrand"],
                  main := some (match b with | .viaT => rDispT | .viaQ _ => rDispQ),
                  also := o.main.toList ++ o.also, checked := true, theoremForm := some d, displayFrom := "" }
       if !whole then up

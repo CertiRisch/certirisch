@@ -174,6 +174,12 @@ def unparen : Doc → Doc
   | .paren a => a
   | d => d
 
+mutual
+/-- A power's base in LaTeX: a power of a power in `\left( \right)`. -/
+partial def latexBase : Doc → String
+  | d@(.zpow _ _) | d@(.rpow _ _) => s!"\\left({latex d}\\right)"
+  | d => latex d
+
 /-- The LaTeX text. -/
 partial def latex : Doc → String
   | .lit "pi" => "\\pi"
@@ -188,13 +194,16 @@ partial def latex : Doc → String
     let l := latex a
     if juxtapose (uni a) (ascii b) then l ++ latex b else s!"{l} \\cdot {latex b}"
   | .div a b => s!"\\frac\{{latex (unparen a)}}\{{latex (unparen b)}}"
-  | .zpow a k => s!"\{{latex a}}^\{{k}}"
-  | .rpow a q => s!"\{{latex a}}^\{{latexRat q}}"
+  -- a power of a power keeps its parentheses, `\left({x}^{\frac{1}{2}}\right)^{7}`: a double superscript reads as one
+  -- power (the lead, 2026-12-24, on `√x⁷`: "in every style")
+  | .zpow a k => s!"\{{latexBase a}}^\{{k}}"
+  | .rpow a q => s!"\{{latexBase a}}^\{{latexRat q}}"
   | .fn "floor" a => s!"\\left\\lfloor {latex a} \\right\\rfloor"
   | .fn f a => s!"{latexFn f}\\left({latex a}\\right)"
   | .abs a => s!"\\left|{latex a}\\right|"
   | .logAbs a => s!"\\log\\left|{latex a}\\right|"
   | .paren a => s!"\\left({latex a}\\right)"
+end
 
 /-! ## JSON `dform/1` (§17.1) -/
 
