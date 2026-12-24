@@ -1559,9 +1559,23 @@ step). It is untrusted, `composeQY` and every signed definition are unchanged, a
 The formulas printed before are unchanged (10 of 10 compared); `x^2*arcsin(x)`, `x^3*arcsin(x)`, `x*arcsin(x)^2`, `x*arccos(2x)`
 are newly answered within 60 s. `arcsin(x)^3` and `log(x)*arcsin(x)` still reach the limit.
 
-**Later:** `defAll` and main's `TrigProved.definedEverywhere` do nearly the same job; one of the two is to be kept.
+**Later:** `defAll` and the tool's `TrigProved.definedEverywhere` did nearly the same job: merged in §16.5.
 
 **Review:** `notes/reviews/2026-12-adr76-arcsin-review.md`.
+
+### 16.5 One definedness check (2026-12-23); the new `segAll` awaits signature
+
+`Risch/Analytic/QI/DefinedAll.lean`: `definedEverywhere d` asks each condition of `d` (`defCond`, D-2) to pass `condEverywhere`: a
+nonzero or positive rational constant, or a divisor `a` with `Plain a && nz a` (numerator `k·(1 + x²)ʲ`, `k ≠ 0`, no parameters).
+It replaces `defAll` (§16) and the tool's `TrigProved.definedEverywhere` (ADR 0070 §28.31); both are deleted.
+- **Changed signed definition:** `segAll e = InQI e && (segArgs e).all definedEverywhere` (was `.all defAll`). `checkArc`, `checkArcNE`
+  and the statements of `segAll_sound`, `affine_printed_on`, `affine_notElementary_on` read the same as before.
+- **`definedEverywhere_sound`:** for every value of the parameters and every real `t`, all conditions of `d` hold.
+- **Nothing is lost** (`Test/Adr76DefinedAll.lean`, over copies of the old definitions): `segAll_of_old`, `new_of_defAll`, `new_of_trivial`.
+- **What is new:** `segAll` accepts the logarithm of a positive constant inside an argument; the tool's sentence accepts divisors `k·(1 + x²)ʲ`.
+- **`Plain` is needed:** `nz` reads a parameter as 0, so without it `1/(1 + a)` would pass. Permanent forgery, and a statement control.
+- **The proof goes by induction on the formula**, not condition by condition: `nz (1/x)` holds, and `1/x` is 0 at 0 in Lean.
+- **Not covered:** `2 + cos x`, `x² + 4`, `x⁴ + 1` (true, still refused).
 
 ## 17. What backs a printed interval: the sentence and `segCheck` (2026-12-23)
 
