@@ -219,11 +219,18 @@ partial def go (B : List (Pol A.length)) (goal : DExpr) (Rs : List (Rule A.lengt
           | none =>
             -- not an atom whose own rule leads back to this one (the two rules would never end)
             let js := (List.finRange A.length).filter fun j => j != i && (logOf (A.get j)).isSome && (Rs.any (fun r => r.i == j) || j.val < i.val) &&
-              !(Rs.any fun r => r.i == j && r.v.num.monomials.any fun m => m.get i != 0)
+              !(Rs.any fun r => r.i == j && (r.v.num.monomials.any (fun m => m.get i != 0) ||
+                (r.v.den.zip B).any fun (e, b) => e != 0 && b.monomials.any fun m => m.get i != 0))
             match js.findSome? fun j => [1, -1, 2, -2, 3, -3].findSome? fun k =>
                 (ev? (stepR A B cs Rs (.exps i [(j, k)] .done))).map fun _ => (j, k) with
             | some x => next (.exps i [x])
-            | none => go B goal Rs rest
+            | none =>
+              -- a product of two: `e^((a + b)x) = e^(ax)·e^(bx)`, `x^(n + 1) = x^n·x`
+              let ks : List ℤ := [1, -1, 2, -2, 3, -3]
+              match js.findSome? fun j => (js.filter (·.val < j.val)).findSome? fun l => ks.findSome? fun k => ks.findSome? fun m =>
+                  (ev? (stepR A B cs Rs (.exps i [(j, k), (l, m)] .done))).map fun _ => [(j, k), (l, m)] with
+              | some x => next (.exps i x)
+              | none => go B goal Rs rest
       | .log u => match logOf u with
         | some _ => next (.logExp i)
         | none =>
@@ -244,6 +251,8 @@ def point (d f : DExpr) : Option (ℚ × List ℚ) :=
     (List.range 24).map fun i => if i % 2 = 0 then (i : ℚ) + 2 else -(i : ℚ) - 2]
   let hasP := (subs d ++ subs f).any fun | .param _ => true | _ => false
   (if hasP then pvs else [[]]).findSome? fun pv => (xs.find? fun x => pointAt x pv d f).map fun x => (x, pv)
+/-- `u^1` for each `log u` in an exponent -/
+def logsOf (b : DExpr) : List DExpr := (subs b).filterMap fun | .log u => some (.rpow u 1) | _ => none
 def order (l : List DExpr) : List DExpr := (l.toArray.qsort fun a b => sz a < sz b).toList
 def produce (d f : DExpr) : Except String Out := do
   let g : DExpr := .add (derivD d) (.neg f)
@@ -255,7 +264,14 @@ def produce (d f : DExpr) : Except String Out := do
   let viaLog := n.filterMap fun
     | .exp (.mul c (.log u)) => (ratV c).bind fun q => if q.den == 1 then none else some (.rpow u q)
     | _ => none
-  let A1 := order (nub (roots (n ++ viaLog)))
+  -- `e^((n + 1)·log u) = e^(n·log u)·u`: `u` as the power `u^1`, for the product rule above
+  let symLog := n.flatMap fun
+    | .exp b => match b with
+      | .log _ => []
+      | .mul c (.log _) => if (ratV c).isSome then [] else logsOf b
+      | _ => logsOf b
+    | _ => []
+  let A1 := order (nub (roots (n ++ viaLog) ++ symLog))
   let invs (A : List DExpr) := order (nub (A.flatMap (inverted false ·) ++ inverted false g))
   let pos (A : List DExpr) : List (Pol A.length) := (List.finRange A.length).filterMap fun i => if (logOf (A.get i)).isSome then some (CMvPolynomial.X i) else none
   let B1 := let i := invs A1; fixB A1 (fixB A1 (pos A1) [] i) [] i
