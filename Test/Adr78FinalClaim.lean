@@ -37,9 +37,9 @@ def unchanged (a b : Outcome) : Bool :=
 
 def prod : DExpr → DExpr → Option Risch.Display.Atoms.Evidence := Risch.Display.Atoms.Prod.certify
 
--- the subject: today's claim is template 3, and the read-back gives two trees (display, ASCII form)
+-- the subject: today's claim is template 3; the ASCII form is the formula shown (`sameAscii`), so one tree
 #guard (pieces "sqrt(1-x^2)").1.claim.kind == .existsOnly
-#guard ((pieces "sqrt(1-x^2)").2.1.map (·.length)) == some 2
+#guard ((pieces "sqrt(1-x^2)").2.1.map (·.length)) == some 1
 
 -- 1. honest
 #guard (let (o, d, fs, ps) := pieces "sqrt(1-x^2)"; let o' := finalClaim o d fs prod ps
@@ -59,8 +59,10 @@ def prod : DExpr → DExpr → Option Risch.Display.Atoms.Evidence := Risch.Disp
 #guard (let (o, d, fs, ps) := pieces "sqrt(1-x^2)"
   let bad := d.map (·.map fun t => DExpr.add t (.mul .x (.rat (1/1000))))
   unchanged (finalClaim o bad fs prod ps) o)
--- 5. already template 1: unchanged, even with the producer's evidence
-#guard (let (o, d, fs, ps) := pieces "x*exp(x)"; o.claim.kind == .shownProved && unchanged (finalClaim o d fs prod ps) o)
+-- 5. a route's proposal (`routeProved`, no route sets template 1 itself): confirmed by the read-back alone, with no
+-- evidence; formula and verdict unchanged
+#guard (let (o, d, fs, ps) := pieces "x*exp(x)"; let o' := finalClaim o d fs (fun _ _ => none) ps
+  o.claim.kind == .routeProved && o'.claim.kind.isShown && o'.display == o.display && o'.verdict == o.verdict)
 -- 6. not an integral answer
 #guard (let (o, d, fs, ps) := pieces "exp(x^2)"; o.verdict == "notElementary" && unchanged (finalClaim o d fs prod ps) o)
 
@@ -86,5 +88,80 @@ def prod : DExpr → DExpr → Option Risch.Display.Atoms.Evidence := Risch.Disp
   (t.splitOn "Proved in Lean, exactly as shown, for every real x (see --details).").length > 1 && (t.splitOn "may differ").length == 1)
 -- --details agrees with the claim: "re-checked yes" for the one checker
 #guard (((run "x^(1/3)").toResult.toDetails).splitOn "re-checked     yes").length > 1
+
+-- a route's sentence needs its formula strictly equal to the tree shown (`Atoms.sameY`); where it holds carries over
+-- with `Atoms.looseSame` (the same function up to grouping, constants and order of factors), never for ⌊·⌋ (the lead)
+open Risch.Printed in
+#guard !FinalClaim.routeQualifies .routeProved (some (.mul (.mul (.rat (1/2)) .x) (.log .x)))
+  (some [.mul (.rat (1/2)) (.mul .x (.log .x))])
+open Risch.Printed in
+#guard FinalClaim.routeSetCarries .routeProved (some (.mul (.mul (.rat (1/2)) .x) (.log .x)))
+  (some [.mul (.rat (1/2)) (.mul .x (.log .x))]) "(1/2)*x*log(x)"
+open Risch.Printed in
+#guard !FinalClaim.routeSetCarries .routeProved (some (.floor .x)) (some [.floor .x]) "⌊x⌋"
+open Risch.Printed in
+#guard !FinalClaim.routeSetCarries .routeProved (some (.log .x)) (some [.log (.abs .x)]) "log|x|"
+open Risch.Printed in
+#guard FinalClaim.routeQualifies .routeProved (some .y) (some [.y])
+-- a route keeps its sentence only with one shown tree equal to its tree
+open Risch.Printed in
+#guard FinalClaim.routeQualifies .routeProved (some (.log (.abs .x))) (some [.log (.abs .x)])
+open Risch.Printed in
+#guard !FinalClaim.routeQualifies .routeProved (some (.log (.abs .x))) (some [.log (.abs .x), .log .x])
+open Risch.Printed in
+#guard !FinalClaim.routeQualifies .otherForm (some (.log (.abs .x))) (some [.log (.abs .x)])
+-- a condition on numbers alone is never printed (analytic's `x^2+a`: "3 ≠ 0")
+#guard (((run "x^2+a").toResult.toText).splitOn "≠ 0").length == 1
+-- the ASCII form is the formula shown in plain letters (`log|u|` as `log(abs(u))`)
+#guard (run "1/(x^2-1)").asciiForm == some "(1/2)*log(abs(x - 1)) - (1/2)*log(abs(x + 1))"
+-- a typed curve keeps its route's sentence when the text shown reads back to checkC's tree
+#guard (run "y where y^5 + y = x").claim.kind.isShown
+
+/-! ## Floors, powers, every real x, the limit (the lead, 2026-12-24) -/
+
+-- ⌊…⌋ answers: analytic's floor check (`Proved.byF`) proves the formula shown, with its limits: template 1, with the
+-- route's whole-line sentence and the floor reading first
+#guard let o := run "1/(2+cos(x))"; o.claim.kind.isShown && o.checked && o.main.map (·.thm) == some rFloor.thm &&
+  o.toText.contains "Proved in Lean, exactly as shown, for every real x, taking the formula's limit where tan(x/2) is"
+-- negative control: the shown tree of 1/(2+cos(x)) is refused by the floor check against 1/(3+cos(x))'s integrand
+#guard match pieces "1/(2+cos(x))", pieces "1/(3+cos(x))" with
+  | (_, some [t], _, _), (_, _, some [f], _) =>
+    match Risch.Display.Atoms.Floor.certify t f with
+    | some e => !Proved.byF t f e
+    | none => true
+  | _, _ => false
+-- and the honest pair is accepted (the control is not vacuous)
+#guard match pieces "1/(2+cos(x))" with
+  | (_, some [t], some [f], _) => (Risch.Display.Atoms.Floor.certify t f).any (Proved.byF t f ·)
+  | _ => false
+
+-- every real x from `condLine` (x² + 4 has no real zero): was "on each interval" with `definedEverywhere`
+#guard let o := run "1/(x^2+4)"; o.claim.kind.isShown && o.claim.where_ == .everywhere
+#guard FinalClaim.lineDefined (.inv (.add (.zpow .x 2) (.rat 4)))
+-- negative control: x² − 4 has real zeros
+#guard !FinalClaim.lineDefined (.inv (.add (.zpow .x 2) (.rat (-4))))
+
+-- the one rule for powers, shared by both readers
+#guard (match powRead (some 2) with | .int 2 => true | _ => false)
+#guard (match powRead (some (1/2)) with | .rat _ => true | _ => false)
+#guard (match powRead none with | .expLog => true | _ => false)
+-- the read-back reads u^v with a non-literal exponent as exp(v·log u); the routes' reader (no flag) still refuses it
+#guard (match parse "x^x" with
+  | .ok s => (ToDExpr.ofSrcP "x" none [] true s).any (Risch.Display.Atoms.sameY (.exp (.mul .x (.log .x))) ·) &&
+      (ToDExpr.ofSrc "x" s).isNone
+  | .error _ => false)
+-- x^x: proved exactly as shown, with the sentence "x^x is taken for x > 0."
+#guard let o := run "exp(x*log(x))*(1+log(x))"; o.claim.kind.isShown && o.facts.contains "x^x is taken for x > 0."
+#guard let o := run "x^n*log(x)"; o.claim.kind.isShown && o.facts.contains "x^n is taken for x > 0."
+-- also when only the integrand has the power, whatever the claim (x^n: template 2 today)
+#guard (run "x^n").facts.contains "x^n is taken for x > 0."
+-- negative control: no power sentence where every exponent is a literal
+#guard (run "x^2*log(x)").facts.all fun f => !f.endsWith "is taken for x > 0." || f.contains "^(1/"
+
+-- a route whose theorem is about log u never qualifies for a shown log|u| (analytic, 2026-12-24: the main route's tree
+-- is read with log u, `integrateC_hasDerivAt_all`), nor carries its set; the honest pair does
+#guard !FinalClaim.routeQualifies .routeProved (some (.log .x)) (some [.log (.abs .x)])
+#guard !FinalClaim.routeSetCarries .routeProved (some (.log .x)) (some [.log (.abs .x)]) "log|x|"
+#guard FinalClaim.routeQualifies .routeProved (some (.log (.abs .x))) (some [.log (.abs .x)])
 
 end Risch.Tool.TestAdr78FinalClaim

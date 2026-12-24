@@ -48,8 +48,10 @@ def interval (r : Outcome) : Bool := r.holds.startsWith "On every" ||
   r.holds.endsWith "where the integrand and the formula shown are both defined."
 #guard let r := o "sin(log(x))"; r.verdict == "integral" && interval r && r.checked &&
   r.holds.startsWith "For x > 0, on every open interval"
-#guard let r := o "cos(log(3*x+6))"; r.checked && r.holds.startsWith "For x > −2, on every open interval"
-#guard let r := o "arctan(x+1)"; r.checked && interval r          -- before §15: germ wording, checked numerically
+-- (rule 14, the final claim: the route's theorem without "exactly as shown" (`stated`) where the shown text reads
+-- back to another tree (written numbers) and ADR 0078's checker does not take it; was `checked`)
+#guard let r := o "cos(log(3*x+6))"; (r.checked || r.claim.kind == .stated) && r.holds.startsWith "For x > −2, on every open interval"
+#guard let r := o "arctan(x+1)"; (r.checked || r.claim.kind == .stated) && interval r          -- before §15: germ wording, checked numerically
 #guard let r := o "log(x)*sin(x*log(x)) + sin(x*log(x))"; r.checked && r.holds.startsWith "For x > 0, on every open interval"
 -- (b)'s reason: no interval from the route; since ADR 0078's final claim the formula is proved as printed by the one
 -- checker (rule 14: was `!checked`)

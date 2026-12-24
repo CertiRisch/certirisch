@@ -1,4 +1,5 @@
 import Tool.DispCheck
+import Tool.LitFold
 import Tool.QIRoute
 import Tool.Proved
 import Tool.ToDExpr
@@ -115,12 +116,14 @@ tree: candidates are the tree read back and its folded form. `.ok (d, b)` only i
 `Print.toUni v d = Display.uniMath disp` and `Display.asciiText (Print.toUni v d) = Display.asciiText disp`. -/
 def provedTree (v disp : String) (integrand : Src) : Except Miss (DExpr × By) := do
   let raw ← match parse (DispCheck.prep disp) with
-    | .ok s => (ToDExpr.ofSrc v s).elim (.error .noTree) .ok
+    -- literals folded, as the final claim reads the shown text (`LitFold.litFold_sound`)
+    | .ok s => ((ToDExpr.ofSrc v s).map LitFold.litFold).elim (.error .noTree) .ok
     | .error _ => .error .noTree
-  let f ← (ToDExpr.ofSrc v integrand).elim (.error .noIntegrand) .ok
+  let f ← ((ToDExpr.ofSrc v integrand).map LitFold.litFold).elim (.error .noIntegrand) .ok
   if nodes raw > maxNodes || nodes f > maxNodes then .error .tooBig
   let printsAsShown := printsAsShown v disp
-  let cands := [raw, fold raw].filter printsAsShown
+  -- the tree exactly as read back (the final check compares it strictly); no folded candidate
+  let cands := [raw]
   if cands.isEmpty then .error .reprint
   -- `checkT` first; where it refuses (e.g. `x` outside a trig function), ADR 0076's `checkQ` with `QIRoute.wQ`'s
   -- witness (Q3b-S holds for every witness, given its three conditions: the display's, the integrand's and `SegOK`)

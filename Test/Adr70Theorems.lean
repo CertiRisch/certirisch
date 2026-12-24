@@ -1,5 +1,6 @@
 import Tool.Theorems
 import Risch.Display.AtomsSound
+import Risch.Display.FloorLine
 import Risch.Build.EndToEnd
 import Risch.Analytic.Cross
 import Risch.Analytic.Coverage

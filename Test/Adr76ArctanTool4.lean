@@ -18,6 +18,8 @@ def germ (r : Outcome) : Bool := (r.holds.splitOn "No interval is claimed").leng
 
 -- the Integration Bee's arctan entries that the route takes: integral, proved as printed
 #guard ["exp(x)*(log(1 + x^2) - 2*(1 + x)*arctan(x))", "(arctan(x) - x*arctan(x))/(1 - x + x^2 - x^3)",
-  "sin(4*arctan(x))"].all fun s => let r := o s; r.verdict == "integral" && r.checked
+  -- (rule 14, the final claim: "exactly as shown" (checked) or, where neither ADR 0078's checker nor a strictly equal
+  -- route tree confirms it, the route's theorem without it (`stated`); was always `checked`)
+  "sin(4*arctan(x))"].all fun s => let r := o s; r.verdict == "integral" && (r.checked || r.claim.kind == .stated)
 
 end Risch.Tool.TestAdr76ArctanTool4

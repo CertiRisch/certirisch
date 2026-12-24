@@ -27,8 +27,10 @@ def r (s : String) : Outcome := run s
 #guard (r "(x^2+1)/(x^4+1)").display = some "(1/sqrt(2))*arctan((x^3 + x)/sqrt(2)) + (1/sqrt(2))*arctan(x/sqrt(2))"
 #guard (r "1/(x^2+1)^2").display = some "(1/2)*x/(x^2 + 1) + (1/2)*arctan(x)"
 #guard ["1/(x^2+1)", "x/(x^2+2*x+5)", "1/(x^2+x+1)", "(x^2+1)/(x^4+1)", "1/(2*x^2+3)"].all fun s =>
+-- (rule 14, the final claim (the lead, 2026-12-24): "exactly as shown" by ADR 0078's checker, the certificate's theorem
+  -- among the readings; was its theorem first, from the route's own claim)
   (r s).checked && (r s).notes.contains Explain.provedShort &&
-    (r s).main.map (·.thm) == some "Risch.Analytic.A6r.integrateExpr_lineQ"
+    ((r s).main.toList ++ (r s).also).any (·.thm == "Risch.Analytic.A6r.integrateExpr_lineQ")
 -- an integrand with a pole: not this path
 #guard (r "1/(x^2-1)").main.map (·.thm) != some "Risch.Analytic.A6r.integrateExpr_lineQ"
 

@@ -58,10 +58,11 @@ def main : IO Unit := do
     else pure o
   -- the overrun guard (the lead, 2026-12-23): the plain answer first, on stderr, so the page keeps it if its 60 s
   -- limit cuts the stopgap pass off; then the pass (only if the run left enough time), and the final line
-  IO.eprintln (earlyPrefix ++ line (o.toResult "web"))
+  -- the plain answer: the final claim without the one checker; the full pass only within the time
+  IO.eprintln (earlyPrefix ++ line ((Risch.Tool.proofPass o (atoms := false)).toResult "web"))
   (← IO.getStderr).flush
   let o ← if (← IO.monoMsNow) - t0 ≤ 60 * 750 then do
       if delay > 0 then spinMs delay
       pure (Risch.Tool.proofPass o)
-    else pure o
+    else pure (Risch.Tool.proofPass o (atoms := false))
   IO.println (line (o.toResult "web"))

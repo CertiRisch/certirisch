@@ -287,9 +287,9 @@ def ordered (d : ℚ) (ts : List DTerm) : List DTerm :=
   let key (t : DTerm) : Nat := (if t.kind == "atan" then 2 else 0) + (if neg t then 1 else 0)
   ts.mergeSort fun a b => key a ≤ key b
 
-/-- The root terms as text (ASCII, in the variable `v`), each with its sign. -/
-def rootText (cert : RiobooCertQL) (v : String) : List (Bool × String) :=
-  (ordered cert.d (rootTerms cert)).filterMap fun t =>
+/-- The root terms (already `ordered`) as text (ASCII, in the variable `v`), each with its sign. -/
+def rootTextOf (cert : RiobooCertQL) (ts : List DTerm) (v : String) : List (Bool × String) :=
+  ts.filterMap fun t =>
     let argE := if t.kind == "atan" then argExpr cert.d t.arg else qpExpr cert.d t.arg
     let argS := pr (fun _ => false) argE 0 true v
     let fn := match t.kind with
@@ -298,6 +298,17 @@ def rootText (cert : RiobooCertQL) (v : String) : List (Bool × String) :=
       | _ => s!"log({argS})"
     (qdExpr cert.d t.coef).map fun (neg, c) =>
       (neg, if c == .rat 1 then fn else s!"{pr (fun _ => false) c 2 true v}*{fn}")
+
+/-- The root terms as text (ASCII, in the variable `v`), each with its sign. -/
+def rootText (cert : RiobooCertQL) (v : String) : List (Bool × String) :=
+  rootTextOf cert (ordered cert.d (rootTerms cert)) v
+
+/-- The root terms as pieces, in `rootText`'s order: sign, coefficient (`none` for 1), kind and argument, for the
+final check's tree of the printed form (`Run`, `exprToDAbs`). -/
+def rootParts (cert : RiobooCertQL) (ts : List DTerm) : List (Bool × Option Expr × String × Expr) :=
+  ts.filterMap fun t =>
+    let argE := if t.kind == "atan" then argExpr cert.d t.arg else qpExpr cert.d t.arg
+    (qdExpr cert.d t.coef).map fun (neg, c) => (neg, if c == .rat 1 then none else some c, t.kind, argE)
 
 /-! ## Certifiers: one entry per kind of library certificate
 
@@ -310,6 +321,8 @@ more entry here, with no change to the display or the run (the lead, 2026-12-16)
 /-- What a certifier gives: the root terms as text, with their signs, and the covering theorem's name. -/
 structure Certified where
   rootText : List (Bool × String)
+  /-- the same terms as pieces (`rootParts`) -/
+  rootParts : List (Bool × Option Expr × String × Expr) := []
   theorem_ : String
   /-- a note for `--details` -/
   how : String
@@ -319,7 +332,9 @@ def wholeLine (e : Expr) {n : ℕ} {T : Tower n} {f : Lvl n} (c : TowerIntegralC
     Option Certified :=
   if !whole then none else
   (checked e c).map fun cert =>
-    { rootText := rootText cert v, theorem_ := "Risch.Analytic.A6r.integrateExpr_lineQ",
+    -- the root terms computed once (their arithmetic is the expensive part for large constants)
+    let ts := ordered cert.d (rootTerms cert)
+    { rootText := rootTextOf cert ts v, rootParts := rootParts cert ts, theorem_ := "Risch.Analytic.A6r.integrateExpr_lineQ",
       -- the field: ℚ when d = 1 (the lead, 2026-12-18: not "Q(sqrt 1)")
       how := s!"whole-line Rioboo certificate over {if cert.d == 1 then "ℚ" else s!"Q(sqrt {cert.d})"} accepted by checkRiobooQL" }
 
