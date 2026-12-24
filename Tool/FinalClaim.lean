@@ -361,21 +361,5 @@ def demote (c : Claims.Claim) (sameText : Bool := false) : Claims.Claim :=
   else if sameText then { c with kind := .stated, limitTaken := false }
   else { c with kind := .otherForm, limitTaken := false }
 
-/-- The largest numerator or denominator of a rational in a tree (constants under `u^q` exponents included). -/
-partial def maxConst : DExpr → ℕ
-  | .rat q => max q.num.natAbs q.den
-  | .rpow a q => max (maxConst a) (max q.num.natAbs q.den)
-  | .add a b | .mul a b => max (maxConst a) (maxConst b)
-  | .neg a | .inv a | .exp a | .log a | .sin a | .cos a | .tan a | .cot a | .sec a | .csc a | .sinh a | .cosh a
-  | .tanh a | .coth a | .sech a | .csch a | .arctan a | .arcsin a | .arccos a | .abs a | .floor a | .zpow a _ => maxConst a
-  | _ => 0
-
-/-- **The checker's limit** (the lead, 2026-12-24: nothing answered on main may become unanswered): ADR 0078's
-checker runs only on trees whose constants are at most `10¹²` in numerator and denominator. With analytic's faster
-producer (main 22df066d9), on the compiled `certirisch` of 2026-12-24, `1/(3x² + c)` takes 0.2 s at `c ≈ 10⁹`, 0.5 s
-at `10¹²`, 3.3 s at `10¹⁴` and 32 s at `10¹⁶` with no limit. -/
-def checkerLimit : ℕ := 10 ^ 12
-
-def smallConsts (ts : List DExpr) : Bool := ts.all fun t => maxConst t ≤ checkerLimit
 
 end Risch.Tool.FinalClaim

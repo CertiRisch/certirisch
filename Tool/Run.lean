@@ -2078,9 +2078,9 @@ where
     let ps := srcParams o.var src
     let d := FinalClaim.readBack o.var ps disp o.asciiForm
     let fs := FinalClaim.integrandTrees o.var ps src o.readAs
-    -- the checker only within its limit on constants (`FinalClaim.checkerLimit`)
-    let small := FinalClaim.smallConsts ((d.getD []) ++ (fs.getD []))
-    let o' := finalClaim o d fs (if small then ev else fun _ _ => none) ps
+    -- no limit on constants: the limit of 2026-12-24 morning (10⁶, then 10¹²) was for the old `sqfDecomp`'s cost, not
+    -- the checker's (analytic: `accepts` 0.1–0.2 s up to 10²⁴ on 1/(3x² + c))
+    let o' := finalClaim o d fs ev ps
     -- "x^n is taken for x > 0." for each power with a non-literal exponent, in the formula shown or only in the
     -- integrand (the lead, 2026-12-24), whatever the claim
     let pf := if o'.verdict == "integral" && (disp.contains '^' || o.input.contains '^') then
