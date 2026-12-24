@@ -2006,3 +2006,23 @@ entry.
   `notes/decisions/0065F-mutants.json`, which covers the new precision), and re-run the spec with `--strict-listings`.
 - **Found by:** OPT, 2026-12-24, searching for checks and specs that name the generic move's source files; logged at
   the lead's request.
+
+## 2026-12-24-k-hyps-built-texts. check_k_hyps compares K texts built since sign-off with themselves, and leaves texts without an original unchecked
+
+- **What:** `scripts/check_k_hyps.py` excludes only the folders where K texts were built when it was written
+  (`Risch/*/K/`, `Risch/K0/`, `Risch/GC/Generic.lean`, `Risch/AlgC/M2/`, and `Risch/AlgC/M3/` for `M3-` labels).
+  Run today, it finds many K texts' own built copies as their "ℚ originals" (with the SELF-ORIGINAL safeguard
+  of 2026-12-24: 57 texts of ADR 0054, 59 of ADR 0062, 22 of ADR 0057, 17 of ADR 0018, 16 of ADR 0021, 2 of ADR
+  0051, 1 each of ADR 0058 part B and ADR 0060), and finds no original for others (NO-ORIGINAL: 104 of ADR 0060,
+  53 of ADR 0058 part B, 31 of part A, 19 of ADR 0057, 10 of ADR 0062, 7 of ADR 0054, 6 of ADR 0018, 2 of ADR 0021,
+  1 of ADR 0051). Before that safeguard both kinds passed silently. At sign-off: ADRs 0018, 0021 and 0054 were
+  signed before the script existed (2026-11-29); ADR 0051 (signed 2026-12-01) and ADR 0062 record no run; ADR
+  0057, 0058 parts A and B and 0060 record clean runs with 32 (part A) and 56 (0060) texts unchecked as "new
+  texts with no ℚ original".
+- **Where:** `scripts/check_k_hyps.py` (`EXCL`, `EXCL_M3`, `q_find`); the ADRs named above.
+- **Why it is debt:** a re-run cannot show whether those K texts keep their originals' hypotheses (checklist item
+  15), and the texts never compared at sign-off may differ from their originals unnoticed.
+- **Suggested fix:** teach the script the folders where K texts are built now (or read the ℚ original at a
+  stated commit), re-run it on ADRs 0054 and 0062 and on the texts with no original (ADR 0060 and the others),
+  and report any text whose hypotheses really differ from its original's. After Preview.4 (the lead, 2026-12-24).
+- **Found by:** OPT, 2026-12-24, while adding the generic-move paths and the safeguards to the script.
