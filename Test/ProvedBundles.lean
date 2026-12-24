@@ -4,7 +4,7 @@
 The tool may say "proved as printed" only through `Tool/Proved.lean`'s bundled checks, each of which runs a display
 checker together with every condition its theorem needs (the lead, 2026-12-23, after a bare `checkQ` call left out
 `SegOK`). This test reads every `.lean` file under `Tool/` and fails if any file other than `Tool/Proved.lean` names
-`checkT`, `checkQ`, `checkC` or `checkR` in code (comments and string literals are skipped).
+`checkT`, `checkQ`, `checkC`, `checkR` or `checkA` in code (comments and string literals are skipped).
 
 **Negative controls** (rule 9): `bareCalls` flags a bare call, a qualified one, one in a lambda and one followed by
 `⟨`; it does not flag a comment, a doc comment, a string, or a longer name (`checkT_antiderivOn`). The scan is
@@ -13,7 +13,7 @@ non-vacuous: it reads at least 30 files, and `Tool/Proved.lean` itself is flagge
 
 namespace Risch.Tool.TestProvedBundles
 
-def banned : List String := ["checkT", "checkQ", "checkC", "checkR"]
+def banned : List String := ["checkT", "checkQ", "checkC", "checkR", "checkA"]
 
 def identChar (c : Char) : Bool := c.isAlphanum || c == '_' || c == '.' || c == '\'' || c == '!' || c == '?'
 
@@ -48,12 +48,14 @@ def bareCalls (src : String) : List (Nat × String) :=
 #guard !(bareCalls "  ws.any (fun w => Display.checkQ ⟨d, []⟩ f w)").isEmpty
 #guard !(bareCalls "  cands.find? (checkC⟨d, []⟩ f C W ·)").isEmpty
 #guard !(bareCalls "def a := 1\n/- c -/ def b := checkR d f wit").isEmpty
+#guard !(bareCalls "  if Atoms.checkA e.A e.B d f e.c e.x₀ e.pv then x else y").isEmpty
 -- not flagged
 #guard (bareCalls "  -- checkT is bundled in Proved").isEmpty
 #guard (bareCalls "/-- uses `checkQ` with `SegOK` -/\ndef x := 1").isEmpty
 #guard (bareCalls "/- outer /- inner checkC -/ still checkC -/ def y := 2").isEmpty
 #guard (bareCalls "  some (txt, \"checkT\")").isEmpty
 #guard (bareCalls "  exact checkT_antiderivOn env h hI").isEmpty
+#guard (bareCalls "  exact checkA_sound h").isEmpty
 #guard (bareCalls "  Proved.byT d f && Proved.byQ d f w none none").isEmpty
 
 /-- Every `.lean` file under `Tool/`. -/
@@ -75,7 +77,7 @@ def toolFiles : IO (Array System.FilePath) := do
   -- non-vacuity: the bundle file itself names the checkers
   unless provedFlagged do throw (IO.userError "the scan did not flag Tool/Proved.lean's own checker calls")
   unless bad.isEmpty do
-    throw (IO.userError ("bare display checker calls outside Tool/Proved.lean (use Proved.byT/byQ/byC):\n" ++
+    throw (IO.userError ("bare display checker calls outside Tool/Proved.lean (use Proved.byT/byQ/byC/byA):\n" ++
       "\n".intercalate bad.toList))
 
 end Risch.Tool.TestProvedBundles

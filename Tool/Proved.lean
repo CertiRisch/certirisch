@@ -1,5 +1,6 @@
 import Risch.Display.Tower
 import Risch.Display.Curve
+import Risch.Display.AtomsSound
 import Risch.Analytic.QI.SegCheck
 import Risch.Sturm.Isolate
 
@@ -16,9 +17,19 @@ the curve) and that the formula shown and the integrand are defined there.
 * `byQ`: `checkQ` and `segCheck` on the same interval (`checkQ_antiderivOn`'s `SegOK`).
 * `byC`: `checkC` and, at every real point, the nonvanishing of the witness denominators, the curve's coefficient
   denominators and the leading coefficient (`checkC_antiderivAlongY`'s `condsC`), by `nzAll` (Sturm, proved).
+* `byA`: `checkA` (ADR 0078) on evidence found by `Tool/AtomsProd.lean`; it checks every condition itself, and that the
+  formula and the integrand are both defined around the evidence's point.
 
 `Test/ProvedBundles.lean` fails if another file under `Tool/` calls a bare checker.
 -/
+
+/-- What a producer gives to `checkA`: atoms, factors, certificate, point, parameter values. All witnesses. -/
+structure Risch.Display.Atoms.Evidence where
+  A : List Risch.Printed.DExpr
+  B : List (Risch.Display.Atoms.Pol A.length)
+  c : Risch.Display.Atoms.Cert A.length
+  x₀ : ℚ
+  pv : List ℚ
 
 namespace Risch.Tool.Proved
 
@@ -44,6 +55,17 @@ theorem byQ_sound (env : ℕ → ℝ) {d : DForm} {f : DExpr} {w : CheckQW} {lo 
   simp only [byQ, Bool.and_eq_true] at h
   exact checkQ_antiderivOn env h.1 fun t ht =>
     ⟨(hI t ht).2.1, (hI t ht).2.2, Risch.Analytic.QI.segCheck_sound h.2 (hI t ht).1⟩
+
+/-- **`checkA`, bundled** with its evidence. -/
+def byA (d : DForm) (f : DExpr) (e : Atoms.Evidence) : Bool := Atoms.checkA e.A e.B d f e.c e.x₀ e.pv
+
+/-- For all values of the parameters, wherever both are defined; and both are defined near the point, for the evidence's
+parameter values. -/
+theorem byA_sound {d : DForm} {f : DExpr} {e : Atoms.Evidence} (h : byA d f e = true) :
+    (∀ (env : ℕ → ℝ) (t : ℝ), d.main.DefinedAt env t → f.DefinedAt env t →
+      HasDerivAt (fun s => d.main.val env s) (f.val env t) t) ∧
+    ∀ᶠ t in nhds (e.x₀ : ℝ), d.main.DefinedAt (Atoms.penv e.pv) t ∧ f.DefinedAt (Atoms.penv e.pv) t :=
+  Atoms.checkA_sound h
 
 /-- A polynomial over ℚ with no real zero: nonzero, and Sturm isolation finds no root (`isolate_length`). -/
 def nzAll (p : Poly ℚ) : Bool := p != 0 && (Risch.Sturm.isolate p).isEmpty
