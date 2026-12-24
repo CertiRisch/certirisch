@@ -166,6 +166,9 @@ structure Outcome where
   /-- every formula printed inside a sentence (conditions, "is taken for …", "At n = …"), with the tree it was printed
   from; `sentencesOk` reads each back (the lead, 2026-12-24) -/
   sentenceForms : List FinalClaim.SentForm := []
+  /-- the integrand as shown ("Read as", the ∫ … dx line) read back, in every output form, to a tree the claim covers
+  (`none`: not checked; the reviewer's finding, 2026-12-24) -/
+  integrandShownOk : Option Bool := none
 
 instance : Inhabited Outcome := ⟨{ input := "", verdict := "" }⟩
 
@@ -2110,15 +2113,26 @@ where
     let ps := srcParams o.var src
     let d := FinalClaim.readBack o.var ps disp o.asciiForm
     let fs := FinalClaim.integrandTrees o.var ps src o.readAs
+    -- the integrand as shown (the "Read as" line and the ∫ … dx line), in every output form (its ASCII text, the Unicode
+    -- display of the CLI, the REPL and the web pages, and the ASCII fallback made from that), reads back to a tree the
+    -- claim covers (the integrand as typed, or as read); if not, no "exactly as shown" (the reviewer's finding,
+    -- 2026-12-24: `x^2^3` shown as `x²³`)
+    let itexts := ([o.integrand, o.readAs].filterMap id).eraseDups
+    let iforms := itexts.flatMap fun t => [t, Display.uniMath t, Display.asciiText (Display.uniMath t)]
+    let integrandOk := iforms.all fun t => (FinalClaim.readOne o.var ps (DispCheck.prep t)).any fun r =>
+      (fs.getD []).any (FinalClaim.strictTree · r)
     -- no limit on constants: the limit of 2026-12-24 morning (10⁶, then 10¹²) was for the old `sqfDecomp`'s cost, not
     -- the checker's (analytic: `accepts` 0.1–0.2 s up to 10²⁴ on 1/(3x² + c))
-    let o' := finalClaim o d fs ev ps
+    let o := if integrandOk then o else
+      { o with detailNotes := o.detailNotes ++ ["not proved as printed: the integrand as shown (the \"Read as\" line " ++
+                 "or the ∫ … dx line) does not read back to the integrand that was integrated"] }
+    let o' := finalClaim o (if integrandOk then d else none) fs ev ps
     -- "x^n is taken for x > 0." for each power with a non-literal exponent, in the formula shown or only in the
     -- integrand (the lead, 2026-12-24), whatever the claim
     let pf := if o'.verdict == "integral" && (disp.contains '^' || o.input.contains '^') then
       (FinalClaim.powFacts o.var ps (d.getD []) (fs.getD [])).filter (!o'.facts.contains ·) else []
     let pform := if pf.isEmpty then [] else FinalClaim.powForms o.var ps (d.getD []) (fs.getD [])
-    { o' with facts := o'.facts ++ pf, sentenceForms := o'.sentenceForms ++ pform }
+    { o' with facts := o'.facts ++ pf, sentenceForms := o'.sentenceForms ++ pform, integrandShownOk := some integrandOk }
   | .error _ => finalClaim o none none ev
 
 /-- **No set in a "proved" sentence from unproved code** (the lead, 2026-12-24): a claim whose set is still the one the

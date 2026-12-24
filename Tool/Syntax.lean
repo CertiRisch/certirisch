@@ -288,7 +288,11 @@ partial def srcText : Src → String
   | .mul a b => s!"{srcText a}*{srcText b}"
   | .div a b => s!"{srcText a}/{srcText b}"
   | .neg a => s!"-{srcText a}"
-  | .pow a b => s!"{srcText a}^{srcText b}"
+  -- an exponent that is itself a power in brackets: `x^(2^3)`, never `x^2^3`, which the Unicode display would show as
+  -- the adjacent superscripts `x²³` (the reviewer's finding, 2026-12-24)
+  | .pow a b => match b with
+    | .pow _ _ => s!"{srcText a}^({srcText b})"
+    | _ => s!"{srcText a}^{srcText b}"
   | .app f a => s!"{f}({srcText a})"
   | .paren a => s!"({srcText a})"
   | .call n a => s!"{n}({srcText a})"

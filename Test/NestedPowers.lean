@@ -1,0 +1,60 @@
+import Tool.Run
+
+/-!
+# Nested powers are shown as they are read (the reviewer's finding, 2026-12-24)
+
+`x^2^3` (that is `x^(2^3) = x⁸`) was shown as `∫ x²³ dx`, which reads as `x²³`, with its answer `x⁹/9` "exactly as
+shown". Now: the input's printer puts an exponent that is itself a power in brackets (`srcText`), the Unicode display
+never puts a superscript right after a superscript (`Display.uniAux`), and the proof pass reads the integrand as shown
+back in every output form (its ASCII text, the Unicode display, the ASCII fallback) and gives no "exactly as shown"
+unless each reads back to a tree the claim covers (`Outcome.integrandShownOk`). Over the corpus:
+`scripts/claims_corpus.py` (`integrand_ok`, `answer_ok`). Negative controls (rule 9): the old display text, and an
+outcome whose integrand text is wrong.
+-/
+
+open Risch.Tool Risch.Printed
+
+namespace Risch.Tool.TestNestedPowers
+
+/-- The integrand as the "Read as" line shows it, in Unicode. -/
+def shown (s : String) : String :=
+  match parseD s with
+  | .ok (src, _) => Display.uniMath (readSrcText src)
+  | .error _ => ""
+
+/-- The shown text reads back to the input's own tree. -/
+def readsBack (s : String) : Bool :=
+  match parseD s with
+  | .ok (src, _) =>
+    let ps := srcParams "x" src
+    match FinalClaim.integrandTrees "x" ps src none with
+    | some (t :: _) => (FinalClaim.readOne "x" ps (DispCheck.prep (shown s))).any (FinalClaim.strictTree t ·)
+    | _ => false
+  | .error _ => false
+
+#guard shown "x^2^3" == "x^(2³)"
+#guard shown "x^(2^3)" == "x^(2³)"
+#guard shown "x^(-2)^3" == "x^((−2)³)"
+#guard shown "x^n^2" == "x^(n²)"
+#guard shown "(x^2)^3" == "(x²)³"
+#guard shown "x^2" == "x²"
+#guard ["x^2^3", "x^(2^3)", "x^(-2)^3", "x^n^2", "(x^2)^3", "x^2", "x^(1/3)", "x^(2/3)^2", "x^-2", "x^(-1/2)"].all
+  readsBack
+-- the display never puts two superscripts side by side, whatever text it is given
+#guard Display.uniMath "x^2^3" == "x²^3"
+-- negative control: the old display `x²³` reads back as x to the 23rd, not as the integrand `x^(2^3)`
+#guard match parseD "x^2^3" with
+  | .ok (src, _) => match FinalClaim.integrandTrees "x" [] src none with
+    | some (t :: _) => !(FinalClaim.readOne "x" [] (DispCheck.prep "x²³")).any (FinalClaim.strictTree t ·)
+    | _ => false
+  | .error _ => false
+
+-- end to end: x^2^3 is integrated, its integrand as shown reads back, its answer is proved as printed
+#guard (run "x^2^3").integrandShownOk == some true
+#guard (run "x^2^3").claim.kind == .shownProved
+-- negative control: the same outcome with a wrong integrand text (`x²³`) gets no "exactly as shown"
+def wrongText : Outcome := { run "x^2^3" (proofPass := false) with integrand := some "x^23" }
+#guard (proofPass wrongText).integrandShownOk == some false
+#guard (proofPass wrongText).claim.kind != .shownProved
+
+end Risch.Tool.TestNestedPowers

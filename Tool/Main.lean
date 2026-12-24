@@ -474,7 +474,11 @@ def main (args : List String) : IO UInt32 := do
       let sh := o.shownOutcome
       let ps := match parseD o.input with | .ok (src, _) => srcParams o.var src | .error _ => []
       let sOk := o.sentencesOk ps
+      -- the answer as displayed reads back to one tree (every output form; typed curves are read with `y` elsewhere)
+      let ansOk : Option Bool := if (C7a.whereParts? o.input).isSome then none else
+        o.display.map fun d => (FinalClaim.readBack o.var ps d o.asciiForm).isSome
       IO.println (Lean.Json.mkObj [("claims_ok", Lean.Json.bool o.claimsOk), ("sentences_ok", Lean.Json.bool sOk),
+        ("integrand_ok", Lean.toJson o.integrandShownOk), ("answer_ok", Lean.toJson ansOk),
         ("sentence_forms", Lean.toJson (o.sentenceForms.map (·.1))), ("route", Lean.Json.str o.route),
         ("verdict", Lean.Json.str o.verdict), ("display", Lean.toJson o.display),
         ("theorem_form", Lean.toJson o.theoremForm), ("answer", Lean.toJson o.answer),

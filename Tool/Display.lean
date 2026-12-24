@@ -66,13 +66,17 @@ partial def uniAux (cs : List Char) (acc : List Char) : List Char :=
     else uniAux ('-' :: c :: r) ('−' :: acc)
   | '^' :: '(' :: '-' :: r =>
     let (ds, r') := spanDigits r
+    let afterSup := match acc with | c :: _ => (unSupDigit c).isSome || c == '⁻' | [] => false
     match r' with
-    | ')' :: r'' => if ds.isEmpty then uniAux r ('−' :: '(' :: '^' :: acc)
+    | ')' :: r'' => if ds.isEmpty || afterSup then uniAux r ('−' :: '(' :: '^' :: acc)
                     else uniAux r'' ((ds.map supDigit).reverse ++ '⁻' :: acc)
     | _ => uniAux r ('−' :: '(' :: '^' :: acc)
   | '^' :: r =>
     let (ds, r') := spanDigits r
-    if ds.isEmpty then uniAux r ('^' :: acc) else uniAux r' ((ds.map supDigit).reverse ++ acc)
+    -- never a superscript right after a superscript (`x²³` would read as x to the 23rd; the reviewer's finding,
+    -- 2026-12-24): the caret and digits stay as they are
+    let afterSup := match acc with | c :: _ => (unSupDigit c).isSome || c == '⁻' | [] => false
+    if ds.isEmpty || afterSup then uniAux r ('^' :: acc) else uniAux r' ((ds.map supDigit).reverse ++ acc)
   | '*' :: r =>
     -- `2*x` → `2x`, `(1/3)*x` → `(1/3)x`: after a number literal (or a parenthesized rational) and before a name.
     let afterNum := match acc with
