@@ -1,6 +1,6 @@
-import Risch.GCInt.ResInf
 import Risch.GK.GCInt.Nil
 import Risch.GC.K.InfBand
+import Risch.Algebraic.Generic.GCInt.ResInf
 
 /-!
 # ADR 0065 GK group 2 (over a field `K`): ADR 0032 stage GI2: the residue at infinity (Decisions 6), the Laurent-series part

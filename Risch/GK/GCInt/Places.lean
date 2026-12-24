@@ -1,5 +1,6 @@
-import Risch.GCInt.Places
 import Risch.GK.GCInt.Real
+import Risch.Algebraic.Generic.GCInt.Family
+import Risch.Algebraic.Generic.GCInt.Places
 
 /-!
 # ADR 0065 GK group 2 (over a field `K`): ADR 0032 stage GI2: places of a realization from Laurent-series data

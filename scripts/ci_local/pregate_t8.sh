@@ -12,7 +12,8 @@
 #
 # Runs on the checkout this script lives in. If any file changed since the merge base with BASE
 # (committed or not) is a .lean file under Risch/G5/K/, Risch/AlgC/M2/, Risch/AlgC/M3/ (ADR 0060; lead,
-# 2026-12-03) or Risch/AlgC/M4/ (ADR 0062; lead, 2026-12-08), or the scan file itself, it
+# 2026-12-03) or Risch/AlgC/M4/ (ADR 0062; lead, 2026-12-08), or the same four under Risch/Algebraic/Generic/
+# (the generic move; lead, 2026-12-24), or the scan file itself, it
 # compiles the scan file (the branch must be built first) under proclimit: 900 s, 16,384 MB.
 # Otherwise it prints `skipped` and exits 0.
 # Exit: 0 passed or skipped, 1 the scan failed, 2 usage or setup error (BASE unknown).
@@ -32,9 +33,9 @@ else
   mb=$(git merge-base "$base" HEAD 2>/dev/null) || { echo "pregate_t8: setup error: no merge base with $base" >&2; exit 2; }
   changed=$( { git diff --name-only "$mb"; git ls-files --others --exclude-standard; } ) || exit 2
 fi
-rel=$(printf '%s\n' "$changed" | grep -E '^(Risch/G5/K/.*\.lean|Risch/AlgC/M2/.*\.lean|Risch/AlgC/M3/.*\.lean|Risch/AlgC/M4/.*\.lean|Test/Adr57K03Binders\.lean)$')
+rel=$(printf '%s\n' "$changed" | grep -E '^(Risch/(Algebraic/Generic/)?(G5/K|AlgC/M2|AlgC/M3|AlgC/M4)/.*\.lean|Test/Adr57K03Binders\.lean)$')
 if [ -z "$rel" ]; then
-  echo "pregate_t8: skipped (no change under Risch/G5/K/, Risch/AlgC/M2/, Risch/AlgC/M3/, Risch/AlgC/M4/ or the scan file since $base)"
+  echo "pregate_t8: skipped (no change under Risch/G5/K/, Risch/AlgC/M2/, Risch/AlgC/M3/, Risch/AlgC/M4/ (or the same under Risch/Algebraic/Generic/) or the scan file since $base)"
   exit 0
 fi
 echo "pregate_t8: $(printf '%s\n' "$rel" | wc -l) relevant change(s), e.g. $(printf '%s\n' "$rel" | head -1); running the binder scan"

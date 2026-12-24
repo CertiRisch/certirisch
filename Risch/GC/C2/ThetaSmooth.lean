@@ -1,5 +1,6 @@
 import Risch.GC.C2.ThetaModel
 import Risch.AlgC.M4.P6.FibQAuxP
+import Risch.Algebraic.Generic.GC.C2.ThetaSmooth
 
 /-!
 # ADR 0065 C2, amendment A: the θ-model is smooth over `π` (A-S6, specialized)
@@ -38,35 +39,6 @@ end Eval
 
 section Gen
 
-/-- A double factor: `Φ = gᵉ·h` with `e ≥ 2` and `g` coprime to `h`, for a separable irreducible `g` dividing `Φ` and
-`Φ′`. -/
-lemma exists_mult_decomp {k : Type*} [Field k] {Φ g : k[X]} (hΦ0 : Φ ≠ 0) (hgirr : Irreducible g) (hgm : g.Monic)
-    (hgsep : g.Separable) (hgd : g ∣ Φ) (hgd' : g ∣ derivative Φ) :
-    ∃ (e : ℕ) (h : k[X]), 2 ≤ e ∧ Φ = g ^ e * h ∧ IsCoprime g h := by
-  have hg2 : g ^ 2 ∣ Φ := by
-    obtain ⟨q, hq⟩ := hgd
-    have hd' : g ∣ derivative g * q := by
-      have h2 : derivative Φ = derivative g * q + g * derivative q := by rw [hq, derivative_mul]
-      rw [h2] at hgd'
-      exact (dvd_add_left (dvd_mul_right _ _)).1 hgd'
-    have hp : Prime g := hgirr.prime
-    rcases hp.dvd_or_dvd hd' with h | h
-    · exact absurd (IsCoprime.isUnit_of_dvd' ((Polynomial.separable_def g).1 hgsep) dvd_rfl h) hgirr.not_isUnit
-    · obtain ⟨q', rfl⟩ := h
-      exact ⟨q', by rw [hq, pow_two, mul_assoc]⟩
-  have hfin : FiniteMultiplicity g Φ :=
-    Polynomial.finiteMultiplicity_of_degree_pos_of_monic (Polynomial.degree_pos_of_irreducible hgirr) hgm hΦ0
-  obtain ⟨h, hh, hnot⟩ := hfin.exists_eq_pow_mul_and_not_dvd
-  exact ⟨_, h, hfin.le_multiplicity_of_pow_dvd hg2, hh, (Irreducible.coprime_iff_not_dvd hgirr).2 hnot⟩
-
-/-- The derivative of `Gᵉ·H + P·F` at a common root `a` of `G` and `P`, `e ≥ 2`. -/
-lemma deriv_decomp_eval {L : Type*} [Field L] (G H P F : L[X]) (e : ℕ) (he : 2 ≤ e) (a : L)
-    (hG : G.eval a = 0) (hP : P.eval a = 0) :
-    (derivative (G ^ e * H + P * F)).eval a = (derivative P).eval a * F.eval a := by
-  rw [derivative_add, derivative_mul, derivative_pow, derivative_mul, eval_add, eval_add, eval_add, eval_mul,
-    eval_mul, eval_mul, eval_mul, eval_mul, eval_pow, eval_pow, eval_mul, hG, hP,
-    zero_pow (by omega : e - 1 ≠ 0), zero_pow (by omega : e ≠ 0)]
-  ring
 
 end Gen
 

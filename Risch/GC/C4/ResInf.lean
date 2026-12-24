@@ -1,4 +1,5 @@
 import Risch.GC.C4.NormPoly
+import Risch.Algebraic.Generic.GC.C4.ResInf
 
 /-!
 # ADR 0065 C4-S4/S5: the halves at infinity, and S4/S5
@@ -19,31 +20,6 @@ open Polynomial CompPoly Risch.GC Risch.GCInt Risch.GC.C2
 local notation "tp" => CPolynomial.toPoly
 local notation "Qb" => AlgebraicClosure ℚ
 
-lemma mapM_mem {α β : Type*} (f : α → Option β) :
-    ∀ (l : List α) (r : List β), l.mapM f = some r →
-      (∀ a ∈ l, ∃ b ∈ r, f a = some b) ∧ (∀ b ∈ r, ∃ a ∈ l, f a = some b)
-  | [], r, h => by
-    simp only [List.mapM_nil, Option.pure_def, Option.some.injEq] at h; subst h; simp
-  | a :: l, r, h => by
-    simp only [List.mapM_cons, Option.bind_eq_bind, Option.bind_eq_some_iff, Option.pure_def,
-      Option.some.injEq] at h
-    obtain ⟨b, hb, bs, hbs, rfl⟩ := h
-    obtain ⟨h1, h2⟩ := mapM_mem f l bs hbs
-    refine ⟨fun x hx => ?_, fun y hy => ?_⟩
-    · rcases List.mem_cons.1 hx with rfl | hx
-      · exact ⟨b, List.mem_cons_self, hb⟩
-      · obtain ⟨y, hy, hfy⟩ := h1 x hx; exact ⟨y, List.mem_cons_of_mem _ hy, hfy⟩
-    · rcases List.mem_cons.1 hy with rfl | hy
-      · exact ⟨a, List.mem_cons_self, hb⟩
-      · obtain ⟨x, hx, hfx⟩ := h2 y hy; exact ⟨x, List.mem_cons_of_mem _ hx, hfx⟩
-
-lemma mapM_some_of {α β : Type*} (f : α → Option β) :
-    ∀ l : List α, (∀ a ∈ l, (f a).isSome) → ∃ r, l.mapM f = some r
-  | [], _ => ⟨[], rfl⟩
-  | a :: l, h => by
-    obtain ⟨b, hb⟩ := Option.isSome_iff_exists.1 (h a List.mem_cons_self)
-    obtain ⟨r, hr⟩ := mapM_some_of f l fun x hx => h x (List.mem_cons_of_mem _ hx)
-    exact ⟨b :: r, by simp [List.mapM_cons, hb, hr]⟩
 
 /-- D3's reading map. -/
 def infEntry (C : Curve) (B : OrderBasis) (R : BElt) (w : PlaceW) : Option (PQ × PQ) :=

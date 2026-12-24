@@ -6,8 +6,8 @@ import Risch.GK.M2.RB.RemNorm
 import Risch.GK.M2.RB.RemReduce
 import Risch.GK.GCInt5.Sound
 import Risch.GK.GCInt.Lin
-import Risch.AlgC.M4.P6.Basis
-import Risch.AlgC.M2.RB.RemBlocks
+import Risch.Algebraic.Generic.AlgC.M2.RB.PrinKDefs
+import Risch.Algebraic.Generic.AlgC.M2.RB.RemBlocks
 
 /-!
 # ADR 0065 GK group 5 (over a constant field `K`): the value of `remBlocksP`'s remainder

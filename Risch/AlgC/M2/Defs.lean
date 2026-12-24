@@ -3,6 +3,7 @@ import Risch.G5.K.Defs
 import Risch.GC.Generic
 import Risch.NumField.RootModFast
 import Risch.NatFindImpl
+import Risch.Algebraic.Generic.AlgC.M2.Defs
 
 /-!
 # ADR 0058 part A, S3: route (a)'s definitions (Appendix A, signed off 2026-11-28)
@@ -123,9 +124,6 @@ section TDSK
 
 variable {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : Type} [Inhabited W]
 
-/-- `degW` over `K` (`Risch.G5.degW`'s text over `WSuppK`). -/
-def degWK (s : Risch.GC.K.WSuppK K W) (D : Mults) : ℤ :=
-  Risch.GC.K.degEK s D + ((s.inf.places.zip D.inf).map fun wk => wk.2 * (wk.1.μ.natDegree : ℤ)).sum
 
 end TDSK
 

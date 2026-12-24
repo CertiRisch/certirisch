@@ -1,4 +1,5 @@
 import Risch.GC.C2.Assemble
+import Risch.Algebraic.Generic.GC.C2.TransportDefs
 
 /-!
 # ADR 0065 C2, P3′: the transported place witness (executable) and its series
@@ -23,10 +24,6 @@ section Exec
 
 variable {K : Type} [Field K] [DecidableEq K]
 
-/-- Powers of a truncated series. -/
-def powS (μ : Poly K) (T : ℕ) (s : List (Poly K)) : ℕ → List (Poly K)
-  | 0 => [1]
-  | i + 1 => smul' μ T s (powS μ T s i)
 
 /-- `y`'s series through the θ-model, truncated at `T`. -/
 def ySeriesT (n : ℕ) (mc : MaxCert K) (B : OrderBasis K) (u : List (Poly K)) (μ : Poly K) (T : ℕ)

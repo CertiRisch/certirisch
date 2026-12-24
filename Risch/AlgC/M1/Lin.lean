@@ -2,6 +2,7 @@ import Risch.AlgC.M1.ResFree
 import Risch.Linear.Solve
 import Risch.Linear.SolveF
 import Risch.Rational.NoInternalError
+import Risch.Algebraic.Generic.AlgC.M1.Lin
 
 /-!
 # ADR 0054 stage P4 (M1⁰): the rational part's linear system (M1-D17, M1-S15)
@@ -38,16 +39,6 @@ def linOf (n : ℕ) (c : GCert) : LinW :=
   | .inr y => .incons ((List.range n).map fun k => (List.range M).map fun m =>
       if h : k < n ∧ m < M then y (finProdFinEquiv (⟨k, h.1⟩, ⟨m, h.2⟩)) else 0)
 
-lemma le_foldl_max (l : List ℕ) : ∀ (a : ℕ), a ≤ l.foldl max a ∧ ∀ x ∈ l, x ≤ l.foldl max a := by
-  induction l with
-  | nil => intro a; simp
-  | cons b l ih =>
-    intro a
-    obtain ⟨h1, h2⟩ := ih (max a b)
-    refine ⟨le_trans (le_max_left _ _) h1, fun x hx => ?_⟩
-    rcases List.mem_cons.1 hx with rfl | hx
-    · exact le_trans (le_max_right _ _) h1
-    · exact h2 x hx
 
 lemma natDegree_lt_linBound {cols : List (List PQ)} {rhs : List PQ} {q : PQ}
     (hq : q ∈ cols.flatMap id ++ rhs) : q.natDegree < linBound cols rhs := by

@@ -1,4 +1,5 @@
 import Risch.GC.C6c5.Torsion
+import Risch.Algebraic.Generic.GC.C6c5.Pair
 
 /-!
 # ADR 0065 C6c-5 (part 2): S10a `ratBranchC1_pair` and S10b `rbFactorC1_pair` (signed texts, draft v2)
@@ -40,36 +41,6 @@ theorem ordTestC_of_dvd {K : Type} [Field K] [DecidableEq K] [CharZero K] {W : T
   exact ordTestC_complete R C B mc Bi mci Bs mcs δ s m h hred D0 hD0 N hN
     (principal_dvd C0 D0 hdvd (ordTestC_sound R C B mc Bi mci Bs mcs δ s m h hred D0 hD0 N₀ hT))
 
-theorem dvd_foldl_lcm : ∀ (l : List ℕ) (init a : ℕ), (a ∈ l ∨ a = init) → a ∣ l.foldl Nat.lcm init
-  | [], init, a, h => by simp only [List.not_mem_nil, false_or] at h; simp [h]
-  | x :: l, init, a, h => by
-    simp only [List.foldl_cons]
-    rcases h with h | h
-    · rcases List.mem_cons.1 h with h | h
-      · subst h; exact (Nat.dvd_lcm_right init a).trans (dvd_foldl_lcm l _ _ (Or.inr rfl))
-      · exact dvd_foldl_lcm l _ _ (Or.inl h)
-    · subst h; exact (Nat.dvd_lcm_left a x).trans (dvd_foldl_lcm l _ _ (Or.inr rfl))
-
-theorem foldl_lcm_pos : ∀ (l : List ℕ) (init : ℕ), 0 < init → (∀ a ∈ l, 0 < a) → 0 < l.foldl Nat.lcm init
-  | [], _, h, _ => h
-  | x :: l, init, h, hl =>
-    foldl_lcm_pos l _ (Nat.lcm_pos h (hl x (by simp))) (fun a ha => hl a (by simp [ha]))
-
-/-- (build helper) A coordinate of an all-`some` list: its value divides the lcm of the values, which is `≥ 1`. -/
-theorem coord_of_all {α : Type} (F : α → Option ℕ) (ds : List α) (hall : (ds.map F).all Option.isSome = true)
-    (hpos : ∀ a n, F a = some n → 1 ≤ n) (k : ℕ) (hk : k < ds.length) :
-    ∃ N₀, F ds[k] = some N₀ ∧ N₀ ∣ ((ds.map F).map (·.getD 1)).foldl Nat.lcm 1 ∧
-      1 ≤ ((ds.map F).map (·.getD 1)).foldl Nat.lcm 1 := by
-  have hmem : F ds[k] ∈ ds.map F := List.mem_map_of_mem (List.getElem_mem hk)
-  obtain ⟨N₀, hN₀⟩ := Option.isSome_iff_exists.1 (List.all_eq_true.1 hall _ hmem)
-  refine ⟨N₀, hN₀, dvd_foldl_lcm _ 1 N₀ (Or.inl (List.mem_map.2 ⟨F ds[k], hmem, by rw [hN₀]; rfl⟩)),
-    foldl_lcm_pos _ _ one_pos ?_⟩
-  intro a ha
-  obtain ⟨o, ho, rfl⟩ := List.mem_map.1 ha
-  obtain ⟨x, -, rfl⟩ := List.mem_map.1 ho
-  cases hx : F x with
-  | none => exact one_pos
-  | some n => exact hpos x n hx
 
 /-- **C6c-5-S10a `ratBranchC1_pair`.** Whenever the rational branch reaches the order step, the pair at infinity it
 passes to `ordAtC` (hence to `primeSearchC`, `redGateC`, `ordC`) is `R2.finite inp.C.atInf`'s, the pair of the

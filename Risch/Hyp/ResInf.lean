@@ -1,4 +1,5 @@
 import Risch.Hyp.Explicit
+import Risch.Algebraic.Generic.Hyp.ResInf
 
 /-!
 # ADR 0011 S2: `resInfQ` is the residue at infinity
@@ -223,13 +224,6 @@ noncomputable def place4' (he : Even (pdeg inp.P)) (h0 : C)
     rw [hk, show (k + k) / 2 = k by omega]
     ring⟩
 
-lemma T_inv_pow_eq (k : ℕ) : (T⁻¹ : LaurentSeries C) ^ k = HahnSeries.single (-(k : ℤ)) 1 := by
-  have hTi : (T⁻¹ : LaurentSeries C) = HahnSeries.single (-1) 1 := by
-    apply inv_eq_of_mul_eq_one_right
-    rw [T, HahnSeries.single_mul_single, add_neg_cancel, one_mul]; rfl
-  rw [hTi, HahnSeries.single_pow, one_pow]
-  congr 1
-  simp
 
 lemma T_pow_eq (k : ℕ) : (T : LaurentSeries C) ^ k = HahnSeries.single (k : ℤ) 1 := by
   rw [T, HahnSeries.single_pow, one_pow]

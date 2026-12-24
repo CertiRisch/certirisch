@@ -1,4 +1,5 @@
 import Risch.GCInt.Bound
+import Risch.Algebraic.Generic.GCInt.Coords
 
 /-!
 # ADR 0032 stage GI4: GI-S5, step C — polynomial coordinates
@@ -45,11 +46,6 @@ lemma GReal.ypow_coords [Fact (Irreducible inp.C.toPolyK)] {B : OrderBasis} {mc 
   rw [Algebra.smul_def, map_mul, R.toFF_algebraMap_poly,
     ← bv_eq_elem (checkMaxAt_basis (checkMaxAt_of_checkMax hB)), show R.toFF (bv B inp.C k) = R.bL B k from R.toFF_bE B k]
 
-lemma exists_lift_of_NN {f : LaurentSeries Ck} (h : NN f) :
-    ∃ F : PowerSeries Ck, HahnSeries.ofPowerSeries ℤ Ck F = f := by
-  rcases h with h | h
-  · exact ⟨0, by rw [map_zero, h]⟩
-  · exact exists_coe_of_order_nonneg h
 
 /-- **The values of the basis at the `n` points over an unlisted `α` are independent.** -/
 theorem GReal.det_vals_ne_zero [Fact (Irreducible inp.C.toPolyK)] {B : OrderBasis} {mc : MaxCert}
@@ -128,10 +124,6 @@ lemma bE_isIntegral [Fact (Irreducible inp.C.toPolyK)] {B : OrderBasis} {mc : Ma
     (hmax : BasisFacts inp.C B mc) (k : Fin inp.C.n) : IsIntegral ℚ[X] (bE inp.C B k) :=
   IsIntegral.of_mem_of_fg (ord hmax) (ord_fg hmax) _ (Submodule.subset_span ⟨k, rfl⟩)
 
-lemma DPlace.φ_aeval_Ck (p : DPlace Ck L) (q : Ck[X]) (z : L) : p.φ (aeval z q) = aeval (p.φ z) q := by
-  rw [aeval_def, aeval_def, hom_eval₂]
-  congr 1
-  exact RingHom.ext fun c => by rw [RingHom.comp_apply, p.φ_C, C_eq_algebraMap]
 
 /-- **Division at an unlisted point.** If `(x - α)·z = Σₖ Pₖ(x) bₖ` with `z` pole-free wherever `x`
 is, then `X - α` divides every `Pₖ`. -/
@@ -189,12 +181,6 @@ theorem GReal.dvd_at_unlisted [Fact (Irreducible inp.C.toPolyK)] (c : GCert) (hc
   rw [dvd_iff_isRoot]
   exact congrFun hP k
 
-lemma NN_aeval_Ck {s : LaurentSeries Ck} (hs : NN s) (q : Ck[X]) : NN (aeval s q) := by
-  rw [aeval_def]
-  induction q using Polynomial.induction_on with
-  | C a => rw [eval₂_C]; exact NN_algebraMap a
-  | add p q hp hq => rw [eval₂_add]; exact NN_add hp hq
-  | monomial k a _ => rw [eval₂_mul, eval₂_C, eval₂_X_pow]; exact NN_mul (NN_algebraMap a) (NN_pow hs _)
 
 /-- `Hπ = Π πₖ` over the listed finite fibres. -/
 noncomputable def Hπ (fins : List FibreW) : ℚ[X] := (fins.map fun fw => tp fw.π).prod

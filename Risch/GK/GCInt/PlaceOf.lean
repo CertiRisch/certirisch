@@ -1,5 +1,6 @@
-import Risch.GCInt.PlaceOf
 import Risch.GK.GCInt.Places
+import Risch.Algebraic.Generic.GCInt.Family
+import Risch.Algebraic.Generic.GCInt.PlaceOf
 
 /-!
 # ADR 0065 GK group 2 (over a field `K`): ADR 0032 stage GI2: a place of `L` from series data

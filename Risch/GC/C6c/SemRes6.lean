@@ -1,4 +1,5 @@
 import Risch.GC.C6c.SemRes5
+import Risch.Algebraic.Generic.GC.C6c.SemRes6
 
 /-!
 # ADR 0065 C6c-6 (C6-4) over `Kᵢ` at infinity: `res_inf_coreK`
@@ -64,16 +65,6 @@ lemma bcMapInf_vecL (B : OrderBasis) (u : List PQ) :
 
 end BCInf
 
-lemma ld_inv_single_ne {K : Type} [Field K] [CharZero K] (e : ℕ) (he : 1 ≤ e) {c : K} (hc : c ≠ 0) :
-    ld (HahnSeries.single (e : ℤ) c : LaurentSeries K)⁻¹ ≠ 0 := by
-  have hinv : (HahnSeries.single (e : ℤ) c : LaurentSeries K)⁻¹ = HahnSeries.single (-(e : ℤ)) c⁻¹ := by
-    refine inv_eq_of_mul_eq_one_right ?_
-    rw [HahnSeries.single_mul_single, add_neg_cancel, mul_inv_cancel₀ hc]; rfl
-  rw [hinv, Risch.GCInt.ld_single]
-  intro h
-  have := congrArg (fun f : LaurentSeries K => f.coeff (-(e : ℤ) - 1)) h
-  simp only [HahnSeries.coeff_single_same, HahnSeries.coeff_zero] at this
-  exact mul_ne_zero (by exact_mod_cast (show (-(e : ℤ)) ≠ 0 by omega)) (inv_ne_zero hc) this
 
 section Real
 

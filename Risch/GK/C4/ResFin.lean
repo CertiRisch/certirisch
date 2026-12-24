@@ -1,5 +1,5 @@
-import Risch.GC.C4.ResFin
 import Risch.GK.C4.Mono
+import Risch.Algebraic.Generic.GC.C2.SeriesInv
 
 /-!
 # ADR 0065 GK group 3 (over a field `K`): ADR 0065 C4-S4/S5, the finite halves

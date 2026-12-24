@@ -1,5 +1,6 @@
 import Risch.AlgC.M4.P6.FibQPlaceP
 import Risch.AlgC.M1.FibreProof
+import Risch.Algebraic.Generic.AlgC.M4.P6.FibQFibreP
 
 /-!
 # ADR 0062 P6-S1 for `supportP`: the fibres over `π = x − a` pass `checkFibreK`
@@ -129,25 +130,6 @@ lemma val_coordsQ {E : Type} [CommRing E] [Algebra ℚ E] (n : ℕ) (g : PQ) (hg
     show tp (pC (g.coeff k)) = Polynomial.C (g.coeff k) from CPolynomial.C_toPoly _, aeval_C,
     CPolynomial.coeff_toPoly]
 
-lemma two_le_sum {α : Type*} (f : α → ℕ) : ∀ (l : List α) (i j : ℕ) (hij : i < j) (hj : j < l.length),
-    f (l[i]'(by omega)) + f (l[j]'hj) ≤ (l.map f).sum := by
-  intro l
-  induction l with
-  | nil => intro i j _ hj; simp at hj
-  | cons a l ih =>
-    intro i j hij hj
-    rcases i with _ | i
-    · rcases j with _ | j
-      · omega
-      · simp only [List.getElem_cons_zero, List.getElem_cons_succ, List.map_cons, List.sum_cons]
-        have : f (l[j]'(by simpa using hj)) ≤ (l.map f).sum :=
-          List.le_sum_of_mem (List.mem_map.2 ⟨l[j]'(by simpa using hj), List.getElem_mem (by simpa using hj), rfl⟩)
-        omega
-    · rcases j with _ | j
-      · omega
-      · simp only [List.getElem_cons_succ, List.map_cons, List.sum_cons]
-        have := ih i j (by omega) (by simpa using hj)
-        omega
 
 lemma natDegree_prod_pow (gs : List (PQ × ℕ)) (hgs : ∀ ge ∈ gs, Irreducible (tp ge.1)) :
     ((gs.map fun ge => tp ge.1 ^ ge.2).prod).natDegree = (gs.map fun ge => ge.2 * ge.1.natDegree).sum := by

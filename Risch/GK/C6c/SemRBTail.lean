@@ -1,6 +1,7 @@
 import Risch.GK.C6c.SemRBNotPrin
 import Risch.GK.M2.RB.PsiSoundK
-import Risch.AlgC.M2.RB.LogBlocks
+import Risch.Algebraic.Generic.AlgC.M2.RB.LogBlocks
+import Risch.Algebraic.Generic.AlgC.M2.RB.PsiOf
 
 /-!
 # ADR 0065 GK group 5 (over a constant field `K`): the root-block log blocks carry the residues

@@ -1,4 +1,5 @@
 import Risch.AlgC.M1.Lin
+import Risch.Algebraic.Generic.AlgC.M1.Lin
 
 /-!
 # ADR 0065 GK group 3 (over a field `K`): ADR 0054 stage P4 (M1⁰): the rational part's linear system (M1-D17, M1-S15)
