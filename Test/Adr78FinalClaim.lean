@@ -81,6 +81,9 @@ def prod : DExpr → DExpr → Option Risch.Display.Atoms.Evidence := Risch.Disp
 #guard (FinalClaim.oddRootFacts "x" [] [.rpow (.exp .x) (1/3)]).isEmpty
 #guard (FinalClaim.oddRootFacts "x" [] [.rpow (.add (.zpow .x 2) (.rat 1)) (1/3)]).isEmpty
 #guard FinalClaim.oddRootFacts "x" [] [.rpow (.add .x (.rat 1)) (2/3)] == ["(x + 1)^(1/3) is taken for x + 1 > 0."]
+-- "for every real x" (both proved defined everywhere): one interval, so no "C may differ on each"
+#guard (let t := (run "cos(x)^3").toResult.toText
+  (t.splitOn "Proved in Lean, exactly as shown, for every real x (see --details).").length > 1 && (t.splitOn "may differ").length == 1)
 -- --details agrees with the claim: "re-checked yes" for the one checker
 #guard (((run "x^(1/3)").toResult.toDetails).splitOn "re-checked     yes").length > 1
 

@@ -1888,7 +1888,7 @@ def finalClaim (o : Outcome) (d : Option (List Risch.Printed.DExpr)) (fs : Optio
         "wherever both are defined)"
       let every := s!"every real {o.var}: the formula and the integrand are defined at every real point " ++
         "(Risch.Analytic.ArcG0.definedEverywhere_sound)"
-      { o with claim := if everyX then { cl with where_ := .everywhere } else cl,
+      { o with claim := if everyX then { cl with where_ := .everywhere, perInterval := false } else cl,
                theoremForm := some disp, checked := true,
                detailNotes := o.detailNotes ++ [note] ++ (if everyX then [every] else []),
                -- the signed wording (ADR 0078 §14 item 3): an odd root of something that can be negative is taken
