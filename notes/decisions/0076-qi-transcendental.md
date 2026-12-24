@@ -1618,3 +1618,121 @@ and caught; S11 and S12 (one defence dropped) are equivalent alone, since `InQI`
 
 **Recorded for later (the lead):** `−arctan(x·e^(−x))` is the same antiderivative as `arctan(eˣ/x)`, with no break at
 `0`. Choosing pole-free forms in general (Rioboo's idea) would improve the display.
+
+## 18. One root of a quadratic, with exp, log, trig and inverse trig functions (paper design v1, 2026-12-23; nothing signed or built)
+
+**The class.** `f` built from `x`, `√q` for one quadratic or linear `q ∈ ℚ[x]`, and exp, log, trig and inverse trig functions, nested
+freely. Other radicands are allowed when they are `q·r²` with `r ∈ ℚ(x)` (`√(4 − x²)` with `arcsin(x/2)`: `1 − (x/2)² = q/4`).
+
+**The method.** A rational parametrization `x = X(s)`, `√q = Y(s)`, `s = S(x, √q)` turns `f dx` into `f(X, Y)·X′ ds` with no root; the ℚ(i)
+route runs on it; the formula is written back through `S` and checked in `s` against the integrand, as §16 does.
+
+### 18.1 What §16 fixes and what it does not
+
+§16's statements are general in `u` and in `(X, Y, S)`, but the curve is always `y² = 1 − u²`. So they cover `√(4 − x²)` (as `2√(1 − u²)`,
+`u = x/2`) and not `√(x² + 1)`, `√(x² − 1)` or `√x`: `1 − u² = x² + 1` has no real `u`.
+
+### 18.2 One method instead of three (in fact four)
+
+| Today | Root | Functions | Runs over | What the theorem speaks about |
+|---|---|---|---|---|
+| §16 `ArcRoute` | `√(1 − u²)`, `u` linear | all, with arcsin or arccos | ℚ(i) | the real formula on real intervals |
+| `routeExpr6` (ADR 0009) | one root, genus 0 | exp, log | ℚ | any realization in a differential field |
+| typed curves (ADR 0070 §28.27) | `yⁿ = a(x)`, genus 0 | exp, log | ℚ | the same, `y` any root of the curve |
+| **§18** | `√q` | all | ℚ(i) | the real formula on real intervals |
+
+- **§16 is absorbed entirely:** it is `q = 1 − u²`, `r = 1`. `affine_printed_on` and `affine_notElementary_on` become corollaries, and `ArcRoute`
+  becomes one producer of witnesses.
+- **`routeExpr6` and typed curves with n = 2: the computation can be shared, the theorem cannot yet.** ADR 0009's `rischG0_sound` holds for
+  every realization (every branch, complex points included). §18's holds for the real function `√q`. Replacing one by the other would
+  weaken what the typed route claims.
+- **`yⁿ` with n ≥ 3** needs `ℚ(x)[y]/(yⁿ − a)` in the checker instead of `a + b·y`.
+- **So, in steps.** A: §18 replaces §16. B: §18 takes what `routeExpr6` and the typed route refuse (trig, inverse trig). C, a separate
+  decision: prove a realization-level theorem for `runQ`, then retire ADR 0009's run for exp and log. C needs a comparison of every answer
+  and time first. **Not known:** whether `runQ`'s proofs give such a theorem without new work.
+
+### 18.3 Constants such as √2
+
+- **`√(2 − x²)` does not need √2.** `x = 1, y = 1` is a rational point, and lines through it parametrize the curve over ℚ. The obstacle is
+  a curve with no rational point: `√(3 − x²)`, since `x² + y² = 3` has none.
+- **A constant is needed** (1) when `y² = q` has no rational point; (2) when two radicands differ by a non-square constant (`√(1 − x²)` with
+  `√(2 − 2x²)`); (3) when the input itself has one, as `arcsin(x/√2)`.
+- **Now: refuse**, with a sentence naming the constant. The pure algebraic cases (`∫√(3 − x²) dx`) stay with `routeExpr6`, which answers them.
+- **Later, two ways.** ℚ(i) already has points on `x² + y² = 3` at infinity (`y = ±ix`), but `s` is then complex for real `x`, and §15's
+  anchors and segments are real. Or run over `ℚ(i, √d)`: the constants of `runQ` are fixed to ℚ(i) today (`KI`), and I have not
+  measured what a general field would cost.
+- **How often:** 2 of Rubi's 1,018 entries without letters (18.6), against 113 in the class.
+
+### 18.4 Statements
+
+**Unchanged:** AS-S0; `compose_core`; `elementaryAt_comp`; `checkQ_antiderivOn`; QI-NE′; `segCheck_sound`; `definedEverywhere_sound`. The value lemmas in
+`ArcSound.lean` (`rd_*`, `evalQY_val`, `composeQY_val`) are already stated for any `y² = q`.
+
+**Restated for `q`, the old ones becoming corollaries** (`|u x| < 1` becomes `0 < q x`):
+
+| §16 | §18 |
+|---|---|
+| `checkParam u w` | `checkConic q w`: `Y² = q(X)`; `S(X, Y) = s`; `X(S) = x`, `Y(S) = y` modulo `y² = q` |
+| `ParamAt u w x` | `ConicAt q w x`: `q` defined and positive at `x`; `S` defined at `(x, √q x)`; `X`, `Y` defined at `σ x` |
+| `fwd u w` | `fwdC q w rs`: `a^(k/2) ↦ (r(X)·Y)^k` where `a = q·r²`; `arcsin a ↦ 2·arctan(a(X)/(1 + r(X)·Y))` where `1 − a² = q·r²`; arccos alike |
+| AS-S1′ `compose_sound` | CQ-S1: the same conclusion under `ConicAt` |
+| AS-S2 (both forms) | CQ-S2: no function elementary near `x` is an antiderivative there |
+| AS-S3 `arc_printed_on` | CQ-S3: the printed formula is an antiderivative wherever `ConicAt`, both sides are defined, the signs (CQ-S4) and `SegOK` hold |
+
+**New:**
+- **CQ-S4, the sign of `r`.** `√(q·r²) = |r|·√q`, so `r x > 0` is a hypothesis of CQ-S1 to S3. `rs` lists the `r` used, a witness: the checker
+  recomputes `a = q·r²`. For `√((1 − x)/(1 + x)) = √(1 − x²)/(1 + x)` it holds on the whole domain. Where `r` changes sign the interval is
+  split and each part has its own formula. Without this hypothesis the statements are false (`√(x²(1 + x²))` at `x < 0`).
+- **CQ-S5, reaching the anchor.** §16 could use "defined at every `s`" because `1 + s²` never vanishes. For `x² ± 1`, `X = (s² ∓ 1)/(2s)` has a
+  pole at `s = 0`, so `segAll` would refuse `arctan(x)/√(x² + 1)`. Proposed: if every trig and arctan argument of `f` is defined, in `x`, on the open
+  segment from `x₀` to `x`, `ConicAt` holds there, `σ` tends to the anchor `c` at `x₀`, and the arguments are defined at `c` itself, then
+  `SegOK c (σ x) g`. Reason: `σ` is continuous on that segment, so by the intermediate value theorem every `s` strictly between is `σ` of some
+  point of it. `x₀` may be an end of the domain (`x₀ = 0` for `√x`, `x₀ = 1` for `√(x² − 1)`).
+- **Two pieces of the domain** (`x² − 1`): each needs its own anchor and interval. On `x < −1`, `S = x + y` is negative, and `log(x + √(x² − 1))` is
+  undefined there anyway.
+
+arcsinh, arccosh and arctanh need no new definition: the reader can rewrite them as `log(a + √(a² + 1))`, `log(a + √(a² − 1))` and
+`(1/2)·(log(1 + a) − log(1 − a))`.
+
+### 18.5 Known traps, each to be a permanent test
+
+A pole of `S` inside the domain (§16's `x = 4/5`); `r < 0`; the other branch, `x < −1`; `arctan(a)` with `a` infinite inside the interval (F2);
+`|x|` or a parameter in the printed formula (F1); a formula undefined where `f` is defined (the 40-point test); two different roots; a split
+curve (`q` a square); constants `r` that are not rational.
+
+### 18.6 Reach
+
+Measured with today's tool on the parametrized integrals, so the search is real; the write-back and the checks in `x` are not built, so these are upper
+bounds for the printed answers.
+
+| Set | In the class and refused today | Answered once parametrized |
+|---|---|---|
+| the 1,006 corpus inputs | 0 | **0** |
+| Bee, 275 | 2 (`sin(√x)`, `arctan(√x)`) | **2**; **5** if arcsinh and arccosh are read |
+| Rubi §4, §5, §7 without letters, 1,018 | 105 distinct | **61**: 31 with names read today, 30 with other inverse functions |
+| the same files with letters set to 1 | sample of 90 of 4,193 distinct | **54 of 90** (8 with names read today) |
+
+- **Most of the 31 are `√x`,** not `√(quadratic)`.
+- **Reading the other inverse functions matters as much as the method:** half of the 61, and 46 of the 54.
+- **Why the rest fail:** the builder refuses square roots of exponentials, as in `exp(arctanh x)` (31 of 44 failures); 10 more end in another builder report,
+  2 in an answer not printed, 1 at the time limit (25 s).
+- Rubi's files were read at tree `32b79ced`; sections 5 and 7 are new downloads, kept in `~/scratch/qi/conic`. Classifier with refusing controls:
+  `classify.py`.
+
+### 18.7 Size and order (estimates)
+
+| Step | Lines |
+|---|---|
+| A. general `q`; §16 as corollaries, no change in any arcsin answer | 400–600 |
+| B. signs of `r`; CQ-S5; `√x`, `√(x² ± 1)`; tool wiring | 500–700 |
+| Statement pins, forgeries, review fixes | 250–350 |
+| **Proposed stop, A and B** | **1,700** |
+
+Each step ends with a comparison of old and new answers. The Lean draft of the definitions and statements, with CQ-S5 proved, comes for sign-off
+before A.
+
+### 18.8 Questions for the lead
+
+1. Steps A and B first, C (retiring ADR 0009's run) decided later?
+2. Read arcsinh, arccosh and arctanh as logarithms? It is a reader change, and arctanh needs no root at all.
+3. Refuse the constant cases (18.3) for now?
