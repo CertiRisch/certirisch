@@ -302,3 +302,27 @@ the same tree; a looser comparison may only carry over *where* a claim holds, an
   `definedEverywhere` proves the formula and the integrand defined at every real point.
 - **Statement check:** both statements and the definitions' equations are in `Test/Adr78Statements.lean`, with 12 more
   negative controls in `scripts/test_adr78_statements.py` (its logic is unchanged).
+
+## 17. Carrying a claim with limits over (2026-12-24; SIGNED)
+
+`Risch/Display/LooseLim.lean`: `looseSame_limit` (the same limits, through points where defined), `AntiderivLim env a f I`
+(an antiderivative of `f` on `I` that equals the formula where it is defined and its limit everywhere on `I`; the formula
+may be undefined only at isolated points) and `looseSame_antiderivLim` (such a claim carries over). All three signed by
+the lead 2026-12-24.
+
+## 18. Formulas with `⌊·⌋` on the whole line (2026-12-24; PROPOSED)
+
+- **Why.** The whole-line routes' theorems are about functions built from their certificates; the tool's code builds the
+  printed formula, and nothing proves that the two agree. Instead of proving that step, this section removes the need for
+  it: the shown formula itself is checked.
+- **`checkFloor`** (`Risch/Display/FloorLine.lean`; the lead's stop: 400 lines): the shown formula is `looseSame` as
+  `S(tan(qx/2)) + P·⌊(qx + π)/(2π)⌋`; `checkA` accepts `S(tan(qx/2))` against the integrand; the limits of `S` at `±∞`
+  (`endL`) differ by `P` (`checkA` on `x·(S(∞) − S(−∞))` against `P`); every condition of the integrand passes `condLine`.
+- **`checkFloor_sound`:** then the integrand is defined at every real point, and `AntiderivLim env a f univ`.
+- **Large constants** need no new theorem: `checkA` accepts them, and only the producer's list of primes was slow (it tried
+  every number up to `n`; now trial division up to `2^16`). `condLine` proves "every real x" for `x² + c`.
+- **Rule 9c.** Inputs of `checkFloor`: the shown formula and the integrand (problem data, read back from the text shown and
+  typed); `S`, `P`, `q` and both sets of evidence are witnesses, and the theorem holds for any that pass.
+- **Not covered:** formulas with logarithms or a term in `x` besides `⌊·⌋`; an integrand whose definedness `condLine` does
+  not see (`1/(1 + sin(x)^2)`, `1/(x² − x + 1)`).
+

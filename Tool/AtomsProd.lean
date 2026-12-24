@@ -75,7 +75,18 @@ def inverted (s : Bool) : DExpr → List DExpr
   | .exp a => [.exp a] ++ inverted false a
   | e => if s then [e] else []
 def gcdQ (a b : ℚ) : ℚ := let d := a.den * b.den; (Int.gcd (a.num * b.den) (b.num * a.den) : ℚ) / d
-def primes (n : ℕ) : List ℕ := (List.range (n + 1)).filter fun p => p > 1 && n % p == 0 && (List.range p).all fun d => d < 2 || p % d != 0
+/-- the primes dividing `n`, by trial division up to `2^16`; a cofactor left over counts as one more "prime" (untrusted: a
+wrong factor only makes the certificate fail) -/
+def primes (n : ℕ) : List ℕ := Id.run do
+  let mut m := n
+  let mut p := 2
+  let mut out : List ℕ := []
+  while p * p ≤ m && p < 65536 do
+    if m % p == 0 then
+      out := out ++ [p]
+      while m % p == 0 && m > 0 do m := m / p
+    p := p + 1
+  return if m > 1 then out ++ [m] else out
 def vp (p n : ℕ) : ℕ := (List.range 64).findSome? (fun k => if n % p ^ (k + 1) != 0 then some k else none) |>.getD 0
 /-- the ratio of two formulas, if rational and nonzero (tested by encoding) -/
 def ratio {n : ℕ} (a b : DExpr) (enc' : DExpr → Option (Pol n × Pol n)) : Option ℚ := do
