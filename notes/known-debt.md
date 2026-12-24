@@ -337,8 +337,8 @@ entry.
 
 - **What:** "no finite poles ⇒ polynomial" is the first half of Hyp's `ratFunc_const` ("no poles ⇒
   constant"), copied for M1-S25-1.
-- **Where:** `Risch/AlgC/M1/DescentCoord.lean` (`ratFunc_poly`); `Risch/Hyp/Units.lean`
-  (`ratFunc_const`).
+- **Where:** `Risch/AlgC/M1/DescentCoord.lean` (`ratFunc_poly`); `Risch/Algebraic/Generic/Hyp/Units.lean`
+  (`ratFunc_const`; in `Risch/Hyp/Units.lean` until the generic move, 2026-12-24).
 - **Why it is debt:** duplicated proof.
 - **Suggested fix:** prove `ratFunc_const` from `ratFunc_poly` (move `ratFunc_poly` to `Hyp/Units.lean`).
 - **Found by:** ADR 0054 stage M1g-b (the build).
@@ -1992,3 +1992,17 @@ entry.
   check the layout (each pinned declaration's comparisons in its paragraph) so a slip fails before the gate with a
   clear message. Trust base: needs the lead's sign-off.
 - **Found by:** GC, 2026-12-24, at gate `fb9ef5019`; logged at the lead's request.
+
+## 2026-12-24-g1-mutant-stale. ADR 0065 amendment D's G1 mutation spec has a pattern no longer in the code
+
+- **What:** the mutant "P1 G1 fibreC2 (proofs only) precision from n" in `notes/decisions/0065D-mutants-G1.json`
+  replaces the line `let NC := emaxOf F (thetaCurve C.n mc u) π * ((normFyE C B mc).natDegree + …) + 3`, which is no
+  longer in its draft file: amendment F's F3 (commit 9898a88a0) changed `fibreC2`'s precision to
+  `emaxOf F (thetaCurve C.n mc u) π * precK C B mc π + 3`. Already so on main 7788b12dc, before the generic move.
+- **Where:** `notes/decisions/0065D-mutants-G1.json`; `Risch/GC/C2/FibreProd.lean` (`fibreC2`).
+- **Why it is debt:** a re-run of the spec (harness rule 10) cannot apply that mutant, so the table recorded in ADR
+  0065 for G1 cannot be reproduced as it stands.
+- **Suggested fix:** retarget the mutant at the current line (or mark it superseded by amendment F's own spec,
+  `notes/decisions/0065F-mutants.json`, which covers the new precision), and re-run the spec with `--strict-listings`.
+- **Found by:** OPT, 2026-12-24, searching for checks and specs that name the generic move's source files; logged at
+  the lead's request.
