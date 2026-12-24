@@ -367,6 +367,13 @@ def ratLine (pos : Bool) (a : DExpr) : Bool := Plain a && match Risch.Analytic.A
 
 ## 19. For the next release (after Preview.4)
 
+0. **First (the lead, 2026-12-24): an interval version of `condLine`.** `checkA` proves a formula "on each interval where the
+   integrand and the formula shown are both defined"; naming the intervals ("on x < 0 and on x > 0" for `1/x`, "on
+   x < −1, on −1 < x < 1 and on x > 1" for `1/(x^2-1)`) needs a proof that every condition holds on the whole of each.
+   Preview.3 named them, but the route's theorem covers `log u` only where `u > 0`, so for a shown `log|u|` nothing proved
+   the sentence where `u < 0`. Preview.4 therefore uses the general sentence. The verified root isolation behind `ratLine`
+   (`isolate_spec`) finds the real roots of a rational condition; a condition holds on an interval between them. To cover:
+   `log|u|`, divisors, and end points that are not rational.
 1. **High on the list (the lead, 2026-12-24): quadratics with parameters by the sign of the discriminant.** For `1/(x^2+a)`
    and other quadratics with parameters, show the arctan form and the log form, each with its condition, and the
    degenerate values separately, instead of a sum over roots. For `1/(x^2+a)`: arctan for `a > 0`, log for `a < 0`, and
