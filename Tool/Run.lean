@@ -19,6 +19,7 @@ import Tool.BuildInfo
 import Tool.Result
 import Tool.Param
 import Tool.QIRoute
+import Tool.ArcRoute
 import Tool.TrigProved
 import Tool.RoundTrip
 import Tool.Routed
@@ -558,6 +559,10 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
       verdict := "unsupported"
       plainReason := some (Explain.trigParams s)
       reason := some "trig with parameters" } else
+  -- ADR 0076 §16: an input with arcsin or arccos is `ArcRoute`'s (answered there, or its scope sentence)
+  match ArcRoute.route? src v with
+  | some q => qiOutcome base q
+  | none =>
   match Trig.lowerK v src with
   | .error u =>
     -- ADR 0076 Q4: where the trig route has no answer, the ℚ(i) route (`QIRoute.route?`; `none` keeps this outcome)

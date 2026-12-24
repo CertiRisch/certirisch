@@ -54,7 +54,7 @@ partial def ofSrcY (v : String) (yv : Option String) : Src → Option DExpr
     | "sqrt" => pure (.rpow a (1 / 2))
     | "abs" => pure (.abs a)
     | "arctan" | "atan" => pure (.arctan a)
-    -- read when §16's route lands (the parser still refuses arccos by name; ADR 0076 §16)
+    -- answered by `ArcRoute` (ADR 0076 §16)
     | "arccos" | "acos" => pure (.arccos a)
     | "arcsin" | "asin" => pure (.arcsin a)
     | "floor" => pure (.floor a)

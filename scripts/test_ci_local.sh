@@ -54,7 +54,9 @@ fails=0
 # scripts/test_build_run.sh and scripts/test_check_known_debt.py (host self-tests since 2026-12-17)
 # are stubs too: $BUILDRUN_STUB (bash) / $KDCHECK_STUB (Python) if set, else ones that exit 0.
 # The eight host self-tests wired on 2026-12-20 (the producers' front ends, test_rubi_no_result.py,
-# test_sync_build.sh, test_new_worktree.sh) are stubs too, exiting 0 unless $NEWHOST_FAIL names one.
+# test_sync_build.sh, test_new_worktree.sh) are stubs too, exiting 0 unless $NEWHOST_FAIL names one; so are
+# test_scratch_sweep.sh, test_scratch_report.sh and test_timing_run.sh (2026-12-23: the real one takes ~17 s and
+# stretched the host phase past the container's in every case, failing host-overlap-time).
 # scripts/ci_local/m3timeguard.sh (ADR 0060's timing guard, 2026-12-07) is always a stub too:
 # $M3TIME_STUB (bash) if set, else one that exits 0 (the real one builds and runs Lean).
 # scripts/ci_local/routecheck.sh (the routed check's step) is always a stub: $ROUTECHECK_STUB (bash)
@@ -79,7 +81,7 @@ mkcommit() {
   # the eight host self-tests wired on 2026-12-20 (lead): stubs too, $NEWHOST_FAIL naming one to fail
   for nh in test_g0k_frontend.py test_hyp_frontend.py test_g0q_frontend.py test_g0q_sub_frontend.py \
             test_sup_frontend.py test_rubi_no_result.py test_sync_build.sh test_new_worktree.sh \
-            test_scratch_sweep.sh test_scratch_report.sh; do
+            test_scratch_sweep.sh test_scratch_report.sh test_timing_run.sh; do
     if [ "${NEWHOST_FAIL:-}" = "$nh" ]; then
       case $nh in *.py) printf 'import sys; print("%s stub fails"); sys.exit(1)\n' "$nh" ;; *) printf 'echo %s stub fails; exit 1\n' "$nh" ;; esac
     else
@@ -103,7 +105,7 @@ mkcommit() {
   GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "100644,$(git hash-object -w "$T/test_check_known_debt.py"),scripts/test_check_known_debt.py"
   for nh in test_g0k_frontend.py test_hyp_frontend.py test_g0q_frontend.py test_g0q_sub_frontend.py \
             test_sup_frontend.py test_rubi_no_result.py test_sync_build.sh test_new_worktree.sh \
-            test_scratch_sweep.sh test_scratch_report.sh; do
+            test_scratch_sweep.sh test_scratch_report.sh test_timing_run.sh; do
     case $nh in *.py) m=100644 ;; *) m=100755 ;; esac
     GIT_INDEX_FILE=$idx git update-index --add --cacheinfo "$m,$(git hash-object -w "$T/$nh"),scripts/$nh"
   done
@@ -941,6 +943,9 @@ expect host-rows-h9 0 '^\| H9 \| Host self-test: scripts/test_check_known_debt.p
 expect host-rows-h11 0 '^\| H11 \| Host self-test: scripts/test_g0k_frontend.py \| passed \| 0 \|'
 expect host-rows-h18 0 '^\| H18 \| Host self-test: scripts/test_new_worktree.sh \| passed \| 0 \|'
 expect host-rows-h20 0 '^\| H20 \| Host self-test: scripts/test_scratch_report.sh \| passed \| 0 \|'
+expect host-rows-h21 0 '^\| H21 \| Host self-test: scripts/test_timing_run.sh \| passed \| 0 \|'
+NEWHOST_FAIL=test_timing_run.sh \
+  expect host-h21-fails 1 '^\| H21 \| Host self-test: scripts/test_timing_run.sh \| FAILED \| 1 \|'
 NEWHOST_FAIL=test_scratch_sweep.sh \
   expect host-h19-fails 1 '^\| H19 \| Host self-test: scripts/test_scratch_sweep.sh \| FAILED \| 1 \|'
 NEWHOST_FAIL=test_sync_build.sh \
