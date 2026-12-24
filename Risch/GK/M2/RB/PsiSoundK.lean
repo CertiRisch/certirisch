@@ -1,5 +1,6 @@
 import Risch.GK.M2.RB.PsiSysK
-import Risch.AlgC.M2.RB.PsiSound
+import Risch.Algebraic.Generic.AlgC.M2.RB.PsGen
+import Risch.Algebraic.Generic.AlgC.M2.RB.PsiSound
 
 /-!
 # ADR 0065 GK group 4 (over a constant field `K`): M2-S12a over `K` (the check is sound)

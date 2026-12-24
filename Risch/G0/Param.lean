@@ -1,4 +1,5 @@
 import Risch.G0.Subst
+import Risch.Algebraic.Generic.G0.Param
 
 /-!
 # G0-Q: the certificate's meaning (ADR 0009, stage S2: G1, G1b, G8)
@@ -40,18 +41,6 @@ structure IsParam (n : ℕ) (A : RatFunc k) (cs : List (RatFunc k)) (u v : RatFu
 variable {n : ℕ} {A : RatFunc k} {cs : List (RatFunc k)} {u v : RatFunc k}
   {hu : ¬∃ c, u = RatFunc.C c}
 
-/-- A subfield of `k(t)` containing the constants and `t` is everything. -/
-lemma subfield_top (S : Subfield (RatFunc k)) (hC : ∀ c, RatFunc.C c ∈ S)
-    (hX : RatFunc.X ∈ S) : S = ⊤ :=
-  subfield_eq_top_of_C_X S hC hX
-
-/-- Two ring homs out of `k(t)` that agree on the constants and on `t` are equal. -/
-lemma ringHom_ext_RF {L : Type*} [Field L] {f g : RatFunc k →+* L}
-    (hC : ∀ c, f (RatFunc.C c) = g (RatFunc.C c)) (hX : f RatFunc.X = g RatFunc.X) : f = g := by
-  have h := subfield_top (f.eqLocusField g) hC hX
-  ext z
-  have : z ∈ f.eqLocusField g := h ▸ Subfield.mem_top z
-  exact this
 
 lemma coordVal_map {L M : Type*} [CommRing L] [CommRing M] (σ : RatFunc k →+* L) (φ : L →+* M)
     (cs : List (RatFunc k)) (y : L) : φ (coordVal σ cs y) = coordVal (φ.comp σ) cs (φ y) := by

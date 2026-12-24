@@ -1,6 +1,8 @@
-import Risch.GC.C4.ReadRes
 import Risch.GK.C4.Defs
 import Risch.GK.GCInt5.ResRead
+import Risch.Algebraic.Generic.GC.C2.SeriesInv
+import Risch.Algebraic.Generic.GC.C4.Lift
+import Risch.Algebraic.Generic.GCInt5.ResRead
 import Risch.GC.C4.LiftFast  -- class C speed-up D1: @[csimp] liftWN_eq_F (compiled code only)
 import Risch.GC.C6c.PrinFast  -- class C speed-up: @[csimp] prinOfC_eq_F (compiled code only)
 

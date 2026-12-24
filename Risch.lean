@@ -521,6 +521,8 @@ import Risch.Display.Curve
 import Risch.Display.Atoms
 import Risch.Display.AtomsSound
 import Risch.Display.Loose
+import Risch.Display.LooseLim
+import Risch.Display.FloorLine
 import Risch.Display.Tower
 import Risch.NLM.Defs
 import Risch.NLM.Basic

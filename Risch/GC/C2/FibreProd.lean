@@ -1,6 +1,7 @@
 import Risch.GC.C2.FibreC2
 import Risch.GC.C2.ThetaSmooth
 import Risch.AlgC.M4.P6.SuppFactsP
+import Risch.Algebraic.Generic.GC.C2.FibreProd
 
 /-!
 # ADR 0065 C2: the fibre producer over a finite `π` and its totality (P3′–P4′ assembled)
@@ -95,18 +96,6 @@ def emaxOf (F : FactorDeliverable) (D : Curve ℚ) (π : PQ) : ℕ :=
       max 1
   else 1
 
-lemma le_foldl_max_init (l : List ℕ) (b : ℕ) : b ≤ l.foldl max b := by
-  induction l generalizing b with
-  | nil => exact le_rfl
-  | cons x t ih => exact le_trans (le_max_left b x) (ih _)
-
-lemma le_foldl_max_of_mem {l : List ℕ} {a : ℕ} (h : a ∈ l) (b : ℕ) : a ≤ l.foldl max b := by
-  induction l generalizing b with
-  | nil => simp at h
-  | cons x t ih =>
-    rcases List.mem_cons.1 h with rfl | ht
-    · exact le_trans (le_max_right b a) (le_foldl_max_init t _)
-    · exact ih ht _
 
 /-- **G1.** Every place of `fibreP` has `e ≤ emaxOf`: both branches build each place with its factor's
 multiplicity. -/

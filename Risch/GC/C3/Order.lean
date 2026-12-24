@@ -1,5 +1,6 @@
 import Risch.GC.C3.Chain
 import Risch.AlgC.M4.P3.H3
+import Risch.Algebraic.Generic.GC.C3.Order
 
 /-!
 # ADR 0065 C3: Trager's Lemma [2] along an expansion (pp. 46–47)
@@ -24,29 +25,6 @@ section Ord
 
 variable {L : Type} [Field L]
 
-lemma ord_ofPS_nonneg (F : PowerSeries L) : 0 ≤ (ofPS L F).order := by
-  by_cases hf : ofPS L F = 0
-  · rw [hf, HahnSeries.order_zero]
-  by_contra hlt
-  refine HahnSeries.coeff_order_eq_zero.not.mpr hf ?_
-  rw [PowerSeries.coeff_coe, if_pos (not_le.mp hlt)]
-
-lemma ord_ofPS_unit {F : PowerSeries L} (hF : PowerSeries.constantCoeff F ≠ 0) : (ofPS L F).order = 0 := by
-  refine le_antisymm (HahnSeries.order_le_of_coeff_ne_zero ?_) (ord_ofPS_nonneg F)
-  rw [show (0 : ℤ) = ((0 : ℕ) : ℤ) by rfl, LaurentSeries.coeff_coe_powerSeries,
-    PowerSeries.coeff_zero_eq_constantCoeff_apply]
-  exact hF
-
-/-- The Laurent order of a nonzero power series is its order. -/
-lemma ord_ofPS {F : PowerSeries L} (hF : F ≠ 0) : (ofPS L F).order = (F.order.toNat : ℤ) := by
-  have hFu : F = PowerSeries.X ^ F.order.toNat * F.divXPowOrder := PowerSeries.X_pow_order_mul_divXPowOrder.symm
-  have hu : PowerSeries.constantCoeff F.divXPowOrder ≠ 0 := by
-    rw [Ne, PowerSeries.constantCoeff_divXPowOrder_eq_zero_iff]; exact hF
-  have hu0 : ofPS L F.divXPowOrder ≠ 0 := fun h => hu (by
-    rw [show F.divXPowOrder = 0 from HahnSeries.ofPowerSeries_injective (by rw [h, map_zero]), map_zero])
-  conv_lhs => rw [hFu]
-  rw [map_mul, HahnSeries.ofPowerSeries_X_pow, HahnSeries.order_mul (by simp) hu0,
-    ord_ofPS_unit hu, add_zero, HahnSeries.order_single (one_ne_zero)]
 
 /-- The derivative lowers the order by at most one. -/
 lemma le_order_derivative (F : PowerSeries L) :
@@ -64,31 +42,6 @@ lemma le_order_derivative (F : PowerSeries L) :
     rw [← ENat.coe_toNat (show F.order ≠ ⊤ by rwa [Ne, PowerSeries.order_eq_top])]; exact_mod_cast hlt
   rw [PowerSeries.coeff_of_lt_order _ this, zero_mul]
 
-/-- `X^(ord N − 1)` divides `N′`. -/
-lemma X_pow_dvd_derivative (N : PowerSeries L) :
-    PowerSeries.X ^ (N.order.toNat - 1) ∣ PowerSeries.derivative (R := L) N := by
-  rw [PowerSeries.X_pow_dvd_iff]
-  intro m hm
-  rw [PowerSeries.coeff_derivative]
-  by_cases hN : N = 0
-  · simp [hN]
-  have : ((m + 1 : ℕ) : ℕ∞) < N.order := by
-    rw [← ENat.coe_toNat (show N.order ≠ ⊤ by rwa [Ne, PowerSeries.order_eq_top])]; exact_mod_cast (by omega)
-  rw [PowerSeries.coeff_of_lt_order _ this, zero_mul]
-
-lemma X_pow_order_dvd (N : PowerSeries L) : PowerSeries.X ^ N.order.toNat ∣ N :=
-  ⟨N.divXPowOrder, PowerSeries.X_pow_order_mul_divXPowOrder.symm⟩
-
-lemma ord_ne_top {N : PowerSeries L} (hN : N ≠ 0) : N.order = (N.order.toNat : ℕ∞) :=
-  (ENat.coe_toNat (by rwa [Ne, PowerSeries.order_eq_top])).symm
-
-/-- The Laurent orders in the cleared identity. -/
-lemma ord_cleared {N D : PowerSeries L} (hN : N ≠ 0) (hD : D ≠ 0) {w : LaurentSeries L} (hw : w ≠ 0)
-    (h : ofPS L D * w = ofPS L N) : w.order = (N.order.toNat : ℤ) - D.order.toNat := by
-  have hD0 : ofPS L D ≠ 0 := fun h0 => hD (HahnSeries.ofPowerSeries_injective (by rw [h0, map_zero]))
-  have := congrArg HahnSeries.order h
-  rw [HahnSeries.order_mul hD0 hw, ord_ofPS hD, ord_ofPS hN] at this
-  omega
 
 end Ord
 

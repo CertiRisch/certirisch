@@ -1,5 +1,6 @@
 import Risch.GC.C4.Defs
 import Risch.GCInt5.ResRead
+import Risch.Algebraic.Generic.GC.C4.ReadRes
 
 /-!
 # ADR 0065 C4-S3: the reading is the residue (algebraic form of ADR 0035's `res_fin_read`)
@@ -388,22 +389,6 @@ lemma placeCheck_ofK {C : Curve} {B : OrderBasis} {π : PQ}
   simp only [Risch.GC.K.checkFibreK, Bool.and_eq_true, List.all_eq_true] at h
   exact (h.1.1.1 w hw).1
 
-
-lemma ofPS_C_mul_X_pow {K : Type} [Field K] (k : K) (m : ℕ) :
-    HahnSeries.ofPowerSeries ℤ K (PowerSeries.C k * PowerSeries.X ^ m) = HahnSeries.single (m : ℤ) k := by
-  rw [map_mul, HahnSeries.ofPowerSeries_X_pow, HahnSeries.ofPowerSeries_C, HahnSeries.C_apply,
-    HahnSeries.single_mul_single, zero_add, mul_one]
-
-/-- `d/dt (a + c·tᵉ) = e·c·t^{e−1}`, as a power series. -/
-lemma ld_xseries {K : Type} [Field K] (a c : K) (e : ℕ) (he : 1 ≤ e) :
-    ld (algebraMap K (LaurentSeries K) a + HahnSeries.single (e : ℤ) c) =
-      HahnSeries.ofPowerSeries ℤ K (PowerSeries.C ((e : K) * c) * PowerSeries.X ^ (e - 1)) := by
-  rw [ofPS_C_mul_X_pow]
-  rw [show algebraMap K (LaurentSeries K) a = HahnSeries.single 0 a by
-      rw [← Risch.GCInt.C_eq_algebraMap', HahnSeries.C_apply], ld, map_add, ← ld, ← ld,
-    Risch.GCInt.ld_single, Risch.GCInt.ld_single]
-  simp only [Int.cast_zero, zero_mul, map_zero, zero_add, Int.cast_natCast]
-  rw [show ((e - 1 : ℕ) : ℤ) = (e : ℤ) - 1 by omega]
 
 lemma readFinC_eq (C : Curve) (B : OrderBasis) (R : BElt) (w : PlaceW) :
     ∃ q, readFinC C B R w = resFinAt C B R w q := ⟨_, rfl⟩

@@ -7,6 +7,7 @@ import Risch.AlgC.F2.Factor
 import Risch.Linear.Solve
 import Risch.G5.K.ServiceQ
 import Risch.NumField.ServiceNF
+import Risch.Algebraic.Generic.GC.C6c4.Defs
 
 /-!
 # ADR 0065 C6c-4: the prime and witness search, definitions (D1–D7) and the proved S8, `primeTestC_goodAt`
@@ -43,11 +44,6 @@ section Comap
 
 variable {K K' : Type} [Field K] [Field K']
 
-/-- **C6c-4-D1a `comapF`.** `R′` read on `K` through `f` (the run passes `⇑ι`, computable). -/
-def comapF (f : K → K') (R : DegOnePrime K') : DegOnePrime K :=
-  ⟨R.p, fun a => R.isInt (f a), fun a => R.res (f a)⟩
-
-instance comapF_fact (f : K → K') (R : DegOnePrime K') [h : Fact R.p.Prime] : Fact (comapF f R).p.Prime := h
 
 /-- **C6c-4-S8 `comapF_realizes`** (proved): `R′` realized by `σ′` gives `R′ ∘ ι` realized by `σ′ ∘ ι`. -/
 theorem comapF_realizes (ι : K →+* K') (R : DegOnePrime K') [Fact R.p.Prime] (σ : K' →+* ℚ_[R.p])

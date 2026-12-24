@@ -1,5 +1,5 @@
-import Risch.GCInt.Coords
 import Risch.GK.GCInt.Real
+import Risch.Algebraic.Generic.GCInt.Coords
 
 /-!
 # ADR 0065 GK group 2 (over a field `K`): ADR 0032 stage GI4: GI-S5, step C — polynomial coordinates

@@ -1,4 +1,5 @@
 import Risch.AlgC.M2.RB.PsiBlock
+import Risch.Algebraic.Generic.AlgC.M2.RB.PsiTrace
 
 /-!
 # ADR 0058 part B, stage B2: `psiBlockNF`'s trace is the sum over the embeddings
@@ -21,10 +22,6 @@ variable {Ck : Type} [Field Ck] [IsAlgClosed Ck] [CharZero Ck]
 noncomputable def tauV (P : CompPoly.Extension.ExtensionParams ℚ) (ρ : Ck) (x : NF P) : Ck :=
   ∑ i : Fin P.d, (x.coord i : Ck) * ρ ^ (i : ℕ)
 
-/-- On a nodup multiset, the sum over its `toFinset` is the multiset sum. -/
-lemma sum_toFinset_of_nodup {α M : Type*} [DecidableEq α] [AddCommMonoid M] (s : Multiset α)
-    (hs : s.Nodup) (g : α → M) : ∑ a ∈ s.toFinset, g a = (s.map g).sum := by
-  rw [Finset.sum_eq_multiset_sum, Multiset.toFinset_val, hs.dedup]
 
 /-- A monic irreducible `R` over ℚ has distinct roots in `Ck`. -/
 lemma roots_nodup_of_irred (R : PQ) (hR : Irreducible (tp R)) :

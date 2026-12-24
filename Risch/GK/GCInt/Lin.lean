@@ -1,5 +1,5 @@
-import Risch.GCInt.Lin
 import Risch.GK.GCInt.Places
+import Risch.Algebraic.Generic.G0.Param
 
 /-!
 # ADR 0065 GK group 2 (over a field `K`): ADR 0032 stage GI4: G1's basis over `Ck(x)`, and GI-S6

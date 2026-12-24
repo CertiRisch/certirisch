@@ -1,6 +1,14 @@
 import Risch.GK.C6c5.SemCases1
 import Risch.GK.C6c.SemSound
 import Risch.GC.C6c5.SoundTail
+import Risch.Algebraic.Generic.AlgC.M2.Defs
+import Risch.Algebraic.Generic.AlgC.M2.RB.LogBlocks
+import Risch.Algebraic.Generic.AlgC.M2.RB.PrinKDefs
+import Risch.Algebraic.Generic.AlgC.M2.RB.RBFactor
+import Risch.Algebraic.Generic.AlgC.M2.RB.RBNotElemAux
+import Risch.Algebraic.Generic.GC.C6c.SemSound4
+import Risch.Algebraic.Generic.GC.C6c4.Defs
+import Risch.Algebraic.Generic.GC.C6c5.SoundTail
 
 /-!
 # ADR 0065 GK group 5 (over a constant field `K`): the soundness of `ratBranchC1K`

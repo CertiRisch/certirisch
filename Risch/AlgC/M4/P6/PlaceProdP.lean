@@ -1,6 +1,7 @@
 import Risch.AlgC.M4.P6.BranchH
 import Risch.AlgC.M4.P6.RamPlace
 import Risch.GC.K.Series
+import Risch.Algebraic.Generic.AlgC.M4.P6.PlaceProdP
 
 /-!
 # ADR 0062 P6 (§2.27.26, A): the computable place producer of `supportP`
@@ -29,10 +30,6 @@ section Defs
 
 variable {K : Type} [Field K] [DecidableEq K]
 
-/-- `a⁻¹` mod `μ` (`0` when not invertible). -/
-def invModK (μ a : Poly K) : Poly K :=
-  let r := CPolynomial.normXgcd (a % μ) μ
-  if r.1 == 1 then r.2.1 % μ else 0
 
 /-- A prefix witness: `PlaceWK.G` reads only `μ`, `α`, `e`, `c`, `ys`. -/
 def preW (μ α c : Poly K) (e : ℕ) (ys : List (Poly K)) : PlaceWK K Unit :=
@@ -63,8 +60,6 @@ def cwP (C : Curve K) (μ α η : Poly K) (e : ℕ) : Poly K × Poly K :=
 def dinvP (C : Curve K) (μ α η : Poly K) (e : ℕ) : Poly K :=
   invModK μ (nred μ (pCK (e : K) * a0eP C μ α η e * (cwP C μ α η e).2 ^ (e - 1)))
 
-/-- The precision: at least `N`, and at least `e + 1` (so `≥ 2` and `≥ e`). -/
-def precP (e N : ℕ) : ℕ := max N (e + 1)
 
 /-- The coefficients `Y₀ … Y_L` (`L = precP e N`). -/
 def ysP (C : Curve K) (μ α η : Poly K) (e N : ℕ) : List (Poly K) :=
@@ -237,37 +232,6 @@ variable {K : Type} [Field K] [DecidableEq K] [CharZero K]
 /-- `F` over the residue field `K[z]/(μ)`. -/
 noncomputable abbrev Fμ (C : Curve K) (μ : Poly K) [Fact (Irreducible (tp μ))] : (Kμ μ)[X][X] := C.toPoly.map (mapRingHom (algebraMap K (Kμ μ)))
 
-lemma ev_self' (μ : Poly K) : ev μ μ = 0 := by rw [Risch.GC.K.ev_apply]; exact AdjoinRoot.mk_self
-
-/-- **`invModK` inverts** in `K[z]/(μ)`. -/
-lemma ev_invModK {μ : Poly K} (hμ : (tp μ).Monic) (hirr : Irreducible (tp μ)) {a : Poly K} (ha : ev μ a ≠ 0) :
-    ev μ (invModK μ a) * ev μ a = 1 := by
-  classical
-  have hamod : ev μ (a % μ) = ev μ a := ev_nred hμ a
-  unfold invModK
-  generalize hbdef : a % μ = b at hamod ⊢
-  have hb := CPolynomial.normXgcd_bezout b μ 0
-  simp only [CPolynomial.Bezout] at hb
-  have hg := CPolynomial.normXgcd_fst_toPoly b μ
-  generalize CPolynomial.normXgcd b μ 0 = r at hb hg ⊢
-  have hr1 : r.1 = 1 := by
-    apply CPolynomial.toPoly_injective
-    rw [hg, CPolynomial.toPoly_one]
-    have hGμ : EuclideanDomain.gcd (tp b) (tp μ) ∣ tp μ := EuclideanDomain.gcd_dvd_right _ _
-    rcases hirr.dvd_iff.1 hGμ with hu | hass
-    · exact normalize_eq_one.2 hu
-    · exfalso
-      have h1 : tp μ ∣ tp b := hass.dvd.trans (EuclideanDomain.gcd_dvd_left _ _)
-      apply ha
-      rw [← hamod, Risch.GC.K.ev_apply]
-      exact AdjoinRoot.mk_eq_zero.2 h1
-  dsimp only
-  rw [hr1, beq_self_eq_true, if_pos rfl]
-  erw [ev_nred hμ]
-  rw [← hamod]
-  have h := congrArg (ev μ) hb
-  rw [hr1, map_one, map_add, map_mul, map_mul, ev_self', mul_zero, add_zero] at h
-  exact h.symm
 
 /-- **`coefF`'s value**: the `tʲ` coefficient of `F(α + c·tᵉ, Σ ysᵢ tⁱ)` over `K[z]/(μ)`. -/
 lemma ev_coefF {μ : Poly K} [Fact (Irreducible (tp μ))] (hμ : (tp μ).Monic) (C : Curve K) (α c : Poly K) (e : ℕ) (ys : List (Poly K))
@@ -300,8 +264,6 @@ lemma mk_ev_eq_trunc {μ : Poly K} [Fact (Irreducible (tp μ))] (Y : PowerSeries
   · exact hys k hk
   · rw [Risch.GC.K.lget_eq_zero (by omega), map_zero]
 
-lemma lget_append_lt {l : List (Poly K)} {v : Poly K} {i : ℕ} (hi : i < l.length) : lget (l ++ [v]) i = lget l i := by
-  simp [lget, List.getD_eq_getElem?_getD, List.getElem?_append_left hi]
 
 lemma lget_append_eq (l : List (Poly K)) (v : Poly K) : lget (l ++ [v]) l.length = v := by
   simp [lget, List.getD_eq_getElem?_getD]

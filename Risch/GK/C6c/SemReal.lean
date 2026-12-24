@@ -1,6 +1,6 @@
 import Risch.GK.C6c5.RatK1Exits
 import Risch.GK.GCInt.Real
-import Risch.GC.C6c.SoundIrr
+import Risch.Algebraic.Generic.GCInt.Places
 
 /-!
 # ADR 0065 GK group 5 (over a constant field `K`): a realization of an accepted curve is a GI realization

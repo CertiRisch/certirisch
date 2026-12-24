@@ -1,6 +1,7 @@
 import Risch.Display.Tower
 import Risch.Display.Curve
 import Risch.Display.AtomsSound
+import Risch.Display.FloorLine
 import Risch.Analytic.QI.SegCheck
 import Risch.Sturm.Isolate
 
@@ -19,6 +20,8 @@ the curve) and that the formula shown and the integrand are defined there.
   denominators and the leading coefficient (`checkC_antiderivAlongY`'s `condsC`), by `nzAll` (Sturm, proved).
 * `byA`: `checkA` (ADR 0078) on evidence found by `Tool/AtomsProd.lean`; it checks every condition itself, and that the
   formula and the integrand are both defined around the evidence's point.
+* `byF`: `checkFloor` (ADR 0078 §18), for a formula with `⌊·⌋` on the whole line: `checkA` on the part without `⌊·⌋` and on
+  the size of its jumps, and the integrand's definedness at every real point.
 
 `Test/ProvedBundles.lean` fails if another file under `Tool/` calls a bare checker.
 -/
@@ -30,6 +33,15 @@ structure Risch.Display.Atoms.Evidence where
   c : Risch.Display.Atoms.Cert A.length
   x₀ : ℚ
   pv : List ℚ
+
+/-- What a producer gives to `checkFloor`: the formula in `x = tan(qx/2)`, the period, `q`, and evidence for the two
+derivatives. All witnesses. -/
+structure Risch.Display.Atoms.FloorEvidence where
+  S : Risch.Printed.DExpr
+  P : Risch.Printed.DExpr
+  q : ℚ
+  main : Risch.Display.Atoms.Evidence
+  jump : Risch.Display.Atoms.Evidence
 
 namespace Risch.Tool.Proved
 
@@ -66,6 +78,17 @@ theorem byA_sound {d : DForm} {f : DExpr} {e : Atoms.Evidence} (h : byA d f e = 
       HasDerivAt (fun s => d.main.val env s) (f.val env t) t) ∧
     ∀ᶠ t in nhds (e.x₀ : ℝ), d.main.DefinedAt (Atoms.penv e.pv) t ∧ f.DefinedAt (Atoms.penv e.pv) t :=
   Atoms.checkA_sound h
+
+/-- **`checkFloor`, bundled** with its evidence: a shown formula with `⌊·⌋`, on the whole line. -/
+def byF (a f : DExpr) (e : Atoms.FloorEvidence) : Bool :=
+  Atoms.checkFloor a f e.S e.P e.q e.main.A e.main.B e.main.c e.main.x₀ e.main.pv
+    e.jump.A e.jump.B e.jump.c e.jump.x₀ e.jump.pv
+
+/-- The integrand is defined at every real point, and the shown formula, with limits filled in where it is undefined, is
+an antiderivative of it on the whole line. -/
+theorem byF_sound {a f : DExpr} {e : Atoms.FloorEvidence} (h : byF a f e = true) (env : ℕ → ℝ) :
+    (∀ t, f.DefinedAt env t) ∧ Atoms.AntiderivLim env a (fun t => f.val env t) Set.univ :=
+  Atoms.checkFloor_sound h env
 
 /-- A polynomial over ℚ with no real zero: nonzero, and Sturm isolation finds no root (`isolate_length`). -/
 def nzAll (p : Poly ℚ) : Bool := p != 0 && (Risch.Sturm.isolate p).isEmpty

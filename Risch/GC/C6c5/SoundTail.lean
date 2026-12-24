@@ -1,4 +1,5 @@
 import Risch.GC.C6c5.Pair
+import Risch.Algebraic.Generic.GC.C6c5.SoundTail
 
 /-!
 # ADR 0065 C6c-5 (part 3): toward S2, the tails and the torsion exit with general `N`
@@ -23,8 +24,6 @@ open scoped Differential Risch
 
 local instance instFactMonicD5T (C : Curve) : Fact C.toPolyK.Monic := ⟨Risch.GCInt.monic_toPolyK C⟩
 
-/-- `M1.Mults.smul` is `GC.K`'s `scaleM`. -/
-lemma smul_eq_scaleM (k : ℤ) (m : Mults) : Risch.AlgC.M1.Mults.smul k m = Risch.GC.K.scaleM k m := rfl
 
 /-- **The torsion exit's completeness, generic over `K ⊆ K′`.** -/
 theorem prinOfC_mul_isSome {K K' : Type} [Field K] [DecidableEq K] [CharZero K] [Field K'] [DecidableEq K']

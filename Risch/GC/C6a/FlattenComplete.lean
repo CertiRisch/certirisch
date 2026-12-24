@@ -1,4 +1,5 @@
 import Risch.GC.C6a.Flatten
+import Risch.Algebraic.Generic.GC.C6a.FlattenComplete
 
 /-!
 # ADR 0065 C6a-1: `flattenNF` is complete (D-C6a-3; Trager's shift lemma)
@@ -33,9 +34,6 @@ lemma nf_ringHom_ext {R : Type*} [Field R] {σ₁ σ₂ : NF P →+* R} (h : σ�
   have := congrArg (fun σ : AdjoinRoot P.poly →+* R => σ (NF.equivAdjoinRoot P x)) h'
   simpa using this
 
-lemma map_eval_hom {R S T : Type*} [CommSemiring R] [CommSemiring S] [CommSemiring T] (f : R →+* S)
-    (g : S →+* T) (p : R[X]) (z : S) : g ((p.map f).eval z) = (p.map (g.comp f)).eval (g z) := by
-  rw [eval_map, eval_map, hom_eval₂]
 
 /-- `q̃(w, γ − s·w)`: `q`'s coefficients as polynomials in `w`, at `z = γ − s·w`. -/
 noncomputable def qW {K : Type*} [Field K] [CharZero K] (q : Poly (NF P)) (s : ℚ) (γ : K) : K[X] :=

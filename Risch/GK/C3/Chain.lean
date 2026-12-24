@@ -1,5 +1,5 @@
-import Risch.GC.C3.Chain
 import Risch.GK.GCInt.Herm
+import Risch.Algebraic.Generic.GC.C3.Chain
 
 /-!
 # ADR 0065 GK group 3 (over a field `K`): ADR 0065 C3: the chain rule along an expansion (Trager, p. 47)

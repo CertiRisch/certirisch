@@ -1,7 +1,9 @@
-import Risch.GCInt.Witnessed
 import Risch.GK.GCInt.PlaceOf
 import Risch.GK.GCInt.Coords
 import Risch.GC.K.InfLocal
+import Risch.Algebraic.Generic.GCInt.Family
+import Risch.Algebraic.Generic.GCInt.PlaceOf
+import Risch.Algebraic.Generic.GCInt.Witnessed
 
 /-!
 # ADR 0065 GK group 2 (over a field `K`): ADR 0032 stage GI2: the witnessed places (Decisions 4)

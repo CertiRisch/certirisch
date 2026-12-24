@@ -1,5 +1,6 @@
 import Risch.AlgC.M1.FibreOf
 import Risch.G5.Pad
+import Risch.Algebraic.Generic.AlgC.M1.PrinDefs
 
 /-!
 # ADR 0054 amendment D: the precision hypothesis and scaled multiplicities (M1-S11's definitions)
@@ -33,8 +34,6 @@ def precPInf (C : Curve) (s : WSupp) : Bool :=
 /-- **M1-D13p. The precision hypothesis for `checkPrinP`.** -/
 def precP (C : Curve) (s : WSupp) (mD : Mults) : Bool := precPFin s mD && precPInf C s
 
-/-- **Scaled multiplicities** (`N•mD`; G5's `scaleM`). -/
-def Mults.smul (k : ℤ) (m : Mults) : Mults := Risch.G5.scaleM k m
 
 theorem wdivFun_smul (C : Curve) [Fact (Irreducible C.toPolyK)] (s : WSupp) (k : ℤ) (m : Mults) :
     wdivFun C s (Mults.smul k m) = k • wdivFun C s m := by

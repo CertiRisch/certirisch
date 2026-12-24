@@ -1,4 +1,5 @@
 import Risch.GC.C2.FibreProd
+import Risch.Algebraic.Generic.GC.C2.Bound
 
 /-!
 # ADR 0065 GK group 2 (over a field `K`): the fibre producer's precision (`precK`)

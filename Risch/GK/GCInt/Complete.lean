@@ -1,5 +1,6 @@
-import Risch.GCInt.Complete
 import Risch.GK.GCInt.ResInf
+import Risch.Algebraic.Generic.GCInt.Complete
+import Risch.Algebraic.Generic.Hyp.Units
 
 /-!
 # ADR 0065 GK group 2 (over a field `K`): ADR 0032 stage GI3: "no zeros or poles at the family ⇒ constant", the generic algebra

@@ -4,6 +4,7 @@ import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.RingTheory.AdjoinRoot
 import Risch.AlgC.M4.TopDefs
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import Risch.Algebraic.Generic.AlgC.M4.ReducedTube
 
 /-!
 # ADR 0062: Lemma 6 (the reduced tube), by the local-DVR route (any characteristic)
@@ -310,17 +311,6 @@ theorem cc_dq (x : k) (c : k[X]) : PowerSeries.constantCoeff (dq x c) = (derivat
 
 theorem dq_zero (x : k) : dq x 0 = 0 := by ext n; simp [dq]
 
-theorem coeff_sum_monomial' {S : Type*} [Semiring S] (s : Finset ℕ) (g : ℕ → S) (n : ℕ) :
-    (∑ i ∈ s, monomial i (g i)).coeff n = if n ∈ s then g n else 0 := by
-  classical
-  simp only [finsetSum_coeff, coeff_monomial]; rw [Finset.sum_ite_eq']
-
-theorem coeff_dXL' (F : k[X][X]) (i : ℕ) : (dXL F).coeff i = derivative (F.coeff i) := by
-  classical
-  rw [dXL, coeff_sum_monomial']
-  split_ifs with h
-  · rfl
-  · rw [notMem_support_iff.mp h, derivative_zero]
 
 /-- The shifted curve, its value at `t = 0`, and its `t`-derivative: `F(x + t, y) = F(x, y) + t·G`. -/
 theorem taylor_t (F : k[X][X]) (x : k) :
