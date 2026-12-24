@@ -1712,7 +1712,8 @@ bounds for the printed answers.
 | Rubi §4, §5, §7 without letters, 1,018 | 105 distinct | **61**: 31 with names read today, 30 with other inverse functions |
 | the same files with letters set to 1 | sample of 90 of 4,193 distinct | **54 of 90** (8 with names read today) |
 
-- **Most of the 31 are `√x`,** not `√(quadratic)`.
+- **Without letters the root is mostly `√x`** (55 of the 61). **With letters at 1 it is mostly a quadratic:** 3,033 of the 4,193 have
+  `1 − x²`, `x² + 1` or `x² − 1`. Both are needed.
 - **Reading the other inverse functions matters as much as the method:** half of the 61, and 46 of the 54.
 - **Why the rest fail:** the builder refuses square roots of exponentials, as in `exp(arctanh x)` (31 of 44 failures); 10 more end in another builder report,
   2 in an answer not printed, 1 at the time limit (25 s).
