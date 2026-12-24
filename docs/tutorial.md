@@ -43,8 +43,8 @@ Read as:  1/(x² − 1)
 
 ∫ 1/(x² − 1) dx = (1/2)·log|x − 1| − (1/2)·log|x + 1| + C
 
-  Proved in Lean, exactly as shown, on x < −1, on −1 < x < 1 and on x > 1; C may differ on each (see
-  --details).
+  Proved in Lean, exactly as shown, on each interval where the integrand and the formula shown are
+  both defined; C may differ on each (see --details).
 ```
 <!-- /example -->
 
@@ -96,8 +96,8 @@ Read as:  1/(2 + cos(x))
 
 ∫ 1/(2 + cos(x)) dx = (2/√3)·arctan(tan(x/2)/√3) + (2π/√3)·⌊(x + π)/(2π)⌋ + C
 
-  Proved in Lean for every real x, taking the formula's limit where tan(x/2) is undefined (see
-  --details).
+  Proved in Lean, exactly as shown, for every real x, taking the formula's limit where tan(x/2) is
+  undefined (see --details).
 ```
 <!-- /example -->
 

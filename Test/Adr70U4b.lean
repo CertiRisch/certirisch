@@ -104,7 +104,10 @@ def disp (s : String) : Option String := (r s).display
 -- not rewritten with a ⌊…⌋ term or arctan (root sums): unchanged from U4
 #guard disp "1/(2+cos(x))" ==
   some "(2/sqrt(3))*arctan(tan(x/2)/sqrt(3)) + (2π/sqrt(3))·⌊(x + π)/(2π)⌋"
-#guard (r "1/(2+cos(x))").provedForm == none
+-- (rule 14, the final claim (the lead, 2026-12-24): "in the library's own form", that form under --details, not the
+-- shown text again; was none)
+-- (rule 14, the final claim (the lead, 2026-12-24): proved as printed by analytic's floor check (`Proved.byF`); was "in the library's own form")
+#guard let o := r "1/(2+cos(x))"; o.claim.kind.isShown && o.checked && !o.claim.libraryForm
 
 /-! ## Negative controls: a wrong rewrite would be refused by the check that guards it (rule 9) -/
 

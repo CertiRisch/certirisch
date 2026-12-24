@@ -54,14 +54,21 @@ def has (hay needle : String) : Bool := (hay.splitOn needle).length ≥ 2
 #guard !((r "x*exp(x)").notes.contains Explain.pieces)
 -- the text shows it after the answer
 -- (ADR 0077 B2, rule 14: template 1; was "Holds on x < −1, on −1 < x < 1, and on x > 1 (C may differ on each).")
-#guard has (r "1/(x^2-1)").toText "+ C\n\n  Proved in Lean, exactly as shown, on x < −1, on −1 < x < 1 and on x > 1; C may differ on each"
+-- (rule 14, the final claim (2026-12-24): the main route's theorem is about log u, so a shown log|u| is proved by ADR
+-- 0078's checker, whose set is "each interval where the integrand and the formula shown are both defined"; the explicit
+-- intervals need a proof that both are defined on each (an interval version of condLine; brought to the lead))
+#guard has (r "1/(x^2-1)").toText "+ C\n\n  Proved in Lean, exactly as shown, on each interval where the integrand and the formula shown are"
 -- readings: main, also, with conditions; in details and JSON
-#guard ((r "1/x").also.map (·.reading)) = ["interval", "definite"]
-#guard ((r "1/x").also.head?.map (·.cond)) = some "x ≠ 0; the formula is defined at every point of such an interval"
+-- (rule 14: ADR 0078's checker's reading first, the route's readings after it)
+#guard ((r "1/x").also.map (·.reading)).contains "interval" && ((r "1/x").also.map (·.reading)).contains "definite"
+#guard ((r "1/x").also.find? (·.reading == "interval")).map (·.cond) == some "x ≠ 0; the formula is defined at every point of such an interval"
 #guard has (r "1/x").toDetails "also proved"
 #guard has ((r "1/x").toJson.compress) "\"applies\":true"
 -- (ADR 0077 B2, rule 14: the claim's first line; was "Holds on x < 0 and on x > 0 (C may differ on each).")
-#guard has ((r "1/x").toJson.compress) "\"holds\":\"Proved in Lean, exactly as shown, on x < 0 and on x > 0; C may differ on each (see --details).\""
+-- (rule 14, the final claim (2026-12-24): the main route's theorem is about log u, so a shown log|u| is proved by ADR
+-- 0078's checker, whose set is "each interval where the integrand and the formula shown are both defined"; the explicit
+-- intervals need a proof that both are defined on each (an interval version of condLine; brought to the lead))
+#guard has ((r "1/x").toJson.compress) "\"holds\":\"Proved in Lean, exactly as shown, on each interval where the integrand and the formula shown are both defined; C may differ on each (see --details).\""
 #guard ((r "exp(x^2)").also.map (·.reading)) = ["interval", "germ"]
 -- negative control: a refused input claims no interval or definite reading
 #guard (r "1/(x-x)").also = []

@@ -411,6 +411,21 @@ def expLit? : Src → Option ℚ
   | .paren a => lit? a
   | a => lit? a
 
+/-- How a power `u^v` is read. -/
+inductive PowRead where
+  /-- an integer literal exponent: the integer power -/
+  | int (k : ℤ)
+  /-- a non-integer rational literal exponent: the rational power, `exp(q·log u)` for `u > 0` -/
+  | rat (q : ℚ)
+  /-- any other exponent (non-constant or symbolic): `exp(v·log u)`, for `u > 0` the definition of the power -/
+  | expLog
+
+/-- **The one rule for powers** (the lead, 2026-12-24), shared by the input reader (`Param.powP`) and the read-back of
+the shown text (`ToDExpr.ofSrcP` with `powExp`): from the exponent's value as a literal, if it is one. -/
+def powRead : Option ℚ → PowRead
+  | some c => if c.den = 1 then .int c.num else .rat c
+  | none => .expLog
+
 /-- The largest `m` with `m ^ d ≤ n` (binary search). -/
 def nthRootNat (n d : ℕ) : ℕ := Id.run do
   let mut lo := 0

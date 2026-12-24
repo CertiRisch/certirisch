@@ -28,7 +28,8 @@ def dcAt (vals : List (String × ℚ)) (d f : String) : Bool := match src f with
 /-! ## Pins (§8.2's table) -/
 
 #guard has (txt "x^n") "∫ xⁿ dx = x^(n + 1)/(n + 1) + C" || has (txt "x^n") "= x^(n + 1)/(n + 1) + C"
-#guard has (txt "x^n") "for all values of n with n + 1 ≠ 0" && has (txt "x^n") "At n = -1: log|x|"
+-- (rule 14, the lead 2026-12-24: "n ≠ −1" and a Unicode minus; was "n + 1 ≠ 0" and "At n = -1")
+#guard has (txt "x^n") "for all values of n with n ≠ −1" && has (txt "x^n") "At n = −1: log|x|"
 #guard (r "exp(a*x)").display == some "exp(a*x)/a"
 #guard has (txt "exp(a*x)") "for all values of a with a ≠ 0" && has (txt "exp(a*x)") "At a = 0: x"
 #guard (r "1/(x^2+a^2)").display == some "arctan(x/a)/a"
@@ -55,11 +56,13 @@ def dcAt (vals : List (String × ℚ)) (d f : String) : Bool := match src f with
 
 -- the status line on every integral answer: ADR 0073's claim (the wiring, ADR 0070 §28.10; was decision 5's "… treated
 -- as a symbol; checked numerically …" with the main reading integrateE_sound)
+-- (rule 14, the final claim (the lead, 2026-12-24): "exactly as shown" only where the one checker proves the shown
+-- formula; otherwise template 2 with `loc_real`'s exception, "away from a discrete set of points"; ADR 0073's reading
+-- stays among the readings either way; was template 1 from the route itself)
 #guard ["x^n", "exp(a*x)", "1/(x^2+a^2)", "1/(x^2+a)", "1/(a*x+b)"].all fun s =>
-  -- (ADR 0077 B2, rule 14: template 1 with ADR 0073's factors, "Proved in Lean, exactly as shown, for all values of
-  -- … with … ≠ 0, …"; was "Proved for all parameter values with …; … not covered" and "Checked numerically …")
-  has (txt s) "Proved in Lean, exactly as shown, for all values of" &&
-    !has (txt s) "Proved in Lean (--details" && (r s).main.map (·.thm) == some "Risch.Loc.loc_real"
+  (has (txt s) "Proved in Lean, exactly as shown, for all values of" ||
+    (has (txt s) "Proved in Lean for all values of" && has (txt s) "away from a discrete set of points")) &&
+  ((r s).main.toList ++ (r s).also).any (·.thm == "Risch.Loc.loc_real")
 
 /-! ## Negative controls -/
 

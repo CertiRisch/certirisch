@@ -99,14 +99,14 @@ def answerIO (req : Json) : IO Json := do
         pure (run s (proofPass := false))
       else pure o
     -- the overrun guard (the lead, 2026-12-23): the plain answer's line first, on stderr; then the pass
-    let (st0, r0) := Repl.step st line (fun _ => o.toResult "repl")
+    let (st0, r0) := Repl.step st line (fun _ => (proofPass o (atoms := false)).toResult "repl")
     IO.eprintln (earlyPrefix ++ (lineJson st0 r0).compress)
     (← IO.getStderr).flush
     let o ← if (← IO.monoMsNow) - t0 ≤ 60 * 750 then do
         let delay := (req.getObjValAs? Nat "stopgapDelayMs").toOption.getD 0
         if delay > 0 then spinMs delay
         pure (proofPass o)
-      else pure o
+      else pure (proofPass o (atoms := false))
     let (st', r) := Repl.step st line (fun _ => o.toResult "repl")
     return lineJson st' r
 

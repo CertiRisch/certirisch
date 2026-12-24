@@ -60,8 +60,9 @@ def asciiOk (o : Outcome) (v : String := "x") : Bool :=
 #guard (r "1/(2+cos(x))").asciiForm == none
 #guard asciiOf "log|x|·arctan(x)" "x" == none
 #guard asciiOf "arctan(x) + ⌊x⌋" "x" == none
--- a checked-form ASCII answer keeps its log(u) note (unchanged), and is not `asciiOf`'s
-#guard let o := r "1/(x^2 - 1)"; !o.asciiFromDisplay && o.toResult.ascii_note.isSome
+-- (rule 14, the lead, 2026-12-24: the ASCII form is the formula shown in plain letters, so no log(u) note; was
+-- "keeps its log(u) note")
+#guard let o := r "1/(x^2 - 1)"; !o.asciiFromDisplay && o.toResult.ascii_note.isNone
 -- asciiOk is not vacuous: an answer without an ASCII form fails it
 #guard !asciiOk (r "tan(x)")
 

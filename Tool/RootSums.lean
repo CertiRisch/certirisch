@@ -29,20 +29,24 @@ open Risch Risch.Build Risch.Tool.RealRoots
 
 /-! ## Squarefree integers and quadratic roots -/
 
-/-- `n = m²·d` with `d` squarefree. -/
+/-- `n = m²·d` with `d` squarefree. Trial division only up to `∛r` (analytic, 2026-12-24: up to `√r` it took 30 s on
+`1/(3x² + 10000000000000061)`): what is left then has every prime factor `≥ p` and `p³ > r`, so at most two prime
+factors; it is a square exactly when `Nat.sqrt r ^ 2 = r`. Same results as the `√r` version (`Test/SqfDecomp.lean`). -/
 partial def sqfDecomp (n : ℕ) : ℕ × ℕ := Id.run do
+  if n = 0 then return (1, 0)
   let mut m := 1
   let mut d := 1
   let mut r := n
   let mut p := 2
-  while p * p ≤ r do
+  while p * p * p ≤ r do
     let mut k := 0
     while r % p = 0 do
       r := r / p; k := k + 1
     m := m * p ^ (k / 2)
     d := d * p ^ (k % 2)
     p := p + 1
-  return (m, d * r)
+  let s := Nat.sqrt r
+  return (if r > 1 && s * s = r then (m * s, d) else (m, d * r))
 
 /-- `√d` as an `Expr` (`exp((1/2)·log d)`, printed `sqrt(d)`). -/
 def sqrtE (d : ℕ) : Expr := .exp (.mul (.rat (1 / 2)) (.log (.rat d)))

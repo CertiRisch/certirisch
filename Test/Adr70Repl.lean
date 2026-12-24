@@ -67,16 +67,22 @@ def count (s t : String) : Nat := (s.splitOn t).length - 1
 #guard has (session ["1/(x^2-1)"] { style := .ascii }) "int 1/(x^2 - 1) dx = (1/2)*log|x - 1| - (1/2)*log|x + 1| + C"
 #guard (session ["1/(x^2-1)", ":help"] { style := .ascii }).toList.all (·.val < 128)
 
--- :as ascii: the checked form, with its note
-#guard has (session ["1/(x^2-1)", ":as ascii"]) "(1/2)*log(x - 1) - (1/2)*log(x + 1)\nNote: log(u) is the form"
+-- :as ascii: the formula shown, in plain letters (rule 14, the lead, 2026-12-24: was the checked form
+-- "(1/2)*log(x - 1) - (1/2)*log(x + 1)" with the note "log(u) is the form the checker reads"; that form is undefined
+-- for x < 1, where the shown formula holds)
+#guard has (session ["1/(x^2-1)", ":as ascii"]) "(1/2)*log(abs(x - 1)) - (1/2)*log(abs(x + 1))\n"
+#guard !has (session ["1/(x^2-1)", ":as ascii"]) "Note: log(u)"
 #guard session [":as ascii"] == "There is no answer yet: type an integrand first.\n"
 #guard has (session ["exp(x^2)", ":as ascii"]) "no antiderivative to print"
 
-/-- `:as ascii`'s text re-read by the parser (in the run's variable) gives the run's own antiderivative. -/
+/-- `:as ascii`'s text read back gives exactly the tree of the formula shown (the final check's read-back; rule 14:
+was "re-read gives the run's own antiderivative", the checked form). -/
 def rereads (o : Outcome) (txt : String) : Bool :=
-  match o.answerExpr, analyze s!"{txt} d{o.var}" with
-  | some g, .ok i => i.lowered.expr == g && i.lowered.obligations.isEmpty
-  | _, _ => false
+  match o.display with
+  | some d => match FinalClaim.readBack o.var [] d (some txt) with
+    | some [_] => true
+    | _ => false
+  | none => false
 
 def corpus : List String :=
   ["x*exp(x)", "1/(x^2 - 1)", "log(x)", "log(x)/x", "1/(x*log(x))", "exp(x)/(1 + exp(x))", "x^2*exp(x)",
@@ -88,8 +94,8 @@ def answered : List Outcome := (corpus.map run).filter fun o => o.verdict == "in
 
 #guard answered.length ≥ 20
 #guard answered.all fun o => rereads o (o.asciiForm.getD "")
--- controls: the display form (with |u|) does not re-read, and a near miss re-reads to something else
-#guard !(rereads (run "1/(x^2 - 1)") ((run "1/(x^2 - 1)").display.getD ""))
+-- controls: the old checked form (log(u) where the display has log|u|) is another formula, and a near miss is refused
+#guard !(rereads (run "1/(x^2 - 1)") "(1/2)*log(x - 1) - (1/2)*log(x + 1)")
 #guard !(rereads (run "x*exp(x)") "x*exp(x)")
 #guard !(rereads (run "1/x") "")
 

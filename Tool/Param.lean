@@ -431,12 +431,10 @@ def powE {k : ℕ} (u b : ExprK (FQ k)) : ExprK (FQ k) := .exp (.mul b (.log u))
 /-- A numeric or symbolic exponent `c` of `u^c`: an integer stays a `zpow`; anything else is `exp(c·log u)` with the
 obligation `u`. -/
 def powP {k : ℕ} (u : ExprK (FQ k)) (c : ExprK (FQ k)) : LoweredP k :=
-  match c with
-  | .cst q =>
-    match fqRat? q with
-    | some r => if r.den = 1 then ⟨.zpow u r.num, []⟩ else ⟨powE u c, [u]⟩
-    | none => ⟨powE u c, [u]⟩
-  | _ => ⟨powE u c, [u]⟩
+  -- the one rule for powers (`Syntax.powRead`), shared with the read-back of the shown text
+  match powRead (match c with | .cst q => fqRat? q | _ => none) with
+  | .int n => ⟨.zpow u n, []⟩
+  | .rat _ | .expLog => ⟨powE u c, [u]⟩
 
 /-- The hyperbolic functions through `exp` (as U1 reads them). -/
 def hypP {k : ℕ} (g : String) (u : ExprK (FQ k)) : Option (ExprK (FQ k)) :=

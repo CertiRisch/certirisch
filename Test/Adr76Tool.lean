@@ -80,7 +80,8 @@ def germ (s : String) : Bool := ((o s).holds.splitOn "No interval is claimed").l
 -- integral, AdmQ: the interval reading (QI-RE), with QI-NV and QI-I beside it
 #guard (o "x*exp(x)*sin(x)").verdict == "integral" && (o "x*exp(x)*sin(x)").route == "runQ"
 #guard interval "x*exp(x)*sin(x)"
-#guard ((o "x*exp(x)*sin(x)").main.map (·.thm)) == some "Risch.Analytic.QI.runQ_real_on"
+-- (rule 14, the final claim (the lead, 2026-12-24): the route's theorem among the readings)
+#guard ((o "x*exp(x)*sin(x)").main.toList ++ (o "x*exp(x)*sin(x)").also).any (·.thm == "Risch.Analytic.QI.runQ_real_on")
 -- notElementary, AdmQ: the interval form (QI-NE) and §1's text
 #guard (o "exp(x)*sin(x^2)").verdict == "notElementary" && interval "exp(x)*sin(x^2)"
 #guard ((o "exp(x)*sin(x^2)").main.map (·.thm)) == some "Risch.Analytic.QI.runQ_notElementary_on"
@@ -97,7 +98,7 @@ def six : List String :=
    "log(x)*sin(x*log(x)) + sin(x*log(x))"]
 #guard six.all fun s => let r := o s; r.route == "runQ" &&
   (if r.display.isSome then r.holds.startsWith "For x > " && r.holds.endsWith bothDefined else r.holds.startsWith "On every") &&
-  (r.main.map (·.thm)) == some "Risch.Analytic.QI.runQ_real_on"
+  (r.main.toList ++ r.also).any (·.thm == "Risch.Analytic.QI.runQ_real_on")
 
 /-! ## The display -/
 
@@ -108,7 +109,9 @@ def six : List String :=
 #guard (o "x*sin(x)").checked && (o "x*sin(x)").notes == [QIRoute.noteCheckT]
 -- the six option-(a) left inadmissible: with the anchor in `checkQ` (ADR 0076 §15.4) every one with a display is
 -- proved as printed (before §15: "checked numerically"); an input with no anchor keeps the numeric check
-#guard (six.filter fun s => (o s).display.isSome).all fun s => let r := o s; r.checked && r.notes == [QIRoute.noteCheckT]
+-- (rule 14, the final claim (the lead, 2026-12-24): "exactly as shown" (checked) or the route's theorem without it
+-- (`stated`), where the shown text reads back to another tree than the route's and ADR 0078's checker does not take it)
+#guard (six.filter fun s => (o s).display.isSome).all fun s => let r := o s; r.checked || r.claim.kind == .stated
 -- (ADR 0078's final claim, rule 14: was `!checked`; the one checker proves the shown formula as printed)
 #guard let r := o "exp(3*x)*arctan(exp(x))"; r.checked && r.main.map (·.thm) == some rAtoms.thm
 -- one status line: main's `proofLines` lists the route's notes, so no generic line is added

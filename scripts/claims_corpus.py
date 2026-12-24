@@ -24,7 +24,8 @@ def one(binary, expr, limit):
     except (ValueError, IndexError):
         return {"input": expr, "status": "unreadable", "stderr": p.stderr[-300:]}
     j["input"] = expr
-    j["status"] = "ok" if j.get("claims_ok") else "VIOLATION"
+    # the claims rule, and every formula inside a sentence reading back to its tree (the lead, 2026-12-24)
+    j["status"] = "ok" if j.get("claims_ok") and j.get("sentences_ok", True) else "VIOLATION"
     return j
 
 
