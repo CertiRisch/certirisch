@@ -1,8 +1,8 @@
 """Negative control for Test/Adr78Statements.lean, and its path-test statement check (run: python3 scripts/test_adr78_statements.py).
 
 ADR 0078 (one display checker, `checkA`). The check file pins the definitions that decide what is refused (same, domC,
-condsA, constV, gives, known, okE, run, parLt, pointAt, fracPow, W, checkA) and copies 3 statements in `∀`-form (run_sound,
-checkA_sound, checkA_antiderivOn). Each perturbed copy below must **fail** to compile, and the unmodified copy (and a
+condsA, constV, gives, known, okE, run, parLt, pointAt, fracPow, W, checkA; §16's facs, terms, mulN, invN, expN, nf,
+looseSame, sameY) and copies 5 statements in `∀`-form (run_sound, checkA_sound, checkA_antiderivOn, looseSame_sound, sameY_eq). Each perturbed copy below must **fail** to compile, and the unmodified copy (and a
 whitespace-only change) must pass (CLAUDE.md rules 9, 9b). Copies are compiled, four at a time, from the repo root in a
 fresh per-run directory ~/scratch/test_adr78_statements-XXXXXXXX/ (rule 8), removed when the run passes and kept when it
 fails. `path_check` asserts that each pinned test occurs verbatim, exactly once, in Test/Adr78Atoms.lean; two altered
@@ -49,6 +49,19 @@ PERTURB = [
     ('run: the split checks one branch', None, '⟨i, 1, v⟩ :: Rs) kp; run A B cs g (⟨i, 1, v.neg⟩ :: Rs) kq', '⟨i, 1, v⟩ :: Rs) kp', DEF),
     ('pointAt without a value for each parameter', None, 'parLt pv.length d && parLt pv.length f && ', '', DEF),
     ('domC: |a| needs a ≠ 0', None, 'domC (.abs a) = domC a', 'domC (.abs a) = .ne0 a :: domC a', DEF),
+    ('looseSame without the same domain', 'looseSame_sound', '(a.DefinedAt env t ↔ b.DefinedAt env t) ∧ ', '', STMT),
+    ('looseSame: only one direction of the domain', 'looseSame_sound', 'a.DefinedAt env t ↔ b', 'a.DefinedAt env t → b', STMT),
+    ('looseSame: equal also where undefined (false: exp((1/2)·log x) and √x at 0)', 'looseSame_sound',
+     '(a.DefinedAt env t → a.val env t = b.val env t)', '(a.val env t = b.val env t)', STMT),
+    ('looseSame with env implicit', 'looseSame_sound', '(env : ℕ → ℝ)', '{env : ℕ → ℝ}', BIND),
+    ('sameY with h implicit', 'sameY_eq', '(h : sameY a b = true)', '{h : sameY a b = true}', BIND),
+    ('invN: 1/0 a number', None, 'if q = 0 then .inv (.rat q) else .rat q⁻¹', '.rat q⁻¹', DEF),
+    ('invN: a cube root as a square root', None, 'if q = 1/2 ∧ 0 < r then', 'if 0 < r then', DEF),
+    ('invN: a negative radicand', None, 'if q = 1/2 ∧ 0 < r then', 'if q = 1/2 then', DEF),
+    ('expN: exp(log u) = u', None, 'expN (.log u) = .exp (.log u)', 'expN (.log u) = u', DEF),
+    ('nf: |a| dropped', None, 'nf (.abs a) = .abs (nf a)', 'nf (.abs a) = nf a', DEF),
+    ('nf: the sign dropped', None, 'mulN (.mul (.rat (-1)) (nf a))', 'mulN (nf a)', DEF),
+    ('sameY: y equal to x', None, 'sameY .y .x = false', 'sameY .y .x = true', DEF),
 ]
 HONEST = [('unchanged', None, None), ('whitespace only', 'theorem checkA_sound :', 'theorem  checkA_sound :')]
 
