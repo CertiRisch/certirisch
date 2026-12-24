@@ -1975,3 +1975,20 @@ entry.
 - **Fix:** none in the numerical check (the lead, 2026-12-24: no change to the tolerance or the sampling); ADR 0078's
   exact checker accepts all 27, so they come back with it.
 - **Found by:** analytic (the 45, `~/scratch/qi/atoms/c45.py`) and tool-main (the rounding cause), 2026-12-24.
+## 2026-12-24-pin-block-blank-line. The GK statement control ends a pin at the first blank line
+
+- **What:** `scripts/test_adr65gk_statements.py` (and its parts b–e, `test_adr65gk{b,c,d,e}_statements.py`, which
+  import it) accepts a perturbation's failure only if every error lies in the perturbed pin's block, and `block_of`
+  takes that block to be the paragraph around the replaced text: it widens to the nearest blank line on each side. A
+  pin whose `type_of%` comparison or `#same_binders` line is separated from its statement by a blank line has its
+  comparison outside the block, so the honest rejection is reported as "failed, but not only at its comparison".
+- **Where:** `block_of` in `scripts/test_adr65gk_statements.py`; the pin layout in `Test/Adr65GKStatements.lean`.
+  No other control script uses the rule (`scripts/gen_adr60_statements.py` has a similar loop but is a generator).
+- **Why it is debt:** a layout slip, not a wrong statement, fails a gate. It happened once: gate `fb9ef5019`
+  (2026-12-24, `adr65-retire`) failed on part e because the new `baseSearchK_spec` pin had a blank line before its
+  comparisons (fixed in `7eed3c1c7` by removing the line).
+- **Suggested fix:** delimit a pin by its namespace or by the comparison lines that name it (the `example : type_of%
+  @X = …` and `#same_binders X …` that follow `theorem X`/`def X`), not by blank lines; or have the honest-copy run
+  check the layout (each pinned declaration's comparisons in its paragraph) so a slip fails before the gate with a
+  clear message. Trust base: needs the lead's sign-off.
+- **Found by:** GC, 2026-12-24, at gate `fb9ef5019`; logged at the lead's request.
