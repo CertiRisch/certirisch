@@ -51,4 +51,37 @@ def ea : DExpr := .exp (.mul (.param 0) .x)
 #guard tree (.mul ea (.inv (.param 0))) ea
 #guard !tree ea ea
 
+/-! ### Products of two powers or exponentials (the lead, 2026-12-24)
+
+`x^(n + 1) = x^n·x` and `e^((a + b)x) = e^(ax)·e^(bx)`: the certificate's rule `exps` takes a product, the search tries
+two atoms. `x^n` is read as `e^(n·log x)`. Each wrong version is refused, with fresh evidence and with the right formula's. -/
+
+def rdP (s : String) : Option DExpr := (parse s).toOption.bind (ToDExpr.ofSrcP "x" none ["a", "b", "n"])
+def okP (f d : String) : Bool := match rdP f, rdP d with | some f, some d => tree d f | _, _ => false
+def swappedP (f d d' : String) : Option Bool := do
+  let f ← rdP f; let d ← rdP d; let d' ← rdP d'
+  let e ← Prod.certify d f
+  if Proved.byA ⟨d, []⟩ f e then some (Proved.byA ⟨d', []⟩ f e) else none
+
+#guard okP "exp(n*log(x))" "exp((n + 1)*log(x))/(n + 1)"
+#guard okP "exp((n + 2)*log(x))" "exp((n + 3)*log(x))/(n + 3)"
+#guard okP "x*exp(n*log(x))" "exp((n + 2)*log(x))/(n + 2)"
+#guard okP "exp(a*x)*exp(b*x)" "exp((a + b)*x)/(a + b)"
+#guard okP "exp(a*x)*exp(b*x)" "exp(a*x + b*x)/(a + b)"
+#guard okP "(exp(2*x) + exp(-2*x))/(exp(2*x) - exp(-2*x))" "(1/2)*log(abs(exp(2*x)^2 - 1)) - x"
+-- the wrong versions read, and are refused
+#guard (rdP "exp((n + 1)*log(x))/n").isSome && !okP "exp(n*log(x))" "exp((n + 1)*log(x))/n"
+#guard !okP "exp(n*log(x))" "exp((n + 2)*log(x))/(n + 1)"
+#guard !okP "exp((n + 2)*log(x))" "exp((n + 3)*log(x))/(n + 2)"
+#guard !okP "x*exp(n*log(x))" "exp((n + 1)*log(x))/(n + 1)"
+#guard !okP "exp(a*x)*exp(b*x)" "exp((a + b)*x)/(a - b)"
+#guard !okP "exp(a*x)*exp(b*x)" "exp((a - b)*x)/(a + b)"
+#guard !okP "(exp(2*x) + exp(-2*x))/(exp(2*x) - exp(-2*x))" "log(abs(exp(2*x)^2 - 1)) - x"
+#guard swappedP "exp(n*log(x))" "exp((n + 1)*log(x))/(n + 1)" "exp((n + 1)*log(x))/n" == some false
+#guard swappedP "exp(n*log(x))" "exp((n + 1)*log(x))/(n + 1)" "exp((n + 2)*log(x))/(n + 1)" == some false
+#guard swappedP "exp((n + 2)*log(x))" "exp((n + 3)*log(x))/(n + 3)" "exp((n + 3)*log(x))/(n + 2)" == some false
+#guard swappedP "x*exp(n*log(x))" "exp((n + 2)*log(x))/(n + 2)" "exp((n + 1)*log(x))/(n + 1)" == some false
+#guard swappedP "exp(a*x)*exp(b*x)" "exp((a + b)*x)/(a + b)" "exp((a + b)*x)/(a - b)" == some false
+#guard swappedP "(exp(2*x) + exp(-2*x))/(exp(2*x) - exp(-2*x))" "(1/2)*log(abs(exp(2*x)^2 - 1)) - x" "log(abs(exp(2*x)^2 - 1)) - x" == some false
+
 end Risch.Tool.TestAdr78Prod
