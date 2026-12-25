@@ -173,6 +173,9 @@ structure Outcome where
   conditions its theorems assume; analytic's review, 2026-12-24: `sqrt((x+1000)^2^1)` is lowered to
   `exp((1/2)·log(exp(2·log(x + 1000))))`, defined on fewer points than the typed integrand) -/
   routeIntegrand : Option Risch.Printed.DExpr := none
+  /-- the answer on the ∫ line, as printed (Unicode and ASCII, any line layout), read back to the shown tree (`none`: not
+  checked) -/
+  answerShownOk : Option Bool := none
   /-- the route's set as a witness the final check re-checks (`QIRoute.SetWit`; the final review, 2026-12-24) -/
   setWit : Option QIRoute.SetWit := none
 
@@ -1989,6 +1992,44 @@ partial def srcParams (v : String) : Src → List String
   | .add a b | .sub a b | .mul a b | .div a b | .pow a b => (srcParams v a ++ srcParams v b).eraseDups
   | .neg a | .paren a | .app _ a | .call _ a => srcParams v a
 
+/-- A typed curve's input `r where F` (or `r, where F`) split at its " where " (as C7a's parser reads it, `C7a.whereParts?`):
+`(r, some F)`; anything else `(s, none)`. -/
+def whereSplit (s : String) : String × Option String :=
+  match C7a.whereParts? s with
+  | some (r, f) => (r, some f)
+  | none => (s, none)
+
+/-- `r where F` written `r, where F` (the "Read as" line; the lead, 2026-12-20). -/
+def whereComma (s : String) : String :=
+  match whereSplit s with
+  | (r, some f) => s!"{r}, where {f}"
+  | (r, none) => r
+
+/-- **The integration constant's name** (the lead, 2026-12-21): `C`, unless the input uses `C` (as the variable, a
+parameter or any symbol); then the first of `C₁`, `C₂`, … whose Unicode and ASCII spellings (`C₁`, `C1`) are both
+absent from the input. -/
+def constName (input : String) : String := Id.run do
+  let isName (c : Char) : Bool := c.isAlphanum || c == '_' || ('₀' ≤ c && c ≤ '₉')
+  -- the input's names: maximal runs of name characters
+  let (ts, cur) := input.toList.foldl (fun (acc : List String × String) c =>
+    if isName c then (acc.1, acc.2.push c) else if acc.2.isEmpty then acc else (acc.2 :: acc.1, "")) ([], "")
+  let toks : List String := if cur.isEmpty then ts else cur :: ts
+  if !toks.contains "C" then return "C"
+  for k in [1:1000] do
+    let sub := String.map (fun d => Char.ofNat (d.toNat - '0'.toNat + '₀'.toNat)) (toString k)
+    if !toks.contains ("C" ++ sub) && !toks.contains ("C" ++ toString k) then return "C" ++ sub
+  return "C"
+
+/-- **The ∫ line's left side**, as `toResult` prints it before styling: `∫ integrand dx` (a typed curve's clause apart). -/
+def headlineLhs (o : Outcome) : String := s!"∫ {(whereSplit (o.integrand.getD o.input)).1} d{o.var}"
+
+/-- **The ∫ line's right side** for an `integral` answer, as `toResult` prints it before styling: `formula + C`. -/
+def headlineRhs (o : Outcome) : String :=
+  let cN := constName o.input
+  (match o.display with
+    | some "0" | none => cN
+    | some d => s!"{d} + {cN}") ++ (((whereSplit (o.integrand.getD o.input)).2.map (s!", where {·}")).getD "")
+
 /-- Rational sample points for the non-emptiness check (exact; small numbers both sides of 0). -/
 def samplePts : List ℚ :=
   [1, 1/2, 2, 1/3, -1, -1/2, 3, -2, 1/10, -1/10, 5, 10, -3, -10, 3/2, 100, -100, 1/100, 0, 3/4, 5/6, 9/10, 7/3, -7/3,
@@ -2183,26 +2224,53 @@ where
     let ps := srcParams o.var src
     let d := FinalClaim.readBack o.var ps disp o.asciiForm
     let fs := FinalClaim.integrandTrees o.var ps src o.readAs
-    -- the integrand as shown (the "Read as" line and the ∫ … dx line), in every output form (its ASCII text, the Unicode
-    -- display of the CLI, the REPL and the web pages, and the ASCII fallback made from that), reads back to a tree the
-    -- claim covers (the integrand as typed, or as read); if not, no "exactly as shown" (the reviewer's finding,
-    -- 2026-12-24: `x^2^3` shown as `x²³`)
-    let itexts := ([o.integrand, o.readAs].filterMap id).eraseDups
-    let iforms := itexts.flatMap fun t => [t, Display.uniMath t, Display.asciiText (Display.uniMath t)]
-    let integrandOk := iforms.all fun t => (FinalClaim.readOne o.var ps (DispCheck.prep t)).any fun r =>
+    -- **the finished text** (the lead, 2026-12-24, after the final review): the "Read as" formula and both sides of the
+    -- ∫ line exactly as `Result.toText` sends them to the terminal and the web page (`Display.math`: the Unicode display,
+    -- superscripts and all; the ASCII style, `Display.asciiText` of it), read back: the integrand to a tree the claim
+    -- covers (as typed, or as read), the answer to the shown tree; and the line layout changes only spaces. If any of it
+    -- fails, no "exactly as shown".
+    let styled (t : String) : List String :=
+      let u := Display.math .unicode t
+      [u, Display.asciiText u, Display.math .ascii t]
+    let strip (pre suf t : String) : Option String :=
+      let pres := [pre, Display.asciiText pre]
+      match pres.find? (t.startsWith ·) with
+      | some p => let r := (t.drop p.length).toString; if r.endsWith suf then some (r.dropEnd suf.length).toString else none
+      | none => none
+    let lhs := headlineLhs o
+    let rhs := headlineRhs o
+    let cN := constName o.input
+    let iTexts : List String := ((o.readAs.map whereComma).toList.flatMap styled) ++
+      ((styled lhs).map fun t => (strip "∫ " s!" d{o.var}" t).getD "")
+    let integrandOk := iTexts.all fun t => !t.isEmpty && (FinalClaim.readOne o.var ps (DispCheck.prep t)).any fun r =>
       (fs.getD []).any (FinalClaim.strictTree · r)
+    let aTexts : List String := (styled rhs).map fun t => (strip "" s!" + {cN}" t).getD ""
+    let answerOk := match d with
+      | some [t0] => aTexts.all fun t => !t.isEmpty &&
+          (FinalClaim.readOne o.var ps (DispCheck.prep t)).any (FinalClaim.strictTree t0 ·)
+      | _ => false
+    let squash (t : String) : String := String.ofList (t.toList.filter fun c => !c.isWhitespace)
+    let layoutOk := [100, 72, 40].all fun w =>
+      let m := Display.math .unicode
+      squash (String.join (Display.formulaLines (m lhs) (m rhs) w)) == squash (s!"{m lhs} = {m rhs}")
+    let shownOk := integrandOk && answerOk && layoutOk
+    let o := if shownOk then o else
+      { o with detailNotes := o.detailNotes ++ ["not proved as printed: the finished text (the \"Read as\" line, the " ++
+                 "integrand or the answer on the ∫ line, as printed in Unicode or ASCII) does not read back to the trees " ++
+                 "the check proved"] }
     -- no limit on constants: the limit of 2026-12-24 morning (10⁶, then 10¹²) was for the old `sqfDecomp`'s cost, not
     -- the checker's (analytic: `accepts` 0.1–0.2 s up to 10²⁴ on 1/(3x² + c))
     let o := if integrandOk then o else
       { o with detailNotes := o.detailNotes ++ ["not proved as printed: the integrand as shown (the \"Read as\" line " ++
                  "or the ∫ … dx line) does not read back to the integrand that was integrated"] }
-    let o' := finalClaim o (if integrandOk then d else none) fs ev ps
+    let o' := finalClaim o (if shownOk then d else none) fs ev ps
     -- "x^n is taken for x > 0." for each power with a non-literal exponent, in the formula shown or only in the
     -- integrand (the lead, 2026-12-24), whatever the claim
     let pf := if o'.verdict == "integral" && (disp.contains '^' || o.input.contains '^') then
       (FinalClaim.powFacts o.var ps (d.getD []) (fs.getD [])).filter (!o'.facts.contains ·) else []
     let pform := if pf.isEmpty then [] else FinalClaim.powForms o.var ps (d.getD []) (fs.getD [])
-    { o' with facts := o'.facts ++ pf, sentenceForms := o'.sentenceForms ++ pform, integrandShownOk := some integrandOk }
+    let aOk := answerOk && layoutOk
+    { o' with facts := o'.facts ++ pf, sentenceForms := o'.sentenceForms ++ pform, integrandShownOk := some integrandOk, answerShownOk := some aOk }
   | .error _ => finalClaim o none none ev
 
 /-- **No set in a "proved" sentence from unproved code** (the lead, 2026-12-24): a claim whose set is still the one the
@@ -2360,19 +2428,6 @@ def timeLimitOutcome (s : String) (secs : Nat) : Outcome :=
     limitSecs := secs
     reason := some s!"time limit ({secs} s)" }
 
-/-- A typed curve's input `r where F` (or `r, where F`) split at its " where " (as C7a's parser reads it, `C7a.whereParts?`):
-`(r, some F)`; anything else `(s, none)`. -/
-def whereSplit (s : String) : String × Option String :=
-  match C7a.whereParts? s with
-  | some (r, f) => (r, some f)
-  | none => (s, none)
-
-/-- `r where F` written `r, where F` (the "Read as" line; the lead, 2026-12-20). -/
-def whereComma (s : String) : String :=
-  match whereSplit s with
-  | (r, some f) => s!"{r}, where {f}"
-  | (r, none) => r
-
 /-- **ADR 0065 C7a's per-run budget** (the lead, 2026-12-19, option (a)): the answer when the class runs were tried
 on the input and did not finish within `budget` seconds (the child's budget, 3/4 of the time limit `secs`). Its kind is
 `timeLimit`, so the hint to raise `--time-limit` applies (the budget scales with it). -/
@@ -2406,21 +2461,6 @@ def optStr (k : String) (v : Option String) : List (String × Json) :=
   match v with | some s => [(k, Json.str s)] | none => []
 
 /-! ## UR: the structured result (ADR 0070 §27) -/
-
-/-- **The integration constant's name** (the lead, 2026-12-21): `C`, unless the input uses `C` (as the variable, a
-parameter or any symbol); then the first of `C₁`, `C₂`, … whose Unicode and ASCII spellings (`C₁`, `C1`) are both
-absent from the input. -/
-def constName (input : String) : String := Id.run do
-  let isName (c : Char) : Bool := c.isAlphanum || c == '_' || ('₀' ≤ c && c ≤ '₉')
-  -- the input's names: maximal runs of name characters
-  let (ts, cur) := input.toList.foldl (fun (acc : List String × String) c =>
-    if isName c then (acc.1, acc.2.push c) else if acc.2.isEmpty then acc else (acc.2 :: acc.1, "")) ([], "")
-  let toks : List String := if cur.isEmpty then ts else cur :: ts
-  if !toks.contains "C" then return "C"
-  for k in [1:1000] do
-    let sub := String.map (fun d => Char.ofNat (d.toNat - '0'.toNat + '₀'.toNat)) (toString k)
-    if !toks.contains ("C" ++ sub) && !toks.contains ("C" ++ toString k) then return "C" ++ sub
-  return "C"
 
 /-- The outcome as shown (UR): the status lines and the "Holds" line exactly as `toResult` prints them (its two
 render-time checks: an `integral` answer states where it holds, every answer states its proof status; the
@@ -2574,8 +2614,8 @@ def Outcome.toResult (o : Outcome) (front : String := "cli") : Result :=
   let integrand := o.integrand.getD o.input
   -- a typed curve (`r where F`, ADR 0065 C7a): the clause after `dx` (the lead, 2026-12-20): "∫ y/x dx, where
   -- y² = x³ − x, is not an elementary function."; an integral's clause after the formula
-  let (integrand, whereC) := whereSplit integrand
-  let lhs := s!"∫ {integrand} d{o.var}"
+  let (_, whereC) := whereSplit integrand
+  let lhs := headlineLhs o
   let f := Claims.Front.ofString front
   -- ADR 0077 B2: the claim; for an answer no route has claimed (a non-answer), the kind from its typed fields
   let o := if o.claim.kind != .unset || o.verdict == "integral" || o.verdict == "notElementary" then o else
@@ -2610,9 +2650,7 @@ def Outcome.toResult (o : Outcome) (front : String := "cli") : Result :=
     | _ =>
     match o.verdict, o.kind with
     | "integral", _ =>
-      { kind := "formula", lhs := lhs, rhs := (match o.display with
-          | some "0" | none => cN
-          | some d => s!"{d} + {cN}") ++ (whereC.map (s!", where {·}")).getD "" }
+      { kind := "formula", lhs := lhs, rhs := headlineRhs o }
     | "notElementary", _ =>
       { kind := "notElementary", lhs := lhs ++ (whereC.map (s!", where {·},")).getD "",
         suffix := " is not an elementary function."

@@ -52,6 +52,9 @@ def readsBack (s : String) : Bool :=
 -- end to end: x^2^3 is integrated, its integrand as shown reads back, its answer is proved as printed
 #guard (run "x^2^3").integrandShownOk == some true
 #guard (run "x^2^3").claim.kind == .shownProved
+-- the finished text: the answer on the ∫ line, as printed in Unicode and ASCII and at any line width, reads back
+#guard (run "x^2^3").answerShownOk == some true
+#guard (run "cos(x)^3").answerShownOk == some true && (run "cos(x)^3").integrandShownOk == some true
 -- negative control: the same outcome with a wrong integrand text (`x²³`) gets no "exactly as shown"
 def wrongText : Outcome := { run "x^2^3" (proofPass := false) with integrand := some "x^23" }
 #guard (proofPass wrongText).integrandShownOk == some false
