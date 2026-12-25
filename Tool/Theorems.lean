@@ -154,6 +154,10 @@ def rArcIv : Reading :=
   ⟨"as printed (arcsin/arccos interval)", "Risch.Display.Atoms.checkArcIv_sound", "Risch/Display/ArcInterval.lean",
    "on the whole of the open interval, which is not empty, the integrand and the formula as shown (the trees read back from the screen) are defined, and the formula has the integrand as its derivative", true, ""⟩
 
+def rCurve : Reading :=
+  ⟨"as printed (typed curve)", "Risch.Tool.Proved.byC_branch", "Tool/CurvePoint.lean",
+   "the curve, the integrand and the formula as shown (read back from the screen) pass checkC, and a rational point of the curve passes branchAt: on an open interval around it there is a continuous real branch y(x) through the point, and along every continuous real branch, on each interval where the curve's derivative in y is nonzero and the integrand and the formula are defined, the formula has the integrand as its derivative", true, ""⟩
+
 def rFloor : Reading :=
   ⟨"as printed (floor check)", "Risch.Display.Atoms.checkFloor_sound", "Risch/Display/FloorLine.lean",
    "the integrand is defined at every real point, and the formula as shown (the tree read back from its texts), with its limit taken where it is undefined, is an antiderivative of the integrand on the whole real line", true, ""⟩
@@ -163,6 +167,6 @@ def allTheoremNames : List String :=
   -- U5's parametric readings (missing here until U6) and U6's routed ones
   [rFloor, rExprInt, rExprNE, rExprReport, rCross, rCrossInt, rNEOn, rNEReal, rLineQ, rTrigFloor, rTrigFloorChecked, rTrigCross, rTrigNE, rTrigInt,
    rParamInt, rParamNE, rRouteG0, rRouteG0K, rRouteSub, rRouteSq, rRouteNE,
-   rRoute6, rRouteHyp, rRouteHyp0, rRouteHypB, rRouteHypB0, rRouteHypK, rRouteHypK0, rAtoms].map (·.thm) |>.eraseDups
+   rRoute6, rRouteHyp, rRouteHyp0, rRouteHypB, rRouteHypB0, rRouteHypK, rRouteHypK0, rAtoms, rCurve].map (·.thm) |>.eraseDups
 
 end Risch.Tool

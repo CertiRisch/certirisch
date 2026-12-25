@@ -26,6 +26,7 @@ import Tool.FinalClaim
 import Tool.RoundTrip
 import Tool.Routed
 import Tool.C7a
+import Tool.CurvePoint
 import Tool.C7b
 import Tool.RadDisplay
 import Tool.Prod.Sq
@@ -1941,11 +1942,20 @@ partial def srcParams (v : String) : Src → List String
   | .add a b | .sub a b | .mul a b | .div a b | .pow a b => (srcParams v a ++ srcParams v b).eraseDups
   | .neg a | .paren a | .app _ a | .call _ a => srcParams v a
 
+/-- A typed curve's equation through the input's printer (the lead, 2026-12-24): `y^5+y=x` as `y^5 + y = x` (shown
+`y⁵ + y = x`); as typed when a side does not parse. -/
+def curveText (f : String) : String :=
+  match f.splitOn "=" with
+  | [l, r] => match parseRaw l.trimAscii.toString, parseRaw r.trimAscii.toString with
+    | .ok a, .ok b => s!"{readSrcText a} = {readSrcText b}"
+    | _, _ => f
+  | _ => f
+
 /-- A typed curve's input `r where F` (or `r, where F`) split at its " where " (as C7a's parser reads it, `C7a.whereParts?`):
 `(r, some F)`; anything else `(s, none)`. -/
 def whereSplit (s : String) : String × Option String :=
   match C7a.whereParts? s with
-  | some (r, f) => (r, some f)
+  | some (r, f) => (r, some (curveText f))
   | none => (s, none)
 
 /-- `r where F` written `r, where F` (the "Read as" line; the lead, 2026-12-20). -/
@@ -2084,6 +2094,123 @@ def finalClaim (o : Outcome) (d : Option (List Risch.Printed.DExpr)) (fs : Optio
     | _, _ => o
   | _, _ => o
 
+/-- A curve's equation `l = r` as the curve polynomial `F = l − r` (`C7a.toXYE`, `C7a.curveOfXY?`), from a finished text. -/
+def curveOfText (t : String) : Option (List Risch.GC.PQ) :=
+  match (DispCheck.prep t).splitOn "=" with
+  | [l, r] => (parseRaw s!"({l}) - ({r})").toOption.bind (C7a.toXYE false) |>.bind C7a.curveOfXY?
+  | _ => none
+
+/-- A sum of terms `(coefficient, power)` in the variable `v`, as input text (`5*y^4 + 1`), highest power first; each
+coefficient printed by `coef`. -/
+def termsSrc {α : Type} (coef : α → Option ℚ) (inner : α → String) (v : String) (ts : List (α × ℕ)) : String :=
+  let one (a : α) (k : ℕ) : String :=
+    let pw := if k == 0 then "" else if k == 1 then v else s!"{v}^{k}"
+    match coef a with
+    | some c =>
+      let ct := s!"{c.num.natAbs}" ++ (if c.den == 1 then "" else s!"/{c.den}")
+      let body := if k == 0 then ct else if c.num.natAbs == 1 && c.den == 1 then pw
+        else if c.den == 1 then s!"{ct}*{pw}" else s!"({ct})*{pw}"
+      (if c < 0 then "-" else "") ++ body
+    | none => if k == 0 then inner a else s!"({inner a})*{pw}"
+  match ts with
+  | [] => "0"
+  | (a, k) :: rest => rest.foldl (fun acc (b, m) =>
+      let t := one b m
+      if t.startsWith "-" then s!"{acc} - {(t.drop 1).toString}" else s!"{acc} + {t}") (one a k)
+
+/-- A polynomial in `x`, as input text. -/
+def pqSrc (p : Risch.GC.PQ) : String :=
+  let ts := ((List.range (p.natDegree + 1)).reverse.filter fun j => p.coeff j != 0).map fun j => (p.coeff j, j)
+  termsSrc some (fun _ => "") "x" ts
+
+/-- **The curve's derivative in `y`**, `∂F/∂y = Σ i·Fᵢ(x)·yⁱ⁻¹` (`5y⁴ + 1`), through the input's printer, with the sign that
+makes its leading coefficient positive (the condition is `≠ 0`). -/
+def fyText (F : List Risch.GC.PQ) : Option String :=
+  let n := F.length
+  let terms : List (Risch.GC.PQ × ℕ) := (List.range n).filterMap fun (j : ℕ) =>
+    if j == 0 then none else
+    let c : Risch.GC.PQ := CompPoly.CPolynomial.C ((j : ℕ) : ℚ) * F.getD j (0 : Risch.GC.PQ)
+    if c == 0 then none else some (c, j - 1)
+  match terms.getLast? with
+  | none => none
+  | some (lc, _) =>
+    let sg : ℚ := if lc.coeff lc.natDegree < 0 then -1 else 1
+    let ts := (terms.map fun (c, k) => (CompPoly.CPolynomial.C sg * c, k)).reverse
+    let src := termsSrc (fun (p : Risch.GC.PQ) => if p.natDegree == 0 then some (p.coeff 0) else none) pqSrc "y" ts
+    (parseRaw src).toOption.map readSrcText
+
+/-- **checkC, the fourth checker** (the lead, 2026-12-24): a typed curve's formula is "Proved in Lean, exactly as shown"
+only when the curve, the integrand and the formula read back from the finished text on the screen (the "Read as" line and
+both sides of the ∫ line, in Unicode and ASCII, each on its own) pass `Proved.byC` (with witnesses computed here from the
+screen's curve), and a rational point found here passes `branchAt` (`Proved.byC_branch`: an open interval around it with a
+continuous real branch, so the set is not empty). The sentence is the lead's text; otherwise "This formula is not proved". -/
+def curveClaim (o : Outcome) (disp : String) : Outcome :=
+  let styled (t : String) : List String :=
+    let u := Display.math .unicode t
+    [u, Display.asciiText u, Display.math .ascii t]
+  let splitW (t : String) : Option (String × String) := match t.splitOn ", where " with
+    | [a, b] => some (a, b)
+    | _ => none
+  let strip (pre suf t : String) : Option String :=
+    match [pre, Display.asciiText pre].find? (t.startsWith ·) with
+    | some p => let r := (t.drop p.length).toString; if r.endsWith suf then some (r.dropEnd suf.length).toString else none
+    | none => none
+  let cN := constName o.input
+  let lhs := headlineLhs o
+  let rhs := headlineRhs o
+  let readY (t : String) : Option Risch.Printed.DExpr :=
+    if t.isEmpty then none else FinalClaim.readOne o.var [] (DispCheck.prep t) (some "y")
+  -- the integrand: the "Read as" line's part before ", where", and the ∫ line's left side
+  let raTexts := (o.readAs.map whereComma).toList.flatMap styled
+  let iTexts := (raTexts.map fun t => ((splitW t).map (·.1)).getD "") ++
+    (styled lhs).map fun t => (strip "∫ " s!" d{o.var}" t).getD ""
+  -- the answer and the curve: the ∫ line's right side, `formula + C, where curve`
+  let rTexts := styled rhs
+  let aTexts := rTexts.map fun t => ((splitW t).bind fun (a, _) => strip "" s!" + {cN}" a).getD ""
+  let cTexts := (raTexts ++ rTexts).map fun t => ((splitW t).map (·.2)).getD ""
+  let same (l : List (Option Risch.Printed.DExpr)) : Option Risch.Printed.DExpr := match l with
+    | some r :: rest => if rest.all (·.any (FinalClaim.strictTree r ·)) then some r else none
+    | _ => none
+  let fTree := same (iTexts.map readY)
+  let dTree := same (aTexts.map readY)
+  let curves := cTexts.map curveOfText
+  let F? : Option (List Risch.GC.PQ) := match curves with
+    | some F :: rest => if rest.all (· == some F) then some F else none
+    | _ => none
+  let squash (t : String) : String := String.ofList (t.toList.filter fun c => !c.isWhitespace)
+  let layoutOk := [100, 72, 40].all fun w =>
+    let m := Display.math .unicode
+    squash (String.join (Display.formulaLines (m lhs) (m rhs) w)) == squash (s!"{m lhs} = {m rhs}")
+  let notShown := { o with detailNotes := o.detailNotes ++ ["not proved as printed: the finished text (the \"Read as\" " ++
+    "line, or the integrand, the answer or the curve on the ∫ line, in Unicode or ASCII) does not read back to one curve, " ++
+    "one integrand and one formula, or checkC (Risch.Tool.Proved.byC) or the branch point (branchAt) did not accept them"] }
+  match F?, fTree, dTree with
+  | some F, some f, some t =>
+    if !layoutOk || disp.isEmpty then notShown else
+    let C := CurveProved.curveOf F
+    match CurveProved.invMod C (Risch.Display.Curve.reduce C C.Fy) with
+    | none => notShown
+    | some W =>
+      let wit := CurveProved.witsFor C [t, f]
+      let pts : List ℚ := samplePts ++ ((List.range 21).map fun i => ((i : ℤ) - 10 : ℚ))
+      let pt := pts.findSome? fun x₀ =>
+        (C7a.ratRootsAt F x₀).find? (fun y₀ => Risch.Display.Curve.branchAt C x₀ y₀ t f) |>.map (x₀, ·)
+      match Proved.byC ⟨t, []⟩ f C W wit, pt, fyText F, cTexts.head? with
+      | true, some (x₀, y₀), some fy, some _ =>
+        let curveTxt := ((whereSplit (o.integrand.getD o.input)).2).getD ""
+        let wh := s!"for every continuous real y({o.var}) with {curveTxt}, on each interval where {fy} ≠ 0 " ++
+          "and the integrand and the formula shown are defined"
+        let cl : Claims.Claim :=
+          { o.claim with kind := .shownProved, quals := [], bases := [], limitTaken := false, perInterval := false,
+                         numChecked := false, otherwise := none, where_ := .clause wh }
+        { o with claim := cl, theoremForm := some disp, checked := true, main := some rCurve, also := [],
+                 integrandShownOk := some true, answerShownOk := some true,
+                 detailNotes := o.detailNotes ++ ["proved as printed: checkC accepts the curve, the integrand and the formula " ++
+                   s!"read back from the screen, and the curve has the rational point ({o.var}, y) = ({Print.ratText x₀}, " ++
+                   s!"{Print.ratText y₀}) with a real branch through it (Risch.Tool.Proved.byC_branch)"] }
+      | _, _, _, _ => notShown
+  | _, _, _ => notShown
+
 /-- **The proof pass, after every route** (the lead, 2026-12-24): the final claim, the only place template 1 is set,
 on every integral answer with a formula. With `atoms := false` (when too little time is left) only the read-back
 comparison with the route's own theorem runs. The trig stopgap runs only for a formula with `⌊·⌋`. -/
@@ -2096,8 +2223,7 @@ def proofPass0 (o : Outcome) (atoms : Bool := true) : Outcome :=
   -- not take `y` (no integrand trees)
   match o.verdict, o.display with
   | "integral", some disp =>
-    if (C7a.whereParts? o.input).isSome then
-      finalClaim o (FinalClaim.readBack o.var [] disp o.asciiForm (some "y")) none ev
+    if (C7a.whereParts? o.input).isSome then curveClaim o disp
     else plain o disp ev
   | v, _ =>
     if v != "notElementary" && !(match o.claim.kind with | .checkFailed _ => true | _ => false) then
@@ -2651,6 +2777,9 @@ def Outcome.toResult (o : Outcome) (front : String := "cli") : Result :=
         if o.main.map (·.thm) == some rAtoms.thm then
           "yes: the printed formula, read back, was checked by ADR 0078's checker (Risch.Display.Atoms.checkA_sound), " ++
           "with a point where it and the integrand are defined"
+        else if o.main.map (·.thm) == some rCurve.thm then
+          "yes: the curve, the integrand and the formula, read back from the screen, were checked by checkC, with a " ++
+          "rational point of the curve and a real branch through it (Risch.Tool.Proved.byC_branch)"
         else "no: the printed formula was not checked again (the theorem covers the form under certificate)"
       | _, _ => "no: the printed formula was not checked again (the theorem covers the form under certificate)")] else []) ++
     (match o.main with
