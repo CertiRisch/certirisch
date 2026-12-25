@@ -18,6 +18,8 @@ def button : Outcome := run "y where y^5+y=x"
 -- the page's button: the lead's sentence, the curve through the printer, and the theorem
 #guard button.display == some "(5/6)*x*y - (1/3)*y^2"
 #guard button.claim.kind == .shownProved && button.main.map (·.thm) == some "Risch.Tool.Proved.byC_branch"
+-- each reading says only what its theorem gives: the point (byC_branch) and every branch (byC_sound; analytic, 2026-12-25)
+#guard button.also.map (·.thm) == ["Risch.Tool.Proved.byC_sound"]
 #guard button.toResult.holds == some (sent "y⁵ + y = x" "5y⁴ + 1")
 #guard (button.toText).contains "∫ y dx = (5/6)x·y − (1/3)y² + C, where y⁵ + y = x"
 #guard (button.toText).contains "Read as:  y, where y⁵ + y = x"

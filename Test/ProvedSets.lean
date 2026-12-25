@@ -99,11 +99,13 @@ def honest : Outcome :=
 #guard (run "log(1348776323/1070524477-x)+1/(x^3-2)").claim.kind == .existsOnly
 #guard (run "arccos(2*x+1)").claim.where_ == .definedBoth (some "−1 < x < 0") true
 
--- the lead's decision for Preview.4: only checkA, checkFloor and checkArcIv prove "exactly as shown"; every other answer
+-- the lead's decision for Preview.4: only checkA, checkFloor and checkArcIv (and checkC, the fourth, 2026-12-24) prove "exactly as shown"; every other answer
 -- gets the weaker sentence its theorem supports for the integrand as typed (`weakerPass`), or no claim
 #guard (run "1/(x^3+2)").claim.kind == .existsOnly && (run "1/(x^3+2)").claim.where_ == .integrandDefined
 #guard (run "cbrt(x)").claim.kind == .noClaim
-#guard (run "y where y^5+y=x").claim.kind == .noClaim
+-- (rule 14, the lead, 2026-12-24: checkC is the fourth checker; this answer was `.noClaim` with three)
+#guard (run "y where y^5+y=x").claim.kind == .shownProved
+#guard (run "x*y where y^3 = x + 1").claim.kind == .noClaim
 -- a route proposal that is not one of the three checks is never kept as "exactly as shown"
 def routeOnly : Outcome :=
   let o := run "1/(x^3+2)" (proofPass := false)

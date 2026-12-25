@@ -155,8 +155,12 @@ def rArcIv : Reading :=
    "on the whole of the open interval, which is not empty, the integrand and the formula as shown (the trees read back from the screen) are defined, and the formula has the integrand as its derivative", true, ""⟩
 
 def rCurve : Reading :=
-  ⟨"as printed (typed curve)", "Risch.Tool.Proved.byC_branch", "Tool/CurvePoint.lean",
-   "the curve, the integrand and the formula as shown (read back from the screen) pass checkC, and a rational point of the curve passes branchAt: on an open interval around it there is a continuous real branch y(x) through the point, and along every continuous real branch, on each interval where the curve's derivative in y is nonzero and the integrand and the formula are defined, the formula has the integrand as its derivative", true, ""⟩
+  ⟨"as printed (typed curve, the point)", "Risch.Tool.Proved.byC_branch", "Tool/CurvePoint.lean",
+   "the curve, the integrand and the formula as shown (read back from the screen) pass checkC, and a rational point of the curve passes branchAt: on an open interval around that point there is a continuous real branch y(x) through it, and along it the formula has the integrand as its derivative (so the set in the sentence is not empty)", true, ""⟩
+
+def rCurveAll : Reading :=
+  ⟨"as printed (typed curve, every branch)", "Risch.Tool.Proved.byC_sound", "Tool/Proved.lean",
+   "the curve, the integrand and the formula as shown (read back from the screen) pass checkC: along every continuous real branch y(x) of the curve, on each open interval where the curve's derivative in y is nonzero and the integrand and the formula are defined, the formula has the integrand as its derivative", true, ""⟩
 
 def rFloor : Reading :=
   ⟨"as printed (floor check)", "Risch.Display.Atoms.checkFloor_sound", "Risch/Display/FloorLine.lean",
@@ -167,6 +171,6 @@ def allTheoremNames : List String :=
   -- U5's parametric readings (missing here until U6) and U6's routed ones
   [rFloor, rExprInt, rExprNE, rExprReport, rCross, rCrossInt, rNEOn, rNEReal, rLineQ, rTrigFloor, rTrigFloorChecked, rTrigCross, rTrigNE, rTrigInt,
    rParamInt, rParamNE, rRouteG0, rRouteG0K, rRouteSub, rRouteSq, rRouteNE,
-   rRoute6, rRouteHyp, rRouteHyp0, rRouteHypB, rRouteHypB0, rRouteHypK, rRouteHypK0, rAtoms, rCurve].map (·.thm) |>.eraseDups
+   rRoute6, rRouteHyp, rRouteHyp0, rRouteHypB, rRouteHypB0, rRouteHypK, rRouteHypK0, rAtoms, rCurve, rCurveAll].map (·.thm) |>.eraseDups
 
 end Risch.Tool

@@ -2203,7 +2203,7 @@ def curveClaim (o : Outcome) (disp : String) : Outcome :=
         let cl : Claims.Claim :=
           { o.claim with kind := .shownProved, quals := [], bases := [], limitTaken := false, perInterval := false,
                          numChecked := false, otherwise := none, where_ := .clause wh }
-        { o with claim := cl, theoremForm := some disp, checked := true, main := some rCurve, also := [],
+        { o with claim := cl, theoremForm := some disp, checked := true, main := some rCurve, also := [rCurveAll],
                  integrandShownOk := some true, answerShownOk := some true,
                  detailNotes := o.detailNotes ++ ["proved as printed: checkC accepts the curve, the integrand and the formula " ++
                    s!"read back from the screen, and the curve has the rational point ({o.var}, y) = ({Print.ratText x₀}, " ++
@@ -2779,7 +2779,8 @@ def Outcome.toResult (o : Outcome) (front : String := "cli") : Result :=
           "with a point where it and the integrand are defined"
         else if o.main.map (·.thm) == some rCurve.thm then
           "yes: the curve, the integrand and the formula, read back from the screen, were checked by checkC, with a " ++
-          "rational point of the curve and a real branch through it (Risch.Tool.Proved.byC_branch)"
+          "rational point of the curve and a real branch through it (Risch.Tool.Proved.byC_sound for every branch, " ++
+          "Risch.Tool.Proved.byC_branch for the point)"
         else "no: the printed formula was not checked again (the theorem covers the form under certificate)"
       | _, _ => "no: the printed formula was not checked again (the theorem covers the form under certificate)")] else []) ++
     (match o.main with

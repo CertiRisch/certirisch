@@ -95,9 +95,10 @@ def prod : DExpr → DExpr → Option Risch.Display.Atoms.Evidence := Risch.Disp
 #guard (((run "x^2+a").toResult.toText).splitOn "≠ 0").length == 1
 -- the ASCII form is the formula shown in plain letters (`log|u|` as `log(abs(u))`)
 #guard (run "1/(x^2-1)").asciiForm == some "(1/2)*log(abs(x - 1)) - (1/2)*log(abs(x + 1))"
--- a typed curve: no claim (rule 14: before the lead's decision for Preview.4, checkC's own theorem kept "exactly as
--- shown"; checkC is not one of the three checks)
-#guard (run "y where y^5 + y = x").claim.kind == .noClaim
+-- a typed curve (rule 14, the lead, 2026-12-24: checkC is the fourth checker; was `.noClaim` when only three checks
+-- proved): proved through checkC with a checked point (`Test/CheckC.lean`); one checkC does not accept keeps no claim
+#guard let o := run "y where y^5 + y = x"; o.claim.kind == .shownProved && o.main.map (·.thm) == some "Risch.Tool.Proved.byC_branch"
+#guard (run "y where y^2 = x").claim.kind == .noClaim
 
 /-! ## Floors, powers, every real x, the limit (the lead, 2026-12-24) -/
 
