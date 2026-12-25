@@ -258,9 +258,11 @@ partial def otherConvention (s : String) : String :=
       else go r (c :: out)
   String.ofList (go s.toList [])
 
-/-- One character in ASCII. -/
+/-- One character in ASCII. A Greek letter other than `π` (and `Σ`, the sum) stays as typed: it can only come from the
+input, the reader reads it back, and `?` would read as nothing (the reviewer, 2026-12-25: `β*x` was shown `?*x`). -/
 def asciiChar (c : Char) : String :=
   if c.val < 128 then c.toString else
+  if 0x370 ≤ c.val && c.val ≤ 0x3FF && c != 'π' && c != 'Σ' then c.toString else
   match unSupDigit c with
   | some d => "^" ++ d.toString
   | none =>
@@ -305,9 +307,36 @@ partial def asciiAux (cs : List Char) (out : String) : String :=
         | _ => asciiAux r (out ++ "?")
       else asciiAux r (out ++ asciiChar c)
 
-/-- `Σ_{R = 0} …` as `sum[R = 0] …`, and `α` as `a` (the only braces in outputs are a root sum's). -/
-def asciiText (s : String) : String :=
-  asciiAux ((s.replace "Σ_{" "sum[").replace "}" "]" |>.replace "α" "a").toList ""
+/-- The names an input uses, for choosing a sum's bound letter: every letter that stands alone (`2a` gives `a`;
+`log`, `sin` give none) and every Greek letter. -/
+def usedNames (s : String) : List String := Id.run do
+  let isL (c : Char) : Bool := (c.val < 128 && c.isAlpha) || (0x370 ≤ c.val && c.val ≤ 0x3FF)
+  let mut out : List String := []
+  let mut run : List Char := []
+  for c in s.toList ++ [' '] do
+    if isL c then run := run ++ [c] else
+      if run.length == 1 then out := out ++ [String.ofList run]
+      out := out ++ (run.filter (fun d => 0x370 ≤ d.val && d.val ≤ 0x3FF)).map Char.toString
+      run := []
+  return out.eraseDups
+
+/-- **A sum's bound letter** (the reviewer, 2026-12-25): never a name of the input, in any form. In the display the first
+of these Greek letters the input does not use (`α` unless the input has `α`), in ASCII the first of these Latin letters
+(`a` unless the input has `a`: `1/(x^2 + a)`'s sum was printed `sum[a^2 + 1/(4*a) = 0] a*log((2*a)*a + x)`). -/
+def boundGreek : List String :=
+  ["α", "β", "γ", "δ", "ζ", "η", "θ", "κ", "λ", "μ", "ν", "ξ", "ρ", "σ", "τ", "φ", "χ", "ψ", "ω"]
+def boundLatin : List String :=
+  ["a", "b", "c", "d", "f", "g", "h", "j", "k", "m", "n", "p", "q", "r", "s", "u", "v", "w", "y", "z"]
+def boundU (used : List String) : String := (boundGreek.find? (!used.contains ·)).getD "α"
+def boundA (used : List String) : String := (boundLatin.find? (!used.contains ·)).getD "a"
+
+/-- `Σ_{R = 0} …` as `sum[R = 0] …` (the only braces in outputs are a root sum's), and, in a text with a sum or its
+note (it has `Σ`), the bound letter `boundU used` as `boundA used`; `used` is the input's names (`usedNames`), empty
+where no input is at hand (then `α` as `a`). A Greek constant stays as typed (`asciiChar`); `Σ` is notation, never a
+name (the reader refuses it). -/
+def asciiText (s : String) (used : List String := []) : String :=
+  let s := if s.contains 'Σ' then s.replace (boundU used) (boundA used) else s
+  asciiAux ((s.replace "Σ_{" "sum[").replace "}" "]").toList ""
 
 /-- The style for a math field. -/
 def math (st : Style) (s : String) : String :=

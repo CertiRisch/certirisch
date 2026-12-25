@@ -139,7 +139,7 @@ def emit (opts : Opts) (st : Display.Style) (r : Result) : IO UInt32 := do
     | "integral", some a =>
       IO.println a
       IO.eprint (Display.asciiText ((match r.holds with | some h => h ++ "\n" | none => "") ++
-        (match r.ascii_note with | some n => n ++ "\n" | none => "")))
+        (match r.ascii_note with | some n => n ++ "\n" | none => "")) (Display.usedNames r.input))
       return 0
     | "integral", none =>
       IO.eprintln Explain.asciiUnreadableCli

@@ -149,7 +149,7 @@ def Result.toText (r : Result) (st : Display.Style := .unicode) (dim : Bool := f
           | none => "")
     | _ => refusal
   let out := readAs ++ "\n" ++ body
-  if st == .ascii then Display.asciiText out else out
+  if st == .ascii then Display.asciiText out (Display.usedNames r.input) else out
 
 /-- **The expert text, layout only:** the default text, then the core's detail lines. -/
 def Result.toDetails (r : Result) (st : Display.Style := .unicode) (width : Nat := 100) : String :=
@@ -160,6 +160,6 @@ def Result.toDetails (r : Result) (st : Display.Style := .unicode) (width : Nat 
     let pad := String.ofList (List.replicate (max 1 (15 - k.length)) ' ')
     String.join ((Display.hang s!"  {k}{pad}" v w 17).map (· ++ "\n"))
   let out := r.toText st (width := w) ++ "\nDetails\n" ++ String.join (r.details.map fun d => line d.label d.value)
-  if st == .ascii then Display.asciiText out else out
+  if st == .ascii then Display.asciiText out (Display.usedNames r.input) else out
 
 end Risch.Tool

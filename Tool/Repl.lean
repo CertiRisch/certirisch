@@ -68,7 +68,7 @@ def asAscii (st : State) : String :=
     | "integral", some a =>
       a ++ "\n" ++ (match r.ascii_note with | some n => s!"Note: {n}\n" | none => "")
     | "integral", none =>
-      let shown := Display.asciiText ((r.antiderivative.map (·.text)).getD "")
+      let shown := Display.asciiText ((r.antiderivative.map (·.text)).getD "") (Display.usedNames r.input)
       s!"{shown}\n{Explain.asciiUnreadableRepl}\n"
     | _, _ => "The last input has no antiderivative to print.\n"
 
@@ -152,14 +152,14 @@ def stepCore (st : State) (line : String) (eval : String → Result := evalHere)
 /-- **One line of the loop.** Under the ASCII fallback every reply is ASCII (`:help` and `:about` included). -/
 def step (st : State) (line : String) (eval : String → Result := evalHere) : State × Reply :=
   let (st', r) := stepCore st line eval
-  (st', if st.style == .ascii then { r with out := Display.asciiText r.out } else r)
+  (st', if st.style == .ascii then { r with out := Display.asciiText r.out (Display.usedNames line) } else r)
 
 /-! ## `:tutorial` (the pauses are in `Main`) -/
 
 /-- One tour example: its explanation, the input at the prompt, and the live output. -/
 def tourText (st : State) (ex : Tutorial.Example) (i n : Nat) : String :=
   let t := s!"\nExample {i} of {n}. {ex.explanation}\n{prompt st.style}{ex.input}\n" ++ render st (evalHere ex.input)
-  if st.style == .ascii then Display.asciiText t else t
+  if st.style == .ascii then Display.asciiText t (Display.usedNames ex.input) else t
 
 def tourPause (_ : Display.Style) : String := Content.tourPause
 
