@@ -89,3 +89,13 @@ def intW : Outcome := run "∫ y where y^5+y=x"
 #guard (whereDiff "y dy where y^5+y=x").toOption.isNone
 
 end Risch.Tool.TestWhereDiff
+
+-- nothing taken off: the input as typed (Test/Adr70ReadAsInput's comma inputs; found by the Tool-text run on 9088e49d3,
+-- where the rebuilt `r where F` lost the comma and turned `y/x,,` into `y/x,`)
+#guard whereDiff "1/(3y^2 + 1), where y^3 + y = x^3 + 1" == .ok "1/(3y^2 + 1), where y^3 + y = x^3 + 1"
+#guard whereDiff "y/x,, where y^2 = x^3 - x" == .ok "y/x,, where y^2 = x^3 - x"
+#guard (run "y/x,, where y^2 = x^3 - x").kind == "refused"
+-- something taken off: the typed comma stays, a second comma is still refused
+#guard whereDiff "y dx, where y^5+y=x" == .ok "y, where y^5+y=x"
+#guard (run "y/x,, dx where y^2 = x^3 - x").kind == "refused"
+#guard (run "y/x dx, where y^2 = x^3 - x").verdict == (run "y/x where y^2 = x^3 - x").verdict

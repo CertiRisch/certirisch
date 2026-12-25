@@ -2658,7 +2658,13 @@ def whereDiff (s : String) : Except String String :=
   | some (r, f) => do
     let r' ← diffPart (dropInt r)
       "In \"r where F = 0\", y is a function of x and the integral is taken with respect to x" "y dx where y^5 + y = x"
-    pure s!"{r'} where {f}"
+    -- nothing taken off: the input as typed (its comma, and a second comma `whereParts?` would drop, stay)
+    if r' == r then pure s else
+    -- something taken off: the comma before " where ", if typed, stays
+    let comma := match s.splitOn " where " with
+      | r0 :: _ => (r0.toList.reverse.dropWhile (· == ' ')).head? == some ','
+      | [] => false
+    pure (if comma then s!"{r'}, where {f}" else s!"{r'} where {f}")
   | none =>
     if (s.splitOn "RootOf").length < 2 then .ok s else do
     let s' ← diffPart (dropInt s) "With RootOf(…), the integral is taken with respect to x" "RootOf(y^3 - x - 1) dx"
