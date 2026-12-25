@@ -2417,7 +2417,7 @@ def sameAscii (o : Outcome) : Outcome :=
 /-- The run. With `probe` (ADR 0065 C7a's per-run budget, `Tool/Main.lean`), an input that would go to the class runs
 stops just before them, with verdict `pending`. With `proofPass := false` the trig stopgap is left to the caller
 (`stopgapPass`, under its time check). -/
-def run (s : String) (probe : Bool := false) (proofPass : Bool := true) : Outcome :=
+def runAfterDiff (s : String) (probe : Bool := false) (proofPass : Bool := true) : Outcome :=
   let o := (firstRoute topRoutes (s, probe)).getD (roundTrip (runCore s probe))
   let o := symbolGuard o
   -- an answer to a `∛` input printed with `∛` (§28.18), checked on both signs of the radicand, else unchanged: the
@@ -2487,6 +2487,51 @@ def run (s : String) (probe : Bool := false) (proofPass : Bool := true) : Outcom
   if ["refused", "unsupported", "needsInput", "parseError"].contains o.verdict then
     { o with kind := o.verdict, verdict := "notAnswered" }
   else o
+
+
+/-- **A typed curve's differential** (the lead, 2026-12-25, after the final review 4: `y dy where …` was integrated in
+`x` with its `dy` ignored, and `y dx where …` printed `dx dx`). The curve's integration variable is `x` (`y` is a
+function of `x` on the curve): a trailing `dx` before "where" is read as `dx` and printed once (the input without it);
+any other trailing differential, or a second `dx`, is refused with a sentence. Inputs without "where" are unchanged
+(their differential is the parser's). -/
+def whereDiff (s : String) : Except String String :=
+  match C7a.whereParts? s with
+  | none => .ok s
+  | some (r, f) =>
+    -- a differential-like name anywhere else in the integrand (`dx y where …`): the plain input's sentence
+    let stray (ts : Array Tok) : Option String := ts.toList.findSome? fun t => match t with
+      | .ident n => if n.length == 2 && n.startsWith "d" && (n.toList[1]!).isAlpha then some n else none
+      | _ => none
+    let strayMsg (n : String) : String :=
+      s!"'{n}' looks like a differential: write it once, at the very end of the integrand, before \"where\" " ++
+        s!"(as in 'y {n} where y^5 + y = x'), or, for a product, write {"*".intercalate (n.toList.map Char.toString)}."
+    match lex r with
+    | .error _ => .ok s
+    | .ok toks =>
+      match differential? toks with
+      | none => match stray toks with
+        | some n => .error (strayMsg n)
+        | none => .ok s
+      | some v =>
+        if v != "x" then
+          .error (s!"In \"r where F = 0\", y is a function of x and the integral is taken with respect to x; " ++
+            s!"integrating with respect to {v} (d{v}) is not supported. Write the integrand without d{v}, or end it with dx.")
+        else
+          let r' := ((r.trimAscii.toString).dropEnd 2).toString.trimAscii.toString
+          match lex r' with
+          | .ok t2 =>
+            if (differential? t2).isSome then
+              .error "Write the differential once, at the end of the integrand (as in 'y dx where y^5 + y = x')."
+            else match stray t2 with
+              | some n => .error (strayMsg n)
+              | none => .ok s!"{r'} where {f}"
+          | .error _ => .ok s!"{r'} where {f}"
+
+/-- **The run** on an input: a typed curve's differential first (`whereDiff`), then `runAfterDiff`. -/
+def run (s : String) (probe : Bool := false) (proofPass : Bool := true) : Outcome :=
+  match whereDiff s with
+  | .ok s' => runAfterDiff s' probe proofPass
+  | .error m => { input := s, verdict := "refused", plainReason := some m, reason := some "typed curve: the differential" }
 
 /-- **UR: the time limit** (the lead, 2026-12-17; ADR 0070 §27.5 item 2): the answer when the run did not finish
 within `secs` seconds. The run is in a child process (`Tool/Main.lean`), since a pure computation cannot be

@@ -91,9 +91,12 @@ partial def hasX : DExpr → Bool
 
 /-- A text read with the parameters `ps` (and `yv` read as the curve variable `y`, for typed curves). -/
 def readOne (v : String) (ps : List String) (s : String) (yv : Option String := none) : Option DExpr :=
-  match parse s with
+  match parseD s with
   -- literals folded (`LitFold.litFold`, `litFold_sound`: same definedness and value): `(1/2)` reads as 1/2
-  | .ok src => (ToDExpr.ofSrcP v yv ps true src).map LitFold.litFold
+  | .ok (src, none) => (ToDExpr.ofSrcP v yv ps true src).map LitFold.litFold
+  -- a differential left in the text (`y dy` after the ∫ line's `dx` was taken off) is text the reader does not
+  -- understand as part of a formula: no tree (the lead, 2026-12-25, after the final review 4)
+  | .ok (_, some _) => none
   | .error _ => none
 
 /-- **The read-back:** the trees of the texts shown. The display's two readings (its Unicode text turned to ASCII,
