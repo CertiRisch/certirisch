@@ -13,7 +13,7 @@ dividing each rational root out with its multiplicity, located by the library's 
 `isolate_spec`); comparisons with exact ends go through the cells (`RealRoots.rootAbove`); and a route's set worded by
 the tool's conditions code (`Claim.setUnproved`) never reaches a "proved" sentence: the final claim replaces it by what
 a proved test gives (`condLine`), or "where the integrand and the formula shown (the proved form) are both defined".
-Negative controls (rule 9): the old tolerance rule on the same inputs, and the fallback pass on a flagged claim.
+Negative controls (rule 9): the old tolerance rule on the same inputs, and a route integrand that is not the screen's.
 -/
 
 open Risch Risch.Tool Risch.Printed
@@ -101,21 +101,20 @@ def honest : Outcome :=
 #guard (run "log(1348776323/1070524477-x)+1/(x^3-2)").claim.kind == .existsOnly
 #guard (run "arccos(2*x+1)").claim.where_ == .definedBoth (some "−1 < x < 0") true
 
--- the fallback pass: a flagged set is replaced (by the proved form's set), an unflagged one is kept
-def flaggedClaim : Claims.Claim :=
-  { kind := .otherForm, where_ := .intervals ["x > 0"], setUnproved := true,
-    quals := ["taking the formula's limit at x = 1, where it is undefined"] }
-def flagged : Outcome :=
-  let rt := FinalClaim.readOne "x" [] "-1/x"
-  let ri := FinalClaim.readOne "x" [] "1/x^2"
-  { input := "1/x^2", verdict := "integral", claim := flaggedClaim, routeTree := rt, routeIntegrand := ri }
--- with no proved form to check a point on: only the existence
-def noForm : Outcome := { input := "1/x^2", verdict := "integral", claim := flaggedClaim }
-#guard (unprovedSetPass noForm).claim.kind == .existsOnly
-#guard (unprovedSetPass flagged).claim.where_ == .definedProved
-#guard (unprovedSetPass flagged).claim.quals.isEmpty && !(unprovedSetPass flagged).claim.setUnproved
--- negative control: the same claim unflagged is left alone
-def unflagged : Outcome := { input := "1/x^2", verdict := "integral", claim := { flaggedClaim with setUnproved := false } }
-#guard (unprovedSetPass unflagged).claim.where_ == .intervals ["x > 0"]
+-- the lead's decision for Preview.4: only checkA, checkFloor and checkArcIv prove "exactly as shown"; every other answer
+-- gets the weaker sentence its theorem supports for the integrand as typed (`weakerPass`), or no claim
+#guard (run "1/(x^3+2)").claim.kind == .existsOnly && (run "1/(x^3+2)").claim.where_ == .integrandDefined
+#guard (run "cbrt(x)").claim.kind == .noClaim
+#guard (run "y where y^5+y=x").claim.kind == .noClaim
+-- a route proposal that is not one of the three checks is never kept as "exactly as shown"
+def routeOnly : Outcome :=
+  let o := run "1/(x^3+2)" (proofPass := false)
+  { o with claim := { kind := .routeProved, where_ := .everywhere }, routeTrusted := true }
+#guard (proofPass routeOnly).claim.kind != .shownProved
+-- negative control: a route integrand that is not the screen's gives no existence sentence either
+def otherIntegrand : Outcome :=
+  let ri := FinalClaim.readOne "x" [] "1/(x^3+3)"
+  { run "1/(x^3+2)" with claim := { kind := .otherForm }, routeIntegrand := ri }
+#guard (weakerPass otherIntegrand).claim.kind == .noClaim
 
 end Risch.Tool.TestProvedSets

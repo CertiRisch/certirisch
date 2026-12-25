@@ -102,8 +102,6 @@ structure Out where
   sentenceForms : List FinalClaim.SentForm := []
   /-- the route's set as a witness the final check re-checks (`SetWit`) -/
   setWit : Option SetWit := none
-  /-- the integrand its theorem is about, as a tree (`Outcome.routeIntegrand`) -/
-  routeIntegrand : Option Risch.Printed.DExpr := none
   plainReason : Option String := none
   reason : Option String := none
   main : Option Reading := none
@@ -518,8 +516,7 @@ def route? (src : Src) (v : String) : Option Out := do
                        claim := { kind := .routeProved, where_ := shownSet },
                        -- the set's data, re-checked by the final check (the anchor's interval, `segCheck` unless the
                        -- anchor is `AdmQ`'s; `defOn` for "both defined on all of it")
-                       setWit := if shownOk then anc.map fun (c, lo', hi') => .qi c lo' hi' (!at0) bothDefined else none,
-                       routeIntegrand := some e,
+
                        routeTree := if shownOk then shownT else dTree.map (·.main),
                        detailNotes := base.detailNotes ++ [if shownOk then "the route's checker (checkT or checkQ) " ++
                          "accepts the formula shown, read back from its text" else "the route's checker (checkT or " ++

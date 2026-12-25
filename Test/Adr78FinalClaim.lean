@@ -59,10 +59,11 @@ def prod : DExpr → DExpr → Option Risch.Display.Atoms.Evidence := Risch.Disp
 #guard (let (o, d, fs, ps) := pieces "sqrt(1-x^2)"
   let bad := d.map (·.map fun t => DExpr.add t (.mul .x (.rat (1/1000))))
   unchanged (finalClaim o bad fs prod ps) o)
--- 5. a route's proposal (`routeProved`, no route sets template 1 itself): confirmed by the read-back alone, with no
--- evidence; formula and verdict unchanged
+-- 5. a route's proposal (`routeProved`) with no evidence: not template 1 (rule 14: before the lead's decision for
+-- Preview.4, 2026-12-24, the read-back alone confirmed it; now only checkA, checkFloor and checkArcIv prove a formula as
+-- printed); formula and verdict unchanged
 #guard (let (o, d, fs, ps) := pieces "x*exp(x)"; let o' := finalClaim o d fs (fun _ _ => none) ps
-  o.claim.kind == .routeProved && o'.claim.kind.isShown && o'.display == o.display && o'.verdict == o.verdict)
+  o.claim.kind == .routeProved && !o'.claim.kind.isShown && o'.display == o.display && o'.verdict == o.verdict)
 -- 6. not an integral answer
 #guard (let (o, d, fs, ps) := pieces "exp(x^2)"; o.verdict == "notElementary" && unchanged (finalClaim o d fs prod ps) o)
 
@@ -114,8 +115,9 @@ open Risch.Printed in
 #guard (((run "x^2+a").toResult.toText).splitOn "≠ 0").length == 1
 -- the ASCII form is the formula shown in plain letters (`log|u|` as `log(abs(u))`)
 #guard (run "1/(x^2-1)").asciiForm == some "(1/2)*log(abs(x - 1)) - (1/2)*log(abs(x + 1))"
--- a typed curve keeps its route's sentence when the text shown reads back to checkC's tree
-#guard (run "y where y^5 + y = x").claim.kind.isShown
+-- a typed curve: no claim (rule 14: before the lead's decision for Preview.4, checkC's own theorem kept "exactly as
+-- shown"; checkC is not one of the three checks)
+#guard (run "y where y^5 + y = x").claim.kind == .noClaim
 
 /-! ## Floors, powers, every real x, the limit (the lead, 2026-12-24) -/
 

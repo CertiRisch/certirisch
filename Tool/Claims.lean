@@ -78,6 +78,9 @@ inductive Kind where
   | timeLimit (advice : String)
   /-- the input could not be read -/
   | parseError (msg : String)
+  /-- no proof is claimed for the answer (the lead's decision for Preview.4, 2026-12-24: only checkA, checkFloor and
+  checkArcIv prove a formula as printed; other answers state only what a theorem supports for the integrand as typed) -/
+  | noClaim
   /-- no claim set (a route not converted yet) -/
   | unset
   deriving BEq, Repr, Inhabited
@@ -211,6 +214,9 @@ def Claim.lines (c : Claim) (f : Front) (v cName : String) : List String :=
       (if c.formMayBeUndefined then ["The form shown holds wherever it is defined."] else [])
   | .existsOnly =>
     [s!"An elementary antiderivative is proved in Lean to exist{sp} ({see})."] ++ c.checkedSentence "The formula shown"
+  | .noClaim =>
+    if c.numChecked then ["The formula shown was checked numerically at sample points; no proof in Lean is claimed for it."]
+    else ["No proof in Lean is claimed for this answer."]
   | .notElem =>
     let gen := (c.generic.map fun g => s!", for {g}").getD ""
     let on := if c.realOn.isEmpty then "" else ", on each interval where the integrand is real: " ++ andList c.realOn

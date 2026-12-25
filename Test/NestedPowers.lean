@@ -49,12 +49,26 @@ def readsBack (s : String) : Bool :=
     | _ => false
   | .error _ => false
 
--- end to end: x^2^3 is integrated, its integrand as shown reads back, its answer is proved as printed
+-- end to end: x^2^3 is integrated, its integrand as shown reads back; checkA does not take the unevaluated exponent 2³
+-- (after Preview.4: numeric exponents evaluated when reading), so only the existence is stated
 #guard (run "x^2^3").integrandShownOk == some true
-#guard (run "x^2^3").claim.kind == .shownProved
+#guard (run "x^2^3").claim.kind == .existsOnly
 -- the finished text: the answer on the ∫ line, as printed in Unicode and ASCII and at any line width, reads back
 #guard (run "x^2^3").answerShownOk == some true
 #guard (run "cos(x)^3").answerShownOk == some true && (run "cos(x)^3").integrandShownOk == some true
+-- the reviewer's planted wrong text (REVIEW-FINAL-2): the "Read as" text alone made wrong, the ∫ line right; each
+-- finished text is read back on its own and compared with the integrand typed, so the check fails
+def plantedReadAs : Outcome := { run "x^2^3" (proofPass := false) with readAs := some "x^23" }
+#guard (proofPass plantedReadAs).integrandShownOk == some false
+#guard (proofPass plantedReadAs).claim.kind != .shownProved
+-- the signed condition (checkArcIv's e is the tree read back from the screen): with the "Read as" text planted wrong,
+-- the screen tree is not the integrand, so the arcsin route's interval is not stated as proved
+def plantedArc : Outcome := { run "arcsin(x)" (proofPass := false) with readAs := some "arcsin(2*x)" }
+#guard (proofPass plantedArc).claim.kind != .shownProved
+#guard (proofPass plantedArc).claim.where_ != .definedBoth (some "−1 < x < 1") true
+#guard (proofPass (run "arcsin(x)" (proofPass := false))).claim.where_ == .definedBoth (some "−1 < x < 1") true
+-- a not-elementary answer prints how its powers are read (analytic's review)
+#guard (run "exp(x^2)*(1+sqrt(x^2^1)/x)").facts.any (·.endsWith "is taken for x > 0.")
 -- negative control: the same outcome with a wrong integrand text (`x²³`) gets no "exactly as shown"
 def wrongText : Outcome := { run "x^2^3" (proofPass := false) with integrand := some "x^23" }
 #guard (proofPass wrongText).integrandShownOk == some false
