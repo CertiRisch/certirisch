@@ -1161,10 +1161,12 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
         let sq : List Expr := rootLogs.filterMap fun _ => none
         let _ := sq
         let absArgs := args.filter fun u => !(isSumSq u) && (Param.hasMarker u || !alwaysPos u)
+        -- the bound letter: never a name of the input (`Display.boundU`; the reviewer, 2026-12-25)
+        let bL := Display.boundU (ns.toList ++ [v])
         let sumText (RE SE : Expr) (pf : Expr → String → String) : String :=
-          let rT := Param.unmark st.texts (pf RE "α")
-          let sT := (Param.unmark st.texts (pf SE v)).replace "exp(3000000/999983)" "α"
-          "Σ_{" ++ rT ++ " = 0} α*log(" ++ sT ++ ")"
+          let rT := Param.unmark st.texts (pf RE bL)
+          let sT := (Param.unmark st.texts (pf SE v)).replace "exp(3000000/999983)" bL
+          "Σ_{" ++ rT ++ " = 0} " ++ bL ++ "*log(" ++ sT ++ ")"
         let joinSums (base0 : String) (pf : Expr → String → String) : String :=
           sums.foldl (fun acc (RE, SE, _) =>
             let t := sumText RE SE pf
@@ -2165,12 +2167,12 @@ passed; `finalClaim` (its step 0) is the one that sets template 1. -/
 def curveCheck (o : Outcome) (disp : String) : Outcome × Bool :=
   let styled (t : String) : List String :=
     let u := Display.math .unicode t
-    [u, Display.asciiText u, Display.math .ascii t]
+    [u, Display.asciiText u (Display.usedNames o.input), Display.math .ascii t]
   let splitW (t : String) : Option (String × String) := match t.splitOn ", where " with
     | [a, b] => some (a, b)
     | _ => none
   let strip (pre suf t : String) : Option String :=
-    match [pre, Display.asciiText pre].find? (t.startsWith ·) with
+    match [pre, Display.asciiText pre (Display.usedNames o.input)].find? (t.startsWith ·) with
     | some p => let r := (t.drop p.length).toString; if r.endsWith suf then some (r.dropEnd suf.length).toString else none
     | none => none
   let cN := constName o.input
@@ -2279,9 +2281,9 @@ where
     -- fails, no "exactly as shown".
     let styled (t : String) : List String :=
       let u := Display.math .unicode t
-      [u, Display.asciiText u, Display.math .ascii t]
+      [u, Display.asciiText u (Display.usedNames o.input), Display.math .ascii t]
     let strip (pre suf t : String) : Option String :=
-      let pres := [pre, Display.asciiText pre]
+      let pres := [pre, Display.asciiText pre (Display.usedNames o.input)]
       match pres.find? (t.startsWith ·) with
       | some p => let r := (t.drop p.length).toString; if r.endsWith suf then some (r.dropEnd suf.length).toString else none
       | none => none
@@ -2400,9 +2402,9 @@ be the typed one. -/
 def integrandShownMatches (o : Outcome) : Bool :=
   let styled (t : String) : List String :=
     let u := Display.math .unicode t
-    [u, Display.asciiText u, Display.math .ascii t]
+    [u, Display.asciiText u (Display.usedNames o.input), Display.math .ascii t]
   let strip (pre suf t : String) : Option String :=
-    match [pre, Display.asciiText pre].find? (t.startsWith ·) with
+    match [pre, Display.asciiText pre (Display.usedNames o.input)].find? (t.startsWith ·) with
     | some p => let r := (t.drop p.length).toString; if r.endsWith suf then some (r.dropEnd suf.length).toString else none
     | none => none
   let same (l : List (Option Risch.Printed.DExpr)) : Option Risch.Printed.DExpr := match l with
@@ -2670,6 +2672,11 @@ def whereDiff (s : String) : Except String String :=
   if ints > 1 || (ints == 1 && !(s.trimAscii.toString.startsWith "∫")) then
     .error ("Write ∫ at most once, at the start (as in '∫ x^2 dx'): repeated integrals, and ∫ anywhere else in the " ++
       "input, are not read by this version.")
+  -- `Σ` is notation (a sum over roots), never a name (the lead, 2026-12-25)
+  else if (match lex s with
+      | .ok toks => toks.any fun t => match t with | .ident n => n.contains 'Σ' | _ => false
+      | .error _ => false) then
+    .error "Σ can't be used as a name, and sums can't be typed yet; write the terms out or choose another letter."
   else
   match C7a.whereParts? s with
   | some (r, f) => do
