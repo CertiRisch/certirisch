@@ -80,6 +80,14 @@ def agrees (b : Built) : Bool :=
 
 /-! ## Factorization against Sturm on corpus-style polynomials -/
 
+/-- Test-local reference helpers (rule 14, 2026-12-24: the tool's own unproved Sturm code was deleted, and `countReal` is
+now the library's isolation; the counts below are unchanged): Horner evaluation of a coefficient array, and the number of
+sign changes in a list of signs. -/
+def evalA (a : Array ℚ) (x : ℚ) : ℚ := a.foldr (fun c acc => acc * x + c) 0
+def variations (ss : List Int) : Nat :=
+  let nz := ss.filter (· ≠ 0)
+  (nz.zip (nz.drop 1)).countP fun (a, b) => a ≠ b
+
 /-- Sign changes of `q` on a grid of `n` steps over `[-B, B]` (exact for well-separated simple roots). -/
 def gridCount (q : Poly ℚ) (n : Nat := 4000) : Nat :=
   let a := coeffs q

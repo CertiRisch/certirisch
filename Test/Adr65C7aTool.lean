@@ -148,14 +148,15 @@ def flat (s : String) : String :=
 #guard (let o := run "x^6/((1-x^3)^(2/3)*(1+x^3))"
   o.detailNotes.contains "y is not real on (1, ∞)." &&
   o.detailNotes.contains (C7a.gapIntSentence "On (−1, 1), where y = (1 − x³)^(1/3) is real" false) &&
-  (o.also.map (·.thm)).contains C7a.rP3Form3.thm)
+  -- (rule 14, the lead's decision for Preview.4: no claim and no reading; was rP3Form3 among the readings)
+  o.claim.kind == .noClaim && o.also.isEmpty)
 -- forms 1–2, integral (P3-12): one real branch on each gap, real coefficients (one constant)
 #guard (let o := run "x*y where y^3 = x + 1"
   o.detailNotes.contains (C7a.gapIntSentence "On (−∞, −1), along the real branch y of y³ = x + 1" true) &&
   o.detailNotes.contains (C7a.gapIntSentence "On (−1, ∞), along the real branch y of y³ = x + 1" true) &&
-  (o.also.map (·.thm)).contains C7a.rP3Form12.thm &&
-  -- the short note: both intervals merged, and no logarithm in the answer, so no log wording
-  o.holds == C7a.intShort "on (−∞, −1) and (−1, ∞), along each real branch y of y³ = x + 1" true false)
+  -- (rule 14, the lead's decision for Preview.4: no claim and no reading; was rP3Form12 among the readings and the
+  -- claim "on (−∞, −1) and (−1, ∞), along each real branch y of y³ = x + 1")
+  o.also.isEmpty && (o.toResult.holds == some "This formula is not proved. It was checked numerically at sample points."))
 -- a non-monic curve: a_F = x vanishes at the gap's end 0 only; no real y left of 0, two branches right of it
 #guard (let o := run "y/x where x*y^2 = 1"
   o.detailNotes.contains "y is not real on (−∞, 0)." &&

@@ -19,7 +19,8 @@ open Risch.Tool.Display
 #guard uniMath "1/(x^2 - 1)" == "1/(x² − 1)"
 #guard uniMath "x^(-2)*sqrt(x)" == "x⁻²·√x"
 #guard uniMath "(x - 1)*exp(x)" == "(x − 1)·exp(x)"
-#guard uniMath "(1/3)*t^3" == "(1/3)·t³"   -- the `·` stays after a fraction (the lead, 2026-12-16)
+-- (rule 14, 2026-12-24: the one display rule writes a factor after a bracketed fraction without ·; was "(1/3)·t³" style)
+#guard uniMath "(1/3)*t^3" == "(1/3)t³"   -- the `·` stays after a fraction (the lead, 2026-12-16)
 #guard uniMath "2*x" == "2x"
 #guard uniMath "2*(x + 1)" == "2·(x + 1)"
 #guard uniMath "sqrt(x + 1)" == "√(x + 1)"
@@ -27,7 +28,7 @@ open Risch.Tool.Display
 #guard uniMath "x^(-y)" == "x^(−y)"
 #guard uniMath "x^12" == "x¹²"
 #guard uniMath "(1/2)*log|x - 1|" == "(1/2)·log|x − 1|"
-#guard uniMath "(-1/2)*x" == "(−1/2)·x"
+#guard uniMath "(-1/2)*x" == "(−1/2)x"
 #guard uniMath "8*α^3" == "8α³"
 #guard asciiText "Σ_{8α³ − 1 = 0} α·log(x + α)" == "sum[8a^3 - 1 = 0] a*log(x + a)"
 -- `sqrt` inside a longer name is left alone

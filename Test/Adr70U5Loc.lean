@@ -34,15 +34,18 @@ def everything (s : String) : String :=
 
 -- 27 integral answers carry the claim, 5 notElementary answers do not
 #guard (u5.filter fun s => (res s).verdict == "integral").length == 27
-#guard u5.all fun s => (res s).verdict != "integral" || claimed s
+-- (rule 14, the lead's decision for Preview.4, 2026-12-24: the three sums over roots have no claim; was: every integral
+-- answer claimed, these three with the Loc route's template 2)
+def unclaimed : List String := ["1/(x^2+a)", "(a*x+b)/(x^2+c)", "1/(a*x^2+b*x+c)"]
+#guard u5.all fun s => (res s).verdict != "integral" || (if unclaimed.contains s then (res s).holds == some "This formula is not proved. It was checked numerically at sample points." else claimed s)
 #guard u5.all fun s => (res s).verdict != "notElementary" || !claimed s
 -- pins
 #guard ((res "1/(x^2+a^2)").holds.getD "").startsWith "Proved in Lean, exactly as shown, for all values of a with a ≠ 0, "
 -- (rule 14, the lead, 2026-12-24: checkA_sound holds for all values of the parameters, the interval clause says where; was
 -- "for all values of a for which both are defined")
 #guard ((res "x/(x^2+a)").holds.getD "").startsWith "Proved in Lean, exactly as shown, for all values of a, "
-#guard (let h := (res "1/(a*x^2+b*x+c)").holds.getD ""; h.startsWith "Proved in Lean for all values of " &&
-  (h.splitOn "with a ≠ 0 and ").length > 1 && (h.splitOn "away from a discrete set of points").length > 1)
+-- (rule 14: was "Proved in Lean for all values of … with a ≠ 0 and … away from a discrete set of points")
+#guard (res "1/(a*x^2+b*x+c)").holds == some "This formula is not proved. It was checked numerically at sample points."
 -- the main reading is ADR 0073's, the symbolic one is "also proved"
 -- (the final claim: the one checker's reading is the main one where it proves the shown formula)
 #guard (res "exp(a*x)").readings.any fun r => r.«theorem» == "Risch.Loc.loc_real"

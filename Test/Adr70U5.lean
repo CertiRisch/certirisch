@@ -59,10 +59,11 @@ def dcAt (vals : List (String × ℚ)) (d f : String) : Bool := match src f with
 -- (rule 14, the final claim (the lead, 2026-12-24): "exactly as shown" only where the one checker proves the shown
 -- formula; otherwise template 2 with `loc_real`'s exception, "away from a discrete set of points"; ADR 0073's reading
 -- stays among the readings either way; was template 1 from the route itself)
-#guard ["x^n", "exp(a*x)", "1/(x^2+a^2)", "1/(x^2+a)", "1/(a*x+b)"].all fun s =>
-  (has (txt s) "Proved in Lean, exactly as shown, for all values of" ||
-    (has (txt s) "Proved in Lean for all values of" && has (txt s) "away from a discrete set of points")) &&
-  ((r s).main.toList ++ (r s).also).any (·.thm == "Risch.Loc.loc_real")
+-- (rule 14, the lead's decision for Preview.4, 2026-12-24: only checkA proves these; 1/(x^2+a), a sum over roots, has no
+-- claim and no reading; was template 2 with loc_real for it)
+#guard ["x^n", "exp(a*x)", "1/(x^2+a^2)", "1/(a*x+b)"].all fun s =>
+  has (txt s) "Proved in Lean, exactly as shown, for" && has (txt s) "for all values of"
+#guard has (txt "1/(x^2+a)") "This formula is not proved. It was checked numerically at sample points." && ((r "1/(x^2+a)").main.toList ++ (r "1/(x^2+a)").also).isEmpty
 
 /-! ## Negative controls -/
 

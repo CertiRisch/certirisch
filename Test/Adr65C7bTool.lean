@@ -31,8 +31,10 @@ def lowered (s : String) : Option Expr :=
   o.verdict == "integral" && o.route == "runC7b" && has d "sqrt(x + 1)" && o.holds == C7a.germShort "the roots" &&
   o.detailNotes.head? == some C7b.intSentenceB)
 #guard (let o := r "sqrt(x^2+1)*sqrt(x^2-1)"; o.route == "runC7b")
+-- (rule 14, the lead's decision for Preview.4, 2026-12-24: a typed curve's answer has no claim, and no theorem is named;
+-- was: rC7bCube among the readings)
 #guard (let o := r "cbrt(x)*sqrt(x)"; o.verdict == "integral" && o.route == "runC7b" &&
-  (o.also.map (·.thm)).contains C7b.rC7bCube.thm && o.notes.contains C7a.dispChecked)
+  o.claim.kind == .noClaim && o.main.isNone && o.also.isEmpty && o.notes.contains C7a.dispChecked)
 #guard (let o := r "sqrt(1-2*x)*(3*x+2)^(5/2)*sqrt(5*x+3)"
   o.verdict == "notElementary" && o.route == "runC7b" && o.notes.head? == some (C7a.neShort []) &&
   o.detailNotes.head? == some C7b.neSentenceB &&

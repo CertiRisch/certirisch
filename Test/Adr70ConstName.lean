@@ -22,12 +22,15 @@ def has (hay needle : String) : Bool := (hay.splitOn needle).length ≥ 2
 #guard constName "Cx*x" == "C"
 
 -- ∫ C dC and ∫ C·x dx: the answer, the note, ASCII and JSON
-#guard (let t := (run "C dC").toText; has t "(1/2)·C² + C₁" && !has t "C² + C\n")
+-- (rule 14, 2026-12-24: the one display rule; was "(1/2)·C² + C₁")
+#guard (let t := (run "C dC").toText; has t "(1/2)C² + C₁" && !has t "C² + C\n")
 #guard has ((run "C dC").toText .ascii) "+ C1"
 #guard ((run "C dC").toResult.headline.rhs).endsWith "+ C₁"
-#guard (let t := (run "C*x").toText; has t "+ C₁" && has t "C₁ may differ" && !has t "(C may differ")
+-- (rule 14, the lead's decision for Preview.4: checkA does not prove C·x's formula, so no claim; was "C₁ may differ" in
+-- the parametric route's sentence)
+#guard (let t := (run "C*x").toText; has t "+ C₁" && has t "This formula is not proved. It was checked numerically at sample points." && !has t "(C may differ")
 -- (ADR 0077 B2, rule 14: the claim's line; was "Holds …")
-#guard ((run "C*x").toResult.holds.getD "").startsWith "Proved in Lean" && has ((run "C*x").toResult.holds.getD "") "C₁ may differ"
+#guard (run "C*x").toResult.holds == some "This formula is not proved. It was checked numerically at sample points."
 
 -- control: no C in the input, unchanged
 #guard (let t := (run "x*exp(x)").toText; has t "(x − 1)·exp(x) + C\n" && !has t "C₁")

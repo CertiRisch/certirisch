@@ -26,9 +26,10 @@ def shows (s line : String) : Bool := (text s).contains line
 #guard shows "exp(a*t) dt" "∫ exp(a·t) dt = exp(a·t)/a + C"
 #guard shows "exp(x*y) dy" "∫ exp(x·y) dy = exp(x·y)/x + C"
 #guard shows "1/(y^2 + x^2) dy" "∫ 1/(y² + x²) dy = arctan(y/x)/x + C"
-#guard shows "y*log(x*y) dy" "∫ y·log(x·y) dy = (1/2)·y²·log(x·y) − (1/4)·y² + C"
+-- (rule 14, 2026-12-24: the one display rule writes a factor after a bracketed fraction without ·; was "(1/3)·t³" style)
+#guard shows "y*log(x*y) dy" "∫ y·log(x·y) dy = (1/2)y²·log(x·y) − (1/4)y² + C"
 -- the routed and C7a answers in t are printed (they were proved but not printed: the same exact form in x)
-#guard shows "sqrt(1 - t^2) dt" "∫ √(1 − t²) dt = (1/2)·t·√(1 − t²) + (1/2)·arcsin(t) + C"
+#guard shows "sqrt(1 - t^2) dt" "∫ √(1 − t²) dt = (1/2)t·√(1 − t²) + (1/2)·arcsin(t) + C"
 #guard shows "t^2/(t^3+1)^(2/3) dt" "∫ t²/(t³ + 1)^(2/3) dt = (t³ + 1)^(1/3) + C"
 -- no internal form leaks into a display: no inv(…), no log(x) where the variable is t
 #guard ["t^a dt", "y^x dy", "exp(a*t) dt", "exp(x*y) dy", "1/(y^2 + x^2) dy", "y*log(x*y) dy"].all fun s =>
@@ -37,7 +38,7 @@ def shows (s line : String) : Bool := (text s).contains line
 #guard (((run "t^a dt").toResult "cli").antiderivative.bind (·.checked_form)).map (·.contains "log(t)") == some true
 -- controls: the same answers in x are unchanged; a non-parametric answer in t is unchanged
 #guard shows "x^a" "∫ x^a dx = x^(a + 1)/(a + 1) + C"
-#guard shows "sqrt(1 - x^2)" "∫ √(1 − x²) dx = (1/2)·x·√(1 − x²) + (1/2)·arcsin(x) + C"
+#guard shows "sqrt(1 - x^2)" "∫ √(1 − x²) dx = (1/2)x·√(1 − x²) + (1/2)·arcsin(x) + C"
 #guard shows "t*exp(t) dt" "∫ t·exp(t) dt = (t − 1)·exp(t) + C"
 
 -- the symbol guard (a safety net on every route): words of a printed field not in the input nor a function name

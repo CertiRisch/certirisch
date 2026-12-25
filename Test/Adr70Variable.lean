@@ -30,7 +30,8 @@ def has (hay needle : String) : Bool := (hay.splitOn needle).length ≥ 2
 #guard (r "x^2 dx").display = some "(1/3)*x^3"
 #guard (r "t^2 dt").var = "t"
 #guard (r "t^2 dt").display = some "(1/3)*t^3"
-#guard has (r "t^2 dt").toText "∫ t² dt = (1/3)·t³ + C"
+-- (rule 14, 2026-12-24: the one display rule writes a factor after a bracketed fraction without ·; was "(1/3)·t³" style)
+#guard has (r "t^2 dt").toText "∫ t² dt = (1/3)t³ + C"
 #guard has (clauses "t^2 dt") "integrating with respect to t"
 -- other letters are constants, stated in Read as (answered from U5; refused in plain words until then)
 #guard has (clauses "∫ a*x^2 dx") "a is a constant"
