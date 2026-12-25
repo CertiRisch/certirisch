@@ -3,7 +3,7 @@
 ADR 0078 (one display checker, `checkA`). The check file pins the definitions that decide what is refused (same, domC,
 condsA, constV, gives, known, okE, run, parLt, pointAt, fracPow, W, checkA; §16's facs, terms, mulN, invN, expN, nf,
 looseSame, sameY; §17-18's AntiderivLim, checkFloor, condLine and their parts) and copies 8 statements in `∀`-form (run_sound,
-checkA_sound, checkA_antiderivOn, looseSame_sound, sameY_eq, looseSame_limit, looseSame_antiderivLim, checkFloor_sound). Each perturbed copy below must **fail** to compile, and the unmodified copy (and a
+checkA_sound, checkA_antiderivOn, looseSame_sound, negPow_agree, sameY_eq, looseSame_limit, looseSame_antiderivLim, checkFloor_sound). Each perturbed copy below must **fail** to compile, and the unmodified copy (and a
 whitespace-only change) must pass (CLAUDE.md rules 9, 9b). Copies are compiled, four at a time, from the repo root in a
 fresh per-run directory ~/scratch/test_adr78_statements-XXXXXXXX/ (rule 8), removed when the run passes and kept when it
 fails. `path_check` asserts that each pinned test occurs verbatim, exactly once, in Test/Adr78Atoms.lean; two altered
@@ -56,6 +56,13 @@ PERTURB = [
      '(a.DefinedAt env t → a.val env t = b.val env t)', '(a.val env t = b.val env t)', STMT),
     ('looseSame with env implicit', 'looseSame_sound', '(env : ℕ → ℝ)', '{env : ℕ → ℝ}', BIND),
     ('sameY with h implicit', 'sameY_eq', '(h : sameY a b = true)', '{h : sameY a b = true}', BIND),
+    ('negPow: u^(−2) as 1/u', None, 'else if k < 0 then .inv (.zpow (negPow a) (-k))', 'else if k < 0 then .inv (negPow a)', DEF),
+    ('negPow: u^(−1) as u', None, 'if k = -1 then .inv (negPow a) else', 'if k = -1 then negPow a else', DEF),
+    ('negPow without the same domain', 'negPow_agree', '((negPow e).DefinedAt env t ↔ e.DefinedAt env t) ∧ ', '', STMT),
+    ('negPow: only one direction of the domain', 'negPow_agree', '(negPow e).DefinedAt env t ↔ e', '(negPow e).DefinedAt env t → e', STMT),
+    ('negPow: equal also where undefined', 'negPow_agree', '(e.DefinedAt env t → (negPow e).val env t = e.val env t)',
+     '((negPow e).val env t = e.val env t)', STMT),
+    ('negPow with env implicit', 'negPow_agree', '(env : ℕ → ℝ)', '{env : ℕ → ℝ}', BIND),
     ('invN: 1/0 a number', None, 'if q = 0 then .inv (.rat q) else .rat q⁻¹', '.rat q⁻¹', DEF),
     ('invN: a cube root as a square root', None, 'if q = 1/2 ∧ 0 < r then', 'if 0 < r then', DEF),
     ('invN: a negative radicand', None, 'if q = 1/2 ∧ 0 < r then', 'if q = 1/2 then', DEF),

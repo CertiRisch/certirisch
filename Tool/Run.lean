@@ -27,6 +27,7 @@ import Tool.RoundTrip
 import Tool.Routed
 import Tool.C7a
 import Tool.CurvePoint
+import Risch.Display.NegPow
 import Tool.C7b
 import Tool.RadDisplay
 import Tool.Prod.Sq
@@ -2381,10 +2382,102 @@ def basesPass (o : Outcome) : Outcome :=
   { o with claim := { o.claim with bases := (o.claim.bases ++ bs).eraseDups },
            facts := o.facts.filter fun f => (base? f).isNone }
 
+/-- **The integrand on the screen, read back** (the lead, 2026-12-25): the "Read as" line and the ∫ line's left side,
+in Unicode and ASCII, each read back on its own, must give one tree, equal to the integrand the answer's theorem is
+about (`routeIntegrand` when the route recorded it, else the input as typed), as the same tree or as the same function
+(`looseSameNeg`: `looseSame` after `negPow` on both sides); for a typed curve (`r where F = 0`), read with `y` and compared strictly, and the curve on the screen must
+be the typed one. -/
+def integrandShownMatches (o : Outcome) : Bool :=
+  let styled (t : String) : List String :=
+    let u := Display.math .unicode t
+    [u, Display.asciiText u, Display.math .ascii t]
+  let strip (pre suf t : String) : Option String :=
+    match [pre, Display.asciiText pre].find? (t.startsWith ·) with
+    | some p => let r := (t.drop p.length).toString; if r.endsWith suf then some (r.dropEnd suf.length).toString else none
+    | none => none
+  let same (l : List (Option Risch.Printed.DExpr)) : Option Risch.Printed.DExpr := match l with
+    | some r :: rest => if rest.all (·.any (FinalClaim.strictTree r ·)) then some r else none
+    | _ => none
+  let raTexts := (o.readAs.map whereComma).toList.flatMap styled
+  let lhsTexts := (styled (headlineLhs o)).map fun t => (strip "∫ " s!" d{o.var}" t).getD ""
+  match whereSplit o.input with
+  | (r, some f) =>
+    -- a typed curve: the integrand before ", where", the curve after it, on both lines
+    let splitW (t : String) : Option (String × String) := match t.splitOn ", where " with
+      | [a, b] => some (a, b)
+      | _ => none
+    let iTexts := (raTexts.map fun t => ((splitW t).map (·.1)).getD "") ++ lhsTexts
+    let readY (t : String) : Option Risch.Printed.DExpr :=
+      if t.isEmpty then none else FinalClaim.readOne o.var [] (DispCheck.prep t) (some "y")
+    let typed := (parseD r).toOption.bind fun (src, d) =>
+      if d.isSome then none else (ToDExpr.ofSrcP o.var (some "y") [] true src).map LitFold.litFold
+    let curveOk := match curveOfText f with
+      | some F => raTexts.all fun t => ((splitW t).bind fun (_, c) => curveOfText c) == some F
+      | none => false
+    -- the ∫ line's left side has no curve (it is on the right side): only its integrand is read
+    curveOk && match same (iTexts.map readY), typed with
+      | some t, some ty => FinalClaim.strictTree ty t
+      | _, _ => false
+  | (_, none) =>
+    match parseD o.input with
+    | .ok (src, _) =>
+      let ps := srcParams o.var src
+      let iTexts := raTexts ++ lhsTexts
+      let readings := iTexts.map fun t => if t.isEmpty then none else FinalClaim.readOne o.var ps (DispCheck.prep t)
+      let target : Option Risch.Printed.DExpr := match o.routeIntegrand with
+        | some r => some (LitFold.litFold r)
+        | none => (ToDExpr.ofSrcP o.var none ps true src).map LitFold.litFold
+      -- the same tree, or the same function (`Risch.Display.Atoms.looseSameNeg_sound`, from `looseSame_sound` and
+      -- `negPow_agree`: defined at the same points and equal there): the "Read as" form writes `tan(x)^-1` as `1/tan(x)`
+      -- an integrand no tree represents (a real cube root `∛`, the known gap; the lead, 2026-12-25): each text on the
+      -- screen is read by the tool's own input reader, as if typed (`parseD`, then `lowerIn`, the lowering the engine
+      -- runs on an input), and must give exactly the internal integrand (`Expr` and obligations) the input gives. Two
+      -- texts made by one printing step are never compared.
+      let lowSame : Bool := match parseD o.input with
+        | .ok (src0, _) => match lowerIn o.var src0 with
+          | .ok l0 => !iTexts.isEmpty && iTexts.all fun t => !t.isEmpty &&
+              match parseD (DispCheck.prep t) with
+              | .ok (s2, none) => match lowerIn o.var s2 with
+                | .ok l => decide (l.expr = l0.expr) && decide (l.obligations = l0.obligations)
+                | .error _ => false
+              | _ => false
+          | .error _ => false
+        | .error _ => false
+      match same readings, target with
+      | some t, some ty => FinalClaim.strictTree ty t || Risch.Display.Atoms.looseSameNeg ty t
+      | _, _ => lowSame
+    | .error _ => false
+
+/-- **"Not elementary" and "proved to exist" only about the integrand on the screen** (the lead, 2026-12-25, after the
+final review 4: `cos(x)/x/cos(x)^-1` was shown `∫ cos(x)/x/1/cos(x) dx` under "cannot be written as an elementary
+formula. Proved in Lean"). A not-elementary answer, or one that claims only existence (its formula not shown, or not
+printed), keeps its claim only when `integrandShownMatches`; otherwise it is not answered, and says why. -/
+def integrandGate (o : Outcome) : Outcome :=
+  -- an answer the result will word "has an elementary antiderivative, but this version can't print it yet. Proved in
+  -- Lean" (`Result`'s claim for a non-answer: the same test as there)
+  let notPrintedLater : Bool := o.claim.kind == .unset && o.verdict != "integral" && o.verdict != "notElementary" &&
+    o.kind != "timeLimit" && o.kind != "parseError" &&
+    ((o.reason.getD "").contains "integral, not printed" || o.plainReason == some Explain.routedNotShown ||
+      o.plainReason == some C7a.notPrinted || o.plainReason == some Explain.paramNotPrinted)
+  let existence : Bool := notPrintedLater || match o.claim.kind with
+    | .existsOnly | .checkFailed _ | .notPrinted => true
+    | _ => false
+  if !(o.verdict == "notElementary" || existence) then o else
+  if integrandShownMatches o then o else
+  { o with verdict := "refused", kind := "refused", display := none, answer := none, asciiForm := none,
+           provedForm := none, theoremForm := none, claim := {}, main := none, also := [], notes := [], facts := [],
+           holds := "", sentenceForms := [],
+           plainReason := some ("The integrand could not be printed so that it reads back as exactly the integrand " ++
+             "the proof is about, so no result is claimed for it."),
+           reason := some s!"{o.route}: {o.verdict}, not shown (the integrand on the screen does not read back to the theorem's integrand)",
+           detailNotes := o.detailNotes ++ ["no claim: the integrand on the screen (the \"Read as\" line and the ∫ " ++
+             "line, Unicode and ASCII) does not read back to the integrand the theorem is about"] }
+
 /-- **The proof pass**: `proofPass0` (the final claim), then `weakerPass` (the weaker sentence or none), then the powers'
-conditions put into the sentence (`basesPass`). -/
+conditions put into the sentence (`basesPass`), then `integrandGate` (not-elementary and existence claims only about the
+integrand on the screen). -/
 def proofPass (o : Outcome) (atoms : Bool := true) : Outcome :=
-  basesPass (weakerPass (proofPass0 o atoms))
+  integrandGate (basesPass (weakerPass (proofPass0 o atoms)))
 
 /-- **The stopgap under a time limit** (the lead, 2026-12-23: it must never cost an answer): `stopgapPass` only if the
 run, started at `startMs` (`IO.monoMsNow`), took at most 3/4 of the limit (45 s of the default 60, as C7a's budget);

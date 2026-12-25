@@ -306,6 +306,13 @@ partial def negPow? : Src → Option Nat
   | .neg (.num k) => match k.toNat? with | some n => if n ≥ 1 then some n else none | none => none
   | _ => none
 
+/-- A quotient in bracket-needing place (the divisor, a power's base or exponent) gets brackets: `readForm`'s `1/cos(x)`
+for `cos(x)^-1` after a `/` (the final review 4: `cos(x)/x/cos(x)^-1` was shown `cos(x)/x/1/cos(x)`, which reads as
+`1/x`). A quotient from the input itself is already in brackets there (`/` groups to the left). -/
+def bracketDiv : Src → Src
+  | .div a b => .paren (.div a b)
+  | s => s
+
 /-- **The "Read as" form** (display only; the lead, 2026-12-22): a reciprocal power of a trigonometric function is
 written `1/tan(x)` (`1/tan(x)^k`), never `(tan(x))⁻¹`, which reads like the inverse `tan⁻¹`. The tree run is unchanged:
 this is applied only where the input is printed back ("Read as", the `∫ … dx` line). -/
@@ -317,12 +324,12 @@ partial def readForm : Src → Src
       if f ∈ ["sin", "cos", "tan", "cot", "sec", "csc"] then
         let t := Src.app f (readForm a)
         .div (.num "1") (if k == 1 then t else .pow t (.num (toString k)))
-      else .pow (readForm b) (readForm e)
-    | _, _ => .pow (readForm b) (readForm e)
+      else .pow (bracketDiv (readForm b)) (bracketDiv (readForm e))
+    | _, _ => .pow (bracketDiv (readForm b)) (bracketDiv (readForm e))
   | .add a b => .add (readForm a) (readForm b)
   | .sub a b => .sub (readForm a) (readForm b)
   | .mul a b => .mul (readForm a) (readForm b)
-  | .div a b => .div (readForm a) (readForm b)
+  | .div a b => .div (readForm a) (bracketDiv (readForm b))
   | .neg a => .neg (readForm a)
   | .paren a => .paren (readForm a)
   | .app f a => .app f (readForm a)
