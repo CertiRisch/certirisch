@@ -309,11 +309,14 @@ partial def negPow? : Src → Option Nat
 /-- A quotient in bracket-needing place (the divisor, a power's base or exponent) gets brackets: `readForm`'s `1/cos(x)`
 for `cos(x)^-1` after a `/` (the final review 4: `cos(x)/x/cos(x)^-1` was shown `cos(x)/x/1/cos(x)`, which reads as
 `1/x`). A quotient from the input itself is already in brackets there (`/` groups to the left). -/
-def bracketDiv : Src → Src
-  | .div a b => .paren (.div a b)
-  -- through a minus (analytic, 2026-12-25: `x/-cos(x)^-1` was shown `x/−1/cos(x)`)
-  | .neg (.div a b) => .paren (.neg (.div a b))
-  | s => s
+def bracketDiv (s : Src) : Src :=
+  -- through any number of minus signs (analytic, 2026-12-25: `x/-cos(x)^-1` was shown `x/−1/cos(x)`, and
+  -- `x/--cos(x)^-1` `x/−−1/cos(x)`)
+  let rec negDiv : Src → Bool
+    | .div _ _ => true
+    | .neg a => negDiv a
+    | _ => false
+  if negDiv s then .paren s else s
 
 /-- **The "Read as" form** (display only; the lead, 2026-12-22): a reciprocal power of a trigonometric function is
 written `1/tan(x)` (`1/tan(x)^k`), never `(tan(x))⁻¹`, which reads like the inverse `tan⁻¹`. The tree run is unchanged:

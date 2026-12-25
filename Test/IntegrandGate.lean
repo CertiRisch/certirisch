@@ -22,6 +22,12 @@ def rf (s : String) : String := match parseRaw s with | .ok t => readSrcText t |
 #guard rf "2^(cos(x)^-1)" == "2^(1/cos(x))"
 -- through a minus (analytic, 2026-12-25)
 #guard rf "x/-cos(x)^-1" == "x/(-1/cos(x))"
+-- through two or three minus signs (analytic on 314e76116: `x/--cos(x)^-1` was shown `x/−−1/cos(x)`)
+#guard rf "x/--cos(x)^-1" == "x/(--1/cos(x))"
+#guard rf "x/---sin(x)^-2" == "x/(---1/sin(x)^2)"
+#guard rf "2^(--cos(x)^-1)" == "2^(--1/cos(x))"
+-- and the run answers it with the bracketed text on its "Read as" line (it reads as x·cos(x))
+#guard let o := run "x/--cos(x)^-1"; o.verdict == "integral" && o.readAs == some "x/(--1/cos(x))"
 -- no brackets where none are needed
 #guard rf "sec(x)^-1" == "1/sec(x)"
 #guard rf "tan(x)^-1/x" == "1/tan(x)/x"
