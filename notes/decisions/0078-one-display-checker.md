@@ -425,6 +425,8 @@ def ratLine (pos : Bool) (a : DExpr) : Bool := Plain a && match Risch.Analytic.A
    - *Texts:* the note under a sum with constants always says "roots α" (`1/(α^3+α+a) dα` sums over β); in ASCII `ℚ` is
      `?`, and the refusal of `Σ` says "sum"; the refusal sentence for a logarithm in an exponent has no brackets
      ("2^log(x) brings in …").
+   - *Missing rows:* `checkArcIv_sound` (§22) has no lemma-map row and no row in `Test/Adr78Statements.lean`; only
+     `Test/Adr78ArcInterval.lean` covers it (its axioms and its refusals). To add first after the release.
    - *Not covered by the analytic review:* the web page, and output in LaTeX.
 
 ## 20. A correction: `log|u|` answers said "exactly as shown" beyond the route's theorem (2026-12-24; merged with `final-claim-all`, `4f3c790c1`)
