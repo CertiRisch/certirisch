@@ -26,6 +26,8 @@ import Tool.FinalClaim
 import Tool.RoundTrip
 import Tool.Routed
 import Tool.C7a
+import Tool.CurvePoint
+import Risch.Display.NegPow
 import Tool.C7b
 import Tool.RadDisplay
 import Tool.Prod.Sq
@@ -154,18 +156,24 @@ structure Outcome where
   limitSecs : Nat := 0
   /-- A parametric `notElementary` answer: the constants it treats as symbols (the headline's qualifier). -/
   symbolic : List String := []
-  /-- The formula a route's own theorem is about, for a `routeProved` claim: the final check keeps the route's sentence
-  only if the text shown reads back to exactly this tree (the lead's rule 3, 2026-12-24). -/
-  routeTree : Option Risch.Printed.DExpr := none
-  /-- `routeTree` is the formula the route's theorem states (`checkT`, `checkQ`, `checkArc`, `checkC`, `closure` are
-  about that tree); `false` for a tree the tool builds from a certificate's pieces (the whole-line arctangent form, the
-  trig ⌊·⌋ form), which no proof links to the library's real form (analytic, 2026-12-24) -/
-  routeTrusted : Bool := true
-  /-- the library's own form as text, for "in the library's own form" under --details -/
-  libraryText : Option String := none
   /-- every formula printed inside a sentence (conditions, "is taken for …", "At n = …"), with the tree it was printed
   from; `sentencesOk` reads each back (the lead, 2026-12-24) -/
   sentenceForms : List FinalClaim.SentForm := []
+  /-- the integrand as shown ("Read as", the ∫ … dx line) read back, in every output form, to a tree the claim covers
+  (`none`: not checked; the reviewer's finding, 2026-12-24) -/
+  integrandShownOk : Option Bool := none
+  /-- the integrand the route's theorem is about, as a tree (the integrateExpr route: the lowered integrand, whose
+  conditions its theorems assume; analytic's review, 2026-12-24: `sqrt((x+1000)^2^1)` is lowered to
+  `exp((1/2)·log(exp(2·log(x + 1000))))`, defined on fewer points than the typed integrand) -/
+  routeIntegrand : Option Risch.Printed.DExpr := none
+  /-- the answer on the ∫ line, as printed (Unicode and ASCII, any line layout), read back to the shown tree (`none`: not
+  checked) -/
+  answerShownOk : Option Bool := none
+  /-- the integrand read back from the finished text on the screen, when every reading agrees and it is the integrand as
+  typed: the only integrand the checks use (the lead's rule, 2026-12-24) -/
+  screenIntegrand : Option Risch.Printed.DExpr := none
+  /-- the route's set as a witness the final check re-checks (`QIRoute.SetWit`; the final review, 2026-12-24) -/
+  setWit : Option QIRoute.SetWit := none
 
 instance : Inhabited Outcome := ⟨{ input := "", verdict := "" }⟩
 
@@ -309,8 +317,9 @@ def formulaGaps (w : Where) (args : List Expr) : Option (List ℚ) := do
   let mut pts : List ℚ := []
   for u in args do
     let (rs, irr) ← zerosPoles u
-    -- irrational ones: only accepted when the integrand excludes them already (they cannot be named exactly)
-    if !(irr.all fun r => !w.inside r || w.approx.any fun (a, _) => |a - r| < 1 / 10000) then none
+    -- an irrational one cannot be named exactly: `none` (the generic note), with no approximate comparison (the lead,
+    -- 2026-12-24: the earlier test took it as excluded when an excluded point lay within 1/10000)
+    if !irr.isEmpty then none
     pts := pts ++ rs.filter fun t => w.inside t && !w.points.contains t
   pure (pts.dedup.mergeSort (· ≤ ·))
 
@@ -323,6 +332,9 @@ def readIn (t v : String) : Option Expr :=
 /-- The `integral` outcome. -/
 def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Tower n) (f : Lvl n) (c : TowerIntegralCert T f) :
     Outcome :=
+  -- the integrand its existence theorem is about, in the library's proved reading (`DExpr.ofExpr`; `definedAt_ofExpr_iff`:
+  -- defined exactly where `e`'s conditions hold, `val_ofExpr`: the same values)
+  let base := { base with routeIntegrand := some (Risch.Printed.DExpr.ofExpr e) }
   let g := gensOf T
   -- the compact sums printed in the user's variable (they read x for every variable; the lead, 2026-12-20)
   let ex := c.roots.map (fun rs => RootSums.expand g rs v)
@@ -348,7 +360,7 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
     -- fall back to the certificate's own root sums
     c.roots.map fun rs =>
       let cc : RootSums.Compact :=
-        { text := rootSumText g rs v, poly := polyText ratCoef "α" (intPoly rs.R), degree := rs.R.natDegree,
+        { text := rootSumText g rs v, poly := polyText ratCoef (boundFor v) (intPoly rs.R), degree := rs.R.natDegree,
           real := RealRoots.countReal rs.R }
       cc
   let extra := if selfOk then extra0 else []
@@ -411,7 +423,7 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
     absLine ++
     -- only when the printed answer really has both kinds of log (Sonnet read, A2)
     (if hasBareLog && !absArgs.isEmpty && (shown0.splitOn "log(").length > 1 then [Explain.bareLogs] else []) ++
-    compact.map (fun c => Explain.rootSumLine c.degree c.real (um c.poly)) ++
+    compact.map (fun c => Explain.rootSumLine c.degree c.real (um c.poly) (boundFor v)) ++
     (if base.obligations.isEmpty then [] else [Explain.validWhere (base.obligations.map um)]) ++
     (match gaps with | some (_ :: _) => [Explain.gapsAt v ((gaps.getD []).map (um ∘ ratStrPlain))] | _ => []) ++
     (match gaps with
@@ -431,17 +443,6 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
     ((base.integrand.getD "").splitOn f).length > 1
   let hypText : Option String := if hyp && exprOnly && absArgs.isEmpty then Hyperbolic.rewrite G v else none
   let hypChecked : Option (String × ℚ) := hypText.bind fun t => (closure e (if v = "x" then t else t)).map (t, ·)
-  -- ADR 0077 B2: the claim's set (the same set as `w.line`) and the conditions kept inside its sentence: the
-  -- obligations (fractional powers and roots positive), the points where the formula is undefined but the integral is
-  -- not, or the isolated points where a logarithm's argument is 0
-  let (cw, cwQuals) := w.claimWhere v
-  let quals : List String := cwQuals ++
-    (if base.obligations.isEmpty then [] else
-      [s!"where {" and ".intercalate (base.obligations.map (um · ++ " > 0"))}"]) ++
-    (match gaps with
-      | some (_ :: _) => [s!"taking the formula's limit at {v} = {Explain.pmList ((gaps.getD []).map (um ∘ ratStrPlain))}, where it is undefined"]
-      | none => [s!"taking the formula's limit at the isolated points where a logarithm's argument is 0"]
-      | _ => [])
   -- the |…| notes and "logs without |…|" go under --details (the lead, 2026-12-23)
   let detailFacts : List String := absLine ++
     (if hasBareLog && !absArgs.isEmpty && (shown0.splitOn "log(").length > 1 then [Explain.bareLogs] else [])
@@ -478,11 +479,7 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
       checked := true, sample := none, answerExpr := some G, asciiForm := none,
       notes := [Explain.provedShort], holds := w.line v, main := some { rLineQ with thm := cert.theorem_ },
       -- a route's proposal about the certificate's form (`shownD`, built from the same pieces as the text)
-      claim := { kind := .routeProved, where_ := cw, quals := quals }, detailNotes := detailFacts,
-      routeTree := shownD, routeTrusted := false,
-      libraryText := some (let rs := " + ".intercalate (c.roots.map (rootSumText g · v))
-        let bT := pr (fun _ => false) baseE 0 false v
-        if c.roots.isEmpty then bT else if baseE = .rat 0 then rs else bT ++ " + " ++ rs),
+      claim := { kind := .routeProved }, detailNotes := detailFacts,
       also := [rExprInt, { rCross with cond := s!"{condTxt}; {gapCond}" }],
       caveats := [s!"the display is the real form read off a {cert.how}"],
       certificate := Json.mkObj [("tower", Json.arr (towerJson T g).toArray),
@@ -501,9 +498,8 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
       -- the expression re-checked is the rewritten text's own (`:as ascii` reads back to it)
       answerExpr := some ((readIn t v).getD G), asciiForm := some t, notes := [Explain.provedShort], holds := w.line v,
       -- a route's proposal: the theorem is about the text `t`, read back (`closure`); its tree as the tool reads it
-      claim := { kind := .routeProved, where_ := cw, quals := quals }, detailNotes := detailFacts,
+      claim := { kind := .routeProved }, detailNotes := detailFacts,
       -- the expression the re-check (`closure`) proved: `t` read back by the engine's reader
-      routeTree := (read t).toOption.map (fun l => exprToDAbs [] l.expr),
       main := some rExprInt,
       also := [{ rCross with cond := s!"{condTxt}; {gapCond}" },
                { rCrossInt with cond := "for a, b in such an interval (values of definite integrals: a later version)" }],
@@ -530,11 +526,10 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
     -- the expression the re-check (`closure`) proved: `txt` read back by the engine's reader, with log u as in `txt`
     -- (`integrateC_hasDerivAt_all` is about that tree, where u > 0; a displayed log|u| is not that tree, so it goes to
     -- ADR 0078's checker; analytic, 2026-12-24)
-    routeTree := if x₀.isSome then (read txt).toOption.map (fun l => exprToDAbs [] l.expr) else none
-    claim := if x₀.isSome then { kind := .routeProved, where_ := cw, quals := quals } else
-      { kind := .otherForm, where_ := cw, quals := quals,
+    claim := if x₀.isSome then { kind := .routeProved } else
+      { kind := .otherForm,
         sumNote := if compact.isEmpty then none else
-          some (" ".intercalate (compact.map fun c => Explain.rootSumLine c.degree c.real (um c.poly))),
+          some (" ".intercalate (compact.map fun c => Explain.rootSumLine c.degree c.real (um c.poly) (boundFor v))),
         otherwise := if compact.isEmpty then none
           else if rewritten && selfOk then some "Its written-out terms were evaluated numerically and checked at sample points."
           else some "The form shown was not checked numerically." }
@@ -637,7 +632,8 @@ def qiOutcome (base : Outcome) (o : QIRoute.Out) : Outcome :=
               displayFrom := o.displayFrom, checked := o.checked,
               -- `checkT`/`checkQ` passed: their theorem is about the printed tree; otherwise the proved form
               theoremForm := if o.checked then o.display else o.provedForm,
-              claim := o.claim, facts := o.facts, routeTree := o.routeTree }
+              claim := o.claim, facts := o.facts,
+              sentenceForms := base.sentenceForms ++ o.sentenceForms, setWit := o.setWit }
 
 /-- The integrand as typed has a trigonometric divisor (`sec`, `csc`, `tan`, `cot`, or an inverse or negative power of
 `sin`/`cos`): it may be undefined at isolated points, also where the lowering simplified a part away (`u⁰`, `u/u`). -/
@@ -837,26 +833,6 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
             -- H(tan(qx/2)) + P·⌊…⌋ with the route's own printed real form `H0` and period `per0`, before the sin/cos
             -- rewrite (`TrigBack`, checked numerically) and the arctangent collapse
             let thmText := substVar H0 tanT ++ ((perTextOf per0).map (" " ++ ·)).getD ""
-            -- the tree `trig_floor` (or R2Q-T) is about: the real form's tree in t (the outcome in t hands it over),
-            -- t ↦ tan(qx/2), plus P·⌊(qx + π)/(2π)⌋ (the lead, 2026-12-24)
-            let thetaD : Option Risch.Printed.DExpr := (parse half).toOption.bind (ToDExpr.ofSrc v)
-            let qxD : Option Risch.Printed.DExpr := (parse qx).toOption.bind (ToDExpr.ofSrc v)
-            let floorD : Option Risch.Printed.DExpr :=
-              if per0 == (0, 0) then some (.rat 0) else
-              match Rioboo.qdExpr d per0, qxD with
-              | some (neg, ce), some qd =>
-                -- in the order the text prints (`piText`): π after a numerator with √ ("√2·π/6"), else first
-                let numSqrt := ((printFamiliar ce v).splitOn "/").head!.any (· == '√') ||
-                  (((printFamiliar ce v).splitOn "/").head!.splitOn "sqrt").length > 1
-                let coef : Risch.Printed.DExpr := if numSqrt then .mul (exprToDAbs [] ce) .pi else .mul .pi (exprToDAbs [] ce)
-                let f : Risch.Printed.DExpr := .mul coef (.floor (.mul (.add qd .pi) (.inv (.mul (.rat 2) .pi))))
-                some (if neg then .neg f else f)
-              | _, _ => none
-            let thmTree : Option Risch.Printed.DExpr := do
-              let h ← tOut.routeTree
-              let th ← thetaD
-              let fl ← floorD
-              pure (if per0 == (0, 0) then substX (.tan th) h else .add (substX (.tan th) h) fl)
             -- U4b: with no ⌊…⌋ term, the sin/cos form when DispCheck accepts it; the proved tan form under --details
             let tform := substVar H tanT
             let shown : Option String := if perTxt.isSome then none else
@@ -876,10 +852,6 @@ def trigOutcome (s : String) (src : Src) (v : String) (params reserved : List St
               verdict := "integral"
               display := some dtext
               sgKind := if rewritten || perTxt.isSome then some true else none
-              routeTree := if rewritten then none else thmTree
-              routeTrusted := false
-              libraryText := tOut.answer.map fun a => s!"H(tan({half})){((perTextOf per0).map (" " ++ ·)).getD ""}, " ++
-                s!"where H(t) = {a.replace "ŧ" "t"}"
               sgSrc := some src
               asciiForm := trigAscii dtext
               provedForm := if rewritten then some thmText else none
@@ -1189,10 +1161,12 @@ def paramOutcome (sub : String → Outcome) (depth : ℕ) (s : String) (src : Sr
         let sq : List Expr := rootLogs.filterMap fun _ => none
         let _ := sq
         let absArgs := args.filter fun u => !(isSumSq u) && (Param.hasMarker u || !alwaysPos u)
+        -- the bound letter: never a name of the input (`Display.boundU`; the reviewer, 2026-12-25)
+        let bL := Display.boundU (ns.toList ++ [v])
         let sumText (RE SE : Expr) (pf : Expr → String → String) : String :=
-          let rT := Param.unmark st.texts (pf RE "α")
-          let sT := (Param.unmark st.texts (pf SE v)).replace "exp(3000000/999983)" "α"
-          "Σ_{" ++ rT ++ " = 0} α*log(" ++ sT ++ ")"
+          let rT := Param.unmark st.texts (pf RE bL)
+          let sT := (Param.unmark st.texts (pf SE v)).replace "exp(3000000/999983)" bL
+          "Σ_{" ++ rT ++ " = 0} " ++ bL ++ "*log(" ++ sT ++ ")"
         let joinSums (base0 : String) (pf : Expr → String → String) : String :=
           sums.foldl (fun acc (RE, SE, _) =>
             let t := sumText RE SE pf
@@ -1398,7 +1372,9 @@ def radicalOutcome (base : Outcome) (src : Src) (e : Expr) (v : String) : Option
       notes := [Explain.notElemShort, Explain.elemDef, Explain.provedShort]
       claim := { kind := .notElem, where_ := .clause "on every interval containing a point where the integrand is defined" }
       detailNotes := [Explain.elemDef]
-      main := some rRouteNE, also := [rd] }
+      -- only the not-elementary theorem: the route's antiderivative reading `rd` speaks of an answer, and there is none
+      -- (analytic's review, 2026-12-24)
+      main := some rRouteNE, also := [] }
   let integral (parts : List (String × String × String)) (rd : Reading) : Option Outcome :=
     let join (f : String × String × String → String) : String :=
       let ts := (parts.map f).filter (· != "0")
@@ -1603,7 +1579,7 @@ def c7aOutcome (base : Outcome) (o : C7a.Out) : Outcome :=
               detailNotes := o.detailNotes, displayFrom := o.displayFrom,
               -- C7a's and C7b's readings are about the proved form (`answer`)
               theoremForm := o.theoremForm <|> o.answer, numChecked := o.numChecked, claim := o.claim, facts := o.facts,
-              routeTree := o.routeTree }
+}
 
 /-! ## ADR 0077 step A: one parse, then an explicit ordered list of routes
 
@@ -1909,7 +1885,8 @@ def finalCheck (s : String) (o : Outcome) : Outcome :=
       { o with verdict := "unsupported", display := none, answer := none, asciiForm := none, provedForm := none,
                plainReason := some Explain.routedNotShown, notes := [],
                -- ADR 0077 B2: case 4, the existence with the route's own set; --details says which check
-               claim := { kind := .checkFailed "numerical", where_ := o.claim.where_, quals := o.claim.quals },
+               -- no formula is shown any more: a set about "the formula shown" speaks of the proved form
+               claim := { kind := .checkFailed "numerical" },
                facts := [],
                detailNotes := o.detailNotes ++ [s!"the formula found failed the final numerical check: its derivative " ++
                  s!"differs from the integrand at {bad} sample point(s)"],
@@ -1947,7 +1924,6 @@ def stopgapPass (o : Outcome) : Outcome :=
                  -- keeps it only if `t` is the shown text's own tree (no folding)
                  claim := { kind := .routeProved,
                             where_ := if whole && everyX then .everywhere else .definedBoth none false },
-                 routeTree := some t,
                  detailNotes := o.detailNotes ++
                    ["the trig stopgap's checker (checkT or checkQ) accepts the tree read back from the formula shown"],
                  main := some (match b with | .viaT => rDispT | .viaQ _ => rDispQ),
@@ -1969,23 +1945,122 @@ partial def srcParams (v : String) : Src → List String
   | .add a b | .sub a b | .mul a b | .div a b | .pow a b => (srcParams v a ++ srcParams v b).eraseDups
   | .neg a | .paren a | .app _ a | .call _ a => srcParams v a
 
-/-- **ADR 0078's final claim** (the seam; the lead, 2026-12-24): given the shown formula's tree `d` (the read-back of
-every shown style), the integrand's trees `fs` (as typed, and as its "Read as" line reads when that differs) and an
-evidence source `ev`, the claim becomes template 1 when `Proved.byA` accepts every pair (`FinalClaim.accepts`). It
-never changes a formula or a verdict, and never replaces a claim already of template 1 (a stronger or equal one: the
-trig route's whole line, named bounds, ADR 0073's parametric claims). The tool passes the producer
-(`Atoms.Prod.certify`); only `Test/Adr78FinalClaim.lean` passes hand-made evidence. -/
+/-- A typed curve's equation through the input's printer (the lead, 2026-12-24): `y^5+y=x` as `y^5 + y = x` (shown
+`y⁵ + y = x`); as typed when a side does not parse. -/
+def curveText (f : String) : String :=
+  match f.splitOn "=" with
+  | [l, r] => match parseRaw l.trimAscii.toString, parseRaw r.trimAscii.toString with
+    | .ok a, .ok b => s!"{readSrcText a} = {readSrcText b}"
+    | _, _ => f
+  | _ => f
+
+/-- A typed curve's input `r where F` (or `r, where F`) split at its " where " (as C7a's parser reads it, `C7a.whereParts?`):
+`(r, some F)`; anything else `(s, none)`. -/
+def whereSplit (s : String) : String × Option String :=
+  match C7a.whereParts? s with
+  | some (r, f) => (r, some (curveText f))
+  | none => (s, none)
+
+/-- `r where F` written `r, where F` (the "Read as" line; the lead, 2026-12-20). -/
+def whereComma (s : String) : String :=
+  match whereSplit s with
+  | (r, some f) => s!"{r}, where {f}"
+  | (r, none) => r
+
+/-- **The integration constant's name** (the lead, 2026-12-21): `C`, unless the input uses `C` (as the variable, a
+parameter or any symbol); then the first of `C₁`, `C₂`, … whose Unicode and ASCII spellings (`C₁`, `C1`) are both
+absent from the input. -/
+def constName (input : String) : String := Id.run do
+  let isName (c : Char) : Bool := c.isAlphanum || c == '_' || ('₀' ≤ c && c ≤ '₉')
+  -- the input's names: maximal runs of name characters
+  let (ts, cur) := input.toList.foldl (fun (acc : List String × String) c =>
+    if isName c then (acc.1, acc.2.push c) else if acc.2.isEmpty then acc else (acc.2 :: acc.1, "")) ([], "")
+  let toks : List String := if cur.isEmpty then ts else cur :: ts
+  if !toks.contains "C" then return "C"
+  for k in [1:1000] do
+    let sub := String.map (fun d => Char.ofNat (d.toNat - '0'.toNat + '₀'.toNat)) (toString k)
+    if !toks.contains ("C" ++ sub) && !toks.contains ("C" ++ toString k) then return "C" ++ sub
+  return "C"
+
+/-- The reason of a refusal by `whereDiff` (the headline then shows the input as typed, `headlineLhs`). -/
+def whereDiffReason : String := "the integrand as typed (∫, differential, RootOf)"
+
+/-- **The ∫ line's left side**, as `toResult` prints it before styling: `∫ integrand dx` (a typed curve's clause apart). -/
+def headlineLhs (o : Outcome) : String :=
+  -- a refusal by `whereDiff` (a differential, `∫`, `RootOf`): the integrand as typed, with `∫` and `dx` only where it
+  -- has none (analytic, 2026-12-25: a refused `y dy where …` was headed `∫ y dy dx`, and the reader drops every `∫`)
+  if o.reason == some whereDiffReason then
+    let part := (whereSplit o.input.trimAscii.toString).1.trimAscii.toString
+    let hasD := match lex part with | .ok toks => (differential? toks).isSome | .error _ => false
+    s!"{if part.startsWith "∫" then "" else "∫ "}{part}{if hasD then "" else s!" d{o.var}"}"
+  else
+  -- a refused input too through the input's printer (an exponent that is a power in brackets), not as typed (analytic,
+  -- 2026-12-24: `x^2^64` was shown `x²^64`)
+  let integ := o.integrand.getD (match parseD o.input with
+    | .ok (src, _) => if (o.input.splitOn " where ").length > 1 then o.input else readSrcText src
+    | .error _ => o.input)
+  s!"∫ {(whereSplit integ).1} d{o.var}"
+
+/-- **The ∫ line's right side** for an `integral` answer, as `toResult` prints it before styling: `formula + C`. -/
+def headlineRhs (o : Outcome) : String :=
+  let cN := constName o.input
+  (match o.display with
+    | some "0" | none => cN
+    | some d => s!"{d} + {cN}") ++ (((whereSplit (o.integrand.getD o.input)).2.map (s!", where {·}")).getD "")
+
+/-- **Ambiguous printed texts** (the final review 3, 2026-12-24): every formula the answer prints (the integrand as the
+"Read as" line and the ∫ line show it, the answer, the formulas inside its sentences), in the Unicode display, read by
+the tool's reader as printed and as the other common convention groups it (`Display.otherConvention`: `2^−1x` as
+`2^(−1x)`, `1/2x` as `1/(2x)`); those whose two readings differ. -/
+def Outcome.ambiguousTexts (o : Outcome) (ps : List String) : List String :=
+  -- the integrand exactly as the ∫ line shows it (`headlineLhs`, which prints a refused input through the input's printer)
+  let lhs := headlineLhs o
+  let integ := ((lhs.drop 2).toString.dropEnd (s!" d{o.var}").length).toString
+  let texts := ([some integ, o.readAs.map whereComma, o.display].filterMap id).map (Display.math .unicode) ++
+    o.sentenceForms.map (·.1)
+  texts.eraseDups.filter fun t =>
+    let t' := Display.otherConvention t
+    t' != t && match FinalClaim.readOne o.var ps (DispCheck.prep t), FinalClaim.readOne o.var ps (DispCheck.prep t') with
+      | some a, some b => !FinalClaim.strictTree a b
+      | some _, none => true
+      | _, _ => false
+
+/-- Rational sample points for the non-emptiness check (exact; small numbers both sides of 0). -/
+def samplePts : List ℚ :=
+  [1, 1/2, 2, 1/3, -1, -1/2, 3, -2, 1/10, -1/10, 5, 10, -3, -10, 3/2, 100, -100, 1/100, 0, 3/4, 5/6, 9/10, 7/3, -7/3,
+   1/7, -1/7, 13/5, -13/5]
+
+/-- **The final claim** (the lead's decision for Preview.4, 2026-12-24): "Proved in Lean, exactly as shown" only from one
+of four checks, each run on the formula `d` and the integrand `fs` read back from the finished text on the screen
+(checkC by `curveCheck`, passed in as `curveOk`),
+with the set from its own theorem: `checkArcIv` (`QIRoute.SetWit.check`; `checkArcIv_sound`: the whole interval
+`p < x < q`), `checkFloor` (`Proved.byF`; the whole line, the formula's limit taken where it is undefined), `checkA`
+(`Proved.byA` with the producer's evidence; on each interval where both are defined, or every real `x` /
+"where the integrand is defined" when `condLine` proves the trees defined everywhere). Otherwise the outcome is returned
+unchanged and `weakerPass` decides its sentence. It never changes a formula or a verdict. -/
 def finalClaim (o : Outcome) (d : Option (List Risch.Printed.DExpr)) (fs : Option (List Risch.Printed.DExpr))
-    (ev : Risch.Printed.DExpr → Risch.Printed.DExpr → Option Risch.Display.Atoms.Evidence) (ps : List String := []) :
-    Outcome :=
+    (ev : Risch.Printed.DExpr → Risch.Printed.DExpr → Option Risch.Display.Atoms.Evidence) (ps : List String := [])
+    (curveOk : Bool := false) : Outcome :=
   match o.verdict, o.display with
   | "integral", some disp =>
-    -- (1) the route's own theorem, when the shown text reads back to exactly the formula it is about (rule 3)
-    if FinalClaim.routeQualifies o.claim.kind o.routeTree d o.routeTrusted then
-      { o with claim := FinalClaim.promote o.claim, theoremForm := some disp, checked := true,
-               detailNotes := o.detailNotes ++ ["proved as printed: the text shown, read back, is exactly the formula " ++
-                 "the route's theorem is about, with numeric literals folded (a quotient of integers as that number; " ++
-                 "Risch.Tool.LitFold.litFold_sound: same points of definition, same values)"] }
+    -- (0) checkC, the fourth checker (the lead, 2026-12-24): `curveCheck` read the curve, the integrand and the formula
+    -- back from the screen and ran `Proved.byC` with a rational point passing `branchAt` (`Proved.byC_branch`); its
+    -- proposal is the lead's sentence
+    if curveOk && o.claim.kind == .routeProved then { o with claim := FinalClaim.promote o.claim } else
+    -- the lead's decision for Preview.4 (2026-12-24): only checkA, checkFloor and checkArcIv give "exactly as shown", on
+    -- the integrand and the formula read back from the finished text on the screen (`fs`, `d`), with the set from their
+    -- theorems; every other answer gets the weaker sentence of `weakerPass`
+    -- (1) checkArcIv, run by this check on the screen trees (`QIRoute.SetWit.check`; `checkArcIv_sound`: on the whole
+    -- non-empty interval `p < x < q`)
+    let arcOk : Bool := match o.setWit, d, fs with
+      | some sw, some [t], some l => sw.check t l
+      | _, _, _ => false
+    if arcOk then
+      { o with claim := FinalClaim.promote { o.claim with where_ := (o.setWit.map (·.where_ o.var)).getD .unstated,
+                                                          quals := [], limitTaken := false },
+               theoremForm := some disp, checked := true, main := some rArcIv, also := o.main.toList ++ o.also,
+               detailNotes := o.detailNotes ++ ["proved as printed: checkArcIv accepts the formula and the integrand read " ++
+                 "back from the screen on the whole interval (Risch.Display.Atoms.checkArcIv_sound)"] }
     else
     -- (1′) a formula with ⌊·⌋: analytic's floor check on every shown tree against every integrand tree (`Proved.byF`,
     -- `byF_sound`: the integrand is defined at every real point and the shown formula, with limits filled in where it
@@ -2013,8 +2088,8 @@ def finalClaim (o : Outcome) (d : Option (List Risch.Printed.DExpr)) (fs : Optio
         let everyX := ps.isEmpty && (t ++ fs).all FinalClaim.lineDefined
         -- where it holds: the route's set when its formula is `looseSame` as the tree shown (no ⌊·⌋), else the
         -- checker's own
-        let carries := FinalClaim.routeSetCarries o.claim.kind o.routeTree d disp o.routeTrusted
-        let cl := if carries then FinalClaim.promote o.claim else FinalClaim.claimFor o.var ps t fs
+        -- the set only from checkA's theorem (and condLine's), never a route's (the lead's decision, 2026-12-24)
+        let cl := FinalClaim.claimFor o.var ps t fs
         let note := "proved as printed: ADR 0078's checker accepts this formula against " ++
           (if fs.length > 1 then "the integrand as typed and as read" else "the integrand") ++
           " (Risch.Display.Atoms.checkA_sound, through Risch.Tool.Proved.byA: for all values of the parameters, " ++
@@ -2024,40 +2099,145 @@ def finalClaim (o : Outcome) (d : Option (List Risch.Printed.DExpr)) (fs : Optio
         -- the formula shown defined at every real point (`condLine_sound`): "both defined" is "the integrand
         -- is defined"
         let formulaEvery := ps.isEmpty && t.all FinalClaim.lineDefined
-        { o with claim := if everyX && !carries then { cl with where_ := .everywhere, perInterval := false }
-                          else if formulaEvery && !carries then { cl with where_ := .integrandDefined } else cl,
+        { o with claim := if everyX then { cl with where_ := .everywhere, perInterval := false }
+                          else if formulaEvery then { cl with where_ := .integrandDefined } else cl,
                  theoremForm := some disp, checked := true,
-                 detailNotes := o.detailNotes ++ [note] ++ (if everyX && !carries then [every] else []) ++
-                   (if carries then ["where it holds: the route's theorem, whose formula is the one shown up to the " ++
-                     "writing of numbers, grouping, signs, and numbers and divisions moved within a product " ++
-                     "(Risch.Display.Atoms.looseSame_sound; limits at the same points: looseSame_limit)"] else []),
+                 detailNotes := o.detailNotes ++ [note] ++ (if everyX then [every] else []),
                  -- the signed wording (ADR 0078 §14 item 3)
                  facts := o.facts ++ FinalClaim.oddRootFacts o.var ps (t ++ fs),
                  sentenceForms := o.sentenceForms ++ FinalClaim.oddRootForms o.var ps (t ++ fs) ++
-                   (if carries then [] else FinalClaim.paramCondForms o.var ps t fs),
+                   FinalClaim.paramCondForms o.var ps t fs,
                  main := some rAtoms, also := o.main.toList ++ o.also }
-      else demoteOut o
-    | _, _ => demoteOut o
-  | _, _ => demoteOut o
-where
-  /-- (3) a route's proposal not confirmed: template 2 with its set; its formula as the proved form under --details -/
-  demoteOut (o : Outcome) : Outcome :=
-    if o.claim.kind == .routeProved && !o.routeTrusted then
-      -- a whole-line route's tool-built form: "in the library's own form", that form under --details (the lead)
-      { o with claim := { FinalClaim.demote o.claim with libraryForm := true, quals := [] },
-               provedForm := o.libraryText <|> o.provedForm, theoremForm := o.libraryText <|> o.theoremForm,
-               checked := false }
-    else if o.claim.kind == .routeProved then
-      -- the same text: the route's theorem's statement, with no "in another form" and no separate proved form
-      let same := (o.theoremForm.map Display.asciiText) == (o.display.map Display.asciiText)
-      if same then { o with claim := FinalClaim.demote o.claim true, checked := false }
-      else { o with claim := FinalClaim.demote o.claim, provedForm := o.provedForm <|> o.theoremForm, checked := false }
-    else o
+      else o
+    | _, _ => o
+  | _, _ => o
+
+/-- A curve's equation `l = r` as the curve polynomial `F = l − r` (`C7a.toXYE`, `C7a.curveOfXY?`), from a finished text. -/
+def curveOfText (t : String) : Option (List Risch.GC.PQ) :=
+  match (DispCheck.prep t).splitOn "=" with
+  | [l, r] => (parseRaw s!"({l}) - ({r})").toOption.bind (C7a.toXYE false) |>.bind C7a.curveOfXY?
+  | _ => none
+
+/-- A sum of terms `(coefficient, power)` in the variable `v`, as input text (`5*y^4 + 1`), highest power first; each
+coefficient printed by `coef`. -/
+def termsSrc {α : Type} (coef : α → Option ℚ) (inner : α → String) (v : String) (ts : List (α × ℕ)) : String :=
+  let one (a : α) (k : ℕ) : String :=
+    let pw := if k == 0 then "" else if k == 1 then v else s!"{v}^{k}"
+    match coef a with
+    | some c =>
+      let ct := s!"{c.num.natAbs}" ++ (if c.den == 1 then "" else s!"/{c.den}")
+      let body := if k == 0 then ct else if c.num.natAbs == 1 && c.den == 1 then pw
+        else if c.den == 1 then s!"{ct}*{pw}" else s!"({ct})*{pw}"
+      (if c < 0 then "-" else "") ++ body
+    | none => if k == 0 then inner a else s!"({inner a})*{pw}"
+  match ts with
+  | [] => "0"
+  | (a, k) :: rest => rest.foldl (fun acc (b, m) =>
+      let t := one b m
+      if t.startsWith "-" then s!"{acc} - {(t.drop 1).toString}" else s!"{acc} + {t}") (one a k)
+
+/-- A polynomial in `x`, as input text. -/
+def pqSrc (p : Risch.GC.PQ) : String :=
+  let ts := ((List.range (p.natDegree + 1)).reverse.filter fun j => p.coeff j != 0).map fun j => (p.coeff j, j)
+  termsSrc some (fun _ => "") "x" ts
+
+/-- **The curve's derivative in `y`**, `∂F/∂y = Σ i·Fᵢ(x)·yⁱ⁻¹` (`5y⁴ + 1`), through the input's printer, with the sign that
+makes its leading coefficient positive (the condition is `≠ 0`). -/
+def fyText (F : List Risch.GC.PQ) : Option String :=
+  let n := F.length
+  let terms : List (Risch.GC.PQ × ℕ) := (List.range n).filterMap fun (j : ℕ) =>
+    if j == 0 then none else
+    let c : Risch.GC.PQ := CompPoly.CPolynomial.C ((j : ℕ) : ℚ) * F.getD j (0 : Risch.GC.PQ)
+    if c == 0 then none else some (c, j - 1)
+  match terms.getLast? with
+  | none => none
+  | some (lc, _) =>
+    let sg : ℚ := if lc.coeff lc.natDegree < 0 then -1 else 1
+    let ts := (terms.map fun (c, k) => (CompPoly.CPolynomial.C sg * c, k)).reverse
+    let src := termsSrc (fun (p : Risch.GC.PQ) => if p.natDegree == 0 then some (p.coeff 0) else none) pqSrc "y" ts
+    (parseRaw src).toOption.map readSrcText
+
+/-- **checkC, the fourth checker** (the lead, 2026-12-24): a typed curve's formula is "Proved in Lean, exactly as shown"
+only when the curve, the integrand and the formula read back from the finished text on the screen (the "Read as" line and
+both sides of the ∫ line, in Unicode and ASCII, each on its own) pass `Proved.byC` (with witnesses computed here from the
+screen's curve), and a rational point found here passes `branchAt` (`Proved.byC_branch`: an open interval around it with a
+continuous real branch, so the set is not empty). The sentence is the lead's text; otherwise "This formula is not proved".
+Returns the outcome with the claim proposed (`routeProved`, the lead's sentence) and whether checkC and the point
+passed; `finalClaim` (its step 0) is the one that sets template 1. -/
+def curveCheck (o : Outcome) (disp : String) : Outcome × Bool :=
+  let styled (t : String) : List String :=
+    let u := Display.math .unicode t
+    [u, Display.asciiText u (Display.usedNames o.input), Display.math .ascii t]
+  let splitW (t : String) : Option (String × String) := match t.splitOn ", where " with
+    | [a, b] => some (a, b)
+    | _ => none
+  let strip (pre suf t : String) : Option String :=
+    match [pre, Display.asciiText pre (Display.usedNames o.input)].find? (t.startsWith ·) with
+    | some p => let r := (t.drop p.length).toString; if r.endsWith suf then some (r.dropEnd suf.length).toString else none
+    | none => none
+  let cN := constName o.input
+  let lhs := headlineLhs o
+  let rhs := headlineRhs o
+  let readY (t : String) : Option Risch.Printed.DExpr :=
+    if t.isEmpty then none else FinalClaim.readOne o.var [] (DispCheck.prep t) (some "y")
+  -- the integrand: the "Read as" line's part before ", where", and the ∫ line's left side
+  let raTexts := (o.readAs.map whereComma).toList.flatMap styled
+  let iTexts := (raTexts.map fun t => ((splitW t).map (·.1)).getD "") ++
+    (styled lhs).map fun t => (strip "∫ " s!" d{o.var}" t).getD ""
+  -- the answer and the curve: the ∫ line's right side, `formula + C, where curve`
+  let rTexts := styled rhs
+  let aTexts := rTexts.map fun t => ((splitW t).bind fun (a, _) => strip "" s!" + {cN}" a).getD ""
+  let cTexts := (raTexts ++ rTexts).map fun t => ((splitW t).map (·.2)).getD ""
+  let same (l : List (Option Risch.Printed.DExpr)) : Option Risch.Printed.DExpr := match l with
+    | some r :: rest => if rest.all (·.any (FinalClaim.strictTree r ·)) then some r else none
+    | _ => none
+  let fTree := same (iTexts.map readY)
+  let dTree := same (aTexts.map readY)
+  let curves := cTexts.map curveOfText
+  let F? : Option (List Risch.GC.PQ) := match curves with
+    | some F :: rest => if rest.all (· == some F) then some F else none
+    | _ => none
+  let squash (t : String) : String := String.ofList (t.toList.filter fun c => !c.isWhitespace)
+  let layoutOk := [100, 72, 40].all fun w =>
+    let m := Display.math .unicode
+    squash (String.join (Display.formulaLines (m lhs) (m rhs) w)) == squash (s!"{m lhs} = {m rhs}")
+  let notShown : Outcome × Bool := ({ o with detailNotes := o.detailNotes ++ ["not proved as printed: the finished text (the \"Read as\" " ++
+    "line, or the integrand, the answer or the curve on the ∫ line, in Unicode or ASCII) does not read back to one curve, " ++
+    "one integrand and one formula, or checkC (Risch.Tool.Proved.byC) or the branch point (branchAt) did not accept them"] }, false)
+  match F?, fTree, dTree with
+  | some F, some f, some t =>
+    if !layoutOk || disp.isEmpty then notShown else
+    let C := CurveProved.curveOf F
+    match CurveProved.invMod C (Risch.Display.Curve.reduce C C.Fy) with
+    | none => notShown
+    | some W =>
+      let wit := CurveProved.witsFor C [t, f]
+      let pts : List ℚ := samplePts ++ ((List.range 21).map fun i => ((i : ℤ) - 10 : ℚ))
+      let pt := pts.findSome? fun x₀ =>
+        (C7a.ratRootsAt F x₀).find? (fun y₀ => Risch.Display.Curve.branchAt C x₀ y₀ t f) |>.map (x₀, ·)
+      match Proved.byC ⟨t, []⟩ f C W wit, pt, fyText F, cTexts.head? with
+      | true, some (x₀, y₀), some fy, some _ =>
+        let curveTxt := ((whereSplit (o.integrand.getD o.input)).2).getD ""
+        let wh := s!"for every continuous real y({o.var}) with {curveTxt}, on each interval where {fy} ≠ 0 " ++
+          "and the integrand and the formula shown are defined"
+        let cl : Claims.Claim :=
+          { o.claim with kind := .routeProved, quals := [], bases := [], limitTaken := false, perInterval := false,
+                         numChecked := false, otherwise := none, where_ := .clause wh }
+        let note := "proved as printed: checkC accepts the curve, the integrand and the formula read back from the " ++
+          s!"screen, and the curve has the rational point ({o.var}, y) = ({Print.ratText x₀}, {Print.ratText y₀}) with a " ++
+          "real branch through it on which every condition holds (Risch.Tool.Proved.byC_sound for every branch, " ++
+          "Risch.Tool.Proved.byC_branch for the point)"
+        let oc : Outcome :=
+          { o with claim := cl, theoremForm := some disp, checked := true, main := some rCurve, also := [rCurveAll],
+                   integrandShownOk := some true, answerShownOk := some true, detailNotes := o.detailNotes ++ [note] }
+        (oc, true)
+      | _, _, _, _ => notShown
+  | _, _, _ => notShown
 
 /-- **The proof pass, after every route** (the lead, 2026-12-24): the final claim, the only place template 1 is set,
 on every integral answer with a formula. With `atoms := false` (when too little time is left) only the read-back
 comparison with the route's own theorem runs. The trig stopgap runs only for a formula with `⌊·⌋`. -/
-def proofPass (o : Outcome) (atoms : Bool := true) : Outcome :=
+def proofPass0 (o : Outcome) (atoms : Bool := true) : Outcome :=
   -- the trig stopgap first, for a formula with ⌊·⌋ (its proposal is decided below like every route's)
   let o := if atoms && (o.display.getD "").contains '⌊' then stopgapPass o else o
   let ev : Risch.Printed.DExpr → Risch.Printed.DExpr → Option Risch.Display.Atoms.Evidence :=
@@ -2067,9 +2247,24 @@ def proofPass (o : Outcome) (atoms : Bool := true) : Outcome :=
   match o.verdict, o.display with
   | "integral", some disp =>
     if (C7a.whereParts? o.input).isSome then
-      finalClaim o (FinalClaim.readBack o.var [] disp o.asciiForm (some "y")) none ev
+      let (oc, ok) := curveCheck o disp
+      if ok then finalClaim oc none none ev (curveOk := true) else oc
     else plain o disp ev
-  | _, _ => finalClaim o none none ev
+  | v, _ =>
+    if v != "notElementary" && !(match o.claim.kind with | .checkFailed _ => true | _ => false) then
+      finalClaim o none none ev else
+    -- the power sentences ("x^n is taken for x > 0."): a not-elementary theorem, and the existence of a withdrawn
+    -- formula, read the input's powers the same way
+    let o' := finalClaim o none none ev
+    match parseD o.input with
+    | .ok (src, _) =>
+      if !o.input.contains '^' then o' else
+      let ps := srcParams o.var src
+      let fsAll := (FinalClaim.integrandTrees o.var ps src o.readAs).getD []
+      let pf := (FinalClaim.powFacts o.var ps [] fsAll).filter (!o'.facts.contains ·)
+      if pf.isEmpty then o' else
+      { o' with facts := o'.facts ++ pf, sentenceForms := o'.sentenceForms ++ FinalClaim.powForms o.var ps [] fsAll }
+    | .error _ => o'
 where
   plain (o : Outcome) (disp : String)
       (ev : Risch.Printed.DExpr → Risch.Printed.DExpr → Option Risch.Display.Atoms.Evidence) : Outcome :=
@@ -2077,17 +2272,239 @@ where
   | .ok (src, _) =>
     let ps := srcParams o.var src
     let d := FinalClaim.readBack o.var ps disp o.asciiForm
-    let fs := FinalClaim.integrandTrees o.var ps src o.readAs
+    -- the integrand's trees (as typed, and as read): for the power sentences, which say how the input's powers are read
+    let fsAll := FinalClaim.integrandTrees o.var ps src o.readAs
+    -- **the finished text** (the lead, 2026-12-24, after the final review): the "Read as" formula and both sides of the
+    -- ∫ line exactly as `Result.toText` sends them to the terminal and the web page (`Display.math`: the Unicode display,
+    -- superscripts and all; the ASCII style, `Display.asciiText` of it), read back: the integrand to a tree the claim
+    -- covers (as typed, or as read), the answer to the shown tree; and the line layout changes only spaces. If any of it
+    -- fails, no "exactly as shown".
+    let styled (t : String) : List String :=
+      let u := Display.math .unicode t
+      [u, Display.asciiText u (Display.usedNames o.input), Display.math .ascii t]
+    let strip (pre suf t : String) : Option String :=
+      let pres := [pre, Display.asciiText pre (Display.usedNames o.input)]
+      match pres.find? (t.startsWith ·) with
+      | some p => let r := (t.drop p.length).toString; if r.endsWith suf then some (r.dropEnd suf.length).toString else none
+      | none => none
+    let lhs := headlineLhs o
+    let rhs := headlineRhs o
+    let cN := constName o.input
+    let iTexts : List String := ((o.readAs.map whereComma).toList.flatMap styled) ++
+      ((styled lhs).map fun t => (strip "∫ " s!" d{o.var}" t).getD "")
+    -- each finished text read back on its own (the final review 2: never against a list that contains it): all must give
+    -- one tree, the screen's, and that tree must be the integrand as typed (the tree integrated); it is then the only
+    -- integrand any check uses (the lead's rule, 2026-12-24: the theorem's integrand is the tree read back from the screen)
+    let readings := iTexts.map fun t => if t.isEmpty then none else FinalClaim.readOne o.var ps (DispCheck.prep t)
+    let typed : Option Risch.Printed.DExpr := (ToDExpr.ofSrcP o.var none ps true src).map LitFold.litFold
+    let screenT : Option Risch.Printed.DExpr := match readings with
+      | some r :: rest => if rest.all (·.any (FinalClaim.strictTree r ·)) then some r else none
+      | _ => none
+    -- the screen tree is checked, and so is the integrand as typed when the "Read as" line rewrites it (`(sec 2x)^(-1)` is
+    -- shown `1/sec(2x)`): every check must accept both, so the claim is about the integrand on the screen
+    let integrandOk := screenT.isSome && typed.isSome
+    let fs : Option (List Risch.Printed.DExpr) := if !integrandOk then none else
+      match screenT, typed with
+      | some r, some ty => some (if FinalClaim.strictTree ty r then [r] else [r, ty])
+      | _, _ => none
+    -- a zero answer is printed as the constant alone ("= C"): its formula is 0
+    let aTexts : List String := if disp == "0" then ["0"] else (styled rhs).map fun t => (strip "" s!" + {cN}" t).getD ""
+    let answerOk := match d with
+      | some [t0] => aTexts.all fun t => !t.isEmpty &&
+          (FinalClaim.readOne o.var ps (DispCheck.prep t)).any (FinalClaim.strictTree t0 ·)
+      | _ => false
+    let squash (t : String) : String := String.ofList (t.toList.filter fun c => !c.isWhitespace)
+    let layoutOk := [100, 72, 40].all fun w =>
+      let m := Display.math .unicode
+      squash (String.join (Display.formulaLines (m lhs) (m rhs) w)) == squash (s!"{m lhs} = {m rhs}")
+    let shownOk := integrandOk && answerOk && layoutOk
+    let o := if shownOk then o else
+      { o with detailNotes := o.detailNotes ++ ["not proved as printed: the finished text (the \"Read as\" line, the " ++
+                 "integrand or the answer on the ∫ line, as printed in Unicode or ASCII) does not read back to the trees " ++
+                 "the check proved"] }
     -- no limit on constants: the limit of 2026-12-24 morning (10⁶, then 10¹²) was for the old `sqfDecomp`'s cost, not
     -- the checker's (analytic: `accepts` 0.1–0.2 s up to 10²⁴ on 1/(3x² + c))
-    let o' := finalClaim o d fs ev ps
+    let o' := finalClaim { o with screenIntegrand := screenT.filter fun _ => integrandOk } (if shownOk then d else none) fs ev ps
     -- "x^n is taken for x > 0." for each power with a non-literal exponent, in the formula shown or only in the
     -- integrand (the lead, 2026-12-24), whatever the claim
-    let pf := if o'.verdict == "integral" && (disp.contains '^' || o.input.contains '^') then
-      (FinalClaim.powFacts o.var ps (d.getD []) (fs.getD [])).filter (!o'.facts.contains ·) else []
-    let pform := if pf.isEmpty then [] else FinalClaim.powForms o.var ps (d.getD []) (fs.getD [])
-    { o' with facts := o'.facts ++ pf, sentenceForms := o'.sentenceForms ++ pform }
+    -- also for a not-elementary answer, whose theorem reads the powers the same way (analytic's review, 2026-12-24)
+    let pf := if (o'.verdict == "integral" || o'.verdict == "notElementary") && (disp.contains '^' || o.input.contains '^') then
+      (FinalClaim.powFacts o.var ps (d.getD []) (fsAll.getD [])).filter (!o'.facts.contains ·) else []
+    let pform := if pf.isEmpty then [] else FinalClaim.powForms o.var ps (d.getD []) (fsAll.getD [])
+    let aOk := answerOk && layoutOk
+    { o' with facts := o'.facts ++ pf, sentenceForms := o'.sentenceForms ++ pform, integrandShownOk := some integrandOk, answerShownOk := some aOk }
   | .error _ => finalClaim o none none ev
+
+/-- A route's numerical check of exactly the formula shown, by its note (C7a's display, root-sum and branch checks, the
+ℚ(i) route's, a separately found formula's, the existence route's). -/
+def Outcome.routeCheckedShown (o : Outcome) : Bool :=
+  o.notes.any fun n => [C7a.dispChecked, C7a.sumsChecked, C7a.branchChecked, QIRoute.noteNumeric,
+    Explain.existsChecked, Explain.separateChecked].contains n
+
+/-- **The weaker sentence** (the lead's decision for Preview.4, 2026-12-24): an answer that checkA, checkFloor or
+checkArcIv did not prove as printed states only what its theorem supports for the integrand as typed. The integrateExpr
+route: `Risch.Analytic.A6c.realForm_cross_unconditional` gives an antiderivative on each open interval where its
+integrand's conditions hold; that integrand (`DExpr.ofExpr`, defined exactly where those conditions hold,
+`definedAt_ofExpr_iff`) must be the integrand on the screen, and a point where it is defined must be found
+(`Atoms.pointAt_sound`): "An elementary antiderivative is proved in Lean to exist on each interval where the integrand is
+defined." Every other answer: no claim (and no theorem named under --details). -/
+def weakerPass (o : Outcome) : Outcome :=
+  let failed := match o.claim.kind with | .checkFailed _ => true | _ => false
+  if !((o.verdict == "integral" && !o.claim.kind.isShown) || failed) then o else
+  let screen : Option Risch.Printed.DExpr := o.screenIntegrand <|> (if failed then
+    (match parseD o.input with
+     | .ok (src, _) => (ToDExpr.ofSrcP o.var none (srcParams o.var src) true src).map LitFold.litFold
+     | .error _ => none) else none)
+  let ok := match o.routeIntegrand, screen with
+    | some r, some t => FinalClaim.strictTree (LitFold.litFold r) t &&
+        samplePts.any fun x₀ => Risch.Display.Atoms.pointAt x₀ [] t t
+    | _, _ => false
+  if ok then
+    { o with claim := { kind := (if failed then o.claim.kind else .existsOnly), where_ := .integrandDefined,
+                        perInterval := true, numChecked := o.claim.numChecked },
+             detailNotes := o.detailNotes ++ ["proved to exist: Risch.Analytic.A6c.realForm_cross_unconditional (one " ++
+               "antiderivative on each open interval where the integrand's conditions hold); the integrand it is about " ++
+               "is the integrand on the screen (Risch.Printed.definedAt_ofExpr_iff)"] }
+  else
+    -- checked numerically: the claim's own check, the display check of this run on exactly the shown text, or a route's
+    -- numerical check of the shown formula (along each real branch for a typed curve)
+    let numOk := o.claim.numChecked || o.numChecked.isSome || o.routeCheckedShown
+    { o with claim := { kind := .noClaim, numChecked := numOk,
+                        otherwise := if failed then some ("A formula was found, but it failed one of the tool's checks, so " ++
+                            "it isn't shown. No proof in Lean is claimed for it.")
+                          else if o.display.isNone then some "No proof in Lean is claimed for this answer." else none },
+             main := none, also := [],
+             detailNotes := o.detailNotes ++ ["no proof is claimed: only checkA, checkFloor and checkArcIv prove a formula " ++
+               "as printed in this version, and no theorem here is shown to be about the integrand as typed"] }
+
+/-- **The powers' conditions in the proved sentence** (the final review, 2026-12-24): each line "u^v is taken for B > 0."
+(the power sentences and the odd roots') becomes the condition `B > 0` at the head of the proved sentence's set, and the
+line goes; a sentence that proves nothing ("This formula is not proved") keeps the line. -/
+def basesPass (o : Outcome) : Outcome :=
+  let proved := o.claim.kind.isShown || match o.claim.kind with
+    | .existsOnly | .notElem | .checkFailed _ => true
+    | _ => false
+  if !proved then o else
+  let base? (f : String) : Option String :=
+    match f.splitOn " is taken for " with
+    | [_, b] => if b.endsWith " > 0." then some ((b.dropEnd " > 0.".length).toString ++ " > 0") else none
+    | _ => none
+  let bs := o.facts.filterMap base?
+  if bs.isEmpty then o else
+  { o with claim := { o.claim with bases := (o.claim.bases ++ bs).eraseDups },
+           facts := o.facts.filter fun f => (base? f).isNone }
+
+/-- **The integrand on the screen, read back** (the lead, 2026-12-25): the "Read as" line and the ∫ line's left side,
+in Unicode and ASCII, each read back on its own, must give one tree, equal to the integrand the answer's theorem is
+about (`routeIntegrand` when the route recorded it, else the input as typed), as the same tree or as the same function
+(`looseSameNeg`: `looseSame` after `negPow` on both sides); for a typed curve (`r where F = 0`), read with `y` and compared strictly, and the curve on the screen must
+be the typed one. -/
+def integrandShownMatches (o : Outcome) : Bool :=
+  let styled (t : String) : List String :=
+    let u := Display.math .unicode t
+    [u, Display.asciiText u (Display.usedNames o.input), Display.math .ascii t]
+  let strip (pre suf t : String) : Option String :=
+    match [pre, Display.asciiText pre (Display.usedNames o.input)].find? (t.startsWith ·) with
+    | some p => let r := (t.drop p.length).toString; if r.endsWith suf then some (r.dropEnd suf.length).toString else none
+    | none => none
+  let same (l : List (Option Risch.Printed.DExpr)) : Option Risch.Printed.DExpr := match l with
+    | some r :: rest => if rest.all (·.any (FinalClaim.strictTree r ·)) then some r else none
+    | _ => none
+  let raTexts := (o.readAs.map whereComma).toList.flatMap styled
+  let lhsTexts := (styled (headlineLhs o)).map fun t => (strip "∫ " s!" d{o.var}" t).getD ""
+  match whereSplit o.input with
+  | (r, some f) =>
+    -- a typed curve: the integrand before ", where", the curve after it, on both lines
+    let splitW (t : String) : Option (String × String) := match t.splitOn ", where " with
+      | [a, b] => some (a, b)
+      | _ => none
+    let iTexts := (raTexts.map fun t => ((splitW t).map (·.1)).getD "") ++ lhsTexts
+    let readY (t : String) : Option Risch.Printed.DExpr :=
+      if t.isEmpty then none else FinalClaim.readOne o.var [] (DispCheck.prep t) (some "y")
+    let typed := (parseD r).toOption.bind fun (src, d) =>
+      if d.isSome then none else (ToDExpr.ofSrcP o.var (some "y") [] true src).map LitFold.litFold
+    -- the curve on the "Read as" line, and the curve clause the headline prints (from `integrand`), both the typed one
+    let curveOk := match curveOfText f with
+      | some F => raTexts.all (fun t => ((splitW t).bind fun (_, c) => curveOfText c) == some F) &&
+          ((whereSplit (o.integrand.getD o.input)).2.bind curveOfText) == some F
+      | none => false
+    -- the ∫ line's left side has no curve (it is on the right side): only its integrand is read
+    curveOk && match same (iTexts.map readY), typed with
+      | some t, some ty => FinalClaim.strictTree ty t
+      | _, _ => false
+  | (_, none) =>
+    match parseD o.input with
+    | .ok (src, _) =>
+      let ps := srcParams o.var src
+      let iTexts := raTexts ++ lhsTexts
+      let readings := iTexts.map fun t => if t.isEmpty then none else FinalClaim.readOne o.var ps (DispCheck.prep t)
+      let target : Option Risch.Printed.DExpr := match o.routeIntegrand with
+        | some r => some (LitFold.litFold r)
+        | none => (ToDExpr.ofSrcP o.var none ps true src).map LitFold.litFold
+      -- the same tree, or the same function (`Risch.Display.Atoms.looseSameNeg_sound`, from `looseSame_sound` and
+      -- `negPow_agree`: defined at the same points and equal there): the "Read as" form writes `tan(x)^-1` as `1/tan(x)`
+      -- an integrand no tree represents (a real cube root `∛`, the known gap; the lead, 2026-12-25): each text on the
+      -- screen is read by the tool's own input reader, as if typed (`parseD`, then `lowerIn`, the lowering the engine
+      -- runs on an input), and must give exactly the internal integrand (`Expr` and obligations) the input gives. Two
+      -- texts made by one printing step are never compared.
+      let lowSame : Bool := match parseD o.input with
+        | .ok (src0, _) => match lowerIn o.var src0 with
+          | .ok l0 => !iTexts.isEmpty && iTexts.all fun t => !t.isEmpty &&
+              match parseD (DispCheck.prep t) with
+              | .ok (s2, none) => match lowerIn o.var s2 with
+                | .ok l => decide (l.expr = l0.expr) && decide (l.obligations = l0.obligations)
+                | .error _ => false
+              | _ => false
+          | .error _ => false
+        | .error _ => false
+      -- a `RootOf(F)` input (ADR 0065 C7a): each text read by C7a's own input reader (`C7a.toXYE`, `C7a.rootOfArg`,
+      -- `C7a.curveOfXY?`), as if typed, must give the input's integrand (compared by its derived `Repr`, every
+      -- constructor and field) and the input's curve polynomial
+      let rootRead (txt : String) : Option (String × List Risch.GC.PQ) := do
+        let src ← (parseRaw txt).toOption
+        let r ← C7a.toXYE true src
+        let fS ← C7a.rootOfArg src
+        let F ← (C7a.toXYE false fS).bind C7a.curveOfXY?
+        pure (toString (repr r), F)
+      let rootSame : Bool := (o.input.splitOn "RootOf").length > 1 &&
+        match rootRead o.input with
+        | some r0 => !iTexts.isEmpty && iTexts.all fun t => !t.isEmpty && rootRead (DispCheck.prep t) == some r0
+        | none => false
+      match same readings, target with
+      | some t, some ty => FinalClaim.strictTree ty t || Risch.Display.Atoms.looseSameNeg ty t
+      | _, _ => lowSame || rootSame
+    | .error _ => false
+
+/-- **"Not elementary" and "proved to exist" only about the integrand on the screen** (the lead, 2026-12-25, after the
+final review 4: `cos(x)/x/cos(x)^-1` was shown `∫ cos(x)/x/1/cos(x) dx` under "cannot be written as an elementary
+formula. Proved in Lean"). A not-elementary answer, or one that claims only existence (its formula not shown, or not
+printed), keeps its claim only when `integrandShownMatches`; otherwise it is not answered, and says why. -/
+def integrandGate (o : Outcome) : Outcome :=
+  -- an answer the result will word "has an elementary antiderivative, but this version can't print it yet. Proved in
+  -- Lean" (`Result`'s claim for a non-answer: the same test as there)
+  let notPrintedLater : Bool := o.claim.kind == .unset && o.verdict != "integral" && o.verdict != "notElementary" &&
+    o.kind != "timeLimit" && o.kind != "parseError" &&
+    ((o.reason.getD "").contains "integral, not printed" || o.plainReason == some Explain.routedNotShown ||
+      o.plainReason == some C7a.notPrinted || o.plainReason == some Explain.paramNotPrinted)
+  let existence : Bool := notPrintedLater || match o.claim.kind with
+    | .existsOnly | .checkFailed _ | .notPrinted => true
+    | _ => false
+  if !(o.verdict == "notElementary" || existence) then o else
+  if integrandShownMatches o then o else
+  { o with verdict := "notAnswered", kind := "refused", display := none, answer := none, asciiForm := none,
+           provedForm := none, theoremForm := none, claim := {}, main := none, also := [], notes := [], facts := [],
+           holds := "", sentenceForms := [],
+           plainReason := some ("The integrand could not be printed so that it reads back as exactly the integrand " ++
+             "the proof is about, so no result is claimed for it."),
+           reason := some s!"{o.route}: {o.verdict}, not shown (the integrand on the screen does not read back to the theorem's integrand)",
+           detailNotes := o.detailNotes ++ ["no claim: the integrand on the screen (the \"Read as\" line and the ∫ " ++
+             "line, Unicode and ASCII) does not read back to the integrand the theorem is about"] }
+
+/-- **The proof pass**: `proofPass0` (the final claim), then `weakerPass` (the weaker sentence or none), then the powers'
+conditions put into the sentence (`basesPass`), then `integrandGate` (not-elementary and existence claims only about the
+integrand on the screen). -/
+def proofPass (o : Outcome) (atoms : Bool := true) : Outcome :=
+  integrandGate (basesPass (weakerPass (proofPass0 o atoms)))
 
 /-- **The stopgap under a time limit** (the lead, 2026-12-23: it must never cost an answer): `stopgapPass` only if the
 run, started at `startMs` (`IO.monoMsNow`), took at most 3/4 of the limit (45 s of the default 60, as C7a's budget);
@@ -2120,7 +2537,7 @@ def sameAscii (o : Outcome) : Outcome :=
 /-- The run. With `probe` (ADR 0065 C7a's per-run budget, `Tool/Main.lean`), an input that would go to the class runs
 stops just before them, with verdict `pending`. With `proofPass := false` the trig stopgap is left to the caller
 (`stopgapPass`, under its time check). -/
-def run (s : String) (probe : Bool := false) (proofPass : Bool := true) : Outcome :=
+def runAfterDiff (s : String) (probe : Bool := false) (proofPass : Bool := true) : Outcome :=
   let o := (firstRoute topRoutes (s, probe)).getD (roundTrip (runCore s probe))
   let o := symbolGuard o
   -- an answer to a `∛` input printed with `∛` (§28.18), checked on both signs of the radicand, else unchanged: the
@@ -2151,7 +2568,8 @@ def run (s : String) (probe : Bool := false) (proofPass : Bool := true) : Outcom
               -- the principal twin's formula is found separately (template 3), also beside a run's own answer
               if o.verdict == "integral" then
                 let cl2 : Claims.Claim :=
-                  { kind := .existsOnly, numChecked := true, where_ := o.claim.where_, perInterval := o.claim.perInterval }
+                  { kind := .existsOnly, numChecked := true, where_ := o.claim.where_, perInterval := o.claim.perInterval,
+}
                 { o with display := some d', provedForm := o.provedForm <|> o.display, claim := cl2 }
               -- the rewritten display passed `DispCheck` against the input (`rewriteAnswer`): say so
               -- the principal twin's formula is not the run's answer or a rewrite of it (the lead, 2026-12-21):
@@ -2190,6 +2608,119 @@ def run (s : String) (probe : Bool := false) (proofPass : Bool := true) : Outcom
     { o with kind := o.verdict, verdict := "notAnswered" }
   else o
 
+
+/-- The `RootOf(…)` arguments in a source tree, in order. -/
+partial def rootOfArgs : Src → List Src
+  | .call "RootOf" a => [a]
+  | .add a b | .sub a b | .mul a b | .div a b | .pow a b => rootOfArgs a ++ rootOfArgs b
+  | .neg a | .paren a | .app _ a | .call _ a => rootOfArgs a
+  | _ => []
+
+/-- A source tree with every `RootOf(…)` replaced by `1` (to see what is outside them). -/
+partial def dropRootOf : Src → Src
+  | .call "RootOf" _ => .num "1"
+  | .add a b => .add (dropRootOf a) (dropRootOf b) | .sub a b => .sub (dropRootOf a) (dropRootOf b)
+  | .mul a b => .mul (dropRootOf a) (dropRootOf b) | .div a b => .div (dropRootOf a) (dropRootOf b)
+  | .pow a b => .pow (dropRootOf a) (dropRootOf b)
+  | .neg a => .neg (dropRootOf a) | .paren a => .paren (dropRootOf a)
+  | .app f a => .app f (dropRootOf a) | .call f a => .call f (dropRootOf a)
+  | s => s
+
+/-- **A typed curve's integrand, before every route** (the lead, 2026-12-25, after the final review 4 and analytic's
+review of 25feb4790). The curve's integration variable is `x` (`y` is a function of `x` on the curve). For `r where F`
+(the part `r`) and for an input with `RootOf(…)` (the whole input): a leading `∫` is taken off (it was printed twice);
+a trailing `dx` is read as `dx` and printed once; any other trailing differential, a second `dx`, or a stray one
+elsewhere is refused with a sentence. For `RootOf(…)` inputs also: two different `RootOf(…)` (C7a reads only the
+first, as one `y`) and a `y` outside every `RootOf(…)` (read as the root) are refused. Other inputs are unchanged (their
+differential is the parser's). -/
+def whereDiff (s : String) : Except String String :=
+  let stray (ts : Array Tok) : Option String := ts.toList.findSome? fun t => match t with
+    | .ident n => if n.length == 2 && n.startsWith "d" && (n.toList[1]!).isAlpha then some n else none
+    | _ => none
+  let strayMsg (n : String) (eg : String) : String :=
+    s!"'{n}' looks like a differential: write it once, at the very end of the integrand (as in '{eg}'), or, for a " ++
+      s!"product, write {"*".intercalate (n.toList.map Char.toString)}."
+  let dropInt (t : String) : String :=
+    let t := t.trimAscii.toString
+    if t.startsWith "∫" then (t.drop 1).toString.trimAscii.toString else t
+  -- the integrand part `r` without its trailing `dx`, or the refusal
+  let diffPart (r : String) (what eg : String) : Except String String :=
+    match lex r with
+    | .error _ => .ok r
+    | .ok toks =>
+      match differential? toks with
+      | none => match stray toks with
+        | some n => .error (strayMsg n eg)
+        | none => .ok r
+      | some v =>
+        if v != "x" then
+          .error (s!"{what}; integrating with respect to {v} (d{v}) is not supported. Write the integrand without " ++
+            s!"d{v}, or end it with dx.")
+        else
+          let r' := ((r.trimAscii.toString).dropEnd 2).toString.trimAscii.toString
+          match lex r' with
+          | .ok t2 =>
+            if (differential? t2).isSome then
+              .error s!"Write the differential once, at the end of the integrand (as in '{eg}')."
+            else match stray t2 with
+              | some n => .error (strayMsg n eg)
+              | none => .ok r'
+          | .error _ => .ok r'
+  -- `∫` at most once, at the very start (analytic, 2026-12-25: the lexer skips every `∫`, so `∫ ∫ x^2` was answered as
+  -- the single integral of x², and `∫ ∫ y where …` printed `∫ ∫ y dx`)
+  let ints := (s.toList.filter (· == '∫')).length
+  if ints > 1 || (ints == 1 && !(s.trimAscii.toString.startsWith "∫")) then
+    .error ("Write ∫ at most once, at the start (as in '∫ x^2 dx'): repeated integrals, and ∫ anywhere else in the " ++
+      "input, are not read by this version.")
+  -- `Σ` is notation (a sum over roots), never a name (the lead, 2026-12-25)
+  else if (match lex s with
+      | .ok toks => toks.any fun t => match t with | .ident n => n.contains 'Σ' | _ => false
+      | .error _ => false) then
+    .error "Σ can't be used as a name, and sums can't be typed yet; write the terms out or choose another letter."
+  else
+  match C7a.whereParts? s with
+  | some (r, f) => do
+    -- the curve has no differential (the reviewer's final review 6: `y where y^3+y-x dy = 0` was answered as if `dy`
+    -- were not there)
+    -- (the lexer does not take `=`: each side is read for names)
+    match lex (f.replace "=" "+") with
+    | .ok ft => match stray ft with
+      | some n => throw (s!"The curve after \"where\" is an equation in x and y, with no differential: remove " ++
+          s!"'{n}' there (as in 'y where y^5 + y = x').")
+      | none => pure ()
+    | .error _ => pure ()
+    let r' ← diffPart (dropInt r)
+      "In \"r where F = 0\", y is a function of x and the integral is taken with respect to x" "y dx where y^5 + y = x"
+    -- nothing taken off: the input as typed (its comma, and a second comma `whereParts?` would drop, stay)
+    if r' == r then pure s else
+    -- something taken off: the comma before " where ", if typed, stays
+    let comma := match s.splitOn " where " with
+      | r0 :: _ => (r0.toList.reverse.dropWhile (· == ' ')).head? == some ','
+      | [] => false
+    pure (if comma then s!"{r'}, where {f}" else s!"{r'} where {f}")
+  | none =>
+    if (s.splitOn "RootOf").length < 2 then .ok s else do
+    let s' ← diffPart (dropInt s) "With RootOf(…), the integral is taken with respect to x" "RootOf(y^3 - x - 1) dx"
+    match parseRaw s' with
+    | .error _ => pure s'
+    | .ok src =>
+      let args := (rootOfArgs src).map srcText |>.eraseDups
+      if args.length > 1 then
+        throw (s!"This version reads one RootOf(…) per integrand, and here there are different ones " ++
+          s!"({", ".intercalate (args.map (s!"RootOf({·})"))}). Several algebraic functions in one integrand are not " ++
+          "supported yet.")
+      if (names (dropRootOf src)).contains "y" then
+        throw ("Outside RootOf(…), y is not the root: write the root as RootOf(…) each time, or name it y with " ++
+          "'r where F = 0' (as in 'y^2 where y^3 = x + 1').")
+      pure s'
+
+/-- **The run** on an input: a typed curve's integrand first (`whereDiff`), then `runAfterDiff`. -/
+def run (s : String) (probe : Bool := false) (proofPass : Bool := true) : Outcome :=
+  match whereDiff s with
+  | .ok s' => runAfterDiff s' probe proofPass
+  | .error m => { input := s, verdict := "notAnswered", kind := "refused", plainReason := some m,
+                  reason := some whereDiffReason }
+
 /-- **UR: the time limit** (the lead, 2026-12-17; ADR 0070 §27.5 item 2): the answer when the run did not finish
 within `secs` seconds. The run is in a child process (`Tool/Main.lean`), since a pure computation cannot be
 interrupted. Its kind is `timeLimit`. -/
@@ -2200,19 +2731,6 @@ def timeLimitOutcome (s : String) (secs : Nat) : Outcome :=
     plainReason := some s!"The run did not finish within {secs} s."
     limitSecs := secs
     reason := some s!"time limit ({secs} s)" }
-
-/-- A typed curve's input `r where F` (or `r, where F`) split at its " where " (as C7a's parser reads it, `C7a.whereParts?`):
-`(r, some F)`; anything else `(s, none)`. -/
-def whereSplit (s : String) : String × Option String :=
-  match C7a.whereParts? s with
-  | some (r, f) => (r, some f)
-  | none => (s, none)
-
-/-- `r where F` written `r, where F` (the "Read as" line; the lead, 2026-12-20). -/
-def whereComma (s : String) : String :=
-  match whereSplit s with
-  | (r, some f) => s!"{r}, where {f}"
-  | (r, none) => r
 
 /-- **ADR 0065 C7a's per-run budget** (the lead, 2026-12-19, option (a)): the answer when the class runs were tried
 on the input and did not finish within `budget` seconds (the child's budget, 3/4 of the time limit `secs`). Its kind is
@@ -2248,21 +2766,6 @@ def optStr (k : String) (v : Option String) : List (String × Json) :=
 
 /-! ## UR: the structured result (ADR 0070 §27) -/
 
-/-- **The integration constant's name** (the lead, 2026-12-21): `C`, unless the input uses `C` (as the variable, a
-parameter or any symbol); then the first of `C₁`, `C₂`, … whose Unicode and ASCII spellings (`C₁`, `C1`) are both
-absent from the input. -/
-def constName (input : String) : String := Id.run do
-  let isName (c : Char) : Bool := c.isAlphanum || c == '_' || ('₀' ≤ c && c ≤ '₉')
-  -- the input's names: maximal runs of name characters
-  let (ts, cur) := input.toList.foldl (fun (acc : List String × String) c =>
-    if isName c then (acc.1, acc.2.push c) else if acc.2.isEmpty then acc else (acc.2 :: acc.1, "")) ([], "")
-  let toks : List String := if cur.isEmpty then ts else cur :: ts
-  if !toks.contains "C" then return "C"
-  for k in [1:1000] do
-    let sub := String.map (fun d => Char.ofNat (d.toNat - '0'.toNat + '₀'.toNat)) (toString k)
-    if !toks.contains ("C" ++ sub) && !toks.contains ("C" ++ toString k) then return "C" ++ sub
-  return "C"
-
 /-- The outcome as shown (UR): the status lines and the "Holds" line exactly as `toResult` prints them (its two
 render-time checks: an `integral` answer states where it holds, every answer states its proof status; the
 integration constant's name; the wording that follows the display's origin). `claimsOk` reads these. -/
@@ -2275,6 +2778,7 @@ def Outcome.shownOutcome (o : Outcome) : Outcome :=
   -- (U5's parametric answers state their status in their own line, decision 5)
   -- (C7a's notElementary sentences carry "(--details for the theorem)" themselves; the lead, 2026-12-20: one line)
   let o := if (o.verdict == "integral" || o.verdict == "notElementary") && o.route != "runE" && o.route != "routeExpr6" &&
+      o.claim.kind != .noClaim &&
       !((o.route == "runC7a" || o.route == "runC7b") && o.verdict == "notElementary") && !o.notes.any proofLines.contains then
     { o with notes := o.notes ++ [if o.verdict == "integral" && !o.checked then Explain.provedCompact else Explain.provedShort] }
     else o
@@ -2339,6 +2843,8 @@ def Outcome.claimsOk (o : Outcome) : Bool :=
         | .routeProved => numOk && (o.theoremForm == o.display ||
             ((o.answer.isSome || o.provedForm.isSome) && (o.theoremForm == o.answer || o.theoremForm == o.provedForm)))
         | .existsOnly => numOk
+        -- no claim: "checked numerically" only with a check of this run on exactly the shown text, or a route's
+        | .noClaim => !o.claim.numChecked || (o.numChecked.isSome && o.numChecked == o.display) || o.routeCheckedShown
         | _ => false
     | "notElementary" => k == .notElem
     | _ => !(k.isShown || k == .otherForm || k == .routeProved || k == .stated || k == .existsOnly || k == .notElem)
@@ -2415,8 +2921,8 @@ def Outcome.toResult (o : Outcome) (front : String := "cli") : Result :=
   let integrand := o.integrand.getD o.input
   -- a typed curve (`r where F`, ADR 0065 C7a): the clause after `dx` (the lead, 2026-12-20): "∫ y/x dx, where
   -- y² = x³ − x, is not an elementary function."; an integral's clause after the formula
-  let (integrand, whereC) := whereSplit integrand
-  let lhs := s!"∫ {integrand} d{o.var}"
+  let (_, whereC) := whereSplit integrand
+  let lhs := headlineLhs o
   let f := Claims.Front.ofString front
   -- ADR 0077 B2: the claim; for an answer no route has claimed (a non-answer), the kind from its typed fields
   let o := if o.claim.kind != .unset || o.verdict == "integral" || o.verdict == "notElementary" then o else
@@ -2445,15 +2951,18 @@ def Outcome.toResult (o : Outcome) (front : String := "cli") : Result :=
     | .checkFailed _ =>
       let sfx := " has an elementary antiderivative, but the formula found failed one of the tool's checks, so it isn't shown."
       { kind := "statement", lhs := lhs, suffix := sfx }
+    -- a formula withdrawn after the numerical check, with no claim (the lead's decision for Preview.4): the reason, and no
+    -- existence claimed; an integral answer with no claim keeps its formula line
+    | .noClaim =>
+      if o.verdict == "integral" then { kind := "formula", lhs := lhs, rhs := headlineRhs o }
+      else { kind := "statement", lhs := lhs, suffix := ": not answered by this version." }
     | .refusal _ => { kind := "statement", lhs := lhs, suffix := ": not answered by this version." }
     | .timeLimit _ => { kind := "statement", lhs := lhs, suffix := s!": not answered within {o.limitSecs} s." }
     | .parseError m => { kind := "sentence", sentence := m }
     | _ =>
     match o.verdict, o.kind with
     | "integral", _ =>
-      { kind := "formula", lhs := lhs, rhs := (match o.display with
-          | some "0" | none => cN
-          | some d => s!"{d} + {cN}") ++ (whereC.map (s!", where {·}")).getD "" }
+      { kind := "formula", lhs := lhs, rhs := headlineRhs o }
     | "notElementary", _ =>
       { kind := "notElementary", lhs := lhs ++ (whereC.map (s!", where {·},")).getD "",
         suffix := " is not an elementary function."
@@ -2513,6 +3022,10 @@ def Outcome.toResult (o : Outcome) (front : String := "cli") : Result :=
         if o.main.map (·.thm) == some rAtoms.thm then
           "yes: the printed formula, read back, was checked by ADR 0078's checker (Risch.Display.Atoms.checkA_sound), " ++
           "with a point where it and the integrand are defined"
+        else if o.main.map (·.thm) == some rCurve.thm then
+          "yes: the curve, the integrand and the formula, read back from the screen, were checked by checkC, with a " ++
+          "rational point of the curve and a real branch through it (Risch.Tool.Proved.byC_sound for every branch, " ++
+          "Risch.Tool.Proved.byC_branch for the point)"
         else "no: the printed formula was not checked again (the theorem covers the form under certificate)"
       | _, _ => "no: the printed formula was not checked again (the theorem covers the form under certificate)")] else []) ++
     (match o.main with

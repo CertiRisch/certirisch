@@ -288,7 +288,14 @@ partial def srcText : Src → String
   | .mul a b => s!"{srcText a}*{srcText b}"
   | .div a b => s!"{srcText a}/{srcText b}"
   | .neg a => s!"-{srcText a}"
-  | .pow a b => s!"{srcText a}^{srcText b}"
+  -- an exponent that is itself a power in brackets: `x^(2^3)`, never `x^2^3`, which the Unicode display would show as
+  -- the adjacent superscripts `x²³` (the reviewer's finding, 2026-12-24)
+  -- an exponent after `^` in brackets unless it is a single number or letter with no sign (the lead, 2026-12-24, after the
+  -- final review: `x^(2^3)`, `x^(-2^3)`, `2^(-1)`; never `x^2^3` or `x^-2^3`, which have two readings once shown)
+  | .pow a b => match b with
+    | .num _ | .paren _ => s!"{srcText a}^{srcText b}"
+    | .ident n => if n.length == 1 then s!"{srcText a}^{n}" else s!"{srcText a}^({n})"
+    | _ => s!"{srcText a}^({srcText b})"
   | .app f a => s!"{f}({srcText a})"
   | .paren a => s!"({srcText a})"
   | .call n a => s!"{n}({srcText a})"
@@ -298,6 +305,18 @@ partial def negPow? : Src → Option Nat
   | .paren e => negPow? e
   | .neg (.num k) => match k.toNat? with | some n => if n ≥ 1 then some n else none | none => none
   | _ => none
+
+/-- A quotient in bracket-needing place (the divisor, a power's base or exponent) gets brackets: `readForm`'s `1/cos(x)`
+for `cos(x)^-1` after a `/` (the final review 4: `cos(x)/x/cos(x)^-1` was shown `cos(x)/x/1/cos(x)`, which reads as
+`1/x`). A quotient from the input itself is already in brackets there (`/` groups to the left). -/
+def bracketDiv (s : Src) : Src :=
+  -- through any number of minus signs (analytic, 2026-12-25: `x/-cos(x)^-1` was shown `x/−1/cos(x)`, and
+  -- `x/--cos(x)^-1` `x/−−1/cos(x)`)
+  let rec negDiv : Src → Bool
+    | .div _ _ => true
+    | .neg a => negDiv a
+    | _ => false
+  if negDiv s then .paren s else s
 
 /-- **The "Read as" form** (display only; the lead, 2026-12-22): a reciprocal power of a trigonometric function is
 written `1/tan(x)` (`1/tan(x)^k`), never `(tan(x))⁻¹`, which reads like the inverse `tan⁻¹`. The tree run is unchanged:
@@ -310,12 +329,12 @@ partial def readForm : Src → Src
       if f ∈ ["sin", "cos", "tan", "cot", "sec", "csc"] then
         let t := Src.app f (readForm a)
         .div (.num "1") (if k == 1 then t else .pow t (.num (toString k)))
-      else .pow (readForm b) (readForm e)
-    | _, _ => .pow (readForm b) (readForm e)
+      else .pow (bracketDiv (readForm b)) (bracketDiv (readForm e))
+    | _, _ => .pow (bracketDiv (readForm b)) (bracketDiv (readForm e))
   | .add a b => .add (readForm a) (readForm b)
   | .sub a b => .sub (readForm a) (readForm b)
   | .mul a b => .mul (readForm a) (readForm b)
-  | .div a b => .div (readForm a) (readForm b)
+  | .div a b => .div (readForm a) (bracketDiv (readForm b))
   | .neg a => .neg (readForm a)
   | .paren a => .paren (readForm a)
   | .app f a => .app f (readForm a)
@@ -406,9 +425,21 @@ def lit? : Src → Option ℚ
       | _ => none
   | _ => none
 
-/-- A number for an exponent: a literal, possibly in parentheses (`x^(1/2)`, `x^(-2)`). -/
-def expLit? : Src → Option ℚ
-  | .paren a => lit? a
+/-- A number for an exponent: a literal, possibly in parentheses (`x^(1/2)`, `x^(-2)`), or an integer power of one. -/
+partial def expLit? : Src → Option ℚ
+  | .paren a => (lit? a).orElse fun _ => expLit? a
+  -- an integer power of a number with a small integer exponent, evaluated when reading (`2^3` as `8`, `2^1` as `2`; the
+  -- lead, 2026-12-24)
+  | .pow a b => do
+      let c ← expLit? a
+      let k ← expLit? b
+      if k.den ≠ 1 || k.num.natAbs > 64 || (c = 0 && k.num < 0) then none else
+      -- only a small result (`x^2^64` stays `exp(2^64·log x)`: an integer power that large would be a polynomial of
+      -- degree 2⁶⁴)
+      let r := c ^ k.num
+      if r.num.natAbs > 1000 || r.den > 1000 then none else pure r
+  -- a negated one (`-2^2` is −4)
+  | .neg a => (lit? (.neg a)).orElse fun _ => (expLit? a).map (- ·)
   | a => lit? a
 
 /-- How a power `u^v` is read. -/

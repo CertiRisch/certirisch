@@ -28,7 +28,8 @@ def inputs : List String :=
 
 #guard inputs.all fun s => !has ((r s).toText) Explain.roundTripFailed
 -- including an answer in another variable (`t^2 dt`: the display and the exact form both in t)
-#guard has (r "t^2 dt").toText "∫ t² dt = (1/3)·t³ + C"
+-- (rule 14, 2026-12-24: the one display rule writes a factor after a bracketed fraction without ·; was "(1/3)·t³" style)
+#guard has (r "t^2 dt").toText "∫ t² dt = (1/3)t³ + C"
 #guard inputs.all RoundTrip.echoOk
 -- the U1 answers among them: the exact form reads back to the same tree
 #guard inputs.all fun s => match (r s).answerExpr with

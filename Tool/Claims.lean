@@ -53,8 +53,8 @@ inductive Kind where
   /-- the formula shown is proved (template 1). **Set only by the final check** (`Tool/FinalClaim.lean`; the lead,
   2026-12-24; `Test/OnlyFinalClaim.lean`) -/
   | shownProved
-  /-- a route's own theorem is about a formula, `Outcome.routeTree`: the final check prints template 1 only if the text
-  shown reads back to exactly that tree; until then (and otherwise) it is template 2 -/
+  /-- a route's proposal: the final check decides (template 1 only through checkA, checkFloor or checkArcIv; otherwise
+  `Run.weakerPass`'s sentence) -/
   | routeProved
   /-- a route's proposal not confirmed by the read-back, whose formula reads the same as the text shown: what the
   route's theorem gives, without "exactly as shown" and without "in another form" (the lead, 2026-12-24) -/
@@ -76,6 +76,9 @@ inductive Kind where
   | timeLimit (advice : String)
   /-- the input could not be read -/
   | parseError (msg : String)
+  /-- no proof is claimed for the answer (the lead's decision for Preview.4, 2026-12-24: only checkA, checkFloor and
+  checkArcIv prove a formula as printed; other answers state only what a theorem supports for the integrand as typed) -/
+  | noClaim
   /-- no claim set (a route not converted yet) -/
   | unset
   deriving BEq, Repr, Inhabited
@@ -100,6 +103,9 @@ structure Claim where
   /-- template 2 for a whole-line route whose formula the tool builds (not linked to the library's real form by a
   proof): "in the library's own form", that form under --details (the lead, 2026-12-24) -/
   libraryForm : Bool := false
+  /-- the conditions under which the sentence's powers are taken (`x + 1000 > 0`, from "u^v is taken for u > 0"): put
+  into the sentence's set itself (the final review, 2026-12-24), not on a line below -/
+  bases : List String := []
   /-- the Σ note: what the roots are -/
   sumNote : Option String := none
   /-- not elementary with parameters: the values the theorem covers ("every transcendental n, such as n = π") -/
@@ -154,8 +160,10 @@ def Claim.cMayDiffer (c : Claim) : Bool :=
 
 /-- The set phrase with the qualifiers and "C may differ on each". -/
 def Claim.wherePhrase (c : Claim) (v cName : String) : String :=
-  let base := c.where_.phrase v
-  let parts := (if base.isEmpty then [] else [base]) ++ c.quals
+  -- the powers' conditions first ("for x + 1000 > 0"); with them, "for every real x" would contradict, so it is left out
+  let pre := if c.bases.isEmpty then [] else [s!"for {" and ".intercalate c.bases}"]
+  let base := if !c.bases.isEmpty && c.where_ == .everywhere then "" else c.where_.phrase v
+  let parts := pre ++ (if base.isEmpty then [] else [base]) ++ c.quals
   let s := ", ".intercalate parts
   if c.cMayDiffer && !s.isEmpty then s ++ s!"; {cName} may differ on each" else s
 
@@ -204,12 +212,21 @@ def Claim.lines (c : Claim) (f : Front) (v cName : String) : List String :=
       (if c.formMayBeUndefined then ["The form shown holds wherever it is defined."] else [])
   | .existsOnly =>
     [s!"An elementary antiderivative is proved in Lean to exist{sp} ({see})."] ++ c.checkedSentence "The formula shown"
+  | .noClaim =>
+    -- the lead (2026-12-24): a formula without a proved sentence says so plainly, and whether it was checked numerically;
+    -- with no formula shown, the answer's own sentence (`otherwise`)
+    match c.otherwise with
+    | some t => [t]
+    | none =>
+      if c.numChecked then ["This formula is not proved. It was checked numerically at sample points."]
+      else ["This formula is not proved. It was not checked numerically."]
   | .notElem =>
     let gen := (c.generic.map fun g => s!", for {g}").getD ""
     let on := if c.realOn.isEmpty then "" else ", on each interval where the integrand is real: " ++ andList c.realOn
     -- a set the theorem gives (near each point, on every interval containing a point where the integrand is defined)
-    let ws := if w.isEmpty || c.cMayDiffer then (if c.where_ == .unstated then "" else ", " ++ c.where_.phrase v)
-      else ", " ++ w
+    let pre := if c.bases.isEmpty then "" else s!", for {" and ".intercalate c.bases}"
+    let ws := pre ++ if w.isEmpty || c.cMayDiffer then (if c.where_ == .unstated then "" else ", " ++ c.where_.phrase v)
+      else if c.bases.isEmpty then ", " ++ w else if c.where_ == .unstated then "" else ", " ++ c.where_.phrase v
     [s!"Proved in Lean, not a failed search{gen}{ws}{on} ({see})."]
   | .notPrinted => [s!"Proved in Lean{sp} ({see})."]
   | .checkFailed _ => [s!"Its existence is proved in Lean{sp} ({see})."]

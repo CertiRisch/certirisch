@@ -7,22 +7,17 @@ import Tool.DispCheck
 import Tool.Print
 
 /-!
-# ADR 0078: the final claim (the one checker, after every route; the lead, 2026-12-24)
+# ADR 0078: reading the shown text back, and the sentence of a checked formula
 
-One place, after every route and every display pass, just before the claim is printed: the formula shown and the
-integrand are read back, and if `Proved.byA` accepts the producer's evidence the claim becomes template 1, "Proved in
-Lean, exactly as shown, …". If it refuses, or the producer finds nothing within its budget, the outcome is left as it
-was. It never changes a formula or a verdict (`Run.finalClaim`, `Test/Adr78FinalClaim.lean`).
+Helpers of the final claim (`Run.finalClaim`, `Run.weakerPass`, `Run.basesPass`; the lead's decision for Preview.4,
+2026-12-24: only checkA, checkFloor and checkArcIv prove a formula as printed):
 
-**The read-back** (the lead's rule 2 at ADR 0078's signature): "exactly as shown" only if the text shown, read back,
-gives the very tree that was checked, from every style it is shown in: the ASCII form, the Unicode text turned to ASCII,
-and the Unicode text parsed directly. No constant folding (the tree checked is the parser's). `∛` and `∜` are not read
-(the real cube root is not the real power `1/3`). The integrand is checked as typed and, when it differs, as its
-"Read as" line reads (`(sin x)^(-1)` is shown `1/sin(x)`); both must pass.
-
-**The sentence** (ADR 0078 §9, §14): template 1, "on each interval where the integrand and the formula shown are both
-defined", which is A-S1's first half word for word. With parameters: "for all values of a with a ≠ 0" when there are
-conditions on the parameters alone (those of `domC` with no `x`), else "for all values of a for which both are defined".
+- **the reader** (`readOne`, `readBack`): the texts shown read back as trees, with literals folded (`LitFold`, proved)
+  and powers with a non-literal exponent read as `exp(v·log u)` (as the input reader); `∛` and `∜` are not read;
+- **the sentence** of a checked formula (`claimFor`, `promote`): "on each interval where the integrand and the formula
+  shown are both defined", with "for all values of a with …" for parameters (`paramConds`);
+- the sentences' formulas and their read-back (`SentForm`, the power and odd-root sentences);
+- `lineDefined`: every definedness condition settled by `condLine` (proved).
 -/
 
 namespace Risch.Tool.FinalClaim
@@ -96,9 +91,12 @@ partial def hasX : DExpr → Bool
 
 /-- A text read with the parameters `ps` (and `yv` read as the curve variable `y`, for typed curves). -/
 def readOne (v : String) (ps : List String) (s : String) (yv : Option String := none) : Option DExpr :=
-  match parse s with
+  match parseD s with
   -- literals folded (`LitFold.litFold`, `litFold_sound`: same definedness and value): `(1/2)` reads as 1/2
-  | .ok src => (ToDExpr.ofSrcP v yv ps true src).map LitFold.litFold
+  | .ok (src, none) => (ToDExpr.ofSrcP v yv ps true src).map LitFold.litFold
+  -- a differential left in the text (`y dy` after the ∫ line's `dx` was taken off) is text the reader does not
+  -- understand as part of a formula: no tree (the lead, 2026-12-25, after the final review 4)
+  | .ok (_, some _) => none
   | .error _ => none
 
 /-- **The read-back:** the trees of the texts shown. The display's two readings (its Unicode text turned to ASCII,
@@ -351,26 +349,8 @@ def claimFor (v : String) (ps : List String) (ds fs : List DExpr) : Claims.Claim
     | cs => s!"for all values of {names} with {" and ".intercalate cs}, "
   { kind := .shownProved, where_ := .clause (pre ++ where_), perInterval := true }
 
-/-- **A route keeps its own sentence** (the lead's rule 2, 2026-12-24) only if the texts shown read back to one tree and
-that tree is strictly the formula the route's theorem is about (`Atoms.sameY`), with literals folded on both sides as the
-reader folds them (`LitFold.litFold_sound`: the folded tree is defined at the same points and has the same value). -/
-def routeQualifies (k : Claims.Kind) (routeTree : Option DExpr) (shown : Option (List DExpr)) (trusted : Bool := true) :
-    Bool :=
-  trusted && k == .routeProved && match routeTree, shown with
-    | some r, some [t] => Atoms.sameY (LitFold.litFold r) t
-    | _, _ => false
-
-/-- **Where a route's claim holds carries over** (the lead's rule 3): the route's formula and the shown tree are
-`Atoms.looseSame` (`looseSame_sound`: defined at the same points and equal there), and the formula has no `⌊·⌋` (whose
-claim speaks of points where it is undefined). Never used for "exactly as shown". -/
-def routeSetCarries (k : Claims.Kind) (routeTree : Option DExpr) (shown : Option (List DExpr)) (disp : String)
-    (trusted : Bool := true) : Bool :=
-  trusted && k == .routeProved && !disp.contains '⌊' && match routeTree, shown with
-    | some r, some [t] => Atoms.looseSame (LitFold.litFold r) t
-    | _, _ => false
-
-/-- **Template 1**, the only place it is set (`Test/OnlyFinalClaim.lean` fails if any other file under `Tool/` names it):
-a route's claim kept, its kind made template 1. -/
+/-- **Template 1**, the only place it is set (`Test/OnlyFinalClaim.lean` fails if any other file under `Tool/` names it);
+called by `Run.finalClaim` only after checkA, checkFloor or checkArcIv accepted. -/
 def promote (c : Claims.Claim) : Claims.Claim := { c with kind := .shownProved }
 
 /-- A route's proposal the final check could not confirm: template 2 with the route's set and conditions (the

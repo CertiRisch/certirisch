@@ -518,11 +518,14 @@ import Risch.Trig.T0
 import Risch.Display.Core
 import Risch.Display.Radical
 import Risch.Display.Curve
+import Risch.Display.CurvePoint
 import Risch.Display.Atoms
 import Risch.Display.AtomsSound
 import Risch.Display.Loose
+import Risch.Display.NegPow
 import Risch.Display.LooseLim
 import Risch.Display.FloorLine
+import Risch.Display.ArcInterval
 import Risch.Display.Tower
 import Risch.NLM.Defs
 import Risch.NLM.Basic

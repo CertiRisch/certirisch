@@ -207,7 +207,7 @@ t^2 dt
 ```output
 Read as:  t²   (integrating with respect to t)
 
-∫ t² dt = (1/3)·t³ + C
+∫ t² dt = (1/3)t³ + C
 
   Proved in Lean, exactly as shown, for every real t (see --details).
 ```

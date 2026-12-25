@@ -54,8 +54,6 @@ structure Out where
   facts : List String := []
   /-- the formula the theorem is about, when it is not `answer` (a typed curve's formula proved as printed by `checkC`) -/
   theoremForm : Option String := none
-  /-- the tree the route's theorem is about, for a `routeProved` claim (`checkC`'s, read back with `y`) -/
-  routeTree : Option Risch.Printed.DExpr := none
   answer : Option String := none
   asciiForm : Option String := none
   notes : List String := []
@@ -205,11 +203,10 @@ def gapLines3 (inp : AlgInput) (p : XYProblem) (root : String) (oneConst : Optio
     else if aq < 0 then some (notRealSentence gt)
     else none
 
-/-- The number of distinct real roots of `p` in the open interval `(a, b)` (`0` for a constant). -/
+/-- The number of distinct real roots of `p` in the open interval `(a, b)` (`0` for a constant): the library's isolation
+(`RealRoots.countOpen`, `Risch.Sturm.isolateIcc_spec`). -/
 def rootsOpen (p : PQ) (a b : ℚ) : ℕ :=
-  if p.natDegree = 0 || b ≤ a then 0 else
-  -- `countIn` counts `(a, b]`: leave out a root at `b`
-  RealRoots.countIn (RealRoots.sturmA p) a b - (if RealRoots.evalQ p b = 0 then 1 else 0)
+  if p.natDegree = 0 || b ≤ a then 0 else RealRoots.countOpen p a b
 
 open Risch.Analytic.AC4 Risch.Sturm in
 /-- P3-12's `a_F ≠ 0` on the gap, checked. Let `(L, U)` be an open rational interval containing the gap: the end
@@ -320,7 +317,10 @@ def claim3 (inp : AlgInput) (p : XYProblem) (v : String) (oneConst : Bool) (hasL
   match gapsIneq3 inp p v with
   | some (R@(_ :: _), _) =>
     { kind := .otherForm, where_ := .clause ("on " ++ andList R), perInterval := true,
-      quals := (if hasLogs then ["reading its logarithms as log|u|" ++ (if oneConst then "" else " with continuous arguments")]
+      -- the gaps are the proved ones (AC-4's cells); an irrational end is printed to four decimals, and the sentence says
+      -- so (the lead, 2026-12-24)
+      quals := (if R.any (fun r => r.contains '…') then ["the ends given to four decimal places"] else []) ++
+        (if hasLogs then ["reading its logarithms as log|u|" ++ (if oneConst then "" else " with continuous arguments")]
           else []) ++ ["away from the points where that form is undefined"] ++
         (if oneConst then [] else ["and across those points"]),
       formMayBeUndefined := true }
@@ -1184,7 +1184,6 @@ def typedOutcome? (s : String) (probe : Bool := false) : Option Out := do
       some { verdict := "integral", display := some shown, numChecked := some shown, answer := some exact, asciiForm := some ascii,
              claim := typedClaim,
              theoremForm := if curveProved then some shown else none,
-             routeTree := provedT,
              detailNotes := (if curveProved then ["the curve checker checkC with its denominators nonzero everywhere " ++
                "(Risch.Tool.Proved.byC_sound) accepts the tree read back from the formula shown"] else []) ++ full,
              holds := mainS, notes := extra ++ info.map (fun (d, r, P) => sumLine d r P) ++ [branchChecked],

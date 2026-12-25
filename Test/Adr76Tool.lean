@@ -96,9 +96,14 @@ def six : List String :=
   ["cos(log(3*x + 6))", "1/(x*(sin(log(x)) + 1))", "sin(log(x))^2*cos(log(x))^2/x",
    "-x^10*(5*x^4*log(x) + x^4)*sin(x^5*log(x)) + 10*x^9*cos(x^5*log(x))", "sin(log(x))^2/x",
    "log(x)*sin(x*log(x)) + sin(x*log(x))"]
+-- (rule 14, the lead's decision for Preview.4, 2026-12-24: the route's own interval (its segCheck witness) no longer gives
+-- template 1; checkA proves five as printed, on each interval where both are defined; cos(log(3x + 6)) has no claim;
+-- was "For x > …, … both defined" with runQ_real_on for all six)
+def bothText : String :=
+  "Proved in Lean, exactly as shown, on each interval where the integrand and the formula shown are both defined; C may differ on each (see --details)."
 #guard six.all fun s => let r := o s; r.route == "runQ" &&
-  (if r.display.isSome then r.holds.startsWith "For x > " && r.holds.endsWith bothDefined else r.holds.startsWith "On every") &&
-  (r.main.toList ++ r.also).any (·.thm == "Risch.Analytic.QI.runQ_real_on")
+  r.toResult.holds == some (if s == "cos(log(3*x + 6))" then
+    "This formula is not proved. It was checked numerically at sample points." else bothText)
 
 /-! ## The display -/
 

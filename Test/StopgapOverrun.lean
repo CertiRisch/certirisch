@@ -27,7 +27,9 @@ def has (s t : String) : Bool := (s.splitOn t).length > 1
   let formula := "∫ tan(x) dx = −log|cos(x)| + C"
   -- 1. a hang past the limit: the plain answer survives
   let hang ← runCli #["--time-limit", "5", "--internal-stopgap-delay", "30000", "tan(x)"]
-  unless has hang formula && has hang "proved in Lean to exist" && !has hang "not answered" do
+  -- (rule 14, the lead's decision for Preview.4, 2026-12-24: the plain answer, before the checks, claims nothing; was
+  -- "proved in Lean to exist", the trig route's own sentence)
+  unless has hang formula && has hang "This formula is not proved." && !has hang "not answered" do
     throw (IO.userError s!"case 1 (hang): the finished answer was not shown:\n{hang}")
   -- 2. negative control: without the early line the same hang loses the answer
   let lost ← runCli #["--time-limit", "5", "--internal-stopgap-delay", "30000", "--internal-no-early", "tan(x)"]

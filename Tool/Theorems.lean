@@ -147,7 +147,20 @@ def readingsExpr : String → Option (Reading × List Reading)
 integrand as its derivative for all values of the parameters, wherever both are defined. -/
 def rAtoms : Reading :=
   ⟨"as printed (one checker)", "Risch.Display.Atoms.checkA_sound", "Risch/Display/AtomsSound.lean",
-   "the formula as shown (the tree read back from its Unicode and ASCII texts; the LaTeX and JSON forms are not read back) has the integrand as its derivative, for all values of the parameters, at every point where the formula and the integrand are defined; both are defined near the evidence's point", true, ""⟩
+   "the formula as shown (the tree read back from its finished Unicode and ASCII texts on the screen) has the integrand as its derivative, for all values of the parameters, at every point where the formula and the integrand are defined; both are defined near the evidence's point", true, ""⟩
+
+/-- `checkArcIv` (analytic's arc-interval, signed 2026-12-24): the arcsin/arccos formula on its whole interval. -/
+def rArcIv : Reading :=
+  ⟨"as printed (arcsin/arccos interval)", "Risch.Display.Atoms.checkArcIv_sound", "Risch/Display/ArcInterval.lean",
+   "on the whole of the open interval, which is not empty, the integrand and the formula as shown (the trees read back from the screen) are defined, and the formula has the integrand as its derivative", true, ""⟩
+
+def rCurve : Reading :=
+  ⟨"as printed (typed curve, the point)", "Risch.Tool.Proved.byC_branch", "Tool/CurvePoint.lean",
+   "the curve, the integrand and the formula as shown (read back from the screen) pass checkC, and a rational point of the curve passes branchAt: on an open interval around that point there is a continuous real branch y(x) through it, on which every condition of the formula and of the integrand holds throughout, and along it the formula has the integrand as its derivative (so the set in the sentence is not empty)", true, ""⟩
+
+def rCurveAll : Reading :=
+  ⟨"as printed (typed curve, every branch)", "Risch.Tool.Proved.byC_sound", "Tool/Proved.lean",
+   "the curve, the integrand and the formula as shown (read back from the screen) pass checkC: along every continuous real branch y(x) of the curve, on each open interval where the curve's derivative in y is nonzero and the integrand and the formula are defined, the formula has the integrand as its derivative", true, ""⟩
 
 def rFloor : Reading :=
   ⟨"as printed (floor check)", "Risch.Display.Atoms.checkFloor_sound", "Risch/Display/FloorLine.lean",
@@ -158,6 +171,6 @@ def allTheoremNames : List String :=
   -- U5's parametric readings (missing here until U6) and U6's routed ones
   [rFloor, rExprInt, rExprNE, rExprReport, rCross, rCrossInt, rNEOn, rNEReal, rLineQ, rTrigFloor, rTrigFloorChecked, rTrigCross, rTrigNE, rTrigInt,
    rParamInt, rParamNE, rRouteG0, rRouteG0K, rRouteSub, rRouteSq, rRouteNE,
-   rRoute6, rRouteHyp, rRouteHyp0, rRouteHypB, rRouteHypB0, rRouteHypK, rRouteHypK0, rAtoms].map (·.thm) |>.eraseDups
+   rRoute6, rRouteHyp, rRouteHyp0, rRouteHypB, rRouteHypB0, rRouteHypK, rRouteHypK0, rAtoms, rCurve, rCurveAll].map (·.thm) |>.eraseDups
 
 end Risch.Tool

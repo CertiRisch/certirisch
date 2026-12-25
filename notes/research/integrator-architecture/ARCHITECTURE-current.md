@@ -95,6 +95,28 @@ theorem integrate_total_on (Cls) (e) (h : Cls e) : (integrate e).Decided
 **Missing:** lowering lemmas (only `runQ` has one, `lowerQ_real`); a curve variable in `DExpr` (ADR 0074 §17); display
 checks covering the printed answers, without which `integral` speaks about the proved form, not the printed one.
 
+### 4a. The tool's claims (Preview.4; the lead's decision of 2026-12-24)
+
+One path decides every claim the `certirisch` tool prints (`Tool/Run.lean`: `proofPass` = `finalClaim`, `weakerPass`,
+`basesPass`; helpers in `Tool/FinalClaim.lean`):
+
+- **The screen.** The integrand ("Read as" line, ∫ line) and the answer are read back from the finished text exactly as
+  it goes to the terminal and the web page (Unicode and ASCII, any line width); every reading must give one tree.
+- **"Proved in Lean, exactly as shown"** only from three checks, run on those trees (and on the integrand as typed when
+  "Read as" rewrites it), with the set from their own theorems: `checkA` (`checkA_sound`; every real x or "where the
+  integrand is defined" only with `condLine_sound`), `checkFloor` (`checkFloor_sound`, the whole line with limits),
+  `checkArcIv` (`checkArcIv_sound`, the whole interval `p < x < q`). Routes propose; no route's set or theorem gives
+  template 1.
+- **Every other answer**: the integrateExpr route's existence on each interval where the integrand is defined
+  (`realForm_cross_unconditional`), when its integrand in the library's proved reading (`DExpr.ofExpr`,
+  `definedAt_ofExpr_iff`) is the screen's and a point is proved (`pointAt_sound`); otherwise "This formula is not
+  proved", with whether it was checked numerically, and no theorem named under --details.
+- **Conditions of powers** ("x^x is taken for x > 0") are part of the proved sentence's set.
+
+Left for after the release: the claim decision in one module of its own (today it sits in `Tool/Run.lean`, where
+`Outcome` and `run` live); `Tool/Conditions.lean` still words the readings' conditions under --details and the JSON, and
+`formulaGaps` a display note; `stopgapPass` still gates the floor check; cube roots in `checkA`; `sqrt(x^2)` and its kind.
+
 ## 5. Does class C over K₀ fit the recursive layer design?
 
 In that design each layer (a log, exp or algebraic step over the one below) answers the layer above: integrate this,

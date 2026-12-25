@@ -147,6 +147,9 @@ if grep -q 'BEFORE PUBLISHING' "$T/README.md"; then bad "README.md has the draft
 else ok "README.md has no draft marker"; fi
 check "README names LICENSE, NOTICE, THIRD_PARTY_NOTICES" \
   "$(for w in '`LICENSE`' '`NOTICE`' '`THIRD_PARTY_NOTICES`'; do grep -qF "$w" "$T/README.md" && echo -n y || echo -n n; done)" yyy
+# no "[N at release]" / "[check at release]" placeholder left anywhere in the public tree (the lead, 2026-12-24)
+if out=$(python3 "$HERE/check_release_markers.py" "$T" 2>&1); then ok "no release markers"
+else bad "release markers left: $(grep -c ':[0-9]*: ' <<<"$out") ($(head -3 <<<"$out" | tr '\n' ';'))"; fi
 check "README mentions no private repository URL" "$(grep -ciE 'github\.com[:/]mctague434' "$T/README.md")" 0
 dead=$(cd "$T" && python3 - <<'PY'
 import re, os

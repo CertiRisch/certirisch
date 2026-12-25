@@ -31,8 +31,9 @@ partial def group (cs : List Char) (depth : Nat := 0) (acc : List Char := []) : 
   | '{' :: r => group r (depth + 1) ('{' :: acc)
   | c :: r => group r depth (c :: acc)
 
-/-- Text that needs no parentheses as a numerator, denominator or exponent: a number or name, a function
-application `f(…)`, or something already parenthesized as a whole. -/
+/-- Text that needs no parentheses as a numerator, denominator or exponent: a number, one letter or `pi`, a function
+application `f(…)`, or something already parenthesized as a whole. A product written without `*` (`2x`, `xy`) is not
+atomic: `\frac{1}{2x}` must become `1/(2x)`, never `1/2x`, which the tool reads as (1/2)·x (the lead, 2026-12-25). -/
 def atomic (s : String) : Bool :=
   let cs := s.toList
   let whole (body : List Char) : Bool :=
@@ -48,7 +49,9 @@ def atomic (s : String) : Bool :=
         | _ :: r => go r d
       go rest 0
     | _ => false
-  !cs.isEmpty && (cs.all (fun c => c.isAlphanum || c == '.') || whole cs ||
+  let number := cs.any Char.isDigit && cs.all (fun c => c.isDigit || c == '.')
+  let name := (cs.length == 1 && cs.all Char.isAlpha) || s == "pi"
+  !cs.isEmpty && (number || name || whole cs ||
     (let nm := cs.takeWhile Char.isAlpha; !nm.isEmpty && whole (cs.drop nm.length)))
 
 def paren (s : String) : String := if atomic s then s else s!"({s})"
@@ -84,7 +87,14 @@ partial def conv (cs : List Char) : Option String := do
       let (a, r2) ← match r1 with | '{' :: x => group x | _ => none
       let r2 := r2.dropWhile (· == ' ')
       let (b, r3) ← match r2 with | '{' :: x => group x | _ => none
-      pure s!"{parenFrac (← conv a)}/{parenFrac (← conv b)}{← conv r3}"
+      let q := s!"{parenFrac (← conv a)}/{parenFrac (← conv b)}"
+      let rest ← conv r3
+      -- a factor written after the fraction (`\frac{1}{2}x`): the fraction is bracketed, `(1/2)x`, so that no
+      -- reading takes the factor into the denominator; a trailing differential (` dx`) is not a factor
+      let t := (rest.dropWhile (· == ' ')).toString
+      let diff := t.length == 2 && t.startsWith "d" && (t.toList[1]!).isAlpha
+      let factor := !t.isEmpty && !diff && !"+-*/^)=,".toList.contains (t.toList[0]!)
+      pure (if factor then s!"({q}){rest}" else s!"{q}{rest}")
     else if name == "sqrt" then
       let r1 := rest.dropWhile (· == ' ')
       match r1 with

@@ -1,10 +1,12 @@
 import Risch.Rational.RationalRoots
+import Risch.Sturm.Isolate
 
 /-!
 # ADR 0070 (UT-1, items B and C): real roots of rational polynomials (untrusted)
 
-Sturm sequences over `ℚ`: the number of distinct real roots of a polynomial, and each root located to within a
-small interval. Used to say how many roots of a root sum's polynomial are real, to name an irrational excluded
+The library's real-root isolation (`Risch.Sturm.isolate`, proved by `isolate_spec` and `isolate_length`), with exact
+rational arithmetic only: the number of distinct real roots of a polynomial, and each root located to within a small
+interval (no tolerance decides whether a root exists or where it lies). Used to say how many roots of a root sum's polynomial are real, to name an irrational excluded
 point (`x ≠ −0.7549…`), and to drop a condition `p ≠ 0` when `p` has no real root. Display only.
 -/
 
@@ -26,72 +28,72 @@ def trim (a : Array ℚ) : Array ℚ := Id.run do
   while a.size > 0 && a.back! = 0 do a := a.pop
   return a
 
-/-- The remainder of `a` by `b ≠ 0` (ordinary long division over `ℚ`; written here on coefficient arrays rather
-than with `CompPoly`'s `%`, whose result is not the ordinary remainder for a non-monic divisor). -/
-def remA (a b : Array ℚ) : Array ℚ := Id.run do
-  let b := trim b
-  let mut r := trim a
-  if b.size = 0 then return r
-  let lb := b.back!
-  while r.size ≥ b.size do
-    let k := r.size - b.size
-    let c := r.back! / lb
-    for i in [0:b.size] do
-      r := r.set! (i + k) (r[i + k]! - c * b[i]!)
-    r := trim (r.pop)
-  return r
+/-- A bound on the absolute value of every real root: the library's (`Risch.Sturm.rootBound`, proved by
+`Risch.Sturm.abs_lt_rootBound`). -/
+def rootBound (p : Poly ℚ) : ℚ := if p = 0 then 1 else Risch.Sturm.rootBound p
 
-def derivA (a : Array ℚ) : Array ℚ :=
-  trim (((List.range (a.size - 1)).map fun i => ((i + 1 : ℕ) : ℚ) * a[i + 1]!).toArray)
+/-- **The number of distinct real roots**: the cells of the library's isolation (`Risch.Sturm.isolate`; one cell per
+distinct real root, `Risch.Sturm.isolate_length`). `0` for the zero polynomial. -/
+def countReal (p : Poly ℚ) : Nat := if p = 0 then 0 else (Risch.Sturm.isolate p).length
 
-def evalA (a : Array ℚ) (x : ℚ) : ℚ := a.foldr (fun c acc => acc * x + c) 0
+/-- **The number of distinct real roots in the open interval `(a, b)`**: the library's isolation on `[a, b]`
+(`Risch.Sturm.isolateIcc`, `isolateIcc_spec`: every cell lies in `[a, b]` and holds exactly one root), without the point
+cells at `a` and `b`. `0` for the zero polynomial or `b ≤ a`. -/
+def countOpen (p : Poly ℚ) (a b : ℚ) : Nat :=
+  if p = 0 || b ≤ a then 0 else
+  ((Risch.Sturm.isolateIcc p a b).filter fun c => c != .pt a && c != .pt b).length
 
-/-- The Sturm sequence of `p`'s squarefree part, as coefficient arrays. -/
-partial def sturmA (p : Poly ℚ) : List (Array ℚ) :=
-  let p := trim (coeffs (Risch.Poly.sqfPart p))
-  let rec go (a b : Array ℚ) (acc : List (Array ℚ)) : List (Array ℚ) :=
-    if b.size = 0 then acc.reverse else go b ((remA a b).map (- ·)) (b :: acc)
-  go p (derivA p) [p]
+/-- Four decimals of `r`, cut off toward zero (the integer `⌊|r|·10⁴⌋` with the sign of `r`). -/
+def trunc4 (r : ℚ) : Int := (if r < 0 then -1 else 1) * ((|r| * 10000).floor)
 
-def variations (ss : List Int) : Nat :=
-  let nz := ss.filter (· ≠ 0)
-  (nz.zip (nz.drop 1)).countP fun (a, b) => a ≠ b
+/-- **One root, refined inside its cell** `(l, u)` of the library's isolation (exactly one root of `p` there, `p(l)` and
+`p(u)` nonzero): halve the cell, keeping the half that holds the root, by exact arithmetic only: the midpoint when it is
+the root; else the half across which `p` changes sign, when it changes sign over the cell; else (a root of even
+multiplicity) the half where the library's isolation on that half finds a root (`isolateIcc_spec`). Stops when the
+cell is narrower than `ε` and its ends have the same four decimals (so `approx` of the result shows the root's own
+digits), or after `fuel` halvings. -/
+partial def refine (p : Poly ℚ) (l u ε : ℚ) : Nat → ℚ × ℚ
+  | 0 => (l, u)
+  | fuel + 1 =>
+    if u - l < ε && trunc4 l == trunc4 u && (0 ≤ l || u ≤ 0) then (l, u) else
+    let m := (l + u) / 2
+    let pm := evalQ p m
+    if pm = 0 then (m, m) else
+    let left : Bool :=
+      if signQ (evalQ p l) != signQ (evalQ p u) then signQ (evalQ p l) != signQ pm
+      else !(Risch.Sturm.isolateIcc p l m).isEmpty
+    if left then refine p l m ε fuel else refine p m u ε fuel
 
-/-- A bound on the absolute value of every real root (Cauchy). -/
-def rootBound (p : Poly ℚ) : ℚ :=
-  let n := p.natDegree
-  let lc := p.coeff n
-  if n = 0 || lc = 0 then 1 else
-  1 + ((List.range n).map fun k => |p.coeff k / lc|).foldl max 0
+/-- **The distinct real roots of `p`, ascending, with their cells**: `(r, l, u)`, `r` the midpoint of the refined cell
+`[l, u]` (`refine`), which holds exactly one root of `p` (`l = u = r` when it is exact). The cells and their order are the
+library's (`Risch.Sturm.isolate_spec`). -/
+def realRootCells (p : Poly ℚ) (ε : ℚ := 1 / 1000000000000000) : List (ℚ × ℚ × ℚ) :=
+  if p = 0 then [] else
+  (Risch.Sturm.isolate p).map fun
+    | .pt r => (r, r, r)
+    | .ivl l u => let (a, b) := refine p l u ε 400; ((a + b) / 2, a, b)
 
-/-- The number of distinct real roots in `(a, b]`. -/
-def countIn (sq : List (Array ℚ)) (a b : ℚ) : Nat :=
-  variations (sq.map fun q => signQ (evalA q a)) - variations (sq.map fun q => signQ (evalA q b))
+/-- **The root in the cell `[l, u]` lies above `h`** (exactly; the cell holds exactly one root of `p`, and `p` is
+nonzero at `l` and `u` unless `l = u`): by the cell when `h` is outside it, else by the library's isolation on `(l, h)`
+(`isolateIcc_spec`). A root at `h` itself is not above it. -/
+def rootAbove (p : Poly ℚ) (l u h : ℚ) : Bool :=
+  if h < l then true else if u ≤ h then false else
+  if l == u then l > h else
+  if evalQ p h = 0 then false else countOpen p l h == 0
 
-def countReal (p : Poly ℚ) : Nat :=
-  if p.natDegree = 0 then 0 else
-  let b := rootBound p
-  countIn (sturmA p) (-b) b
-
-/-- The distinct real roots of `p`, each to within `ε` (as the midpoint of an isolating interval), ascending. -/
-partial def realRoots (p : Poly ℚ) (ε : ℚ := 1 / 1000000000000000) : List ℚ :=
-  if p.natDegree = 0 then [] else
-  let sq := sturmA p
-  let rec iso (a b : ℚ) (fuel : Nat) : List ℚ :=
-    let n := countIn sq a b
-    if n = 0 then []
-    else if n = 1 && b - a < ε then [(a + b) / 2]
-    else if fuel = 0 then [(a + b) / 2]
-    else let m := (a + b) / 2; iso a m (fuel - 1) ++ iso m b (fuel - 1)
-  let b := rootBound p
-  iso (-b) b 200
+/-- **The distinct real roots of `p`, ascending, each as the midpoint of its refined cell** (`refine`): exact when the
+library's isolation gives a point cell or a midpoint hits the root; otherwise within `ε`, with the four decimals of
+`approx` the root's own (unless `refine` ran out of fuel). The cells and their order are the library's
+(`Risch.Sturm.isolate_spec`). -/
+def realRoots (p : Poly ℚ) (ε : ℚ := 1 / 1000000000000000) : List ℚ :=
+  (realRootCells p ε).map (·.1)
 
 /-- `r` cut off after four decimals, toward zero, as text (`−0.7549…`). -/
 def approx (r : ℚ) : String :=
   let s := if r < 0 then "-" else ""
   let a := |r|
-  -- cut off, not rounded (the lead, 2026-12-23: 4.1483… for 4.14838…), toward zero; `realRoots` isolates to 10⁻¹⁵, so
-  -- the digits are the root's unless an irrational root lies within 10⁻¹⁵ of a four-decimal number
+  -- cut off, not rounded (the lead, 2026-12-23: 4.1483… for 4.14838…), toward zero; `realRoots` refines each cell until
+  -- both ends have the same four decimals, so the digits are the root's own
   let k : Int := (a * 10000).floor
   let ip := k / 10000
   let fp := (k % 10000).toNat

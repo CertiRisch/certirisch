@@ -8,6 +8,7 @@ import Tool.FinalClaim
 import Tool.Theorems
 import Risch.Analytic.QI.RealNV
 import Risch.Analytic.QI.SegCheck
+import Risch.Display.ArcInterval
 import Risch.AlgC.F2.Defs
 import Risch.Display.Tower
 
@@ -75,6 +76,14 @@ def rQINEg : Reading :=
 
 /-! ## The route's answer (mapped to the tool's `Outcome` by `Run.lean`) -/
 
+/-- **A route's set as a witness the final check re-checks** (the final review, 2026-12-24: a route's set is never taken on
+its word): the data of a proved check, which the final check runs again on the tree it reads back from the shown text and
+on the integrand's trees. -/
+inductive SetWit where
+  /-- ArcRoute: `checkArcIv α β cos e P w p q` (`Risch.Display.Atoms.checkArcIv_sound`: on the whole non-empty interval
+  `(p, q)`, both defined and the derivative right) -/
+  | arcIv (α β : ℚ) (cos : Bool) (w : Risch.Display.CheckQW) (p q : ℚ)
+
 structure Out where
   verdict : String
   display : Option String := none
@@ -83,9 +92,10 @@ structure Out where
   /-- ADR 0077 B2: the claim (`Outcome.claim`) and the facts printed after its lines -/
   claim : Claims.Claim := {}
   facts : List String := []
-  /-- the tree the route's theorem is about, for a `routeProved` claim (the final check compares it with the text shown,
-  read back) -/
-  routeTree : Option Risch.Printed.DExpr := none
+  /-- the formulas inside its sentences, each with the tree it was printed from (`Outcome.sentenceForms`) -/
+  sentenceForms : List FinalClaim.SentForm := []
+  /-- the route's set as a witness the final check re-checks (`SetWit`) -/
+  setWit : Option SetWit := none
   plainReason : Option String := none
   reason : Option String := none
   main : Option Reading := none
@@ -177,6 +187,17 @@ def intervalText (v : String) : Option ℚ → Option ℚ → Option String
   | some a, none => some s!"{v} > {boundText a}"
   | none, some b => some s!"{v} < {boundText b}"
   | some a, some b => some s!"{boundText a} < {v} < {boundText b}"
+
+/-- **The witness re-checked** on the shown tree `t` and the integrand's trees `fs` (all of them). -/
+def SetWit.check (sw : SetWit) (t : DExpr) (fs : List DExpr) : Bool :=
+  !fs.isEmpty && match sw with
+  | .arcIv α β cos w p q => fs.all fun e => Risch.Display.Atoms.checkArcIv α β cos e t w p q
+
+/-- **The set a re-checked witness proves**, worded from its own data: `for p < x < q` (the whole interval); the ℚ(i)
+route's bound (with `both`: the whole bound; else each interval in it where both are defined), or the whole line. -/
+def SetWit.where_ (sw : SetWit) (v : String) : Claims.Where :=
+  match sw with
+  | .arcIv _ _ _ _ p q => .definedBoth (intervalText v (some p) (some q)) true
 
 /-- **Where a shown antiderivative holds** (the lead, 2026-12-23; ADR 0076 §17): the condition of D-S3T and Q3b-S, which
 ask the formula's own conditions as well as the integrand's (`arctan(eˣ/x)` breaks at `0`, where its derivative does
@@ -482,7 +503,9 @@ def route? (src : Src) (v : String) : Option Out := do
                        notes := [noteCheckT],
                        -- a route's proposal about `dTree`; the final check decides
                        claim := { kind := .routeProved, where_ := shownSet },
-                       routeTree := if shownOk then shownT else dTree.map (·.main),
+                       -- the set's data, re-checked by the final check (the anchor's interval, `segCheck` unless the
+                       -- anchor is `AdmQ`'s; `defOn` for "both defined on all of it")
+
                        detailNotes := base.detailNotes ++ [if shownOk then "the route's checker (checkT or checkQ) " ++
                          "accepts the formula shown, read back from its text" else "the route's checker (checkT or " ++
                          "checkQ) accepts the tree it printed; whether that is the formula shown is the final check's"] }

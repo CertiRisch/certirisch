@@ -1,4 +1,5 @@
 import Risch.Display.FloorLine
+import Risch.Display.NegPow
 
 /-!
 # ADR 0078's statements (one display checker, `checkA`)
@@ -164,6 +165,20 @@ theorem looseSame_sound :
   @_root_.Risch.Display.Atoms.looseSame_sound
 example : type_of% @looseSame_sound = type_of% @_root_.Risch.Display.Atoms.looseSame_sound := rfl
 #same_binders looseSame_sound _root_.Risch.Display.Atoms.looseSame_sound
+
+-- negPow (the lead, 2026-12-25): the rewrite's cases, and the comparison
+example (a : DExpr) (k : ℤ) : negPow (.zpow a k) =
+    if k = -1 then .inv (negPow a) else if k < 0 then .inv (.zpow (negPow a) (-k)) else .zpow (negPow a) k := rfl
+example (a b : DExpr) : negPow (.mul a b) = .mul (negPow a) (negPow b) := rfl
+example (a : DExpr) : negPow (.inv a) = .inv (negPow a) := rfl
+example (a b : DExpr) : looseSameNeg a b = looseSame (negPow a) (negPow b) := rfl
+
+-- negPow_agree
+theorem negPow_agree :
+    ∀ (e : DExpr) (env : ℕ → ℝ) (t : ℝ), ((negPow e).DefinedAt env t ↔ e.DefinedAt env t) ∧ (e.DefinedAt env t → (negPow e).val env t = e.val env t) :=
+  @_root_.Risch.Display.Atoms.negPow_agree
+example : type_of% @negPow_agree = type_of% @_root_.Risch.Display.Atoms.negPow_agree := rfl
+#same_binders negPow_agree _root_.Risch.Display.Atoms.negPow_agree
 
 -- sameY_eq
 theorem sameY_eq : ∀ {a b : DExpr} (h : sameY a b = true), a = b :=

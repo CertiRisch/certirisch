@@ -66,21 +66,44 @@ partial def uniAux (cs : List Char) (acc : List Char) : List Char :=
     else uniAux ('-' :: c :: r) ('−' :: acc)
   | '^' :: '(' :: '-' :: r =>
     let (ds, r') := spanDigits r
+    let afterSup := match acc with | c :: _ => (unSupDigit c).isSome || c == '⁻' | [] => false
     match r' with
-    | ')' :: r'' => if ds.isEmpty then uniAux r ('−' :: '(' :: '^' :: acc)
+    | ')' :: r'' => if ds.isEmpty || afterSup then uniAux r ('−' :: '(' :: '^' :: acc)
                     else uniAux r'' ((ds.map supDigit).reverse ++ '⁻' :: acc)
     | _ => uniAux r ('−' :: '(' :: '^' :: acc)
+  -- an unbracketed negative integer exponent (`x^-2`, as a typed curve's text has it) is a superscript too, `x⁻²`, unless
+  -- another power follows (the one display rule, 2026-12-24)
+  | '^' :: '-' :: r =>
+    let (ds, r') := spanDigits r
+    let afterSup := match acc with | c :: _ => (unSupDigit c).isSome || c == '⁻' | [] => false
+    if ds.isEmpty || afterSup then uniAux r ('−' :: '^' :: acc)
+    else if r'.head? == some '^' then
+      -- a chain `x^-2^3`: the whole exponent in brackets, `x^(−2³)`
+      let rec chain (cs : List Char) (got : List Char) : List Char × List Char :=
+        match cs with
+        | '^' :: c :: rest => if c.isDigit then
+            let (d2, rest') := spanDigits (c :: rest)
+            chain rest' (got ++ '^' :: d2) else (got, cs)
+        | _ => (got, cs)
+      let (ch, rest) := chain r' ds
+      uniAux (['^', '(', '-'] ++ ch ++ [')'] ++ rest) acc
+    else uniAux r' ((ds.map supDigit).reverse ++ '⁻' :: acc)
   | '^' :: r =>
     let (ds, r') := spanDigits r
-    if ds.isEmpty then uniAux r ('^' :: acc) else uniAux r' ((ds.map supDigit).reverse ++ acc)
+    -- never a superscript right after a superscript (`x²³` would read as x to the 23rd; the reviewer's finding,
+    -- 2026-12-24): the caret and digits stay as they are
+    let afterSup := match acc with | c :: _ => (unSupDigit c).isSome || c == '⁻' | [] => false
+    if ds.isEmpty || afterSup then uniAux r ('^' :: acc) else uniAux r' ((ds.map supDigit).reverse ++ acc)
   | '*' :: r =>
+    -- a bare fraction literal before a product in brackets: `(1/2)x`, `(1/2)·√x`, never `1/2x`, which reads as 1/(2x)
+    -- (the final review, 2026-12-24)
+    let acc := match bareFrac acc with
+      | some k => ')' :: acc.take k ++ '(' :: acc.drop k
+      | none => acc
     -- `2*x` → `2x`, `(1/3)*x` → `(1/3)x`: after a number literal (or a parenthesized rational) and before a name.
-    let afterNum := match acc with
-      | c :: _ =>
-        -- a number literal, not the radicand of `√2`
-        -- (after a parenthesized fraction the `·` stays: `(1/2)·log`, the lead's example of 2026-12-16)
-        (c.isDigit && (acc.dropWhile Char.isDigit).head? != some '√')
-      | [] => false
+    -- the one rule (the final review 3, 2026-12-24): a factor follows without `·` only after a plain number or a bracketed
+    -- fraction literal, never inside an exponent or a denominator (`2^−1·x`, `x^(1/2)·y`, `x/2·y`; never `2^−1x`)
+    let afterNum := plainBefore acc
     -- juxtapose only before a one-letter name (`2x`, `8α³`), not before a function (`2·log`; Sonnet read, C2)
     let beforeName := match r with
       | c :: rest => (c.isAlpha || (0x370 ≤ c.val && c.val ≤ 0x3FF)) &&
@@ -121,6 +144,37 @@ where
       let root := if simple then body.reverse ++ sign :: acc0 else ')' :: body.reverse ++ '(' :: sign :: acc0
       uniAux rest (if pw then ')' :: root else root)
     | none => uniAux r fallback
+  /-- `acc` (reversed output) ends with a bare fraction literal `p/q` (digits, `/`, digits) standing alone (at the start or
+  after a space, `(`, a sign, `·`, `=`, `,`, `|`): its length. -/
+  bareFrac (acc : List Char) : Option Nat :=
+    let d1 := acc.takeWhile Char.isDigit
+    if d1.isEmpty then none else
+    match acc.drop d1.length with
+    | '/' :: rest =>
+      let d2 := rest.takeWhile Char.isDigit
+      if d2.isEmpty then none else
+      let alone := match (rest.drop d2.length).head? with
+        | none => true
+        -- not after `·`: in `1*1/2*x` the `1/2` is part of the product `(1·1)/2`, not a literal
+        | some c => [' ', '(', '−', '+', '=', ',', '|', '['].contains c
+      if alone then some (d1.length + 1 + d2.length) else none
+    | _ => none
+  /-- `acc` (reversed output) ends with a plain number (`2`, not the radicand of `√2`) or a bracketed fraction literal
+  (`(1/2)`), standing neither in an exponent (after `^`, `^−`, `^(`) nor in a denominator (after `/`, `/−`, `/(`). -/
+  plainBefore (acc : List Char) : Bool :=
+    let notInExpOrDen (before : List Char) : Bool := match before with
+      | c :: rest => !(c == '^' || c == '/' || c == '√' || c == '.' || c.isDigit) &&
+          !((c == '−' || c == '(' || c == '-') && (rest.head? == some '^' || rest.head? == some '/'))
+      | [] => true
+    match acc with
+    | c :: _ =>
+      if c.isDigit then notInExpOrDen (acc.dropWhile Char.isDigit)
+      -- only a closing bracket (`literalParen` alone also matched `(−x`, which dropped the `·` of `−x·x`)
+      else if c == ')' && literalParen acc then
+        let inner := (acc.drop 1).takeWhile (· != '(')
+        notInExpOrDen (acc.drop (inner.length + 2))
+      else false
+    | [] => false
   /-- `acc` (reversed output) ends with `(p/q)` or `(-p/q)` written as a literal. -/
   literalParen (acc : List Char) : Bool :=
     let inner := (acc.drop 1).takeWhile (· != '(')
@@ -128,16 +182,94 @@ where
 
 def uniMath (s : String) : String := String.ofList (uniAux s.toList [])
 
-/-- One character in ASCII. -/
+/-- **The other common reading of a printed text** (the final review 3, 2026-12-24): a run of juxtaposed factors right
+after `^` or `/` (with an optional minus sign) taken as one group, as many readers do: `2^−1x` as `2^(−1x)`, `1/2x` as
+`1/(2x)`. A text the tool reads the same way both ways is unambiguous in this respect (`Run.ambiguousText`). -/
+partial def otherConvention (s : String) : String :=
+  let isSup (c : Char) : Bool := (unSupDigit c).isSome || c == '⁻'
+  let isNm (c : Char) : Bool := c.isAlpha || (0x370 ≤ c.val && c.val ≤ 0x3FF) || c == '_'
+  -- one factor at the head of `cs`: a number, a name (a function name with its bracketed argument), a bracketed group,
+  -- a root sign with its factor; any superscripts after it; `none` when no factor starts there
+  let rec close (cs : List Char) (depth : Nat) (acc : List Char) : Option (List Char × List Char) :=
+    match cs with
+    | [] => none
+    | c :: r =>
+      if c == '(' then close r (depth + 1) (c :: acc)
+      else if c == ')' then (if depth == 1 then some ((c :: acc).reverse, r) else close r (depth - 1) (c :: acc))
+      else close r depth (c :: acc)
+  let rec factor (cs : List Char) : Option (List Char × List Char) :=
+    let body : Option (List Char × List Char) := match cs with
+      | c :: _ =>
+        if c.isDigit then some (cs.takeWhile (fun d => d.isDigit || d == '.'), cs.dropWhile (fun d => d.isDigit || d == '.'))
+        else if c == '(' then close cs 0 []
+        else if c == '√' || c == '∛' then (factor cs.tail).map fun (f, r) => (c :: f, r)
+        else if isNm c then
+          let nm := cs.takeWhile isNm
+          let r := cs.dropWhile isNm
+          if nm.length > 1 && r.head? == some '(' then (close r 0 []).map fun (g, r') => (nm ++ g, r') else some (nm, r)
+        else none
+      | [] => none
+    body.map fun (f, r) => (f ++ r.takeWhile isSup, r.dropWhile isSup)
+  -- the juxtaposed run at the head of `cs` (two factors or more), as text and rest
+  let rec run (cs : List Char) (n : Nat) (acc : List Char) : List Char × List Char × Nat :=
+    match factor cs with
+    | some (f, r) => run r (n + 1) (acc ++ f)
+    | none => (acc, cs, n)
+  -- the base of a power at the end of the output so far (reversed): a bracketed group with its function name, or a name or
+  -- number; `none` when there is none
+  let baseOf (outRev : List Char) : Option (List Char × List Char) :=
+    match outRev with
+    | ')' :: _ =>
+      let rec grp (cs : List Char) (depth : Nat) (acc : List Char) : Option (List Char × List Char) :=
+        match cs with
+        | [] => none
+        | c :: r =>
+          let depth' := if c == ')' then depth + 1 else if c == '(' then depth - 1 else depth
+          if c == '(' && depth' == 0 then
+            let nm := r.takeWhile isNm
+            some (nm.reverse ++ c :: acc, r.drop nm.length)
+          else grp r depth' (c :: acc)
+      grp outRev 0 []
+    | c :: _ =>
+      if isNm c || c.isDigit then
+        let b := outRev.takeWhile fun d => isNm d || d.isDigit || d == '.'
+        some (b.reverse, outRev.drop b.length)
+      else none
+    | [] => none
+  let rec go (cs : List Char) (out : List Char) : List Char :=
+    match cs with
+    | [] => out.reverse
+    | c :: r =>
+      if c == '^' || c == '/' then
+        let (sign, r1) := match r with | '−' :: r' => (['−'], r') | _ => ([], r)
+        let (grp, rest, n) := run r1 0 []
+        if n ≥ 2 then go rest (((c :: '(' :: sign ++ grp) ++ [')']).reverse ++ out)
+        else
+        -- a superscript after a caret exponent read as applying to the whole power (the lead, 2026-12-24): `x^−2³` as
+        -- `(x^−2)³`
+        match (if c == '^' then factor r1 else none), baseOf out with
+        | some (f, rest'), some (base, outRest) =>
+          let core := f.takeWhile fun d => !isSup d
+          let sup := f.dropWhile fun d => !isSup d
+          if !core.isEmpty && !sup.isEmpty && core.head? != some '(' then
+            go rest' ((('(' :: base ++ '^' :: sign ++ core) ++ (')' :: sup)).reverse ++ outRest)
+          else go r (c :: out)
+        | _, _ => go r (c :: out)
+      else go r (c :: out)
+  String.ofList (go s.toList [])
+
+/-- One character in ASCII. A Greek letter other than `π` (and `Σ`, the sum) stays as typed: it can only come from the
+input, the reader reads it back, and `?` would read as nothing (the reviewer, 2026-12-25: `β*x` was shown `?*x`). -/
 def asciiChar (c : Char) : String :=
   if c.val < 128 then c.toString else
+  if 0x370 ≤ c.val && c.val ≤ 0x3FF && c != 'π' && c != 'Σ' then c.toString else
   match unSupDigit c with
   | some d => "^" ++ d.toString
   | none =>
     -- subscript digits (the integration constant `C₁`, the lead, 2026-12-21): `C1`
     if '₀' ≤ c && c ≤ '₉' then (Char.ofNat (c.toNat - '₀'.toNat + '0'.toNat)).toString else
     match c with
-    | '−' => "-" | '·' => "*" | '×' => "*" | '÷' => "/" | '≠' => "!=" | '≤' => "<=" | '≥' => ">="
+    | '−' => "-" | '·' => "*" | '⋅' => "*" | '×' => "*" | '÷' => "/" | '≠' => "!=" | '≤' => "<=" | '≥' => ">="
     | '√' => "sqrt" | '∛' => "cbrt" | 'π' => "pi" | '∫' => "int" | '…' => "..." | '→' => "->" | '⁻' => "^-"
     | '‘' => "'" | '’' => "'" | '“' => "\"" | '”' => "\"" | '—' => "--" | '–' => "-" | 'Σ' => "sum"
     | '∞' => "inf" | '±' => "+/-" | '⌊' => "floor(" | '⌋' => ")"
@@ -175,9 +307,36 @@ partial def asciiAux (cs : List Char) (out : String) : String :=
         | _ => asciiAux r (out ++ "?")
       else asciiAux r (out ++ asciiChar c)
 
-/-- `Σ_{R = 0} …` as `sum[R = 0] …`, and `α` as `a` (the only braces in outputs are a root sum's). -/
-def asciiText (s : String) : String :=
-  asciiAux ((s.replace "Σ_{" "sum[").replace "}" "]" |>.replace "α" "a").toList ""
+/-- The names an input uses, for choosing a sum's bound letter: every letter that stands alone (`2a` gives `a`;
+`log`, `sin` give none) and every Greek letter. -/
+def usedNames (s : String) : List String := Id.run do
+  let isL (c : Char) : Bool := (c.val < 128 && c.isAlpha) || (0x370 ≤ c.val && c.val ≤ 0x3FF)
+  let mut out : List String := []
+  let mut run : List Char := []
+  for c in s.toList ++ [' '] do
+    if isL c then run := run ++ [c] else
+      if run.length == 1 then out := out ++ [String.ofList run]
+      out := out ++ (run.filter (fun d => 0x370 ≤ d.val && d.val ≤ 0x3FF)).map Char.toString
+      run := []
+  return out.eraseDups
+
+/-- **A sum's bound letter** (the reviewer, 2026-12-25): never a name of the input, in any form. In the display the first
+of these Greek letters the input does not use (`α` unless the input has `α`), in ASCII the first of these Latin letters
+(`a` unless the input has `a`: `1/(x^2 + a)`'s sum was printed `sum[a^2 + 1/(4*a) = 0] a*log((2*a)*a + x)`). -/
+def boundGreek : List String :=
+  ["α", "β", "γ", "δ", "ζ", "η", "θ", "κ", "λ", "μ", "ν", "ξ", "ρ", "σ", "τ", "φ", "χ", "ψ", "ω"]
+def boundLatin : List String :=
+  ["a", "b", "c", "d", "f", "g", "h", "j", "k", "m", "n", "p", "q", "r", "s", "u", "v", "w", "y", "z"]
+def boundU (used : List String) : String := (boundGreek.find? (!used.contains ·)).getD "α"
+def boundA (used : List String) : String := (boundLatin.find? (!used.contains ·)).getD "a"
+
+/-- `Σ_{R = 0} …` as `sum[R = 0] …` (the only braces in outputs are a root sum's), and, in a text with a sum or its
+note (it has `Σ`), the bound letter `boundU used` as `boundA used`; `used` is the input's names (`usedNames`), empty
+where no input is at hand (then `α` as `a`). A Greek constant stays as typed (`asciiChar`); `Σ` is notation, never a
+name (the reader refuses it). -/
+def asciiText (s : String) (used : List String := []) : String :=
+  let s := if s.contains 'Σ' then s.replace (boundU used) (boundA used) else s
+  asciiAux ((s.replace "Σ_{" "sum[").replace "}" "]").toList ""
 
 /-- The style for a math field. -/
 def math (st : Style) (s : String) : String :=

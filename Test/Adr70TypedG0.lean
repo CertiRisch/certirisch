@@ -39,7 +39,9 @@ def r (s : String) : Outcome := run s
 -- the reading names an existing theorem (G3), and the answers cite it
 example := @Risch.G0.rischG0_sound
 #guard rG0Typed.thm == "Risch.G0.rischG0_sound"
-#guard (r "exp(y) where y^2 = x").main.map (·.thm) == some "Risch.G0.rischG0_sound"
+-- (rule 14, the lead's decision for Preview.4, 2026-12-24: a typed curve's answer has no claim, and no theorem is named;
+-- was: main reading rischG0_sound)
+#guard (r "exp(y) where y^2 = x").main.isNone && (r "exp(y) where y^2 = x").claim.kind == .noClaim
 #guard (r "exp(1/(3*y^2 + 1)) where y = x").main.map (·.thm) == some "Risch.G0.rischG0_sound"
 
 /-! ## The translation, checked numerically (until its correspondence lemma) -/
