@@ -413,6 +413,21 @@ def ratLine (pos : Bool) (a : DExpr) : Bool := Plain a && match Risch.Analytic.A
    - why `tan(2x)/cos(3x)` and `(sec(3x) + cos(2x))/cot(2x)` take 42 to 44 s (compiled, run alone, 2026-12-24, on
      `22303d5f8` and on `738b9c119`). Not profiled yet. In parallel runs both lose "exactly as shown" and say that an
      antiderivative is proved to exist. `csc(3x)·csc(2x)·sec(2x)·csc(2x)` takes 24 s and lost it once under load too.
+7. **Open points of the Preview.4 reviews (the lead, 2026-12-24/25: next release).** Observed on `89e00e90e`; none is a false
+   claim of a proof about the integrand on the screen.
+   - *Formulas without a proved sentence:* cube roots (`∛x`), typed curves such as `y² = x` and `y³ = x + 1`, and arctan of a
+     shifted or scaled argument (`arctan(x + 1)`, `arctan(x/2)`).
+   - *Not answered:* exponentials that need a common root, without a trigonometric term (`exp(x/2) + exp(x/3)`; with
+     `+ sin(x)` it is answered and proved); several `RootOf` in one integrand.
+   - *LaTeX suggestions* can name another integrand: `2\frac{1}{x}` gives `21/x`, `x^\frac{1}{2}` gives `x^1/2`,
+     `e^\frac{x}{2}` gives `e^x/2`, `\frac{x}{2}^{3}` gives `x/2^3`, `x^{2}\frac{1}{x+1}` gives `x^21/(x+1)`. Preview.3 does
+     the same. A bracketing change is parked on branch `latex-brackets`.
+   - *Texts:* the note under a sum with constants always says "roots α" (`1/(α^3+α+a) dα` sums over β); in ASCII `ℚ` is
+     `?`, and the refusal of `Σ` says "sum"; the refusal sentence for a logarithm in an exponent has no brackets
+     ("2^log(x) brings in …").
+   - *Missing rows:* `checkArcIv_sound` (§22) has no lemma-map row and no row in `Test/Adr78Statements.lean`; only
+     `Test/Adr78ArcInterval.lean` covers it (its axioms and its refusals). To add first after the release.
+   - *Not covered by the analytic review:* the web page, and output in LaTeX.
 
 ## 20. A correction: `log|u|` answers said "exactly as shown" beyond the route's theorem (2026-12-24; merged with `final-claim-all`, `4f3c790c1`)
 
@@ -443,7 +458,7 @@ sessions' own comparison set (not published):
 
 The README says "about 98% of the integral answers on our own test set of roughly 1,700 inputs" (the lead).
 
-## 22. The printed interval of the arcsin and arccos answers (2026-12-24; branch `arc-interval`; statements await signature)
+## 22. The printed interval of the arcsin and arccos answers (2026-12-24; statements SIGNED)
 
 The lead, 2026-12-24, after the review found false sets computed by unproved code: one small proof for this release, at most
 150 lines (`Risch/Display/ArcInterval.lean`, 150 lines; `Test/Adr78ArcInterval.lean`).
@@ -460,3 +475,7 @@ The lead, 2026-12-24, after the review found false sets computed by unproved cod
 - **Rule 9c:** `α, β, cos, w, p, q` and `P` are witnesses; `e` is the input. **Degenerate inputs (tests):** empty and
   reversed intervals, `α = 0`, an interval wider by `10⁻³⁰` on either side, a pole at `∛2·10⁻⁶`, `x/x` at `0`.
 - `arcEnds_sound` alone gives the set of the not-elementary answers (`affine_notElementary_on` asks `|αx + β| < 1`).
+- **Signed by the lead, 2026-12-24,** as printed, on the condition that `e` is the tree read back from the integrand on the
+  screen, shown at the call site with a test. On main since `10dc5092a` (Preview.4's final claim). The test is `plantedArc`
+  in `Test/NestedPowers.lean`: the run of `arcsin(x)` with `arcsin(2*x)` planted on the "Read as" line loses both the claim
+  and its interval.
