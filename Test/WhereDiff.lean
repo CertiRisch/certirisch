@@ -99,3 +99,24 @@ end Risch.Tool.TestWhereDiff
 #guard whereDiff "y dx, where y^5+y=x" == .ok "y, where y^5+y=x"
 #guard (run "y/x,, dx where y^2 = x^3 - x").kind == "refused"
 #guard (run "y/x dx, where y^2 = x^3 - x").verdict == (run "y/x where y^2 = x^3 - x").verdict
+
+-- `∫` at most once, at the start (analytic on 314e76116: the reader skipped every `∫`, so `∫ ∫ x^2` was answered as the
+-- single integral, and `∫ ∫ y where …` printed `∫ ∫ y dx = …`)
+def refusedInt (s : String) : Bool :=
+  let o := run s; o.verdict == "notAnswered" && o.kind == "refused" && (o.plainReason.getD "").startsWith "Write ∫ at most once"
+#guard ["∫ ∫ x^2", "∫∫x", "∫ x^2 ∫", "x^2 ∫ dx", "x ∫ x", "∫ ∫ y where y^5+y=x", "∫ ∫ RootOf(y^3-x-1)"].all refusedInt
+-- honest controls: one leading ∫ is read as before
+#guard !refusedInt "∫ x^2" && (run "∫ x^2").verdict == "integral" && (run "∫ x^2 dx").verdict == "integral"
+#guard (run "∫ y dx where y^5+y=x").verdict == "integral" && (run "  ∫ x^2").verdict == "integral"
+-- the headline of a refusal here is the input as typed, with ∫ and dx only where it has none (analytic on 314e76116: a
+-- refused `y dy where …` was headed `∫ y dy dx`)
+def head (s : String) : String := headlineLhs (run s)
+#guard head "y dy where y^5+y=x" == "∫ y dy"
+#guard head "x^2 dy" == "∫ x^2 dy" || (run "x^2 dy").reason != some whereDiffReason
+#guard head "y dx dx where y^5+y=x" == "∫ y dx dx"
+#guard head "∫ ∫ x^2" == "∫ ∫ x^2 dx"
+#guard head "RootOf(y^3-x-1) dy" == "∫ RootOf(y^3-x-1) dy"
+#guard head "y*RootOf(y^3-x-1)" == "∫ y*RootOf(y^3-x-1) dx"
+-- control: other headlines are unchanged (through the input's printer)
+#guard head "x^2" == "∫ x² dx" || head "x^2" == "∫ x^2 dx"
+#guard (run "x^2").reason != some whereDiffReason

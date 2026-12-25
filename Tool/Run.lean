@@ -1980,8 +1980,18 @@ def constName (input : String) : String := Id.run do
     if !toks.contains ("C" ++ sub) && !toks.contains ("C" ++ toString k) then return "C" ++ sub
   return "C"
 
+/-- The reason of a refusal by `whereDiff` (the headline then shows the input as typed, `headlineLhs`). -/
+def whereDiffReason : String := "the integrand as typed (∫, differential, RootOf)"
+
 /-- **The ∫ line's left side**, as `toResult` prints it before styling: `∫ integrand dx` (a typed curve's clause apart). -/
 def headlineLhs (o : Outcome) : String :=
+  -- a refusal by `whereDiff` (a differential, `∫`, `RootOf`): the integrand as typed, with `∫` and `dx` only where it
+  -- has none (analytic, 2026-12-25: a refused `y dy where …` was headed `∫ y dy dx`, and the reader drops every `∫`)
+  if o.reason == some whereDiffReason then
+    let part := (whereSplit o.input.trimAscii.toString).1.trimAscii.toString
+    let hasD := match lex part with | .ok toks => (differential? toks).isSome | .error _ => false
+    s!"{if part.startsWith "∫" then "" else "∫ "}{part}{if hasD then "" else s!" d{o.var}"}"
+  else
   -- a refused input too through the input's printer (an exponent that is a power in brackets), not as typed (analytic,
   -- 2026-12-24: `x^2^64` was shown `x²^64`)
   let integ := o.integrand.getD (match parseD o.input with
@@ -2654,6 +2664,13 @@ def whereDiff (s : String) : Except String String :=
               | some n => .error (strayMsg n eg)
               | none => .ok r'
           | .error _ => .ok r'
+  -- `∫` at most once, at the very start (analytic, 2026-12-25: the lexer skips every `∫`, so `∫ ∫ x^2` was answered as
+  -- the single integral of x², and `∫ ∫ y where …` printed `∫ ∫ y dx`)
+  let ints := (s.toList.filter (· == '∫')).length
+  if ints > 1 || (ints == 1 && !(s.trimAscii.toString.startsWith "∫")) then
+    .error ("Write ∫ at most once, at the start (as in '∫ x^2 dx'): repeated integrals, and ∫ anywhere else in the " ++
+      "input, are not read by this version.")
+  else
   match C7a.whereParts? s with
   | some (r, f) => do
     let r' ← diffPart (dropInt r)
@@ -2686,7 +2703,7 @@ def run (s : String) (probe : Bool := false) (proofPass : Bool := true) : Outcom
   match whereDiff s with
   | .ok s' => runAfterDiff s' probe proofPass
   | .error m => { input := s, verdict := "notAnswered", kind := "refused", plainReason := some m,
-                  reason := some "typed curve: the integrand (differential, RootOf)" }
+                  reason := some whereDiffReason }
 
 /-- **UR: the time limit** (the lead, 2026-12-17; ADR 0070 §27.5 item 2): the answer when the run did not finish
 within `secs` seconds. The run is in a child process (`Tool/Main.lean`), since a pure computation cannot be
