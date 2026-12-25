@@ -43,6 +43,12 @@ def same (latex plain : String) : Bool :=
 #guard same "x^{2x}" "x^(2*x)"
 #guard same "\\frac{3}{4x^2}" "3/(4*x^2)"
 #guard same "\\frac{1}{xy}" "1/(x*y)" || (read "1/(xy)").toOption.isNone
+-- the final review 6's other rows
+#guard same "e^{2x}" "e^(2*x)"
+#guard Latex.toPlain "\\sqrt[4]{2x}" == some "(2x)^(1/4)" && same "\\sqrt[4]{2x}" "(2*x)^(1/4)"
+-- (`read` is the exp/log reader; a trigonometric text is compared through the run's "Read as" line)
+#guard Latex.toPlain "\\frac{1}{x}\\sin{x}" == some "(1/x)sin(x)" &&
+  (run "(1/x)sin(x)").readAs == (run "(1/x)*sin(x)").readAs && (run "(1/x)sin(x)").readAs.isSome
 -- the wrong reading is a different integrand (the control is not vacuous)
 #guard (read "1/2x").toOption.map (·.expr) != (read "1/(2*x)").toOption.map (·.expr)
 -- controls: atomic parts and a trailing differential stay unbracketed

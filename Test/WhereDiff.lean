@@ -120,3 +120,11 @@ def head (s : String) : String := headlineLhs (run s)
 -- control: other headlines are unchanged (through the input's printer)
 #guard head "x^2" == "∫ x² dx" || head "x^2" == "∫ x^2 dx"
 #guard (run "x^2").reason != some whereDiffReason
+
+-- the curve has no differential (the final review 6: `y where y^3+y-x dy = 0` was answered as if `dy` were not there)
+def curveDiff (s : String) : Bool :=
+  let o := run s; o.kind == "refused" &&
+    (o.plainReason.getD "").startsWith "The curve after \"where\" is an equation in x and y, with no differential"
+#guard ["y where y^3+y-x dy = 0", "y where y^3+y = x dx", "y where dy^3+y=x", "y dx where y^3+y = x dx"].all curveDiff
+-- controls: the same curve without it, and a dx before "where", are read as before
+#guard (run "y where y^3+y-x = 0").verdict == "integral" && (run "y dx where y^3+y = x").verdict == "integral"

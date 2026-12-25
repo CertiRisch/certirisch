@@ -360,7 +360,7 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
     -- fall back to the certificate's own root sums
     c.roots.map fun rs =>
       let cc : RootSums.Compact :=
-        { text := rootSumText g rs v, poly := polyText ratCoef "α" (intPoly rs.R), degree := rs.R.natDegree,
+        { text := rootSumText g rs v, poly := polyText ratCoef (boundFor v) (intPoly rs.R), degree := rs.R.natDegree,
           real := RealRoots.countReal rs.R }
       cc
   let extra := if selfOk then extra0 else []
@@ -423,7 +423,7 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
     absLine ++
     -- only when the printed answer really has both kinds of log (Sonnet read, A2)
     (if hasBareLog && !absArgs.isEmpty && (shown0.splitOn "log(").length > 1 then [Explain.bareLogs] else []) ++
-    compact.map (fun c => Explain.rootSumLine c.degree c.real (um c.poly)) ++
+    compact.map (fun c => Explain.rootSumLine c.degree c.real (um c.poly) (boundFor v)) ++
     (if base.obligations.isEmpty then [] else [Explain.validWhere (base.obligations.map um)]) ++
     (match gaps with | some (_ :: _) => [Explain.gapsAt v ((gaps.getD []).map (um ∘ ratStrPlain))] | _ => []) ++
     (match gaps with
@@ -529,7 +529,7 @@ def integralOutcome (base : Outcome) (v : String) (e : Expr) {n : ℕ} (T : Towe
     claim := if x₀.isSome then { kind := .routeProved } else
       { kind := .otherForm,
         sumNote := if compact.isEmpty then none else
-          some (" ".intercalate (compact.map fun c => Explain.rootSumLine c.degree c.real (um c.poly))),
+          some (" ".intercalate (compact.map fun c => Explain.rootSumLine c.degree c.real (um c.poly) (boundFor v))),
         otherwise := if compact.isEmpty then none
           else if rewritten && selfOk then some "Its written-out terms were evaluated numerically and checked at sample points."
           else some "The form shown was not checked numerically." }
@@ -2680,6 +2680,15 @@ def whereDiff (s : String) : Except String String :=
   else
   match C7a.whereParts? s with
   | some (r, f) => do
+    -- the curve has no differential (the reviewer's final review 6: `y where y^3+y-x dy = 0` was answered as if `dy`
+    -- were not there)
+    -- (the lexer does not take `=`: each side is read for names)
+    match lex (f.replace "=" "+") with
+    | .ok ft => match stray ft with
+      | some n => throw (s!"The curve after \"where\" is an equation in x and y, with no differential: remove " ++
+          s!"'{n}' there (as in 'y where y^5 + y = x').")
+      | none => pure ()
+    | .error _ => pure ()
     let r' ← diffPart (dropInt r)
       "In \"r where F = 0\", y is a function of x and the integral is taken with respect to x" "y dx where y^5 + y = x"
     -- nothing taken off: the input as typed (its comma, and a second comma `whereParts?` would drop, stay)
