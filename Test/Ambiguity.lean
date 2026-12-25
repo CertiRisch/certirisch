@@ -17,7 +17,7 @@ open Risch.Tool Risch.Printed
 namespace Risch.Tool.TestAmbiguity
 
 -- the rule
-#guard Display.uniMath "2^-1*x" == "2^−1·x"
+#guard Display.uniMath "2^-1*x" == "2⁻¹·x"
 #guard Display.uniMath "x^(1/2)*3" == "x^(1/2)·3"
 #guard Display.uniMath "x/2*y" == "x/2·y"
 #guard Display.uniMath "1/2*x" == "(1/2)x"
@@ -48,6 +48,10 @@ def ambiguous (t : String) : Bool :=
 #guard (match parseD "x^-2^3" with | .ok (src, _) => Display.uniMath (readSrcText src) | .error _ => "") == "x^(−2³)"
 #guard (match parseD "x^(4^3)" with | .ok (src, _) => Display.uniMath (readSrcText src) | .error _ => "") == "x^(4³)"
 #guard (match parseD "x^n" with | .ok (src, _) => Display.uniMath (readSrcText src) | .error _ => "") == "x^n"
+-- a parametric power's answer brackets its exponent (`x^(n²)`), and a typed curve's `x^-2` is the superscript `x⁻²`
+#guard (run "1/x^n^2").ambiguousTexts ["n"] == []
+#guard ((run "1/x^n^2").display.getD "").contains "^(n^2)"
+#guard Display.uniMath "y/x^-2" == "y/x⁻²" && Display.uniMath "x^-2^3" == "x^(−2³)"
 -- negative controls: the old printer's texts are ambiguous
 #guard ambiguous "x^−2³"
 #guard ambiguous "2^−1x"

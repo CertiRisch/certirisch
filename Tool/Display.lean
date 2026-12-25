@@ -71,6 +71,23 @@ partial def uniAux (cs : List Char) (acc : List Char) : List Char :=
     | ')' :: r'' => if ds.isEmpty || afterSup then uniAux r ('−' :: '(' :: '^' :: acc)
                     else uniAux r'' ((ds.map supDigit).reverse ++ '⁻' :: acc)
     | _ => uniAux r ('−' :: '(' :: '^' :: acc)
+  -- an unbracketed negative integer exponent (`x^-2`, as a typed curve's text has it) is a superscript too, `x⁻²`, unless
+  -- another power follows (the one display rule, 2026-12-24)
+  | '^' :: '-' :: r =>
+    let (ds, r') := spanDigits r
+    let afterSup := match acc with | c :: _ => (unSupDigit c).isSome || c == '⁻' | [] => false
+    if ds.isEmpty || afterSup then uniAux r ('−' :: '^' :: acc)
+    else if r'.head? == some '^' then
+      -- a chain `x^-2^3`: the whole exponent in brackets, `x^(−2³)`
+      let rec chain (cs : List Char) (got : List Char) : List Char × List Char :=
+        match cs with
+        | '^' :: c :: rest => if c.isDigit then
+            let (d2, rest') := spanDigits (c :: rest)
+            chain rest' (got ++ '^' :: d2) else (got, cs)
+        | _ => (got, cs)
+      let (ch, rest) := chain r' ds
+      uniAux (['^', '(', '-'] ++ ch ++ [')'] ++ rest) acc
+    else uniAux r' ((ds.map supDigit).reverse ++ '⁻' :: acc)
   | '^' :: r =>
     let (ds, r') := spanDigits r
     -- never a superscript right after a superscript (`x²³` would read as x to the 23rd; the reviewer's finding,

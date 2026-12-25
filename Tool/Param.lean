@@ -205,18 +205,23 @@ def unmark (tbl : Array (String × Bool)) (s : String) : String := Id.run do
     -- `log|x + a/b|/(b*c^6)`, not `…/b*c^6`, which reads as `(…/b)·c^6` (analytic, 2026-12-24: 14 parametric answers
     -- were refused by the numerical check for this)
     let single := t.all fun ch => ch.isAlphanum || ch == '^' || ch == '_'
+    -- right after `^` (an exponent) the text is bracketed unless it is a single unsigned number or a single letter (the
+    -- lead's one display rule, 2026-12-24: `x^(n^2)`, never `x^n^2`, shown `x^n²`)
+    let plainExp := (!t.isEmpty && t.all Char.isDigit) || (t.length == 1 && t.all Char.isAlpha)
     let parts := out.splitOn s!"({markerText j})"
     out := match parts with
       | [] => out
       | p0 :: rest => rest.foldl (fun acc p =>
           let call := match acc.back? with | some c => c.isAlpha | none => false
           let div := acc.back? == some '/'
-          acc ++ (if call || comp || (div && !single) then s!"({t})" else t) ++ p) p0
+          let pow := acc.back? == some '^'
+          acc ++ (if call || comp || (div && !single) || (pow && !plainExp) then s!"({t})" else t) ++ p) p0
     out := match out.splitOn (markerText j) with
       | [] => out
       | p0 :: rest => rest.foldl (fun acc p =>
           let div := acc.back? == some '/'
-          acc ++ (if div && !single then s!"({t})" else t) ++ p) p0
+          let pow := acc.back? == some '^'
+          acc ++ (if (div && !single) || (pow && !plainExp) then s!"({t})" else t) ++ p) p0
   return out
 
 /-- A marker for the value `n/d` (both as shown), added if new. -/
