@@ -18,6 +18,11 @@ Checked against:
 
 **Negative control:** the earlier Sturm sequence built with `CompPoly`'s `%` (which is not the ordinary remainder
 for a non-monic divisor) disagrees with the construction on some of the polynomials, so the check is not vacuous.
+
+**Split in three** (the lead, 2026-12-25, after gate `0388e3d2` timed out on this file at 300 s: `countReal` became the
+library's proved isolation in `197a7489b`, slow in the interpreter): `Adr70RealRoots.lean` checks cases 0–133 of the
+400 and the guards on the whole set, `Adr70RealRootsB.lean` cases 134–266, `Adr70RealRootsC.lean` cases 267–399 and
+the factorization check. Every case is kept; the time limit is unchanged.
 -/
 
 namespace Risch.Tool.TestRealRoots
@@ -64,7 +69,9 @@ def build (seed : Nat) : Built := Id.run do
   let c : ℚ := [1, -1, 2, -3, 1/2][lc]!
   return { p := C c * p, count := rats.length + 2 * used.length + cub, rats := rats }
 
+/-- All 400 cases, for the guards on the whole set; this file checks `agrees` on the first 134 (B and C the rest). -/
 def cases : List Built := (List.range 400).map build
+def slice : List Built := (List.range 134).map build
 
 def agrees (b : Built) : Bool :=
   let rs := realRoots b.p
@@ -72,46 +79,18 @@ def agrees (b : Built) : Bool :=
   b.rats.all (fun r => rs.any fun t => |t - r| < 1 / 100000) &&
   (rs.zip (rs.drop 1)).all fun (a, c) => a < c
 
-#guard cases.all agrees
+#guard slice.all agrees
 -- the cases cover what they should: roots at 0, repeated roots, polynomials with no real root
 #guard cases.any fun b => b.rats.contains 0
 #guard cases.any fun b => b.count == 0 && b.p.natDegree ≥ 2
 #guard cases.length == 400
 
-/-! ## Factorization against Sturm on corpus-style polynomials -/
+/-! ## Negative control: the earlier, wrong Sturm sequence -/
 
-/-- Test-local reference helpers (rule 14, 2026-12-24: the tool's own unproved Sturm code was deleted, and `countReal` is
-now the library's isolation; the counts below are unchanged): Horner evaluation of a coefficient array, and the number of
-sign changes in a list of signs. -/
-def evalA (a : Array ℚ) (x : ℚ) : ℚ := a.foldr (fun c acc => acc * x + c) 0
+/-- The number of sign changes in a list of signs (test-local; also in `Adr70RealRootsC.lean`). -/
 def variations (ss : List Int) : Nat :=
   let nz := ss.filter (· ≠ 0)
   (nz.zip (nz.drop 1)).countP fun (a, b) => a ≠ b
-
-/-- Sign changes of `q` on a grid of `n` steps over `[-B, B]` (exact for well-separated simple roots). -/
-def gridCount (q : Poly ℚ) (n : Nat := 4000) : Nat :=
-  let a := coeffs q
-  let B := rootBound q
-  let pts := (List.range (n + 1)).map fun i => -B + 2 * B * i / n
-  let ss := pts.map fun t => signQ (evalA a t)
-  variations ss
-
-def byFactors (p : Poly ℚ) : Nat :=
-  ((Risch.AlgC.factorQ p).map fun (F, _) =>
-    if F.natDegree = 1 then 1
-    else if F.natDegree = 2 then
-      (if F.coeff 1 * F.coeff 1 - 4 * F.coeff 2 * F.coeff 0 > 0 then 2 else 0)
-    else gridCount F).sum
-
-def corpus : List (Poly ℚ) :=
-  [X ^ 5 + X + 1, X ^ 4 - X ^ 2 + 1, X ^ 3 + 1, X ^ 4 + 1, X ^ 2 - 2, X ^ 2 - 3 * X + 1, X ^ 3 - X,
-   X ^ 6 - 1, X ^ 4 - 5 * X ^ 2 + 4, (X ^ 2 + 1) * (X - 3) ^ 2, X ^ 3 - 3 * X + 1, X ^ 5 - 5 * X + 1,
-   X ^ 8 + X ^ 4 + 1, X * (X ^ 2 + X + 1), X ^ 4 - 2, X ^ 3 - X ^ 2 + 1, X ^ 7 + X + 1, (2 * X - 1) ^ 3,
-   X ^ 4 + 4, X ^ 2 + X + 1]
-
-#guard corpus.all fun p => countReal p == byFactors p
-
-/-! ## Negative control: the earlier, wrong Sturm sequence -/
 
 partial def sturmOld (p : Poly ℚ) : List (Poly ℚ) :=
   let p := Risch.Poly.sqfPart p
