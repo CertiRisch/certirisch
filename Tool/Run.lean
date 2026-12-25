@@ -1990,7 +1990,9 @@ def headlineRhs (o : Outcome) : String :=
 the tool's reader as printed and as the other common convention groups it (`Display.otherConvention`: `2^−1x` as
 `2^(−1x)`, `1/2x` as `1/(2x)`); those whose two readings differ. -/
 def Outcome.ambiguousTexts (o : Outcome) (ps : List String) : List String :=
-  let integ := (whereSplit (o.integrand.getD o.input)).1
+  -- the integrand exactly as the ∫ line shows it (`headlineLhs`, which prints a refused input through the input's printer)
+  let lhs := headlineLhs o
+  let integ := ((lhs.drop 2).toString.dropEnd (s!" d{o.var}").length).toString
   let texts := ([some integ, o.readAs.map whereComma, o.display].filterMap id).map (Display.math .unicode) ++
     o.sentenceForms.map (·.1)
   texts.eraseDups.filter fun t =>
