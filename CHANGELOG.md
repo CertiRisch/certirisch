@@ -49,8 +49,7 @@ version (`certirisch --version`, the REPL banner, `--json`'s `tool` field and th
   Preview.3).
 - **Known gap: LaTeX input.** The tool only suggests a translation, and it can be wrong, for example when a number
   stands directly before a fraction (`2\frac{1}{x}` is suggested as `21/x`). Check it before accepting.
-- **Known gap: arcsin and arccos in Chrome.** arcsin and arccos as input don't work in Chrome yet; they work in Firefox
-  and in the command-line tool.
+- **Known gap:** arcsin and arccos as input don't work in Chrome yet; they work in Firefox and in the command-line tool.
 - **Known gap: cube roots.** A formula with `∛` (or `cbrt`) is not yet proved as printed; it says "This formula is not
   proved. It was checked numerically at sample points."
 

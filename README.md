@@ -43,8 +43,7 @@ below states its class of inputs, and some answers hold only under stated hypoth
 WebAssembly. It runs entirely in your browser: nothing to install, and nothing you type is sent anywhere. A REPL-style
 page, with the commands of the interactive prompt below, is at <https://certirisch.github.io/repl/>. Before each
 publication, its answers are checked to be identical to the command-line tool's on the textbook benchmark, the
-tutorial and further examples (`web/parity/`). A run in the browser stops after 60 seconds. arcsin and arccos as input
-don't work in Chrome yet; they work in Firefox and in the command-line tool.
+tutorial and further examples (`web/parity/`). A run in the browser stops after 60 seconds.
 
 Try **Chebyshev's integral** there: ∫ x/√(x⁴ + 10x² − 96x − 71) dx is elementary (a single logarithm), and
 ∫ (x + 1)/√(x⁴ + 10x² − 96x − 71) dx is proved not to be. Change −71 to −70, and ∫ x/√(x⁴ + 10x² − 96x − 70) dx is
