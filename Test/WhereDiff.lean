@@ -10,7 +10,11 @@ differential left in it. Each input is run once. -/
 
 namespace Risch.Tool.TestWhereDiff
 
-def has (o : Outcome) (t : String) : Bool := (o.toResult.toText.splitOn t).length > 1
+/-- The text contains `t`, whitespace (line breaks of the terminal layout) collapsed. -/
+def has (o : Outcome) (t : String) : Bool :=
+  let sq (u : String) : String := String.ofList (u.toList.foldl (fun acc c =>
+    if c.isWhitespace then (if acc.getLast? == some ' ' then acc else acc ++ [' ']) else acc ++ [c]) [])
+  ((sq o.toResult.toText).splitOn (sq t)).length > 1
 
 -- y dx: read as dx, printed once, proved as before
 def ydx : Outcome := run "y dx where y^5+y=x"
@@ -21,8 +25,10 @@ def ydx : Outcome := run "y dx where y^5+y=x"
 
 -- y dy and x^2 dy: refused with the sentence (no claim, no formula)
 def ydy : Outcome := run "y dy where y^5+y=x"
-#guard ydy.verdict == "refused" && ydy.display.isNone && has ydy "integrating with respect to y (dy) is not supported"
-#guard (run "x^2 dy where y^5+y=x").verdict == "refused"
+#guard ydy.verdict == "notAnswered" && ydy.display.isNone && has ydy "integrating with respect to y (dy) is not supported"
+#guard (run "x^2 dy where y^5+y=x").verdict == "notAnswered"
+#guard has ydy ("In \"r where F = 0\", y is a function of x and the integral is taken with respect to x; integrating " ++
+  "with respect to y (dy) is not supported. Write the integrand without dy, or end it with dx.")
 -- t as the variable with a curve: refused the same way
 #guard has (run "y dt where y^5+y=x") "integrating with respect to t (dt) is not supported"
 -- y dx dx: refused (one differential)
@@ -54,6 +60,27 @@ def forged : Outcome :=
 -- honest control: the same outcome with the honest input passes
 #guard (curveCheck { forged with input := "y where y^5+y=x", readAs := some "y where y^5+y=x" }
   "(5/6)*x*y - (1/3)*y^2").2 == true
+
+/-! ## RootOf inputs and a leading ∫ (analytic's review of 25feb4790, 2026-12-25) -/
+-- A: two different RootOf: refused (C7a read only the first, as one y); the same curve twice is not
+#guard has (run "RootOf(y^3-x-1)*RootOf(y^3-x-2)") "This version reads one RootOf(…) per integrand"
+#guard has (run "RootOf(2*y^3+y-x^2)+RootOf(2*y^3+y-x)") "This version reads one RootOf(…) per integrand"
+#guard (whereDiff "RootOf(2*y^3+y-x^2) - RootOf(2*y^3 + y - x^2)").toOption.isSome
+-- B: a y outside every RootOf: refused
+#guard has (run "y*RootOf(y^3-x-1)") "Outside RootOf(…), y is not the root"
+#guard (whereDiff "RootOf(y^3-x-1)*(y+1)").toOption.isNone && (whereDiff "y+RootOf(2*y^3+y-x^2)").toOption.isNone
+-- C: RootOf with a differential: dx read once, dy / dt refused
+#guard whereDiff "RootOf(y^3-x-1) dx" == .ok "RootOf(y^3-x-1)"
+#guard has (run "RootOf(y^3-x-1) dy") "integrating with respect to y (dy) is not supported"
+#guard (whereDiff "RootOf(2*y^3+y-x^2) dt").toOption.isNone
+-- honest: RootOf(y^3-x-1) dx keeps its answer (the same as without dx)
+#guard (run "RootOf(y^3-x-1) dx").verdict == (run "RootOf(y^3-x-1)").verdict
+-- E: a leading ∫ on a typed curve is printed once
+def intW : Outcome := run "∫ y where y^5+y=x"
+#guard !has intW "∫ ∫" && intW.claim.kind == .shownProved
+#guard whereDiff "∫ y dx where y^5+y=x" == .ok "y where y^5+y=x"
+-- the refusals are "not answered" with kind "refused", as other refusals
+#guard let o := run "y dy where y^5+y=x"; o.verdict == "notAnswered" && o.kind == "refused"
 
 /-! ## whereDiff itself -/
 #guard whereDiff "y dx where y^5+y=x" == .ok "y where y^5+y=x"

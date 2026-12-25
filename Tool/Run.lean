@@ -2411,8 +2411,10 @@ def integrandShownMatches (o : Outcome) : Bool :=
       if t.isEmpty then none else FinalClaim.readOne o.var [] (DispCheck.prep t) (some "y")
     let typed := (parseD r).toOption.bind fun (src, d) =>
       if d.isSome then none else (ToDExpr.ofSrcP o.var (some "y") [] true src).map LitFold.litFold
+    -- the curve on the "Read as" line, and the curve clause the headline prints (from `integrand`), both the typed one
     let curveOk := match curveOfText f with
-      | some F => raTexts.all fun t => ((splitW t).bind fun (_, c) => curveOfText c) == some F
+      | some F => raTexts.all (fun t => ((splitW t).bind fun (_, c) => curveOfText c) == some F) &&
+          ((whereSplit (o.integrand.getD o.input)).2.bind curveOfText) == some F
       | none => false
     -- the ∫ line's left side has no curve (it is on the right side): only its integrand is read
     curveOk && match same (iTexts.map readY), typed with
@@ -2477,7 +2479,7 @@ def integrandGate (o : Outcome) : Outcome :=
     | _ => false
   if !(o.verdict == "notElementary" || existence) then o else
   if integrandShownMatches o then o else
-  { o with verdict := "refused", kind := "refused", display := none, answer := none, asciiForm := none,
+  { o with verdict := "notAnswered", kind := "refused", display := none, answer := none, asciiForm := none,
            provedForm := none, theoremForm := none, claim := {}, main := none, also := [], notes := [], facts := [],
            holds := "", sentenceForms := [],
            plainReason := some ("The integrand could not be printed so that it reads back as exactly the integrand " ++
@@ -2595,49 +2597,90 @@ def runAfterDiff (s : String) (probe : Bool := false) (proofPass : Bool := true)
   else o
 
 
-/-- **A typed curve's differential** (the lead, 2026-12-25, after the final review 4: `y dy where …` was integrated in
-`x` with its `dy` ignored, and `y dx where …` printed `dx dx`). The curve's integration variable is `x` (`y` is a
-function of `x` on the curve): a trailing `dx` before "where" is read as `dx` and printed once (the input without it);
-any other trailing differential, or a second `dx`, is refused with a sentence. Inputs without "where" are unchanged
-(their differential is the parser's). -/
+/-- The `RootOf(…)` arguments in a source tree, in order. -/
+partial def rootOfArgs : Src → List Src
+  | .call "RootOf" a => [a]
+  | .add a b | .sub a b | .mul a b | .div a b | .pow a b => rootOfArgs a ++ rootOfArgs b
+  | .neg a | .paren a | .app _ a | .call _ a => rootOfArgs a
+  | _ => []
+
+/-- A source tree with every `RootOf(…)` replaced by `1` (to see what is outside them). -/
+partial def dropRootOf : Src → Src
+  | .call "RootOf" _ => .num "1"
+  | .add a b => .add (dropRootOf a) (dropRootOf b) | .sub a b => .sub (dropRootOf a) (dropRootOf b)
+  | .mul a b => .mul (dropRootOf a) (dropRootOf b) | .div a b => .div (dropRootOf a) (dropRootOf b)
+  | .pow a b => .pow (dropRootOf a) (dropRootOf b)
+  | .neg a => .neg (dropRootOf a) | .paren a => .paren (dropRootOf a)
+  | .app f a => .app f (dropRootOf a) | .call f a => .call f (dropRootOf a)
+  | s => s
+
+/-- **A typed curve's integrand, before every route** (the lead, 2026-12-25, after the final review 4 and analytic's
+review of 25feb4790). The curve's integration variable is `x` (`y` is a function of `x` on the curve). For `r where F`
+(the part `r`) and for an input with `RootOf(…)` (the whole input): a leading `∫` is taken off (it was printed twice);
+a trailing `dx` is read as `dx` and printed once; any other trailing differential, a second `dx`, or a stray one
+elsewhere is refused with a sentence. For `RootOf(…)` inputs also: two different `RootOf(…)` (C7a reads only the
+first, as one `y`) and a `y` outside every `RootOf(…)` (read as the root) are refused. Other inputs are unchanged (their
+differential is the parser's). -/
 def whereDiff (s : String) : Except String String :=
-  match C7a.whereParts? s with
-  | none => .ok s
-  | some (r, f) =>
-    -- a differential-like name anywhere else in the integrand (`dx y where …`): the plain input's sentence
-    let stray (ts : Array Tok) : Option String := ts.toList.findSome? fun t => match t with
-      | .ident n => if n.length == 2 && n.startsWith "d" && (n.toList[1]!).isAlpha then some n else none
-      | _ => none
-    let strayMsg (n : String) : String :=
-      s!"'{n}' looks like a differential: write it once, at the very end of the integrand, before \"where\" " ++
-        s!"(as in 'y {n} where y^5 + y = x'), or, for a product, write {"*".intercalate (n.toList.map Char.toString)}."
+  let stray (ts : Array Tok) : Option String := ts.toList.findSome? fun t => match t with
+    | .ident n => if n.length == 2 && n.startsWith "d" && (n.toList[1]!).isAlpha then some n else none
+    | _ => none
+  let strayMsg (n : String) (eg : String) : String :=
+    s!"'{n}' looks like a differential: write it once, at the very end of the integrand (as in '{eg}'), or, for a " ++
+      s!"product, write {"*".intercalate (n.toList.map Char.toString)}."
+  let dropInt (t : String) : String :=
+    let t := t.trimAscii.toString
+    if t.startsWith "∫" then (t.drop 1).toString.trimAscii.toString else t
+  -- the integrand part `r` without its trailing `dx`, or the refusal
+  let diffPart (r : String) (what eg : String) : Except String String :=
     match lex r with
-    | .error _ => .ok s
+    | .error _ => .ok r
     | .ok toks =>
       match differential? toks with
       | none => match stray toks with
-        | some n => .error (strayMsg n)
-        | none => .ok s
+        | some n => .error (strayMsg n eg)
+        | none => .ok r
       | some v =>
         if v != "x" then
-          .error (s!"In \"r where F = 0\", y is a function of x and the integral is taken with respect to x; " ++
-            s!"integrating with respect to {v} (d{v}) is not supported. Write the integrand without d{v}, or end it with dx.")
+          .error (s!"{what}; integrating with respect to {v} (d{v}) is not supported. Write the integrand without " ++
+            s!"d{v}, or end it with dx.")
         else
           let r' := ((r.trimAscii.toString).dropEnd 2).toString.trimAscii.toString
           match lex r' with
           | .ok t2 =>
             if (differential? t2).isSome then
-              .error "Write the differential once, at the end of the integrand (as in 'y dx where y^5 + y = x')."
+              .error s!"Write the differential once, at the end of the integrand (as in '{eg}')."
             else match stray t2 with
-              | some n => .error (strayMsg n)
-              | none => .ok s!"{r'} where {f}"
-          | .error _ => .ok s!"{r'} where {f}"
+              | some n => .error (strayMsg n eg)
+              | none => .ok r'
+          | .error _ => .ok r'
+  match C7a.whereParts? s with
+  | some (r, f) => do
+    let r' ← diffPart (dropInt r)
+      "In \"r where F = 0\", y is a function of x and the integral is taken with respect to x" "y dx where y^5 + y = x"
+    pure s!"{r'} where {f}"
+  | none =>
+    if (s.splitOn "RootOf").length < 2 then .ok s else do
+    let s' ← diffPart (dropInt s) "With RootOf(…), the integral is taken with respect to x" "RootOf(y^3 - x - 1) dx"
+    match parseRaw s' with
+    | .error _ => pure s'
+    | .ok src =>
+      let args := (rootOfArgs src).map srcText |>.eraseDups
+      if args.length > 1 then
+        throw (s!"This version reads one RootOf(…) per integrand, and here there are different ones " ++
+          s!"({", ".intercalate (args.map (s!"RootOf({·})"))}). Several algebraic functions in one integrand are not " ++
+          "supported yet.")
+      if (names (dropRootOf src)).contains "y" then
+        throw ("Outside RootOf(…), y is not the root: write the root as RootOf(…) each time, or name it y with " ++
+          "'r where F = 0' (as in 'y^2 where y^3 = x + 1').")
+      pure s'
 
-/-- **The run** on an input: a typed curve's differential first (`whereDiff`), then `runAfterDiff`. -/
+/-- **The run** on an input: a typed curve's integrand first (`whereDiff`), then `runAfterDiff`. -/
 def run (s : String) (probe : Bool := false) (proofPass : Bool := true) : Outcome :=
   match whereDiff s with
   | .ok s' => runAfterDiff s' probe proofPass
-  | .error m => { input := s, verdict := "refused", plainReason := some m, reason := some "typed curve: the differential" }
+  | .error m => { input := s, verdict := "notAnswered", kind := "refused", plainReason := some m,
+                  reason := some "typed curve: the integrand (differential, RootOf)" }
 
 /-- **UR: the time limit** (the lead, 2026-12-17; ADR 0070 §27.5 item 2): the answer when the run did not finish
 within `secs` seconds. The run is in a child process (`Tool/Main.lean`), since a pure computation cannot be

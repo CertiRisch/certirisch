@@ -20,6 +20,8 @@ def rf (s : String) : String := match parseRaw s with | .ok t => readSrcText t |
 #guard rf "x/sin(x)^-2" == "x/(1/sin(x)^2)"
 #guard ["sin", "cos", "tan", "cot", "sec", "csc"].all fun f => rf s!"x/{f}(x)^-1" == s!"x/(1/{f}(x))"
 #guard rf "2^(cos(x)^-1)" == "2^(1/cos(x))"
+-- through a minus (analytic, 2026-12-25)
+#guard rf "x/-cos(x)^-1" == "x/(-1/cos(x))"
 -- no brackets where none are needed
 #guard rf "sec(x)^-1" == "1/sec(x)"
 #guard rf "tan(x)^-1/x" == "1/tan(x)/x"
@@ -34,21 +36,23 @@ def ne : Outcome := raw "exp(x^2)"
 -- planted: the same answer with "Read as" exp(x³): no claim, and the text says why
 def nePlanted : Outcome := { ne with readAs := some "exp(x^3)" }
 #guard !integrandShownMatches nePlanted
-#guard (integrandGate nePlanted).verdict == "refused"
+#guard (integrandGate nePlanted).verdict == "notAnswered"
 #guard (integrandGate nePlanted).plainReason == some ("The integrand could not be printed so that it reads back as " ++
   "exactly the integrand the proof is about, so no result is claimed for it.")
 -- planted on the ∫ line only (the integrand field the headline prints)
-#guard (integrandGate { ne with integrand := some "exp(x^3)" }).verdict == "refused"
+#guard (integrandGate { ne with integrand := some "exp(x^3)" }).verdict == "notAnswered"
 -- existence (not printed): honest kept, planted refused
 def ex : Outcome := raw "sqrt(x+1000)^3"
 -- (its claim, .notPrinted, is filled in when the result is printed: the gate applies the same test)
 #guard ex.verdict == "notAnswered" && integrandShownMatches ex && (integrandGate ex).verdict == "notAnswered" &&
   has (integrandGate ex) "Proved in Lean (see --details)."
-#guard (integrandGate { ex with readAs := some "sqrt(x+1001)^3" }).verdict == "refused"
+#guard (integrandGate { ex with readAs := some "sqrt(x+1001)^3" }).verdict == "notAnswered"
 -- a typed curve's not-elementary answer: honest kept; a different curve on the "Read as" line refused
 def neC : Outcome := raw "y where 2*y^3 + y = x^2"
 #guard neC.verdict == "notElementary" && (integrandGate neC).verdict == "notElementary"
-#guard (integrandGate { neC with readAs := some "y where 2*y^3 + y = x^3" }).verdict == "refused"
+#guard (integrandGate { neC with readAs := some "y where 2*y^3 + y = x^3" }).verdict == "notAnswered"
+-- F: the headline's own curve clause (from `integrand`) is checked too
+#guard (integrandGate { neC with integrand := some "y where 2*y^3 + y = x^3" }).verdict == "notAnswered"
 -- an integral answer is not touched by the gate (its claim is the final check's)
 #guard (integrandGate (raw "x*exp(x)")).verdict == "integral"
 

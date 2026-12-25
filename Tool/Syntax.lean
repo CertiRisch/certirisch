@@ -311,6 +311,8 @@ for `cos(x)^-1` after a `/` (the final review 4: `cos(x)/x/cos(x)^-1` was shown 
 `1/x`). A quotient from the input itself is already in brackets there (`/` groups to the left). -/
 def bracketDiv : Src → Src
   | .div a b => .paren (.div a b)
+  -- through a minus (analytic, 2026-12-25: `x/-cos(x)^-1` was shown `x/−1/cos(x)`)
+  | .neg (.div a b) => .paren (.neg (.div a b))
   | s => s
 
 /-- **The "Read as" form** (display only; the lead, 2026-12-22): a reciprocal power of a trigonometric function is
