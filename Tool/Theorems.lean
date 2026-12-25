@@ -156,7 +156,7 @@ def rArcIv : Reading :=
 
 def rCurve : Reading :=
   ⟨"as printed (typed curve, the point)", "Risch.Tool.Proved.byC_branch", "Tool/CurvePoint.lean",
-   "the curve, the integrand and the formula as shown (read back from the screen) pass checkC, and a rational point of the curve passes branchAt: on an open interval around that point there is a continuous real branch y(x) through it, and along it the formula has the integrand as its derivative (so the set in the sentence is not empty)", true, ""⟩
+   "the curve, the integrand and the formula as shown (read back from the screen) pass checkC, and a rational point of the curve passes branchAt: on an open interval around that point there is a continuous real branch y(x) through it, on which every condition of the formula and of the integrand holds throughout, and along it the formula has the integrand as its derivative (so the set in the sentence is not empty)", true, ""⟩
 
 def rCurveAll : Reading :=
   ⟨"as printed (typed curve, every branch)", "Risch.Tool.Proved.byC_sound", "Tool/Proved.lean",

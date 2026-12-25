@@ -2018,17 +2018,22 @@ def samplePts : List ℚ :=
    1/7, -1/7, 13/5, -13/5]
 
 /-- **The final claim** (the lead's decision for Preview.4, 2026-12-24): "Proved in Lean, exactly as shown" only from one
-of three checks, each run here on the formula `d` and the integrand `fs` read back from the finished text on the screen,
+of four checks, each run on the formula `d` and the integrand `fs` read back from the finished text on the screen
+(checkC by `curveCheck`, passed in as `curveOk`),
 with the set from its own theorem: `checkArcIv` (`QIRoute.SetWit.check`; `checkArcIv_sound`: the whole interval
 `p < x < q`), `checkFloor` (`Proved.byF`; the whole line, the formula's limit taken where it is undefined), `checkA`
 (`Proved.byA` with the producer's evidence; on each interval where both are defined, or every real `x` /
 "where the integrand is defined" when `condLine` proves the trees defined everywhere). Otherwise the outcome is returned
 unchanged and `weakerPass` decides its sentence. It never changes a formula or a verdict. -/
 def finalClaim (o : Outcome) (d : Option (List Risch.Printed.DExpr)) (fs : Option (List Risch.Printed.DExpr))
-    (ev : Risch.Printed.DExpr → Risch.Printed.DExpr → Option Risch.Display.Atoms.Evidence) (ps : List String := []) :
-    Outcome :=
+    (ev : Risch.Printed.DExpr → Risch.Printed.DExpr → Option Risch.Display.Atoms.Evidence) (ps : List String := [])
+    (curveOk : Bool := false) : Outcome :=
   match o.verdict, o.display with
   | "integral", some disp =>
+    -- (0) checkC, the fourth checker (the lead, 2026-12-24): `curveCheck` read the curve, the integrand and the formula
+    -- back from the screen and ran `Proved.byC` with a rational point passing `branchAt` (`Proved.byC_branch`); its
+    -- proposal is the lead's sentence
+    if curveOk && o.claim.kind == .routeProved then { o with claim := FinalClaim.promote o.claim } else
     -- the lead's decision for Preview.4 (2026-12-24): only checkA, checkFloor and checkArcIv give "exactly as shown", on
     -- the integrand and the formula read back from the finished text on the screen (`fs`, `d`), with the set from their
     -- theorems; every other answer gets the weaker sentence of `weakerPass`
@@ -2143,8 +2148,10 @@ def fyText (F : List Risch.GC.PQ) : Option String :=
 only when the curve, the integrand and the formula read back from the finished text on the screen (the "Read as" line and
 both sides of the ∫ line, in Unicode and ASCII, each on its own) pass `Proved.byC` (with witnesses computed here from the
 screen's curve), and a rational point found here passes `branchAt` (`Proved.byC_branch`: an open interval around it with a
-continuous real branch, so the set is not empty). The sentence is the lead's text; otherwise "This formula is not proved". -/
-def curveClaim (o : Outcome) (disp : String) : Outcome :=
+continuous real branch, so the set is not empty). The sentence is the lead's text; otherwise "This formula is not proved".
+Returns the outcome with the claim proposed (`routeProved`, the lead's sentence) and whether checkC and the point
+passed; `finalClaim` (its step 0) is the one that sets template 1. -/
+def curveCheck (o : Outcome) (disp : String) : Outcome × Bool :=
   let styled (t : String) : List String :=
     let u := Display.math .unicode t
     [u, Display.asciiText u, Display.math .ascii t]
@@ -2181,9 +2188,9 @@ def curveClaim (o : Outcome) (disp : String) : Outcome :=
   let layoutOk := [100, 72, 40].all fun w =>
     let m := Display.math .unicode
     squash (String.join (Display.formulaLines (m lhs) (m rhs) w)) == squash (s!"{m lhs} = {m rhs}")
-  let notShown := { o with detailNotes := o.detailNotes ++ ["not proved as printed: the finished text (the \"Read as\" " ++
+  let notShown : Outcome × Bool := ({ o with detailNotes := o.detailNotes ++ ["not proved as printed: the finished text (the \"Read as\" " ++
     "line, or the integrand, the answer or the curve on the ∫ line, in Unicode or ASCII) does not read back to one curve, " ++
-    "one integrand and one formula, or checkC (Risch.Tool.Proved.byC) or the branch point (branchAt) did not accept them"] }
+    "one integrand and one formula, or checkC (Risch.Tool.Proved.byC) or the branch point (branchAt) did not accept them"] }, false)
   match F?, fTree, dTree with
   | some F, some f, some t =>
     if !layoutOk || disp.isEmpty then notShown else
@@ -2201,13 +2208,16 @@ def curveClaim (o : Outcome) (disp : String) : Outcome :=
         let wh := s!"for every continuous real y({o.var}) with {curveTxt}, on each interval where {fy} ≠ 0 " ++
           "and the integrand and the formula shown are defined"
         let cl : Claims.Claim :=
-          { o.claim with kind := .shownProved, quals := [], bases := [], limitTaken := false, perInterval := false,
+          { o.claim with kind := .routeProved, quals := [], bases := [], limitTaken := false, perInterval := false,
                          numChecked := false, otherwise := none, where_ := .clause wh }
-        { o with claim := cl, theoremForm := some disp, checked := true, main := some rCurve, also := [rCurveAll],
-                 integrandShownOk := some true, answerShownOk := some true,
-                 detailNotes := o.detailNotes ++ ["proved as printed: checkC accepts the curve, the integrand and the formula " ++
-                   s!"read back from the screen, and the curve has the rational point ({o.var}, y) = ({Print.ratText x₀}, " ++
-                   s!"{Print.ratText y₀}) with a real branch through it (Risch.Tool.Proved.byC_branch)"] }
+        let note := "proved as printed: checkC accepts the curve, the integrand and the formula read back from the " ++
+          s!"screen, and the curve has the rational point ({o.var}, y) = ({Print.ratText x₀}, {Print.ratText y₀}) with a " ++
+          "real branch through it on which every condition holds (Risch.Tool.Proved.byC_sound for every branch, " ++
+          "Risch.Tool.Proved.byC_branch for the point)"
+        let oc : Outcome :=
+          { o with claim := cl, theoremForm := some disp, checked := true, main := some rCurve, also := [rCurveAll],
+                   integrandShownOk := some true, answerShownOk := some true, detailNotes := o.detailNotes ++ [note] }
+        (oc, true)
       | _, _, _, _ => notShown
   | _, _, _ => notShown
 
@@ -2223,7 +2233,9 @@ def proofPass0 (o : Outcome) (atoms : Bool := true) : Outcome :=
   -- not take `y` (no integrand trees)
   match o.verdict, o.display with
   | "integral", some disp =>
-    if (C7a.whereParts? o.input).isSome then curveClaim o disp
+    if (C7a.whereParts? o.input).isSome then
+      let (oc, ok) := curveCheck o disp
+      if ok then finalClaim oc none none ev (curveOk := true) else oc
     else plain o disp ev
   | v, _ =>
     if v != "notElementary" && !(match o.claim.kind with | .checkFailed _ => true | _ => false) then
