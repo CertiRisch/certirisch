@@ -4,6 +4,54 @@ Public previews of CertiRisch, newest first. Each preview is one push to the pub
 version (`certirisch --version`, the REPL banner, `--json`'s `tool` field and the web page's footer). Versions follow
 [SemVer](https://semver.org/): `3.0.0-preview.N` comes before the `3.0.0` release.
 
+## 3.0.0-preview.4 (2026-12-25)
+
+- **Printed formulas are proved in Lean.** "Proved in Lean, exactly as shown" now means what it says: the tool reads
+  the integrand and the formula back from the finished text on the screen (Unicode and ASCII, each on its own), and a
+  checker proved correct in Lean confirms that the formula's derivative is the integrand, on the set the sentence
+  names. Reading the text is ordinary code: tested, not proved. Four checkers give this sentence: one for products,
+  powers, roots, exp, log, trigonometric functions and arctan; one for formulas with ⌊·⌋, on the whole real line; one
+  for arcsin and arccos, on their interval; and one for typed curves (`y where y⁵ + y = x`). On our own test set of
+  about 1,700 inputs, about 98% of the integral answers carry it.
+- **Every other formula says so plainly:** "This formula is not proved", and whether it was checked numerically at
+  sample points. A few say instead that an elementary antiderivative is proved to exist.
+- **The sets are exact.** "For every real x", "for −1 < x < 1", or "on each interval where the integrand and the formula
+  shown are both defined": each comes from the checker's own theorem. Where a power is taken only for a positive base,
+  the condition is in the sentence itself (`(a*x+b)^n`: "for a·x + b > 0, …").
+- **New input:** `arcsin`, `arccos` (also `asin`, `sin⁻¹`, `acos`, `cos⁻¹`) of a linear argument, and `arctanh` (also
+  `atanh`, `artanh`, `tanh⁻¹`), read as (1/2)(log(1 + u) − log(1 − u)) for |u| < 1.
+- **Typed curves proved as printed:** `∫ y dx = (5/6)x·y − (1/3)y² + C, where y⁵ + y = x` is proved for every
+  continuous real y(x) on the curve, on each interval where 5y⁴ + 1 ≠ 0 and both sides are defined. The proof checks a
+  rational point of the curve, so the statement is not empty. The curve is printed with spaces (`y⁵ + y = x`).
+- **One way to read every printed formula.** A fraction before a factor is bracketed (`(1/4)x²`, never `1/4x²`); an
+  exponent after `^` is bracketed unless it is a single number or letter (`x^(n²)`, `x^(2³)`). On our test set, every
+  printed formula reads the same in the tool's reader and in the other common convention.
+- **Claims only about the integrand on the screen.** "Not elementary" and "an elementary antiderivative is proved to
+  exist" are printed only when the integrand line on the screen reads back to the integrand the theorem is about;
+  otherwise no result is claimed, and the text says so.
+- **Stricter reading of differentials and curves.** A `dx` before `where` (or after a `RootOf` integrand) is read once;
+  `dy`, a second `dx`, two different `RootOf`s in one integrand, and a `y` outside `RootOf` are refused with a sentence
+  saying why.
+- **Corrections.** Preview.3 read such inputs as something else and could say "proved" wrongly. For
+  `RootOf(y^3-x-1)*RootOf(y^3-x-2)` it said that an elementary antiderivative is proved, but on the real branches this
+  integrand is ∛((x + 1)(x + 2)), which has none. For `y dy where y^5+y=x` it printed
+  `∫ y dy dx = (5/6)·x·y − (1/3)·y² + C, where y⁵+y=x` as proved in Lean. The same could happen for a `y` typed
+  outside `RootOf`.
+- **Fewer ways to misread or be misread.** `∫` is read only once, at the start (`∫ ∫ x^2` is refused); the LaTeX
+  suggestion for `\frac{1}{2x}` is now `1/(2x)`, not `1/2x`; a sum over roots is written with a letter you haven't
+  used (`b` in ASCII when the input has `a`); and `Σ` can't be used as a name.
+- **Known gap: arctan of a shifted or scaled argument.** `∫ arctan(x) dx` is proved as printed, but for
+  `arctan(x + 1)`, `arctan(2x + 1)`, `arctan(x/2)` and the like the checker does not yet accept the printed formula,
+  so it says "This formula is not proved. It was checked numerically at sample points."
+- **Known gap: powers with a numeric base other than e.** `2^x`, `2^(−x)` and the like are not answered (as in
+  Preview.3): they bring in the logarithm of a number, which this version cannot work with yet.
+- **Known gap: exponentials that need a common root,** such as `e^(x/2) + e^(x/3)`, are not answered yet (as in
+  Preview.3).
+- **Known gap: LaTeX input.** The tool only suggests a translation, and it can be wrong, for example when a number
+  stands directly before a fraction (`2\frac{1}{x}` is suggested as `21/x`). Check it before accepting.
+- **Known gap: cube roots.** A formula with `∛` (or `cbrt`) is not yet proved as printed; it says "This formula is not
+  proved. It was checked numerically at sample points."
+
 ## 3.0.0-preview.3 (2026-12-21)
 
 - **Fixed: a wrong printed formula.** `∫ (−cos 3x)⁰ dx` (and other trigonometric integrands equal to a constant,
