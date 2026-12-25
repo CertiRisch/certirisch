@@ -42,7 +42,7 @@
         "status": "decides"
       },
       "conditions": [
-        "a few inputs are not answered, with the reason stated: constants such as log 2 or e^2 (roots inside exp or log: the last class)"
+        "a few inputs are not answered, with the reason stated: constants such as log 2 or e^2, and exponentials that need a common root, such as e^(x/2) + e^(x/3) (roots inside exp or log: the last class)"
       ],
       "read_more": [
         "README: The transcendental side"
@@ -71,7 +71,7 @@
       },
       "conditions": [
         "rational functions of sin, cos, tan, cot, sec, csc of nonzero rational multiples of x, with no radicals: always answered (routeTrig3_complete_T0, the trig route; the tool's lowering is checked by a round-trip test); some inputs can take longer than the time limit",
-        "with exp and log (the ℚ(i) route, ADR 0076): an interval reading where the input is admissible, else a reading near each point; not yet: answers that need a new constant (e^c, log c) or a common root of exponentials (e^(x/2) with e^(x/3)), and trigonometric functions together with roots outside them, inverse trigonometric functions other than arctan, arctan inside sin, cos, … or of a number (arctan 1 = π/4), |…| or symbolic constants"
+        "with exp and log (the ℚ(i) route, ADR 0076): an interval reading where the input is admissible, else a reading near each point; arctan, and arcsin or arccos of one αx + β, may occur; other inverse trigonometric functions not yet. Not yet either: answers that need a new constant (e^c, log c), exponentials that need a common root, such as e^(x/2) + e^(x/3), and trigonometric functions together with roots outside them, arctan inside sin, cos, … or of a number (arctan 1 = π/4), |…| or symbolic constants"
       ],
       "read_more": [
         "README: Real intervals (the trig route)"
@@ -148,7 +148,7 @@
         "note": "since C7a: from a typed curve (r(x, y) where F(x, y) = 0, or RootOf(F)) or one radical, at every genus (C7a's run is integrateMC); a typed curve's integral is printed in x and y"
       },
       "conditions": [
-        "within the time limit; integrals are printed after a numeric check (on a typed curve, along each of its real branches); a sum over the roots of a polynomial of degree 3 or more is printed with Σ, after a numeric check over its complex roots (on a typed curve, along each real branch); some proved integrals are not printed yet (RootOf inputs)"
+        "within the time limit; a printed formula is proved where one of the library's checkers covers it, else checked numerically (on a typed curve, along each of its real branches); a sum over the roots of a polynomial of degree 3 or more is printed with Σ, after a numeric check over its complex roots (on a typed curve, along each real branch); some proved integrals are not printed yet (RootOf inputs)"
       ],
       "read_more": [
         "README: The algebraic side"

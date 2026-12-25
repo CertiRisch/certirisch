@@ -13,7 +13,7 @@ SemVer orders `3.0.0-dev` < `3.0.0-preview.1` < `3.0.0-preview.2` < … < `3.0.0
 
 namespace Risch.Tool.BuildInfo
 
-def version : String := "3.0.0-preview.3"
+def version : String := "3.0.0-preview.4"
 /-- The release tag (`none` in a development build). -/
 def tag : Option String := none
 def commit : String := "unstamped"
