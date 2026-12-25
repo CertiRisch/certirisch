@@ -78,8 +78,9 @@ def prod : DExpr → DExpr → Option Risch.Display.Atoms.Evidence := Risch.Disp
 
 -- the signed odd-root sentence (ADR 0078 §14 item 3): after a template-1 claim with an odd root of something that can
 -- be negative; none for an even root or a visibly positive base (controls)
-#guard (run "x^(1/3)").facts.contains "x^(1/3) is taken for x > 0."
-#guard (run "x^(-2/3)").facts.contains "x^(1/3) is taken for x > 0."
+-- the condition is in the proved sentence itself, not on a line below (the final review, 2026-12-24)
+#guard (run "x^(1/3)").claim.bases.contains "x > 0" && !(run "x^(1/3)").facts.contains "x^(1/3) is taken for x > 0."
+#guard (run "x^(-2/3)").claim.bases.contains "x > 0"
 #guard !(run "sqrt(1-x^2)").facts.any (·.endsWith "is taken for x > 0.")
 #guard (FinalClaim.oddRootFacts "x" [] [.rpow (.exp .x) (1/3)]).isEmpty
 #guard (FinalClaim.oddRootFacts "x" [] [.rpow (.add (.zpow .x 2) (.rat 1)) (1/3)]).isEmpty
@@ -90,27 +91,6 @@ def prod : DExpr → DExpr → Option Risch.Display.Atoms.Evidence := Risch.Disp
 -- --details agrees with the claim: "re-checked yes" for the one checker
 #guard (((run "x^(1/3)").toResult.toDetails).splitOn "re-checked     yes").length > 1
 
--- a route's sentence needs its formula strictly equal to the tree shown (`Atoms.sameY`); where it holds carries over
--- with `Atoms.looseSame` (the same function up to grouping, constants and order of factors), never for ⌊·⌋ (the lead)
-open Risch.Printed in
-#guard !FinalClaim.routeQualifies .routeProved (some (.mul (.mul (.rat (1/2)) .x) (.log .x)))
-  (some [.mul (.rat (1/2)) (.mul .x (.log .x))])
-open Risch.Printed in
-#guard FinalClaim.routeSetCarries .routeProved (some (.mul (.mul (.rat (1/2)) .x) (.log .x)))
-  (some [.mul (.rat (1/2)) (.mul .x (.log .x))]) "(1/2)*x*log(x)"
-open Risch.Printed in
-#guard !FinalClaim.routeSetCarries .routeProved (some (.floor .x)) (some [.floor .x]) "⌊x⌋"
-open Risch.Printed in
-#guard !FinalClaim.routeSetCarries .routeProved (some (.log .x)) (some [.log (.abs .x)]) "log|x|"
-open Risch.Printed in
-#guard FinalClaim.routeQualifies .routeProved (some .y) (some [.y])
--- a route keeps its sentence only with one shown tree equal to its tree
-open Risch.Printed in
-#guard FinalClaim.routeQualifies .routeProved (some (.log (.abs .x))) (some [.log (.abs .x)])
-open Risch.Printed in
-#guard !FinalClaim.routeQualifies .routeProved (some (.log (.abs .x))) (some [.log (.abs .x), .log .x])
-open Risch.Printed in
-#guard !FinalClaim.routeQualifies .otherForm (some (.log (.abs .x))) (some [.log (.abs .x)])
 -- a condition on numbers alone is never printed (analytic's `x^2+a`: "3 ≠ 0")
 #guard (((run "x^2+a").toResult.toText).splitOn "≠ 0").length == 1
 -- the ASCII form is the formula shown in plain letters (`log|u|` as `log(abs(u))`)
@@ -153,17 +133,12 @@ open Risch.Printed in
       (ToDExpr.ofSrc "x" s).isNone
   | .error _ => false)
 -- x^x: proved exactly as shown, with the sentence "x^x is taken for x > 0."
-#guard let o := run "exp(x*log(x))*(1+log(x))"; o.claim.kind.isShown && o.facts.contains "x^x is taken for x > 0."
-#guard let o := run "x^n*log(x)"; o.claim.kind.isShown && o.facts.contains "x^n is taken for x > 0."
+#guard let o := run "exp(x*log(x))*(1+log(x))"; o.claim.kind.isShown && o.claim.bases.contains "x > 0"
+#guard let o := run "x^n*log(x)"; o.claim.kind.isShown && o.claim.bases.contains "x > 0"
 -- also when only the integrand has the power, whatever the claim (x^n: template 2 today)
-#guard (run "x^n").facts.contains "x^n is taken for x > 0."
+#guard (run "x^n").claim.bases.contains "x > 0"
 -- negative control: no power sentence where every exponent is a literal
 #guard (run "x^2*log(x)").facts.all fun f => !f.endsWith "is taken for x > 0." || f.contains "^(1/"
 
--- a route whose theorem is about log u never qualifies for a shown log|u| (analytic, 2026-12-24: the main route's tree
--- is read with log u, `integrateC_hasDerivAt_all`), nor carries its set; the honest pair does
-#guard !FinalClaim.routeQualifies .routeProved (some (.log .x)) (some [.log (.abs .x)])
-#guard !FinalClaim.routeSetCarries .routeProved (some (.log .x)) (some [.log (.abs .x)]) "log|x|"
-#guard FinalClaim.routeQualifies .routeProved (some (.log (.abs .x))) (some [.log (.abs .x)])
 
 end Risch.Tool.TestAdr78FinalClaim

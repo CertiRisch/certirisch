@@ -54,8 +54,6 @@ structure Out where
   facts : List String := []
   /-- the formula the theorem is about, when it is not `answer` (a typed curve's formula proved as printed by `checkC`) -/
   theoremForm : Option String := none
-  /-- the tree the route's theorem is about, for a `routeProved` claim (`checkC`'s, read back with `y`) -/
-  routeTree : Option Risch.Printed.DExpr := none
   answer : Option String := none
   asciiForm : Option String := none
   notes : List String := []
@@ -1186,7 +1184,6 @@ def typedOutcome? (s : String) (probe : Bool := false) : Option Out := do
       some { verdict := "integral", display := some shown, numChecked := some shown, answer := some exact, asciiForm := some ascii,
              claim := typedClaim,
              theoremForm := if curveProved then some shown else none,
-             routeTree := provedT,
              detailNotes := (if curveProved then ["the curve checker checkC with its denominators nonzero everywhere " ++
                "(Risch.Tool.Proved.byC_sound) accepts the tree read back from the formula shown"] else []) ++ full,
              holds := mainS, notes := extra ++ info.map (fun (d, r, P) => sumLine d r P) ++ [branchChecked],

@@ -40,8 +40,6 @@ inductive Where where
   | definedBoth (bound : Option String) (boundOnly : Bool)
   /-- each interval where the integrand is defined -/
   | integrandDefined
-  /-- each interval where the integrand and the proved form (the theorem's, under --details) are both defined -/
-  | definedProved
   /-- near each point where the integrand is defined (a germ), or of the named set -/
   | nearPoints (on : Option String)
   /-- the claim's own clause, written by the route from its theorem (C7a's per-interval readings) -/
@@ -55,8 +53,8 @@ inductive Kind where
   /-- the formula shown is proved (template 1). **Set only by the final check** (`Tool/FinalClaim.lean`; the lead,
   2026-12-24; `Test/OnlyFinalClaim.lean`) -/
   | shownProved
-  /-- a route's own theorem is about a formula, `Outcome.routeTree`: the final check prints template 1 only if the text
-  shown reads back to exactly that tree; until then (and otherwise) it is template 2 -/
+  /-- a route's proposal: the final check decides (template 1 only through checkA, checkFloor or checkArcIv; otherwise
+  `Run.weakerPass`'s sentence) -/
   | routeProved
   /-- a route's proposal not confirmed by the read-back, whose formula reads the same as the text shown: what the
   route's theorem gives, without "exactly as shown" and without "in another form" (the lead, 2026-12-24) -/
@@ -105,10 +103,9 @@ structure Claim where
   /-- template 2 for a whole-line route whose formula the tool builds (not linked to the library's real form by a
   proof): "in the library's own form", that form under --details (the lead, 2026-12-24) -/
   libraryForm : Bool := false
-  /-- the set (`where_`, and the qualifiers naming points) was worded by unproved code (the tool's own conditions,
-  `Tool/Conditions.lean`), not by a proved test: the final check replaces it (the lead, 2026-12-24: no set in a
-  "proved" sentence from unproved code) -/
-  setUnproved : Bool := false
+  /-- the conditions under which the sentence's powers are taken (`x + 1000 > 0`, from "u^v is taken for u > 0"): put
+  into the sentence's set itself (the final review, 2026-12-24), not on a line below -/
+  bases : List String := []
   /-- the Σ note: what the roots are -/
   sumNote : Option String := none
   /-- not elementary with parameters: the values the theorem covers ("every transcendental n, such as n = π") -/
@@ -150,7 +147,6 @@ def Where.phrase (w : Where) (v : String) : String :=
   | .definedBoth (some b) false =>
     s!"for {b}, on each interval where the integrand and the formula shown are both defined"
   | .integrandDefined => "on each interval where the integrand is defined"
-  | .definedProved => "on each interval where the integrand and the proved form are both defined"
   | .nearPoints none => "near each point where the integrand is defined"
   | .nearPoints (some on) => s!"near each point of {on}"
   | .clause t => t
@@ -159,13 +155,15 @@ def Where.phrase (w : Where) (v : String) : String :=
 /-- "C may differ on each" applies: several listed intervals, or a per-interval set. -/
 def Claim.cMayDiffer (c : Claim) : Bool :=
   c.perInterval || match c.where_ with
-    | .intervals (_ :: _ :: _) | .definedBoth _ false | .integrandDefined | .definedProved | .conditions _ => true
+    | .intervals (_ :: _ :: _) | .definedBoth _ false | .integrandDefined | .conditions _ => true
     | _ => false
 
 /-- The set phrase with the qualifiers and "C may differ on each". -/
 def Claim.wherePhrase (c : Claim) (v cName : String) : String :=
-  let base := c.where_.phrase v
-  let parts := (if base.isEmpty then [] else [base]) ++ c.quals
+  -- the powers' conditions first ("for x + 1000 > 0"); with them, "for every real x" would contradict, so it is left out
+  let pre := if c.bases.isEmpty then [] else [s!"for {" and ".intercalate c.bases}"]
+  let base := if !c.bases.isEmpty && c.where_ == .everywhere then "" else c.where_.phrase v
+  let parts := pre ++ (if base.isEmpty then [] else [base]) ++ c.quals
   let s := ", ".intercalate parts
   if c.cMayDiffer && !s.isEmpty then s ++ s!"; {cName} may differ on each" else s
 
@@ -226,8 +224,9 @@ def Claim.lines (c : Claim) (f : Front) (v cName : String) : List String :=
     let gen := (c.generic.map fun g => s!", for {g}").getD ""
     let on := if c.realOn.isEmpty then "" else ", on each interval where the integrand is real: " ++ andList c.realOn
     -- a set the theorem gives (near each point, on every interval containing a point where the integrand is defined)
-    let ws := if w.isEmpty || c.cMayDiffer then (if c.where_ == .unstated then "" else ", " ++ c.where_.phrase v)
-      else ", " ++ w
+    let pre := if c.bases.isEmpty then "" else s!", for {" and ".intercalate c.bases}"
+    let ws := pre ++ if w.isEmpty || c.cMayDiffer then (if c.where_ == .unstated then "" else ", " ++ c.where_.phrase v)
+      else if c.bases.isEmpty then ", " ++ w else if c.where_ == .unstated then "" else ", " ++ c.where_.phrase v
     [s!"Proved in Lean, not a failed search{gen}{ws}{on} ({see})."]
   | .notPrinted => [s!"Proved in Lean{sp} ({see})."]
   | .checkFailed _ => [s!"Its existence is proved in Lean{sp} ({see})."]

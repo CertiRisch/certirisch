@@ -147,7 +147,12 @@ def readingsExpr : String → Option (Reading × List Reading)
 integrand as its derivative for all values of the parameters, wherever both are defined. -/
 def rAtoms : Reading :=
   ⟨"as printed (one checker)", "Risch.Display.Atoms.checkA_sound", "Risch/Display/AtomsSound.lean",
-   "the formula as shown (the tree read back from its Unicode and ASCII texts; the LaTeX and JSON forms are not read back) has the integrand as its derivative, for all values of the parameters, at every point where the formula and the integrand are defined; both are defined near the evidence's point", true, ""⟩
+   "the formula as shown (the tree read back from its finished Unicode and ASCII texts on the screen) has the integrand as its derivative, for all values of the parameters, at every point where the formula and the integrand are defined; both are defined near the evidence's point", true, ""⟩
+
+/-- `checkArcIv` (analytic's arc-interval, signed 2026-12-24): the arcsin/arccos formula on its whole interval. -/
+def rArcIv : Reading :=
+  ⟨"as printed (arcsin/arccos interval)", "Risch.Display.Atoms.checkArcIv_sound", "Risch/Display/ArcInterval.lean",
+   "on the whole of the open interval, which is not empty, the integrand and the formula as shown (the trees read back from the screen) are defined, and the formula has the integrand as its derivative", true, ""⟩
 
 def rFloor : Reading :=
   ⟨"as printed (floor check)", "Risch.Display.Atoms.checkFloor_sound", "Risch/Display/FloorLine.lean",

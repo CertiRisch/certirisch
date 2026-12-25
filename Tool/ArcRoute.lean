@@ -215,7 +215,6 @@ def route? (src : Src) (v : String) : Option Out := do
                             | some sw => sw.where_ v
                             | none => .definedBoth iv false },
                setWit := ivWit, sentenceForms := if ivWit.isSome then [] else ivForms,
-               routeTree := if shownOk then shownP else some P,
                detailNotes := [how, if shownOk then "the route's checker (checkArc) accepts the formula shown, read " ++
                  "back from its text" else "the route's checker (checkArc) accepts the tree it printed; whether that " ++
                  "is the formula shown is the final check's"] }

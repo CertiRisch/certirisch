@@ -11,8 +11,8 @@ irrational root's approximate midpoint with a logarithm's exact end (`c = 134877
 The fix: the real zeros are the rational ones (the library's proved finder) and the roots of what is left after
 dividing each rational root out with its multiplicity, located by the library's isolation (`Risch.Sturm.isolate`,
 `isolate_spec`); comparisons with exact ends go through the cells (`RealRoots.rootAbove`); and a route's set worded by
-the tool's conditions code (`Claim.setUnproved`) never reaches a "proved" sentence: the final claim replaces it by what
-a proved test gives (`condLine`), or "where the integrand and the formula shown (the proved form) are both defined".
+the tool's conditions code never reaches a "proved" sentence: only checkA, checkFloor and checkArcIv give one, with the
+set from their theorems (the lead's decision for Preview.4).
 Negative controls (rule 9): the old tolerance rule on the same inputs, and a route integrand that is not the screen's.
 -/
 
@@ -64,7 +64,7 @@ def c : ℚ := 1348776323 / 1070524477
 -- end to end: analytic's false sentences no longer name a set from the conditions code
 def provedSet (s : String) : Bool :=
   let o := run s
-  !o.claim.setUnproved && match o.claim.where_ with
+  match o.claim.where_ with
     | .intervals _ | .conditions _ => false
     | .clause t => !t.startsWith "for x ≠"
     | _ => true
@@ -81,16 +81,14 @@ def provedSet (s : String) : Bool :=
 -- correct, its set false) is refused: the final check's own proved tests decide the set
 def attack : Outcome :=
   let o := run "1/x^2" (proofPass := false)
-  { o with claim := { kind := .routeProved, where_ := .everywhere }, routeTrusted := true,
-           routeTree := FinalClaim.readOne "x" [] (DispCheck.prep (o.display.getD "")),
+  { o with claim := { kind := .routeProved, where_ := .everywhere },
            routeIntegrand := FinalClaim.readOne "x" [] "1/x^2" }
 #guard (proofPass attack).claim.where_ != .everywhere
 #guard (proofPass attack).claim.kind == .shownProved
 -- honest control: the same proposal for 1/(x² + 1) with its own formula keeps "for every real x"
 def honest : Outcome :=
   let o := run "1/(x^2+1)" (proofPass := false)
-  { o with claim := { kind := .routeProved, where_ := .everywhere }, routeTrusted := true,
-           routeTree := FinalClaim.readOne "x" [] (DispCheck.prep (o.display.getD "")),
+  { o with claim := { kind := .routeProved, where_ := .everywhere },
            routeIntegrand := FinalClaim.readOne "x" [] "1/(x^2+1)" }
 #guard (proofPass honest).claim.where_ == .everywhere
 -- a route's integrand that is not the one shown (lowered, defined on fewer points): no set from its theorem
@@ -109,7 +107,7 @@ def honest : Outcome :=
 -- a route proposal that is not one of the three checks is never kept as "exactly as shown"
 def routeOnly : Outcome :=
   let o := run "1/(x^3+2)" (proofPass := false)
-  { o with claim := { kind := .routeProved, where_ := .everywhere }, routeTrusted := true }
+  { o with claim := { kind := .routeProved, where_ := .everywhere } }
 #guard (proofPass routeOnly).claim.kind != .shownProved
 -- negative control: a route integrand that is not the screen's gives no existence sentence either
 def otherIntegrand : Outcome :=

@@ -274,39 +274,6 @@ def Where.line (w : Where) (v : String) : String :=
       s!"Holds for {v} ≠ {", ".intercalate (pts.map (·.2))}: on each interval between these points " ++
         s!"({rootsNote}C may differ on each)."
 
-/-- **ADR 0077 B2: the same set as `Where.line`, as a claim's set** (the sentence is the claim's, `Claim.lines`):
-every real `v`; up to four listed intervals (with the note saying which polynomial the decimal ends are roots of, as a
-qualifier); more points as a clause; the integrand's own conditions where they cannot be located. -/
-def Where.claimWhere (w : Where) (v : String) : Claims.Where × List String :=
-  if !w.nonzero.isEmpty || !w.logPos.isEmpty then
-    let s := w.sentence v
-    let body := ((s.drop "Holds for ".length).toString.dropEnd 1).toString
-    (.conditions body, [])
-  else
-  let ups : List ℚ := (w.half.filter fun (h : ℚ × Bool) => h.2).map (·.1)
-  let downs : List ℚ := (w.half.filter fun (h : ℚ × Bool) => !h.2).map (·.1)
-  let lo : Option ℚ := ups.foldl (fun (a : Option ℚ) r => some (match a with | some b => max b r | none => r)) none
-  let hi : Option ℚ := downs.foldl (fun (a : Option ℚ) r => some (match a with | some b => min b r | none => r)) none
-  let pts : List (ℚ × String) :=
-    ((w.livePoints.map fun r => (r, ptText r true)) ++ (w.liveApprox.map fun (p : ℚ × String) => (p.1, ptText p.1 false))).mergeSort
-      (fun (a b : ℚ × String) => a.1 ≤ b.1)
-  let polys := (w.liveApprox.map (·.2)).eraseDups
-  let rootsQ : List String := if polys.isEmpty then [] else
-    [s!"the ends being {if w.liveApprox.length == 1 then "a root" else "the real roots"} of {" and ".intercalate polys}"]
-  let bound (r : Option ℚ) := r.map fun q => ratStrPlain q
-  let ends : List (Option String) := bound lo :: pts.map (some ·.2) ++ [bound hi]
-  let ivs := (ends.zip (ends.drop 1)).map fun (a, b) => match a, b with
-    | none, none => s!"every real {v}"
-    | none, some q => s!"{v} < {q}"
-    | some p, none => s!"{v} > {p}"
-    | some p, some q => s!"{p} < {v} < {q}"
-  match ivs with
-  | [] => (.everywhere, [])
-  | [i] => if lo.isNone && hi.isNone then (.everywhere, []) else (.intervals [i], [])
-  | _ =>
-    if ivs.length ≤ 4 then (.intervals ivs, rootsQ)
-    else (.clause s!"for {v} ≠ {", ".intercalate (pts.map (·.2))}, on each interval between these points", rootsQ)
-
 /-- Does the answer hold on several separate intervals (isolated excluded points)? -/
 def Where.pieces (w : Where) : Bool := !w.livePoints.isEmpty || !w.liveApprox.isEmpty || !w.nonzero.isEmpty
 

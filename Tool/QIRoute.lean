@@ -83,9 +83,6 @@ inductive SetWit where
   /-- ArcRoute: `checkArcIv α β cos e P w p q` (`Risch.Display.Atoms.checkArcIv_sound`: on the whole non-empty interval
   `(p, q)`, both defined and the derivative right) -/
   | arcIv (α β : ℚ) (cos : Bool) (w : Risch.Display.CheckQW) (p q : ℚ)
-  /-- the ℚ(i) route: the interval `(lo, hi)` around the anchor `c`, checked by `segCheck` when `seg`
-  (`Risch.Analytic.QI.segCheck_sound`); with `both`, the formula and the integrand defined on all of it (`defOn_sound`) -/
-  | qi (c : ℚ) (lo hi : Option ℚ) (seg both : Bool)
 
 structure Out where
   verdict : String
@@ -95,9 +92,6 @@ structure Out where
   /-- ADR 0077 B2: the claim (`Outcome.claim`) and the facts printed after its lines -/
   claim : Claims.Claim := {}
   facts : List String := []
-  /-- the tree the route's theorem is about, for a `routeProved` claim (the final check compares it with the text shown,
-  read back) -/
-  routeTree : Option Risch.Printed.DExpr := none
   /-- the formulas inside its sentences, each with the tree it was printed from (`Outcome.sentenceForms`) -/
   sentenceForms : List FinalClaim.SentForm := []
   /-- the route's set as a witness the final check re-checks (`SetWit`) -/
@@ -198,17 +192,12 @@ def intervalText (v : String) : Option ℚ → Option ℚ → Option String
 def SetWit.check (sw : SetWit) (t : DExpr) (fs : List DExpr) : Bool :=
   !fs.isEmpty && match sw with
   | .arcIv α β cos w p q => fs.all fun e => Risch.Display.Atoms.checkArcIv α β cos e t w p q
-  | .qi c lo hi seg both => (!seg || fs.all (Risch.Analytic.QI.segCheck c lo hi)) &&
-      (!both || (Risch.Analytic.QI.defOn lo hi t && fs.all (Risch.Analytic.QI.defOn lo hi)))
 
 /-- **The set a re-checked witness proves**, worded from its own data: `for p < x < q` (the whole interval); the ℚ(i)
 route's bound (with `both`: the whole bound; else each interval in it where both are defined), or the whole line. -/
 def SetWit.where_ (sw : SetWit) (v : String) : Claims.Where :=
   match sw with
   | .arcIv _ _ _ _ p q => .definedBoth (intervalText v (some p) (some q)) true
-  | .qi _ lo hi _ both => match intervalText v lo hi with
-    | none => if both then .everywhere else .definedBoth none false
-    | some b => .definedBoth (some b) both
 
 /-- **Where a shown antiderivative holds** (the lead, 2026-12-23; ADR 0076 §17): the condition of D-S3T and Q3b-S, which
 ask the formula's own conditions as well as the integrand's (`arctan(eˣ/x)` breaks at `0`, where its derivative does
@@ -517,7 +506,6 @@ def route? (src : Src) (v : String) : Option Out := do
                        -- the set's data, re-checked by the final check (the anchor's interval, `segCheck` unless the
                        -- anchor is `AdmQ`'s; `defOn` for "both defined on all of it")
 
-                       routeTree := if shownOk then shownT else dTree.map (·.main),
                        detailNotes := base.detailNotes ++ [if shownOk then "the route's checker (checkT or checkQ) " ++
                          "accepts the formula shown, read back from its text" else "the route's checker (checkT or " ++
                          "checkQ) accepts the tree it printed; whether that is the formula shown is the final check's"] }
