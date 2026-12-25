@@ -2158,6 +2158,12 @@ where
     { o' with facts := o'.facts ++ pf, sentenceForms := o'.sentenceForms ++ pform, integrandShownOk := some integrandOk, answerShownOk := some aOk }
   | .error _ => finalClaim o none none ev
 
+/-- A route's numerical check of exactly the formula shown, by its note (C7a's display, root-sum and branch checks, the
+ℚ(i) route's, a separately found formula's, the existence route's). -/
+def Outcome.routeCheckedShown (o : Outcome) : Bool :=
+  o.notes.any fun n => [C7a.dispChecked, C7a.sumsChecked, C7a.branchChecked, QIRoute.noteNumeric,
+    Explain.existsChecked, Explain.separateChecked].contains n
+
 /-- **The weaker sentence** (the lead's decision for Preview.4, 2026-12-24): an answer that checkA, checkFloor or
 checkArcIv did not prove as printed states only what its theorem supports for the integrand as typed. The integrateExpr
 route: `Risch.Analytic.A6c.realForm_cross_unconditional` gives an antiderivative on each open interval where its
@@ -2185,9 +2191,7 @@ def weakerPass (o : Outcome) : Outcome :=
   else
     -- checked numerically: the claim's own check, the display check of this run on exactly the shown text, or a route's
     -- numerical check of the shown formula (along each real branch for a typed curve)
-    let numOk := o.claim.numChecked || o.numChecked.isSome ||
-      o.notes.any fun n => [C7a.dispChecked, C7a.sumsChecked, C7a.branchChecked, QIRoute.noteNumeric,
-        Explain.existsChecked, Explain.separateChecked].contains n
+    let numOk := o.claim.numChecked || o.numChecked.isSome || o.routeCheckedShown
     { o with claim := { kind := .noClaim, numChecked := numOk,
                         otherwise := if failed then some ("A formula was found, but it failed one of the tool's checks, so " ++
                             "it isn't shown. No proof in Lean is claimed for it.")
@@ -2442,6 +2446,8 @@ def Outcome.claimsOk (o : Outcome) : Bool :=
         | .routeProved => numOk && (o.theoremForm == o.display ||
             ((o.answer.isSome || o.provedForm.isSome) && (o.theoremForm == o.answer || o.theoremForm == o.provedForm)))
         | .existsOnly => numOk
+        -- no claim: "checked numerically" only with a check of this run on exactly the shown text, or a route's
+        | .noClaim => !o.claim.numChecked || (o.numChecked.isSome && o.numChecked == o.display) || o.routeCheckedShown
         | _ => false
     | "notElementary" => k == .notElem
     | _ => !(k.isShown || k == .otherForm || k == .routeProved || k == .stated || k == .existsOnly || k == .notElem)
