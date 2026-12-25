@@ -155,7 +155,8 @@ where
       if d2.isEmpty then none else
       let alone := match (rest.drop d2.length).head? with
         | none => true
-        | some c => [' ', '(', '−', '+', '·', '=', ',', '|', '['].contains c
+        -- not after `·`: in `1*1/2*x` the `1/2` is part of the product `(1·1)/2`, not a literal
+        | some c => [' ', '(', '−', '+', '=', ',', '|', '['].contains c
       if alone then some (d1.length + 1 + d2.length) else none
     | _ => none
   /-- `acc` (reversed output) ends with a plain number (`2`, not the radicand of `√2`) or a bracketed fraction literal
@@ -168,7 +169,8 @@ where
     match acc with
     | c :: _ =>
       if c.isDigit then notInExpOrDen (acc.dropWhile Char.isDigit)
-      else if literalParen acc then
+      -- only a closing bracket (`literalParen` alone also matched `(−x`, which dropped the `·` of `−x·x`)
+      else if c == ')' && literalParen acc then
         let inner := (acc.drop 1).takeWhile (· != '(')
         notInExpOrDen (acc.drop (inner.length + 2))
       else false

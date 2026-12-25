@@ -25,6 +25,11 @@ namespace Risch.Tool.TestAmbiguity
 #guard Display.uniMath "(1/3)*x" == "(1/3)x"
 #guard Display.uniMath "2*x^2" == "2x²"
 
+-- a fraction after `·` belongs to the product (`1*1/2*x` is `(1·1)/2·x`), so it is not bracketed as a literal
+#guard Display.uniMath "1*1/2*x" == "1·1/2·x"
+-- a name after a name keeps its `·` (`−x·x`; the closing-bracket test once matched `(−x`)
+#guard Display.uniMath "-x*x" == "−x·x" && Display.uniMath "(-x*x)" == "(−x·x)"
+
 -- the other convention
 #guard Display.otherConvention "2^−1x" == "2^(−1x)"
 #guard Display.otherConvention "1/2x" == "1/(2x)"
@@ -75,5 +80,35 @@ def ambiguous (t : String) : Bool :=
 #guard (run "x^(-2^2)").claim.kind == .shownProved
 -- (d) a zero answer ("= C") is the formula 0, proved as printed
 #guard (run "0").claim.kind == .shownProved
+
+/-! ## Signs, products and brackets in every order (the lead, 2026-12-24, after `−xx`)
+
+Generated, not only by hand: from the atoms `x` and `(x+1)`, every text built by up to two of: a sign `-u`, brackets
+`(u)`, a product `u*v` (either order), a power `u^2`; each must print (`Display.uniMath`) with one reading
+(`ambiguous`) and read back from the display to the same tree as from its ASCII text. -/
+
+def atoms : List String := ["x", "(x+1)"]
+def step (u : String) : List String :=
+  ["-" ++ u, "(" ++ u ++ ")", u ++ "^2"] ++ atoms.flatMap fun a => [u ++ "*" ++ a, a ++ "*" ++ u, a ++ "*-" ++ u]
+def generated : List String := (atoms ++ atoms.flatMap step).flatMap fun u => u :: step u
+
+/-- The display reads back to the ASCII text's tree, and with one reading. -/
+def displayOk (s : String) : Bool :=
+  let u := Display.uniMath s
+  !ambiguous u && match FinalClaim.readOne "x" [] (DispCheck.prep s), FinalClaim.readOne "x" [] (DispCheck.prep u) with
+    | some a, some b => FinalClaim.strictTree a b
+    | none, none => true
+    | _, _ => false
+
+-- the lead's examples
+#guard ["-x*x", "x*-x", "-(x)*x", "(-x)*x", "x*(-x)^2", "-x^2*x", "-(x+1)*x"].all displayOk
+-- all generated texts (200)
+#guard generated.length == 200
+#guard generated.all displayOk
+-- negative control: the old display of `-x*x` fails
+#guard !(match FinalClaim.readOne "x" [] (DispCheck.prep "-x*x"), FinalClaim.readOne "x" [] (DispCheck.prep "−xx") with
+  | some a, some b => FinalClaim.strictTree a b
+  | none, none => true
+  | _, _ => false)
 
 end Risch.Tool.TestAmbiguity

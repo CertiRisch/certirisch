@@ -1,5 +1,6 @@
 import Risch.Printed.Semantics
 import Lean.Data.Json
+import Tool.Display
 
 /-!
 # The one formula printer (ADR 0074 §17 step 0; §17.1 JSON, §17.2 LaTeX)
@@ -123,11 +124,13 @@ def supDigit (c : Char) : Char :=
 /-- `−` for every ASCII minus. -/
 def uniMinus (s : String) : String := s.map fun c => if c == '-' then '−' else c
 
-/-- `uniMath`'s product rule: a number literal times a one-letter name is written together (`2x`, `3x²`), every other
-product with `·` (`(1/2)·log`, `2·log`, `x·y`). `l` is the left factor's Unicode text, `r` the right factor's ASCII
+/-- `uniMath`'s product rule: a plain number or a bracketed fraction literal times a one-letter name is written together
+(`2x`, `3x²`, `(1/2)x`), every other product with `·` (`(1/2)·log`, `2·log`, `x·y`, `2^−1·x`). `l` is the left factor's Unicode text, `r` the right factor's ASCII
 text (`uniMath` looked at the ASCII characters after the `*`). -/
 def juxtapose (l r : String) : Bool :=
-  let endsDigit := match l.back? with | some c => c.isDigit | none => false
+  -- the display's own test (`Display.uniAux.plainBefore`): a plain number or a bracketed fraction literal, not inside an
+  -- exponent or a denominator
+  let endsDigit := Display.uniAux.plainBefore l.toList.reverse
   let rs := r.toList
   let beforeName := match rs with
     | c :: rest => (c.isAlpha || (0x370 ≤ c.val && c.val ≤ 0x3FF)) && !(rest.head?.any fun d => d.isAlpha)
