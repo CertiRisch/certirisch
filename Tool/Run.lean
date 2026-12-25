@@ -2443,9 +2443,22 @@ def integrandShownMatches (o : Outcome) : Bool :=
               | _ => false
           | .error _ => false
         | .error _ => false
+      -- a `RootOf(F)` input (ADR 0065 C7a): each text read by C7a's own input reader (`C7a.toXYE`, `C7a.rootOfArg`,
+      -- `C7a.curveOfXY?`), as if typed, must give the input's integrand (compared by its derived `Repr`, every
+      -- constructor and field) and the input's curve polynomial
+      let rootRead (txt : String) : Option (String × List Risch.GC.PQ) := do
+        let src ← (parseRaw txt).toOption
+        let r ← C7a.toXYE true src
+        let fS ← C7a.rootOfArg src
+        let F ← (C7a.toXYE false fS).bind C7a.curveOfXY?
+        pure (toString (repr r), F)
+      let rootSame : Bool := (o.input.splitOn "RootOf").length > 1 &&
+        match rootRead o.input with
+        | some r0 => !iTexts.isEmpty && iTexts.all fun t => !t.isEmpty && rootRead (DispCheck.prep t) == some r0
+        | none => false
       match same readings, target with
       | some t, some ty => FinalClaim.strictTree ty t || Risch.Display.Atoms.looseSameNeg ty t
-      | _, _ => lowSame
+      | _, _ => lowSame || rootSame
     | .error _ => false
 
 /-- **"Not elementary" and "proved to exist" only about the integrand on the screen** (the lead, 2026-12-25, after the

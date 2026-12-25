@@ -85,6 +85,13 @@ def plantedRev : Outcome :=
              routeIntegrand := none }
 #guard !integrandShownMatches plantedRev
 
+/-! ## RootOf inputs: C7a's own reader on the screen text -/
+def ro : Outcome := raw "x*RootOf(y^3 - x - 1)"
+#guard integrandShownMatches ro && (integrandGate ro).verdict == ro.verdict
+-- planted: another curve, or another integrand, on the "Read as" line
+#guard !integrandShownMatches { ro with readAs := some "x*RootOf(y^3 - x - 2)", integrand := some "x*RootOf(y^3 - x - 2)" }
+#guard !integrandShownMatches { ro with readAs := some "x^2*RootOf(y^3 - x - 1)", integrand := some "x^2*RootOf(y^3 - x - 1)" }
+
 /-! ## End to end -/
 -- the review's input: no "not elementary" under an integrand that reads differently
 #guard let o := run "cos(x)/x/cos(x)^-1"; !has o "cos(x)/x/1/cos(x)" && o.verdict == "notElementary" &&
