@@ -215,8 +215,13 @@ def Claim.lines (c : Claim) (f : Front) (v cName : String) : List String :=
   | .existsOnly =>
     [s!"An elementary antiderivative is proved in Lean to exist{sp} ({see})."] ++ c.checkedSentence "The formula shown"
   | .noClaim =>
-    if c.numChecked then ["The formula shown was checked numerically at sample points; no proof in Lean is claimed for it."]
-    else ["No proof in Lean is claimed for this answer."]
+    -- the lead (2026-12-24): a formula without a proved sentence says so plainly, and whether it was checked numerically;
+    -- with no formula shown, the answer's own sentence (`otherwise`)
+    match c.otherwise with
+    | some t => [t]
+    | none =>
+      if c.numChecked then ["This formula is not proved. It was checked numerically at sample points."]
+      else ["This formula is not proved. It was not checked numerically."]
   | .notElem =>
     let gen := (c.generic.map fun g => s!", for {g}").getD ""
     let on := if c.realOn.isEmpty then "" else ", on each interval where the integrand is real: " ++ andList c.realOn

@@ -2250,7 +2250,14 @@ def weakerPass (o : Outcome) : Outcome :=
                "antiderivative on each open interval where the integrand's conditions hold); the integrand it is about " ++
                "is the integrand on the screen (Risch.Printed.definedAt_ofExpr_iff)"] }
   else
-    { o with claim := { kind := .noClaim, numChecked := o.claim.numChecked }, main := none, also := [],
+    -- checked numerically: the claim's own check, the display check of this run on exactly the shown text, or a route's
+    -- numerical check of the shown formula (along each real branch for a typed curve)
+    let numOk := o.claim.numChecked || o.numChecked.isSome ||
+      o.notes.any fun n => [C7a.dispChecked, C7a.sumsChecked, C7a.branchChecked, QIRoute.noteNumeric,
+        Explain.existsChecked, Explain.separateChecked].contains n
+    { o with claim := { kind := .noClaim, numChecked := numOk,
+                        otherwise := if o.display.isNone then some "No proof in Lean is claimed for this answer." else none },
+             main := none, also := [],
              detailNotes := o.detailNotes ++ ["no proof is claimed: only checkA, checkFloor and checkArcIv prove a formula " ++
                "as printed in this version, and no theorem here is shown to be about the integrand as typed"] }
 
