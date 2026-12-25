@@ -6,7 +6,8 @@ ADR 0074 (the display checker). The check file pins D-1 `derivD`, D-2 `Cond.Hold
 `derivD_hasDerivAt`, D-S2T `encT_sound`, D-S3T `checkT_antiderivOn`, D-S2R `encR_sound` and D-S3R
 `checkR_antiderivOn` in `∀`-form; §17.4's curve variable (`CurveQ`, `IsBranch`, `valY`, `DefinedAtY`, the readings,
 `checkC`, `condsC`) by its equations, and `IsBranch.hasDerivAt`, the agreement lemmas, `isBranch_sqrt` and D-YS
-`checkC_antiderivAlongY` in `∀`-form. Each perturbed copy below must
+`checkC_antiderivAlongY` in `∀`-form; the point check (`atY`, `denQ`, `valQ`, `branchAt`, the tool's `byC`) by its equations,
+and `branchAt_sound` and the tool's `byC_branch` in `∀`-form. Each perturbed copy below must
 **fail** to compile, and the unmodified copy (and a whitespace-only change) must pass (CLAUDE.md rules 9, 9b). Copies
 are compiled from the repo root in a fresh per-run directory ~/scratch/test_adr74_statements-XXXXXXXX/ (rule 8),
 removed when the run passes and kept when it fails. The code is `scripts/test_adr73_statements.py`'s.
@@ -108,6 +109,28 @@ PERTURB = [
      '\n    (hI : ∀ t ∈ I, ∀ c ∈ condsC d fD C W wit, Cond.HoldsY env yb t c)', '', 'a different statement'),
     ('§17.4 isBranch_sqrt on the whole line (false: no square root of a negative t)', 'isBranch_sqrt', '(Set.Ioi 0)',
      'Set.univ', 'a different statement'),
+    ('point: atY keeps y', None, 'Curve.atY y₀ .y = .rat y₀', 'Curve.atY y₀ .y = .y', 'a different definition'),
+    ('point: branchAt without F(x₀, y₀) = 0', None,
+     '\n      (∑ i : Fin C.F.length, valQ (C.F.get i) x₀ * y₀ ^ (i : ℕ)) == 0 &&', '', 'a different definition'),
+    ('point: branchAt without ∂F/∂y ≠ 0', None,
+     '\n      (∑ i : Fin C.F.length, (i : ℚ) * valQ (C.F.get i) x₀ * y₀ ^ ((i : ℕ) - 1)) != 0 &&', '',
+     'a different definition'),
+    ('point: branchAt without the coefficients\' denominators', None, 'C.F.all (fun c => denQ c x₀ != 0) &&\n', '\n',
+     'a different definition'),
+    ('point: branchAt without the integrand\'s conditions', None, '(defCondY d ++ defCondY f).all', '(defCondY d).all',
+     'a different definition'),
+    ('point: branchAt_sound without the check (false: F = 0 has no branch)', 'branchAt_sound',
+     ' (h : branchAt C x₀ y₀ d f = true)', '', 'a different statement'),
+    ('point: branchAt_sound without yb x₀ = y₀', 'branchAt_sound', ' ∧ yb x₀ = y₀', '', 'a different statement'),
+    ('point: branchAt_sound without the integrand\'s conditions', 'branchAt_sound',
+     ' ∧\n        ∀ c ∈ defCondY f, Cond.HoldsY (Atoms.penv []) yb t c', '', 'a different statement'),
+    ('point: byC without its denominators\' check', None,
+     ' && (Risch.Tool.Proved.condPolys C W wit).all Risch.Tool.Proved.nzAll', '', 'a different definition'),
+    ('point: byC_branch without byC', None, '(h : Risch.Tool.Proved.byC ⟨m, []⟩ f C W wit = true) ', '',
+     'a different statement'),
+    ('point: byC_branch without the conditions (its first version, which the signature did not cover)', None,
+     '\n        (∀ t ∈ Set.Ioo p q, (∀ c ∈ defCondY m, Cond.HoldsY (Atoms.penv []) yb t c) ∧\n'
+     '          ∀ c ∈ defCondY f, Cond.HoldsY (Atoms.penv []) yb t c) ∧', '', 'a different statement'),
 ]
 HONEST = [('unchanged', None, None),
           ('whitespace only', 'theorem encT_sound :', 'theorem  encT_sound :')]
