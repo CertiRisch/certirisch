@@ -34,6 +34,22 @@ def same (latex plain : String) : Bool :=
 #guard Latex.toPlain "\\frac{1}{x^4+1}" == some "1/(x^4+1)"
 #guard Latex.toPlain "x^{3}" == some "x^3"
 #guard Latex.toPlain "\\frac{\\exp(x)}{x}" == some "exp(x)/x"
+-- a product written without `*` is bracketed, and a factor after a fraction brackets the fraction (the lead, 2026-12-25:
+-- `\frac{1}{2x}` was offered as `1/2x`, which the tool reads as (1/2)·x)
+#guard Latex.toPlain "\\frac{1}{2x}" == some "1/(2x)"
+#guard same "\\frac{1}{2x}" "1/(2*x)"
+#guard Latex.toPlain "\\frac{1}{2}x" == some "(1/2)x"
+#guard same "\\frac{1}{2}x" "(1/2)*x"
+#guard same "x^{2x}" "x^(2*x)"
+#guard same "\\frac{3}{4x^2}" "3/(4*x^2)"
+#guard same "\\frac{1}{xy}" "1/(x*y)" || (read "1/(xy)").toOption.isNone
+-- the wrong reading is a different integrand (the control is not vacuous)
+#guard (read "1/2x").toOption.map (·.expr) != (read "1/(2*x)").toOption.map (·.expr)
+-- controls: atomic parts and a trailing differential stay unbracketed
+#guard Latex.toPlain "\\frac{1}{x}" == some "1/x"
+#guard Latex.toPlain "\\frac{1}{x} dx" == some "1/x dx"
+#guard Latex.toPlain "\\frac{1}{2}+x" == some "1/2+x"
+#guard Latex.toPlain "\\frac{1}{\\pi}" == some "1/pi"
 -- the REPL offers the plain form (asked on a terminal only)
 #guard (Repl.step {} "\\frac{1}{x^2-1}").2.offer == some "1/(x^2-1)"
 #guard (Repl.step {} "x^2").2.offer == none
