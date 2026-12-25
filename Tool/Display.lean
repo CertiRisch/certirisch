@@ -84,13 +84,9 @@ partial def uniAux (cs : List Char) (acc : List Char) : List Char :=
       | some k => ')' :: acc.take k ++ '(' :: acc.drop k
       | none => acc
     -- `2*x` → `2x`, `(1/3)*x` → `(1/3)x`: after a number literal (or a parenthesized rational) and before a name.
-    let afterNum := match acc with
-      | c :: _ =>
-        -- a number literal, not the radicand of `√2` and not a denominator (`x/2*y` is `x/2·y`, never `x/2y`)
-        -- (after a parenthesized fraction the `·` stays: `(1/2)·log`, the lead's example of 2026-12-16)
-        (c.isDigit && (acc.dropWhile Char.isDigit).head? != some '√' && (acc.dropWhile Char.isDigit).head? != some '/')
-          || literalParen acc
-      | [] => false
+    -- the one rule (the final review 3, 2026-12-24): a factor follows without `·` only after a plain number or a bracketed
+    -- fraction literal, never inside an exponent or a denominator (`2^−1·x`, `x^(1/2)·y`, `x/2·y`; never `2^−1x`)
+    let afterNum := plainBefore acc
     -- juxtapose only before a one-letter name (`2x`, `8α³`), not before a function (`2·log`; Sonnet read, C2)
     let beforeName := match r with
       | c :: rest => (c.isAlpha || (0x370 ≤ c.val && c.val ≤ 0x3FF)) &&
@@ -145,12 +141,72 @@ where
         | some c => [' ', '(', '−', '+', '·', '=', ',', '|', '['].contains c
       if alone then some (d1.length + 1 + d2.length) else none
     | _ => none
+  /-- `acc` (reversed output) ends with a plain number (`2`, not the radicand of `√2`) or a bracketed fraction literal
+  (`(1/2)`), standing neither in an exponent (after `^`, `^−`, `^(`) nor in a denominator (after `/`, `/−`, `/(`). -/
+  plainBefore (acc : List Char) : Bool :=
+    let notInExpOrDen (before : List Char) : Bool := match before with
+      | c :: rest => !(c == '^' || c == '/' || c == '√' || c == '.' || c.isDigit) &&
+          !((c == '−' || c == '(' || c == '-') && (rest.head? == some '^' || rest.head? == some '/'))
+      | [] => true
+    match acc with
+    | c :: _ =>
+      if c.isDigit then notInExpOrDen (acc.dropWhile Char.isDigit)
+      else if literalParen acc then
+        let inner := (acc.drop 1).takeWhile (· != '(')
+        notInExpOrDen (acc.drop (inner.length + 2))
+      else false
+    | [] => false
   /-- `acc` (reversed output) ends with `(p/q)` or `(-p/q)` written as a literal. -/
   literalParen (acc : List Char) : Bool :=
     let inner := (acc.drop 1).takeWhile (· != '(')
     !inner.isEmpty && inner.all (fun c => c.isDigit || c == '/' || c == '−') && (acc.drop (inner.length + 1)).head? == some '('
 
 def uniMath (s : String) : String := String.ofList (uniAux s.toList [])
+
+/-- **The other common reading of a printed text** (the final review 3, 2026-12-24): a run of juxtaposed factors right
+after `^` or `/` (with an optional minus sign) taken as one group, as many readers do: `2^−1x` as `2^(−1x)`, `1/2x` as
+`1/(2x)`. A text the tool reads the same way both ways is unambiguous in this respect (`Run.ambiguousText`). -/
+partial def otherConvention (s : String) : String :=
+  let isSup (c : Char) : Bool := (unSupDigit c).isSome || c == '⁻'
+  let isNm (c : Char) : Bool := c.isAlpha || (0x370 ≤ c.val && c.val ≤ 0x3FF) || c == '_'
+  -- one factor at the head of `cs`: a number, a name (a function name with its bracketed argument), a bracketed group,
+  -- a root sign with its factor; any superscripts after it; `none` when no factor starts there
+  let rec close (cs : List Char) (depth : Nat) (acc : List Char) : Option (List Char × List Char) :=
+    match cs with
+    | [] => none
+    | c :: r =>
+      if c == '(' then close r (depth + 1) (c :: acc)
+      else if c == ')' then (if depth == 1 then some ((c :: acc).reverse, r) else close r (depth - 1) (c :: acc))
+      else close r depth (c :: acc)
+  let rec factor (cs : List Char) : Option (List Char × List Char) :=
+    let body : Option (List Char × List Char) := match cs with
+      | c :: _ =>
+        if c.isDigit then some (cs.takeWhile (fun d => d.isDigit || d == '.'), cs.dropWhile (fun d => d.isDigit || d == '.'))
+        else if c == '(' then close cs 0 []
+        else if c == '√' || c == '∛' then (factor cs.tail).map fun (f, r) => (c :: f, r)
+        else if isNm c then
+          let nm := cs.takeWhile isNm
+          let r := cs.dropWhile isNm
+          if nm.length > 1 && r.head? == some '(' then (close r 0 []).map fun (g, r') => (nm ++ g, r') else some (nm, r)
+        else none
+      | [] => none
+    body.map fun (f, r) => (f ++ r.takeWhile isSup, r.dropWhile isSup)
+  -- the juxtaposed run at the head of `cs` (two factors or more), as text and rest
+  let rec run (cs : List Char) (n : Nat) (acc : List Char) : List Char × List Char × Nat :=
+    match factor cs with
+    | some (f, r) => run r (n + 1) (acc ++ f)
+    | none => (acc, cs, n)
+  let rec go (cs : List Char) (out : List Char) : List Char :=
+    match cs with
+    | [] => out.reverse
+    | c :: r =>
+      if c == '^' || c == '/' then
+        let (sign, r1) := match r with | '−' :: r' => (['−'], r') | _ => ([], r)
+        let (grp, rest, n) := run r1 0 []
+        if n ≥ 2 then go rest (((c :: '(' :: sign ++ grp) ++ [')']).reverse ++ out)
+        else go r (c :: out)
+      else go r (c :: out)
+  String.ofList (go s.toList [])
 
 /-- One character in ASCII. -/
 def asciiChar (c : Char) : String :=

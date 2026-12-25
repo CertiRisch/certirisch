@@ -29,7 +29,10 @@ def one(binary, expr, limit):
     # 2026-12-24: x^2^3 shown as x²³)
     exact = (j.get("holds") or "").startswith("Proved in Lean, exactly as shown")
     shown_ok = j.get("integrand_ok") is not False and j.get("answer_ok") is not False
-    j["status"] = "ok" if j.get("claims_ok") and j.get("sentences_ok", True) and (shown_ok or not exact) else "VIOLATION"
+    # a printed formula two common conventions read differently (the final review 3, 2026-12-24)
+    unambiguous = not j.get("ambiguous")
+    j["status"] = ("ok" if j.get("claims_ok") and j.get("sentences_ok", True) and (shown_ok or not exact) and unambiguous
+                   else "VIOLATION")
     return j
 
 
@@ -55,6 +58,8 @@ def main(argv):
     for r in bad:
         print(f"VIOLATION {r.get('route')}: {r['input']}\n  display {r.get('display')}\n  theorem {r.get('theorem_form')}"
               f"\n  notes {r.get('notes')}")
+    amb = [(r["input"], r.get("ambiguous")) for r in res if r.get("ambiguous")]
+    print(f"ambiguous texts: {len(amb)}" + (f" (e.g. {amb[:5]})" if amb else ""))
     for key in ("integrand_ok", "answer_ok"):
         nots = [r["input"] for r in res if r.get(key) is False]
         print(f"{key} false: {len(nots)}" + (f" (e.g. {nots[:5]})" if nots else ""))

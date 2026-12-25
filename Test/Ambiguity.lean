@@ -1,0 +1,65 @@
+import Tool.Run
+
+/-!
+# Printed formulas that two common conventions read the same way (the final review 3, 2026-12-24)
+
+The printer's one rule: a factor follows without `·` only after a plain number or a bracketed fraction literal, never
+inside an exponent or a denominator (`Display.uniAux`, `plainBefore`): `2^−1·x`, `x^(1/2)·3`, `x/2·y`, `(1/2)x`, `3x`.
+The test for the class: each printed formula is read by the tool's reader as printed and as the other common convention
+groups it (`Display.otherConvention`: a run of juxtaposed factors right after `^` or `/` as one group, `2^−1x` as
+`2^(−1x)`, `1/2x` as `1/(2x)`); if the two readings differ the text is ambiguous (`Outcome.ambiguousTexts`). Over the
+corpus and the reviewer's inputs: `scripts/claims_corpus.py` (the hidden mode's `ambiguous`). Negative controls (rule 9):
+the old printer's texts are flagged.
+-/
+
+open Risch.Tool Risch.Printed
+
+namespace Risch.Tool.TestAmbiguity
+
+-- the rule
+#guard Display.uniMath "2^-1*x" == "2^−1·x"
+#guard Display.uniMath "x^(1/2)*3" == "x^(1/2)·3"
+#guard Display.uniMath "x/2*y" == "x/2·y"
+#guard Display.uniMath "1/2*x" == "(1/2)x"
+#guard Display.uniMath "3*x" == "3x"
+#guard Display.uniMath "(1/3)*x" == "(1/3)x"
+#guard Display.uniMath "2*x^2" == "2x²"
+
+-- the other convention
+#guard Display.otherConvention "2^−1x" == "2^(−1x)"
+#guard Display.otherConvention "1/2x" == "1/(2x)"
+#guard Display.otherConvention "x/2·y" == "x/2·y"
+#guard Display.otherConvention "(1/2)x" == "(1/2)x"
+#guard Display.otherConvention "2^−1·x" == "2^−1·x"
+
+/-- The two readings of a printed text differ. -/
+def ambiguous (t : String) : Bool :=
+  let t' := Display.otherConvention t
+  t' != t && match FinalClaim.readOne "x" [] (DispCheck.prep t), FinalClaim.readOne "x" [] (DispCheck.prep t') with
+    | some a, some b => !FinalClaim.strictTree a b
+    | some _, none => true
+    | _, _ => false
+
+-- negative controls: the old printer's texts are ambiguous
+#guard ambiguous "2^−1x"
+#guard ambiguous "1/2x"
+#guard ambiguous "x/2x"
+-- the new printer's are not
+#guard !ambiguous "2^−1·x" && !ambiguous "(1/2)x" && !ambiguous "x/2·x" && !ambiguous "3x²"
+-- end to end: answers print nothing ambiguous
+#guard (run "2^(-1)*x").ambiguousTexts [] == []
+#guard (run "1/2*x^2").ambiguousTexts [] == []
+
+-- the four small fixes (recorded 2026-12-24)
+-- (a) a refused input's integral line through the input's printer: `x^(2^64)`, never `x²^64`
+#guard (headlineLhs { input := "x^2^64", verdict := "notAnswered" }).startsWith "∫ x^(2^64)"
+-- (b) a withdrawn formula's existence keeps the powers' condition
+#guard (run "x^x*(1+log(x))+1/(x^4-2*x/10^18)").claim.bases.contains "x > 0"
+-- (c) a negated numeric power is evaluated (`x^(-2^2)` is x⁻⁴, proved as printed); a large result is not (`2^64`)
+#guard expLit? (.pow (.num "2") (.num "64")) == none && expLit? (.pow (.num "2") (.num "9")) == some 512
+#guard expLit? (.paren (.neg (.pow (.num "2") (.num "2")))) == some (-4)
+#guard (run "x^(-2^2)").claim.kind == .shownProved
+-- (d) a zero answer ("= C") is the formula 0, proved as printed
+#guard (run "0").claim.kind == .shownProved
+
+end Risch.Tool.TestAmbiguity

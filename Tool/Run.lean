@@ -1970,7 +1970,13 @@ def constName (input : String) : String := Id.run do
   return "C"
 
 /-- **The ∫ line's left side**, as `toResult` prints it before styling: `∫ integrand dx` (a typed curve's clause apart). -/
-def headlineLhs (o : Outcome) : String := s!"∫ {(whereSplit (o.integrand.getD o.input)).1} d{o.var}"
+def headlineLhs (o : Outcome) : String :=
+  -- a refused input too through the input's printer (an exponent that is a power in brackets), not as typed (analytic,
+  -- 2026-12-24: `x^2^64` was shown `x²^64`)
+  let integ := o.integrand.getD (match parseD o.input with
+    | .ok (src, _) => if (o.input.splitOn " where ").length > 1 then o.input else readSrcText src
+    | .error _ => o.input)
+  s!"∫ {(whereSplit integ).1} d{o.var}"
 
 /-- **The ∫ line's right side** for an `integral` answer, as `toResult` prints it before styling: `formula + C`. -/
 def headlineRhs (o : Outcome) : String :=
@@ -1978,6 +1984,21 @@ def headlineRhs (o : Outcome) : String :=
   (match o.display with
     | some "0" | none => cN
     | some d => s!"{d} + {cN}") ++ (((whereSplit (o.integrand.getD o.input)).2.map (s!", where {·}")).getD "")
+
+/-- **Ambiguous printed texts** (the final review 3, 2026-12-24): every formula the answer prints (the integrand as the
+"Read as" line and the ∫ line show it, the answer, the formulas inside its sentences), in the Unicode display, read by
+the tool's reader as printed and as the other common convention groups it (`Display.otherConvention`: `2^−1x` as
+`2^(−1x)`, `1/2x` as `1/(2x)`); those whose two readings differ. -/
+def Outcome.ambiguousTexts (o : Outcome) (ps : List String) : List String :=
+  let integ := (whereSplit (o.integrand.getD o.input)).1
+  let texts := ([some integ, o.readAs.map whereComma, o.display].filterMap id).map (Display.math .unicode) ++
+    o.sentenceForms.map (·.1)
+  texts.eraseDups.filter fun t =>
+    let t' := Display.otherConvention t
+    t' != t && match FinalClaim.readOne o.var ps (DispCheck.prep t), FinalClaim.readOne o.var ps (DispCheck.prep t') with
+      | some a, some b => !FinalClaim.strictTree a b
+      | some _, none => true
+      | _, _ => false
 
 /-- Rational sample points for the non-emptiness check (exact; small numbers both sides of 0). -/
 def samplePts : List ℚ :=
@@ -2076,8 +2097,11 @@ def proofPass0 (o : Outcome) (atoms : Bool := true) : Outcome :=
     if (C7a.whereParts? o.input).isSome then
       finalClaim o (FinalClaim.readBack o.var [] disp o.asciiForm (some "y")) none ev
     else plain o disp ev
-  | "notElementary", _ =>
-    -- the power sentences ("x^n is taken for x > 0."): a not-elementary theorem reads the input's powers the same way
+  | v, _ =>
+    if v != "notElementary" && !(match o.claim.kind with | .checkFailed _ => true | _ => false) then
+      finalClaim o none none ev else
+    -- the power sentences ("x^n is taken for x > 0."): a not-elementary theorem, and the existence of a withdrawn
+    -- formula, read the input's powers the same way
     let o' := finalClaim o none none ev
     match parseD o.input with
     | .ok (src, _) =>
@@ -2088,7 +2112,6 @@ def proofPass0 (o : Outcome) (atoms : Bool := true) : Outcome :=
       if pf.isEmpty then o' else
       { o' with facts := o'.facts ++ pf, sentenceForms := o'.sentenceForms ++ FinalClaim.powForms o.var ps [] fsAll }
     | .error _ => o'
-  | _, _ => finalClaim o none none ev
 where
   plain (o : Outcome) (disp : String)
       (ev : Risch.Printed.DExpr → Risch.Printed.DExpr → Option Risch.Display.Atoms.Evidence) : Outcome :=
@@ -2131,7 +2154,8 @@ where
       match screenT, typed with
       | some r, some ty => some (if FinalClaim.strictTree ty r then [r] else [r, ty])
       | _, _ => none
-    let aTexts : List String := (styled rhs).map fun t => (strip "" s!" + {cN}" t).getD ""
+    -- a zero answer is printed as the constant alone ("= C"): its formula is 0
+    let aTexts : List String := if disp == "0" then ["0"] else (styled rhs).map fun t => (strip "" s!" + {cN}" t).getD ""
     let answerOk := match d with
       | some [t0] => aTexts.all fun t => !t.isEmpty &&
           (FinalClaim.readOne o.var ps (DispCheck.prep t)).any (FinalClaim.strictTree t0 ·)

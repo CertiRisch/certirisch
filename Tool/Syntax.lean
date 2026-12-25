@@ -412,15 +412,19 @@ def lit? : Src → Option ℚ
 
 /-- A number for an exponent: a literal, possibly in parentheses (`x^(1/2)`, `x^(-2)`), or an integer power of one. -/
 partial def expLit? : Src → Option ℚ
-  | .paren a => (lit? a).orElse fun _ => match a with
-    | .pow _ _ => expLit? a
-    | _ => none
+  | .paren a => (lit? a).orElse fun _ => expLit? a
   -- an integer power of a number with a small integer exponent, evaluated when reading (`2^3` as `8`, `2^1` as `2`; the
   -- lead, 2026-12-24)
   | .pow a b => do
       let c ← expLit? a
       let k ← expLit? b
-      if k.den ≠ 1 || k.num.natAbs > 64 || (c = 0 && k.num < 0) then none else pure (c ^ k.num)
+      if k.den ≠ 1 || k.num.natAbs > 64 || (c = 0 && k.num < 0) then none else
+      -- only a small result (`x^2^64` stays `exp(2^64·log x)`: an integer power that large would be a polynomial of
+      -- degree 2⁶⁴)
+      let r := c ^ k.num
+      if r.num.natAbs > 1000 || r.den > 1000 then none else pure r
+  -- a negated one (`-2^2` is −4)
+  | .neg a => (lit? (.neg a)).orElse fun _ => (expLit? a).map (- ·)
   | a => lit? a
 
 /-- How a power `u^v` is read. -/

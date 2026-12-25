@@ -478,6 +478,7 @@ def main (args : List String) : IO UInt32 := do
       let ansOk : Option Bool := o.answerShownOk
       IO.println (Lean.Json.mkObj [("claims_ok", Lean.Json.bool o.claimsOk), ("sentences_ok", Lean.Json.bool sOk),
         ("integrand_ok", Lean.toJson o.integrandShownOk), ("answer_ok", Lean.toJson ansOk),
+        ("ambiguous", Lean.toJson (o.ambiguousTexts ps)),
         ("sentence_forms", Lean.toJson (o.sentenceForms.map (·.1))), ("route", Lean.Json.str o.route),
         ("verdict", Lean.Json.str o.verdict), ("display", Lean.toJson o.display),
         ("theorem_form", Lean.toJson o.theoremForm), ("answer", Lean.toJson o.answer),
