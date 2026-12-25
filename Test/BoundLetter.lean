@@ -58,4 +58,10 @@ def uni (s : String) : String := (run s).toResult.toText .unicode
 -- controls: a sum still prints with Σ, and a Latin constant is unchanged
 #guard (run "a*x").verdict == "integral"
 
+/-! ## The refusal for exponentials that need a common root (the lead, 2026-12-25) -/
+#guard ((run "exp(x/2)+exp(x/3)").plainReason.getD "").startsWith "The exponentials in the integrand need a common root"
+#guard !(((run "exp(x/2)+exp(x/3)").plainReason.getD "").contains "fractions of one another")
+-- control: e^x with e^(x/2) needs none, and is answered
+#guard (run "exp(x)+exp(x/2)").verdict == "integral"
+
 end Risch.Tool.TestBoundLetter
