@@ -290,9 +290,12 @@ partial def srcText : Src → String
   | .neg a => s!"-{srcText a}"
   -- an exponent that is itself a power in brackets: `x^(2^3)`, never `x^2^3`, which the Unicode display would show as
   -- the adjacent superscripts `x²³` (the reviewer's finding, 2026-12-24)
+  -- an exponent after `^` in brackets unless it is a single number or letter with no sign (the lead, 2026-12-24, after the
+  -- final review: `x^(2^3)`, `x^(-2^3)`, `2^(-1)`; never `x^2^3` or `x^-2^3`, which have two readings once shown)
   | .pow a b => match b with
-    | .pow _ _ => s!"{srcText a}^({srcText b})"
-    | _ => s!"{srcText a}^{srcText b}"
+    | .num _ | .paren _ => s!"{srcText a}^{srcText b}"
+    | .ident n => if n.length == 1 then s!"{srcText a}^{n}" else s!"{srcText a}^({n})"
+    | _ => s!"{srcText a}^({srcText b})"
   | .app f a => s!"{f}({srcText a})"
   | .paren a => s!"({srcText a})"
   | .call n a => s!"{n}({srcText a})"

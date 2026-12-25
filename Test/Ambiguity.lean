@@ -40,12 +40,22 @@ def ambiguous (t : String) : Bool :=
     | some _, none => true
     | _, _ => false
 
+-- a superscript after a caret exponent, read the other way round (the lead, 2026-12-24): `x^−2³` as `(x^−2)³`
+#guard Display.otherConvention "x^−2³" == "(x^−2)³"
+#guard Display.otherConvention "x^(−2³)" == "x^(−2³)"
+#guard Display.otherConvention "x⁻⁸" == "x⁻⁸"
+-- the printer brackets every caret exponent that is not a single number or letter without a sign
+#guard (match parseD "x^-2^3" with | .ok (src, _) => Display.uniMath (readSrcText src) | .error _ => "") == "x^(−2³)"
+#guard (match parseD "x^(4^3)" with | .ok (src, _) => Display.uniMath (readSrcText src) | .error _ => "") == "x^(4³)"
+#guard (match parseD "x^n" with | .ok (src, _) => Display.uniMath (readSrcText src) | .error _ => "") == "x^n"
 -- negative controls: the old printer's texts are ambiguous
+#guard ambiguous "x^−2³"
 #guard ambiguous "2^−1x"
 #guard ambiguous "1/2x"
 #guard ambiguous "x/2x"
 -- the new printer's are not
-#guard !ambiguous "2^−1·x" && !ambiguous "(1/2)x" && !ambiguous "x/2·x" && !ambiguous "3x²"
+#guard !ambiguous "2^−1·x" && !ambiguous "(1/2)x" && !ambiguous "x/2·x" && !ambiguous "3x²" && !ambiguous "x^(−2³)"
+#guard (run "x^-2^3").ambiguousTexts [] == []
 -- end to end: answers print nothing ambiguous
 #guard (run "2^(-1)*x").ambiguousTexts [] == []
 #guard (run "1/2*x^2").ambiguousTexts [] == []

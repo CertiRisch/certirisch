@@ -196,6 +196,27 @@ partial def otherConvention (s : String) : String :=
     match factor cs with
     | some (f, r) => run r (n + 1) (acc ++ f)
     | none => (acc, cs, n)
+  -- the base of a power at the end of the output so far (reversed): a bracketed group with its function name, or a name or
+  -- number; `none` when there is none
+  let baseOf (outRev : List Char) : Option (List Char × List Char) :=
+    match outRev with
+    | ')' :: _ =>
+      let rec grp (cs : List Char) (depth : Nat) (acc : List Char) : Option (List Char × List Char) :=
+        match cs with
+        | [] => none
+        | c :: r =>
+          let depth' := if c == ')' then depth + 1 else if c == '(' then depth - 1 else depth
+          if c == '(' && depth' == 0 then
+            let nm := r.takeWhile isNm
+            some (nm.reverse ++ c :: acc, r.drop nm.length)
+          else grp r depth' (c :: acc)
+      grp outRev 0 []
+    | c :: _ =>
+      if isNm c || c.isDigit then
+        let b := outRev.takeWhile fun d => isNm d || d.isDigit || d == '.'
+        some (b.reverse, outRev.drop b.length)
+      else none
+    | [] => none
   let rec go (cs : List Char) (out : List Char) : List Char :=
     match cs with
     | [] => out.reverse
@@ -204,7 +225,17 @@ partial def otherConvention (s : String) : String :=
         let (sign, r1) := match r with | '−' :: r' => (['−'], r') | _ => ([], r)
         let (grp, rest, n) := run r1 0 []
         if n ≥ 2 then go rest (((c :: '(' :: sign ++ grp) ++ [')']).reverse ++ out)
-        else go r (c :: out)
+        else
+        -- a superscript after a caret exponent read as applying to the whole power (the lead, 2026-12-24): `x^−2³` as
+        -- `(x^−2)³`
+        match (if c == '^' then factor r1 else none), baseOf out with
+        | some (f, rest'), some (base, outRest) =>
+          let core := f.takeWhile fun d => !isSup d
+          let sup := f.dropWhile fun d => !isSup d
+          if !core.isEmpty && !sup.isEmpty && core.head? != some '(' then
+            go rest' ((('(' :: base ++ '^' :: sign ++ core) ++ (')' :: sup)).reverse ++ outRest)
+          else go r (c :: out)
+        | _, _ => go r (c :: out)
       else go r (c :: out)
   String.ofList (go s.toList [])
 
