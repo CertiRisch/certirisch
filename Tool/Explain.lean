@@ -181,13 +181,13 @@ def existsChecked : String :=
   "An antiderivative is proved to exist on each interval; this formula is checked numerically."
 def gapsAt (v : String) (pts : List String) : String :=
   s!"At {v} = {pmList pts} the formula is undefined but the integral is not; take the limit there."
-def rootSumLine (deg real : Nat) (poly : String) : String :=
+def rootSumLine (deg real : Nat) (poly : String) (av : String := "α") : String :=
   if real == deg then
-    s!"Σ runs over the {deg} real roots α of {poly} = 0, which have no simple formula."
+    s!"Σ runs over the {deg} real roots {av} of {poly} = 0, which have no simple formula."
   else
     let howMany := if real == 0 then (if deg == 2 then "both complex" else "all complex, in conjugate pairs")
       else s!"{real} real"
-    s!"Σ runs over the {deg} roots α of {poly} = 0 ({howMany})."
+    s!"Σ runs over the {deg} roots {av} of {poly} = 0 ({howMany})."
 def validWhere (conds : List String) : String :=
   s!"Valid where {" and ".intercalate (conds.map (· ++ " > 0"))}: roots and fractional powers take their usual " ++
   "real values."

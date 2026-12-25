@@ -43,6 +43,15 @@ def uni (s : String) : String := (run s).toResult.toText .unicode
 #guard (uni "1/(x^3+x+1)").contains "Σ_{31α³ − 3α − 1 = 0} α·log("
 #guard (asc "1/(x^3+x+1)").contains "sum[31*a^3 - 3*a - 1 = 0] a*log("
 
+-- the variable is a name too (the final review 6: `1/(α^3+α+1) dα` printed `Σ_{31α³ − 3α − 1 = 0} α·log(α − …)`)
+#guard ["x", "t", "α", "a"].all fun v => boundFor v == Display.boundU [v]
+#guard (uni "1/(α^3+α+1) dα").contains "Σ_{31β³ − 3β − 1 = 0} β·log(α − "
+#guard (asc "1/(α^3+α+1) dα").contains "sum[31*a^3 - 3*a - 1 = 0] a*log(α - "
+#guard (asc "1/(a^3+a+1) da").contains "sum[31*b^3 - 3*b - 1 = 0] b*log(a - "
+#guard (uni "1/(α^3+α+1) dα").contains "roots β of" || !((uni "1/(α^3+α+1) dα").contains "roots")
+-- `⋅` in ASCII is `*` (the final review 6: `3?y`)
+#guard (asc "3⋅y where y^2=x").contains "int 3*y dx" && !((asc "3⋅y where y^2=x").contains "?")
+
 /-! ## Greek constants -/
 -- answered again as on 0777b308c (an elementary antiderivative proved to exist), and readable in ASCII
 #guard ["α", "β", "γ", "θ", "λ", "ω", "Γ", "Δ", "Ω"].all fun g =>

@@ -129,7 +129,7 @@ def reduceMod (S : Poly (Lvl n)) (F : Poly ℚ) : Poly (Lvl n) :=
 /-- A factor's sum kept compact (`Σ` over its roots `α`, integer coefficients). -/
 def compactOf (g : Array Expr) (rs : RootSumX n) (F : Poly ℚ) (xv : String := "x") : Compact :=
   let S := reduceMod rs.S F
-  { text := rootSumText g { rs with R := F, S := S } xv, poly := polyText ratCoef "α" (intPoly F),
+  { text := rootSumText g { rs with R := F, S := S } xv, poly := polyText ratCoef (boundFor xv) (intPoly F),
     degree := F.natDegree, real := countReal F,
     rcoeffs := (List.range (F.natDegree + 1)).map fun k => let q := F.coeff k; Float.ofInt q.num / Float.ofNat q.den,
     scoeffs := (List.range (S.natDegree + 1)).map fun k => toExpr n g (S.coeff k),

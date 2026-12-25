@@ -139,10 +139,16 @@ def intPoly (R : Poly ℚ) : Poly ℚ :=
   let s : ℚ := (l : ℚ) / (if g = 0 then 1 else g) * (if R.coeff R.natDegree < 0 then -1 else 1)
   CompPoly.CPolynomial.C s * R
 
+/-- A root sum's bound letter where the variable is the input's only name (rational functions): `α`, or `β` when the
+variable is `α` (the reviewer, 2026-12-25: `1/(α^3+α+1) dα` printed `Σ_{31α³ − 3α − 1 = 0} α·log(α − …)`). The same
+as `Display.boundU [xv]` (`Test/BoundLetter.lean`). -/
+def boundFor (xv : String) : String := if xv == "α" then "β" else "α"
+
 /-- A root sum `Σ_{R(α)=0} α·log S(α)`, as text (display only; the lead, 2026-12-16: `Σ` notation, `α`, integer
-coefficients, the explanation on a line of its own). -/
+coefficients, the explanation on a line of its own); the bound letter is `boundFor xv`. -/
 def rootSumText {n : ℕ} (g : Array Expr) (rs : RootSumX n) (xv : String := "x") : String :=
-  "Σ_{" ++ polyText ratCoef "α" (intPoly rs.R) ++ " = 0} α*log(" ++ rootArgText g rs.S "α" xv ++ ")"
+  let av := boundFor xv
+  "Σ_{" ++ polyText ratCoef av (intPoly rs.R) ++ " = 0} " ++ av ++ "*log(" ++ rootArgText g rs.S av xv ++ ")"
 
 /-! ## The closure check -/
 
