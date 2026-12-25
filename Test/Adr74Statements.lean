@@ -1,5 +1,7 @@
 import Risch.Display.Radical
 import Risch.Display.Curve
+import Risch.Display.CurvePoint
+import Tool.CurvePoint
 
 /-!
 # ADR 0074's statements (the display checker: `derivD`, `defCond`, the trig and radical encodings, the readings)
@@ -337,5 +339,45 @@ theorem checkC_antiderivAlongY :
   @_root_.Risch.Display.Curve.checkC_antiderivAlongY
 example : type_of% @checkC_antiderivAlongY = type_of% @_root_.Risch.Display.Curve.checkC_antiderivAlongY := rfl
 #same_binders checkC_antiderivAlongY _root_.Risch.Display.Curve.checkC_antiderivAlongY
+
+-- the point check (Preview.4; signed 2026-12-25): `y₀` for `y`, exact values at `x₀`, `branchAt`
+example (y₀ : ℚ) : Curve.atY y₀ .y = .rat y₀ := rfl
+example (y₀ : ℚ) : Curve.atY y₀ .x = .x := rfl
+example (y₀ : ℚ) (a b : DExpr) : Curve.atY y₀ (.mul a b) = .mul (Curve.atY y₀ a) (Curve.atY y₀ b) := rfl
+example (y₀ : ℚ) (a : DExpr) : Curve.atY y₀ (.log a) = .log (Curve.atY y₀ a) := rfl
+example (y₀ : ℚ) (a : DExpr) : Curve.Cond.atY y₀ (.ne0 a) = .ne0 (Curve.atY y₀ a) := rfl
+example (y₀ : ℚ) (a : DExpr) : Curve.Cond.atY y₀ (.pos a) = .pos (Curve.atY y₀ a) := rfl
+example (y₀ : ℚ) (c : Lvl 0) : Curve.Cond.atY y₀ (.denNe0 c) = .denNe0 c := rfl
+example (c : Lvl 0) (x₀ : ℚ) : denQ c x₀ = (show Frac ℚ from c).1.den.eval x₀ := rfl
+example (c : Lvl 0) (x₀ : ℚ) : valQ c x₀ = (show Frac ℚ from c).1.num.eval x₀ / denQ c x₀ := rfl
+example (C : CurveQ) (x₀ y₀ : ℚ) (d f : DExpr) : branchAt C x₀ y₀ d f =
+    (C.F.all (fun c => denQ c x₀ != 0) &&
+      (∑ i : Fin C.F.length, valQ (C.F.get i) x₀ * y₀ ^ (i : ℕ)) == 0 &&
+      (∑ i : Fin C.F.length, (i : ℚ) * valQ (C.F.get i) x₀ * y₀ ^ ((i : ℕ) - 1)) != 0 &&
+      Atoms.parLt 0 d && Atoms.parLt 0 f &&
+      (defCondY d ++ defCondY f).all fun c => Atoms.condAt x₀ [] (Curve.Cond.atY y₀ c)) := rfl
+
+-- a real branch through a checked point
+theorem branchAt_sound :
+    ∀ {C : CurveQ} {x₀ y₀ : ℚ} {d f : DExpr} (h : branchAt C x₀ y₀ d f = true),
+    ∃ p q : ℝ, p < x₀ ∧ x₀ < q ∧ ∃ yb : ℝ → ℝ, IsBranch C (Set.Ioo p q) yb ∧ yb x₀ = y₀ ∧
+      ∀ t ∈ Set.Ioo p q, (∀ c ∈ defCondY d, Cond.HoldsY (Atoms.penv []) yb t c) ∧
+        ∀ c ∈ defCondY f, Cond.HoldsY (Atoms.penv []) yb t c :=
+  @_root_.Risch.Display.Curve.branchAt_sound
+example : type_of% @branchAt_sound = type_of% @_root_.Risch.Display.Curve.branchAt_sound := rfl
+#same_binders branchAt_sound _root_.Risch.Display.Curve.branchAt_sound
+
+-- the tool's two checks together (`Tool/`, outside the axiom audit: its axioms are pinned here)
+example (d : DForm) (f : DExpr) (C : CurveC) (W : RElt) (wit : List RElt) : Risch.Tool.Proved.byC d f C W wit =
+    (checkC d f C W wit && (Risch.Tool.Proved.condPolys C W wit).all Risch.Tool.Proved.nzAll) := rfl
+example : type_of% @_root_.Risch.Tool.Proved.byC_branch =
+    (∀ {m f : DExpr} {C : CurveC} {W : RElt} {wit : List RElt} {x₀ y₀ : ℚ}
+      (h : Risch.Tool.Proved.byC ⟨m, []⟩ f C W wit = true) (hp : branchAt C x₀ y₀ m f = true),
+      ∃ p q : ℝ, p < x₀ ∧ x₀ < q ∧ ∃ yb : ℝ → ℝ, IsBranch C (Set.Ioo p q) yb ∧ yb x₀ = y₀ ∧
+        (∀ t ∈ Set.Ioo p q, (∀ c ∈ defCondY m, Cond.HoldsY (Atoms.penv []) yb t c) ∧
+          ∀ c ∈ defCondY f, Cond.HoldsY (Atoms.penv []) yb t c) ∧
+        DForm.AntiderivAlongY (Atoms.penv []) ⟨m, []⟩ f (Set.Ioo p q) yb) := rfl
+/-- info: 'Risch.Tool.Proved.byC_branch' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in #print axioms _root_.Risch.Tool.Proved.byC_branch
 
 end Adr74CurveCheck
